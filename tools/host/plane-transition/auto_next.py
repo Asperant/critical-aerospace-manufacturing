@@ -1629,6 +1629,11 @@ def after_transition(t, wp, policy, plane_factory, gh_factory):
         profile = next(p for p, data in t.q.PEOPLE.items() if data[0] == owner)
         try:
             results[profile] = owner_health(t, profile, policy, plane, gh_factory)
+        except t.Denied as exc:
+            results[profile] = {
+                "health": "UNAVAILABLE",
+                "reasons": [exc.code],
+            }
         except Exception:
             results[profile] = {
                 "health": "UNAVAILABLE",

@@ -494,7 +494,9 @@ class DeferredWaitVisibilityTests(unittest.TestCase):
             result = q.combine('asrin', rows, health)
             self.assertEqual(result['current_task']['wp_id'], 'WP-CORE-005')
             self.assertEqual(result['status'], 'BLOCKED')
-        self.assertEqual(q.combine('asrin', rows, None)['health'], 'UNAVAILABLE')
+        result = q.combine('asrin', rows, None)
+        self.assertEqual(result['health'], 'NOT_CHECKED')
+        self.assertIsNone(result['first_blocker'])
 
     def test_classification_is_by_resolver_output_not_by_wp_id(self):
         rows = {'a': task('WP-OTHER-009', 'IN_PROGRESS', blocked=True), 'b': task('WP-UI-001')}
