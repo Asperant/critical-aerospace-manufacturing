@@ -222,12 +222,29 @@ def routing_line(context, github):
 
 def verify_remote_sources(t, gh, sha, policy):
     """A current main SHA alone cannot prove a pinned policy is still canonical."""
-    expected = policy.get("source_git_blobs", {})
+    expected = policy.get("source_git_blobs")
+    manifest = policy.get("source_manifest")
     t.need(
-        bool(expected) and set(expected) == set(policy["source_manifest"]),
+        isinstance(expected, dict)
+        and bool(expected)
+        and isinstance(manifest, dict)
+        and set(expected) == set(manifest),
         "REMOTE_CANONICAL_SOURCE_UNAVAILABLE_POLICY_REFRESH_REQUIRED",
     )
-    tree = gh._get(f"{t.REPO}/git/trees/{sha}?recursive=1")
+    try:
+        tree = gh._get(f"{t.REPO}/git/trees/{sha}?recursive=1")
+    except t.Denied:
+        # Keep the typed GitHub access/auth/timeout code. It identifies a remote
+        # read failure and must not be misreported as a stale local policy.
+        raise
+    except Exception:
+        raise t.Denied("REMOTE_CANONICAL_SOURCE_ACCESS_UNAVAILABLE") from None
+    t.need(
+        isinstance(tree, dict)
+        and isinstance(tree.get("tree"), list)
+        and isinstance(tree.get("truncated"), bool),
+        "REMOTE_CANONICAL_SOURCE_TREE_INVALID",
+    )
     t.need(
         tree.get("truncated") is False,
         "REMOTE_CANONICAL_SOURCE_UNAVAILABLE_TREE_INCOMPLETE",
@@ -239,7 +256,9 @@ def verify_remote_sources(t, gh, sha, policy):
     }
     t.need(
         all(
-            re.fullmatch(r"[a-f0-9]{40}", value) and blobs.get(path) == value
+            isinstance(value, str)
+            and re.fullmatch(r"[a-f0-9]{40}", value)
+            and blobs.get(path) == value
             for path, value in expected.items()
         ),
         "REMOTE_CANONICAL_SOURCE_UNAVAILABLE_POLICY_REFRESH_REQUIRED",

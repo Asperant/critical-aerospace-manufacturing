@@ -7,6 +7,13 @@ Run `cap-plane-queue` in a Remote SSH session. It accepts no arguments and uses
 (IN_PROGRESS) or `next_task` (READY), live BLOCKED label, exact live cycle, canonical
 WP ID/title/owner, and UTC completion timestamp. Multiple IN_PROGRESS or multiple
 READY candidates return AMBIGUOUS without choosing. BACKLOG is never selected.
+Multiple pending states (IN_REVIEW, MERGE_READY, MERGED, VALIDATING) also return
+AMBIGUOUS and include the sorted `candidate_wp_ids`. Queue reads do not run the
+slower preparation health probe, so `health: NOT_CHECKED` with a null
+`first_blocker` means no health result was requested. A completed preflight with
+no source failure also reports NOT_CHECKED; actual policy-refresh, remote-read and
+timeout failures retain their specific reason codes. These diagnostic fields do
+not authorize or block product start under CHG-054.
 Unavailable transport, incomplete pagination, invalid identity/metadata or unknown
 schema returns UNAVAILABLE with no response/exception details. A blocked task is
 reported, never silently replaced. Exit 0: OK/NO_TASK; 1: BLOCKED/AMBIGUOUS;

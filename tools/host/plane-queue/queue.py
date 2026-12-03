@@ -427,7 +427,8 @@ def select(profile, rows, deferred=None):
     pending = [r for r in own if r['plane_state'] in {'IN_REVIEW','MERGE_READY','MERGED','VALIDATING'}]
     if not active and not ready and pending:
         if len(pending)>1:
-            result.update(status='AMBIGUOUS',ambiguity='MULTIPLE_PENDING_WORK')
+            result.update(status='AMBIGUOUS', ambiguity='MULTIPLE_PENDING_WORK',
+                          candidate_wp_ids=sorted(r['wp_id'] for r in pending))
         else:
             row=pending[0]
             result['current_task']={k:clean(v) if isinstance(v,str) else v for k,v in row.items() if not k.startswith('_')}
@@ -604,7 +605,7 @@ def _cached_deferred_waits(profile, rows, policy):
 
 
 def preflight(profile, key, rows=None):
-    """Return verified slot releases even when derived health is unavailable."""
+    """Return verified slot releases; report the advisory probe's actual outcome."""
     try:
         loader=__import__('importlib.machinery',fromlist=['SourceFileLoader']).SourceFileLoader('cap_auto_health','/usr/local/libexec/cap-auto-next.py')
         spec=__import__('importlib.util',fromlist=['spec_from_loader']).spec_from_loader(loader.name,loader)
@@ -616,11 +617,15 @@ def preflight(profile, key, rows=None):
         waits = _slot_waits(profile, key, rows if rows is not None else {}, auto, t, policy)
         # Selection consumes only these verified proofs. Full preparation health
         # is advisory and may be too slow for the queue's bounded read budget.
-        return {'health': 'UNAVAILABLE', 'prepared_next': None,
-                'first_blocker': {'reason': 'PREFLIGHT_SOURCE_UNAVAILABLE'},
+        return {'health': 'NOT_CHECKED', 'prepared_next': None,
+                'first_blocker': None,
                 'deferred_waits': waits}
-    except Exception:
-        return None
+    except Exception as exc:
+        reason = getattr(exc, 'code', 'PREFLIGHT_SOURCE_UNAVAILABLE')
+        if isinstance(exc, HealthTimeout):
+            reason = 'PREFLIGHT_TIMEOUT'
+        return {'health': 'UNAVAILABLE', 'prepared_next': None,
+                'first_blocker': {'reason': reason}, 'deferred_waits': []}
 
 
 def combine(profile, rows, health, preflight_deferred=None):
@@ -632,8 +637,10 @@ def combine(profile, rows, health, preflight_deferred=None):
         result.update(prepared_next=health['prepared_next'], health=health['health'],
                       first_blocker=health['first_blocker'], deferred_waits=waits)
     else:
-        result.update(prepared_next=None, health='UNAVAILABLE',
-                      first_blocker={'reason': 'PREFLIGHT_SOURCE_UNAVAILABLE'},
+        # CHG-054 keeps queue diagnostics out of product start authorization. The
+        # normal queue path does not run the slower source/preparation preflight.
+        result.update(prepared_next=None, health='NOT_CHECKED',
+                      first_blocker=None,
                       deferred_waits=waits)
     return result
 

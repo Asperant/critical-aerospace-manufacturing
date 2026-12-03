@@ -1232,6 +1232,13 @@ applicable HARD integration/dependency acceptance, traceability and runtime or
 integration verification. `UNKNOWN` is never PASS, and this change does not
 start or mutate WP-CORE-009.
 
+Queue diagnostics keep policy freshness, remote source access and an unrequested
+health probe distinct. A canonical blob mismatch reports policy refresh required;
+typed GitHub access/auth/timeout failures remain access failures, and a queue read
+that skips the slower health probe reports `NOT_CHECKED` without a synthetic
+source-unavailable blocker. `MULTIPLE_PENDING_WORK` includes the sorted pending WP
+IDs in `candidate_wp_ids`. These fields remain advisory and do not alter startability.
+
 The owner/cycle projection remains the CHG-053 projection: Asrın 74, Batuhan
 32, Selman 17, Yavuz 57; 175 scheduled and 5 unscheduled WPs. Lifecycle state
 is not reset. Rollback restores deployed helper source only and never replays a
