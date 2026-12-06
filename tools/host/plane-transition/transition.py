@@ -1196,7 +1196,19 @@ def evaluate(profile,wp,source,target,item,plane,policy,gh,envelope,previous=Non
     own(item,profile,wp,policy)
     need(source!='CANCELED' or target=='UNBLOCKED', 'CANCELED_IS_TERMINAL')
     need(source!='DONE' or target in {'VALIDATING','UNBLOCKED'}, 'DONE_REQUIRES_STALENESS_REOPEN')
-    need(target in {'BLOCKED','UNBLOCKED','CANCELED'} or FORWARD.get(source)==target or (source,target) in REWORK,
+    lifecycle_reconciliation=policy.get('lifecycle_reconciliation',{})
+    approved_done_reconciliation=(
+        reconcile_done and target=='DONE'
+        and isinstance(lifecycle_reconciliation,dict)
+        and lifecycle_reconciliation.get('schema_version')=='cap-lifecycle-reconciliation-v3'
+        and target in lifecycle_reconciliation.get('targets',[])
+        and source in lifecycle_reconciliation.get('sources',[])
+        and '09_change/CHG-082.yaml' in policy.get('source_manifest',{})
+    )
+    # CHG-082 authorizes the reconciler to apply a fully verified DONE result from
+    # its pinned source allow-list; ordinary transitions retain adjacent-step rules.
+    need(target in {'BLOCKED','UNBLOCKED','CANCELED'} or FORWARD.get(source)==target or (source,target) in REWORK
+         or approved_done_reconciliation,
          'INVALID_CANONICAL_TRANSITION')
     blocked=plane.blocked in item['labels']
     need(not blocked or target in {'BLOCKED','UNBLOCKED','CANCELED'}, 'ACTIVE_BLOCKER_UNRESOLVED')
