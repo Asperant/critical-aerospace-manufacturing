@@ -45,38 +45,43 @@ def apply_role_matrix(conn, role_map: Mapping[str, SchemaRoleBinding]) -> None:
     role. Cross-schema grants are deliberately never generated.
     """
     from psycopg import sql
+    from psycopg.rows import dict_row
 
     bindings = validate_role_map(role_map)
-    for binding in bindings:
-        role = conn.execute(
-            "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, "
-            "rolbypassrls FROM pg_catalog.pg_roles WHERE rolname IN (%s, %s)",
-            (binding.owner_role, binding.runtime_role),
-        ).fetchall()
-        if len(role) != 2 or any(any(row.values()) for row in role):
-            raise ValueError(
-                f"restricted roles missing or administrative: {binding.schema}"
+    # Provisioning uses an administrative connection, while application
+    # connections use the Core dictionary row factory. Select the row factory
+    # locally so this policy works with either connection type.
+    with conn.cursor(row_factory=dict_row) as cursor:
+        for binding in bindings:
+            role = cursor.execute(
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, "
+                "rolbypassrls FROM pg_catalog.pg_roles WHERE rolname IN (%s, %s)",
+                (binding.owner_role, binding.runtime_role),
+            ).fetchall()
+            if len(role) != 2 or any(any(row.values()) for row in role):
+                raise ValueError(
+                    f"restricted roles missing or administrative: {binding.schema}"
+                )
+            schema = cursor.execute(
+                "SELECT pg_catalog.pg_get_userbyid(nspowner) AS owner "
+                "FROM pg_catalog.pg_namespace WHERE nspname = %s",
+                (binding.schema,),
+            ).fetchone()
+            if schema is None or schema["owner"] != binding.owner_role:
+                raise ValueError(f"schema owner mismatch: {binding.schema}")
+        for binding in bindings:
+            cursor.execute(
+                sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(
+                    sql.Identifier(binding.schema), sql.Identifier(binding.runtime_role)
+                )
             )
-        schema = conn.execute(
-            "SELECT pg_catalog.pg_get_userbyid(nspowner) AS owner "
-            "FROM pg_catalog.pg_namespace WHERE nspname = %s",
-            (binding.schema,),
-        ).fetchone()
-        if schema is None or schema["owner"] != binding.owner_role:
-            raise ValueError(f"schema owner mismatch: {binding.schema}")
-    for binding in bindings:
-        conn.execute(
-            sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(
-                sql.Identifier(binding.schema), sql.Identifier(binding.runtime_role)
+            cursor.execute(
+                sql.SQL(
+                    "ALTER DEFAULT PRIVILEGES FOR ROLE {} IN SCHEMA {} "
+                    "GRANT SELECT, INSERT ON TABLES TO {}"
+                ).format(
+                    sql.Identifier(binding.owner_role),
+                    sql.Identifier(binding.schema),
+                    sql.Identifier(binding.runtime_role),
+                )
             )
-        )
-        conn.execute(
-            sql.SQL(
-                "ALTER DEFAULT PRIVILEGES FOR ROLE {} IN SCHEMA {} "
-                "GRANT SELECT, INSERT ON TABLES TO {}"
-            ).format(
-                sql.Identifier(binding.owner_role),
-                sql.Identifier(binding.schema),
-                sql.Identifier(binding.runtime_role),
-            )
-        )
