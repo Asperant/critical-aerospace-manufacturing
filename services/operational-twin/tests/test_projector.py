@@ -54,12 +54,16 @@ def test_production_projection_is_traceable_and_read_only() -> None:
     assert not hasattr(projector, "mutate")
 
 
-def test_core_lot_revision_is_preserved_from_registered_event_fixture() -> None:
+@pytest.mark.parametrize(
+    "fixture_name", ("lot-held.twin.json", "lot-held.v2.twin.json")
+)
+def test_registered_core_lot_held_versions_preserve_source_revision(
+    fixture_name: str,
+) -> None:
     import json
 
     fixture_path = (
-        Path(__file__).parents[2]
-        / "manufacturing-core/contracts/v1/lot-held.v2.twin.json"
+        Path(__file__).parents[2] / f"manufacturing-core/contracts/v1/{fixture_name}"
     )
     payload = json.loads(fixture_path.read_text(encoding="utf-8"))
     event_id = "CORE-EVENT-7"
@@ -100,6 +104,8 @@ def test_core_lot_revision_is_preserved_from_registered_event_fixture() -> None:
     assert result.outcome == "PROCESSED"
     projected = projector.query("Lot", payload["aggregate_id"])
     assert projected is not None
+    assert projected["lifecycle"] == "HELD"
+    assert projected["hold_id"] == payload["material_hold_id"]
     assert projected["source_event_id"] == event_id
     assert projected["source_revision"] == payload["lot_revision"]
 
