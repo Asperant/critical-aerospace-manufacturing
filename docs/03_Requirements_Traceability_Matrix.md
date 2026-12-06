@@ -4313,14 +4313,15 @@ FR-EVT-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-007 L169916"}
   DERIVED_FROM: [ITEM-13, ITEM-22, DA-INV-03, INT-INV-01, GIT-INV-02]
   ALLOCATED_TO: [ARCH-CTR-API, ARCH-CORE-DB]
-  REALIZED_BY: {surface: "architecture boundary rules + DB role separation", deployable: "all bounded services", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "repository boundary checker + restricted per-schema role matrix", deployable: "bounded service source policy and Core/Twin/Automation/AI database schemas", ref: "ci/scripts/check_architecture_boundaries.py; ci/architecture/rules.json; services/manufacturing-core/src/manufacturing_core/role_matrix.py; services/manufacturing-core/tests/test_role_matrix.py; evidence/WP-EVT-005/SLICE1_ARCH_RULES.md (static checks; EV-L3 cross-service acceptance pending)"}
   GOVERNED_BY: ["ArchitectureRule set"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-SEC-SVCID, TEST-TEST-007-001]
   MITIGATES: [ARCH-R05, ARCH-R07]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-EVT-005-CI-20261206]  # static CI and focused boundary tests; integrated acceptance pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Static boundary rules and the restricted schema role matrix are present. The current run covers CI/static checks only; required EV-L3 cross-service integration acceptance remains open. WP-SEC-002 service-identity acceptance is not claimed."
 FR-EVT-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-008 L169917"}
   DERIVED_FROM: [ITEM-22, INT-INV-03, EV-INV-08]
@@ -7566,6 +7567,21 @@ CI: the "Release tooling lint and tests (WP-CICD-002)" step of t1-unit and the "
 stage tests (REAL PostgreSQL, WP-CICD-003)" step of t1-integration. TEST-DEP-MIGRATION at
 INTEGRATION on a release deployment, and the NFR-DEP-004 measurement, remain open.
 EvidenceState is EVIDENCE_PENDING.
+
+### 19.15 WP-EVT-005 concrete implementation and verification assets
+
+| Concrete asset | Family | Source requirements |
+|---|---|---|
+| TEST-EVT-005-001 (`ci/tests/test_architecture_boundaries.py`: current repository rules, rejection of private database/Core repository imports and literal credentials, and canonical producer registration/uniqueness) | TEST-ARCH-BOUNDARY | FR-EVT-007 |
+
+The checker is `ci/scripts/check_architecture_boundaries.py`, enabled in the
+`t1-static` CI job, with its rule catalog in `ci/architecture/rules.json`.
+The restricted schema role matrix is implemented separately in
+`services/manufacturing-core/src/manufacturing_core/role_matrix.py` and tested
+by WP-CORE-007. This trace records the implemented static and role-binding
+surfaces; it does not claim the required EV-L3 cross-service integration or
+WP-SEC-002 service-identity acceptance. EvidenceState remains
+EVIDENCE_PENDING.
 
 ## 20. Rejected Alternatives
 

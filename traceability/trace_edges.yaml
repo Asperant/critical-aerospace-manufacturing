@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: ced32f0472bf9794984b0054d327ca6dc0defc1bdacfc1f76e6e23ccddfd4482
+  sha256: 28a38610356bab46678d3e472344d8ce274077540d7c5da19cd3155b38bdb728
 requirements:
   FR-GOV-001:
     meta:
@@ -1053,13 +1053,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
+    note: Static boundary rules and the restricted schema role matrix are present. The current run covers CI/static checks only; required EV-L3 cross-service integration acceptance remains open. WP-SEC-002 service-identity acceptance is not claimed.
     realization:
-      surface: architecture boundary rules + DB role separation
-      deployable: all bounded services
-      ref: TBD_BY_IMPLEMENTATION
+      surface: repository boundary checker + restricted per-schema role matrix
+      deployable: bounded service source policy and Core/Twin/Automation/AI database schemas
+      ref: ci/scripts/check_architecture_boundaries.py; ci/architecture/rules.json; services/manufacturing-core/src/manufacturing_core/role_matrix.py; services/manufacturing-core/tests/test_role_matrix.py; evidence/WP-EVT-005/SLICE1_ARCH_RULES.md (static checks; EV-L3 cross-service acceptance pending)
   FR-EVT-008:
     meta:
       class: F1
@@ -6592,11 +6593,16 @@ edges:
 - {"from": "FR-EVT-007", "relation": "DERIVED_FROM", "to": "GIT-INV-02", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-API", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-DB", "applicability": "PLANNED"}
-- {"from": "FR-EVT-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-EVT-007", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_architecture_boundaries.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-007", "relation": "REALIZED_BY", "to": "repo:ci/architecture/rules.json", "applicability": "RECORDED"}
+- {"from": "FR-EVT-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/role_matrix.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/tests/test_role_matrix.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-007", "relation": "REALIZED_BY", "to": "repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md", "applicability": "RECORDED"}
 - {"from": "FR-EVT-007", "relation": "GOVERNED_BY", "to": "ArchitectureRule set", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "VERIFIED_BY", "to": "TEST-ARCH-BOUNDARY", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "VERIFIED_BY", "to": "TEST-SEC-SVCID", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "VERIFIED_BY", "to": "TEST-TEST-007-001", "applicability": "PLANNED"}
+- {"from": "FR-EVT-007", "relation": "EXECUTED_AS", "to": "RUN-EVT-005-CI-20261206", "applicability": "RECORDED"}
 - {"from": "FR-EVT-007", "relation": "MITIGATES", "to": "ARCH-R05", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "MITIGATES", "to": "ARCH-R07", "applicability": "PLANNED"}
 - {"from": "FR-EVT-008", "relation": "DERIVED_FROM", "to": "ITEM-22", "applicability": "PLANNED"}
