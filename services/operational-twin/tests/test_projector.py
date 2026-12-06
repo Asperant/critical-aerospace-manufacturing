@@ -180,15 +180,68 @@ def test_world_and_branch_are_admitted_explicitly() -> None:
         projector.apply(event("E-1", 1, branch="PRIMARY"))
 
 
-def test_all_supported_namespaces_have_handlers() -> None:
+@pytest.mark.parametrize(
+    (
+        "event_type",
+        "aggregate_type",
+        "aggregate_id",
+        "projection_field",
+        "source_state",
+        "source_revision",
+    ),
+    (
+        (
+            "equipment.machine-failed",
+            "Equipment",
+            "MACHINE-1",
+            "equipment_state",
+            "opaque-equipment-state",
+            "MACHINE-REV-7",
+        ),
+        (
+            "quality.inspection-result",
+            "InspectionObservation",
+            "INSPECTION-1",
+            "quality_state",
+            "opaque-quality-state",
+            "INSPECTION-REV-3",
+        ),
+    ),
+)
+def test_generic_equipment_and_quality_projection_preserve_source_fields(
+    event_type: str,
+    aggregate_type: str,
+    aggregate_id: str,
+    projection_field: str,
+    source_state: str,
+    source_revision: str,
+) -> None:
+    """Check namespace fallbacks without declaring a runtime contract binding."""
+    event_id = f"{aggregate_type}-EVENT-1"
     projector = Projector(ProjectionState("PRIMARY"))
-    for index, event_type in enumerate(
-        ("equipment.machine-failed", "quality.inspection-result"), start=1
-    ):
-        result = projector.apply(
-            event(f"E-{index}", 1, event_type, aggregate_id=f"ENTITY-{index}")
+    result = projector.apply(
+        ProjectionEvent(
+            event_id=event_id,
+            event_type=event_type,
+            world_id="PRIMARY",
+            aggregate_type=aggregate_type,
+            aggregate_id=aggregate_id,
+            aggregate_version=1,
+            payload={"state": source_state, "source_revision": source_revision},
         )
-        assert result.outcome == "PROCESSED"
+    )
+
+    projected = projector.query(aggregate_type, aggregate_id)
+    assert result.outcome == "PROCESSED"
+    assert projected is not None
+    assert projected[projection_field] == source_state
+    assert projected["source_event_id"] == event_id
+    assert projected["source_revision"] == source_revision
+    assert projected["aggregate_version"] == 1
+    assert projected["epistemic_class"] == "OBSERVED"
+    assert projected["freshness"] == "FRESH"
+    assert projector.health()["source_revision"] == event_id
+    assert not hasattr(projector, "mutate")
 
 
 def test_evt002_decode_and_evt003_binding_are_explicit() -> None:
