@@ -3,6 +3,7 @@
 Implementation commit: `08a9ea230e6f2b444575ace0fceb51c5abead7d3`
 Base main: `7830b6c4e0e9f1e1a7b9bc7ce05e4eb0c643202f`
 Binding: `BIND-EVT002-HTTP-CORE`
+Requirements: FR-CORE-001, FR-CORE-002, FR-CORE-013
 
 ## Implemented boundary
 
