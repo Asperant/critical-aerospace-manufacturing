@@ -199,13 +199,12 @@ def test_accepted_dispatch_persists_typed_outbox_event_atomically_and_idempotent
     assert event["event"]["payload"]["lot_revision"] == state["revision"]
     assert event["publication_status"] == "PENDING"
     assert event["attempt_count"] == 0
-    assert (
-        connection.execute(
-            "SELECT count(*) AS count FROM core.outbox "
-            "WHERE event->>'event_type' = 'production.lot-dispatch-authorized'"
-        ).fetchone()["count"]
-        == 1
-    )
+    dispatch_event_count = connection.execute(
+        "SELECT count(*) AS count FROM core.outbox "
+        "WHERE event->>'event_type' = 'production.lot-dispatch-authorized'"
+    ).fetchone()
+    assert dispatch_event_count is not None
+    assert dispatch_event_count["count"] == 1
 
 
 def test_dispatch_outbox_constraint_failure_rolls_back_execution_and_outcome(
