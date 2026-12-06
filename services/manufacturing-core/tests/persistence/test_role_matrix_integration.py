@@ -106,9 +106,9 @@ def test_role_matrix_grants_only_service_local_select_and_insert() -> None:
                     password=runtime_passwords[binding.runtime_role],
                 )
                 with psycopg.connect(runtime_dsn, autocommit=True) as runtime:
-                    assert runtime.execute("SELECT current_user").fetchone()[0] == (
-                        binding.runtime_role
-                    )
+                    current_user = runtime.execute("SELECT current_user").fetchone()
+                    assert current_user is not None
+                    assert current_user[0] == binding.runtime_role
                     assert runtime.execute(
                         sql.SQL("SELECT value FROM {}.contract_probe").format(
                             sql.Identifier(schema)
