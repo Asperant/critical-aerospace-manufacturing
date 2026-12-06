@@ -1,0 +1,55 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-DOC-002",
+  "main_sha": "f8a5971dec9773046bc48b0617dab1aab0986f84",
+  "technical_closure_sha": "db86f8137637bcb4029edf8e9f3ed86332caab78",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47689586206,
+      "conclusion": "success",
+      "main_sha": "f8a5971dec9773046bc48b0617dab1aab0986f84"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47689586209,
+      "conclusion": "success",
+      "main_sha": "f8a5971dec9773046bc48b0617dab1aab0986f84"
+    },
+    {
+      "name": "release",
+      "run_id": 47689586138,
+      "conclusion": "success",
+      "main_sha": "f8a5971dec9773046bc48b0617dab1aab0986f84"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-DOC-002/DOD-ASSESSMENT-2026-12-06.md",
+    "source_sha256": "ba9d34758e6f42136bb6332fd2788529f0554553eeef0c5413cbe80c1e31e4fa",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "WP-DOC-002 is documentation-only and owns no runtime capability or metric.",
+        "evidence_refs": [
+          "repo:docs/04_Work_Breakdown_Structure.md",
+          "repo:docs/08_Definition_of_Ready_and_Done.md"
+        ]
+      },
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "f8a5971dec9773046bc48b0617dab1aab0986f84",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-GOV-004"
+    ]
+  }
+}
