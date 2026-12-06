@@ -4304,7 +4304,7 @@ FR-EVT-006:
   EXPOSED_BY: ["event schemas"]
   VERIFIED_BY: [TEST-EVT-SCHEMA]
   MITIGATES: [ARCH-R03, ARCH-R10]
-  EXECUTED_AS: [RUN-EVT-001-LOCAL-001, RUN-TEST-002-CI-20261206]  # static/fixture suite; runtime consumer acceptance pending
+  EXECUTED_AS: [RUN-EVT-001-LOCAL-001, RUN-TEST-002-CI-20261206, RUN-TEST-002-CI-20261206-002]  # static/fixture suite; runtime consumer acceptance pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -7183,7 +7183,7 @@ NFR-DATA-005:
   REALIZED_BY: {surface: "registered schema/version validation and compatibility suite", deployable: "contracts registry and published fixture set", ref: "packages/contracts/src/cap_contracts/; ci/tests/test_wp_test_002_contract_suite.py; evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md (static/fixture only; EV-L5 final-evidence evaluation pending)"}
   MEASUREMENT: {metric: "formal messages/artifacts in final evidence failing declared schema/version validation", threshold: "= 0", workload: "final evidence", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-CONTRACTVALID, TEST-EVT-SCHEMA]
-  EXECUTED_AS: [RUN-EVT-001-LOCAL-001, RUN-TEST-002-CI-20261206]  # registry fixtures only; final-evidence evaluation pending
+  EXECUTED_AS: [RUN-EVT-001-LOCAL-001, RUN-TEST-002-CI-20261206, RUN-TEST-002-CI-20261206-002]  # registry fixtures only; final-evidence evaluation pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -7593,8 +7593,9 @@ EVIDENCE_PENDING.
 Current-main validation checked 13 registered contracts and 26 published
 fixtures. This is static/fixture acceptance only; it does not establish
 broker, database, outbox, downstream-consumer or EV-L5 final-evidence runtime
-acceptance. `RUN-TEST-002-CI-20261206` records the focused suite and current-main
-CI run bindings. EvidenceState remains EVIDENCE_PENDING.
+acceptance. `RUN-TEST-002-CI-20261206` and
+`RUN-TEST-002-CI-20261206-002` record the focused suite and current-main CI
+run bindings. EvidenceState remains EVIDENCE_PENDING.
 
 ## 20. Rejected Alternatives
 

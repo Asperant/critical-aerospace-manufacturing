@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 61260276e02ffdc221ffdec9094d3ed6375c6ab01d2c064ff62dfbed13a723d2
+  sha256: d3049275a488496d337e8f59a0581055af205a470d444d1b27a70adb50e60a7c
 requirements:
   FR-GOV-001:
     meta:
@@ -6591,6 +6591,7 @@ edges:
 - {"from": "FR-EVT-006", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "EXECUTED_AS", "to": "RUN-EVT-001-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206", "applicability": "RECORDED"}
+- {"from": "FR-EVT-006", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206-002", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "MITIGATES", "to": "ARCH-R03", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "MITIGATES", "to": "ARCH-R10", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "DERIVED_FROM", "to": "ITEM-13", "applicability": "PLANNED"}
@@ -8895,6 +8896,7 @@ edges:
 - {"from": "NFR-DATA-005", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-005", "relation": "EXECUTED_AS", "to": "RUN-EVT-001-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-005", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-005", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206-002", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-006", "relation": "DERIVED_FROM", "to": "ITEM-55", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-006", "relation": "DERIVED_FROM", "to": "ITEM-46", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-006", "relation": "DERIVED_FROM", "to": "NFR-INV-48", "applicability": "PLANNED"}
