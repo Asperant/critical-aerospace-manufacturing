@@ -528,6 +528,39 @@ class TransitionTests(unittest.TestCase):
         result,*_=run_case(source='VALIDATING',target='DONE',mutate=unrelated_gates)
         self.assertEqual(result['result'],'VERIFIED')
 
+    def test_chg082_done_reconciliation_allows_pinned_source_but_ordinary_skip_stays_invalid(self):
+        wp,policy,plane,gh,envelope=fixture(source='VALIDATING',target='DONE')
+        policy['required_aggregate_ci']=['ci-gate']
+        gh.check_data[0].append({'name':'ci-gate','status':'completed','conclusion':'success',
+                                 'details_url':'https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/12/job/22'})
+        policy['lifecycle_reconciliation']={
+            'schema_version':'cap-lifecycle-reconciliation-v3',
+            'targets':['MERGED','VALIDATING','DONE'],
+            'sources':['BACKLOG','READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING'],
+        }
+        policy['source_manifest']['09_change/CHG-082.yaml']='pinned-change-blob'
+        envelope['evidence_refs']=['pr:1']
+
+        # Isolate the source-state transition guard; separate tests cover required
+        # WP-owned acceptance when a selected DoD applies.
+        policy['contexts'][wp]['work_package']['dod_refs']=[]
+        plane.item['state']='BACKLOG'
+        reconciled=t.evaluate('asrin',wp,'BACKLOG','DONE',plane.item,plane,policy,gh,envelope,
+                              reconcile_done=True)
+        self.assertEqual(reconciled['pr_facts']['merged'],True)
+
+        with self.assertRaises(t.Denied) as caught:
+            t.evaluate('asrin',wp,'BACKLOG','DONE',plane.item,plane,policy,gh,envelope)
+        self.assertEqual(caught.exception.code,'INVALID_CANONICAL_TRANSITION')
+
+        unpinned=dict(policy)
+        unpinned['source_manifest']=dict(policy['source_manifest'])
+        unpinned['source_manifest'].pop('09_change/CHG-082.yaml')
+        with self.assertRaises(t.Denied) as caught:
+            t.evaluate('asrin',wp,'BACKLOG','DONE',plane.item,plane,unpinned,gh,envelope,
+                       reconcile_done=True)
+        self.assertEqual(caught.exception.code,'INVALID_CANONICAL_TRANSITION')
+
     def test_done_does_not_wait_for_later_stage_dependency_readiness(self):
         def later_stage(policy,plane,gh,envelope):
             envelope['evidence_refs']=['pr:1']
