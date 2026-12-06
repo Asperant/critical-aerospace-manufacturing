@@ -150,6 +150,111 @@ def test_outbox_constraint_failure_rolls_back_core_mutation(
     )
 
 
+def test_accepted_dispatch_persists_typed_outbox_event_atomically_and_idempotently(
+    connection: psycopg.Connection[DictRow],
+) -> None:
+    setup_lot(connection)
+    connection.execute(
+        "UPDATE core.lot_state SET execution_state = 'QUEUED' WHERE id = 'L-1'"
+    )
+    command = DispatchLot.model_validate(
+        {
+            "idempotency_key": "dispatch-accepted-1",
+            "world_id": "primary",
+            "correlation_id": "corr-dispatch-accepted",
+            "target": {"entity_type": "Lot", "entity_id": "L-1"},
+            "expected": {"expected_revision": "l-r1"},
+            "operation_id": "OP-1",
+            "resource_id": "E-1",
+        }
+    )
+    service = CoreTransitionService(connection)
+
+    accepted = service.dispatch_lot(
+        {"core.lot.dispatch"}, command, resource_available=True
+    )
+    assert accepted.status is OutcomeStatus.ACCEPTED
+    assert (
+        service.dispatch_lot({"core.lot.dispatch"}, command, resource_available=True)
+        == accepted
+    )
+
+    state = connection.execute(
+        "SELECT revision, execution_state FROM core.lot_state WHERE id = 'L-1'"
+    ).fetchone()
+    assert state is not None
+    assert state["execution_state"] == "DISPATCHED"
+    assert state["revision"] != "l-r1"
+    event = connection.execute(
+        "SELECT event, publication_status, attempt_count FROM core.outbox "
+        "WHERE event->>'event_type' = 'production.lot-dispatch-authorized'"
+    ).fetchone()
+    assert event is not None
+    assert event["event"]["schema_version"] == 1
+    assert event["event"]["world_id"] == "primary"
+    assert event["event"]["correlation_id"] == "corr-dispatch-accepted"
+    assert event["event"]["causation_id"] == str(command.command_id)
+    assert event["event"]["payload"]["dispatch_id"] == str(command.command_id)
+    assert event["event"]["payload"]["aggregate_version"] == 1
+    assert event["event"]["payload"]["lot_revision"] == state["revision"]
+    assert event["publication_status"] == "PENDING"
+    assert event["attempt_count"] == 0
+    dispatch_event_count = connection.execute(
+        "SELECT count(*) AS count FROM core.outbox "
+        "WHERE event->>'event_type' = 'production.lot-dispatch-authorized'"
+    ).fetchone()
+    assert dispatch_event_count is not None
+    assert dispatch_event_count["count"] == 1
+
+
+def test_dispatch_outbox_constraint_failure_rolls_back_execution_and_outcome(
+    connection: psycopg.Connection[DictRow], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup_lot(connection)
+    setup_second_lot(connection)
+    connection.execute(
+        "UPDATE core.lot_state SET execution_state = 'QUEUED' WHERE id = 'L-2'"
+    )
+    service = CoreTransitionService(connection)
+    held = service.place_lot_on_hold({"core.lot.place_hold"}, hold_command())
+    assert held.status is OutcomeStatus.ACCEPTED
+    existing = connection.execute(
+        "SELECT event_id FROM core.outbox WHERE event_type = 'production.lot-held'"
+    ).fetchone()
+    assert existing is not None
+    monkeypatch.setattr(
+        "manufacturing_core.transitions.new_event_id", lambda: existing["event_id"]
+    )
+    command = DispatchLot.model_validate(
+        {
+            "idempotency_key": "dispatch-conflict-1",
+            "world_id": "primary",
+            "correlation_id": "corr-dispatch-conflict",
+            "target": {"entity_type": "Lot", "entity_id": "L-2"},
+            "expected": {"expected_revision": "l-r1"},
+            "operation_id": "OP-2",
+            "resource_id": "E-2",
+        }
+    )
+
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        service.dispatch_lot({"core.lot.dispatch"}, command, resource_available=True)
+
+    state = connection.execute(
+        "SELECT revision, execution_state FROM core.lot_state WHERE id = 'L-2'"
+    ).fetchone()
+    assert state is not None
+    assert state["revision"] == "l-r1"
+    assert state["execution_state"] == "QUEUED"
+    assert (
+        connection.execute(
+            "SELECT 1 FROM core.command_outcome "
+            "WHERE idempotency_key = 'dispatch-conflict-1'"
+        ).fetchone()
+        is None
+    )
+
+
 def test_hold_dispatch_and_authorization_negative_paths(
     connection: psycopg.Connection[DictRow],
 ) -> None:
