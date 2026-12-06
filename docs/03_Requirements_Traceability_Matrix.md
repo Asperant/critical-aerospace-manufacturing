@@ -4300,11 +4300,11 @@ FR-EVT-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-006 L169915"}
   DERIVED_FROM: [ITEM-22, ITEM-36, EV-INV-06]
   ALLOCATED_TO: [ARCH-EVT-SCHEMA, ARCH-CTR-EVTSCHEMA]
-  REALIZED_BY: {surface: "boundary schema validators (producer + consumer)", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/boundary.py; ci/tests/test_contract_registry.py; evidence/WP-EVT-001/CLOSEOUT.md (event consumer adoption pending)"}
+  REALIZED_BY: {surface: "boundary schema validators (producer + consumer)", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/boundary.py; ci/tests/test_contract_registry.py; ci/tests/test_wp_test_002_contract_suite.py; evidence/WP-EVT-001/CLOSEOUT.md; evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md (runtime consumer adoption pending)"}
   EXPOSED_BY: ["event schemas"]
   VERIFIED_BY: [TEST-EVT-SCHEMA]
   MITIGATES: [ARCH-R03, ARCH-R10]
-  EXECUTED_AS: [RUN-EVT-001-LOCAL-001]  # scoped unit/contract runs; final acceptance pending
+  EXECUTED_AS: [RUN-EVT-001-LOCAL-001, RUN-TEST-002-CI-20261206, RUN-TEST-002-CI-20261206-002]  # static/fixture suite; runtime consumer acceptance pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -7180,13 +7180,14 @@ NFR-DATA-005:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-DATA-005 L172490"}
   DERIVED_FROM: [ITEM-22, TEST-INV-28]
   ALLOCATED_TO: [ARCH-CTR-EVTSCHEMA, ARCH-CTR-CMDSCHEMA]
+  REALIZED_BY: {surface: "registered schema/version validation and compatibility suite", deployable: "contracts registry and published fixture set", ref: "packages/contracts/src/cap_contracts/; ci/tests/test_wp_test_002_contract_suite.py; evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md (static/fixture only; EV-L5 final-evidence evaluation pending)"}
   MEASUREMENT: {metric: "formal messages/artifacts in final evidence failing declared schema/version validation", threshold: "= 0", workload: "final evidence", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-CONTRACTVALID, TEST-EVT-SCHEMA]
-  EXECUTED_AS: [RUN-EVT-001-LOCAL-001]  # scoped unit/contract runs; final acceptance pending
+  EXECUTED_AS: [RUN-EVT-001-LOCAL-001, RUN-TEST-002-CI-20261206, RUN-TEST-002-CI-20261206-002]  # registry fixtures only; final-evidence evaluation pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed."
+  note: "WP-EVT-001 primitives and the WP-TEST-002 registered fixture suite are static/contract evidence only; see their scoped evidence records. Broker/runtime acceptance and the EV-L5 final-evidence evaluation remain unverified."
 NFR-DATA-006:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-DATA-006 L172499"}
   DERIVED_FROM: [ITEM-55, ITEM-46, NFR-INV-48, SC-INV-17]
@@ -7582,6 +7583,19 @@ by WP-CORE-007. This trace records the implemented static and role-binding
 surfaces; it does not claim the required EV-L3 cross-service integration or
 WP-SEC-002 service-identity acceptance. EvidenceState remains
 EVIDENCE_PENDING.
+
+### 19.16 WP-TEST-002 concrete implementation and verification assets
+
+| Concrete asset | Family | Source requirements |
+|---|---|---|
+| TEST-TEST-002-001 (`ci/tests/test_wp_test_002_contract_suite.py`: all registered declarations and published fixtures at producer/consumer boundaries, DEP-021 request validation, hash-verified schema loading, self-compatibility, and missing/extra-field rejection) | TEST-DATA-CONTRACTVALID, TEST-EVT-SCHEMA | FR-EVT-006, NFR-DATA-005 |
+
+Current-main validation checked 13 registered contracts and 26 published
+fixtures. This is static/fixture acceptance only; it does not establish
+broker, database, outbox, downstream-consumer or EV-L5 final-evidence runtime
+acceptance. `RUN-TEST-002-CI-20261206` and
+`RUN-TEST-002-CI-20261206-002` record the focused suite and current-main CI
+run bindings. EvidenceState remains EVIDENCE_PENDING.
 
 ## 20. Rejected Alternatives
 

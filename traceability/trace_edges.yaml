@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 28a38610356bab46678d3e472344d8ce274077540d7c5da19cd3155b38bdb728
+  sha256: d3049275a488496d337e8f59a0581055af205a470d444d1b27a70adb50e60a7c
 requirements:
   FR-GOV-001:
     meta:
@@ -1041,7 +1041,7 @@ requirements:
     realization:
       surface: boundary schema validators (producer + consumer)
       deployable: contracts package
-      ref: packages/contracts/src/cap_contracts/boundary.py; ci/tests/test_contract_registry.py; evidence/WP-EVT-001/CLOSEOUT.md (event consumer adoption pending)
+      ref: packages/contracts/src/cap_contracts/boundary.py; ci/tests/test_contract_registry.py; ci/tests/test_wp_test_002_contract_suite.py; evidence/WP-EVT-001/CLOSEOUT.md; evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md (runtime consumer adoption pending)
   FR-EVT-007:
     meta:
       class: F1
@@ -5729,7 +5729,11 @@ requirements:
       workload: final evidence
       hardware: N/A (not hardware-bound)
       observed: null
-    note: Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed.
+    note: WP-EVT-001 primitives and the WP-TEST-002 registered fixture suite are static/contract evidence only; see their scoped evidence records. Broker/runtime acceptance and the EV-L5 final-evidence evaluation remain unverified.
+    realization:
+      surface: registered schema/version validation and compatibility suite
+      deployable: contracts registry and published fixture set
+      ref: packages/contracts/src/cap_contracts/; ci/tests/test_wp_test_002_contract_suite.py; evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md (static/fixture only; EV-L5 final-evidence evaluation pending)
   NFR-DATA-006:
     meta:
       class: H0
@@ -6581,9 +6585,13 @@ edges:
 - {"from": "FR-EVT-006", "relation": "EXPOSED_BY", "to": "event schemas", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "REALIZED_BY", "to": "repo:packages/contracts/src/cap_contracts/boundary.py", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_contract_registry.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-006", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_wp_test_002_contract_suite.py", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "REALIZED_BY", "to": "repo:evidence/WP-EVT-001/CLOSEOUT.md", "applicability": "RECORDED"}
+- {"from": "FR-EVT-006", "relation": "REALIZED_BY", "to": "repo:evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "EXECUTED_AS", "to": "RUN-EVT-001-LOCAL-001", "applicability": "RECORDED"}
+- {"from": "FR-EVT-006", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206", "applicability": "RECORDED"}
+- {"from": "FR-EVT-006", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206-002", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "MITIGATES", "to": "ARCH-R03", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "MITIGATES", "to": "ARCH-R10", "applicability": "PLANNED"}
 - {"from": "FR-EVT-007", "relation": "DERIVED_FROM", "to": "ITEM-13", "applicability": "PLANNED"}
@@ -8881,9 +8889,14 @@ edges:
 - {"from": "NFR-DATA-005", "relation": "DERIVED_FROM", "to": "TEST-INV-28", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-005", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-EVTSCHEMA", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-005", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-CMDSCHEMA", "applicability": "PLANNED"}
+- {"from": "NFR-DATA-005", "relation": "REALIZED_BY", "to": "repo:packages/contracts/src/cap_contracts/", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-005", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_wp_test_002_contract_suite.py", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-005", "relation": "REALIZED_BY", "to": "repo:evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-005", "relation": "VERIFIED_BY", "to": "TEST-DATA-CONTRACTVALID", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-005", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-005", "relation": "EXECUTED_AS", "to": "RUN-EVT-001-LOCAL-001", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-005", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-005", "relation": "EXECUTED_AS", "to": "RUN-TEST-002-CI-20261206-002", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-006", "relation": "DERIVED_FROM", "to": "ITEM-55", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-006", "relation": "DERIVED_FROM", "to": "ITEM-46", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-006", "relation": "DERIVED_FROM", "to": "NFR-INV-48", "applicability": "PLANNED"}
