@@ -6,10 +6,14 @@ outbox boundary. It does not claim WP-CORE-005 completion or lifecycle change.
 ## Executed verification
 
 - Source commit: `55f74d5b098d931f4a3cde3ac838d118cdd6e724`.
+- Follow-up commit `8e604428eb00c35c50d81d157288f3e5488476cb` only narrows a
+  nullable test-result assertion for static typing.
 - Database: disposable PostgreSQL 18.6 container; generated database and roles
   were removed by the test fixture.
 - Command: `python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_transitions_persistence.py -m integration -q`.
 - Result: **5 passed**.
+- Final-head Core unit suite: **438 passed, 118 deselected**; pinned CI Pyright:
+  **0 errors**.
 
 The added acceptance cases verify that an accepted queued-lot dispatch persists
 the `production.lot-dispatch-authorized` v1 event with the accepted lot
