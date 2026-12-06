@@ -4,9 +4,17 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from cap_contracts.envelope import SimulationTime
 from conftest import Database
 from manufacturing_core.database import connect_runtime
 from manufacturing_core.domain import Lot, ProductionOrder, SerializedComponent
+from manufacturing_core.http_context import (
+    CORE_ORDER_QUERY_OPERATION,
+    CORE_ORDER_QUERY_VERSION,
+    TrustedCoreHttpContext,
+    bind_core_order_query_v1,
+    execute_core_order_query_v1,
+)
 from manufacturing_core.query_v1 import (
     CONTRACT_VERSION,
     OrderQueryRequestV1,
@@ -54,13 +62,27 @@ def test_persistence_to_read_only_query(database: Database, scenario: str) -> No
                 )
         with connect_runtime(database.runtime_dsn) as reader, reader.transaction():
             reader.execute("SET TRANSACTION READ ONLY")
-            result = query_order_v1(
-                CoreRepository(reader),
-                OrderQueryRequestV1(
-                    contract_version=CONTRACT_VERSION,
-                    order_id=expected.order.id,
+            request = OrderQueryRequestV1(
+                contract_version=CONTRACT_VERSION,
+                order_id=expected.order.id,
+            )
+            trusted_context = TrustedCoreHttpContext(
+                world_id="W-SYNTHETIC-TEST",
+                correlation_id="corr-core-query-1",
+                causation_id="cause-core-query-1",
+                trace_id="trace-core-query-1",
+                time_context=SimulationTime(
+                    seconds=10.0, simulation_run_id="run-core-query-1"
                 ),
             )
+            bound = bind_core_order_query_v1(
+                operation_id=CORE_ORDER_QUERY_OPERATION,
+                operation_version=CORE_ORDER_QUERY_VERSION,
+                request=request,
+                request_world_id="W-SYNTHETIC-TEST",
+                trusted_context=trusted_context,
+            )
+            result = execute_core_order_query_v1(CoreRepository(reader), bound)
             assert result == expected
             assert result.model_dump_json() == expected.model_dump_json()
             assert reader.execute("SHOW transaction_read_only").fetchone() == {
