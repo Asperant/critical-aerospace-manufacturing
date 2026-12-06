@@ -1,0 +1,60 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-EVT-005",
+  "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0",
+  "technical_closure_sha": "7be828e49845a99edf8915f58416b510bbada47f",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47714764893,
+      "conclusion": "success",
+      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47714764786,
+      "conclusion": "success",
+      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+    },
+    {
+      "name": "release",
+      "run_id": 47714764889,
+      "conclusion": "success",
+      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-EVT-005/DOD-ASSESSMENT-2026-12-07.md",
+    "source_sha256": "de2029f4439fca153c8b4cf2e493ef07b780777d8a97083e02c07b4c7999e403",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "This WP provides a static repository and CI check, not a runtime capability or metric surface.",
+        "evidence_refs": [
+          "repo:ci/scripts/check_architecture_boundaries.py",
+          "repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md"
+        ]
+      },
+      "DOD-WP-07": {
+        "result": "N/A",
+        "reason": "This static CI gate introduces no runtime operator action; its invocation and limits are documented.",
+        "evidence_refs": [
+          "repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md",
+          "repo:.github/workflows/ci.yml"
+        ]
+      },
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": ["FR-EVT-007"]
+  }
+}
