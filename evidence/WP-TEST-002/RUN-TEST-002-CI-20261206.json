@@ -1,0 +1,44 @@
+{
+  "run_id": "RUN-TEST-002-CI-20261206",
+  "work_package": "WP-TEST-002",
+  "source_main_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+  "verification_scope": "Registered contract and schema fixture checks only; no broker/database runtime acceptance or EV-L5 final-evidence evaluation is claimed.",
+  "registered_contracts": 13,
+  "published_fixtures": 26,
+  "producer_authority_bindings_verified": true,
+  "focused_tests": {
+    "command": "python -m pytest -q ci/tests/test_core_command_contract.py ci/tests/test_core_domain_event_contracts.py ci/tests/test_contract_compatibility.py ci/tests/test_contract_version_policy.py ci/tests/test_contract_resolved_compatibility.py ci/tests/test_contract_stream_catalog.py ci/tests/test_contract_ci_gate.py ci/tests/test_contract_publisher_permissions.py ci/tests/test_vision_inspection_observation_contract.py ci/tests/test_wp_test_002_contract_suite.py ci/tests/test_contract_schema_references.py ci/tests/test_contract_naming.py ci/tests/test_contract_registry.py ci/tests/test_contract_subject_bindings.py ci/tests/test_contracts.py ci/tests/test_contract_producer_authority.py",
+    "environment": "Locked CI Python 3.11 environment",
+    "result": "502 passed"
+  },
+  "current_main_ci": [
+    {
+      "run_id": 47696725858,
+      "workflow": "ci",
+      "head_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+      "conclusion": "success",
+      "jobs": {
+        "t1-unit": "success",
+        "t1-contract": "success"
+      }
+    },
+    {
+      "run_id": 47696725810,
+      "workflow": "projectctl-full-regression",
+      "head_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+      "conclusion": "success"
+    },
+    {
+      "run_id": 47696725865,
+      "workflow": "release",
+      "head_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+      "conclusion": "success"
+    }
+  ],
+  "integration_status": "NOT_RUN",
+  "limitations": [
+    "Current-main t1-integration was skipped.",
+    "Fixtures do not prove runtime broker, database, outbox or downstream-consumer acceptance.",
+    "The NFR-DATA-005 EV-L5 final-evidence evaluation remains pending."
+  ]
+}
