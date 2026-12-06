@@ -1,0 +1,46 @@
+{
+  "run_id": "RUN-EVT-005-CI-20261206",
+  "work_package": "WP-EVT-005",
+  "source_main_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+  "verification_scope": "Architecture boundary static rules only; EV-L3 cross-service integration remains pending.",
+  "focused_tests": {
+    "command": "python -m pytest -q ci/tests/test_architecture_boundaries.py",
+    "environment": "Locked CI Python 3.11 environment",
+    "result": "4 passed"
+  },
+  "supplementary_existing_tests": {
+    "command": "python -m pytest -q ci/tests/test_architecture_rules.py",
+    "owner_work_package": "WP-TEST-007",
+    "result": "27 passed",
+    "attribution_note": "Executed as a related cross-check; not counted as WP-EVT-005-owned acceptance."
+  },
+  "current_main_ci": [
+    {
+      "run_id": 47696725858,
+      "workflow": "ci",
+      "head_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+      "conclusion": "success",
+      "job": "t1-static",
+      "step": "Architecture boundary rules (WP-EVT-005)",
+      "step_conclusion": "success"
+    },
+    {
+      "run_id": 47696725810,
+      "workflow": "projectctl-full-regression",
+      "head_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+      "conclusion": "success"
+    },
+    {
+      "run_id": 47696725865,
+      "workflow": "release",
+      "head_sha": "c9b66b1cd36b7624f2a918c5f6cc1cc2db75013d",
+      "conclusion": "success"
+    }
+  ],
+  "integration_status": "NOT_RUN",
+  "limitations": [
+    "The workflow t1-integration was skipped on this main run.",
+    "No cross-service database-access integration acceptance is claimed.",
+    "WP-SEC-002 runtime service-identity acceptance is outside this record."
+  ]
+}
