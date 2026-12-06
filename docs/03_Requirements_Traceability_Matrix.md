@@ -3851,7 +3851,7 @@ FR-CORE-013:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-013 L169861"}
   DERIVED_FROM: [ITEM-13, ITEM-34, ITEM-35, DA-INV-03, DB-INV-02, INT-INV-01]
   ALLOCATED_TO: [ARCH-CORE-DB, ARCH-CORE-CMD]
-  REALIZED_BY: {surface: "versioned migration ledger; explicit per-service role bindings; same-schema grants with cross-schema denial", deployable: "manufacturing-core + PostgreSQL runtime", ref: "services/manufacturing-core/src/manufacturing_core/migrate.py; services/manufacturing-core/src/manufacturing_core/role_matrix.py; services/manufacturing-core/src/manufacturing_core/role_matrix.json"}
+  REALIZED_BY: {surface: "versioned migration ledger; explicit per-service role bindings; same-schema grants with cross-schema denial", deployable: "manufacturing-core + PostgreSQL runtime", ref: "services/manufacturing-core/src/manufacturing_core/migrate.py; services/manufacturing-core/src/manufacturing_core/role_matrix.py; services/manufacturing-core/src/manufacturing_core/role_matrix.json; services/manufacturing-core/tests/persistence/test_role_matrix_integration.py"}
   GOVERNED_BY: ["DB role/grant configuration"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-SEC-SVCID, TEST-AUTH-NEG]
   MITIGATES: [ARCH-R05]
@@ -7596,6 +7596,20 @@ broker, database, outbox, downstream-consumer or EV-L5 final-evidence runtime
 acceptance. `RUN-TEST-002-CI-20261206` and
 `RUN-TEST-002-CI-20261206-002` record the focused suite and current-main CI
 run bindings. EvidenceState remains EVIDENCE_PENDING.
+
+### 19.17 WP-CORE-007 concrete PostgreSQL role-matrix acceptance asset
+
+| Concrete asset | Family | Source requirements |
+|---|---|---|
+| `services/manufacturing-core/tests/persistence/test_role_matrix_integration.py`: real PostgreSQL 18 acceptance for all four explicit owner/runtime bindings, service-local SELECT/INSERT, denied UPDATE, and denied cross-schema SELECT/INSERT | TEST-SEC-SVCID | FR-CORE-013 |
+
+`RUN-CORE-007-ROLE-MATRIX-20261206-001` and
+`RUN-CORE-007-ROLE-MATRIX-20261207-001` record the disposable PostgreSQL
+executions and cleanup. They use generated test-only identities and do not
+claim any deployed service identity, anonymous HTTP mutation rejection,
+shared-host DEP-007 readiness, or full TEST-SEC-SVCID acceptance. The
+requirement's full CI/INTEGRATION acceptance and EvidenceState remain
+EVIDENCE_PENDING.
 
 ## 20. Rejected Alternatives
 

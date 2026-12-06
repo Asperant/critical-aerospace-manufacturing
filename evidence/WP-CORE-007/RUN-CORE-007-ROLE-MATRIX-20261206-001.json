@@ -1,0 +1,33 @@
+{
+  "run_id": "RUN-CORE-007-ROLE-MATRIX-20261206-001",
+  "work_package": "WP-CORE-007",
+  "source_main_sha": "4d107370c2b918808895c04c5972a2def57622be",
+  "implementation_commit": "e27a037f5ef925a8f737465228e2ae498b85480f",
+  "verification_scope": "Real PostgreSQL 18 role/grant integration for the explicit core, twin, automation and ai schema bindings. Generated identities are test-only.",
+  "database_environment": {
+    "postgresql_version": "18.6",
+    "isolation": "Dedicated disposable container; loopback port only; 1 GiB tmpfs data directory; no shared volumes",
+    "test_database_cleanup_verified": true,
+    "test_role_cleanup_verified": true
+  },
+  "role_contract": {
+    "schemas": ["core", "twin", "automation", "ai"],
+    "owner_roles": "Distinct generated NOLOGIN, non-administrative test roles",
+    "runtime_roles": "Distinct generated LOGIN roles with no administrative attributes",
+    "same_schema_select_and_insert": "allowed",
+    "same_schema_update": "denied",
+    "cross_schema_select_and_insert": "denied for all 12 foreign schema pairs"
+  },
+  "focused_tests": {
+    "command": "python -m pytest -q -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_role_matrix_integration.py services/manufacturing-core/tests/persistence/test_persistence.py services/manufacturing-core/tests/test_role_matrix.py",
+    "environment": "Locked CI Python 3.11 environment; CORE_TEST_DISPOSABLE=1",
+    "result": "31 passed in 1.13s"
+  },
+  "code_defect_found": "apply_role_matrix assumed dictionary rows from a database connection; provisioning connections may use psycopg's default tuple rows. It now selects dict_row on its local cursor.",
+  "limitations": [
+    "The generated database roles are not deployed service identities.",
+    "This does not establish anonymous HTTP mutation rejection or complete TEST-SEC-SVCID acceptance.",
+    "DEP-007 shared-host integration readiness remains NOT_READY.",
+    "Post-merge main CI and post-merge DoD evidence are not yet available."
+  ]
+}
