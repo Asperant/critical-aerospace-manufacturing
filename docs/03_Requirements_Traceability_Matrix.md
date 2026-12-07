@@ -1554,7 +1554,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
-| FR-UI-001 | React/Vite SPA shell via BFF only | CONTRACT:BFF UI-facing API | `services/operations-bff/src/operations_bff/backend_context.py` | M4 (F0/F1) |
+| FR-UI-001 | React/Vite SPA shell via BFF only | CONTRACT:BFF UI-facing API | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-UI-002 | manufacturing facility/Twin state views scoped to active WorldID | CONTRACT:BFF UI-facing API · CONTRACT:realtime channel (OD-EDGE-01) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-UI-003 | inspection viewer with overlays via scoped artifact access | CONTRACT:Artifact Access API (scoped capability) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-UI-004 | RCA hypothesis/evidence/abstention panels | CONTRACT:IC-AI-003 via BFF view model | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -5461,14 +5461,14 @@ FR-UI-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-UI-001 L170062"}
   DERIVED_FROM: [ITEM-33, ITEM-68, UI-INV-15]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-EDGE-BFF]
-  REALIZED_BY: {surface: "React/Vite SPA shell via BFF only; session-derived Core order-query v1 context binding", deployable: "command-center-web + operations-bff", ref: "services/command-center-web/src; services/operations-bff/src/operations_bff/backend_context.py; services/operations-bff/contracts/v1/operations-bff.openapi.yaml"}
+  REALIZED_BY: {surface: "React/Vite SPA shell via BFF only", deployable: "command-center-web + operations-bff", ref: TBD_BY_IMPLEMENTATION}
   EXPOSED_BY: ["BFF UI-facing API"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [E2E-01, AV-SCEN-01, DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-UI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-002 L170063"}
   DERIVED_FROM: [ITEM-33, UI-INV-02, UI-INV-12]

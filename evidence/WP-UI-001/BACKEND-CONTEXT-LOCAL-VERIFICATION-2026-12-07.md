@@ -14,9 +14,9 @@ context without echoing supplied values. The binding objects are immutable and
 do not accept raw browser headers.
 
 The BFF package now declares its direct dependency on the shared
-`cap-contracts` package. The FR-UI-001 trace realization points to the existing
-shell, BFF contract, and this implementation; its coverage remains `ALLOCATED`
-and final evidence remains `EVIDENCE_PENDING`.
+`cap-contracts` package. The canonical FR-UI-001 trace is unchanged in this
+slice. The implementation is not treated as requirement acceptance; WP-owned
+integration and final evidence remain pending.
 
 ## Checks run
 

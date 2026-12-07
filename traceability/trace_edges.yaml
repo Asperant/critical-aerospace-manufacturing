@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 29421cace41081c0d933e2f3bae310841e82845220d729c65e8742dd9b41f137
+  sha256: e3ec71359361ae59324a26b5a9190a8e3fa111a1799702fe62426abb83ae166f
 requirements:
   FR-GOV-001:
     meta:
@@ -2725,11 +2725,11 @@ requirements:
     state:
       coverage: ALLOCATED
       planning: VERIFY_PLANNED
-      evidence: EVIDENCE_PENDING
+      evidence: NOT_YET_EXECUTED
     realization:
-      surface: React/Vite SPA shell via BFF only; session-derived Core order-query v1 context binding
+      surface: React/Vite SPA shell via BFF only
       deployable: command-center-web + operations-bff
-      ref: services/command-center-web/src; services/operations-bff/src/operations_bff/backend_context.py; services/operations-bff/contracts/v1/operations-bff.openapi.yaml
+      ref: TBD_BY_IMPLEMENTATION
   FR-UI-002:
     meta:
       class: F1
@@ -7703,9 +7703,7 @@ edges:
 - {"from": "FR-UI-001", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-001", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-BFF", "applicability": "PLANNED"}
 - {"from": "FR-UI-001", "relation": "EXPOSED_BY", "to": "BFF UI-facing API", "applicability": "PLANNED"}
-- {"from": "FR-UI-001", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src", "applicability": "RECORDED"}
-- {"from": "FR-UI-001", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/backend_context.py", "applicability": "RECORDED"}
-- {"from": "FR-UI-001", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/contracts/v1/operations-bff.openapi.yaml", "applicability": "RECORDED"}
+- {"from": "FR-UI-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-UI-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-001", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
