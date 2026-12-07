@@ -5629,7 +5629,7 @@ FR-PLAT-004:
   GOVERNED_BY: ["deployment workflow"]
   VERIFIED_BY: [TEST-PLAT-CD, INSP-DEP-HOST, TEST-CICD-002-001, TEST-CICD-002-003, TEST-CICD-002-004]
   MITIGATES: [PLAT-R08]
-  EXECUTED_AS: [RUN-CICD-002-DEV-005]  # DEV run on the shared host; INTEGRATION acceptance (TEST-PLAT-CD, INSP-DEP-HOST) pending
+  EXECUTED_AS: [RUN-CICD-002-DEV-005, RUN-CICD-002-INT-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-005 DEV run; INT-001/003 INTEGRATION (EV-L3) SUCCEEDED, INT-002 FAILED at rollout (kept)
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -5641,7 +5641,7 @@ FR-PLAT-005:
   REALIZED_BY: {surface: "ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)", deployable: "release workflow and deploy command", ref: "tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md"}
   USES_DATA: ["ReleaseManifest", "DeploymentRecord"]
   VERIFIED_BY: [TEST-PLAT-CD, INSP-DEP-HOST, TEST-CICD-002-002, TEST-CICD-002-003]
-  EXECUTED_AS: [RUN-CICD-002-DEV-005]  # DEV run on the shared host; INTEGRATION acceptance (TEST-PLAT-CD, INSP-DEP-HOST) pending
+  EXECUTED_AS: [RUN-CICD-002-DEV-005, RUN-CICD-002-INT-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-005 DEV run; INT-001/003 INTEGRATION (EV-L3) SUCCEEDED, INT-002 FAILED at rollout (kept)
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -7012,7 +7012,7 @@ NFR-DEP-003:
   MEASUREMENT: {metric: "manual source-code patches on target host for formal deployment", threshold: "= 0", workload: "formal deployments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-DEP-HOST, TEST-PLAT-CD, TEST-CICD-002-003]
   MITIGATES: [PLAT-R08]
-  EXECUTED_AS: [RUN-CICD-002-DEV-005]  # DEV run on the shared host; INTEGRATION acceptance (TEST-PLAT-CD, INSP-DEP-HOST) pending
+  EXECUTED_AS: [RUN-CICD-002-DEV-005, RUN-CICD-002-INT-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-005 DEV run; INT-001/003 INTEGRATION (EV-L3) SUCCEEDED, INT-002 FAILED at rollout (kept)
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
