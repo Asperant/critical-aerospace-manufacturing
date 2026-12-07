@@ -6,7 +6,9 @@
     "services/manufacturing-simulator/src",
     "services/manufacturing-simulator/tests",
     "services/scheduler-service/src",
-    "services/scheduler-service/tests"
+    "services/scheduler-service/tests",
+    "services/automation/src",
+    "services/automation/tests"
   ],
   "exclude": ["**/.venv", "**/__pycache__"],
   "pythonVersion": "3.11",
@@ -32,6 +34,14 @@
         "packages/contracts/src",
         "ci/scripts",
         "services/operational-twin/src"
+      ]
+    },
+    {
+      "root": "services/automation",
+      "extraPaths": [
+        "services/automation/src",
+        "services/automation/tests",
+        "packages/contracts/src"
       ]
     },
     {
