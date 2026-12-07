@@ -96,6 +96,13 @@ def test_every_service_has_health_check_and_memory_limit(name: str) -> None:
         }, f"{name} -> {dependency}: wait for health or completion"
 
 
+def test_postgres_health_waits_for_the_real_server() -> None:
+    """WP-PLAT-003: never healthy on initdb's socket-only temporary server."""
+    check = SERVICES["postgres"]["healthcheck"]
+    assert "-h 127.0.0.1" in check["test"][1]
+    assert int(check["start_period"].removesuffix("s")) >= 180
+
+
 def test_infra_memory_budget() -> None:
     total = sum(
         mebibytes(SERVICES[n]["deploy"]["resources"]["limits"]["memory"]) for n in INFRA
