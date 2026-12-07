@@ -12,9 +12,11 @@ from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Any
 
 SCHEDULING_SNAPSHOT_READ = "twin:scheduling-snapshot:read"
+_QUERY_DURATION: Any = None
 _FRESHNESS_STATUSES = frozenset({"FRESH", "DEGRADED", "STALE"})
 _MAINTENANCE_STATES = frozenset(
     {"AVAILABLE", "PLANNED_MAINTENANCE", "IN_MAINTENANCE", "UNAVAILABLE"}
@@ -31,6 +33,23 @@ class SnapshotQueryError(ValueError):
 
 class ReadScopeDenied(PermissionError):
     """The authenticated consumer has no approved read scope."""
+
+
+def _record_query_duration(duration_seconds: float, outcome: str) -> None:
+    """Record bounded query timing without world or consumer identity labels."""
+    global _QUERY_DURATION
+    if _QUERY_DURATION is None:
+        from opentelemetry import metrics
+
+        _QUERY_DURATION = metrics.get_meter("digital-twin-service").create_histogram(
+            "twin.scheduling_snapshot.query.duration",
+            unit="s",
+            description="Twin SchedulingSnapshot query and validation duration",
+        )
+    _QUERY_DURATION.record(
+        max(0.0, duration_seconds),
+        {"operation": "scheduling_snapshot.v1", "outcome": outcome},
+    )
 
 
 @dataclass(frozen=True)
@@ -197,15 +216,30 @@ class TwinQueryAPI:
         self, context: TwinReadContext, *, world_id: str
     ) -> dict[str, Any]:
         """Return a validated snapshot without granting mutation authority."""
-
-        consumer_id = _nonblank(context.consumer_id, "consumer_id")
-        configured = self._consumer_scopes.get(consumer_id)
-        if configured is None or SCHEDULING_SNAPSHOT_READ not in configured:
-            raise ReadScopeDenied(
-                "consumer is not approved for SchedulingSnapshot reads"
-            )
-        if SCHEDULING_SNAPSHOT_READ not in context.scopes:
-            raise ReadScopeDenied("request context lacks SchedulingSnapshot read scope")
-        requested_world = _nonblank(world_id, "world_id")
-        snapshot = self._snapshot_provider(requested_world)
-        return _validate_snapshot(snapshot, requested_world)
+        started = perf_counter()
+        outcome = "ERROR"
+        try:
+            consumer_id = _nonblank(context.consumer_id, "consumer_id")
+            configured = self._consumer_scopes.get(consumer_id)
+            if configured is None or SCHEDULING_SNAPSHOT_READ not in configured:
+                raise ReadScopeDenied(
+                    "consumer is not approved for SchedulingSnapshot reads"
+                )
+            if SCHEDULING_SNAPSHOT_READ not in context.scopes:
+                raise ReadScopeDenied(
+                    "request context lacks SchedulingSnapshot read scope"
+                )
+            requested_world = _nonblank(world_id, "world_id")
+            snapshot = self._snapshot_provider(requested_world)
+            result = _validate_snapshot(snapshot, requested_world)
+        except ReadScopeDenied:
+            outcome = "DENIED"
+            raise
+        except SnapshotQueryError:
+            outcome = "REJECTED"
+            raise
+        else:
+            outcome = "SUCCESS"
+            return result
+        finally:
+            _record_query_duration(perf_counter() - started, outcome)
