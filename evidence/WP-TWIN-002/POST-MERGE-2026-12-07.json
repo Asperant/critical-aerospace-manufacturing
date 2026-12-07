@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-002",
-  "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
+  "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
   "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
-  "run_id": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47889941288,
+      "run_id": 47931178957,
       "conclusion": "success",
-      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47889941223,
+      "run_id": 47931179285,
       "conclusion": "success",
-      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
     },
     {
       "name": "release",
-      "run_id": 47889941340,
+      "run_id": 47931178878,
       "conclusion": "success",
-      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-21A5307-2026-12-07.md",
-    "source_sha256": "b97a4571951ef0ea867da98a9304ea4252e42b6694668f4aef7238aaffe6b862",
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-4F56E32-2026-12-08.md",
+    "source_sha256": "aebd81bc3d7026942c3fb0e003bb98db07ad587aaf88b620828f871eb29bf288",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -40,8 +40,8 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
-    "validation_scope": "Exact-main CI and selected WP-owned sources are hash-bound; current shared RTM/trace rows are independently revalidated by the WP-scoped post-merge and trace validators.",
+    "validated_main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+    "validation_scope": "Evidence refresh based on exact main 4f56e32; canonical requirement rows, seeded registry and generated views pass cap_trace validate and drift, with PR CI repeating validation.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -56,6 +56,6 @@
     "FR-TWIN-004": "EVIDENCE_PENDING: broader EV-L4 measurement/evaluation remains open; revision/freshness behavior is recorded.",
     "FR-TWIN-005": "EVIDENCE_PENDING: AV-SCEN-07 bounded five-minute outage/drain target remains open; source-bound real interruption/recovery evidence is recorded.",
     "NFR-UX-002": "EVIDENCE_PENDING: full scenario measurement remains open; source-bound stale-state browser acceptance is recorded.",
-    "current_main_t1_integration": "SKIPPED at exact main 21A5307; no current-main integration execution is claimed."
+    "current_main_t1_integration": "PASS at exact main 4f56e32 (ci run 47931178957, t1-integration job 147019791420): real PostgreSQL/NATS Twin persistence, Core outbox projection, broker recovery and stale-state browser acceptance passed."
   }
 }

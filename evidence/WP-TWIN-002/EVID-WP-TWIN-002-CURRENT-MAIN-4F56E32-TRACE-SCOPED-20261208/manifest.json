@@ -1,0 +1,84 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208",
+  "source_main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+  "technical_closure_pr": 295,
+  "technical_closure_merge_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "current_main_sha_at_refresh": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI and REAL PostgreSQL/NATS integration at 4f56e32, including broker recovery and stale-state browser acceptance.",
+  "status": "EXACT_MAIN_CI_AND_REAL_INTEGRATION_PASS_BROADER_ACCEPTANCE_PENDING_TRACE_VALIDATED",
+  "claim_boundary": "Exact-main CI/unit and REAL Twin persistence, Core-to-Twin integration, JetStream broker interruption/backlog recovery and stale-state browser acceptance at 4f56e32. Does not claim the five-minute outage/drain target, AV-SCEN-01/07/09, BENCH-PERF-CORE, final evaluation or DEP-035 milestone readiness. Shared RTM/trace views are validated against current WP-owned rows rather than pinned as whole blobs.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207.json",
+      "sha256": "5c286235e58b2f138e934427e5b7789e4c85b49a1237d58fb6bf92c506e6200c"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-21A5307-2026-12-07.md",
+      "sha256": "b97a4571951ef0ea867da98a9304ea4252e42b6694668f4aef7238aaffe6b862"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-21A5307-2026-12-07.md",
+      "sha256": "daf006ed3081d3315f717517bd85598622adb31e35e91407bcc8e17103523e5a"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-21A5307-20261207.json",
+      "sha256": "def7036b4445ce6bde016ee11e5346bc16b789fc1ad6ebe6553931bd46b09ac8"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-07.json",
+      "sha256": "393c4d5fa63cdc5cd438ce821f7abfb8336211896c4873a52191f900e8fce003"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "sha256": "2d97938837b352a01d607df5c8b44abb8057c2cbc8802d28240939d4a2e6a1e8"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "d66c41357fba8efb608d2baa39798bd91f59d647ee68567003b9665afae930e2"
+    },
+    {
+      "path": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "sha256": "08c348ce9d57911d4498ae22cebb7b3e4f70bbb1a2cd5c88ef491bd9d45dfb81"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207/README.md",
+      "sha256": "aff8622250e5553769d76f3f31e6536ecda368ceead2ccc09ba10dd46cacdd1a"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208/README.md",
+      "sha256": "4076d26cff947ab77ee50baedcf3f96395af5bd7b065c87fda7132995fa4d8a4"
+    },
+    {
+      "path": "services/operational-twin/tests/test_projector.py",
+      "sha256": "2ae5261bd87210fa9c56b7e75b6619995a7ff7c6d04d80fd7722e36cd61f37c8"
+    }
+  ]
+}
