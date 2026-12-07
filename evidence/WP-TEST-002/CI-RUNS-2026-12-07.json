@@ -1,0 +1,66 @@
+{
+  "schema": "cap.current-main-ci/v1",
+  "work_package": "WP-TEST-002",
+  "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
+  "runs": [
+    {
+      "run_id": 47742712170,
+      "name": "ci",
+      "head_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run_id": 47742712182,
+      "name": "projectctl-full-regression",
+      "head_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "run_id": 47742712199,
+      "name": "release",
+      "head_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "check_runs": [
+    {
+      "name": "ci-gate",
+      "run_id": 47742712170,
+      "conclusion": "success"
+    },
+    {
+      "name": "projectctl-full",
+      "run_id": 47742712182,
+      "conclusion": "success"
+    },
+    {
+      "name": "release-plan",
+      "run_id": 47742712199,
+      "conclusion": "success"
+    },
+    {
+      "name": "release-build (mlflow)",
+      "run_id": 47742712199,
+      "conclusion": "success"
+    },
+    {
+      "name": "release-build (command-center-web)",
+      "run_id": 47742712199,
+      "conclusion": "success"
+    },
+    {
+      "name": "release-build (demo-runtime)",
+      "run_id": 47742712199,
+      "conclusion": "success"
+    }
+  ]
+}

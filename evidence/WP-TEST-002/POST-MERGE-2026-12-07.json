@@ -1,31 +1,31 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TEST-002",
-  "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0",
+  "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
   "technical_closure_sha": "ace469d1b9d9415ef93ae37c982d998470d94c48",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47714764893,
+      "run_id": 47742712170,
       "conclusion": "success",
-      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+      "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47714764786,
+      "run_id": 47742712182,
       "conclusion": "success",
-      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+      "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181"
     },
     {
       "name": "release",
-      "run_id": 47714764889,
+      "run_id": 47742712199,
       "conclusion": "success",
-      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+      "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181"
     }
   ],
   "dod": {
     "source": "evidence/WP-TEST-002/DOD-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "ab8fb8b789bfc1b8b95e031d98e0b18ffb7ddee523b4c15470b3dd21eb0432b4",
+    "source_sha256": "fef008a2706993a8f4214ad61838414f9fb6643717887c01fb46888b15e78d5a",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -33,7 +33,7 @@
       "DOD-WP-04": "PASS",
       "DOD-WP-06": {
         "result": "N/A",
-        "reason": "This WP provides contract verification tooling and tests, not a runtime capability or telemetry surface.",
+        "reason": "Contract verification tooling only; no runtime capability or telemetry surface.",
         "evidence_refs": [
           "repo:ci/tests/test_wp_test_002_contract_suite.py",
           "repo:evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md"
@@ -41,7 +41,7 @@
       },
       "DOD-WP-07": {
         "result": "N/A",
-        "reason": "The contract-test suite introduces no runtime operator action; existing contract usage and acceptance limits are documented.",
+        "reason": "No runtime operator action is introduced.",
         "evidence_refs": [
           "repo:packages/contracts/README.md",
           "repo:evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md"
@@ -52,9 +52,30 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0",
+    "validated_main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
-    "requirements": ["FR-EVT-006", "NFR-DATA-005"]
-  }
+    "requirements": [
+      "FR-EVT-006",
+      "NFR-DATA-005"
+    ]
+  },
+  "acceptance_boundary": {
+    "TEST-EVT-SCHEMA": "PASS_CI_FIXTURE_SCHEMA_SCOPE",
+    "TEST-DATA-CONTRACTVALID": "PENDING_EV-L5_FINAL_EVIDENCE_EVALUATION",
+    "NFR-DATA-005": "EVIDENCE_PENDING; RTM §19.16 limits current suite to static/fixture acceptance"
+  },
+  "lifecycle_evaluation": {
+    "requested": "DONE",
+    "result": "DENIED",
+    "reason_code": "NON_SQUASH_MERGE_SHAPE",
+    "evidence_refs": [
+      "pr:205",
+      "run:40887305538"
+    ],
+    "historical_merge_sha": "fe8b7382bbc85da922148c97f6192671ea36e612",
+    "historical_merge_parent_count": 2,
+    "state_change_verified": false
+  },
+  "outcome": "OWNER_WORK_COMPLETE_EXTERNAL_ACCEPTANCE_PENDING"
 }
