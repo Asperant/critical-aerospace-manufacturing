@@ -1,0 +1,63 @@
+{
+  "schema": "cap.current-main-validation/v1",
+  "work_package": "WP-TEST-002",
+  "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181",
+  "technical_closure_sha": "ace469d1b9d9415ef93ae37c982d998470d94c48",
+  "tests": [
+    {
+      "path": "ci/tests/test_wp_test_002_contract_suite.py",
+      "result": "PASS",
+      "passed": 18
+    },
+    {
+      "path": "ci/tests/test_contract_compatibility.py + ci/tests/test_contract_resolved_compatibility.py + ci/tests/test_contract_version_policy.py",
+      "result": "PASS",
+      "passed": 102
+    }
+  ],
+  "trace_validate": {
+    "result": "PASS",
+    "findings": 0,
+    "strict_drift": "PASS"
+  },
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47742712170,
+      "conclusion": "success",
+      "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47742712182,
+      "conclusion": "success",
+      "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181"
+    },
+    {
+      "name": "release",
+      "run_id": 47742712199,
+      "conclusion": "success",
+      "main_sha": "1186f27aa5f273f2e21a400f591e0ff901242181"
+    }
+  ],
+  "startability": "STARTABLE",
+  "check_done": "PASS",
+  "scope_boundary": {
+    "test_evt_schema": "PASS_CI_FIXTURE_SCHEMA_SCOPE",
+    "test_data_contractvalid": "PENDING_EV-L5_FINAL_EVIDENCE_EVALUATION",
+    "nfr_data_005": "EVIDENCE_PENDING"
+  },
+  "lifecycle_evaluation": {
+    "requested": "DONE",
+    "result": "DENIED",
+    "reason_code": "NON_SQUASH_MERGE_SHAPE",
+    "evidence_refs": [
+      "pr:205",
+      "run:40887305538"
+    ],
+    "historical_merge_sha": "fe8b7382bbc85da922148c97f6192671ea36e612",
+    "historical_merge_parent_count": 2,
+    "state_change_verified": false
+  },
+  "outcome": "OWNER_WORK_COMPLETE_EXTERNAL_ACCEPTANCE_PENDING"
+}
