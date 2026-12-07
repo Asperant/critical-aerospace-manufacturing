@@ -18,7 +18,7 @@
     },
     {
       "path": "evidence/WP-EVT-002/CURRENT-MAIN-VALIDATION-2026-12-07.md",
-      "sha256": "9f234f44ffc331ad8d59766c8bc6f6b7d1d50a42a090c4a8414335b163bc4a26"
+      "sha256": "86b19630826ba0d0aa2c6f02d39c5211b134552f3aff26ff87e0512e61ebb8d1"
     },
     {
       "path": "evidence/WP-EVT-002/DOD-ASSESSMENT-2026-12-07.md",
@@ -59,6 +59,10 @@
     {
       "path": "ci/integration/test_core_outbox_twin.py",
       "sha256": "7a9669559e533784c516f6670d94b0ccfbcaf32a11ff5cd945976118176fb500"
+    },
+    {
+      "path": "project_control/merged_external_bindings.yaml",
+      "sha256": "02f8e36da21a26ce7c0e677cb2c5af8f0bd594f8625ee90fe3e1068c9599c464"
     },
     {
       "path": "traceability/trace_edges.yaml",

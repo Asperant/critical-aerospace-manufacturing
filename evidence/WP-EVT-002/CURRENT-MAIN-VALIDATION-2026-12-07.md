@@ -10,6 +10,7 @@ Owner scope: Asrın Dündar. Tested source main: fa1115f26da69db0b2a0da1ff479dce
 - Trace validation: PASS, TL-01..12, zero findings. Strict RTM/trace drift: PASS.
 - projectctl validation: PASS (offline source consistency only).
 - Exact-source-main CI: ci 47815615408, projectctl-full-regression 47815615406 and release 47815615571 all succeeded on the tested SHA.
+- Both reviewed EVT-002 consumer-scope digests (HTTP-BFF and TEMPORAL) were mechanically refreshed to a21fd6544fcc82c977fb04d336da242b8c896b18182269e7f2e8c2744417c615 from this WP's canonical WBS/RTM projection under CHG-023. Binding identities, requirements and producer output paths are unchanged.
 
 ## Scope and remaining acceptance
 
