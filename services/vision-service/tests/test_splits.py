@@ -392,3 +392,31 @@ def test_kolektorsdd2_mask_change_changes_the_sample_hash(tmp_path: Path) -> Non
     assert (
         before["train/1"] != after["train/1"] and before["train/3"] == after["train/3"]
     )
+
+
+# --- committed, sealed manifests ---------------------------------------------------
+
+
+def test_committed_manifests_are_sealed_leak_free_and_reproducible() -> None:
+    """The frozen manifests load (zero findings), and rebuild from their policies."""
+    splits = load_splits(ROOT)
+    assert set(splits) == {"kolektorsdd2-official@1", "vision-synthetic-sv-split@1"}
+    _, versions = load_catalog(ROOT)
+    for split in splits.values():
+        assert split.sealed
+        version = versions[split.dataset_version]
+        assert build_assignments(version, split.policy) == split.assignments
+
+
+def test_committed_kolektorsdd2_final_is_the_upstream_test_split() -> None:
+    split = load_splits(ROOT)["kolektorsdd2-official@1"]
+    final = split.members("FINAL_TEST")
+    assert len(final) == 1004 and all(name.startswith("test/") for name in final)
+    assert not any(name.startswith("test/") for name in split.members("TRAIN"))
+
+
+def test_committed_sv_split_keeps_ood_out_of_train() -> None:
+    split = load_splits(ROOT)["vision-synthetic-sv-split@1"]
+    _, versions = load_catalog(ROOT)
+    labels = {s["name"]: s["label"] for s in versions[split.dataset_version].samples}
+    assert "SV-10" not in {labels[n] for n in split.members("TRAIN")}

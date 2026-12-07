@@ -4508,14 +4508,15 @@ FR-VIS-012:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-012 L169938"}
   DERIVED_FROM: [ITEM-17, ITEM-45, VMLOPS-INV-01, MLOPS-INV-04, VMLOPS-INV-04]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-DATA-OBJ, ARCH-VIS-DATA]
-  REALIZED_BY: {surface: "sealed DatasetVersion + SplitManifest (train/calibration/final)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "sealed DatasetVersion + SplitManifest (train/calibration/final)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: "services/vision-service/src/vision_service/splits.py; services/vision-service/src/vision_service/public_import.py; services/vision-service/datasets/splits/"}
   USES_DATA: ["Vision DatasetVersion", "SplitManifest"]
   VERIFIED_BY: [INSP-VIS-DATASET, TEST-DATA-SPLITLEAK, BENCH-VIS-001]
   MITIGATES: [DATA-R09]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
+  note: "Group-level SplitManifests (TRAIN/CALIBRATION/FINAL_TEST), leakage detector, FINAL access guard, digest pinning and sealing are implemented and CI-checked; kolektorsdd2-official@1 (upstream test kept as FINAL_TEST) and vision-synthetic-sv-split@1 are sealed with zero leakage findings (WP-VDATA-002). BENCH-VIS-001 remains pending."
 FR-VIS-013:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-013 L169939"}
   DERIVED_FROM: [ITEM-16, CV-INV-02, CVEVAL-INV-13, DATA-INV-20]
