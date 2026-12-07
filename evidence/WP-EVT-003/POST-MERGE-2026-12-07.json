@@ -10,8 +10,8 @@
     {"name": "release", "run_id": 47752544682, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"}
   ],
   "dod": {
-    "source": "evidence/WP-EVT-003/DOD-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "368a6a4d2df33506791f266f123bf34ec5e9b255e702c8e81b4da2822138d73b",
+    "source": "evidence/WP-EVT-003/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
+    "source_sha256": "c80c3f59e17af14cc91ae42826777cf1db9a04008d47b519a986b6754f47289c",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
