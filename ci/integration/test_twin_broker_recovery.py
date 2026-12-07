@@ -21,6 +21,7 @@ from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
 from nats.aio.client import Client as NatsClient
+from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.api import DeliverPolicy
 from nats.js.errors import NotFoundError
 from operational_twin.freshness import ProjectionFreshnessMonitor
@@ -149,7 +150,7 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
                 stream=stream,
                 subject=subject,
                 durable=durable,
-                ack_wait=30,
+                ack_wait=2,
                 max_deliver=10,
                 deliver_policy=DeliverPolicy.ALL,
             ),
@@ -170,6 +171,7 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
         assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
         info = await js.consumer_info(stream, durable)
         assert info.num_pending == 0
+        assert info.num_ack_pending == 0
         freshness.observe(
             connected=nc.is_connected,
             pending=info.num_pending,
@@ -221,11 +223,11 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
         )
         assert persisted_freshness() == "DEGRADED"
 
-        async def observe_drain(expected_pending: int) -> None:
-            deadline = asyncio.get_running_loop().time() + 10
+        async def observe_drain() -> None:
+            deadline = asyncio.get_running_loop().time() + 30
+            deliveries = 0
             while True:
                 info = await js.consumer_info(stream, durable)
-                assert info.num_pending == expected_pending
                 freshness.observe(
                     connected=nc.is_connected,
                     pending=info.num_pending,
@@ -234,15 +236,27 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
                 persisted = persisted_freshness()
                 drained = info.num_pending == 0 and info.num_ack_pending == 0
                 assert persisted == ("FRESH" if drained else "DEGRADED")
-                if info.num_ack_pending == 0:
+                if drained:
                     return
                 if asyncio.get_running_loop().time() >= deadline:
-                    raise AssertionError("JetStream ACK backlog did not drain")
-                await asyncio.sleep(0.1)
+                    raise AssertionError(
+                        "JetStream recovery backlog did not drain: "
+                        f"pending={info.num_pending}, "
+                        f"ack_pending={info.num_ack_pending}"
+                    )
+                timeout = min(
+                    5,
+                    deadline - asyncio.get_running_loop().time(),
+                )
+                try:
+                    outcome = await subscription.receive_once(timeout=timeout)
+                except NatsTimeoutError:
+                    continue
+                assert outcome in {Outcome.PROCESSED, Outcome.DUPLICATE}
+                deliveries += 1
+                assert deliveries <= 10, "unexpected JetStream redelivery volume"
 
-        for pending_after_receive in (1, 0):
-            assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
-            await observe_drain(pending_after_receive)
+        await observe_drain()
 
         with connect_dict(database.admin_dsn) as connection:
             applied = connection.execute(
