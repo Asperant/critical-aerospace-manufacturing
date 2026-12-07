@@ -7618,6 +7618,21 @@ shared-host DEP-007 readiness, or full TEST-SEC-SVCID acceptance. The
 requirement's full CI/INTEGRATION acceptance and EvidenceState remain
 EVIDENCE_PENDING.
 
+### 19.18 WP-CORE-005 concrete implementation and verification assets
+
+| Concrete asset | Family | Source requirements |
+|---|---|---|
+| TEST-CORE-005-001 (`ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection`: restricted Core runtime role accepts `PlaceLotOnHold`, atomically persists `LotHeld.v2`, publishes through JetStream with ACK-retry deduplication, and projects through the restricted Twin runtime role) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
+| TEST-CORE-005-002 (`services/manufacturing-core/tests/persistence/test_transitions_persistence.py`: accepted hold and dispatch event persistence, idempotent replay, authorization negative path, and rollback when outbox insertion fails) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
+
+`RUN-CORE-005-CURRENT-MAIN-20261207` records the disposable PostgreSQL 18 and
+JetStream execution at current main `d2b341ffd93da42d00352e7975c0a57fff7e3284`
+(one Core-to-Twin integration test and five Core persistence tests passed) and
+the exact-main CI bindings. This proves the LotHeld.v2 consumer path and the
+Core-local dispatch persistence boundary. It does not prove a dispatch consumer,
+all promised event families, a release event, AV-SCEN-07, or NFR-REL-006 under
+WP-NORMAL. FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
+
 ## 20. Rejected Alternatives
 
 | Alternative | Rejected because |

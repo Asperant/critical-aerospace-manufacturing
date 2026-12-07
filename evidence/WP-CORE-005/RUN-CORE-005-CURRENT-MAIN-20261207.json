@@ -1,0 +1,23 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-005-CURRENT-MAIN-20261207",
+  "work_package": "WP-CORE-005",
+  "source_main_sha": "d2b341ffd93da42d00352e7975c0a57fff7e3284",
+  "technical_closure_sha": "51eae3a33d1e64e5438833700db5b1341f7193ab",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 container (postgres:18-alpine, sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream container (nats:2.10.22-alpine, sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca); unique container prefix cap-core005-20261207-a; fixture-created PostgreSQL database and roles were dropped; both containers were removed after execution.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-core005-20261207-a CI_PG_PORT=55491 CI_NATS_PORT=54291 CI_NATS_MON_PORT=58291 CI_POSTGRES_IMAGE=postgres:18-alpine ./ci/scripts/integration_services.sh up",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55491/ci CI_NATS_URL=nats://127.0.0.1:54291 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CORE_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55491/ci uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_transitions_persistence.py -m integration -q -p pytest_quarantine",
+    "CI_SERVICE_PREFIX=cap-core005-20261207-a ./ci/scripts/integration_services.sh down"
+  ],
+  "result": "PASS: real Core outbox to durable Twin projection test 1 passed in 3.65s; real PostgreSQL Core transition/outbox persistence tests 5 passed in 1.90s. Exact-main ci 47744571583, projectctl-full-regression 47744571463, and release 47744571474 all succeeded at source_main_sha.",
+  "cleanup": "ci/scripts/integration_services.sh down with CI_SERVICE_PREFIX=cap-core005-20261207-a; docker confirmed both unique containers removed.",
+  "limitations": [
+    "This is a focused Core/consumer integration run, not WP-NORMAL workload and not RES-BROKER-001 or AV-SCEN-07 acceptance.",
+    "The real broker-to-Twin path covers LotHeld.v2 only; dispatch is verified at Core PostgreSQL/outbox persistence, with no Twin dispatch consumer acceptance.",
+    "The selected Core contract sections define no ReleaseMaterialHold event, so no release event was inferred.",
+    "No NFR-PERF-003 performance result or full WP-CORE-005 DONE result is claimed."
+  ]
+}
