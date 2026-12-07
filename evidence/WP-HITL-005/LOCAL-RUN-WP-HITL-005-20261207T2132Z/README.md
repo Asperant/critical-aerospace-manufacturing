@@ -21,7 +21,7 @@
 - `projectctl startability WP-HITL-005`: STARTABLE.
 - Test-strategy validation: FAIL, three package test files are not yet registered in `ci/test-strategy.json`. Open PR #332 (`WP-SEC-003`) also changes that shared registry; this branch leaves it untouched to avoid concurrent edits. The check must be rerun after that change can be integrated safely.
 
-Raw command outputs and exit codes are adjacent to this file. The integration test used only the named disposable database; no shared database was changed.
+Raw command outputs are stored as adjacent `.log.gz` files and exit codes as `.exit` files. The logs are gzip-compressed without changing their contents. The integration test used only the named disposable database; no shared database was changed.
 
 After the tests, main advanced by an evidence-only WP-CICD-002 commit. The source commit was rebased onto that main revision. The `packages/approval-audit` subtree hash stayed identical, so the recorded package test results apply to the final source commit. Startability was rechecked after the rebase.
 
