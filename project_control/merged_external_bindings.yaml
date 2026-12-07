@@ -4,19 +4,6 @@
 # WBS provenance and the WP-EVT-002 consumer-scope projection refreshed for the implementation/evidence trace update.
 schema: cap-merged-external-bindings-v1
 bindings:
-- id: BIND-EVT002-HTTP-CORE
-  producer_wp: WP-CORE-001
-  producer_owner: asrin
-  producer_scope: 891eaa9db4c51e854b98a1ab84e26914aeb7abdf70f05066d0e1e24c490d3223
-  consumer_wp: WP-EVT-002
-  consumer_owner: asrin
-  consumer_scope: 8957473ba5871d247934e5d7ef839736dfe92054f7fda5d38f76c625ad139f68
-  requirement: Provide the Core backend query HTTP context boundary with operation/version-bound trusted ingress
-    and exact world, causal/trace and UTC/simulation semantics for BFF and shared envelope integration.
-  provenance:
-    docs/04_Work_Breakdown_Structure.md: 635440f2dfcd13c0c062bcf541b139c386431c868c5df9d1edf69b07bd877ec5
-  binding_paths:
-  - services/manufacturing-core/src/manufacturing_core/http_context.py
 - id: BIND-EVT002-HTTP-BFF
   producer_wp: WP-UI-001
   producer_owner: asrin
@@ -27,7 +14,7 @@ bindings:
   requirement: Provide the BFF backend client context adapter consuming the Core query API contract, preserving
     exact world and causal/trace context and explicitly typed time metadata across the HTTP boundary.
   provenance:
-    docs/04_Work_Breakdown_Structure.md: 635440f2dfcd13c0c062bcf541b139c386431c868c5df9d1edf69b07bd877ec5
+    docs/04_Work_Breakdown_Structure.md: 8d4833da612109bfe6d72dae8727253ca6ef942d9fe7a45b2a9a3de7e2625705
   binding_paths:
   - services/operations-bff/src/operations_bff/backend_context.py
 - id: BIND-EVT002-TEMPORAL
@@ -40,7 +27,7 @@ bindings:
   requirement: Provide replay-deterministic workflow context carriage and activity-side restoration with exact workflow/activity/worker
     binding and preserved world, causal/trace and UTC versus simulation-time semantics.
   provenance:
-    docs/04_Work_Breakdown_Structure.md: 635440f2dfcd13c0c062bcf541b139c386431c868c5df9d1edf69b07bd877ec5
+    docs/04_Work_Breakdown_Structure.md: 8d4833da612109bfe6d72dae8727253ca6ef942d9fe7a45b2a9a3de7e2625705
   binding_paths:
   - services/automation/src/automation/workflow_context.py
   - services/automation/src/automation/activity_context.py

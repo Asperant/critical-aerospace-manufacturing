@@ -22,8 +22,9 @@ CHG-035:
     bound
   - All five producing WP obligations feed WP-EVT-002/asrin context integration; runtime receiver ownership and
     the waiting WP are distinguished
-  - Existing Core query contracts and BFF abstract ports are semantic inputs, not proofs that a backend HTTP adapter
-    or operation is implemented
+  - Existing Core query contracts and BFF abstract ports are semantic inputs, not proof of transport integration.
+    Each producer artifact is tracked as FUTURE_NOT_IMPLEMENTED or IMPLEMENTATION_PRESENT with acceptance and
+    observed evidence; abstract BFF ports do not prove the concrete BFF adapter exists
   - Transport contracts must bind exact operations, trusted context and versions before integration; this change
     adds no headers, routes, payload schemas or protected-action authorization
   - At approval time the concrete paths in producing WBS cards were FUTURE_NOT_IMPLEMENTED; later implementation
@@ -49,7 +50,9 @@ CHG-035:
     readiness_certified: false
     producer_owner: asrin
     introduces_readiness_edge: false
-    artifact_status: FUTURE_NOT_IMPLEMENTED
+    artifact_status: IMPLEMENTATION_PRESENT
+    acceptance_status: PENDING
+    observed_evidence: PR #264 merge a5d1919efa1fc07baa9abee48e87ed9852f48d76; exact-current-main required CI on 017c88d66e4243f48f5b5f8ae5ce627ca35c5c15 (ci 47759791241, projectctl-full-regression 47759791219, release 47759791227). Internal Core boundary only; no live BFF HTTP exchange or EVT-002 acceptance.
   - binding: BIND-EVT002-HTTP-BFF
     producer_wp: WP-UI-001
     consumer_wp: WP-EVT-002
@@ -91,10 +94,11 @@ CHG-035:
     introduces_readiness_edge: false
     artifact_status: FUTURE_NOT_IMPLEMENTED
   protocol_obligations:
-    HTTP: Future backend Core query HTTP ingress and BFF client context mapping must bind actual operations and
-      versions for existing query contracts/abstract ports; preserve exact WorldID, causal/trace identifiers and
-      explicit UTC versus simulation meanings. No header, endpoint or payload schema is declared delivered. Browser
-      identity/payload cannot confer authority.
+    HTTP: The Core internal boundary now binds exact operation core.order-query v1 to an already server-derived
+      context, checks exact WorldID equality and preserves causal/trace and UTC-versus-simulation meanings (PR #264).
+      WP-UI-001 still supplies the BFF backend client mapping and WP-EVT-002 still owns shared integration. The Core
+      helper does not authenticate raw HTTP input or add a route, header or wire payload schema; no live BFF-to-Core
+      exchange or completed propagation is claimed. Browser identity/payload cannot confer authority.
     NATS: Future Core publisher and Twin application consumer must bind domain-event versions, subjects, stream,
       publisher and durable/handler identities; preserve EventID, causal/trace/world and time-kind fields, enforce
       exact consumer world admission and existing duplicate/ordering/replay rules. Generic EVT-003 hooks or broker
