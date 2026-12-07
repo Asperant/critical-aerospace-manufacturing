@@ -11,28 +11,38 @@ import subprocess
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from typing import Any, cast
 
 import nats
+import psycopg
 import pytest
 from cap_event_consumer.consumer import DeliveryContext
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
+from nats.aio.client import Client as NatsClient
 from nats.js.api import DeliverPolicy
 from nats.js.errors import NotFoundError
 from operational_twin.freshness import ProjectionFreshnessMonitor
 from operational_twin.nats_consumer import build_consumer
 from operational_twin.postgres_projection import PostgresProjectionStore
 from operational_twin.projector import ProjectionState, Projector
+from psycopg.rows import DictRow, dict_row
 
 from ci.integration.test_core_outbox_twin import (
     OutboxTwinDatabase,
-    connect_dict,
     core_hold_outbox_record,
 )
 
 pytest_plugins = ("ci.integration.test_core_outbox_twin",)
 pytestmark = pytest.mark.integration
+
+
+def connect_dict(dsn: str) -> psycopg.Connection[DictRow]:
+    return cast(
+        psycopg.Connection[DictRow],
+        psycopg.connect(dsn, row_factory=cast(Any, dict_row)),
+    )
 
 
 def test_real_jetstream_interruption_recovers_twin_backlog(
@@ -48,7 +58,7 @@ async def _connect_to_nats(
     *,
     disconnected_cb: Callable[[], Awaitable[None]],
     reconnected_cb: Callable[[], Awaitable[None]],
-) -> nats.NATS:
+) -> NatsClient:
     return await nats.connect(
         url,
         connect_timeout=5,
@@ -86,7 +96,7 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
         text=True,
         timeout=60,
     )
-    nc: nats.NATS | None = None
+    nc: NatsClient | None = None
     subscription: JetStreamConsumer | None = None
     stream_created = False
     stream = f"TWIN_RECOVERY_{uuid.uuid4().hex[:10].upper()}"
