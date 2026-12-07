@@ -1,0 +1,24 @@
+{
+  "schema": "cap.post-merge-ci-runs/v1",
+  "main_sha": "60a8851d43560fc9061ac5fdeaee1a2f044f80eb",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47769923538,
+      "conclusion": "success",
+      "main_sha": "60a8851d43560fc9061ac5fdeaee1a2f044f80eb"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47769923508,
+      "conclusion": "success",
+      "main_sha": "60a8851d43560fc9061ac5fdeaee1a2f044f80eb"
+    },
+    {
+      "name": "release",
+      "run_id": 47769923322,
+      "conclusion": "success",
+      "main_sha": "60a8851d43560fc9061ac5fdeaee1a2f044f80eb"
+    }
+  ]
+}

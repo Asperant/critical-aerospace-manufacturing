@@ -5,7 +5,7 @@
   "producer_wp": "WP-CORE-009",
   "producer_pr": 146,
   "producer_merge_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
-  "validated_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "validated_main_sha": "60a8851d43560fc9061ac5fdeaee1a2f044f80eb",
   "consumer_edges": [
     "DEP-020"
   ],
@@ -20,8 +20,8 @@
     "transition_legality": "OUT_OF_SCOPE_WP-CORE-002"
   },
   "current_main_validation": {
-    "run_id": "RUN-CORE-009-POSTMERGE-20261207",
-    "source_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+    "run_id": "RUN-CORE-009-CURRENT-MAIN-60A8851",
+    "source_main_sha": "60a8851d43560fc9061ac5fdeaee1a2f044f80eb",
     "tests": {
       "lifecycle_unit": {
         "path": "services/manufacturing-core/tests/test_lifecycle.py",
@@ -32,7 +32,9 @@
         "passed": 28
       },
       "dep_020_consumer": {
-        "unit_and_postgres_passed": 44,
+        "unit_passed": 39,
+        "postgres_passed": 5,
+        "total_passed": 44,
         "paths": [
           "services/manufacturing-core/tests/test_transitions.py",
           "services/manufacturing-core/tests/persistence/test_transitions_persistence.py"
@@ -40,11 +42,16 @@
       }
     },
     "required_ci": {
-      "ci": 47731708023,
-      "projectctl-full-regression": 47731707980,
-      "release": 47731708039
+      "ci": 47769923538,
+      "projectctl-full-regression": 47769923508,
+      "release": 47769923322
     },
-    "trace": "PASS"
+    "trace": {
+      "result": "PASS",
+      "requirements": 306,
+      "edges": 3093,
+      "strict_drift": "NO_DRIFT"
+    }
   },
   "implementation_source_blobs": {
     "services/manufacturing-core/src/manufacturing_core/lifecycle.py": "c00bf8701b9f78903059d6b16688ffbd52bb675b",
