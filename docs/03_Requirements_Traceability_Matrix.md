@@ -4117,11 +4117,11 @@ FR-TWIN-001:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-A401768-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Exact-main CI at a401768 passed Twin local projection tests. Real PostgreSQL + JetStream Core outbox → durable Twin projection integration passed at supporting exact main ccd5096; all relevant Twin/Core implementation, contract and integration-test paths are unchanged at a401768. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
+  note: "Exact-main CI, projectctl regression and release at 9a4a234 pass Twin local projection tests. Real PostgreSQL + JetStream Core outbox → durable Twin projection integration passed at exact main 464cd13; relevant Twin/Core implementation, contract and integration-test paths are unchanged at 9a4a234. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
 FR-TWIN-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-002 L169894"}
   DERIVED_FROM: [ITEM-11, DT-INV-01, DA-INV-02, ARCH-INV-04]
@@ -4130,11 +4130,11 @@ FR-TWIN-002:
   EXPOSED_BY: ["consumed domain event schemas"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-A401768-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Exact-main CI at a401768 verifies event-derived projection and the no-mutation boundary; real PostgreSQL + JetStream Core-to-Twin integration is reused from exact main ccd5096 because relevant source paths are unchanged."
+  note: "Exact-main CI at 9a4a234 verifies event-derived projection and the no-mutation boundary; real PostgreSQL + JetStream Core-to-Twin integration passed at exact main 464cd13 because relevant source paths are unchanged at 9a4a234."
 FR-TWIN-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-003 L169895"}
   DERIVED_FROM: [ITEM-11, DT-INV-03, INT-INV-04, UI-INV-04]
@@ -4143,8 +4143,8 @@ FR-TWIN-003:
   EXPOSED_BY: ["Twin Query API (epistemic field)"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-09]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-004:
@@ -4155,8 +4155,8 @@ FR-TWIN-004:
   EXPOSED_BY: ["Twin Query API (revision/freshness)"]
   VERIFIED_BY: [TEST-TWIN-FRESHNESS, BENCH-PERF-CORE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-005:
@@ -4168,8 +4168,8 @@ FR-TWIN-005:
   VERIFIED_BY: [TEST-TWIN-FRESHNESS]
   EXERCISED_IN: [AV-SCEN-07]
   MITIGATES: [PERF-R03]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-006:
@@ -4216,11 +4216,11 @@ FR-TWIN-009:
   REALIZED_BY: {surface: "projection revision ↔ source EventID/revision ledger", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/migrations/0001_twin.sql"}
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-A401768-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Exact-main Twin local projection tests passed at a401768; the real PostgreSQL projection and source-revision integration evidence from ccd5096 is reused because Twin source paths are unchanged. The broader F0 scenario remains pending under FR-TWIN-001."
+  note: "Exact-main Twin local projection tests passed at 9a4a234; the real PostgreSQL projection and source-revision integration passed at exact main 464cd13 because Twin source paths are unchanged at 9a4a234. The broader F0 scenario remains pending under FR-TWIN-001."
 FR-TWIN-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-010 L169902"}
   DERIVED_FROM: [ITEM-07, ITEM-18, ITEM-84, RES-INV-15]
@@ -7031,11 +7031,11 @@ NFR-DEP-004:
   REALIZED_BY: {surface: "migration stage of the deploy path with pre- and post-checks, an inspectable status surface and halt semantics", deployable: "deploy command", ref: "tools/release/src/cap_release/migrations.py; tools/release/src/cap_release/deploy.py; release/images.json; release/README.md"}
   MEASUREMENT: {metric: "release-required migrations executed outside versioned automated tooling", threshold: "= 0; status inspectable", workload: "release deployments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DEP-MIGRATION, TEST-CICD-003-001, TEST-CICD-003-002]
-  EXECUTED_AS: [RUN-CICD-003-DEV-001]  # DEV run on the shared host against a disposable PostgreSQL; INTEGRATION acceptance (A1) pending
+  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-001 DEV run on a disposable PostgreSQL; INT-002/003 INTEGRATION (EV-L3) deploys of release REL-66272f5c5474-47844558405: INT-002 migrate applied 0001..0007 (EMPTY -> CURRENT), INT-003 verified 0007
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; no application image carries Core yet."
+  note: "a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; the first release binding a schema target (manufacturing-core:0007_lot_lineage) was deployed and migrated on INTEGRATION by RUN-CICD-002-INT-002."
 NFR-DEP-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-DEP-005 L172308"}
   DERIVED_FROM: [ITEM-84, NFR-INV-44, DX-INV-51]
@@ -7263,8 +7263,8 @@ NFR-UX-002:
   MEASUREMENT: {metric: "known-stale user-facing state presented as current", threshold: "= 0", workload: "staleness injection (AV-SCEN-07/08)", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-UI-SEMANTICS]
   EXERCISED_IN: [AV-SCEN-07]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 NFR-UX-003:
