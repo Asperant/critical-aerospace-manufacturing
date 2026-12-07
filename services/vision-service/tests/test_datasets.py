@@ -263,3 +263,28 @@ def test_errors_never_echo_values(catalog: Path) -> None:
     with pytest.raises(DatasetGovernanceError) as raised:
         load_version(path, register)
     assert "SECRET" not in str(raised.value)
+
+
+# --- catalog health surface (NFR-DATA-006) -----------------------------------
+
+
+def test_catalog_report_measures_provenance_coverage() -> None:
+    from vision_service.datasets import catalog_report
+
+    report = catalog_report(ROOT)
+    assert report["status"] == "OK"
+    assert report["provenance_identified_percent"] == 100.0
+    assert report["core_admissible_versions"] == [SYNTHETIC]
+    assert report["core_dependency_allowed_sources"] == ["kolektorsdd2", "mvtec-ad"]
+    assert sum(report["rights_by_status"].values()) == report["rights_register_sources"]
+
+
+def test_catalog_report_fails_visibly_without_echoing_values(catalog: Path) -> None:
+    from vision_service.datasets import catalog_report, main
+
+    mutate(catalog, lambda v: v.update(creator="SECRET-OWNER"))
+    report = catalog_report(catalog)
+    assert report["status"] == "FAILED" and "pinned digest" in report["error"]
+    assert "SECRET" not in json.dumps(report)
+    assert main([str(catalog)]) == 1
+    assert main([str(ROOT)]) == 0
