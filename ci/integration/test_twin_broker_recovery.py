@@ -221,17 +221,28 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
         )
         assert persisted_freshness() == "DEGRADED"
 
+        async def observe_drain(expected_pending: int) -> None:
+            deadline = asyncio.get_running_loop().time() + 10
+            while True:
+                info = await js.consumer_info(stream, durable)
+                assert info.num_pending == expected_pending
+                freshness.observe(
+                    connected=nc.is_connected,
+                    pending=info.num_pending,
+                    ack_pending=info.num_ack_pending,
+                )
+                persisted = persisted_freshness()
+                drained = info.num_pending == 0 and info.num_ack_pending == 0
+                assert persisted == ("FRESH" if drained else "DEGRADED")
+                if info.num_ack_pending == 0:
+                    return
+                if asyncio.get_running_loop().time() >= deadline:
+                    raise AssertionError("JetStream ACK backlog did not drain")
+                await asyncio.sleep(0.1)
+
         for pending_after_receive in (1, 0):
             assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
-            info = await js.consumer_info(stream, durable)
-            assert info.num_pending == pending_after_receive
-            freshness.observe(
-                connected=nc.is_connected,
-                pending=info.num_pending,
-                ack_pending=info.num_ack_pending,
-            )
-            expected = "DEGRADED" if pending_after_receive else "FRESH"
-            assert persisted_freshness() == expected
+            await observe_drain(pending_after_receive)
     finally:
         if subscription is not None:
             await subscription.close()
