@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-003-POSTMERGE-F239E0E",
+  "work_package": "WP-CORE-003",
+  "source_main_sha": "f239e0ead269917c47325516b035eb5b2555bf6b",
+  "technical_closure_sha": "6706249a885cdeea077279e30bd01ebbe04d4d8f",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub CI plus disposable PostgreSQL 18 on loopback; the Core test fixture created and removed an isolated database and roles.",
+  "command": "Real PostgreSQL test: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_command_persistence.py -m integration -q -p pytest_quarantine; exact-main ci, projectctl-full-regression, release; cap_trace validate --base origin/main; cap_trace drift --strict.",
+  "result": "PASS: 2 real PostgreSQL command-persistence tests passed; exact-main ci, projectctl-full-regression and release all succeeded; trace validation and strict drift check passed.",
+  "cleanup": "The temporary PostgreSQL container was removed. The fixture dropped its per-run database and roles. No shared platform, demo or Plane service was touched."
+}
