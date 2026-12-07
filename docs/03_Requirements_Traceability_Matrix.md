@@ -4389,19 +4389,20 @@ FR-VIS-002:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-002 L169928"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CV-INV-01, CVEVAL-INV-01]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "classification head for accepted task set", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "classification head for accepted task set", deployable: "vision-service", ref: "services/vision-service/model-packages/vision-ksdd2-defect-classifier/1.0.0/package.json; services/vision-service/src/vision_service/model_packages.py; services/vision-service/training/; services/vision-service/cpp/ort_infer/"}
   USES_DATA: ["Vision DatasetVersion/SplitManifest"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-002: YOLO11n-cls defect/no_defect classifier on kolektorsdd2@1, evaluated on the sealed upstream test split (FINAL_TEST, 1004 images) with per-class metrics and bootstrap CIs; ONNX artifact with PyTorch/Python-ORT/C++-ORT parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending."
 FR-VIS-003:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-003 L169929"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CV-INV-01]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "localization output (boxes/regions)", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "localization output (boxes/regions)", deployable: "vision-service", ref: "services/vision-service/model-packages/vision-ksdd2-defect-detector/1.0.0/package.json; services/vision-service/model-packages/vision-sv-defect-detector/1.0.0/package.json; services/vision-service/src/vision_service/model_packages.py; services/vision-service/training/; services/vision-service/cpp/ort_infer/"}
   USES_DATA: ["Vision DatasetVersion/SplitManifest"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001]
@@ -4409,7 +4410,8 @@ FR-VIS-003:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-002: YOLO11n box detectors on kolektorsdd2@1 (public, sealed upstream test split) and vision-synthetic-sv@1 (synthetic, reported separately), compared with the F2 local-contrast baseline; per-class AP with bootstrap CIs; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending."
 FR-VIS-004:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-004 L169930"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CVEVAL-INV-05]

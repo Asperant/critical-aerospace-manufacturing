@@ -1,0 +1,36 @@
+# Vision model training, export and parity (WP-VIS-002)
+
+The models are trained in a separate environment (`requirements.txt`), never in CI.
+Datasets, weights and ONNX files stay outside the repository. The repository holds
+the code, the ModelPackage records (`../model-packages/`), and the evaluation,
+parity and training evidence (`evidence/WP-VIS-002/`).
+
+## Environment
+
+    uv venv --python 3.11 $VENV && VIRTUAL_ENV=$VENV uv pip install -r services/vision-service/training/requirements.txt
+    export PYTHONPATH=services/vision-service/training:services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+
+C++ runtime: download `onnxruntime-linux-x64-1.32.0.tgz` from the ONNX Runtime
+GitHub release (sha256 `bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503`), extract it, then:
+
+    cmake -S services/vision-service/cpp/ort_infer -B $BUILD -DORT_ROOT=<extracted dir> -DCMAKE_BUILD_TYPE=Release
+    cmake --build $BUILD
+
+## Steps (per task: `ksdd2-detect`, `ksdd2-classify`, `sv-detect`)
+
+1. `python services/vision-service/training/prepare.py <task> $WORK/<task> [--source <extracted KolektorSDD2>]`
+   reads the sealed SplitManifest through the access guard and verifies every sample hash.
+   FINAL_TEST is written to `final_eval/`, which no training config references.
+2. `python services/vision-service/training/train.py <task> $WORK/<task> $WORK/runs` trains with fixed seed
+   and writes `train-record.json`.
+3. `python services/vision-service/training/parity.py <task> $WORK/runs/<task>/weights/best.pt $WORK/<task> $WORK/packages/<task>/model.onnx $BUILD/ort_infer --imgsz <n>`
+   exports ONNX and compares PyTorch, Python ONNX Runtime and the C++ binary on
+   the same tensors. It exits non-zero on any tolerance violation.
+4. `python services/vision-service/training/evaluate.py <task> $WORK/<task> $WORK/packages/<task>/model.onnx <out.json> --imgsz <n>`
+   chooses the threshold on CALIBRATION and evaluates on FINAL_TEST. Use `baseline` as the model for the F2 baseline.
+5. Write the ModelPackage record. CI checks its lineage with `python -m vision_service.model_packages .`.
+
+A new training run, export or threshold is a new package version. A published
+package is never edited.
+
+Image sizes: `ksdd2-detect` 640, `ksdd2-classify` 320, `sv-detect` 256.
