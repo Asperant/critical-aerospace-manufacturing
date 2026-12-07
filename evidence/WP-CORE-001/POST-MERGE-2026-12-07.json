@@ -1,19 +1,34 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-001",
-  "main_sha": "51eae3a33d1e64e5438833700db5b1341f7193ab",
+  "main_sha": "3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f",
   "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
   "required_ci": [
-    {"name": "ci", "run_id": 47711091782, "conclusion": "success", "main_sha": "51eae3a33d1e64e5438833700db5b1341f7193ab"},
-    {"name": "projectctl-full-regression", "run_id": 47711091859, "conclusion": "success", "main_sha": "51eae3a33d1e64e5438833700db5b1341f7193ab"},
-    {"name": "release", "run_id": 47711091869, "conclusion": "success", "main_sha": "51eae3a33d1e64e5438833700db5b1341f7193ab"}
+    {
+      "name": "ci",
+      "run_id": 47763905732,
+      "conclusion": "success",
+      "main_sha": "3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47763905824,
+      "conclusion": "success",
+      "main_sha": "3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f"
+    },
+    {
+      "name": "release",
+      "run_id": 47763905879,
+      "conclusion": "success",
+      "main_sha": "3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f"
+    }
   ],
   "dod": {
-    "source": "evidence/WP-CORE-001/DOD-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "9f3204346f22950402a5a1329938e9f60b8fddf70c940f80329c96d02573ff5e",
+    "source": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
+    "source_sha256": "2c02da9863557987d6283d0c88ea7560c53fbb24aa39d22d69bf1b5d520c80d4",
     "assessments": {
       "DOD-WP-01": "PASS",
-      "DOD-WP-02": "PENDING",
+      "DOD-WP-02": "PASS",
       "DOD-WP-03": "PASS",
       "DOD-WP-05": "PENDING",
       "DOD-WP-06": "PASS",
@@ -22,9 +37,15 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "51eae3a33d1e64e5438833700db5b1341f7193ab",
+    "validated_main_sha": "3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
-    "requirements": ["FR-CORE-001", "FR-CORE-002", "FR-CORE-013"]
-  }
+    "requirements": [
+      "FR-CORE-001",
+      "FR-CORE-002",
+      "FR-CORE-013"
+    ]
+  },
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-20261207",
+  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-20261207"
 }

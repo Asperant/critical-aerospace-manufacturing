@@ -1,0 +1,16 @@
+# WP-CORE-001 post-merge technical DoD assessment
+
+Accountable owner: Asrın Dündar. This assessment covers the WP-CORE-001 scope and its selected DoD only. The implementation is PR #264, merged at `a5d1919efa1fc07baa9abee48e87ed9852f48d76`. The current-main trace and acceptance refresh is based on `3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f`. The campaign's historical VALIDATING snapshot is not a live Plane lifecycle read; current live lifecycle state remains UNKNOWN.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| DOD-WP-01 | PASS | The canonical domain model, schema, ordered route/visit representation, versioned query contract, fixtures and tests exist. The Core internal `core.order-query` v1 context boundary is implemented and current-main tested. `repo:services/manufacturing-core/src/manufacturing_core/http_context.py` `repo:services/manufacturing-core/src/manufacturing_core/query_v1.py` `repo:services/manufacturing-core/src/manufacturing_core/tests/test_http_context.py` `repo:evidence/WP-CORE-001/HTTP-CONTEXT-LOCAL-VERIFICATION-2026-12-07.md` `pr:264` |
+| DOD-WP-02 | PASS | This evidence PR updates the FR-CORE-001/002/013 trace edges and regenerates the registry views. Coverage and evidence remain `EVIDENCE_PENDING`; no integrated F0 or deployed-identity acceptance is promoted. `repo:docs/03_Requirements_Traceability_Matrix.md` `repo:traceability/trace_edges.yaml` `repo:traceability/generated/evidence_coverage.csv` `repo:evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-20261207.json` |
+| DOD-WP-03 | PASS | Required workflows succeeded at exact main `3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f`: CI 47763905732, projectctl-full-regression 47763905824, release 47763905879. `repo:evidence/WP-CORE-001/CURRENT-MAIN-VALIDATION-2026-12-07.md` |
+| DOD-WP-05 | PENDING | Core PostgreSQL query acceptance passed, but there is no real BFF-to-Core transport exchange or no-fixture integrated F0 E2E/AV scenario proving promised-consumer usability. The transport adapter belongs to WP-UI-001; integrated propagation belongs to WP-EVT-002. `repo:evidence/WP-CORE-001/CURRENT-MAIN-VALIDATION-2026-12-07.md` |
+| DOD-WP-06 | PASS | Core retains correlation-aware structured observability and its health surface; the boundary preserves correlation and trace context without granting identity or authorization claims. `repo:services/manufacturing-core/src/manufacturing_core/observability.py` `repo:services/manufacturing-core/src/manufacturing_core/http_context.py` `repo:services/manufacturing-core/README.md` |
+| DOD-WP-12 | PASS | PostgreSQL and fixture data are identified as disposable test inputs. No synthetic or simulated output is described as factory evidence or final research evidence. `repo:evidence/WP-CORE-001/CURRENT-MAIN-VALIDATION-2026-12-07.md` |
+
+## Remaining acceptance
+
+The Core-owned internal versioned context boundary, domain/query behavior, current-main PostgreSQL tests, trace update and CI evidence are recorded. Raw HTTP authentication/route composition, BFF consumption, WP-EVT-002 integrated propagation, the no-fixture F0 scenario/EV-L5 evidence, and deployed Core/Twin/Automation/AI service identities remain unverified. DOD-WP-05 is therefore pending; this assessment does not authorize DONE.
