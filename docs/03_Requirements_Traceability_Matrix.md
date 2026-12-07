@@ -4117,11 +4117,11 @@ FR-TWIN-001:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FC09-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Current-main real Core/PostgreSQL outbox → JetStream → Twin projection and PostgreSQL restart/catch-up acceptance passed in RUN-TWIN-001-CURRENT-MAIN-20261207. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
+  note: "Current-main real Core/PostgreSQL outbox → JetStream → Twin projection and PostgreSQL restart/catch-up acceptance passed in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
 FR-TWIN-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-002 L169894"}
   DERIVED_FROM: [ITEM-11, DT-INV-01, DA-INV-02, ARCH-INV-04]
@@ -4130,11 +4130,11 @@ FR-TWIN-002:
   EXPOSED_BY: ["consumed domain event schemas"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FC09-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Current-main CI verifies event-derived production/equipment/quality projection and the no-mutation boundary; the real Core-to-Twin integration run also passed."
+  note: "Current-main CI verifies event-derived production/equipment/quality projection and the no-mutation boundary; the real Core-to-Twin integration run also passed in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207."
 FR-TWIN-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-003 L169895"}
   DERIVED_FROM: [ITEM-11, DT-INV-03, INT-INV-04, UI-INV-04]
@@ -4143,8 +4143,8 @@ FR-TWIN-003:
   EXPOSED_BY: ["Twin Query API (epistemic field)"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-09]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-48B9-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-48B9-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-004:
@@ -4155,8 +4155,8 @@ FR-TWIN-004:
   EXPOSED_BY: ["Twin Query API (revision/freshness)"]
   VERIFIED_BY: [TEST-TWIN-FRESHNESS, BENCH-PERF-CORE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-48B9-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-48B9-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-005:
@@ -4168,8 +4168,8 @@ FR-TWIN-005:
   VERIFIED_BY: [TEST-TWIN-FRESHNESS]
   EXERCISED_IN: [AV-SCEN-07]
   MITIGATES: [PERF-R03]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-48B9-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-48B9-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-006:
@@ -4216,11 +4216,11 @@ FR-TWIN-009:
   REALIZED_BY: {surface: "projection revision ↔ source EventID/revision ledger", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/migrations/0001_twin.sql"}
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FC09-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Current-main tests verify source EventID/revision retention across real PostgreSQL persistence, restart and catch-up; the broader F0 scenario remains pending under FR-TWIN-001."
+  note: "Current-main tests verify source EventID/revision retention across real PostgreSQL persistence, restart and catch-up in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207; the broader F0 scenario remains pending under FR-TWIN-001."
 FR-TWIN-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-010 L169902"}
   DERIVED_FROM: [ITEM-07, ITEM-18, ITEM-84, RES-INV-15]
@@ -4260,11 +4260,11 @@ FR-EVT-002:
   REALIZED_BY: {surface: "event envelope EventID generation", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:new_event_id/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md"}
   EXPOSED_BY: ["event envelope"]
   VERIFIED_BY: [TEST-EVT-ENVELOPE]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001]  # scoped local unit/fixture runs only; final boundary acceptance pending
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # scoped unit/fixture and one real Core/NATS/Twin path; broader boundary acceptance pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "EventID generation, preservation and strict envelope validation have scoped fixture/unit evidence. The real Core PlaceLotOnHold → transactional outbox → JetStream → durable Twin path also asserts the same EventID at the consumer (WP-CORE-005, ci/integration/test_core_outbox_twin.py; PR #247). This is one producer/consumer path, not complete durable-producer adoption or final requirement acceptance; no accepted EvidenceID is claimed."
+  note: "Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path are recorded in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance."
 FR-EVT-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-003 L169912"}
   DERIVED_FROM: [ITEM-12, ITEM-47, BE-INV-09, OBS-INV-05]
@@ -4273,11 +4273,11 @@ FR-EVT-003:
   EXPOSED_BY: ["event envelope", "IC-SHARED-003 ActorContext"]
   VERIFIED_BY: [TEST-EVT-ENVELOPE, TEST-OBS-TRACEPROP]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001]  # scoped local unit/fixture runs only; final boundary acceptance pending
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # envelope and one real NATS propagation path; HTTP/Temporal pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "The real Core PlaceLotOnHold → outbox → JetStream → durable Twin test asserts CorrelationID, CausationID and TraceID preservation for one event (WP-CORE-005, PR #247). HTTP and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED. This single NATS path is partial evidence; REAL requirement acceptance is still pending."
+  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records the Core → JetStream → Twin propagation path. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending."
 FR-EVT-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-004 L169913"}
   DERIVED_FROM: [ITEM-12, ITEM-84, SEC-INV-20, DX-INV-59]
@@ -4287,11 +4287,11 @@ FR-EVT-004:
   VERIFIED_BY: [TEST-EVT-ENVELOPE]
   EXERCISED_IN: [AV-SCEN-10, AV-SCEN-09]
   MITIGATES: [ARCH-R09]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001]  # scoped local unit/fixture runs only; final boundary acceptance pending
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # pure mismatch rejection and one real same-world consumer path; integrated negative pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "The real Core → JetStream → Twin integration accepts one event with matching WorldID through the consumer's expected-world configuration. Mismatched-world rejection is covered only by pure guard tests; a real cross-world mutation/isolation negative, broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED. The positive path is not integrated isolation acceptance."
+  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records one same-world Core → JetStream → Twin path. Mismatched-world rejection is covered only by pure guard tests; a real cross-world mutation/isolation negative, broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED."
 FR-EVT-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-005 L169914"}
   DERIVED_FROM: [ITEM-36, EV-INV-03, EVTINF-INV-05, TEST-INV-09]
@@ -7226,11 +7226,11 @@ NFR-DATA-008:
   REALIZED_BY: {surface: "explicit UTC vs simulation-time envelope metadata (static portion only)", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:SimulationTime/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md; REAL persisted-evidence verification pending"}
   MEASUREMENT: {metric: "persisted formal evidence fields with ambiguous UTC-vs-simulation time", threshold: "= 0", workload: "formal persisted evidence", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-TIME]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001]  # scoped local unit/fixture runs only; final boundary acceptance pending
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # UTC/simulation-time envelope tests only; persisted evidence remains pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; NFR acceptance remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Only UTC/simulation-time metadata, schema and fixture distinctions have scoped execution evidence. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
+  note: "Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
 ```
 
 ### 17.NM NFR-UX
@@ -7254,8 +7254,8 @@ NFR-UX-002:
   MEASUREMENT: {metric: "known-stale user-facing state presented as current", threshold: "= 0", workload: "staleness injection (AV-SCEN-07/08)", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-UI-SEMANTICS]
   EXERCISED_IN: [AV-SCEN-07]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-48B9-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-48B9-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 NFR-UX-003:
@@ -7625,16 +7625,18 @@ EVIDENCE_PENDING.
 
 | Concrete asset | Family | Source requirements |
 |---|---|---|
-| TEST-CORE-005-001 (`ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection`: restricted Core runtime role accepts `PlaceLotOnHold`, atomically persists `LotHeld.v2`, publishes through JetStream with ACK-retry deduplication, and projects through the restricted Twin runtime role) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
+| TEST-CORE-005-001 (`ci/integration/test_core_outbox_twin.py`: restricted Core runtime role accepts `PlaceLotOnHold`, atomically persists `LotHeld.v2`, and projects it through JetStream to the restricted Twin runtime role; also accepts canonical `DispatchLot` / `LotDispatchAuthorized.v1`, proves crash-after-ACK retry deduplication, and consumes the typed dispatch payload from a test-only durable JetStream stream) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
 | TEST-CORE-005-002 (`services/manufacturing-core/tests/persistence/test_transitions_persistence.py`: accepted hold and dispatch event persistence, idempotent replay, authorization negative path, and rollback when outbox insertion fails) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
 
-`RUN-CORE-005-CURRENT-MAIN-20261207` records the disposable PostgreSQL 18 and
-JetStream execution at current main `d2b341ffd93da42d00352e7975c0a57fff7e3284`
-(one Core-to-Twin integration test and five Core persistence tests passed) and
-the exact-main CI bindings. This proves the LotHeld.v2 consumer path and the
-Core-local dispatch persistence boundary. It does not prove a dispatch consumer,
-all promised event families, a release event, AV-SCEN-07, or NFR-REL-006 under
-WP-NORMAL. FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
+`RUN-CORE-005-CURRENT-MAIN-20261207` and the scoped dispatch JetStream run record
+capture real PostgreSQL/JetStream acceptance and exact workflow bindings. The
+LotHeld.v2 test proves its restricted Twin projection path. The dispatch test
+proves a durable JetStream publication and payload for the canonical dispatch
+event, using only a test-specific stream/subject; it does not assert a deployed
+broker subject/ACL or a Simulator/Twin application consumer. No release-event
+contract is declared for `ReleaseMaterialHold`, and no release event is inferred.
+All promised event families, AV-SCEN-07 and NFR-REL-006 under WP-NORMAL remain
+open; FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 
 ### 19.19 WP-EVT-003 concrete current-main consumer idempotency assets
 

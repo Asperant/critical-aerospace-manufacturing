@@ -1,0 +1,76 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207",
+  "work_package": "WP-EVT-002",
+  "run_id": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207",
+  "source_main_sha": "fa1115f26da69db0b2a0da1ff479dcea1d964647",
+  "technical_closure_pr": 238,
+  "technical_closure_merge_sha": "bb6337519b76828a8b3b1621470ae0a6b4b3c955",
+  "current_main_sha_at_refresh": "fa1115f26da69db0b2a0da1ff479dcea1d964647",
+  "boundary_mode": "REAL",
+  "environment": "Disposable loopback PostgreSQL 18.6 and NATS JetStream 2.10.22, pinned image digests; test-created databases and roles removed.",
+  "status": "OWNER_LOCAL_ENVELOPE_AND_AVAILABLE_NATS_PATH_VERIFIED_HTTP_TEMPORAL_AND_FINAL_ACCEPTANCE_PENDING",
+  "claim_boundary": "Current-main envelope/world-scope suite and one real Core-to-JetStream-to-Twin path. No BFF HTTP or Temporal propagation, real cross-world negative, TEST-OBS-TRACEPROP, formal persisted-time evidence, AV-SCEN-01/09/10, DN-EVT-CONTRACTS readiness or full WP completion is claimed.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-EVT-002/RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207.json",
+      "sha256": "0283ccaaaf97ab4b1bbac590e65426dafde68bf3e04c7d749463987ed4fb0103"
+    },
+    {
+      "path": "evidence/WP-EVT-002/CURRENT-MAIN-VALIDATION-2026-12-07.md",
+      "sha256": "86b19630826ba0d0aa2c6f02d39c5211b134552f3aff26ff87e0512e61ebb8d1"
+    },
+    {
+      "path": "evidence/WP-EVT-002/DOD-ASSESSMENT-2026-12-07.md",
+      "sha256": "937e9bb2416b6439c4bb7bfd205587e74ec14ba43da51e58019251ac3cadd7e8"
+    },
+    {
+      "path": "evidence/WP-EVT-002/TRACE-RECONCILIATION.md",
+      "sha256": "d790e00f81e88e59a379d5fa4abcd058dbea6aad6c6ce6685a2acf27e5ad45e6"
+    },
+    {
+      "path": "evidence/WP-EVT-002/EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207/README.md",
+      "sha256": "e4a357641fd667f42a1977430e92e1a7db3be157941e9f0eb63d72eea1466d34"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "d9d396a2385dcdfa6455cacd362c07e56da99a4f33d361a38ae73e26e3ce4464"
+    },
+    {
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "sha256": "8d4833da612109bfe6d72dae8727253ca6ef942d9fe7a45b2a9a3de7e2625705"
+    },
+    {
+      "path": "packages/contracts/src/cap_contracts/envelope.py",
+      "sha256": "4187e0e7bd79bfc3617b356892927fe7c72c22c9085006385fb782242ad19e2c"
+    },
+    {
+      "path": "packages/contracts/schemas/event-envelope.v1.schema.json",
+      "sha256": "d80dcf9c53c1ceb35696f309171b08e15bb03ad7d0ebfd407120561db6c21e6b"
+    },
+    {
+      "path": "packages/contracts/producer-authorities.json",
+      "sha256": "85681c5ef2248f83a06f014c03a2a8be01645c6683bf0b8efe3c818bb3a9700b"
+    },
+    {
+      "path": "ci/tests/test_event_envelope.py",
+      "sha256": "366ab58bb477f499a950bd586dca41097f9fae2766292db8bc0f25a695499ea1"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "7a9669559e533784c516f6670d94b0ccfbcaf32a11ff5cd945976118176fb500"
+    },
+    {
+      "path": "project_control/merged_external_bindings.yaml",
+      "sha256": "02f8e36da21a26ce7c0e677cb2c5af8f0bd594f8625ee90fe3e1068c9599c464"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "d99f4a62947906a042e9b9114840df65f0938d8e496cd9ec9b722bc31339a3cf"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "d9ddf584b3008f969527e55f9fb3dfcab4a32869d8fc5f047c35a9ebb592dba3"
+    }
+  ]
+}
