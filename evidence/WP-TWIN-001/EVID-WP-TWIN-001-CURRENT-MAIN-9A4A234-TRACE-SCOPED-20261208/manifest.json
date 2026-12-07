@@ -1,0 +1,101 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208",
+  "work_package": "WP-TWIN-001",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208",
+  "source_main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
+  "technical_closure_pr": 333,
+  "technical_closure_merge_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "current_main_sha_at_refresh": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI, projectctl regression and release at 9a4a234; supporting real PostgreSQL and NATS JetStream integration at 464cd13 with selected Twin/Core source and test paths unchanged.",
+  "status": "EXACT_MAIN_CI_PASS_SUPPORTING_REAL_INTEGRATION_AT_464CD13_FORMAL_F0_EVALUATION_PENDING_TRACE_VALIDATED",
+  "claim_boundary": "Exact-main CI and current source artifact hashes at 9a4a234, with real PostgreSQL + NATS JetStream integration at exact main 464cd13. Selected source/test paths are unchanged. Formal AV-SCEN-01/E2E-01 and EV-L5 remain pending. No factory or overall readiness claim is made.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208.json",
+      "sha256": "57f2280259c98582d83e4ba0eff04d71270e26a718d4e55110b416abda62c207"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-9A4A234-2026-12-08.md",
+      "sha256": "a6827fdf119dbf4c899d1c262d5c9653489deb5bbb18da5cab07e2f3fe83d7a4"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-9A4A234-2026-12-08.md",
+      "sha256": "67b77e42439913bbcef52f092538954f18d2a3176cbad769f615cd1fefe7ef24"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
+      "sha256": "0f9521d46a0a42036298d0edcdcf9ea95e595d3e9c83a6fcd26f628c89c0c70a"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/migrations/0001_twin.sql",
+      "sha256": "03fadc590c791f0315390961e0f03fc59481d5685cd682d1ac6504674cd40dc6"
+    },
+    {
+      "path": "services/operational-twin/tests/test_projector.py",
+      "sha256": "2ae5261bd87210fa9c56b7e75b6619995a7ff7c6d04d80fd7722e36cd61f37c8"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "services/operational-twin/tests/test_scheduling_snapshot.py",
+      "sha256": "20e36dc5a1081ac107934392f7f70087843d157c255638ab528919bc879afa67"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "tools/demo-runtime/src/cap_demo_runtime/migrate.py",
+      "sha256": "8b7e8511d7a1dbf90876907a4eecb5ed1a5fdd9242e592ec1fa5710b4e44e0a3"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v1.json",
+      "sha256": "fbd9006e52c3fa551f5c75c031363021a4375bd7c4ccb3d094b24e22c491afe9"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v2.json",
+      "sha256": "cce932fb88a30ad0c253a0fd4f831c337dd728c7dc3ac1be6b2d5eda9f73a6f6"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.v1.schema.json",
+      "sha256": "532dfaa6f2c5a7fea4fbc538c141d2e5a4e9cebef7443ddbe463bc5388285acf"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.v2.schema.json",
+      "sha256": "3d391cbc802a5e1758458c631b28c8df37eedbe261d404e835eca7d029349ed8"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.twin.json",
+      "sha256": "799b5ad29d1ceb029a3f1bdc1b15cd08c69f175f474e50a678d18304664f72ac"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.v2.twin.json",
+      "sha256": "04c9e3212226846fb0c19ea814edab72e4bc39aaf6550092755ac5a9c7154078"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208/README.md",
+      "sha256": "ddbe0d25e309de7f481572d53b4dcb6bbf384ddaa083f18a68ef7a088a59ea0f"
+    }
+  ],
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348"
+}
