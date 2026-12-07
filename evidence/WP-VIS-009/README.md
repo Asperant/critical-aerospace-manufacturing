@@ -47,6 +47,11 @@ by relabelling its copy of the reference. Taint rejection raises `OracleTaintErr
 fail-closed path as every malformed request. Rejection messages name fields and
 policy only, never values.
 
+Observability: the worker logs each taint rejection as a structured WARNING
+(`rejection=ORACLE_TAINT`, `event_id`, `correlation_id`, field-only `reason`) and
+counts it in `VisionWorker.metrics()["oracle_taint_rejected"]`, separately from the
+generic consumer `failed` count (`tests/test_worker.py`).
+
 ## Verification (2026-12-07, branch `wp/WP-VIS-009-oracle-taint-guard` on main `77e7e6e`)
 
 Toolchain: `uv run --project ci --locked`, Python 3.11, `PYTHONPATH=ci:ci/scripts`, as in CI.
