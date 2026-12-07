@@ -5598,11 +5598,11 @@ FR-PLAT-001:
   DECIDED_BY: ["ADR-0011"]
   VERIFIED_BY: [TEST-PLAT-COMPOSE, TEST-DEP-PLATFORM, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-12]
-  EXECUTED_AS: [RUN-PLAT-001-DEV-001, RUN-PLAT-003-DEV-001]  # infra layer (WP-PLAT-001), then the full profile with Temporal, Qdrant and MLflow and a simulated-reboot observation whose recovery varied (WP-PLAT-003) on the shared host and in CI t1-integration; application deployables pending
+  EXECUTED_AS: [RUN-PLAT-001-DEV-001, RUN-PLAT-003-DEV-001, RUN-PLAT-003-INT-001, RUN-PLAT-003-INT-002]  # DEV: infra layer (WP-PLAT-001), then the full profile with a simulated-reboot observation whose recovery varied (WP-PLAT-003); INTEGRATION (EV-L3, TEST-DEP-PLATFORM): the full profile with the application deployables from a main release through the formal deploy path, INT-001 FAILED at smoke and rolled back (kept), INT-002 PASS
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "infrastructure, workflow (Temporal), retrieval (Qdrant) and experiment-tracking (MLflow) runtimes composed in Sequence I order with a 05 readiness checklist (WP-PLAT-003); application deployables join the profiles when they are runnable services (manufacturing-core has no service process yet; operations-bff needs an identity client and edge topology)."
+  note: "infrastructure, workflow (Temporal), retrieval (Qdrant) and experiment-tracking (MLflow) runtimes composed in Sequence I order with a 05 readiness checklist (WP-PLAT-003); four of the nine 02 deployables run in the full profile (command-center-web, operations-bff, manufacturing-core, digital-twin-service, RUN-PLAT-003-INT-002); manufacturing-simulator, vision-service, ai-intelligence-service, scheduler-service and automation-service are not composed yet."
 FR-PLAT-002:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-002 L170080"}
   DERIVED_FROM: [ITEM-38, DX-INV-07, DX-INV-08]
@@ -6996,7 +6996,7 @@ NFR-DEP-001:
   MEASUREMENT: {metric: "mandatory runtime deploys on documented x86-64 Linux + Docker/Compose without VM/K8s", threshold: "PASS", workload: "mandatory Integration profile", hardware: "HP: x86-64 Linux host (distro OD-PLAT-01)", observed: null}
   REALIZED_BY: {surface: "Docker Compose runtime on x86-64 Linux, no VM or Kubernetes", deployable: "shared Linux host runtime", ref: "infra/compose/compose.yaml; infra/compose/stack.sh"}
   VERIFIED_BY: [TEST-DEP-PLATFORM]
-  EXECUTED_AS: [RUN-PLAT-003-DEV-001]  # DEV observation: full profile on the x86-64 Linux shared host with Docker/Compose only; the mandatory Integration profile with application deployables is not yet composed, so observed stays null
+  EXECUTED_AS: [RUN-PLAT-003-DEV-001, RUN-PLAT-003-INT-001, RUN-PLAT-003-INT-002]  # DEV observation, then INTEGRATION (EV-L3) runs on the x86-64 Linux shared host with Docker/Compose only: INT-001 FAILED at smoke (kept), INT-002 PASS; observed stays null (no measurement on the EVALUATION HardwareProfile)
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -7053,7 +7053,7 @@ NFR-DEP-006:
   ALLOCATED_TO: [ARCH-PLAT-COMPOSE]
   MEASUREMENT: {metric: "mandatory Kubernetes / paid cloud / mandatory VM dependencies in v1 baseline", threshold: "= 0", workload: "v1 mandatory baseline", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-DEP-HOST, TEST-DEP-PLATFORM]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-PLAT-003-INT-001, RUN-PLAT-003-INT-002]  # TEST-DEP-PLATFORM at INTEGRATION (EV-L3): no Kubernetes binary or process, no VM started by the platform, no hosted-cloud endpoint in the rendered full composition; INT-001 FAILED at smoke (kept), INT-002 PASS; INSP-DEP-HOST pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}

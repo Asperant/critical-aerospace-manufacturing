@@ -1,0 +1,66 @@
+{
+  "environment": {
+    "class": "INTEGRATION",
+    "id": "integration"
+  },
+  "finished_at": "2026-12-07T22:35:38+00:00",
+  "host_source": {
+    "checked_out_commit": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+    "manual_patches": 0,
+    "release_commit": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
+  },
+  "manifest_sha256": "a106ef10073a6fd5207ce0ef113e77b3c253e7399d4a52f8fafdfc65990bfa82",
+  "previous_release_id": "REL-66272f5c5474-47844558405",
+  "record_id": "DEP-REC-20261207T221658Z-1a3ae3ea",
+  "release_id": "REL-4f56e3202eb0-47931178878",
+  "result": "ROLLED_BACK",
+  "rollback": {
+    "result": "SUCCEEDED",
+    "to_release_id": "REL-66272f5c5474-47844558405"
+  },
+  "schema": "cap.deployment-record/v1",
+  "stages": [
+    {
+      "detail": "main-derived, ci-gate green, digests present, host source clean",
+      "finished_at": "2026-12-07T22:17:03+00:00",
+      "result": "PASSED",
+      "stage": "preflight",
+      "started_at": "2026-12-07T22:16:58+00:00"
+    },
+    {
+      "detail": "database already at 0007_lot_lineage; nothing to apply",
+      "finished_at": "2026-12-07T22:17:05+00:00",
+      "result": "PASSED",
+      "stage": "migrate",
+      "started_at": "2026-12-07T22:17:03+00:00"
+    },
+    {
+      "detail": "released services started from their digests",
+      "finished_at": "2026-12-07T22:27:23+00:00",
+      "result": "PASSED",
+      "stage": "rollout",
+      "started_at": "2026-12-07T22:17:05+00:00"
+    },
+    {
+      "detail": "every service healthy",
+      "finished_at": "2026-12-07T22:27:23+00:00",
+      "result": "PASSED",
+      "stage": "health",
+      "started_at": "2026-12-07T22:27:23+00:00"
+    },
+    {
+      "detail": "REAL smoke checks failed: nux-x86_64-gnu/lib/python3.11/socket.py:718: TimeoutError\n----------------- flaky-test quarantine (ci/flaky_tests.yaml) ------------------\n0 registry entr(y/ies); 0 applied in this run\n=========================== short test summary info ============================\nFAILED infra/compose/tests/test_runtime_integration.py::test_qdrant_round_trips_a_vector\n1 failed, 19 passed, 110 deselected in 36.90s",
+      "finished_at": "2026-12-07T22:28:05+00:00",
+      "result": "FAILED",
+      "stage": "smoke",
+      "started_at": "2026-12-07T22:27:23+00:00"
+    }
+  ],
+  "started_at": "2026-12-07T22:16:58+00:00",
+  "supply_chain_verification": {
+    "ci_gate": "success",
+    "digests_in_registry": true,
+    "main_derived": true,
+    "tags_trusted": false
+  }
+}
