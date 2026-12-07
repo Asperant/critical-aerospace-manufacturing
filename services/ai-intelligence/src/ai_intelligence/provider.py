@@ -1,10 +1,13 @@
-"""Provider-neutral invocation boundary with mandatory egress audit."""
+"""Provider-neutral invocation boundary with bounded execution and egress audit."""
 
 from __future__ import annotations
 
+import asyncio
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
@@ -28,6 +31,7 @@ class ProviderCallRequest:
     agent_run_id: str
     task_type: str
     payload: OutboundPayload
+    timeout_seconds: float
 
     def __post_init__(self) -> None:
         try:
@@ -38,6 +42,13 @@ class ProviderCallRequest:
             raise ValueError("task_type must be nonblank")
         if not isinstance(self.payload, OutboundPayload):
             raise ValueError("payload must be a validated OutboundPayload")
+        if (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, int | float)
+            or not math.isfinite(self.timeout_seconds)
+            or self.timeout_seconds <= 0
+        ):
+            raise ValueError("timeout_seconds must be a finite positive budget")
 
 
 @dataclass(frozen=True)
@@ -109,6 +120,15 @@ class ProviderInvocation:
             raise ValueError("requested provider differs from behavior bundle")
         if self.behavior_bundle_version != self.behavior_bundle.version:
             raise ValueError("behavior bundle version does not match its contents")
+        if self.reported_provider_id != self.requested_provider.provider_id:
+            raise ValueError("reported provider differs from requested identity")
+        if self.reported_model_id != self.requested_provider.model_id:
+            raise ValueError("reported model differs from requested identity")
+        if (
+            self.requested_provider.model_revision is not None
+            and self.reported_model_revision != self.requested_provider.model_revision
+        ):
+            raise ValueError("reported model revision differs from requested identity")
         if self.egress_audit.agent_run_id != self.agent_run_id:
             raise ValueError("egress audit is bound to a different AgentRun")
         if self.egress_audit.task_type != self.task_type:
@@ -131,12 +151,77 @@ class ProviderInvocation:
             raise ValueError("completed_at cannot precede started_at")
 
 
+class ProviderFailureCode(StrEnum):
+    TIMEOUT = "PROVIDER_TIMEOUT"
+    FAILED = "PROVIDER_FAILURE"
+    INVALID_RESPONSE = "PROVIDER_INVALID_RESPONSE"
+    IDENTITY_MISMATCH = "PROVIDER_IDENTITY_MISMATCH"
+
+
+@dataclass(frozen=True)
+class ProviderInvocationFailure:
+    agent_run_id: str
+    task_type: str
+    behavior_bundle_version: str
+    requested_provider: ProviderIdentity
+    started_at: datetime
+    failed_at: datetime
+    request_sha256: str
+    egress_audit: EgressAuditRecord
+    code: ProviderFailureCode
+
+    def __post_init__(self) -> None:
+        try:
+            UUID(self.agent_run_id)
+        except (ValueError, TypeError, AttributeError):
+            raise ValueError("agent_run_id must be a UUID") from None
+        if not isinstance(self.task_type, str) or not self.task_type.strip():
+            raise ValueError("task_type must be nonblank")
+        if (
+            not isinstance(self.behavior_bundle_version, str)
+            or not self.behavior_bundle_version.strip()
+        ):
+            raise ValueError("behavior_bundle_version must be nonblank")
+        if not isinstance(self.requested_provider, ProviderIdentity):
+            raise ValueError("requested provider identity is required")
+        if not isinstance(self.code, ProviderFailureCode):
+            raise ValueError("code must be a canonical ProviderFailureCode")
+        if self.egress_audit.agent_run_id != self.agent_run_id:
+            raise ValueError("egress audit is bound to a different AgentRun")
+        if self.egress_audit.task_type != self.task_type:
+            raise ValueError("egress audit is bound to a different task type")
+        if self.egress_audit.behavior_bundle_version != self.behavior_bundle_version:
+            raise ValueError("egress audit is bound to a different behavior bundle")
+        if self.egress_audit.payload_sha256 != self.request_sha256:
+            raise ValueError("egress audit payload digest does not match request")
+        if (
+            self.egress_audit.provider_id != self.requested_provider.provider_id
+            or self.egress_audit.model_id != self.requested_provider.model_id
+            or self.egress_audit.provider_mode is not self.requested_provider.mode
+        ):
+            raise ValueError("egress audit provider binding does not match request")
+        if self.egress_audit.decision is not EgressDecision.ALLOW:
+            raise ValueError("provider failure requires an allowed egress audit")
+        _aware_timestamp(self.started_at, "started_at")
+        _aware_timestamp(self.failed_at, "failed_at")
+        if self.failed_at < self.started_at:
+            raise ValueError("failed_at cannot precede started_at")
+
+
+class ProviderExecutionError(Exception):
+    """Sanitized provider failure with a durable, payload-free failure record."""
+
+    def __init__(self, failure: ProviderInvocationFailure) -> None:
+        self.failure = failure
+        super().__init__(failure.code.value)
+
+
 class ProviderBindingError(Exception):
     """A provider cannot be used with the requested behavior identity."""
 
 
 class ProviderGateway:
-    """Audits every model-bound request before calling an injected adapter."""
+    """Audits every model-bound request before a bounded injected adapter call."""
 
     def __init__(
         self,
@@ -150,6 +235,32 @@ class ProviderGateway:
         self._auditor = auditor
         self._audit_sink = audit_sink
         self._clock = clock
+
+    def _failure(
+        self,
+        *,
+        code: ProviderFailureCode,
+        request: ProviderCallRequest,
+        behavior_bundle: AIBehaviorBundle,
+        identity: ProviderIdentity,
+        audit: EgressAuditRecord,
+        started_at: datetime,
+    ) -> ProviderExecutionError:
+        failed_at = self._clock()
+        _aware_timestamp(failed_at, "provider failure clock")
+        return ProviderExecutionError(
+            ProviderInvocationFailure(
+                agent_run_id=request.agent_run_id,
+                task_type=request.task_type,
+                behavior_bundle_version=behavior_bundle.version,
+                requested_provider=identity,
+                started_at=started_at,
+                failed_at=failed_at,
+                request_sha256=request.payload.digest,
+                egress_audit=audit,
+                code=code,
+            )
+        )
 
     async def invoke(
         self,
@@ -178,8 +289,6 @@ class ProviderGateway:
         if audit.decision is not EgressDecision.ALLOW:
             raise EgressDenied(audit)
 
-        started_at = self._clock()
-        _aware_timestamp(started_at, "provider clock")
         authorized = AuthorizedProviderRequest(
             agent_run_id=request.agent_run_id,
             task_type=request.task_type,
@@ -187,11 +296,78 @@ class ProviderGateway:
             payload_json=request.payload.body_json,
             payload_sha256=request.payload.digest,
         )
-        response = await provider.complete(authorized)
+        started_at = self._clock()
+        _aware_timestamp(started_at, "provider clock")
+        provider_task = asyncio.create_task(provider.complete(authorized))
+        try:
+            completed, _pending = await asyncio.wait(
+                (provider_task,), timeout=request.timeout_seconds
+            )
+        except asyncio.CancelledError:
+            provider_task.cancel()
+            await asyncio.gather(provider_task, return_exceptions=True)
+            raise
+        if not completed:
+            provider_task.cancel()
+            await asyncio.gather(provider_task, return_exceptions=True)
+            raise self._failure(
+                code=ProviderFailureCode.TIMEOUT,
+                request=request,
+                behavior_bundle=behavior_bundle,
+                identity=identity,
+                audit=audit,
+                started_at=started_at,
+            ) from None
+        try:
+            response = provider_task.result()
+        except asyncio.CancelledError:
+            raise self._failure(
+                code=ProviderFailureCode.FAILED,
+                request=request,
+                behavior_bundle=behavior_bundle,
+                identity=identity,
+                audit=audit,
+                started_at=started_at,
+            ) from None
+        except Exception:
+            # Adapter details can contain response or credential data; expose only a
+            # stable code and bound failure context to the caller-owned recorder.
+            raise self._failure(
+                code=ProviderFailureCode.FAILED,
+                request=request,
+                behavior_bundle=behavior_bundle,
+                identity=identity,
+                audit=audit,
+                started_at=started_at,
+            ) from None
+
         completed_at = self._clock()
         _aware_timestamp(completed_at, "provider clock")
         if not isinstance(response, ProviderResponse):
-            raise TypeError("provider must return a typed ProviderResponse")
+            raise self._failure(
+                code=ProviderFailureCode.INVALID_RESPONSE,
+                request=request,
+                behavior_bundle=behavior_bundle,
+                identity=identity,
+                audit=audit,
+                started_at=started_at,
+            ) from None
+        if (
+            response.provider_id != identity.provider_id
+            or response.model_id != identity.model_id
+            or (
+                identity.model_revision is not None
+                and response.model_revision != identity.model_revision
+            )
+        ):
+            raise self._failure(
+                code=ProviderFailureCode.IDENTITY_MISMATCH,
+                request=request,
+                behavior_bundle=behavior_bundle,
+                identity=identity,
+                audit=audit,
+                started_at=started_at,
+            ) from None
         return ProviderInvocation(
             agent_run_id=request.agent_run_id,
             task_type=request.task_type,

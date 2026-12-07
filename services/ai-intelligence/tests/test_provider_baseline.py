@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import cast
 from uuid import uuid4
 
 import pytest
@@ -28,6 +29,8 @@ from ai_intelligence.provider import (
     AuthorizedProviderRequest,
     ProviderBindingError,
     ProviderCallRequest,
+    ProviderExecutionError,
+    ProviderFailureCode,
     ProviderGateway,
     ProviderResponse,
 )
@@ -105,6 +108,29 @@ class StubProvider:
             model_revision="revision-a",
             raw_output='{"status":"ABSTAIN"}',
         )
+
+
+class ProgrammableProvider:
+    def __init__(
+        self,
+        *,
+        response: object,
+        failure: BaseException | None = None,
+        delay_seconds: float = 0,
+    ) -> None:
+        self.identity = identity()
+        self.response = response
+        self.failure = failure
+        self.delay_seconds = delay_seconds
+        self.requests: list[AuthorizedProviderRequest] = []
+
+    async def complete(self, request: AuthorizedProviderRequest) -> ProviderResponse:
+        self.requests.append(request)
+        if self.delay_seconds:
+            await asyncio.sleep(self.delay_seconds)
+        if self.failure is not None:
+            raise self.failure
+        return cast(ProviderResponse, self.response)
 
 
 def test_behavior_bundle_version_changes_with_any_versioned_constituent() -> None:
@@ -247,7 +273,10 @@ def test_provider_gateway_audits_then_records_behavior_and_raw_response() -> Non
         clock=lambda: next(clock_values),
     )
     request = ProviderCallRequest(
-        agent_run_id=str(uuid4()), task_type="ROOT_CAUSE_ANALYSIS", payload=payload()
+        agent_run_id=str(uuid4()),
+        task_type="ROOT_CAUSE_ANALYSIS",
+        payload=payload(),
+        timeout_seconds=1.0,
     )
 
     result = asyncio.run(gateway.invoke(request, bundle(), provider))
@@ -281,6 +310,7 @@ def test_provider_gateway_records_denial_and_never_calls_provider(
         agent_run_id=str(uuid4()),
         task_type="ROOT_CAUSE_ANALYSIS",
         payload=payload(secret=secret, oracle=oracle, remote_allowed=remote_allowed),
+        timeout_seconds=1.0,
     )
 
     with pytest.raises(EgressDenied):
@@ -297,7 +327,10 @@ def test_provider_gateway_rejects_provider_bundle_mismatch_before_egress() -> No
     other_identity = replace(provider.identity, model_id="different-model")
     gateway = ProviderGateway(EgressAuditor(clock=lambda: NOW), audit_records.append)
     request = ProviderCallRequest(
-        agent_run_id=str(uuid4()), task_type="ROOT_CAUSE_ANALYSIS", payload=payload()
+        agent_run_id=str(uuid4()),
+        task_type="ROOT_CAUSE_ANALYSIS",
+        payload=payload(),
+        timeout_seconds=1.0,
     )
 
     with pytest.raises(ProviderBindingError):
@@ -305,6 +338,142 @@ def test_provider_gateway_rejects_provider_bundle_mismatch_before_egress() -> No
 
     assert audit_records == []
     assert provider.requests == []
+
+
+def test_provider_gateway_enforces_deadline_and_records_sanitized_timeout() -> None:
+    provider = ProgrammableProvider(
+        response=ProviderResponse(
+            provider_id="fixture-provider",
+            model_id="fixture-model",
+            model_revision="revision-a",
+            raw_output="never returned",
+        ),
+        delay_seconds=0.05,
+    )
+    audit_records: list[EgressAuditRecord] = []
+    gateway = ProviderGateway(
+        EgressAuditor(clock=lambda: NOW), audit_records.append, clock=lambda: NOW
+    )
+    request = ProviderCallRequest(
+        agent_run_id=str(uuid4()),
+        task_type="ROOT_CAUSE_ANALYSIS",
+        payload=payload(),
+        timeout_seconds=0.001,
+    )
+
+    with pytest.raises(ProviderExecutionError) as error:
+        asyncio.run(gateway.invoke(request, bundle(), provider))
+
+    assert error.value.failure.code is ProviderFailureCode.TIMEOUT
+    assert str(error.value) == ProviderFailureCode.TIMEOUT.value
+    assert error.value.failure.egress_audit.decision is EgressDecision.ALLOW
+    assert len(provider.requests) == 1
+    assert len(audit_records) == 1
+
+
+@pytest.mark.parametrize(
+    ("provider_error", "expected_code"),
+    [
+        (RuntimeError("credential=secret-value"), ProviderFailureCode.FAILED),
+        (TimeoutError("provider reported its own timeout"), ProviderFailureCode.FAILED),
+        (asyncio.CancelledError(), ProviderFailureCode.FAILED),
+    ],
+)
+def test_provider_gateway_sanitizes_provider_failures(
+    provider_error: BaseException, expected_code: ProviderFailureCode
+) -> None:
+    provider = ProgrammableProvider(
+        response=ProviderResponse(
+            provider_id="fixture-provider",
+            model_id="fixture-model",
+            model_revision="revision-a",
+            raw_output="unused",
+        ),
+        failure=provider_error,
+    )
+    gateway = ProviderGateway(
+        EgressAuditor(clock=lambda: NOW), lambda _record: None, clock=lambda: NOW
+    )
+    request = ProviderCallRequest(
+        agent_run_id=str(uuid4()),
+        task_type="ROOT_CAUSE_ANALYSIS",
+        payload=payload(),
+        timeout_seconds=1,
+    )
+
+    with pytest.raises(ProviderExecutionError) as error:
+        asyncio.run(gateway.invoke(request, bundle(), provider))
+
+    assert error.value.failure.code is expected_code
+    assert str(error.value) == expected_code.value
+    assert "secret-value" not in str(error.value)
+    assert error.value.__cause__ is None
+    assert error.value.failure.request_sha256 == request.payload.digest
+
+
+@pytest.mark.parametrize(
+    ("provider_response", "expected_code"),
+    [
+        (object(), ProviderFailureCode.INVALID_RESPONSE),
+        (
+            ProviderResponse(
+                provider_id="fixture-provider",
+                model_id="different-model",
+                model_revision="revision-a",
+                raw_output="unused",
+            ),
+            ProviderFailureCode.IDENTITY_MISMATCH,
+        ),
+        (
+            ProviderResponse(
+                provider_id="different-provider",
+                model_id="fixture-model",
+                model_revision="revision-a",
+                raw_output="unused",
+            ),
+            ProviderFailureCode.IDENTITY_MISMATCH,
+        ),
+        (
+            ProviderResponse(
+                provider_id="fixture-provider",
+                model_id="fixture-model",
+                model_revision="different-revision",
+                raw_output="unused",
+            ),
+            ProviderFailureCode.IDENTITY_MISMATCH,
+        ),
+    ],
+)
+def test_provider_gateway_rejects_invalid_or_misidentified_responses(
+    provider_response: object, expected_code: ProviderFailureCode
+) -> None:
+    provider = ProgrammableProvider(response=provider_response)
+    gateway = ProviderGateway(
+        EgressAuditor(clock=lambda: NOW), lambda _record: None, clock=lambda: NOW
+    )
+    request = ProviderCallRequest(
+        agent_run_id=str(uuid4()),
+        task_type="ROOT_CAUSE_ANALYSIS",
+        payload=payload(),
+        timeout_seconds=1,
+    )
+
+    with pytest.raises(ProviderExecutionError) as error:
+        asyncio.run(gateway.invoke(request, bundle(), provider))
+
+    assert error.value.failure.code is expected_code
+    assert error.value.failure.requested_provider == provider.identity
+
+
+@pytest.mark.parametrize("timeout_seconds", [0, -1, float("inf"), float("nan"), True])
+def test_provider_call_requires_finite_positive_timeout(timeout_seconds: float) -> None:
+    with pytest.raises(ValueError, match="finite positive"):
+        ProviderCallRequest(
+            agent_run_id=str(uuid4()),
+            task_type="ROOT_CAUSE_ANALYSIS",
+            payload=payload(),
+            timeout_seconds=timeout_seconds,
+        )
 
 
 def test_local_provider_does_not_require_external_rights_permission() -> None:
@@ -315,6 +484,7 @@ def test_local_provider_does_not_require_external_rights_permission() -> None:
         agent_run_id=str(uuid4()),
         task_type="ROOT_CAUSE_ANALYSIS",
         payload=payload(remote_allowed=False),
+        timeout_seconds=1.0,
     )
 
     result = asyncio.run(gateway.invoke(request, bundle(local_identity), provider))
