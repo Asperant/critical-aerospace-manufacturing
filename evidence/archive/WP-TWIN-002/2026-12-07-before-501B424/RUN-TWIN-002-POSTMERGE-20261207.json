@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-POSTMERGE-20261207",
+  "work_package": "WP-TWIN-002",
+  "source_main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+  "technical_closure_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18.6 and NATS JetStream on loopback; isolated ephemeral database, roles, stream, durable and consumer; GitHub main CI real integration environment.",
+  "command": "Twin non-integration pytest suite; Twin PostgreSQL integration suite; Core outbox to JetStream to durable Twin integration; exact-main GitHub required workflows recorded in CI-RUNS-2026-12-07.json.",
+  "result": "PASS: 23 pure tests passed (6 integration tests deselected); 6 real PostgreSQL integration tests passed; 1 real Core/PostgreSQL/JetStream integration test passed; exact-main ci, projectctl-full-regression, and release all succeeded.",
+  "cleanup": "Disposable containers with prefix cap-asrin-twin002-postmerge-20261207 were removed; their databases, roles, stream, durable and test state were ephemeral."
+}

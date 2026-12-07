@@ -1,31 +1,31 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-002",
-  "main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
-  "technical_closure_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+  "main_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47727395056,
+      "run_id": 47781777713,
       "conclusion": "success",
-      "main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578"
+      "main_sha": "501b424605a37ddc20765484c54c9045e8a030b1"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47727395199,
+      "run_id": 47781777656,
       "conclusion": "success",
-      "main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578"
+      "main_sha": "501b424605a37ddc20765484c54c9045e8a030b1"
     },
     {
       "name": "release",
-      "run_id": 47727395180,
+      "run_id": 47781777666,
       "conclusion": "success",
-      "main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578"
+      "main_sha": "501b424605a37ddc20765484c54c9045e8a030b1"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "ad4fcf6c7ed13572c847dff3a6f9766a1021b130a6a6d04845f46baa6c0ed746",
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-501B424.md",
+    "source_sha256": "4ce81148827175a559fb8f09be4f103ee54e45838cbcf558afbe5456016037be",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -38,7 +38,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+    "validated_main_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -48,6 +48,6 @@
       "NFR-UX-002"
     ]
   },
-  "run_id": "RUN-TWIN-002-POSTMERGE-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-002-POSTMERGE-20261207"
+  "run_id": "RUN-TWIN-002-POSTMERGE-501B424",
+  "evidence_bundle": "EVID-WP-TWIN-002-POSTMERGE-501B424"
 }
