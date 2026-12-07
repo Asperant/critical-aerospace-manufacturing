@@ -1,0 +1,40 @@
+{
+ "schema": "vision.model-evaluation/v1",
+ "task": "sv-detect",
+ "model": "vision-baseline-local-deviation@1.1.0",
+ "split": "vision-synthetic-sv-split@1",
+ "dataset_version": "vision-synthetic-sv@1",
+ "final_test_digest": "fae0abd1f85a78d3ce7014b017594f87d3ddc02aa9c20b4eb9ad6421a9979be6",
+ "classes": [
+  "spot",
+  "scratch",
+  "ring"
+ ],
+ "threshold_selection": "max F1 on CALIBRATION, applied unchanged to FINAL_TEST",
+ "bootstrap": {
+  "resamples": 1000,
+  "seed": 20261207,
+  "unit": "image"
+ },
+ "metrics": {
+  "class_agnostic": {
+   "support_boxes": 71,
+   "ap50": 0.3577007240383854,
+   "ap50_ci95": [
+    0.17617567487070082,
+    0.5284448126287621
+   ],
+   "ap50_95": 0.35381429551451554,
+   "ap10_supplementary": 0.39779981273840337,
+   "calibrated_conf": 10.2523,
+   "at_calibrated_conf": {
+    "precision": 0.5416666666666666,
+    "recall": 0.36619718309859156,
+    "f1": 0.4369747899159664,
+    "tp": 26,
+    "fp": 22,
+    "fn": 45
+   }
+  }
+ }
+}

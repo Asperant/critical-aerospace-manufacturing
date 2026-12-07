@@ -1,0 +1,73 @@
+{
+ "schema": "vision.model-evaluation/v1",
+ "task": "ksdd2-detect",
+ "model_onnx_sha256": "d6453ca93bab3b3976b95d3386ac325bbe8b591e123ab975007678e018608cd5",
+ "split": "kolektorsdd2-official@1",
+ "dataset_version": "kolektorsdd2@1",
+ "final_test_digest": "b2dbb6bb1e2cf0abcab0e8b893cfe4141fd06ea7b62daf003e7f635e59af3dcd",
+ "classes": [
+  "defect"
+ ],
+ "threshold_selection": "max F1 on CALIBRATION, applied unchanged to FINAL_TEST",
+ "bootstrap": {
+  "resamples": 1000,
+  "seed": 20261207,
+  "unit": "image"
+ },
+ "metrics": {
+  "per_class": {
+   "defect": {
+    "support_boxes": 119,
+    "ap50": 0.6290724177210179,
+    "ap50_ci95": [
+     0.5371504208966001,
+     0.7195458751934225
+    ],
+    "ap50_95": 0.29161552488148546,
+    "ap10_supplementary": 0.7903961013974332,
+    "calibrated_conf": 0.4514,
+    "at_calibrated_conf": {
+     "precision": 0.7528089887640449,
+     "recall": 0.5630252100840336,
+     "f1": 0.6442307692307692,
+     "tp": 67,
+     "fp": 22,
+     "fn": 52
+    }
+   }
+  },
+  "image_level": {
+   "defect": {
+    "precision": 0.8067226890756303,
+    "recall": 0.8727272727272727,
+    "f1": 0.8384279475982532,
+    "support": 110
+   },
+   "no_defect": {
+    "precision": 0.984180790960452,
+    "recall": 0.9742729306487695,
+    "f1": 0.9792017987633502,
+    "support": 894
+   },
+   "confusion": {
+    "true_defect": {
+     "pred_defect": 96,
+     "pred_no_defect": 14
+    },
+    "true_no_defect": {
+     "pred_defect": 23,
+     "pred_no_defect": 871
+    }
+   },
+   "auroc": 0.9649989831197885,
+   "ap_defect": 0.9142501335393386,
+   "calibrated_threshold": 0.14470314979553223,
+   "auroc_ci95": [
+    0.9361555669448282,
+    0.9863377839184763
+   ]
+  },
+  "final_images": 1004,
+  "calibration_images": 320
+ }
+}

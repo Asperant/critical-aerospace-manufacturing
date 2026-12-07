@@ -1,0 +1,7 @@
+{
+  "schema": "vision.split-manifest-index/v1",
+  "manifests": {
+    "kolektorsdd2-official@1": "48cc8258b03b6c0a2e4184dc33edacc37dcd33507c74d70cf140f3e8735c8978",
+    "vision-synthetic-sv-split@1": "71c0d9e36ab1c0339bf732466f9ab6633f343ec5f3b8a9c5f1af2b869a3aba45"
+  }
+}

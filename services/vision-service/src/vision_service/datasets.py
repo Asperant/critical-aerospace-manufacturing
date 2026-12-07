@@ -399,15 +399,26 @@ def regenerate(
     if entrypoint not in generators:
         raise _fail("regenerate: generator entrypoint is not registered")
     produced = generators[entrypoint](**cast(dict[str, Any], item.generator["config"]))
-    samples = tuple(
-        {
-            "name": image.name,
-            "sha256": hashlib.sha256(image.png).hexdigest(),
-            "label": "defect" if image.expects_candidates else "no_defect",
-        }
-        for image in produced
-    )
+    samples = tuple(_produced_sample(image) for image in produced)
     return content_hash(samples)
+
+
+def _produced_sample(image: Any) -> Mapping[str, str]:
+    """Sample identity of a generated image.
+
+    Generators whose images carry their own ``label`` and ``digest`` (e.g. the
+    SV-family generator, whose digest also covers masks and boxes) use them; the
+    binary smoke sample is labelled from its planted-defect flag over the PNG hash.
+    """
+    label = getattr(image, "label", None)
+    digest = getattr(image, "digest", None)
+    if isinstance(label, str) and isinstance(digest, str):
+        return {"name": image.name, "sha256": digest, "label": label}
+    return {
+        "name": image.name,
+        "sha256": hashlib.sha256(image.png).hexdigest(),
+        "label": "defect" if image.expects_candidates else "no_defect",
+    }
 
 
 def catalog_report(root: Path) -> dict[str, Any]:

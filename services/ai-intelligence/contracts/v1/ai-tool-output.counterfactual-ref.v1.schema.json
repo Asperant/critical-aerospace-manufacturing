@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:tool-output:counterfactual-ref:v1",
+  "title": "Counterfactual simulation result reference",
+  "type": "object",
+  "properties": {
+    "simulation_run_id": {"type": "string", "pattern": "^\\S+$"},
+    "world_id": {"type": "string", "pattern": "^\\S+$"},
+    "branch_id": {"type": "string", "pattern": "^\\S+$"}
+  },
+  "required": ["simulation_run_id", "world_id", "branch_id"],
+  "additionalProperties": false
+}

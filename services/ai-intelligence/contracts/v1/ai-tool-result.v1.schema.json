@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:tool-result:v1",
+  "title": "AI tool result envelope v1",
+  "type": "object",
+  "properties": {
+    "tool_id": {"type": "string", "minLength": 1},
+    "tool_version": {"type": "integer", "minimum": 1},
+    "invocation_id": {"type": "string", "format": "uuid"},
+    "world_id": {"type": "string", "pattern": "^\\S+$"},
+    "status": {
+      "enum": [
+        "SUCCESS", "PARTIAL", "NO_DATA", "STALE", "UNAUTHORIZED",
+        "INVALID_ARGUMENT", "TIMEOUT", "DEPENDENCY_UNAVAILABLE",
+        "RATE_LIMITED", "FAILED"
+      ]
+    },
+    "payload": {"type": "object"},
+    "error_code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}
+  },
+  "required": ["tool_id", "tool_version", "invocation_id", "world_id", "status"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"enum": ["SUCCESS", "PARTIAL"]}}, "required": ["status"]},
+      "then": {"required": ["payload"], "not": {"required": ["error_code"]}}
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": ["UNAUTHORIZED", "INVALID_ARGUMENT", "TIMEOUT", "DEPENDENCY_UNAVAILABLE", "RATE_LIMITED", "FAILED"]
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {"required": ["error_code"], "not": {"required": ["payload"]}}
+    }
+  ]
+}

@@ -4117,11 +4117,11 @@ FR-TWIN-001:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FC09-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-AED7E7E-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Current-main real Core/PostgreSQL outbox → JetStream → Twin projection and PostgreSQL restart/catch-up acceptance passed in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
+  note: "Current-main non-integration and PostgreSQL projection tests plus exact-main CI are recorded in RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207. The real Core outbox → JetStream → Twin test is reused from RUN-TWIN-001-CURRENT-MAIN-FC09-20261207 because its relevant implementation and integration-test paths are byte-identical. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
 FR-TWIN-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-002 L169894"}
   DERIVED_FROM: [ITEM-11, DT-INV-01, DA-INV-02, ARCH-INV-04]
@@ -4130,11 +4130,11 @@ FR-TWIN-002:
   EXPOSED_BY: ["consumed domain event schemas"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FC09-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-AED7E7E-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Current-main CI verifies event-derived production/equipment/quality projection and the no-mutation boundary; the real Core-to-Twin integration run also passed in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207."
+  note: "Current-main CI and 26 non-integration tests verify event-derived projection and the no-mutation boundary; the real Core-to-Twin integration run passed in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207 and is reused because the relevant integration paths are unchanged at current main."
 FR-TWIN-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-003 L169895"}
   DERIVED_FROM: [ITEM-11, DT-INV-03, INT-INV-04, UI-INV-04]
@@ -4216,11 +4216,11 @@ FR-TWIN-009:
   REALIZED_BY: {surface: "projection revision ↔ source EventID/revision ledger", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/migrations/0001_twin.sql"}
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FC09-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-AED7E7E-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Current-main tests verify source EventID/revision retention across real PostgreSQL persistence, restart and catch-up in RUN-TWIN-001-CURRENT-MAIN-FC09-20261207; the broader F0 scenario remains pending under FR-TWIN-001."
+  note: "Current-main tests verify source EventID/revision retention across real PostgreSQL persistence, restart and catch-up in RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207; the broader F0 scenario remains pending under FR-TWIN-001."
 FR-TWIN-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-010 L169902"}
   DERIVED_FROM: [ITEM-07, ITEM-18, ITEM-84, RES-INV-15]
@@ -4389,19 +4389,20 @@ FR-VIS-002:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-002 L169928"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CV-INV-01, CVEVAL-INV-01]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "classification head for accepted task set", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "classification head for accepted task set", deployable: "vision-service", ref: "services/vision-service/model-packages/vision-ksdd2-defect-classifier/1.0.0/package.json; services/vision-service/src/vision_service/model_packages.py; services/vision-service/training/; services/vision-service/cpp/ort_infer/"}
   USES_DATA: ["Vision DatasetVersion/SplitManifest"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-002: YOLO11n-cls defect/no_defect classifier on kolektorsdd2@1, evaluated on the sealed upstream test split (FINAL_TEST, 1004 images) with per-class metrics and bootstrap CIs; ONNX artifact with PyTorch/Python-ORT/C++-ORT parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending."
 FR-VIS-003:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-003 L169929"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CV-INV-01]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "localization output (boxes/regions)", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "localization output (boxes/regions)", deployable: "vision-service", ref: "services/vision-service/model-packages/vision-ksdd2-defect-detector/1.0.0/package.json; services/vision-service/model-packages/vision-sv-defect-detector/1.0.0/package.json; services/vision-service/src/vision_service/model_packages.py; services/vision-service/training/; services/vision-service/cpp/ort_infer/"}
   USES_DATA: ["Vision DatasetVersion/SplitManifest"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001]
@@ -4409,7 +4410,8 @@ FR-VIS-003:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-002: YOLO11n box detectors on kolektorsdd2@1 (public, sealed upstream test split) and vision-synthetic-sv@1 (synthetic, reported separately), compared with the F2 local-contrast baseline; per-class AP with bootstrap CIs; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending."
 FR-VIS-004:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-004 L169930"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CVEVAL-INV-05]
@@ -4495,7 +4497,7 @@ FR-VIS-011:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-011 L169937"}
   DERIVED_FROM: [ITEM-17, ITEM-55, ITEM-56, VMLOPS-INV-03, SYN-INV-01]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-VIS-MODEL, ARCH-VIS-DATA]
-  REALIZED_BY: {surface: "dataset card + provenance class field (SYNTHETIC/PUBLIC)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: "services/vision-service/src/vision_service/datasets.py; services/vision-service/datasets/"}
+  REALIZED_BY: {surface: "dataset card + provenance class field (SYNTHETIC/PUBLIC)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: "services/vision-service/src/vision_service/datasets.py; services/vision-service/src/vision_service/synthetic.py; services/vision-service/datasets/"}
   USES_DATA: ["Vision DatasetVersion"]
   VERIFIED_BY: [INSP-VIS-DATASET, BENCH-VIS-001]
   MITIGATES: [DATA-R03]
@@ -4503,19 +4505,20 @@ FR-VIS-011:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
-  note: "SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending."
+  note: "SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The S1 procedural SV-01..SV-10 generator and its SYNTHETIC DatasetVersion vision-synthetic-sv@1 are regenerated and hash-checked in CI (WP-VDATA-003). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending."
 FR-VIS-012:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-012 L169938"}
   DERIVED_FROM: [ITEM-17, ITEM-45, VMLOPS-INV-01, MLOPS-INV-04, VMLOPS-INV-04]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-DATA-OBJ, ARCH-VIS-DATA]
-  REALIZED_BY: {surface: "sealed DatasetVersion + SplitManifest (train/calibration/final)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "sealed DatasetVersion + SplitManifest (train/calibration/final)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: "services/vision-service/src/vision_service/splits.py; services/vision-service/src/vision_service/public_import.py; services/vision-service/datasets/splits/"}
   USES_DATA: ["Vision DatasetVersion", "SplitManifest"]
   VERIFIED_BY: [INSP-VIS-DATASET, TEST-DATA-SPLITLEAK, BENCH-VIS-001]
   MITIGATES: [DATA-R09]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
+  note: "Group-level SplitManifests (TRAIN/CALIBRATION/FINAL_TEST), leakage detector, FINAL access guard, digest pinning and sealing are implemented and CI-checked; kolektorsdd2-official@1 (upstream test kept as FINAL_TEST) and vision-synthetic-sv-split@1 are sealed with zero leakage findings (WP-VDATA-002). BENCH-VIS-001 remains pending."
 FR-VIS-013:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-013 L169939"}
   DERIVED_FROM: [ITEM-16, CV-INV-02, CVEVAL-INV-13, DATA-INV-20]
@@ -4813,26 +4816,28 @@ FR-AI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-002 L169983"}
   DERIVED_FROM: [ITEM-28, AGENT-INV-06, INT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS]
-  REALIZED_BY: {surface: "typed versioned tool registry (catalog names OD-AI-04)", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "fixed versioned tool catalog, validated dispatch and typed service-client ports; real transport bindings remain pending", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; services/ai-intelligence/contracts/v1/tool-catalog.v1.json; ci/tests/test_ai_tool_contract.py; TBD_BY_IMPLEMENTATION"}
   EXPOSED_BY: ["AI Tool interfaces (versioned)"]
   VERIFIED_BY: [TEST-AI-TOOLS]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Local fixture-backed registry and adapter checks only. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope."
 FR-AI-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-003 L169984"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-01, AGENT-INV-03]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "tool allowlist with READ/SIMULATE/PROPOSE authority tags", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "fixed tool allowlist with READ/SIMULATE/PROPOSE authority tags, trusted per-run allowlist and receiver-side policy check", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
   GOVERNED_BY: ["AuthorityPolicy", "tool allowlist"]
   VERIFIED_BY: [TEST-AI-TOOLS, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Authority and world-scope negatives pass in the local fixture-backed boundary suite; current-main CI evidence remains pending."
 FR-AI-004:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-AI-004 L169985"}
   DERIVED_FROM: [ITEM-23, ITEM-68, AUTH-INV-01, AUTH-INV-08, AGENT-INV-03, E2E-INV-07]
@@ -5753,26 +5758,28 @@ FR-SEC-004:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-004 L170099"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, AGENT-INV-04]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "tool inventory without shell execution capability", deployable: "ai-intelligence-service runtime", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
   GOVERNED_BY: ["tool allowlist"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The bounded inventory rejects unregistered execution surfaces in local tests; deployed runtime and current-main CI evidence remain pending."
 FR-SEC-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-005 L170100"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, KG-INV-08, AGENT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "tool inventory without arbitrary SQL; typed queries only", deployable: "ai-intelligence-service runtime", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
   GOVERNED_BY: ["tool allowlist"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The bounded inventory rejects unregistered SQL surfaces in local tests; deployed runtime and current-main CI evidence remain pending."
 FR-SEC-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-006 L170101"}
   DERIVED_FROM: [ITEM-48, ITEM-49, SEC-INV-12, PLAT-INV-04, GIT-INV-14]
