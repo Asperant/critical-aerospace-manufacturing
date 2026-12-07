@@ -1,0 +1,40 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-002-POSTMERGE-20261207",
+  "work_package": "WP-CORE-002",
+  "run_id": "RUN-CORE-002-POSTMERGE-20261207",
+  "source_main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
+  "technical_closure_pr": 149,
+  "technical_closure_merge_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+  "current_main_sha_at_refresh": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
+  "boundary_mode": "REAL",
+  "environment": "isolated loopback PostgreSQL 18.6",
+  "status": "WP_SCOPED_TRANSITION_PERSISTENCE_EVIDENCE_WITH_DOWNSTREAM_ACCEPTANCE_PENDING",
+  "claim_boundary": "Current-main Core transition, hold/release/dispatch and PostgreSQL persistence tests only; does not claim AV-SCEN-01, E2E-01, downstream consumer acceptance or INTEGRATION_READY.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-002/RUN-CORE-002-POSTMERGE-20261207.json",
+      "sha256": "54b1c23ae526e3441b71834b710650c5494a2d8c83ab81c25efc10c7cb980a2a"
+    },
+    {
+      "path": "evidence/WP-CORE-002/TEST-CORE-STATEMACHINE.md",
+      "sha256": "e4824534faf56fb9ac617491ecbb646206443b7503111b57178e8a75f7ecf3b8"
+    },
+    {
+      "path": "evidence/WP-CORE-002/DOD-ASSESSMENT-2026-12-07.md",
+      "sha256": "2b8c0499f310e887622c4e1c9bfaf12bbd2ef01ef8d92ec598e6152a17ebf5d5"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
+      "sha256": "6d4b0f37d3910feea552aabbf8958d7b0985ce492e934fba79f441b6542916d2"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_transitions.py",
+      "sha256": "8961cb93c68e30bf79df156f3d2dbb713e112a72759d666971dbae54a99d5bf2"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "f89060e100a2b374b55d7a14ee622bbf54efd35f38fd6d656bdee63a6520bbec"
+    }
+  ]
+}
