@@ -1,0 +1,66 @@
+{
+  "environment": {
+    "class": "INTEGRATION",
+    "id": "integration"
+  },
+  "finished_at": "2026-12-07T16:02:39+00:00",
+  "host_source": {
+    "checked_out_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+    "manual_patches": 0,
+    "release_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997"
+  },
+  "manifest_sha256": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d",
+  "previous_release_id": "REL-66272f5c5474-47844558405",
+  "record_id": "DEP-REC-20261207T153726Z-ddeea176",
+  "release_id": "REL-66272f5c5474-47844558405",
+  "result": "FAILED",
+  "rollback": {
+    "result": "FAILED",
+    "to_release_id": "REL-66272f5c5474-47844558405"
+  },
+  "schema": "cap.deployment-record/v1",
+  "stages": [
+    {
+      "detail": "main-derived, ci-gate green, digests present, host source clean",
+      "finished_at": "2026-12-07T15:37:30+00:00",
+      "result": "PASSED",
+      "stage": "preflight",
+      "started_at": "2026-12-07T15:37:26+00:00"
+    },
+    {
+      "detail": "applied 0001_domain, 0002_command_acceptance, 0003_lifecycle, 0004_material_hold, 0005_outbox, 0006_rework_history, 0007_lot_lineage; database at 0007_lot_lineage",
+      "finished_at": "2026-12-07T15:37:31+00:00",
+      "result": "PASSED",
+      "stage": "migrate",
+      "started_at": "2026-12-07T15:37:30+00:00"
+    },
+    {
+      "detail": "s (4.7%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=189.281 s, sync=445.510 s, total=639.563 s; sync files=1173, longest=3.880 s, average=0.380 s; distance=3085 kB, estimate=3085 kB; lsn=0/2DF8A90, redo lsn=0/20A2638\nkeycloak-1         | Updating the configuration and installing your custom providers, if any. Please wait.\nERROR: profile(s) full did not become healthy",
+      "finished_at": "2026-12-07T16:02:29+00:00",
+      "result": "FAILED",
+      "stage": "rollout",
+      "started_at": "2026-12-07T15:37:31+00:00"
+    },
+    {
+      "detail": "an earlier stage did not pass",
+      "finished_at": null,
+      "result": "NOT_RUN",
+      "stage": "health",
+      "started_at": null
+    },
+    {
+      "detail": "an earlier stage did not pass",
+      "finished_at": null,
+      "result": "NOT_RUN",
+      "stage": "smoke",
+      "started_at": null
+    }
+  ],
+  "started_at": "2026-12-07T15:37:26+00:00",
+  "supply_chain_verification": {
+    "ci_gate": "success",
+    "digests_in_registry": true,
+    "main_derived": true,
+    "tags_trusted": false
+  }
+}
