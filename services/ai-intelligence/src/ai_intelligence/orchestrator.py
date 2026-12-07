@@ -736,15 +736,23 @@ class DeterministicOrchestrator:
     ) -> list[ToolResult]:
         results: list[ToolResult] = []
         batch_size = budget_profile.max_parallel_tools
+        definitions = self._registry.definitions
+        for call in tool_calls:
+            if not isinstance(call, ToolCallRequest):
+                raise OrchestrationError("INVALID_TOOL_CALL")
+            if not isinstance(call.input, Mapping):
+                raise OrchestrationError("INVALID_TOOL_INPUT")
+            try:
+                json.dumps(dict(call.input), allow_nan=False)
+            except (TypeError, ValueError):
+                raise OrchestrationError("INVALID_TOOL_INPUT") from None
+            if call.tool_id not in definitions:
+                raise OrchestrationError("UNKNOWN_TOOL_REQUEST")
+            if call.tool_id not in context.allowed_tool_ids:
+                raise OrchestrationError("AUTHORIZATION_TOOL_NOT_ALLOWED")
+        ledger.preflight_tool_batch([call.tool_id for call in tool_calls])
         for offset in range(0, len(tool_calls), batch_size):
             batch = tool_calls[offset : offset + batch_size]
-            definitions = self._registry.definitions
-            for call in batch:
-                if call.tool_id not in definitions:
-                    raise OrchestrationError("UNKNOWN_TOOL_REQUEST")
-                if call.tool_id not in context.allowed_tool_ids:
-                    raise OrchestrationError("AUTHORIZATION_TOOL_NOT_ALLOWED")
-            ledger.preflight_tool_batch([call.tool_id for call in batch])
             batch_results = await asyncio.gather(
                 *(
                     self._execute_one_tool(

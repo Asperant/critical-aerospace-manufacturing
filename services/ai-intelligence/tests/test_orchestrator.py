@@ -421,6 +421,53 @@ def test_tool_batch_is_preflighted_before_any_dispatch_when_budget_is_too_small(
     assert result.usage.tool_calls == 0
 
 
+def test_tool_budget_preflights_all_sequential_batches_before_dispatch() -> None:
+    read = ToolCallRequest("core.order.read", {"order_id": "ORDER-001"})
+    provider = ScriptedProvider([completed_turn(tool_calls=(read, read), final=True)])
+    policy = task_policy(
+        phases=(AgentState.EVIDENCE_GATHERING,),
+        required_tool_phases=frozenset(),
+        require_counter_evidence=False,
+    )
+
+    result = asyncio.run(
+        make_orchestrator(provider).execute(
+            run_request(),
+            policy,
+            profile(max_llm_calls=1, max_tool_calls=1, max_parallel_tools=1),
+        )
+    )
+
+    assert result.outcome is TerminalOutcome.BUDGET_EXCEEDED
+    assert result.failure_code == "TOOL_CALL_BUDGET_EXCEEDED"
+    assert result.tool_trace == ()
+    assert result.usage.tool_calls == 0
+
+
+def test_unallowlisted_later_tool_is_rejected_before_any_dispatch() -> None:
+    read = ToolCallRequest("core.order.read", {"order_id": "ORDER-001"})
+    unallowlisted = ToolCallRequest("twin.scheduling_snapshot.read", {})
+    provider = ScriptedProvider(
+        [completed_turn(tool_calls=(read, unallowlisted), final=True)]
+    )
+    policy = task_policy(
+        phases=(AgentState.EVIDENCE_GATHERING,),
+        required_tool_phases=frozenset(),
+        require_counter_evidence=False,
+    )
+
+    result = asyncio.run(
+        make_orchestrator(provider).execute(
+            run_request(), policy, profile(max_llm_calls=1, max_parallel_tools=1)
+        )
+    )
+
+    assert result.outcome is TerminalOutcome.AUTHORIZATION_BLOCKED
+    assert result.failure_code == "AUTHORIZATION_TOOL_NOT_ALLOWED"
+    assert result.tool_trace == ()
+    assert result.usage.tool_calls == 0
+
+
 def test_incomplete_phase_loop_stops_at_llm_call_budget() -> None:
     provider = ScriptedProvider(
         [
