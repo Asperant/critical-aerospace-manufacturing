@@ -15,6 +15,7 @@ dependencies = [
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
     "vision-service",
+    "ai-intelligence",
     "ruff==0.7.4",
     "pyright==1.1.389",
     "pytest==8.3.3",
@@ -46,6 +47,7 @@ cap-artifacts = { path = "../packages/artifacts", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }
 manufacturing-scheduler = { path = "../services/scheduler-service", editable = true }
 vision-service = { path = "../services/vision-service", editable = true }
+ai-intelligence = { path = "../services/ai-intelligence", editable = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

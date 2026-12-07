@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-intelligence"
+version = "0.1.0"
+description = "AI Intelligence tool registry and bounded dispatch boundary"
+requires-python = ">=3.11"
+dependencies = ["cap-contracts", "jsonschema>=4.19,<5"]
+
+[tool.uv.sources]
+cap-contracts = { path = "../../packages/contracts", editable = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ai_intelligence = ["py.typed"]

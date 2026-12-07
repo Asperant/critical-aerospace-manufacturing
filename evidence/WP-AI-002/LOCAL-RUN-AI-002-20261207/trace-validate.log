@@ -1,0 +1,13 @@
+TL-06 FR-AI-002 EVIDENCED_BY EVID-WP-AI-002-LOCAL-20261207: no sealed evidence bundle with this ID
+TL-06 FR-AI-002 EXECUTED_AS RUN-AI-002-LOCAL-20261207: no run record in the producing work package's evidence
+TL-06 FR-AI-003 EVIDENCED_BY EVID-WP-AI-002-LOCAL-20261207: no sealed evidence bundle with this ID
+TL-06 FR-AI-003 EXECUTED_AS RUN-AI-002-LOCAL-20261207: no run record in the producing work package's evidence
+TL-06 FR-SEC-004 EVIDENCED_BY EVID-WP-AI-002-LOCAL-20261207: no sealed evidence bundle with this ID
+TL-06 FR-SEC-004 EXECUTED_AS RUN-AI-002-LOCAL-20261207: no run record in the producing work package's evidence
+TL-06 FR-SEC-005 EVIDENCED_BY EVID-WP-AI-002-LOCAL-20261207: no sealed evidence bundle with this ID
+TL-06 FR-SEC-005 EXECUTED_AS RUN-AI-002-LOCAL-20261207: no run record in the producing work package's evidence
+    123 edges: artifact type (no identity registry)
+     96 edges: descriptive interface surface
+   2787 edges: resolved against a registry
+    127 edges: run/evidence (TL-06)
+trace lint (TL-01, TL-02, TL-03, TL-04, TL-05, TL-06, TL-07, TL-08, TL-09, TL-10, TL-11, TL-12): 8 finding(s); 306 requirements, 3133 edges (ALLOCATED_TO 582, DECIDED_BY 5, DERIVED_FROM 1006, EVIDENCED_BY 30, EXECUTED_AS 97, EXERCISED_IN 148, EXPOSED_BY 102, GOVERNED_BY 57, MITIGATES 150, REALIZED_BY 341, USES_DATA 53, USES_MODEL 13, VERIFIED_BY 549)

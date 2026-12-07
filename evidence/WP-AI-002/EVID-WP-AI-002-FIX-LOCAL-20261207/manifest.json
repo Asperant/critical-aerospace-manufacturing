@@ -1,0 +1,134 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-AI-002-FIX-LOCAL-20261207",
+  "work_package": "WP-AI-002",
+  "run_id": "RUN-AI-002-FIX-LOCAL-20261207",
+  "source_main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999",
+  "tested_revision_sha": "23be4c2cfff08a7ee610087b8e4584927836b33b",
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "environment": "Isolated Campaign 02 worktree; locked CI virtual environment with Python 3.11.16; no Docker or external service.",
+  "status": "BRANCH_LOCAL_FIXTURE_BACKED_IMPLEMENTATION_EVIDENCE",
+  "claim_boundary": "Validates the local typed tool contract, allowlist, adapter ports, bounded dispatch, failure semantics and static checks only. Does not claim current-main CI, service transport integration, AV-SCEN-01, EV-L3, or WP DONE.",
+  "artifacts": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "92a8dd6c2a432d9f1322774257361f0c13da1e1e8e50ce7869824b3af5417750"
+    },
+    {
+      "path": "ci/pyproject.toml",
+      "sha256": "518511ff91d4671bfb915ea898ea3fc37252254274c888d90d2ae19f576307ea"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "8a3dc536aa50cf9ff20b1caf1a11cd45eb922249a8e12af402605217c6da8973"
+    },
+    {
+      "path": "ci/tests/test_ai_tool_contract.py",
+      "sha256": "02dc043ee7599d56ae247a9a9c8e4bc66f99570165e51faefe2825698f2fb8c3"
+    },
+    {
+      "path": "ci/uv.lock",
+      "sha256": "74e7e0dbe6d33ce01a6e892079fa87229257471d15f01f469516fa3d57c74252"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "8b1ab00446e1756f0ba91802f15b01bdb90825796e8ac4aaf889d9f06b208d9a"
+    },
+    {
+      "path": "evidence/WP-AI-002/EVID-WP-AI-002-FIX-LOCAL-20261207/README.md",
+      "sha256": "615e5c3799573c1882417b1c330531f1c0d700339c76d7e1fdac2b808b0d9144"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/contracts.log",
+      "sha256": "89d9730769fdedfd9a7fe856e60caa2053310d4fd9206679558a5f8feaae0cbf"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/pytest.log",
+      "sha256": "f23acbd146475813ac76f9c6106a18a7077199c7509cb62132fbe1b5c913d5e4"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/ruff-check.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/ruff-format.log",
+      "sha256": "177f260a5645724013185e4b140c7045cc39e56c0c97b120f5cb23599f85f0de"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/startability.log",
+      "sha256": "b5e726da59ad6ceba893132e946678be9c52db778344130ad89326b20a6fce1f"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/static-ratchet.log",
+      "sha256": "d6172a4d7a63730068fac852848632d1545e8f82f1acf888ad31fa5faeccab48"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/test-strategy.log",
+      "sha256": "64e1505eeba6d477c0f8356b49fd7378b7a607b8625a4f7f79b54012827384b8"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/trace-drift.log",
+      "sha256": "9eccfdeb8473d2f091728f89fb57304855a343859a7f8e34b0b5fdba93f9cca5"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-RUN-AI-002-FIX-20261207/trace-validate.log",
+      "sha256": "7c7555265cd38615147e70862ca91aa6b6137d04cfaeac527024a0910b204f65"
+    },
+    {
+      "path": "evidence/WP-AI-002/LOCAL-VERIFICATION-FIX-2026-12-07.md",
+      "sha256": "563aa376a5896f905e57cd1dea7048e11f988d5994f6e2d5337c87b10ac68304"
+    },
+    {
+      "path": "evidence/WP-AI-002/RUN-AI-002-FIX-LOCAL-20261207.json",
+      "sha256": "5d65fba6e31c1d5f68fc5b9de8a7a4d88c30b285e5bd1dc0a363d1b61ed70ae3"
+    },
+    {
+      "path": "services/ai-intelligence/README.md",
+      "sha256": "298e79b7a1ca7eb7d407717406ce8d4adf0331227bceca858a3b15b7d58b673c"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/ai-tool-output.counterfactual-ref.v1.schema.json",
+      "sha256": "404bd8d8c58947ef639b6cc1e66450fbe42eae605f8d3af838da6fca5d9f9afd"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/ai-tool-output.proposal-ref.v1.schema.json",
+      "sha256": "cf49ed7f8900f63b8a5ff8adbf94375fb585643e0109d75b890c1d189331970d"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/ai-tool-result.v1.schema.json",
+      "sha256": "3b2dce5755095837d39886744bb5f03725335c8ffc99aae418706a8c3aad16c0"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/tool-catalog.v1.json",
+      "sha256": "c8132945c4c99fe78044bc3e855579bf82bf4593ebe561b9fa39b4fc5a0c2363"
+    },
+    {
+      "path": "services/ai-intelligence/pyproject.toml",
+      "sha256": "253141e781b9919ea6cee3ad243577d0b9ea011eb1ae9c2eb5b390fb747bc741"
+    },
+    {
+      "path": "services/ai-intelligence/pyrightconfig.json",
+      "sha256": "f507d13d9d038ac73ad799d65505a71557adf905343becc5b2d444e6e3cece1c"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/__init__.py",
+      "sha256": "867c46bbaf6213feb8ca3a6e46694eb39b830bab70bbfa720467f75f267df3c1"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/clients.py",
+      "sha256": "07076aa7d26a81582166d454d3c4518a9bb0ac184afa567abbcd5c6d39710dbf"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/py.typed",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/tool_registry.py",
+      "sha256": "10770cdfff0e3d482a88997b2cd12880b84f1b32f0c1e1f02bd270622bef263f"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "bd610ce24a25f38ced3f89f21b7149576ba629b9adc3d5002b0d59efabe3c7bb"
+    }
+  ]
+}

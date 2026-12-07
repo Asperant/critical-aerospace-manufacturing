@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 3595637036d03d8830e66b11b2c9d7e9cccd6ff397b4d14a2f589e2a9ee0b7c2
+  sha256: 1506ec0b6e1be375d54071843d4705f2401c2ccf0142317ded1eba2bc0c098db
 requirements:
   FR-GOV-001:
     meta:
@@ -1778,13 +1778,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: Local fixture-backed registry and adapter checks only. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope.
     realization:
-      surface: typed versioned tool registry (catalog names OD-AI-04)
+      surface: fixed versioned tool catalog, validated dispatch and typed service-client ports; real transport bindings remain pending
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; services/ai-intelligence/contracts/v1/tool-catalog.v1.json; ci/tests/test_ai_tool_contract.py; TBD_BY_IMPLEMENTATION
   FR-AI-003:
     meta:
       class: F1
@@ -1796,13 +1797,14 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: Authority and world-scope negatives pass in the local fixture-backed boundary suite; current-main CI evidence remains pending.
     realization:
-      surface: tool allowlist with READ/SIMULATE/PROPOSE authority tags
+      surface: fixed tool allowlist with READ/SIMULATE/PROPOSE authority tags, trusted per-run allowlist and receiver-side policy check
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py
   FR-AI-004:
     meta:
       class: F0
@@ -3143,13 +3145,14 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: The bounded inventory rejects unregistered execution surfaces in local tests; deployed runtime and current-main CI evidence remain pending.
     realization:
-      surface: tool inventory without shell execution capability
+      surface: fixed runtime tool inventory and typed capability ports without shell execution capability
       deployable: ai-intelligence-service runtime
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py
   FR-SEC-005:
     meta:
       class: F1
@@ -3161,13 +3164,14 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: The bounded inventory rejects unregistered SQL surfaces in local tests; deployed runtime and current-main CI evidence remain pending.
     realization:
-      surface: tool inventory without arbitrary SQL; typed queries only
+      surface: fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability
       deployable: ai-intelligence-service runtime
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py
   FR-SEC-006:
     meta:
       class: F1
@@ -7151,19 +7155,33 @@ edges:
 - {"from": "FR-AI-002", "relation": "DERIVED_FROM", "to": "INT-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "EXPOSED_BY", "to": "AI Tool interfaces (versioned)", "applicability": "PLANNED"}
+- {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/tool_registry.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/tool-catalog.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "VERIFIED_BY", "to": "TEST-AI-TOOLS", "applicability": "PLANNED"}
+- {"from": "FR-AI-002", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-AI-003", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "DERIVED_FROM", "to": "AUTH-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "DERIVED_FROM", "to": "AGENT-INV-03", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
-- {"from": "FR-AI-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/tool_registry.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-003", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "GOVERNED_BY", "to": "tool allowlist", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "VERIFIED_BY", "to": "TEST-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
+- {"from": "FR-AI-003", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-AI-003", "relation": "MITIGATES", "to": "AI-R06", "applicability": "PLANNED"}
 - {"from": "FR-AI-004", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}
 - {"from": "FR-AI-004", "relation": "DERIVED_FROM", "to": "ITEM-68", "applicability": "PLANNED"}
@@ -7973,10 +7991,16 @@ edges:
 - {"from": "FR-SEC-004", "relation": "DERIVED_FROM", "to": "AGENT-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
-- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/tool_registry.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "GOVERNED_BY", "to": "tool allowlist", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-SEC-AISURFACE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
+- {"from": "FR-SEC-004", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "MITIGATES", "to": "AI-R06", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "DERIVED_FROM", "to": "SEC-INV-17", "applicability": "PLANNED"}
@@ -7984,10 +8008,16 @@ edges:
 - {"from": "FR-SEC-005", "relation": "DERIVED_FROM", "to": "AGENT-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "ALLOCATED_TO", "to": "ARCH-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
-- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/tool_registry.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "GOVERNED_BY", "to": "tool allowlist", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "VERIFIED_BY", "to": "TEST-SEC-AISURFACE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
+- {"from": "FR-SEC-005", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "MITIGATES", "to": "AI-R06", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "ITEM-49", "applicability": "PLANNED"}
