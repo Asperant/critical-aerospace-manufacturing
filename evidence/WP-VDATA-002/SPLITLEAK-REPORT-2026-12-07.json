@@ -1,0 +1,71 @@
+{
+  "manifests": {
+    "kolektorsdd2-official@1": {
+      "dataset_version": "kolektorsdd2@1",
+      "excluded": 0,
+      "leakage_findings": [],
+      "partitions": {
+        "CALIBRATION": {
+          "defect": 37,
+          "no_defect": 283
+        },
+        "FINAL_TEST": {
+          "defect": 110,
+          "no_defect": 894
+        },
+        "TRAIN": {
+          "defect": 209,
+          "no_defect": 1802
+        }
+      },
+      "sealed": true,
+      "strategy": "UPSTREAM_OFFICIAL_THEN_GROUP_HASH"
+    },
+    "vision-synthetic-sv-split@1": {
+      "dataset_version": "vision-synthetic-sv@1",
+      "excluded": 0,
+      "leakage_findings": [],
+      "partitions": {
+        "CALIBRATION": {
+          "SV-01": 4,
+          "SV-02": 7,
+          "SV-03": 4,
+          "SV-04": 7,
+          "SV-05": 8,
+          "SV-06": 8,
+          "SV-07": 2,
+          "SV-08": 2,
+          "SV-09": 5,
+          "SV-10": 26
+        },
+        "FINAL_TEST": {
+          "SV-01": 7,
+          "SV-02": 5,
+          "SV-03": 3,
+          "SV-04": 6,
+          "SV-05": 3,
+          "SV-06": 3,
+          "SV-07": 5,
+          "SV-08": 1,
+          "SV-09": 10,
+          "SV-10": 14
+        },
+        "TRAIN": {
+          "SV-01": 29,
+          "SV-02": 28,
+          "SV-03": 33,
+          "SV-04": 27,
+          "SV-05": 29,
+          "SV-06": 29,
+          "SV-07": 33,
+          "SV-08": 37,
+          "SV-09": 25
+        }
+      },
+      "sealed": true,
+      "strategy": "GROUP_HASH"
+    }
+  },
+  "schema": "vision.split-report/v1",
+  "status": "OK"
+}

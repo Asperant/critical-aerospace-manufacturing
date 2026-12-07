@@ -213,6 +213,10 @@ jobs:
         env:
           PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
         run: uv run --project ci --locked python -m vision_service.datasets services/vision-service/datasets
+      - name: Vision split manifest leakage report (WP-VDATA-002)
+        env:
+          PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+        run: uv run --project ci --locked python -m vision_service.splits services/vision-service/datasets
       - name: Trace registry lint and tests (WP-GOV-002)
         env:
           PYTHONPATH: ci:ci/scripts:tools/trace/src
