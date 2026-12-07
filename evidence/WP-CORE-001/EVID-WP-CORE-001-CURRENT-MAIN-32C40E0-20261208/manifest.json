@@ -42,11 +42,11 @@
     },
     {
       "path": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
-      "sha256": "e17c8046d17c7f46c7ffd7d0b2684ee8ddcafa3a751d6299c3a300f3212d4680"
+      "sha256": "64d585d629047918f85bb4add19e4610bbea3081ef4a050b3978d45a6228caa9"
     },
     {
       "path": "evidence/WP-CORE-001/POST-MERGE-32C40E0-2026-12-08.json",
-      "sha256": "8013ecfd7c202a9472a1127106a5bf6c8e52a05ab53a2486e34dba28f95ac454"
+      "sha256": "ca7ab62580ad5bdd1f525cbc4372c3d239abb8589e006705f089145684d47748"
     },
     {
       "path": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208.json",
