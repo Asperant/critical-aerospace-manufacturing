@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-001",
-  "main_sha": "a4017685f1b392efb154980b328a674697ab5cdf",
-  "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-A401768-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207",
+  "main_sha": "464cd1310510166041610073fe321863b3a20e9d",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-464CD13-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-464CD13-20261208",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47884908269,
+      "run_id": 47920016519,
       "conclusion": "success",
-      "main_sha": "a4017685f1b392efb154980b328a674697ab5cdf"
+      "main_sha": "464cd1310510166041610073fe321863b3a20e9d"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47884908235,
+      "run_id": 47920016460,
       "conclusion": "success",
-      "main_sha": "a4017685f1b392efb154980b328a674697ab5cdf"
+      "main_sha": "464cd1310510166041610073fe321863b3a20e9d"
     },
     {
       "name": "release",
-      "run_id": 47884908259,
+      "run_id": 47920016461,
       "conclusion": "success",
-      "main_sha": "a4017685f1b392efb154980b328a674697ab5cdf"
+      "main_sha": "464cd1310510166041610073fe321863b3a20e9d"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-A401768-2026-12-07.md",
-    "source_sha256": "15d79cc20d935d4601cfe6e6c5ad84243ec662265e0db0ade415260e19af14ec",
+    "source": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-464CD13-2026-12-08.md",
+    "source_sha256": "15bded91427e951a501e093fe7b9469eeb50d3a6aec9ab6e227760e6fed168bb",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -39,8 +39,8 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "a4017685f1b392efb154980b328a674697ab5cdf",
-    "validation_scope": "Exact current-main run and selected WP-owned source artifacts are hash-bound; current RTM/trace rows are revalidated through the WP-scoped post-merge and trace validators.",
+    "validated_main_sha": "464cd1310510166041610073fe321863b3a20e9d",
+    "validation_scope": "Exact current-main run and selected WP-owned source artifacts are hash-bound; current RTM and trace rows are validated by the WP-scoped post-merge and trace validators.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -53,7 +53,7 @@
     "FR-TWIN-001": "EVIDENCE_PENDING: formal F0 EV-L5 evaluation, AV-SCEN-01 and E2E-01 remain open.",
     "FR-TWIN-002": "CURRENT: event-derived projection and no-mutation boundary verified at EV-L2.",
     "FR-TWIN-009": "CURRENT: source EventID/revision persistence verified at EV-L2.",
-    "core_to_twin_integration": "PASS at exact main ccd5096; relevant source paths remain unchanged at current main a401768.",
-    "current_main_t1_integration": "SKIPPED on a401768; no current-main integration execution is claimed."
+    "core_to_twin_integration": "PASS: current-main real PostgreSQL and JetStream integration passed at the exact current source revision.",
+    "current_main_t1_integration": "PASS at exact main 464cd13; t1-integration succeeded."
   }
 }

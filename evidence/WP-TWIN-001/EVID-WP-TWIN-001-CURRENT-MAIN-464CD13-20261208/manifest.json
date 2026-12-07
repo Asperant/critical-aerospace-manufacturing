@@ -1,0 +1,101 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-464CD13-20261208",
+  "work_package": "WP-TWIN-001",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-464CD13-20261208",
+  "source_main_sha": "464cd1310510166041610073fe321863b3a20e9d",
+  "technical_closure_pr": 333,
+  "technical_closure_merge_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "current_main_sha_at_refresh": "464cd1310510166041610073fe321863b3a20e9d",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 and NATS JetStream containers using ci/scripts/integration_services.sh; pinned images postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 and nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca; disposable databases and runtime roles.",
+  "status": "REAL_CORE_OUTBOX_TO_DURABLE_TWIN_ACCEPTANCE_RECORDED_WITH_F0_EVALUATION_PENDING",
+  "claim_boundary": "Current-main real PostgreSQL projection/restart/catch-up and Core outbox → JetStream → durable Twin projection acceptance only. Formal AV-SCEN-01/E2E-01, EV-L5 evaluation, global DN-EVT-SPINE/DN-RT-PG readiness, deployed service identity proof, and real-factory evidence are not claimed.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-464CD13-20261208.json",
+      "sha256": "5b707fbe88e282a691a81c34b79b1b2d243c87773e9758052780d83bb480cdfa"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-464CD13-2026-12-08.md",
+      "sha256": "b9052cd5d73b6b4a3f83d3cf6f49c1d64d5e96100aaf2e38e2f18299dc8068f1"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-464CD13-2026-12-08.md",
+      "sha256": "15bded91427e951a501e093fe7b9469eeb50d3a6aec9ab6e227760e6fed168bb"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
+      "sha256": "eedacee3cf299ac8f09d3eeba82f8ddde1b8c1436c19a0bf5ad90ef634cac9f8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/migrations/0001_twin.sql",
+      "sha256": "03fadc590c791f0315390961e0f03fc59481d5685cd682d1ac6504674cd40dc6"
+    },
+    {
+      "path": "services/operational-twin/tests/test_projector.py",
+      "sha256": "2ae5261bd87210fa9c56b7e75b6619995a7ff7c6d04d80fd7722e36cd61f37c8"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "services/operational-twin/tests/test_scheduling_snapshot.py",
+      "sha256": "20e36dc5a1081ac107934392f7f70087843d157c255638ab528919bc879afa67"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "tools/demo-runtime/src/cap_demo_runtime/migrate.py",
+      "sha256": "8b7e8511d7a1dbf90876907a4eecb5ed1a5fdd9242e592ec1fa5710b4e44e0a3"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v1.json",
+      "sha256": "fbd9006e52c3fa551f5c75c031363021a4375bd7c4ccb3d094b24e22c491afe9"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v2.json",
+      "sha256": "cce932fb88a30ad0c253a0fd4f831c337dd728c7dc3ac1be6b2d5eda9f73a6f6"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.v1.schema.json",
+      "sha256": "532dfaa6f2c5a7fea4fbc538c141d2e5a4e9cebef7443ddbe463bc5388285acf"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.v2.schema.json",
+      "sha256": "3d391cbc802a5e1758458c631b28c8df37eedbe261d404e835eca7d029349ed8"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.twin.json",
+      "sha256": "799b5ad29d1ceb029a3f1bdc1b15cd08c69f175f474e50a678d18304664f72ac"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/lot-held.v2.twin.json",
+      "sha256": "04c9e3212226846fb0c19ea814edab72e4bc39aaf6550092755ac5a9c7154078"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-464CD13-20261208/README.md",
+      "sha256": "c58b61dc8aedc3c35a385ea150003f10d74194013ad044fb8ea9b0a82decdacd"
+    }
+  ],
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348"
+}
