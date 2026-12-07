@@ -2,6 +2,8 @@
 
 Owner: Asrın Dündar. Current main: `3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f`. Core boundary implementation: PR #264, merge `a5d1919efa1fc07baa9abee48e87ed9852f48d76`. Current-main reconciliation metadata: PR #289, merge `3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f`.
 
+Requirements: FR-CORE-001, FR-CORE-002, FR-CORE-013.
+
 ## Test execution
 
 The current-main Core suite was run at source revision `017c88d66e4243f48f5b5f8ae5ce627ca35c5c15` using the locked CI Python environment and a disposable PostgreSQL 18.6 container bound to loopback. The repository source and tests in `services/manufacturing-core` and `packages/contracts` have no changes between that source revision and current main `3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f`.
