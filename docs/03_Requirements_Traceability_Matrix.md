@@ -4201,7 +4201,7 @@ FR-TWIN-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-008 L169900"}
   DERIVED_FROM: [ITEM-11, ITEM-34, DB-INV-05, ARCH-INV-04]
   ALLOCATED_TO: [ARCH-TWIN-API, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "read-only query API + SchedulingSnapshot export; consumer read scopes", deployable: "digital-twin-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "read-only query API + SchedulingSnapshot export; consumer read scopes", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/scheduling_snapshot.py; services/scheduler-service/src/manufacturing_scheduler/snapshot.py"}
   EXPOSED_BY: ["Twin Query API", "IC-SCH-001 SchedulingSnapshot"]
   VERIFIED_BY: [TEST-TWIN-READONLY, TEST-AUTH-NEG]
   EXERCISED_IN: [AV-SCEN-01]
@@ -4209,6 +4209,7 @@ FR-TWIN-008:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "The versioned Twin SchedulingSnapshot query and Scheduler consumer adapter exist and are contract-tested with the published fixture. Production projection-provider integration and the other promised UI/AI read surfaces remain unverified; no REAL acceptance is inferred."
 FR-TWIN-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-009 L169901"}
   DERIVED_FROM: [ITEM-11, INT-INV-07]
@@ -6078,6 +6079,7 @@ NFR-PERF-001:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Twin records method-level SchedulingSnapshot query duration with a bounded outcome label. This does not measure the required backend/BFF receipt-to-response path; BENCH-PERF-CORE remains NOT_YET_EXECUTED."
 NFR-PERF-002:
   meta: {class: S2, owner: Asrın, anchor: "01 Item82 NFR-PERF-002 L171130"}
   DERIVED_FROM: [ITEM-51, ITEM-15, NFR-INV-11]
@@ -6109,6 +6111,7 @@ NFR-PERF-004:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "WP-TWIN-003 query-duration instrumentation does not measure canonical-event-to-readable-projection lag. The required NFR-PERF-004 p95/p99 evaluation remains NOT_YET_EXECUTED."
 NFR-PERF-005:
   meta: {class: S2, owner: Asrın, anchor: "01 Item82 NFR-PERF-005 L171175"}
   DERIVED_FROM: [ITEM-33, ITEM-51]
