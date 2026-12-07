@@ -1,0 +1,41 @@
+{
+  "schema": "cap.ci-run-capture/v1",
+  "work_package": "WP-TWIN-002",
+  "head_sha": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47844558218,
+      "conclusion": "success",
+      "main_sha": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+      "status": "completed"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47844558406,
+      "conclusion": "success",
+      "main_sha": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+      "status": "completed"
+    },
+    {
+      "name": "release",
+      "run_id": 47844558405,
+      "conclusion": "success",
+      "main_sha": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+      "status": "completed"
+    }
+  ],
+  "supporting_exact_main_integration": {
+    "head_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+    "run_id": 47843208200,
+    "status": "completed",
+    "conclusion": "success",
+    "acceptance_steps": [
+      "Integration smoke (boundary mode REAL): 5 passed, including test_twin_broker_recovery.py",
+      "Core outbox to durable Twin projection (real PostgreSQL and JetStream): 2 passed",
+      "Twin durable projection persistence (real PostgreSQL): 6 passed",
+      "Core/Twin stale-state browser acceptance (WP-TWIN-002, NFR-UX-002): OVERALL PASS"
+    ],
+    "purpose": "Provides exact-source real integration and stale-state acceptance; the later current-main 66272f5 CI run skipped integration through changed-scope filtering after an unrelated WP-CICD-003 evidence-only merge."
+  }
+}
