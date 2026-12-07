@@ -1,0 +1,39 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-EVT-003",
+  "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25",
+  "technical_closure_sha": "99cfb267af66f765e1c0e182b4b7f5d65eb2ed38",
+  "run_id": "RUN-EVT-003-CURRENT-MAIN-20261207",
+  "required_ci": [
+    {"name": "ci", "run_id": 47750420435, "conclusion": "success", "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25"},
+    {"name": "projectctl-full-regression", "run_id": 47750420458, "conclusion": "success", "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25"},
+    {"name": "release", "run_id": 47750420562, "conclusion": "success", "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25"}
+  ],
+  "dod": {
+    "source": "evidence/WP-EVT-003/DOD-ASSESSMENT-2026-12-07.md",
+    "source_sha256": "dc4a3ea27ff6b430245a8f3b6677b6803c2f9a0fb9086793db26c3d28f643f85",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-05": "PENDING",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": ["FR-EVT-005"]
+  },
+  "acceptance_boundary": {
+    "TEST-EVT-003-001": "PASS: 6 pure and 33 real PostgreSQL/JetStream framework tests",
+    "TEST-EVT-003-002": "PASS: existing Vision consumer over real PostgreSQL/JetStream",
+    "Core-to-Twin": "PASS supporting integration only; owned by WP-CORE-005",
+    "FR-EVT-005": "EVIDENCE_PENDING; full downstream adoption, AV-SCEN-05, RES-DUP-001 and DEP-023/024/025 remain unverified"
+  }
+}
