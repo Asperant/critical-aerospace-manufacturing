@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-AED7-OUTBOX-RETRY-ABORTED-20261207",
+  "work_package": "WP-TWIN-001",
+  "source_main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18.6 and NATS JetStream 2.10.22; unique prefix cap-twin001-evidence-aed7e7e; ports 55682/54482/58482.",
+  "command": "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55682/ci CI_NATS_URL=nats://127.0.0.1:54482 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection -m integration -q -p pytest_quarantine",
+  "result": "INTERRUPTED: no tests ran in 81.21 seconds. The pytest process remained in uninterruptible filesystem I/O wait; KeyboardInterrupt ended the attempt before the disposable PostgreSQL fixture created a database.",
+  "cleanup": "The dedicated integration_services.sh down command completed. Docker reports no containers with the unique prefix. No PostgreSQL test database or generated role was created.",
+  "classification": "NOT_EXECUTED; this attempt is not acceptance evidence and does not replace the separately recorded successful equivalent integration run."
+}
