@@ -189,3 +189,32 @@ def test_query_duration_metric_records_scope_denial(
             {"operation": "scheduling_snapshot.v1", "outcome": "DENIED"},
         )
     ]
+
+
+def test_query_duration_metric_records_invalid_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import operational_twin.scheduling_snapshot as module
+
+    records: list[tuple[float, dict[str, str]]] = []
+
+    class Histogram:
+        def record(
+            self, value: float, attributes: dict[str, str] | None = None
+        ) -> None:
+            records.append((value, attributes or {}))
+
+    invalid = snapshot()
+    invalid.pop("current_schedule_version")
+    monkeypatch.setattr(module, "_QUERY_DURATION", Histogram())
+    monkeypatch.setattr(module, "perf_counter", iter([30.0, 30.1]).__next__)
+
+    with pytest.raises(SnapshotQueryError):
+        api(invalid).get_scheduling_snapshot_v1(context(), world_id="PRIMARY")
+
+    assert records == [
+        (
+            pytest.approx(0.1),
+            {"operation": "scheduling_snapshot.v1", "outcome": "REJECTED"},
+        )
+    ]
