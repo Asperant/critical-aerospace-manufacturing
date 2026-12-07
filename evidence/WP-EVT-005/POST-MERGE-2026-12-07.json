@@ -1,31 +1,30 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-EVT-005",
-  "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0",
-  "technical_closure_sha": "7be828e49845a99edf8915f58416b510bbada47f",
+  "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a",
+  "technical_closure_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47714764893,
+      "run_id": 47739637892,
       "conclusion": "success",
-      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+      "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47714764786,
+      "run_id": 47739637859,
       "conclusion": "success",
-      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+      "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a"
     },
     {
       "name": "release",
-      "run_id": 47714764889,
+      "run_id": 47739637921,
       "conclusion": "success",
-      "main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0"
+      "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a"
     }
   ],
   "dod": {
     "source": "evidence/WP-EVT-005/DOD-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "de2029f4439fca153c8b4cf2e493ef07b780777d8a97083e02c07b4c7999e403",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -33,7 +32,7 @@
       "DOD-WP-04": "PASS",
       "DOD-WP-06": {
         "result": "N/A",
-        "reason": "This WP provides a static repository and CI check, not a runtime capability or metric surface.",
+        "reason": "Static repository/CI gate only; no runtime capability or metric.",
         "evidence_refs": [
           "repo:ci/scripts/check_architecture_boundaries.py",
           "repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md"
@@ -41,20 +40,28 @@
       },
       "DOD-WP-07": {
         "result": "N/A",
-        "reason": "This static CI gate introduces no runtime operator action; its invocation and limits are documented.",
+        "reason": "No runtime operator action was added; invocation and scope limits are documented.",
         "evidence_refs": [
           "repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md",
           "repo:.github/workflows/ci.yml"
         ]
       },
       "DOD-WP-12": "PASS"
-    }
+    },
+    "source_sha256": "57c030e5e5c4fb07213870a5b35d5fcae53e747933627e10ad9382419852f252"
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "d27176214aa7526078bbb55ba4d8aa52bd355af0",
+    "validated_main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
-    "requirements": ["FR-EVT-007"]
+    "requirements": [
+      "FR-EVT-007"
+    ]
+  },
+  "acceptance_boundary": {
+    "TEST-ARCH-BOUNDARY": "PASS",
+    "TEST-SEC-SVCID": "NOT_EXECUTED; docs/03 \u00a719.15 assigns runtime service identity acceptance to WP-SEC-002",
+    "FR-EVT-007": "EVIDENCE_PENDING; EV-L3 cross-service integration not claimed"
   }
 }
