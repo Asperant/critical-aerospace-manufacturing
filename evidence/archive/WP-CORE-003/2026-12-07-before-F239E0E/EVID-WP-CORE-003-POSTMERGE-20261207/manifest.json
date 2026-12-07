@@ -1,0 +1,84 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-003-POSTMERGE-20261207",
+  "work_package": "WP-CORE-003",
+  "run_id": "RUN-CORE-003-POSTMERGE-20261207",
+  "source_main_sha": "954ca161562776f6b7e73f423e97a7202c9bf053",
+  "technical_closure_pr": 128,
+  "technical_closure_merge_sha": "6706249a885cdeea077279e30bd01ebbe04d4d8f",
+  "current_main_sha_at_refresh": "954ca161562776f6b7e73f423e97a7202c9bf053",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main GitHub CI plus isolated loopback PostgreSQL 18.6.",
+  "status": "WP_SCOPED_CURRENT_MAIN_COMMAND_ACCEPTANCE_WITH_DOWNSTREAM_AND_EV_L4_ACCEPTANCE_PENDING",
+  "claim_boundary": "Selected WP-CORE-003 implementation and command persistence acceptance only. DEP-027/DEP-028 consumer integration and broader FR-CORE-005 EV-L4 evaluation remain pending.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-003/RUN-CORE-003-POSTMERGE-20261207.json",
+      "sha256": "766b22f2d81a86a064b73d6282565e5a16dde9a5cfa9a22f3febf6e95f306021"
+    },
+    {
+      "path": "evidence/WP-CORE-003/CI-RUNS-2026-12-07.json",
+      "sha256": "95b7bbe5a4594ee7f2dd5c1ce33b3322ab2c7c69708b249b444dd84d90df2ed9"
+    },
+    {
+      "path": "evidence/WP-CORE-003/CURRENT-MAIN-VALIDATION-2026-12-07.md",
+      "sha256": "24f74e5115167298bf09a4bbeb53abd9ec64f1c5b1b37ea3c9a94876d3d53651"
+    },
+    {
+      "path": "evidence/WP-CORE-003/DOD-ASSESSMENT-2026-12-07.md",
+      "sha256": "af38ca900e8d106f58132b3dda1e1e622d3bf682b39f8909aed27519276af350"
+    },
+    {
+      "path": "evidence/WP-CORE-003/POST-MERGE-2026-12-07.json",
+      "sha256": "06c13561d12a18bc021ac660a8eeafa7abaac4c9926a60118b19ddc9c6b6c61e"
+    },
+    {
+      "path": "evidence/WP-CORE-003/LOCAL-VERIFICATION.md",
+      "sha256": "4bd14bfc7f24581e6fa6897f35588d71c65792a13d4b9af7770aab29eb091d65"
+    },
+    {
+      "path": "packages/contracts/registry/core.operational-command.v1.json",
+      "sha256": "56edb22d22ddbb559f418bbef1796f5f982b6456b424ba5651d97c1e7b70eee0"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/commands.py",
+      "sha256": "7b8b8cf3f5e71f0464af3c3885c05e9f403a7012f4782bf1104c0afd9c9bf8dd"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/command_persistence.py",
+      "sha256": "b5969fb6c81210d8427803dfc7dc16e93f45daf30f993a2704848246daa5cc06"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/query_v1.py",
+      "sha256": "8957c2f78b7a0a45c04e3f409f86aceab6c893d3bd0f40c06a70e44cf5a5c733"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/observability.py",
+      "sha256": "7ea160d7603b05d07d082376886a194d8f8408ef30d1a44c2c711bd5b03a8d73"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_commands.py",
+      "sha256": "744d126232cf599118548a6b59df319da8dbf6e3e0159767c5ce55fe6ae9b1ac"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_command_persistence.py",
+      "sha256": "5cf022e27e063d4cba8001e43ada1b9f37fd8eccc4e8f79e49d4d511c2d782e6"
+    },
+    {
+      "path": "ci/tests/test_core_command_contract.py",
+      "sha256": "f1379d0d397332e531e4a06caba3fee57ea152e713a843631cd15103cedf2fe9"
+    },
+    {
+      "path": "services/manufacturing-core/README.md",
+      "sha256": "6c22c1d8e5440a8889556b72f61f7c89df73a2a92890ec7b6772f3fa3a7c5c86"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "fb0a6e19d47a4989515c9985635081107d31e32e1449c98b8c0ea855b475fe86"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "37375b8eaf99ef90ee7b4fda9e7a4b417d779a8c5c2ebe97105a908892e5012e"
+    }
+  ]
+}
