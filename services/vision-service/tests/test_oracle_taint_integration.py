@@ -1,7 +1,8 @@
 """TEST-VIS-ORACLE-NEG against REAL SeaweedFS (WP-VIS-009, FR-VIS-013).
 
 Runs in t1-integration after `infra/compose/stack.sh up infra`, with the
-environment from `stack.sh env`. Missing infrastructure fails, it never skips.
+environment from `stack.sh env`. ci-scope selects that job when this file or
+`vision_service/taint.py` changes. Missing infrastructure fails, it never skips.
 Oracle-classified and evaluator-lineage images are really written by the writer
 identity; the Vision path with the reader identity must refuse them without
 producing an observation. The relabelling case uses a REAL object store with an
