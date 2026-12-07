@@ -1,0 +1,40 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-VIS-009-MAIN-20261207",
+  "work_package": "WP-VIS-009",
+  "date": "2026-12-07",
+  "owner": "Selman Özdemir",
+  "source_main_sha": "36d604281e060035756f0393f12b07dfdc0be804",
+  "technical_closure_sha": "36d604281e060035756f0393f12b07dfdc0be804",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions ubuntu-latest, uv-managed Python 3.11.16 (ci/uv.lock). t1-integration: REAL SeaweedFS S3 gateway from infra/compose/stack.sh with separate writer and reader identities.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests -m 'not integration' -q -p pytest_quarantine",
+    "uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_oracle_taint_integration.py -m integration -q -p pytest_quarantine"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-VIS-009-001",
+      "asset": "services/vision-service/tests/test_oracle_taint.py, services/vision-service/tests/test_worker.py",
+      "result": "PASS: vision-service non-integration suite 96 passed, 6 deselected on main 36d6042 (ci run 47828054798, job t1-unit)."
+    },
+    {
+      "test_id": "TEST-VIS-009-002",
+      "asset": "services/vision-service/tests/test_oracle_taint_integration.py",
+      "result": "PASS: 3 passed over REAL SeaweedFS on main 9c8fe8d (ci run 47825392813, attempts 1 and 2 both success; attempt 2 job 146654930820). Between 9c8fe8d and 36d6042 only worker.py logging/metrics and test_worker.py changed; the guard, request and pipeline code under this test is identical."
+    }
+  ],
+  "required_main_ci": [
+    {"name": "ci", "run_id": 47828054798, "conclusion": "success", "main_sha": "36d604281e060035756f0393f12b07dfdc0be804"},
+    {"name": "projectctl-full-regression", "run_id": 47828054692, "conclusion": "success", "main_sha": "36d604281e060035756f0393f12b07dfdc0be804"},
+    {"name": "release", "run_id": 47828054716, "conclusion": "success", "main_sha": "36d604281e060035756f0393f12b07dfdc0be804"},
+    {"name": "ci (t1-integration, REAL SeaweedFS)", "run_id": 47825392813, "conclusion": "success", "main_sha": "9c8fe8d5a68764b39b67421ed81b8c441014e8de"}
+  ],
+  "result": "PASS: the Oracle-taint allowlist, store-view re-check, embedded-label isolation and worker rejection observability pass in CI on current main, and the REAL SeaweedFS negative tests pass on main.",
+  "cleanup": "CI-managed disposable services; nothing persisted outside the runner.",
+  "limitations": [
+    "FR-VIS-013 EV-L5 is not reached: EVALUATION (BENCH-VIS-001) and the AV-SCEN-11 scenario (Yavuz) are pending.",
+    "The production worker reader is not bound to the artifact registry (DEP-058 / DN-RT-OBJ); in production the classification check relies on the producer-supplied artifact reference.",
+    "All images are synthetic test images generated in the tests; no real inspection data."
+  ]
+}

@@ -4520,15 +4520,16 @@ FR-VIS-013:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-013 L169939"}
   DERIVED_FROM: [ITEM-16, CV-INV-02, CVEVAL-INV-13, DATA-INV-20]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-WORLD-EVALZONE]
-  REALIZED_BY: {surface: "input-field allowlist; Oracle-taint rejection", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "input-field allowlist; Oracle-taint rejection", deployable: "vision-service", ref: "services/vision-service/src/vision_service/taint.py; services/vision-service/src/vision_service/request.py; services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py"}
   GOVERNED_BY: ["Oracle taint rules"]
   VERIFIED_BY: [TEST-VIS-ORACLE-NEG, BENCH-VIS-001]
   EXERCISED_IN: [AV-SCEN-11]
   MITIGATES: [SIM-R04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-VIS-009-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-VIS-009-MAIN-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "TEST-VIS-ORACLE-NEG passed in CI and over REAL SeaweedFS on main (RUN-VIS-009-MAIN-20261207). EVALUATION (BENCH-VIS-001), AV-SCEN-11 and the registry-bound production reader (DEP-058) remain; no EV-L5 claim."
 FR-VIS-014:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-014 L169940"}
   DERIVED_FROM: [ITEM-16, ITEM-74, DX-INV-35, LOCAL-INV-10]
