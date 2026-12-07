@@ -1,0 +1,192 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-001-CURRENT-MAIN-20261207",
+  "work_package": "WP-CORE-001",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-20261207",
+  "source_main_sha": "017c88d66e4243f48f5b5f8ae5ce627ca35c5c15",
+  "technical_closure_pr": 264,
+  "technical_closure_merge_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
+  "current_main_sha_at_refresh": "3ef4fb9f3be1b431803d91fe1fbb2cf352c3be6f",
+  "boundary_mode": "REAL",
+  "environment": "Disposable loopback PostgreSQL 18.6 container; isolated test databases and roles; image digest postgres@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b",
+  "status": "CORE_LOCAL_ACCEPTANCE_RECORDED_WITH_CROSS_BOUNDARY_AND_F0_ACCEPTANCE_PENDING",
+  "claim_boundary": "Current-main Core domain/query boundary and disposable PostgreSQL persistence tests, exact-main CI, and honest trace evidence only. No BFF-to-Core exchange, WP-EVT-002 integration, no-fixture F0 scenario/EV-L5 acceptance, deployed service identity acceptance, or factory behavior is claimed.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-20261207.json",
+      "sha256": "66aec9522ecb5f8461ca9aa81406bec913d370acdfb166f3037a999888b90095"
+    },
+    {
+      "path": "evidence/WP-CORE-001/CURRENT-MAIN-VALIDATION-2026-12-07.md",
+      "sha256": "fef83e4695fd15011c20aea8a6e4edf84e02d47cc3411e3c74cfbfa1bcbb24de"
+    },
+    {
+      "path": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
+      "sha256": "2c02da9863557987d6283d0c88ea7560c53fbb24aa39d22d69bf1b5d520c80d4"
+    },
+    {
+      "path": "evidence/WP-CORE-001/POST-MERGE-2026-12-07.json",
+      "sha256": "36b85bc8517d0a9ca075fd2108053fc43a7bcc0d19188a51d8a607a388a5839a"
+    },
+    {
+      "path": "evidence/WP-CORE-001/HTTP-CONTEXT-LOCAL-VERIFICATION-2026-12-07.md",
+      "sha256": "b5fc18713c24f82a00d0bab13a8b63202ae83bdd0753714947c9119504b5c21c"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "a8c193bb8bcd0f457b38adb3c9dd1173530deb1443f5499c7b9776d6de1642e4"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "0dad331dd88d4cbcc62ef77068fb541ecc72b7c3a1a00b7a3f01aa9e9243b892"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "e721d1d808329d0a2b2ce49f6d034f7019deb8bea8a30eae0b9649330087648e"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "9340deed9fe053e8ecf43cc2634c08fa4986926c8a8a30d73448ca42a96ea47d"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/domain.py",
+      "sha256": "3f05738ba0e877e1f3148fbe38bc748b9a48a13168f54bb9a3006f3497b78bff"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/repository.py",
+      "sha256": "f506d1fa7a4c3c06f976fda5426ae9948d012ecb3268a8af25771f5965444c6b"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/query_v1.py",
+      "sha256": "8957c2f78b7a0a45c04e3f409f86aceab6c893d3bd0f40c06a70e44cf5a5c733"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/http_context.py",
+      "sha256": "094551e4340a1b560e5ad05e7854bd0959cc3c6a211d9a3c0f7869300821a503"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrate.py",
+      "sha256": "6f90b400b0a0f6506077ef6c1e930e89a83c3ad5a63466187a92a6e7c545a9fc"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/role_matrix.py",
+      "sha256": "e3de95cdbcce1eca6cb069532967eee787bec70a2c133c7a5c13875fe24810e5"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query.schema.json",
+      "sha256": "bb2e576c48196cadc3aecae84ba9cbab51e4d127e7bb0c1fe4767044b03723f0"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query-request.schema.json",
+      "sha256": "274c8d621f4f35ab525eb79aea52d59c65ebff2c1ad17ab89d7ab2a8f19de593"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/conftest.py",
+      "sha256": "fe12ed9cc828f50f891f096fa1099f778ccd15698b5b0ab4ea2cdf33aa095351"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_command_persistence.py",
+      "sha256": "5cf022e27e063d4cba8001e43ada1b9f37fd8eccc4e8f79e49d4d511c2d782e6"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_genealogy_queries.py",
+      "sha256": "b046138a49e2a0f099b841707b9816f7563e4dd4bf2d90152cbb8b17fb736b0f"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_lineage_persistence.py",
+      "sha256": "814a031708c2ada351c43590a7bdc1c2bb08dc4bd1478c05e74ba03c3ef734f6"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_observability_integration.py",
+      "sha256": "934b9a4309ecc48094d9d88997424c20c4ac308274e599e5616afaf9deddc4b6"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_persistence.py",
+      "sha256": "eecf121f579cd0aa05117c0576ebd098397c0404870bcab184a555f64a24685b"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_query_round_trip.py",
+      "sha256": "72ad6241296336c3fbc4a9e37300e255c23045966d1e363bf67246d437fa3c16"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_rework_persistence.py",
+      "sha256": "829648cc9b314869f64bb22608b9d5f5328e682d247252d670fe5c2e50c422a3"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_role_matrix_integration.py",
+      "sha256": "76a2f02f5c3db5a708b401a05eb29828fd365d73b9aa89f23123fa411118c0bc"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "f89060e100a2b374b55d7a14ee622bbf54efd35f38fd6d656bdee63a6520bbec"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_authz.py",
+      "sha256": "76bc148796fa49c4c31fbbce5d422122d63b6e1fdf1926173b8fb3960bc0170f"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_authz_enforcement.py",
+      "sha256": "a31539325050c76256c550146583a11fefbd874c70c3c36a94ed39357db08e54"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_commands.py",
+      "sha256": "744d126232cf599118548a6b59df319da8dbf6e3e0159767c5ce55fe6ae9b1ac"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_domain.py",
+      "sha256": "8696f0a56bac8650db8d7435dcdef3e527c89f07b5a13d8d0d1d392a9b7ea056"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_events.py",
+      "sha256": "359631dc7a57d5cf35c06ea2e70de73e20c3327346b160fce58dca4dea18214d"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_http_context.py",
+      "sha256": "caf65cfb5801121849964ee2d1830ac1c9077ccdc8e1468b2ca881590e8c7bcf"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lifecycle.py",
+      "sha256": "b7f9627a91a46c5c0f4328598db4e239887408e4110f200f7e4518244d102ed5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lineage.py",
+      "sha256": "3aff3737f44cf44adb1cf864cd5aa1e9437f1bdb0787f1701a7b79ece69e0ac5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_observability.py",
+      "sha256": "7d3c92910ac3c174785dfcc19122dac40e72bd6cc2ec0b642a1299476baaa811"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_operational_semantics_contract.py",
+      "sha256": "0c341fcd6abc00d01a5e080b96835ac81c7b0fd50cec09843b5fc2d401296bb5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_outbox_publisher.py",
+      "sha256": "a6d38583c7b219ad6eb7cac0dac81d882f45d46994b026a5e9c62dc6125e1bcc"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_query_contract.py",
+      "sha256": "02d51fa797eb0e1e9d2dcdecad6258a4a6770a13829028c7c07d261a433f43d9"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_rework.py",
+      "sha256": "11326f979e9a862a32dd58a8632d3f45206bf53eab26ffa96fba33b99274036d"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_role_matrix.py",
+      "sha256": "77aaf09b42d50d1f7b0031ca0086d55f8554d6100b19816cc13b04f4447fcde5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_scheduling_snapshot_contract.py",
+      "sha256": "00c205957b78b14dab865c2276ba65d33d370d1eeabe278e4b4170f3cf752381"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_transitions.py",
+      "sha256": "8961cb93c68e30bf79df156f3d2dbb713e112a72759d666971dbae54a99d5bf2"
+    },
+    {
+      "path": "evidence/WP-CORE-001/EVID-WP-CORE-001-CURRENT-MAIN-20261207/README.md",
+      "sha256": "0befc295c2a15678dfb598d2949ebd2e6481d722a530f0709f9145a35346e246"
+    }
+  ]
+}

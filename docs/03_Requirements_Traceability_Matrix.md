@@ -3708,26 +3708,28 @@ FR-CORE-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-CORE-001 L169849"}
   DERIVED_FROM: [ITEM-08, ITEM-09, ITEM-15, WL-INV-01, ITEM-68]
   ALLOCATED_TO: [ARCH-CORE-DOMAIN, ARCH-CORE-DB]
-  REALIZED_BY: {surface: "production/material/route/equipment domain model + `core` schema migrations", deployable: "manufacturing-core", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json"}
   EXPOSED_BY: ["Core Query API (versioned)"]
   VERIFIED_BY: [TEST-CORE-DOMAIN, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Current-main Core pure tests and real PostgreSQL normal-order query acceptance passed in RUN-CORE-001-CURRENT-MAIN-20261207. The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed."
 FR-CORE-002:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-CORE-002 L169850"}
   DERIVED_FROM: [ITEM-08, ITEM-09, ITEM-68, DATA-INV-05]
   ALLOCATED_TO: [ARCH-CORE-DOMAIN]
-  REALIZED_BY: {surface: "reentrant route/visit model (visit index, operation-class revisit)", deployable: "manufacturing-core", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ordered re-entrant route/visit model, persistence and versioned query contract", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/contracts/v1/order-query.reentrant.json"}
   EXPOSED_BY: ["Core Query API (versioned)"]
   VERIFIED_BY: [TEST-CORE-DOMAIN, TEST-CORE-GENEALOGY, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-02]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Current-main route/visit tests and real PostgreSQL re-entrant query acceptance passed in RUN-CORE-001-CURRENT-MAIN-20261207. The fixture is synthetic; F0 integrated scenario and EV-L5 acceptance remain pending."
 FR-CORE-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-003 L169851"}
   DERIVED_FROM: [ITEM-09, ITEM-15, BE-INV-01, WL-INV-06, WL-INV-07]
@@ -3861,10 +3863,11 @@ FR-CORE-013:
   GOVERNED_BY: ["DB role/grant configuration"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-SEC-SVCID, TEST-AUTH-NEG]
   MITIGATES: [ARCH-R05]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "The current-main Core PostgreSQL suite exercised migration and restricted-role boundaries. It does not establish deployed Core, Twin, Automation or AI service identity bindings or complete TEST-SEC-SVCID acceptance; no deployed identity is inferred."
 FR-CORE-014:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-014 L169862"}
   DERIVED_FROM: [ITEM-12, ITEM-15, EV-INV-10, BE-INV-03]
