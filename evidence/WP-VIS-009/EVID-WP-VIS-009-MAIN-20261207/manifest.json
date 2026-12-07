@@ -1,0 +1,56 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-VIS-009-MAIN-20261207",
+  "work_package": "WP-VIS-009",
+  "run_id": "RUN-VIS-009-MAIN-20261207",
+  "source_main_sha": "36d604281e060035756f0393f12b07dfdc0be804",
+  "technical_closure_pr": 306,
+  "technical_closure_merge_sha": "36d604281e060035756f0393f12b07dfdc0be804",
+  "current_main_sha_at_refresh": "36d604281e060035756f0393f12b07dfdc0be804",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions CI; REAL SeaweedFS S3 gateway for the integration tier",
+  "status": "CI_AND_REAL_SEAWEEDFS_NEGATIVE_TESTS_RECORDED_WITH_EVALUATION_PENDING",
+  "claim_boundary": "TEST-VIS-ORACLE-NEG CI and REAL SeaweedFS integration only. FR-VIS-013 EV-L5 evaluation, AV-SCEN-11 and a registry-bound production reader are not claimed.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-VIS-009/RUN-VIS-009-MAIN-20261207.json",
+      "sha256": "72d1fe63b12248cfee4d1db620161f45b02c97ddbc6c4d2bf5282d0fee7e294a"
+    },
+    {
+      "path": "evidence/WP-VIS-009/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
+      "sha256": "0d982dd2e4d498a12206c01dd2d95ef8dd53df7a3f51d38e722509575df50fc1"
+    },
+    {
+      "path": "evidence/WP-VIS-009/README.md",
+      "sha256": "05c5752f0e11f8af902f193f6fce519ed1e94319b8efd5cbc5139f1842e62416"
+    },
+    {
+      "path": "services/vision-service/src/vision_service/taint.py",
+      "sha256": "6ff2efce9f272ce6f1b9e5616d71322f3f031e412fa63829c359baded343e5bd"
+    },
+    {
+      "path": "services/vision-service/src/vision_service/request.py",
+      "sha256": "5c93fecb0d06cb7e712550893f9bffcad8c4b83e2a91b6c769854294f591ea78"
+    },
+    {
+      "path": "services/vision-service/src/vision_service/pipeline.py",
+      "sha256": "51a81cb6db218fcfec3b711fb623704ef6e86e08a5d0df917af2005b5ea4f68b"
+    },
+    {
+      "path": "services/vision-service/src/vision_service/worker.py",
+      "sha256": "4bcf9e704b9ac8ae6789640edc2f56be8735b0840e2dd0e4ab217efaf8b42489"
+    },
+    {
+      "path": "services/vision-service/tests/test_oracle_taint.py",
+      "sha256": "2c57bdad2c396df341278c3c45776c65def96f2856fd4e20f252260f7105c088"
+    },
+    {
+      "path": "services/vision-service/tests/test_oracle_taint_integration.py",
+      "sha256": "8887ae106691d6e473567b25bcc590aa4ea757ebad79b6e0d782de99f534ecd0"
+    },
+    {
+      "path": "services/vision-service/tests/test_worker.py",
+      "sha256": "133b203ef68c7237f4a51a06af362e1d7e72c5fab9833cb029a6df9f25736c75"
+    }
+  ]
+}
