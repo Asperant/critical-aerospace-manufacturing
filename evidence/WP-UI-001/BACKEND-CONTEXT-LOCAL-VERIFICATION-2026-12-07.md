@@ -26,6 +26,9 @@ and final evidence remains `EVIDENCE_PENDING`.
 - Operations BFF Pyright: **0 errors, 0 warnings, 0 informations**.
 - Contract validation: **31 schemas and 12 instances passed**.
 - Trace validation: **PASS**; strict trace drift check: **PASS**.
+- Final PR requirement-impact check: `mfgctl trace impact` returned **PASS**
+  for `FR-UI-001` after the PR body was updated to include the exact
+  `Requirements: FR-UI-001` field.
 
 The pytest invocation used the locked `ci` environment without
 `pytest_quarantine`: that plugin is not installed in the local environment.
