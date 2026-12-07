@@ -108,8 +108,12 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     });
     return;
   }
-  await expect(lots).toContainText("HELD");
-  await expect(lots).toContainText("ACTIVE");
+  const heldLot = lots.getByRole("row").filter({ hasText: lot });
+  await expect(heldLot).toHaveCount(1);
+  const lotCells = heldLot.getByRole("cell");
+  await expect(lotCells.nth(0)).not.toHaveText("HELD");
+  await expect(lotCells.nth(0)).not.toBeEmpty();
+  await expect(lotCells.nth(2)).toHaveText("ACTIVE");
   const quality = page.getByRole("region", { name: "Quality excursion" });
   await expect(quality).toContainText("QUALITY_EXCURSION");
   await expect(
