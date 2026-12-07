@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 6f23fc4eb921147a62e8cc2abd5bc4b8773b5885bff92bbb269f2958a84d0653
+  sha256: 4585d6f398e28d1c6e24679f4ae2dfc6d253f01a4f68adc2bba708d5c6685810
 requirements:
   FR-GOV-001:
     meta:
@@ -349,9 +349,10 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
+    note: Current-main tests verify append-only rework history only; ExecuteApprovedReworkDirective lacks authoritative approval, lifecycle and frozen command bindings, and EV-L5 acceptance remains pending.
     realization:
       surface: ReworkDirective + append-only route-visit history
       deployable: manufacturing-core
@@ -367,9 +368,10 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
+    note: Current-main fixture/model, persistence and query tests passed; this record leaves final requirement disposition pending WP evidence review.
     realization:
       surface: lot split relation model
       deployable: manufacturing-core
@@ -385,9 +387,10 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
+    note: Current-main fixture/model, persistence and query tests passed; no policy decision or merge-eligibility execution is inferred.
     realization:
       surface: lot merge relation model (policy-permitted)
       deployable: manufacturing-core
@@ -403,9 +406,10 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
+    note: Current-main temporal genealogy tests passed on synthetic stored facts; real producer lineage, AV-SCEN-01 and EV-L5 evidence remain pending.
     realization:
       surface: relational temporal genealogy (no mandatory graph DB, backfill ADR 12)
       deployable: manufacturing-core
@@ -6141,6 +6145,8 @@ edges:
 - {"from": "FR-CORE-009", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
+- {"from": "FR-CORE-009", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-010", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-010", "relation": "DERIVED_FROM", "to": "WL-INV-02", "applicability": "PLANNED"}
 - {"from": "FR-CORE-010", "relation": "DERIVED_FROM", "to": "WL-INV-03", "applicability": "PLANNED"}
@@ -6148,6 +6154,8 @@ edges:
 - {"from": "FR-CORE-010", "relation": "EXPOSED_BY", "to": "Core Query API (genealogy)", "applicability": "PLANNED"}
 - {"from": "FR-CORE-010", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/genealogy_queries.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-010", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
+- {"from": "FR-CORE-010", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-010", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-011", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-011", "relation": "DERIVED_FROM", "to": "WL-INV-02", "applicability": "PLANNED"}
 - {"from": "FR-CORE-011", "relation": "DERIVED_FROM", "to": "WL-INV-03", "applicability": "PLANNED"}
@@ -6155,6 +6163,8 @@ edges:
 - {"from": "FR-CORE-011", "relation": "EXPOSED_BY", "to": "Core Query API (genealogy)", "applicability": "PLANNED"}
 - {"from": "FR-CORE-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/genealogy_queries.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-011", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
+- {"from": "FR-CORE-011", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-011", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-012", "relation": "DERIVED_FROM", "to": "ITEM-25", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "DERIVED_FROM", "to": "KG-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "DERIVED_FROM", "to": "KG-INV-16", "applicability": "PLANNED"}
@@ -6167,6 +6177,8 @@ edges:
 - {"from": "FR-CORE-012", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "VERIFIED_BY", "to": "BENCH-RQ1-001", "applicability": "PLANNED"}
+- {"from": "FR-CORE-012", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-012", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-013", "relation": "DERIVED_FROM", "to": "ITEM-13", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "DERIVED_FROM", "to": "ITEM-34", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "DERIVED_FROM", "to": "ITEM-35", "applicability": "PLANNED"}

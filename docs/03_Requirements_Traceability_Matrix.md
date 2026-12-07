@@ -3810,10 +3810,11 @@ FR-CORE-009:
   REALIZED_BY: {surface: "ReworkDirective + append-only route-visit history", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/rework_repository.py"} # history storage only; ExecuteApprovedReworkDirective blocked: missing authoritative approval lookup, lifecycle transition interface, frozen protected-command contract (evidence/WP-CORE-004/CURRENT-MAIN-LOCAL-VALIDATION.md)
   EXPOSED_BY: ["ExecuteApprovedReworkDirective command"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE, TEST-CORE-GENEALOGY, BENCH-E2E-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-004-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-004-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Current-main tests verify append-only rework history only; ExecuteApprovedReworkDirective lacks authoritative approval, lifecycle and frozen command bindings, and EV-L5 acceptance remains pending."
 FR-CORE-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-010 L169858"}
   DERIVED_FROM: [ITEM-09, WL-INV-02, WL-INV-03]
@@ -3821,10 +3822,11 @@ FR-CORE-010:
   REALIZED_BY: {surface: "lot split relation model", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/genealogy_queries.py"} # persisted split ancestry/exposure reads; real producer integration pending (evidence/WP-CORE-004/CURRENT-MAIN-LOCAL-VALIDATION.md)
   EXPOSED_BY: ["Core Query API (genealogy)"]
   VERIFIED_BY: [TEST-CORE-GENEALOGY]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-004-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-004-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Current-main fixture/model, persistence and query tests passed; this record leaves final requirement disposition pending WP evidence review."
 FR-CORE-011:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-011 L169859"}
   DERIVED_FROM: [ITEM-09, WL-INV-02, WL-INV-03]
@@ -3832,10 +3834,11 @@ FR-CORE-011:
   REALIZED_BY: {surface: "lot merge relation model (policy-permitted)", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/genealogy_queries.py"} # persisted merge ancestry/exposure reads; merge eligibility/execution not inferred (evidence/WP-CORE-004/CURRENT-MAIN-LOCAL-VALIDATION.md)
   EXPOSED_BY: ["Core Query API (genealogy)"]
   VERIFIED_BY: [TEST-CORE-GENEALOGY]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-004-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-004-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Current-main fixture/model, persistence and query tests passed; no policy decision or merge-eligibility execution is inferred."
 FR-CORE-012:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-012 L169860"}
   DERIVED_FROM: [ITEM-25, KG-INV-05, KG-INV-16, WL-INV-04]
@@ -3845,10 +3848,11 @@ FR-CORE-012:
   DECIDED_BY: ["ADR-0012"]
   VERIFIED_BY: [TEST-CORE-GENEALOGY, BENCH-RQ1-001]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-004-CURRENT-MAIN-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-004-CURRENT-MAIN-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Current-main temporal genealogy tests passed on synthetic stored facts; real producer lineage, AV-SCEN-01 and EV-L5 evidence remain pending."
 FR-CORE-013:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-013 L169861"}
   DERIVED_FROM: [ITEM-13, ITEM-34, ITEM-35, DA-INV-03, DB-INV-02, INT-INV-01]
