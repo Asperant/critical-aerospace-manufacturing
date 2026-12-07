@@ -1,10 +1,10 @@
 {
   "schema": "cap.run-record/v1",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-464CD13-20261208",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208",
   "work_package": "WP-TWIN-001",
   "date": "2026-12-08",
   "owner": "Asrın Dündar",
-  "source_main_sha": "464cd1310510166041610073fe321863b3a20e9d",
+  "source_main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
   "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
   "boundary_mode": "REAL",
   "environment": "Dedicated loopback PostgreSQL 18 and NATS JetStream containers using ci/scripts/integration_services.sh; pinned images postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 and nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca; disposable databases and runtime roles.",
@@ -41,27 +41,30 @@
   "required_main_ci": [
     {
       "name": "ci",
-      "run_id": 47920016519,
+      "run_id": 47923151930,
       "conclusion": "success",
-      "main_sha": "464cd1310510166041610073fe321863b3a20e9d"
+      "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47920016460,
+      "run_id": 47923152206,
       "conclusion": "success",
-      "main_sha": "464cd1310510166041610073fe321863b3a20e9d"
+      "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679"
     },
     {
       "name": "release",
-      "run_id": 47920016461,
+      "run_id": 47923151932,
       "conclusion": "success",
-      "main_sha": "464cd1310510166041610073fe321863b3a20e9d"
+      "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679"
     }
   ],
-  "result": "PASS: exact-main Twin unit, real PostgreSQL projection/restart/catch-up, Core outbox to JetStream to durable Twin projection, trace validation and required CI passed at 464cd1310510166041610073fe321863b3a20e9d.",
+  "result": "PASS: exact-main CI, projectctl regression and release succeeded at 9a4a234; real PostgreSQL projection and Core outbox to JetStream to durable Twin projection passed at 464cd13, with selected source/test paths unchanged at 9a4a234.",
   "cleanup": "The dedicated integration_services.sh down command completed. docker ps -a returned no containers for prefix cap-twin001-postmerge-20261208b; the test database and roles were disposable.",
   "limitations": [
     "FR-TWIN-001 remains EVIDENCE_PENDING for formal F0 EV-L5 evaluation, AV-SCEN-01 and E2E-01; this run does not claim the complete golden scenario.",
+    "The t1-integration job was skipped at 9a4a234 because the main delta was documentation/evidence only; the supporting real integration passed at 464cd13 with relevant paths unchanged.",
     "The tests use generated engineering inputs, not real-factory observations, deployed service identity evidence or global DN-EVT-SPINE/DN-RT-PG readiness."
-  ]
+  ],
+  "focused_code_validation_sha": "464cd1310510166041610073fe321863b3a20e9d",
+  "focused_code_validation_note": "The focused tests and real integration executed against code at 464cd13. The selected implementation, contract and test paths are unchanged at exact main 9a4a234; the intervening main delta is documentation/evidence only."
 }

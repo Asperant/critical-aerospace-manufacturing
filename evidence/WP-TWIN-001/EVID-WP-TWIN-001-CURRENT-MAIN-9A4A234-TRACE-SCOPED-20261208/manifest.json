@@ -1,32 +1,32 @@
 {
   "schema": "cap.evidence-bundle/v1",
-  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-464CD13-20261208",
+  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208",
   "work_package": "WP-TWIN-001",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-464CD13-20261208",
-  "source_main_sha": "464cd1310510166041610073fe321863b3a20e9d",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208",
+  "source_main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
   "technical_closure_pr": 333,
   "technical_closure_merge_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
-  "current_main_sha_at_refresh": "464cd1310510166041610073fe321863b3a20e9d",
+  "current_main_sha_at_refresh": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
   "boundary_mode": "REAL",
-  "environment": "Dedicated loopback PostgreSQL 18 and NATS JetStream containers using ci/scripts/integration_services.sh; pinned images postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 and nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca; disposable databases and runtime roles.",
-  "status": "REAL_CORE_OUTBOX_TO_DURABLE_TWIN_ACCEPTANCE_RECORDED_WITH_F0_EVALUATION_PENDING",
-  "claim_boundary": "Current-main real PostgreSQL projection/restart/catch-up and Core outbox → JetStream → durable Twin projection acceptance only. Formal AV-SCEN-01/E2E-01, EV-L5 evaluation, global DN-EVT-SPINE/DN-RT-PG readiness, deployed service identity proof, and real-factory evidence are not claimed.",
+  "environment": "Exact-main GitHub Actions CI, projectctl regression and release at 9a4a234; supporting real PostgreSQL and NATS JetStream integration at 464cd13 with selected Twin/Core source and test paths unchanged.",
+  "status": "EXACT_MAIN_CI_PASS_SUPPORTING_REAL_INTEGRATION_AT_464CD13_FORMAL_F0_EVALUATION_PENDING_TRACE_VALIDATED",
+  "claim_boundary": "Exact-main CI and current source artifact hashes at 9a4a234, with real PostgreSQL + NATS JetStream integration at exact main 464cd13. Selected source/test paths are unchanged. Formal AV-SCEN-01/E2E-01 and EV-L5 remain pending. No factory or overall readiness claim is made.",
   "artifacts": [
     {
-      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-464CD13-20261208.json",
-      "sha256": "5b707fbe88e282a691a81c34b79b1b2d243c87773e9758052780d83bb480cdfa"
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208.json",
+      "sha256": "57f2280259c98582d83e4ba0eff04d71270e26a718d4e55110b416abda62c207"
     },
     {
-      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-464CD13-2026-12-08.md",
-      "sha256": "b9052cd5d73b6b4a3f83d3cf6f49c1d64d5e96100aaf2e38e2f18299dc8068f1"
+      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-9A4A234-2026-12-08.md",
+      "sha256": "a6827fdf119dbf4c899d1c262d5c9653489deb5bbb18da5cab07e2f3fe83d7a4"
     },
     {
-      "path": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-464CD13-2026-12-08.md",
-      "sha256": "15bded91427e951a501e093fe7b9469eeb50d3a6aec9ab6e227760e6fed168bb"
+      "path": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-9A4A234-2026-12-08.md",
+      "sha256": "67b77e42439913bbcef52f092538954f18d2a3176cbad769f615cd1fefe7ef24"
     },
     {
       "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
-      "sha256": "eedacee3cf299ac8f09d3eeba82f8ddde1b8c1436c19a0bf5ad90ef634cac9f8"
+      "sha256": "0f9521d46a0a42036298d0edcdcf9ea95e595d3e9c83a6fcd26f628c89c0c70a"
     },
     {
       "path": "services/operational-twin/src/operational_twin/projector.py",
@@ -93,8 +93,8 @@
       "sha256": "04c9e3212226846fb0c19ea814edab72e4bc39aaf6550092755ac5a9c7154078"
     },
     {
-      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-464CD13-20261208/README.md",
-      "sha256": "c58b61dc8aedc3c35a385ea150003f10d74194013ad044fb8ea9b0a82decdacd"
+      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208/README.md",
+      "sha256": "ddbe0d25e309de7f481572d53b4dcb6bbf384ddaa083f18a68ef7a088a59ea0f"
     }
   ],
   "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348"
