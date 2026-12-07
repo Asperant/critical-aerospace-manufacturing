@@ -103,3 +103,26 @@ remain outstanding; this run does not claim `INTEGRATION_READY` or `DONE`.
 - PR metadata binds the behavior change to `FR-CORE-003`, `FR-CORE-007` and
   `FR-CORE-008` in the template-compatible `Requirements (stable IDs, or
   NONE — reason / control-only scope; checked by TL-13):` field.
+
+## Current-main transition revalidation — 2026-12-07
+
+Source main revision: 496d0be64cf6a29c16be2258d86ed16c962f34bd
+Technical implementation merge: d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46
+Run ID: RUN-CORE-002-POSTMERGE-20261207
+Evidence ID: EVID-WP-CORE-002-POSTMERGE-20261207
+
+A disposable loopback-only PostgreSQL 18.6 instance was used. The focused
+transition matrix and persistence command was:
+
+PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55439/ci CORE_TEST_DISPOSABLE=1 uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_transitions.py services/manufacturing-core/tests/persistence/test_transitions_persistence.py -q
+
+Result: 44 passed in 3.63s. Coverage includes all legal transition matrix edges,
+terminal and illegal transitions, hold/release/dispatch guards, authorization
+denial, idempotent hold/release/dispatch, atomic outbox rollback and retained
+hold history. The disposable container and per-test database/roles were removed.
+
+Required main workflows succeeded at the exact source revision:
+ci 47718500925; projectctl-full-regression 47718500864; release 47718500849.
+This verifies the scoped Core transition/persistence boundary. DEP-019, DEP-028,
+DEP-039 and DEP-082 integration acceptance and the broader AV-SCEN-01/E2E-01
+consumer paths remain pending; this record does not claim them.

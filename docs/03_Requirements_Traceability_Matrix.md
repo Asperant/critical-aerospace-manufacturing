@@ -3736,11 +3736,11 @@ FR-CORE-003:
   EXPOSED_BY: ["Core Command Acceptance API"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-CORE-008-AV-20261029]
-  EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029]
+  EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "WP-CORE-009 contributes lifecycle-state records and PostgreSQL persistence only; legal transition enforcement remains separate. Real AV-SCEN-01 Core/outbox/JetStream/Twin acceptance slice; wider inspection-triggered recovery portfolio remains outside this WP slice."
+  note: "WP-CORE-009 contributes lifecycle-state records and PostgreSQL persistence; WP-CORE-002 contributes legal transition guards. Current-main PostgreSQL tests cover hold/release/dispatch while full AV-SCEN-01 and E2E-01 consumer acceptance remains pending."
 FR-CORE-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-004 L169852"}
   DERIVED_FROM: [ITEM-15, ITEM-22, BE-INV-07, INT-INV-07]
@@ -3786,10 +3786,11 @@ FR-CORE-007:
   EXPOSED_BY: ["PlaceLotOnHold / CMD-PlaceLotOnHold-v1"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING, flags: []}
+  note: "Real PostgreSQL 18.6 hold, dispatch, negative and rollback tests passed; AV-SCEN-01/E2E-01 consumer acceptance remains pending."
 FR-CORE-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-008 L169856"}
   DERIVED_FROM: [ITEM-09, ITEM-24, HITL-INV-03]
@@ -3797,10 +3798,11 @@ FR-CORE-008:
   REALIZED_BY: {surface: "ReleaseMaterialHold eligibility handler", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/transitions.py:CoreTransitionService.release_material_hold"}
   EXPOSED_BY: ["ReleaseMaterialHold command"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE, TEST-AUTH-NEG]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261207]
+  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
+  note: "Authorized release and retained-history tests passed on the current-main PostgreSQL suite; remaining package state is kept evidence-pending."
 FR-CORE-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-009 L169857"}
   DERIVED_FROM: [ITEM-09, WL-INV-04, WL-INV-05, KG-INV-04]

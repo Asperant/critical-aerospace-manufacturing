@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 39f6b6d0030448fd87d3baf794f0c15541061c438c17e009ef3692ad1a3ca932
+  sha256: 6f23fc4eb921147a62e8cc2abd5bc4b8773b5885bff92bbb269f2958a84d0653
 requirements:
   FR-GOV-001:
     meta:
@@ -239,7 +239,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: WP-CORE-009 contributes lifecycle-state records and PostgreSQL persistence only; legal transition enforcement remains separate. Real AV-SCEN-01 Core/outbox/JetStream/Twin acceptance slice; wider inspection-triggered recovery portfolio remains outside this WP slice.
+    note: WP-CORE-009 contributes lifecycle-state records and PostgreSQL persistence; WP-CORE-002 contributes legal transition guards. Current-main PostgreSQL tests cover hold/release/dispatch while full AV-SCEN-01 and E2E-01 consumer acceptance remains pending.
     realization:
       surface: manufacturing state machine / transition guard module
       deployable: manufacturing-core
@@ -310,10 +310,11 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
       flags: []
+    note: Real PostgreSQL 18.6 hold, dispatch, negative and rollback tests passed; AV-SCEN-01/E2E-01 consumer acceptance remains pending.
     realization:
       surface: PlaceLotOnHold command handler (CMD-PlaceLotOnHold-v1)
       deployable: manufacturing-core
@@ -329,9 +330,10 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
-      planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      coverage: EVIDENCE_PENDING
+      planning: EVIDENCE_PENDING
+      evidence: EVIDENCE_PENDING
+    note: Authorized release and retained-history tests passed on the current-main PostgreSQL suite; remaining package state is kept evidence-pending.
     realization:
       surface: ReleaseMaterialHold eligibility handler
       deployable: manufacturing-core
@@ -6067,7 +6069,9 @@ edges:
 - {"from": "FR-CORE-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-008-AV-20261029", "applicability": "RECORDED"}
+- {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-008-TECH-20261029", "applicability": "RECORDED"}
+- {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-004", "relation": "DERIVED_FROM", "to": "ITEM-15", "applicability": "PLANNED"}
 - {"from": "FR-CORE-004", "relation": "DERIVED_FROM", "to": "ITEM-22", "applicability": "PLANNED"}
 - {"from": "FR-CORE-004", "relation": "DERIVED_FROM", "to": "BE-INV-07", "applicability": "PLANNED"}
@@ -6113,6 +6117,8 @@ edges:
 - {"from": "FR-CORE-007", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-007", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
+- {"from": "FR-CORE-007", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-007", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-008", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-008", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-CORE-008", "relation": "DERIVED_FROM", "to": "HITL-INV-03", "applicability": "PLANNED"}
@@ -6122,6 +6128,8 @@ edges:
 - {"from": "FR-CORE-008", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/transitions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-008", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
 - {"from": "FR-CORE-008", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
+- {"from": "FR-CORE-008", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-008", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
 - {"from": "FR-CORE-009", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "DERIVED_FROM", "to": "WL-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "DERIVED_FROM", "to": "WL-INV-05", "applicability": "PLANNED"}

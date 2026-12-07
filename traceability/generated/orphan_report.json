@@ -7,10 +7,10 @@
     "VERIFIED_BY": []
   },
   "without_recorded_realization": 237,
-  "without_run": 250,
+  "without_run": 248,
   "coverage_states": {
-    "ALLOCATED": 243,
-    "EVIDENCE_PENDING": 58,
+    "ALLOCATED": 241,
+    "EVIDENCE_PENDING": 60,
     "IMPLEMENTED": 5
   }
 }

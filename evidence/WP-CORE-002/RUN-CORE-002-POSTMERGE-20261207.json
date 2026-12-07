@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-002-POSTMERGE-20261207",
+  "work_package": "WP-CORE-002",
+  "source_main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
+  "technical_closure_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+  "boundary_mode": "REAL",
+  "environment": "isolated loopback PostgreSQL 18.6; disposable per-test database and roles",
+  "command": "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55439/ci CORE_TEST_DISPOSABLE=1 uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_transitions.py services/manufacturing-core/tests/persistence/test_transitions_persistence.py -q",
+  "result": "PASS: 44 passed in 3.63s; legal/illegal matrix, hold/release/dispatch guards, authorization negative cases, persistence rollback and history retention exercised",
+  "cleanup": "Disposable PostgreSQL 18.6 container, test database and roles removed after the run."
+}
