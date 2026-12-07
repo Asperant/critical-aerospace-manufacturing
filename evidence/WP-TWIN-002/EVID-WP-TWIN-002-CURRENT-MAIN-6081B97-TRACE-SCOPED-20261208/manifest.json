@@ -1,0 +1,76 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-CURRENT-MAIN-6081B97-TRACE-SCOPED-20261208",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-6081B97-20261208",
+  "source_main_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
+  "technical_closure_pr": 295,
+  "technical_closure_merge_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "current_main_sha_at_refresh": "6081b979007a1842cf32f5217d95917722b98ffe",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at 6081b97; supporting REAL PostgreSQL/NATS integration and stale-state browser acceptance at 464cd13, plus actual broker recovery at 02594bda.",
+  "status": "EXACT_MAIN_CI_PASS_REAL_ACCEPTANCE_AT_464CD13_AND_BROKER_RECOVERY_AT_02594_BROADER_ACCEPTANCE_PENDING_TRACE_VALIDATED",
+  "claim_boundary": "Exact-main CI/unit at 6081b97 plus supporting REAL Twin persistence, Core-to-Twin integration and stale-state browser acceptance at 464cd13, and broker interruption/backlog recovery at 02594bda. Does not claim the five-minute outage/drain target, AV-SCEN-01/07/09, BENCH-PERF-CORE, final evaluation or DEP-035 milestone readiness. Shared RTM/trace views are validated against current WP-owned rows rather than pinned as whole blobs.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-6081B97-20261208.json",
+      "sha256": "c86e25367df15d3c67f6752e17fa2fb26f379315850d2f4627732103852508ae"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-6081B97-2026-12-08.md",
+      "sha256": "42d8241c16069f9cf5722821cc7c9b94de93c3b4bc51bdc5bd542fedc4e89c05"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-6081B97-2026-12-08.md",
+      "sha256": "e6e7bae851aaa05b0cf5f8cce4d28bc1ffcb94151019c5c40ffcd1b9017723a0"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-6081B97-20261208.json",
+      "sha256": "10f2d3f5b79e4b1b16720ea01c77eb244cab57e1d100c9380b6311346002f192"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-07.json",
+      "sha256": "7ffaf9cff8d340fa29b96b9c3c0ba6b4b6d68e60bfed6c1c494da5c887e63e29"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "sha256": "2d97938837b352a01d607df5c8b44abb8057c2cbc8802d28240939d4a2e6a1e8"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "d66c41357fba8efb608d2baa39798bd91f59d647ee68567003b9665afae930e2"
+    },
+    {
+      "path": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "sha256": "08c348ce9d57911d4498ae22cebb7b3e4f70bbb1a2cd5c88ef491bd9d45dfb81"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/EVID-WP-TWIN-002-CURRENT-MAIN-6081B97-TRACE-SCOPED-20261208/README.md",
+      "sha256": "9d094ff4a04e216c82dc666dc47228bb94b8fe42b9dd87dc9d5e424468625b84"
+    }
+  ]
+}

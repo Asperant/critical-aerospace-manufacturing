@@ -1,0 +1,53 @@
+{
+  "schema": "cap.ci-run-capture/v1",
+  "work_package": "WP-TWIN-002",
+  "head_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47928555358,
+      "conclusion": "success",
+      "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
+      "status": "completed"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47928555533,
+      "conclusion": "success",
+      "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
+      "status": "completed"
+    },
+    {
+      "name": "release",
+      "run_id": 47928555519,
+      "conclusion": "success",
+      "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
+      "status": "completed"
+    }
+  ],
+  "current_main_t1_integration": {
+    "status": "skipped",
+    "claim": "not executed at exact main 6081B97; documentation/evidence-only delta"
+  },
+  "supporting_exact_main_integration": {
+    "head_sha": "464cd1310510166041610073fe321863b3a20e9d",
+    "run_id": 47920016519,
+    "job_id": 146980270569,
+    "status": "completed",
+    "conclusion": "success",
+    "acceptance_steps": [
+      "Integration smoke (boundary mode REAL)",
+      "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)",
+      "Core/Twin stale-state browser acceptance (WP-TWIN-002, NFR-UX-002)"
+    ],
+    "relevant_source_paths_unchanged_at_current_main": true
+  },
+  "supporting_broker_recovery": {
+    "head_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+    "run_id": 47843208200,
+    "job_id": 146712111466,
+    "test_path": "ci/integration/test_twin_broker_recovery.py",
+    "result": "PASS; actual JetStream interruption/backlog recovery test passed; test path unchanged at current main."
+  }
+}
