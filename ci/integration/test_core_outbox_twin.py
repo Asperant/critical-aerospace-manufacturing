@@ -424,6 +424,9 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
                 == 4
             )
 
+        with pytest.raises(NatsTimeoutError):
+            await subscription.receive_once(timeout=0.25)
+
         # Exercise admission with a real broker delivery whose envelope is
         # internally valid but scoped to another world. It must NAK and leave
         # both the processed-message ledger and projection unchanged.
@@ -491,9 +494,6 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         assert revision["source_event_id"] == records[-1].event.event_id
         assert all(item is not None for item in outbox_rows)
         assert all(item.publication_status == "PUBLISHED" for item in outbox_rows)
-
-        with pytest.raises(NatsTimeoutError):
-            await subscription.receive_once(timeout=0.25)
     finally:
         if subscription is not None:
             await subscription.close()
