@@ -39,7 +39,7 @@ from nats.js.errors import NotFoundError
 from operational_twin.freshness import ProjectionFreshnessMonitor
 from operational_twin.nats_consumer import build_consumer
 from operational_twin.postgres_projection import PostgresProjectionStore
-from operational_twin.projector import ProjectionState, Projector
+from operational_twin.projector import AdmissionError, ProjectionState, Projector
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import DictRow, dict_row
 from psycopg.sql import SQL, Identifier, Literal
@@ -412,6 +412,43 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             assert received.world_id == record.event.world_id
             assert received.occurred_at == record.event.occurred_at.value
             assert received.observed_at == record.event.observed_at
+            assert (
+                len(
+                    {
+                        received.event_id,
+                        received.correlation_id,
+                        received.causation_id,
+                        received.trace_id,
+                    }
+                )
+                == 4
+            )
+
+        # Exercise admission with a real broker delivery whose envelope is
+        # internally valid but scoped to another world. It must NAK and leave
+        # both the processed-message ledger and projection unchanged.
+        wrong_world_record = records[-1].event.model_dump(mode="json")
+        wrong_world_payload = wrong_world_record.pop("payload")
+        wrong_world_event_id = f"mis-scoped-{uuid.uuid4().hex}"
+        wrong_world_record["event_id"] = wrong_world_event_id
+        wrong_world_record["world_id"] = "OTHER-OUTBOX-TEST-WORLD"
+        wrong_world_envelope = EventEnvelope.from_mapping(wrong_world_record)
+        wrong_world_wire = json.dumps(
+            {
+                "envelope": wrong_world_envelope.to_mapping(),
+                "payload": wrong_world_payload,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        await js.publish(
+            subject,
+            wrong_world_wire,
+            headers={"Nats-Msg-Id": wrong_world_event_id},
+        )
+        with pytest.raises(AdmissionError, match="world_id: scope mismatch"):
+            await subscription.receive_once(timeout=10)
 
         with connect_dict(database.admin_dsn) as connection:
             applied = connection.execute(
@@ -419,6 +456,11 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
                 "WHERE consumer_scope=%s ORDER BY applied_at, event_id",
                 (scope,),
             ).fetchall()
+            rejected_delivery = connection.execute(
+                "SELECT count(*) FROM twin_consumer.processed_message "
+                "WHERE consumer_scope=%s AND event_id=%s",
+                (scope, wrong_world_event_id),
+            ).fetchone()
             entities = connection.execute(
                 "SELECT aggregate_id, state->>'lifecycle' AS lifecycle, source_event_id "
                 "FROM twin.projection_entity WHERE world_id=%s ORDER BY aggregate_id",
@@ -433,6 +475,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
                 OutboxRepository(connection).get(record.outbox_id) for record in records
             ]
         assert len(applied) == 2
+        assert rejected_delivery is not None and rejected_delivery[0] == 0
         assert {row["event_id"] for row in applied} == {
             record.event.event_id for record in records
         }
