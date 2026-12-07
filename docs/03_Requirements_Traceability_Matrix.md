@@ -7461,15 +7461,20 @@ EvidenceState is EVIDENCE_PENDING.
 | Concrete asset | Family | Source requirements |
 |---|---|---|
 | TEST-SEC-003-001 (`services/manufacturing-core/tests/test_authz.py`, `services/manufacturing-core/tests/test_authz_enforcement.py`; unit level, boundary mode FIXTURE_ALLOWED) | TEST-SEC-AUTHZ-NEG (unit subset) | FR-SEC-003 (closed protected-action catalog; unknown action, missing context, missing or inexact permission and evaluation faults deny; the handler is never invoked on DENY and exactly once on ALLOW; catalogued actions without an enforcement binding are detected) |
+| TEST-SEC-003-002 (`services/manufacturing-core/tests/persistence/test_authz_persistence.py`; integration level, boundary mode REAL) | TEST-SEC-AUTHZ-NEG (Core-entrypoint subset) | FR-SEC-003 (direct unauthenticated hold/release attempts are denied before command ledger, hold state or outbox effects in disposable PostgreSQL) |
 
 Implementation: `services/manufacturing-core/src/manufacturing_core/authz.py`
 (catalog and evaluator) and `enforcement.py` (guard and binding registry).
-Permission names are provisional pending the RBAC matrix; no Core command handler
-or Automation service exists to bind, and no role-to-permission mapping is
-implemented. TEST-SEC-AUTHZ-NEG at INTEGRATION, AV-SCEN-04 and BENCH-RQ3-001 are
-not executed: the REAL boundary awaits the identity runtime (DEP-016), the Core
-command pipeline and the Automation authorization gate. EvidenceState is
-EVIDENCE_PENDING.
+Permission names are provisional pending the RBAC matrix; no role-to-permission
+mapping is implemented. The available `CoreTransitionService` entrypoints for
+`PlaceLotOnHold` and `ReleaseMaterialHold` call the guard before repository or
+ledger work; TEST-SEC-003-002 checks denial has no PostgreSQL effects. These
+methods receive a permission collection from their caller and do not authenticate
+or bind an actor, so the test does not prove HTTP identity binding or resistance
+to forged actor/role context. No Automation service exists to bind. The broader
+TEST-SEC-AUTHZ-NEG acceptance, AV-SCEN-04 and BENCH-RQ3-001 remain unexecuted:
+identity/runtime binding is gated by DEP-016, and the Automation authorization
+gate is external to this WP. EvidenceState remains EVIDENCE_PENDING.
 
 
 ### 19.8 WP-EVT-001 concrete registry and policy assets
