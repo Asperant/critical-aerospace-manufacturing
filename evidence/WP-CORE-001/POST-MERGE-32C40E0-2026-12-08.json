@@ -1,31 +1,31 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-001",
-  "main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da",
+  "main_sha": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a",
   "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47939723282,
+      "run_id": 47943725999,
       "conclusion": "success",
-      "main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da"
+      "main_sha": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47939723314,
+      "run_id": 47943725814,
       "conclusion": "success",
-      "main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da"
+      "main_sha": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a"
     },
     {
       "name": "release",
-      "run_id": 47939723688,
+      "run_id": 47943725876,
       "conclusion": "success",
-      "main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da"
+      "main_sha": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a"
     }
   ],
   "dod": {
     "source": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
-    "source_sha256": "3bb70360c4ac97d414706dcf63850f7297a930b5cb011ad93cc6487c69fa2b22",
+    "source_sha256": "e17c8046d17c7f46c7ffd7d0b2684ee8ddcafa3a751d6299c3a300f3212d4680",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -37,7 +37,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da",
+    "validated_main_sha": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -47,5 +47,5 @@
     ]
   },
   "run_id": "RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208",
-  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208"
+  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208"
 }
