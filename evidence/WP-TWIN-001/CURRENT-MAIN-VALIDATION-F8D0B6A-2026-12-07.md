@@ -2,6 +2,10 @@
 
 Current source: `f8d0b6a364b327c01d06e86c82c8adb584447fdc`.
 
+Requirement impact: NONE. This evidence refresh changes only run/bundle
+references and generated trace views; requirement behavior and acceptance
+semantics are unchanged.
+
 All three required post-merge workflows succeeded on that exact main revision:
 
 | Workflow | Run | Result |
