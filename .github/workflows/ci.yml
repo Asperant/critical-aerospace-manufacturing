@@ -74,6 +74,9 @@ jobs:
               "services/operational-twin/",
               "services/operations-bff/",
               "services/vision-service/tests/test_worker_idempotency.py",
+              # WP-VIS-009 Oracle-taint guard: changes run TEST-VIS-ORACLE-NEG over REAL SeaweedFS.
+              "services/vision-service/src/vision_service/taint.py",
+              "services/vision-service/tests/test_oracle_taint_integration.py",
           )
           required = any(
               any(path.startswith(prefix) for prefix in integration_prefixes)
