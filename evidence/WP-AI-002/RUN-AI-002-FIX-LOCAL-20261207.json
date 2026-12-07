@@ -1,0 +1,27 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-AI-002-FIX-LOCAL-20261207",
+  "work_package": "WP-AI-002",
+  "source_main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999",
+  "tested_revision_sha": "23be4c2cfff08a7ee610087b8e4584927836b33b",
+  "technical_closure_sha": null,
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "environment": "Isolated Campaign 02 worktree on shared Linux host; locked CI virtual environment with Python 3.11.16; no Docker or external service was started.",
+  "commands": [
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python -m pytest -q ci/tests/test_ai_tool_contract.py",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff check ci/tests/test_ai_tool_contract.py services/ai-intelligence/src/ai_intelligence",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff format --check ci/tests/test_ai_tool_contract.py services/ai-intelligence/src/ai_intelligence",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python ci/scripts/static_ratchet.py check",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python ci/scripts/check_contracts.py",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python ci/scripts/check_test_strategy.py",
+    "PYTHONPATH=tools/trace/src /srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python -m cap_trace seed",
+    "PYTHONPATH=tools/trace/src /srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python -m cap_trace validate",
+    "PYTHONPATH=tools/trace/src /srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/python -m cap_trace drift --strict",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/projectctl/bin/projectctl validate",
+    "/srv/ailab/workspaces/asrin/campaign-02/venvs/projectctl/bin/projectctl startability WP-AI-002"
+  ],
+  "result": "PASS: focused AI tool boundary suite 21 passed; Ruff check and formatting passed; AI Intelligence Pyright 0 errors/warnings; repository static ratchet passed with no new findings; contract validation 34 schemas and 12 instances passed; test strategy 209 files / 69 suites / 0 violations; trace validation and strict drift passed; projectctl validation passed and startability is STARTABLE.",
+  "cleanup": "No containers, databases, broker streams, shared services or developer worktrees were started, changed or cleaned up.",
+  "claim_boundary": "Branch-local fixture-backed registry and adapter evidence only. No real Core, Twin, Simulator or proposal transport integration, AV-SCEN-01 acceptance, current-main CI, or WP DONE is claimed."
+}

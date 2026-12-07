@@ -1,0 +1,95 @@
+{
+  "schema_version": "cap-ai-tool-catalog-v1",
+  "toolset_version": 1,
+  "invocation_contract": "ai.tool-interface.v1",
+  "result_schema": {
+    "path": "services/ai-intelligence/contracts/v1/ai-tool-result.v1.schema.json",
+    "sha256": "3b2dce5755095837d39886744bb5f03725335c8ffc99aae418706a8c3aad16c0"
+  },
+  "tools": [
+    {
+      "tool_id": "core.order.read",
+      "name": "Read production order",
+      "version": 1,
+      "description": "Reads one Core order through its published read contract.",
+      "authority": "READ",
+      "side_effect": "READ_ONLY",
+      "input_schema_name": "CoreOrderRead",
+      "output_schema_kind": "contract",
+      "output_schema_ref": "core.order-query.v1",
+      "allowed_world_kinds": [
+        "PRIMARY"
+      ],
+      "timeout_seconds": 10,
+      "max_retries": 0,
+      "freshness_semantics": "Core order contract preserves entity revision and declares no freshness guarantee.",
+      "data_classification": "INTERNAL_MANUFACTURING_METADATA"
+    },
+    {
+      "tool_id": "twin.scheduling_snapshot.read",
+      "name": "Read world-scoped scheduling snapshot",
+      "version": 1,
+      "description": "Reads a revisioned Twin planning snapshot scoped to the current world.",
+      "authority": "READ",
+      "side_effect": "READ_ONLY",
+      "input_schema_name": "TwinSnapshotRead",
+      "output_schema_kind": "contract",
+      "output_schema_ref": "core.scheduling-snapshot.v1",
+      "allowed_world_kinds": [
+        "PRIMARY",
+        "WHAT_IF",
+        "REPLAY",
+        "COUNTERFACTUAL"
+      ],
+      "timeout_seconds": 10,
+      "max_retries": 0,
+      "freshness_semantics": "Snapshot revision and freshness status are required by the Core snapshot contract.",
+      "data_classification": "INTERNAL_MANUFACTURING_METADATA"
+    },
+    {
+      "tool_id": "sim.recovery.counterfactual",
+      "name": "Simulate counterfactual recovery",
+      "version": 1,
+      "description": "Requests an isolated counterfactual result; it cannot mutate primary state.",
+      "authority": "SIMULATE",
+      "side_effect": "COUNTERFACTUAL_ONLY",
+      "input_schema_name": "SimulateRecovery",
+      "output_schema_kind": "json-schema",
+      "output_schema_ref": "urn:cap:ai:tool-output:counterfactual-ref:v1",
+      "output_schema": {
+        "path": "services/ai-intelligence/contracts/v1/ai-tool-output.counterfactual-ref.v1.schema.json",
+        "sha256": "404bd8d8c58947ef639b6cc1e66450fbe42eae605f8d3af838da6fca5d9f9afd"
+      },
+      "allowed_world_kinds": [
+        "WHAT_IF",
+        "COUNTERFACTUAL"
+      ],
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "freshness_semantics": "Immutable simulation run reference scoped to the counterfactual world and branch.",
+      "data_classification": "INTERNAL_SIMULATION_METADATA"
+    },
+    {
+      "tool_id": "ai.recovery.propose",
+      "name": "Propose recovery action",
+      "version": 1,
+      "description": "Creates an intelligence proposal reference; it is not approval or execution.",
+      "authority": "PROPOSE",
+      "side_effect": "INTELLIGENCE_WRITE",
+      "input_schema_name": "ProposeRecovery",
+      "output_schema_kind": "json-schema",
+      "output_schema_ref": "urn:cap:ai:tool-output:proposal-ref:v1",
+      "output_schema": {
+        "path": "services/ai-intelligence/contracts/v1/ai-tool-output.proposal-ref.v1.schema.json",
+        "sha256": "cf49ed7f8900f63b8a5ff8adbf94375fb585643e0109d75b890c1d189331970d"
+      },
+      "allowed_world_kinds": [
+        "PRIMARY"
+      ],
+      "timeout_seconds": 10,
+      "max_retries": 0,
+      "freshness_semantics": "Proposal reference is bound to the submitted world, base revision and evidence references.",
+      "data_classification": "INTERNAL_INTELLIGENCE_METADATA"
+    }
+  ]
+}

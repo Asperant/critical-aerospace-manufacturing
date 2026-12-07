@@ -105,6 +105,8 @@ jobs:
           uv run --project ci --locked ruff check packages/event-consumer
           uv run --project ci --locked ruff format --check packages/event-consumer
           uv run --project ci --locked pyright --project packages/event-consumer/pyrightconfig.json
+      - name: AI typed tool registry typing (WP-AI-002)
+        run: uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: Architecture boundary rules (WP-EVT-005)
         run: uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py
       - name: Set up Node (version pinned in .node-version)
@@ -211,6 +213,10 @@ jobs:
         env:
           PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
         run: uv run --project ci --locked python -m vision_service.datasets services/vision-service/datasets
+      - name: Vision split manifest leakage report (WP-VDATA-002)
+        env:
+          PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+        run: uv run --project ci --locked python -m vision_service.splits services/vision-service/datasets
       - name: Trace registry lint and tests (WP-GOV-002)
         env:
           PYTHONPATH: ci:ci/scripts:tools/trace/src
