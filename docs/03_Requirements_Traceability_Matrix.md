@@ -4143,8 +4143,8 @@ FR-TWIN-003:
   EXPOSED_BY: ["Twin Query API (epistemic field)"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-09]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-004:
@@ -4155,8 +4155,8 @@ FR-TWIN-004:
   EXPOSED_BY: ["Twin Query API (revision/freshness)"]
   VERIFIED_BY: [TEST-TWIN-FRESHNESS, BENCH-PERF-CORE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-005:
@@ -4168,8 +4168,8 @@ FR-TWIN-005:
   VERIFIED_BY: [TEST-TWIN-FRESHNESS]
   EXERCISED_IN: [AV-SCEN-07]
   MITIGATES: [PERF-R03]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-006:
@@ -7263,8 +7263,8 @@ NFR-UX-002:
   MEASUREMENT: {metric: "known-stale user-facing state presented as current", threshold: "= 0", workload: "staleness injection (AV-SCEN-07/08)", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-UI-SEMANTICS]
   EXERCISED_IN: [AV-SCEN-07]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 NFR-UX-003:
@@ -7461,15 +7461,20 @@ EvidenceState is EVIDENCE_PENDING.
 | Concrete asset | Family | Source requirements |
 |---|---|---|
 | TEST-SEC-003-001 (`services/manufacturing-core/tests/test_authz.py`, `services/manufacturing-core/tests/test_authz_enforcement.py`; unit level, boundary mode FIXTURE_ALLOWED) | TEST-SEC-AUTHZ-NEG (unit subset) | FR-SEC-003 (closed protected-action catalog; unknown action, missing context, missing or inexact permission and evaluation faults deny; the handler is never invoked on DENY and exactly once on ALLOW; catalogued actions without an enforcement binding are detected) |
+| TEST-SEC-003-002 (`services/manufacturing-core/tests/persistence/test_authz_persistence.py`; integration level, boundary mode REAL) | TEST-SEC-AUTHZ-NEG (Core-entrypoint subset) | FR-SEC-003 (direct unauthenticated hold/release attempts are denied before command ledger, hold state or outbox effects in disposable PostgreSQL) |
 
 Implementation: `services/manufacturing-core/src/manufacturing_core/authz.py`
 (catalog and evaluator) and `enforcement.py` (guard and binding registry).
-Permission names are provisional pending the RBAC matrix; no Core command handler
-or Automation service exists to bind, and no role-to-permission mapping is
-implemented. TEST-SEC-AUTHZ-NEG at INTEGRATION, AV-SCEN-04 and BENCH-RQ3-001 are
-not executed: the REAL boundary awaits the identity runtime (DEP-016), the Core
-command pipeline and the Automation authorization gate. EvidenceState is
-EVIDENCE_PENDING.
+Permission names are provisional pending the RBAC matrix; no role-to-permission
+mapping is implemented. The available `CoreTransitionService` entrypoints for
+`PlaceLotOnHold` and `ReleaseMaterialHold` call the guard before repository or
+ledger work; TEST-SEC-003-002 checks denial has no PostgreSQL effects. These
+methods receive a permission collection from their caller and do not authenticate
+or bind an actor, so the test does not prove HTTP identity binding or resistance
+to forged actor/role context. No Automation service exists to bind. The broader
+TEST-SEC-AUTHZ-NEG acceptance, AV-SCEN-04 and BENCH-RQ3-001 remain unexecuted:
+identity/runtime binding is gated by DEP-016, and the Automation authorization
+gate is external to this WP. EvidenceState remains EVIDENCE_PENDING.
 
 
 ### 19.8 WP-EVT-001 concrete registry and policy assets

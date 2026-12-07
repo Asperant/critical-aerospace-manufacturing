@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: c8aa370948cf73bb53aec970e9e87664ceff8378954679d76d7cfadc5632a8b3
+  sha256: 5f16c772b852d8e9da54ebffa107ed34b8f8cb1cb2b71933c81cbc48a9a0621a
 requirements:
   FR-GOV-001:
     meta:
@@ -6472,8 +6472,8 @@ edges:
 - {"from": "FR-TWIN-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "VERIFIED_BY", "to": "TEST-TWIN-EPISTEMIC", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-003", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-003", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-004", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "DERIVED_FROM", "to": "DT-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-FRESHNESS", "applicability": "PLANNED"}
@@ -6485,8 +6485,8 @@ edges:
 - {"from": "FR-TWIN-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "VERIFIED_BY", "to": "TEST-TWIN-FRESHNESS", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "VERIFIED_BY", "to": "BENCH-PERF-CORE", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-004", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-004", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-005", "relation": "DERIVED_FROM", "to": "EVTINF-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-005", "relation": "DERIVED_FROM", "to": "OBS-INV-11", "applicability": "PLANNED"}
@@ -6504,8 +6504,8 @@ edges:
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:ci/integration/test_core_outbox_twin.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-07", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-005", "relation": "VERIFIED_BY", "to": "TEST-TWIN-FRESHNESS", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-005", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-005", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-005", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-005", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "MITIGATES", "to": "PERF-R03", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-006", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-006", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
@@ -9082,8 +9082,8 @@ edges:
 - {"from": "NFR-UX-002", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/e2e/demo-runtime.spec.ts", "applicability": "RECORDED"}
 - {"from": "NFR-UX-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-07", "applicability": "PLANNED"}
 - {"from": "NFR-UX-002", "relation": "VERIFIED_BY", "to": "TEST-UI-SEMANTICS", "applicability": "PLANNED"}
-- {"from": "NFR-UX-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207", "applicability": "RECORDED"}
-- {"from": "NFR-UX-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207", "applicability": "RECORDED"}
+- {"from": "NFR-UX-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208", "applicability": "RECORDED"}
+- {"from": "NFR-UX-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208", "applicability": "RECORDED"}
 - {"from": "NFR-UX-003", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "NFR-UX-003", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
 - {"from": "NFR-UX-003", "relation": "DERIVED_FROM", "to": "NFR-INV-53", "applicability": "PLANNED"}
