@@ -243,6 +243,20 @@ async def _interrupt_and_recover_twin(database: OutboxTwinDatabase) -> None:
         for pending_after_receive in (1, 0):
             assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
             await observe_drain(pending_after_receive)
+
+        with connect_dict(database.admin_dsn) as connection:
+            applied = connection.execute(
+                "SELECT count(*) AS applied_count FROM twin.applied_event "
+                "WHERE consumer_scope = %s",
+                (scope,),
+            ).fetchone()
+            entities = connection.execute(
+                "SELECT count(*) AS entity_count FROM twin.projection_entity "
+                "WHERE world_id = %s",
+                ("OUTBOX-TEST-WORLD",),
+            ).fetchone()
+        assert applied is not None and applied["applied_count"] == 3
+        assert entities is not None and entities["entity_count"] == 3
     finally:
         if subscription is not None:
             await subscription.close()
