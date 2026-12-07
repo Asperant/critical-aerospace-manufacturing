@@ -1,6 +1,7 @@
 {
   "schema": "vision.dataset-version-index/v1",
   "versions": {
-    "vision-smoke-synthetic@1": "6ee4da37317d02ad166fe02a6f1c7e8f1151701710ecbe99847df3702d22c8f4"
+    "vision-smoke-synthetic@1": "6ee4da37317d02ad166fe02a6f1c7e8f1151701710ecbe99847df3702d22c8f4",
+    "vision-synthetic-sv@1": "814d8637f8888b13fedf405a4c5e84025335af158d7fde47e6466741dbdc406d"
   }
 }

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 923b46c50df8cd6119d3058f2668f63ca3bcd06931dc6d33ac91de6b6ebec0d3
+  sha256: da49c6505d0f4a1d2edd5ec71f813d3df820d9b19cd7391ceed12ba25d3d38b3
 requirements:
   FR-GOV-001:
     meta:
@@ -1321,11 +1321,11 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
       flags: []
-    note: SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending.
+    note: SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The S1 procedural SV-01..SV-10 generator and its SYNTHETIC DatasetVersion vision-synthetic-sv@1 are regenerated and hash-checked in CI (WP-VDATA-003). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending.
     realization:
       surface: dataset card + provenance class field (SYNTHETIC/PUBLIC)
       deployable: Vision dataset pipeline (GAP-RTM-003 allocation)
-      ref: services/vision-service/src/vision_service/datasets.py; services/vision-service/datasets/
+      ref: services/vision-service/src/vision_service/datasets.py; services/vision-service/src/vision_service/synthetic.py; services/vision-service/datasets/
   FR-VIS-012:
     meta:
       class: F1
@@ -6839,6 +6839,7 @@ edges:
 - {"from": "FR-VIS-011", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-MODEL", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-DATA", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/datasets.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-011", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/synthetic.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-011", "relation": "REALIZED_BY", "to": "repo:services/vision-service/datasets/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-011", "relation": "USES_DATA", "to": "Vision DatasetVersion", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "VERIFIED_BY", "to": "INSP-VIS-DATASET", "applicability": "PLANNED"}

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from vision_service import smoke
+from vision_service import smoke, synthetic
 from vision_service.datasets import (
     DatasetGovernanceError,
     content_hash,
@@ -31,7 +31,11 @@ from vision_service.datasets import (
 
 ROOT = Path(__file__).resolve().parents[1] / "datasets"
 SYNTHETIC = "vision-smoke-synthetic@1"
-GENERATORS = {"vision_service.smoke.sample": smoke.sample}
+SV = "vision-synthetic-sv@1"
+GENERATORS = {
+    "vision_service.smoke.sample": smoke.sample,
+    synthetic.ENTRYPOINT: synthetic.generate,
+}
 
 
 @pytest.fixture
@@ -83,17 +87,28 @@ def public_version(root: Path, sources: list[str], licence: list[str]) -> Path:
 
 def test_committed_catalog_loads_with_pinned_records() -> None:
     register, versions = load_catalog(ROOT)
-    assert set(versions) == {SYNTHETIC}
+    assert set(versions) == {SYNTHETIC, SV}
     item = versions[SYNTHETIC]
     assert item.provenance_class == "SYNTHETIC" and item.source_datasets == ()
     assert item.class_distribution == {"defect": 4, "no_defect": 4}
     assert core_dependency_admissible(item, register)
 
 
-def test_synthetic_version_regenerates_to_its_content_hash() -> None:
+@pytest.mark.parametrize("key", [SYNTHETIC, SV])
+def test_synthetic_version_regenerates_to_its_content_hash(key: str) -> None:
     _, versions = load_catalog(ROOT)
-    item = versions[SYNTHETIC]
+    item = versions[key]
     assert regenerate(item, GENERATORS) == item.content_hash
+
+
+def test_sv_version_covers_every_scenario_family() -> None:
+    """WP-VDATA-003: the published SV set has every family, OOD included."""
+    register, versions = load_catalog(ROOT)
+    item = versions[SV]
+    assert set(item.class_distribution) == set(synthetic.FAMILIES)
+    assert item.generator is not None
+    assert item.generator["version"] == synthetic.GENERATOR_VERSION
+    assert core_dependency_admissible(item, register)
 
 
 def test_register_records_rights_without_guessing() -> None:
@@ -274,7 +289,7 @@ def test_catalog_report_measures_provenance_coverage() -> None:
     report = catalog_report(ROOT)
     assert report["status"] == "OK"
     assert report["provenance_identified_percent"] == 100.0
-    assert report["core_admissible_versions"] == [SYNTHETIC]
+    assert report["core_admissible_versions"] == [SYNTHETIC, SV]
     assert report["core_dependency_allowed_sources"] == ["kolektorsdd2", "mvtec-ad"]
     assert sum(report["rights_by_status"].values()) == report["rights_register_sources"]
 

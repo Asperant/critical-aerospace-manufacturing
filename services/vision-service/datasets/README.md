@@ -44,3 +44,14 @@ Only `VERIFIED` sources can back a core (product) dependency.
 
 Never edit a published record; CI rejects a record that differs from its pin.
 Publish a new version `n+1` with `parent_version: n` instead.
+
+## Regenerate the synthetic SV dataset (WP-VDATA-003)
+
+    PYTHONPATH=services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src \
+      uv run --project ci --locked python -m vision_service.synthetic \
+      services/vision-service/datasets/versions/vision-synthetic-sv/1.json <empty-out-dir>
+
+It refuses a record from another generator, a content-hash mismatch or a failed
+validation report, and writes `images/`, `masks/`, YOLO `labels/`,
+`annotations.json` and `MANIFEST.json` (SHA-256 per file). A different config or
+generator version is a new DatasetVersion, never an edit of a published one.
