@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 4c307e8ade29d4ed7f84e1e24d1a942bfd3a62f4a9a97324950fbbb1a94afe06
+  sha256: 5f16c772b852d8e9da54ebffa107ed34b8f8cb1cb2b71933c81cbc48a9a0621a
 requirements:
   FR-GOV-001:
     meta:
@@ -2911,7 +2911,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: infrastructure, workflow (Temporal), retrieval (Qdrant) and experiment-tracking (MLflow) runtimes composed in Sequence I order with a 05 readiness checklist (WP-PLAT-003); application deployables join the profiles when they are runnable services (manufacturing-core has no service process yet; operations-bff needs an identity client and edge topology).
+    note: infrastructure, workflow (Temporal), retrieval (Qdrant) and experiment-tracking (MLflow) runtimes composed in Sequence I order with a 05 readiness checklist (WP-PLAT-003); four of the nine 02 deployables run in the full profile (command-center-web, operations-bff, manufacturing-core, digital-twin-service, RUN-PLAT-003-INT-002); manufacturing-simulator, vision-service, ai-intelligence-service, scheduler-service and automation-service are not composed yet.
     realization:
       surface: Compose-based INTEGRATION composition of 9 deployables + infrastructure (backfill ADR 11)
       deployable: shared Linux host runtime
@@ -7850,6 +7850,8 @@ edges:
 - {"from": "FR-PLAT-001", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-001-DEV-001", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-DEV-001", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-INT-001", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-INT-002", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-002", "relation": "DERIVED_FROM", "to": "ITEM-38", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-002", "relation": "DERIVED_FROM", "to": "DX-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-002", "relation": "DERIVED_FROM", "to": "DX-INV-08", "applicability": "PLANNED"}
@@ -8875,6 +8877,8 @@ edges:
 - {"from": "NFR-DEP-001", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-001", "relation": "VERIFIED_BY", "to": "TEST-DEP-PLATFORM", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-DEV-001", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-INT-001", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-001", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-002", "relation": "DERIVED_FROM", "to": "ITEM-39", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-002", "relation": "DERIVED_FROM", "to": "ITEM-42", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-002", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-COMPOSE", "applicability": "PLANNED"}
@@ -8930,6 +8934,8 @@ edges:
 - {"from": "NFR-DEP-006", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-COMPOSE", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-006", "relation": "VERIFIED_BY", "to": "INSP-DEP-HOST", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-006", "relation": "VERIFIED_BY", "to": "TEST-DEP-PLATFORM", "applicability": "PLANNED"}
+- {"from": "NFR-DEP-006", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-INT-001", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-006", "relation": "EXECUTED_AS", "to": "RUN-PLAT-003-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-DX-001", "relation": "DERIVED_FROM", "to": "ITEM-74", "applicability": "PLANNED"}
 - {"from": "NFR-DX-001", "relation": "DERIVED_FROM", "to": "DX-INV-06", "applicability": "PLANNED"}
 - {"from": "NFR-DX-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CLI", "applicability": "PLANNED"}
