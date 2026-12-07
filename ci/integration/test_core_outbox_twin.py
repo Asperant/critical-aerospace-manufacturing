@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import secrets
 import uuid
@@ -14,6 +15,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 
 import nats
 import psycopg
@@ -23,8 +25,10 @@ from cap_demo_runtime.migrate import _twin_sql, migrate_twin_state
 from cap_event_consumer.consumer import DeliveryContext, Event
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
-from manufacturing_core.commands import OutcomeStatus, PlaceLotOnHold
+from jsonschema import Draft202012Validator
+from manufacturing_core.commands import DispatchLot, OutcomeStatus, PlaceLotOnHold
 from manufacturing_core.database import connect_runtime
+from manufacturing_core.events_v1 import LotDispatchAuthorizedPayloadV1
 from manufacturing_core.migrate import migrate
 from manufacturing_core.outbox import OutboxRecord, OutboxRelay, OutboxRepository
 from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
@@ -191,6 +195,66 @@ def core_hold_outbox_record(dsn: str, suffix: str = "1") -> OutboxRecord:
         assert str(hold["placed_command_id"]) == str(command.command_id)
         assert record.event.causation_id == str(command.command_id)
         assert record.event.correlation_id == command.correlation_id
+        return record
+
+
+def core_dispatch_outbox_record(dsn: str, suffix: str) -> OutboxRecord:
+    occurred = datetime.now(UTC)
+    route_id = f"ROUTE-DISPATCH-OUTBOX-{suffix}"
+    order_id = f"ORDER-DISPATCH-OUTBOX-{suffix}"
+    lot_id = f"LOT-DISPATCH-OUTBOX-{suffix}"
+    revision = f"CORE-DISPATCH-REV-{suffix}"
+    with connect_runtime(dsn) as connection, connection.transaction():
+        connection.execute(
+            "INSERT INTO core.manufacturing_route(id, revision) VALUES (%s, %s)",
+            (route_id, f"route-dispatch-r{suffix}"),
+        )
+        connection.execute(
+            "INSERT INTO core.production_order(id, revision, route_id) VALUES (%s, %s, %s)",
+            (order_id, f"order-dispatch-r{suffix}", route_id),
+        )
+        connection.execute(
+            "INSERT INTO core.lot(id, revision, order_id) VALUES (%s, %s, %s)",
+            (lot_id, revision, order_id),
+        )
+        connection.execute(
+            "INSERT INTO core.lot_state(id, revision) VALUES (%s, %s)",
+            (lot_id, revision),
+        )
+        connection.execute(
+            "UPDATE core.lot_state SET execution_state = 'QUEUED' WHERE id = %s",
+            (lot_id,),
+        )
+        command = DispatchLot.model_validate(
+            {
+                "idempotency_key": f"dispatch-outbox-{suffix}",
+                "world_id": "OUTBOX-TEST-WORLD",
+                "correlation_id": f"CORR-DISPATCH-OUTBOX-{suffix}",
+                "target": {"entity_type": "Lot", "entity_id": lot_id},
+                "expected": {"expected_revision": revision},
+                "operation_id": f"OP-DISPATCH-{suffix}",
+                "resource_id": f"RESOURCE-DISPATCH-{suffix}",
+            }
+        )
+        outcome = CoreTransitionService(connection).dispatch_lot(
+            {"core.lot.dispatch"},
+            command,
+            resource_available=True,
+            now=occurred,
+            expected_world_id="OUTBOX-TEST-WORLD",
+        )
+        assert outcome.status is OutcomeStatus.ACCEPTED
+        records = OutboxRepository(connection).pending()
+        matching = [
+            item
+            for item in records
+            if item.event.causation_id == str(command.command_id)
+        ]
+        assert len(matching) == 1
+        record = matching[0]
+        assert record.event.event_type == "production.lot-dispatch-authorized"
+        assert record.event.correlation_id == command.correlation_id
+        assert record.event.world_id == command.world_id
         return record
 
 
@@ -402,3 +466,109 @@ def test_real_core_outbox_to_durable_twin_projection(
     if not nats_url:
         pytest.fail("CI_NATS_URL is required for real JetStream acceptance")
     asyncio.run(_publish_and_project(outbox_twin_dsn, nats_url))
+
+
+async def _publish_dispatch_and_verify_durable_message(
+    database: OutboxTwinDatabase, nats_url: str
+) -> None:
+    run_id = uuid.uuid4().hex[:10]
+    record = core_dispatch_outbox_record(database.core_runtime_dsn, run_id)
+    nc = await nats.connect(nats_url, connect_timeout=10)
+    js = nc.jetstream()
+    stream = f"CORE_DISPATCH_{run_id.upper()}"
+    # This is a per-run test subject. The contract declares no deployed broker subject.
+    subject = f"cap.test.core.dispatch.{run_id}"
+    durable = f"core-dispatch-test-{run_id}"
+    stream_created = False
+    subscription = None
+    try:
+        await js.add_stream(name=stream, subjects=[subject])
+        stream_created = True
+        publisher = JetStreamOutboxPublisher(js, stream, subject)
+
+        class FailAfterAck:
+            ack_seq: int | None = None
+
+            async def publish(self, outbox_record: OutboxRecord) -> object:
+                ack = await publisher.publish(outbox_record)
+                self.ack_seq = ack.seq
+                raise RuntimeError("simulated dispatch relay crash after JetStream ACK")
+
+        failed_attempt = FailAfterAck()
+        with connect_dict(database.core_runtime_dsn) as connection:
+            relay = OutboxRelay(connection)
+            assert await relay.publish_pending_async(failed_attempt, limit=1) == 0
+            with connection.transaction():
+                failed = OutboxRepository(connection).get(record.outbox_id)
+        assert failed is not None
+        assert failed.publication_status == "PENDING"
+        assert failed.attempt_count == 1
+        assert failed.last_error == "RuntimeError"
+        assert failed_attempt.ack_seq is not None
+
+        with connect_dict(database.core_runtime_dsn) as connection:
+            assert (
+                await OutboxRelay(connection).publish_pending_async(publisher, limit=1)
+                == 1
+            )
+        with connect_dict(database.admin_dsn) as connection:
+            published = OutboxRepository(connection).get(record.outbox_id)
+        assert published is not None
+        assert published.publication_status == "PUBLISHED"
+        assert published.attempt_count == 1
+
+        info = await js.stream_info(stream)
+        assert info.state.last_seq == failed_attempt.ack_seq
+        subscription = await js.pull_subscribe(subject, durable=durable, stream=stream)
+        messages = await subscription.fetch(batch=1, timeout=10)
+        assert len(messages) == 1
+        message = messages[0]
+        wire = json.loads(message.data)
+        assert isinstance(wire, dict)
+        envelope_value = wire.get("envelope")
+        payload_value = wire.get("payload")
+        assert isinstance(envelope_value, dict)
+        assert isinstance(payload_value, dict)
+        envelope = EventEnvelope.from_mapping(envelope_value)
+        payload = LotDispatchAuthorizedPayloadV1.model_validate(payload_value)
+        schema_path = Path(
+            "services/manufacturing-core/contracts/v1/lot-dispatch-authorized.v1.schema.json"
+        )
+        payload_schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        Draft202012Validator(payload_schema).validate(payload_value)
+        assert envelope.event_id == record.event.event_id
+        assert envelope.event_type == "production.lot-dispatch-authorized"
+        assert envelope.schema_version == 1
+        assert envelope.world_id == "OUTBOX-TEST-WORLD"
+        assert envelope.correlation_id == record.event.correlation_id
+        assert envelope.causation_id == record.event.causation_id
+        assert envelope.trace_id == record.event.trace_id
+        assert payload.lot_id == record.event.entity_refs[0].id
+        assert payload.lot_revision == record.event.entity_refs[0].revision
+        assert payload.dispatch_id == record.event.causation_id
+        await message.ack()
+        consumer_info = await js.consumer_info(stream, durable)
+        for _ in range(20):
+            if consumer_info.num_pending == 0 and consumer_info.num_ack_pending == 0:
+                break
+            await asyncio.sleep(0.05)
+            consumer_info = await js.consumer_info(stream, durable)
+        assert consumer_info.num_pending == 0
+        assert consumer_info.num_ack_pending == 0
+    finally:
+        if subscription is not None:
+            await subscription.unsubscribe()
+        with suppress(NotFoundError):
+            await js.delete_consumer(stream, durable)
+        if stream_created:
+            await js.delete_stream(stream)
+        await nc.drain()
+
+
+def test_real_core_dispatch_outbox_to_durable_jetstream(
+    outbox_twin_dsn: OutboxTwinDatabase,
+) -> None:
+    nats_url = os.environ.get("CI_NATS_URL")
+    if not nats_url:
+        pytest.fail("CI_NATS_URL is required for real JetStream acceptance")
+    asyncio.run(_publish_dispatch_and_verify_durable_message(outbox_twin_dsn, nats_url))

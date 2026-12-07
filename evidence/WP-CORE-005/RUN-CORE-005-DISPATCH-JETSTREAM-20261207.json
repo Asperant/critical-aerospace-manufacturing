@@ -1,0 +1,36 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-005-DISPATCH-JETSTREAM-20261207",
+  "work_package": "WP-CORE-005",
+  "source_main_sha": "c7a8f654bcf77fe15f478bc61016a18951f83ecd",
+  "implementation_sha": "b0f0c0f6043de094289891f0040866f23db06714",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 and NATS JetStream containers using the repository integration-services helper and unique prefix cap-core005-dispatch-20261207f; PostgreSQL test database, schemas and test roles were fixture-created and dropped; unique containers were removed after execution.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-core005-dispatch-20261207f CI_PG_PORT=55556 CI_NATS_PORT=54356 CI_NATS_MON_PORT=58356 CI_POSTGRES_IMAGE=postgres:18-alpine ./ci/scripts/integration_services.sh up",
+    "Wait for docker exec cap-core005-dispatch-20261207f-postgres psql -U ci -d ci -tAc 'SELECT 1' to return 1 before starting pytest; pg_isready alone may precede initialization of the ci database.",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55556/ci CI_NATS_URL=nats://127.0.0.1:54356 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine",
+    "uv run --project ci --locked ruff check ci/integration/test_core_outbox_twin.py",
+    "uv run --project ci --locked ruff format --check ci/integration/test_core_outbox_twin.py",
+    "git diff --check",
+    "CI_SERVICE_PREFIX=cap-core005-dispatch-20261207f ./ci/scripts/integration_services.sh down"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-CORE-005-001",
+      "assets": [
+        "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+        "ci/integration/test_core_outbox_twin.py::test_real_core_dispatch_outbox_to_durable_jetstream"
+      ],
+      "result": "2 passed in 3.97s"
+    }
+  ],
+  "result": "PASS: both focused real PostgreSQL 18 and NATS JetStream integration cases passed; Ruff check, Ruff format check, and git diff --check passed. This is a branch validation run; required PR and exact-main post-merge CI are not yet available.",
+  "cleanup": "The EXIT cleanup invoked integration_services.sh down with the unique prefix. The helper removes the test containers; test fixtures drop their generated PostgreSQL database and roles.",
+  "limitations": [
+    "Dispatch publication uses a unique test-only stream and subject; this run does not assert a deployed broker subject, installed production ACL, or Simulator/Twin application consumer.",
+    "No ReleaseMaterialHold event is inferred because the canonical contract does not declare its event name or payload.",
+    "This run does not establish AV-SCEN-07, RES-BROKER-001, complete event-family acceptance, or benchmark performance.",
+    "WP-CORE-005 remains incomplete: DOD-WP-01 and DOD-WP-05 retain their documented acceptance gaps."
+  ]
+}

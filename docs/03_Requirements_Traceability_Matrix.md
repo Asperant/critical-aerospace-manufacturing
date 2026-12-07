@@ -7625,16 +7625,18 @@ EVIDENCE_PENDING.
 
 | Concrete asset | Family | Source requirements |
 |---|---|---|
-| TEST-CORE-005-001 (`ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection`: restricted Core runtime role accepts `PlaceLotOnHold`, atomically persists `LotHeld.v2`, publishes through JetStream with ACK-retry deduplication, and projects through the restricted Twin runtime role) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
+| TEST-CORE-005-001 (`ci/integration/test_core_outbox_twin.py`: restricted Core runtime role accepts `PlaceLotOnHold`, atomically persists `LotHeld.v2`, and projects it through JetStream to the restricted Twin runtime role; also accepts canonical `DispatchLot` / `LotDispatchAuthorized.v1`, proves crash-after-ACK retry deduplication, and consumes the typed dispatch payload from a test-only durable JetStream stream) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
 | TEST-CORE-005-002 (`services/manufacturing-core/tests/persistence/test_transitions_persistence.py`: accepted hold and dispatch event persistence, idempotent replay, authorization negative path, and rollback when outbox insertion fails) | TEST-CORE-OUTBOX | FR-CORE-014, FR-CORE-015 |
 
-`RUN-CORE-005-CURRENT-MAIN-20261207` records the disposable PostgreSQL 18 and
-JetStream execution at current main `d2b341ffd93da42d00352e7975c0a57fff7e3284`
-(one Core-to-Twin integration test and five Core persistence tests passed) and
-the exact-main CI bindings. This proves the LotHeld.v2 consumer path and the
-Core-local dispatch persistence boundary. It does not prove a dispatch consumer,
-all promised event families, a release event, AV-SCEN-07, or NFR-REL-006 under
-WP-NORMAL. FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
+`RUN-CORE-005-CURRENT-MAIN-20261207` and the scoped dispatch JetStream run record
+capture real PostgreSQL/JetStream acceptance and exact workflow bindings. The
+LotHeld.v2 test proves its restricted Twin projection path. The dispatch test
+proves a durable JetStream publication and payload for the canonical dispatch
+event, using only a test-specific stream/subject; it does not assert a deployed
+broker subject/ACL or a Simulator/Twin application consumer. No release-event
+contract is declared for `ReleaseMaterialHold`, and no release event is inferred.
+All promised event families, AV-SCEN-07 and NFR-REL-006 under WP-NORMAL remain
+open; FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 
 ### 19.19 WP-EVT-003 concrete current-main consumer idempotency assets
 
