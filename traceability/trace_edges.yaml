@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 1506ec0b6e1be375d54071843d4705f2401c2ccf0142317ded1eba2bc0c098db
+  sha256: 607d167a0744baf022e4902f0d926d981eb1276d19e6e77e3f0abbdd877bba05
 requirements:
   FR-GOV-001:
     meta:
@@ -1154,13 +1154,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-002: YOLO11n-cls defect/no_defect classifier on kolektorsdd2@1, evaluated on the sealed upstream test split (FINAL_TEST, 1004 images) with per-class metrics and bootstrap CIs; ONNX artifact with PyTorch/Python-ORT/C++-ORT parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending.'
     realization:
       surface: classification head for accepted task set
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/model-packages/vision-ksdd2-defect-classifier/1.0.0/package.json; services/vision-service/src/vision_service/model_packages.py; services/vision-service/training/; services/vision-service/cpp/ort_infer/
   FR-VIS-003:
     meta:
       class: F1
@@ -1172,13 +1173,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-002: YOLO11n box detectors on kolektorsdd2@1 (public, sealed upstream test split) and vision-synthetic-sv@1 (synthetic, reported separately), compared with the F2 local-contrast baseline; per-class AP with bootstrap CIs; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending.'
     realization:
       surface: localization output (boxes/regions)
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/model-packages/vision-ksdd2-defect-detector/1.0.0/package.json; services/vision-service/model-packages/vision-sv-defect-detector/1.0.0/package.json; services/vision-service/src/vision_service/model_packages.py; services/vision-service/training/; services/vision-service/cpp/ort_infer/
   FR-VIS-004:
     meta:
       class: F1
@@ -6745,7 +6747,10 @@ edges:
 - {"from": "FR-VIS-002", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-002", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-002", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-VIS-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-002", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-ksdd2-defect-classifier/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-002", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/model_packages.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-002", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/", "applicability": "RECORDED"}
+- {"from": "FR-VIS-002", "relation": "REALIZED_BY", "to": "repo:services/vision-service/cpp/ort_infer/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-002", "relation": "USES_DATA", "to": "Vision DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-002", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-002", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
@@ -6755,7 +6760,11 @@ edges:
 - {"from": "FR-VIS-003", "relation": "DERIVED_FROM", "to": "CV-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-003", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-003", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-VIS-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-003", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-ksdd2-defect-detector/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-003", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-sv-defect-detector/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-003", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/model_packages.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-003", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/", "applicability": "RECORDED"}
+- {"from": "FR-VIS-003", "relation": "REALIZED_BY", "to": "repo:services/vision-service/cpp/ort_infer/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-003", "relation": "USES_DATA", "to": "Vision DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-003", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-003", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
