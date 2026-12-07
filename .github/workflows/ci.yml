@@ -148,6 +148,8 @@ jobs:
         run: uv run --project ci --locked python ci/scripts/check_flake_policy.py
       - name: CI tooling tests
         run: uv run --project ci --locked python -m pytest ci/tests -p pytest_quarantine
+      - name: AI deterministic orchestrator tests (WP-AI-001)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
       - name: Projectctl changed-scope regressions (PR)
