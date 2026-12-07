@@ -7226,11 +7226,11 @@ NFR-DATA-008:
   REALIZED_BY: {surface: "explicit UTC vs simulation-time envelope metadata (static portion only)", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:SimulationTime/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md; REAL persisted-evidence verification pending"}
   MEASUREMENT: {metric: "persisted formal evidence fields with ambiguous UTC-vs-simulation time", threshold: "= 0", workload: "formal persisted evidence", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-TIME]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001]  # scoped local unit/fixture runs only; final boundary acceptance pending
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # UTC/simulation-time envelope tests only; persisted evidence remains pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; NFR acceptance remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Only UTC/simulation-time metadata, schema and fixture distinctions have scoped execution evidence. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
+  note: "Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
 ```
 
 ### 17.NM NFR-UX

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 55a1088e0b47187412c19cc0d44b3cc8febc9673968deec89c98f192b6446155
+  sha256: d9d396a2385dcdfa6455cacd362c07e56da99a4f33d361a38ae73e26e3ce4464
 requirements:
   FR-GOV-001:
     meta:
@@ -5803,7 +5803,7 @@ requirements:
       workload: formal persisted evidence
       hardware: N/A (not hardware-bound)
       observed: null
-    note: Only UTC/simulation-time metadata, schema and fixture distinctions have scoped execution evidence. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed.
+    note: Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed.
     realization:
       surface: explicit UTC vs simulation-time envelope metadata (static portion only)
       deployable: contracts package
@@ -8997,6 +8997,8 @@ edges:
 - {"from": "NFR-DATA-008", "relation": "VERIFIED_BY", "to": "TEST-DATA-TIME", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SLICE1-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SCHEMA-LOCAL-001", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-008", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
 - {"from": "NFR-UX-001", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
 - {"from": "NFR-UX-001", "relation": "DERIVED_FROM", "to": "NFR-INV-51", "applicability": "PLANNED"}
 - {"from": "NFR-UX-001", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
