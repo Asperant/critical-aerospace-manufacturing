@@ -33,6 +33,8 @@
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Integration smoke (boundary mode REAL)"}]},
     {"path": "ci/integration/test_core_outbox_twin.py", "owner": "Asrın", "work_package": "WP-CORE-005", "families": ["TEST-CORE-OUTBOX"], "test_ids": ["TEST-CORE-005-001"],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)"}]},
+    {"path": "ci/integration/test_twin_broker_recovery.py", "owner": "Asrın", "work_package": "WP-TWIN-002", "families": ["TEST-TWIN-FRESHNESS"], "test_ids": ["TEST-TWIN-002-001"],
+     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Integration smoke (boundary mode REAL)"}]},
     {"path": "packages/observability/tests", "owner": "Yavuz", "work_package": "WP-OBS-001", "families": ["TEST-OBS-LOGS", "TEST-OBS-HEALTH"], "test_ids": ["TEST-OBS-001-001", "TEST-OBS-001-003", "TEST-OBS-001-004"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Observability standard tests and typing (WP-OBS-001)"}]},
     {"path": "packages/artifacts/tests", "owner": "Yavuz", "work_package": "WP-OBJ-001", "families": ["TEST-DATA-CHECKSUM"], "test_ids": ["TEST-OBJ-001-001", "TEST-OBJ-001-002", "TEST-OBJ-001-003", "TEST-OBJ-001-004", "TEST-OBJ-001-005", "TEST-OBJ-001-006", "TEST-OBJ-001-007"],
