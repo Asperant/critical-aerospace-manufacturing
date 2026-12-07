@@ -4118,7 +4118,7 @@ FR-TWIN-001:
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
   EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-A401768-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "Exact-main CI at a401768 passed Twin local projection tests. Real PostgreSQL + JetStream Core outbox → durable Twin projection integration passed at supporting exact main ccd5096; all relevant Twin/Core implementation, contract and integration-test paths are unchanged at a401768. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
@@ -4131,7 +4131,7 @@ FR-TWIN-002:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
   EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-A401768-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
   note: "Exact-main CI at a401768 verifies event-derived projection and the no-mutation boundary; real PostgreSQL + JetStream Core-to-Twin integration is reused from exact main ccd5096 because relevant source paths are unchanged."
@@ -4217,7 +4217,7 @@ FR-TWIN-009:
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
   EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-A401768-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
   note: "Exact-main Twin local projection tests passed at a401768; the real PostgreSQL projection and source-revision integration evidence from ccd5096 is reused because Twin source paths are unchanged. The broader F0 scenario remains pending under FR-TWIN-001."
