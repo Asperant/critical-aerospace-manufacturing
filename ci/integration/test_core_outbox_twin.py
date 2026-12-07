@@ -466,6 +466,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             ).fetchone()
             entities = connection.execute(
                 "SELECT aggregate_id, state->>'hold_id' AS hold_id, "
+                "state->>'hold_reason' AS hold_reason, "
                 "state->>'lifecycle' AS lifecycle, "
                 "state->>'execution_state' AS execution_state, source_event_id "
                 "FROM twin.projection_entity WHERE world_id=%s ORDER BY aggregate_id",
@@ -492,6 +493,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             "HOLD-OUTBOX-1",
             "HOLD-OUTBOX-2",
         }
+        assert all(row["hold_reason"] == "inspection anomaly" for row in entities)
         assert all(row["lifecycle"] is None for row in entities)
         assert all(row["execution_state"] is None for row in entities)
         assert {row["source_event_id"] for row in entities} == {
