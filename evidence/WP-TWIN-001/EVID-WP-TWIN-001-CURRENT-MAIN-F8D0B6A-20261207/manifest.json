@@ -1,28 +1,28 @@
 {
   "schema": "cap.evidence-bundle/v1",
-  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207",
   "work_package": "WP-TWIN-001",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
-  "source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207",
+  "source_main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
   "technical_closure_pr": 269,
   "technical_closure_merge_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
-  "current_main_sha_at_refresh": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+  "current_main_sha_at_refresh": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
   "boundary_mode": "REAL",
-  "environment": "Exact-main GitHub Actions CI; T1 integration uses disposable real PostgreSQL and NATS JetStream services.",
-  "status": "EXACT_MAIN_SELECTED_DOD_PASS_FORMAL_F0_ACCEPTANCE_PENDING",
-  "claim_boundary": "Selected local Twin projection boundary only. Formal AV-SCEN-01/E2E-01 and EV-L5 remain pending. No deployed identity, broad event-family, global readiness, or factory-data claim.",
+  "environment": "Exact-main GitHub Actions CI at f8d0b6a; supporting real PostgreSQL and NATS JetStream integration run at ccd5096.",
+  "status": "EXACT_MAIN_LOCAL_CI_PASS_REUSED_REAL_INTEGRATION_FORMAL_F0_ACCEPTANCE_PENDING",
+  "claim_boundary": "Selected local Twin projection boundary. Real integration passed at ccd5096 and relevant paths are unchanged at f8d0b6a. Formal AV-SCEN-01/E2E-01 and EV-L5 remain pending. No global readiness or factory-data claim.",
   "artifacts": [
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "ef52e8b45325790abe624039c8f76517e196f4528117af4e7c85f2a1891a84a7"
+      "sha256": "9180288932012ae1e62ae5559b2676f5cb7731da8e7d2bc43c5d91bf7c1a9202"
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "106256d42cb32e4888d914689b4b0a0725237128bfac7e5b7c82fa177f86c0fc"
+      "sha256": "596b84bf7b17ca6a610fd6fa5f1c841ebd68ef1a1c2a5e74aab1fb791ede5e5a"
     },
     {
       "path": "traceability/generated/requirements.csv",
-      "sha256": "7017d81ade9ee8f36ccc233a1096a21d37e82fa7cb73c1ce5bb0726f668d3eb3"
+      "sha256": "0bcce52f0f50ed10a901d16232362f66588af17f7104e68410f2856f0a4f8a5b"
     },
     {
       "path": "traceability/generated/verification_coverage.csv",
@@ -30,7 +30,7 @@
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
-      "sha256": "bfc34649ecdd91f0cf49793d8ab6b8af2f7c3a909a14680cd2fcd88130915e2b"
+      "sha256": "f452167c6db66b1c05b40da088b8f7b35ed6be83adcea6f3dee9e181705180df"
     },
     {
       "path": "traceability/generated/claim_coverage.csv",
@@ -38,7 +38,7 @@
     },
     {
       "path": "traceability/generated/orphan_report.json",
-      "sha256": "5623e1033dfe2d38e500e850884d1cdabeb2190c7fdc081ac3eeca0bffa7cacf"
+      "sha256": "a73a8026b902483a322dc1c735d99aa253e1917694463cc8f23990a516afc1cf"
     },
     {
       "path": "ci/integration/test_core_outbox_twin.py",
@@ -73,24 +73,28 @@
       "sha256": "cce932fb88a30ad0c253a0fd4f831c337dd728c7dc3ac1be6b2d5eda9f73a6f6"
     },
     {
-      "path": "evidence/WP-TWIN-001/DOD-ASSESSMENT-CCD5096-2026-12-07.md",
-      "sha256": "89db3c2410022697082bd03a30a86c1732af25603dc37684ff848bb262a49a5c"
+      "path": "evidence/WP-TWIN-001/DOD-ASSESSMENT-F8D0B6A-2026-12-07.md",
+      "sha256": "08517c6b7e74b8751d46451778125f4f71358aeccfde9e13136e240fb377b9b7"
     },
     {
-      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-CCD5096-2026-12-07.md",
-      "sha256": "cf73841e42f5bf5c20ad29f70eebdfe36ba2eec19dc4fa58c4c1ad8147ae7c57"
+      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-F8D0B6A-2026-12-07.md",
+      "sha256": "676c4b4e3112d6b15b94f0a28196d6dcdebe2d390c85d639af80c4ec8fa1e5ee"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207.json",
+      "sha256": "6b93c5998b7208f21ce5b869b987197d19716fd2808deea980ba0dbd42f69f55"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
+      "sha256": "7a463e6e21f9c4ab104d9d522b9ad1d66a9ef69db595c0d20117c1614cd2e9c9"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207/README.md",
+      "sha256": "f9c875f971e57b98a3bf2781ac04744c74320a1e7e44c5611d379c8a23a43fc5"
     },
     {
       "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207.json",
       "sha256": "92c8b95f0202e131064f9347a622ed447d384a726e24d30057f7c45dedbf1310"
-    },
-    {
-      "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
-      "sha256": "0410df863c29bd1d371f5f32baa9c48eb9bf6b96bd69d0bb47b6d79f566e76b5"
-    },
-    {
-      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207/README.md",
-      "sha256": "8dea91a946da324303e5b644be8d9a60c2c37dd6296958ea7d78a88aff0c34dc"
     }
   ]
 }

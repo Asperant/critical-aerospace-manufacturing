@@ -4117,11 +4117,11 @@ FR-TWIN-001:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Exact-current-main CI records Twin local projection tests and the real PostgreSQL + JetStream Core outbox → durable Twin projection integration in RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
+  note: "Exact-main CI at f8d0b6a passed Twin local projection tests. Real PostgreSQL + JetStream Core outbox → durable Twin projection integration passed at supporting exact main ccd5096; all relevant Twin/Core implementation, contract and integration-test paths are unchanged at f8d0b6a. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
 FR-TWIN-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-002 L169894"}
   DERIVED_FROM: [ITEM-11, DT-INV-01, DA-INV-02, ARCH-INV-04]
@@ -4130,11 +4130,11 @@ FR-TWIN-002:
   EXPOSED_BY: ["consumed domain event schemas"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Exact-current-main CI verifies event-derived projection and the no-mutation boundary; real PostgreSQL + JetStream Core-to-Twin integration is recorded in RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207."
+  note: "Exact-main CI at f8d0b6a verifies event-derived projection and the no-mutation boundary; real PostgreSQL + JetStream Core-to-Twin integration is reused from exact main ccd5096 because relevant source paths are unchanged."
 FR-TWIN-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-003 L169895"}
   DERIVED_FROM: [ITEM-11, DT-INV-03, INT-INV-04, UI-INV-04]
@@ -4216,11 +4216,11 @@ FR-TWIN-009:
   REALIZED_BY: {surface: "projection revision ↔ source EventID/revision ledger", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/migrations/0001_twin.sql"}
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Exact-current-main Twin local and real PostgreSQL integration tests are recorded in RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207; the broader F0 scenario remains pending under FR-TWIN-001."
+  note: "Exact-main Twin local projection tests passed at f8d0b6a; the real PostgreSQL projection and source-revision integration evidence from ccd5096 is reused because Twin source paths are unchanged. The broader F0 scenario remains pending under FR-TWIN-001."
 FR-TWIN-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-010 L169902"}
   DERIVED_FROM: [ITEM-07, ITEM-18, ITEM-84, RES-INV-15]
