@@ -49,3 +49,17 @@ rebuild from canonical sources before current-state semantics are restored.
 Startup catch-up is deterministic through `Projector.catch_up`. A process
 restart must retain the applied-event ledger and source revision in the runtime
 database; the migration is intentionally not destructive.
+
+## SchedulingSnapshot query
+
+`TwinQueryAPI.get_scheduling_snapshot_v1` exposes the read-only, versioned
+`core.scheduling-snapshot.v1` contract for approved consumer scopes. It validates
+the explicit world, exact field set, UTC timestamps and freshness window, then
+returns a defensive copy. The caller supplies the provider that reads the
+current projection; this package does not define an HTTP route or infer missing
+projection data.
+
+The API records `twin.scheduling_snapshot.query.duration` in seconds with only
+bounded `operation` and `outcome` attributes. It omits world and consumer IDs.
+This measures the Twin method, not the backend/BFF receipt-to-response NFR; the
+formal BENCH-PERF-CORE measurement remains unexecuted.

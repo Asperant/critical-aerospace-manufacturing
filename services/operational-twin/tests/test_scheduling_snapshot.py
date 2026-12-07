@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from operational_twin import (
@@ -124,3 +125,96 @@ def test_query_api_has_no_command_or_mutation_surface() -> None:
     query = api()
     assert not hasattr(query, "mutate")
     assert not hasattr(query, "execute_command")
+
+
+def test_query_duration_metric_uses_only_bounded_attributes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import operational_twin.scheduling_snapshot as module
+
+    records: list[tuple[float, dict[str, str]]] = []
+
+    class Histogram:
+        def record(
+            self, value: float, attributes: dict[str, str] | None = None
+        ) -> None:
+            records.append((value, attributes or {}))
+
+    class Meter:
+        def create_histogram(self, name: str, **kwargs: Any) -> Histogram:
+            assert name == "twin.scheduling_snapshot.query.duration"
+            assert kwargs["unit"] == "s"
+            return Histogram()
+
+    monkeypatch.setattr(module, "_QUERY_DURATION", None)
+    monkeypatch.setattr(module, "perf_counter", iter([10.0, 10.25]).__next__)
+    monkeypatch.setattr("opentelemetry.metrics.get_meter", lambda _name: Meter())
+
+    result = api().get_scheduling_snapshot_v1(context(), world_id="PRIMARY")
+
+    assert result["world_id"] == "PRIMARY"
+    assert records == [
+        (
+            0.25,
+            {"operation": "scheduling_snapshot.v1", "outcome": "SUCCESS"},
+        )
+    ]
+
+
+def test_query_duration_metric_records_scope_denial(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import operational_twin.scheduling_snapshot as module
+
+    records: list[tuple[float, dict[str, str]]] = []
+
+    class Histogram:
+        def record(
+            self, value: float, attributes: dict[str, str] | None = None
+        ) -> None:
+            records.append((value, attributes or {}))
+
+    monkeypatch.setattr(module, "_QUERY_DURATION", Histogram())
+    monkeypatch.setattr(module, "perf_counter", iter([20.0, 20.1]).__next__)
+
+    with pytest.raises(ReadScopeDenied):
+        api().get_scheduling_snapshot_v1(
+            TwinReadContext("unapproved", frozenset({SCHEDULING_SNAPSHOT_READ})),
+            world_id="PRIMARY",
+        )
+
+    assert records == [
+        (
+            pytest.approx(0.1),
+            {"operation": "scheduling_snapshot.v1", "outcome": "DENIED"},
+        )
+    ]
+
+
+def test_query_duration_metric_records_invalid_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import operational_twin.scheduling_snapshot as module
+
+    records: list[tuple[float, dict[str, str]]] = []
+
+    class Histogram:
+        def record(
+            self, value: float, attributes: dict[str, str] | None = None
+        ) -> None:
+            records.append((value, attributes or {}))
+
+    invalid = snapshot()
+    invalid.pop("current_schedule_version")
+    monkeypatch.setattr(module, "_QUERY_DURATION", Histogram())
+    monkeypatch.setattr(module, "perf_counter", iter([30.0, 30.1]).__next__)
+
+    with pytest.raises(SnapshotQueryError):
+        api(invalid).get_scheduling_snapshot_v1(context(), world_id="PRIMARY")
+
+    assert records == [
+        (
+            pytest.approx(0.1),
+            {"operation": "scheduling_snapshot.v1", "outcome": "REJECTED"},
+        )
+    ]
