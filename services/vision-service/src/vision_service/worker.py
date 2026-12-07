@@ -35,6 +35,7 @@ from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from cap_event_consumer.outbox import EventOutbox, publish_pending
 from cap_observability.health import Check, health_report
 
+from vision_service.errors import OracleTaintError
 from vision_service.pipeline import EVENT_TYPE, inspect
 from vision_service.request import InspectionWork, parse_request
 
@@ -213,6 +214,7 @@ class VisionWorker:
         self.clock = clock
         self.connect = connect
         self.outbox = EventOutbox("vision", "inspection_observation_outbox")
+        self.oracle_taint_rejected = 0
         self.consumer = Consumer(
             ledger=ProcessedMessageLedger("vision_consumer"),
             scope=CONSUMER_SCOPE,
@@ -224,6 +226,25 @@ class VisionWorker:
 
     def _identify(self, data: bytes) -> Event:
         incoming, payload = _decode(data, self.config)
+        try:
+            return self._process(incoming, payload)
+        except OracleTaintError as exc:
+            # FR-VIS-013: a refused Oracle/evaluator input is a security-relevant
+            # outcome, distinct from other failures. The message names fields and
+            # policy only; the delivery is still NAKed by the consumer.
+            self.oracle_taint_rejected += 1
+            LOGGER.warning(
+                "Vision input rejected by Oracle-taint guard",
+                extra={
+                    "event_id": str(incoming.event_id),
+                    "correlation_id": str(incoming.correlation_id),
+                    "rejection": "ORACLE_TAINT",
+                    "reason": str(exc),
+                },
+            )
+            raise
+
+    def _process(self, incoming: EventEnvelope, payload: Mapping[str, object]) -> Event:
         work = parse_request(payload)
         with self.connect() as connection:
             processed = connection.execute(
@@ -338,8 +359,9 @@ class VisionWorker:
         )
 
     def metrics(self) -> dict[str, int]:
-        counts = self.consumer.health()["delivery_counts"]
-        return cast(dict[str, int], counts)
+        counts = dict(cast(dict[str, int], self.consumer.health()["delivery_counts"]))
+        counts["oracle_taint_rejected"] = self.oracle_taint_rejected
+        return counts
 
 
 class _JetStreamPublisher:

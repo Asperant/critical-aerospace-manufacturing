@@ -17,7 +17,7 @@ from cap_contracts.envelope import (
     TraceID,
 )
 from conftest import encode_png, gray, reference_for, request_for, store_with, textured
-from vision_service import VisionWorker, WorkerConfig, WorkerError
+from vision_service import OracleTaintError, VisionWorker, WorkerConfig, WorkerError
 
 
 class Delivery:
@@ -164,6 +164,38 @@ def test_wrong_scope_or_oracle_artifact_is_naked() -> None:
     with pytest.raises(ValueError):
         asyncio.run(worker(publisher, store).handle(delivery))
     assert delivery.naked == 1 and not publisher.messages
+
+
+def test_oracle_taint_rejection_is_observable_without_values(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    request, store = request_and_store()
+    request["artifact"]["provenance"]["source_refs"] = ["ground_truth:CRACK-AT-X20"]
+    publisher = Publisher()
+    delivery = Delivery(message(request))
+    instance = worker(publisher, store)
+    with (
+        caplog.at_level("WARNING", logger="vision_service.worker"),
+        pytest.raises(OracleTaintError),
+    ):
+        asyncio.run(instance.handle(delivery))
+    assert delivery.naked == 1 and not publisher.messages
+    assert instance.metrics()["oracle_taint_rejected"] == 1
+    assert instance.metrics()["failed"] == 1
+    [record] = [r for r in caplog.records if r.name == "vision_service.worker"]
+    assert record.__dict__["rejection"] == "ORACLE_TAINT"
+    assert record.__dict__["event_id"] == "evt-request-1"
+    assert record.__dict__["correlation_id"] == "corr-1"
+    assert "CRACK" not in record.__dict__["reason"]
+
+
+def test_other_request_errors_are_not_counted_as_taint() -> None:
+    request, store = request_and_store()
+    request.update(unexpected=True)
+    instance = worker(Publisher(), store)
+    with pytest.raises(ValueError):
+        asyncio.run(instance.handle(Delivery(message(request))))
+    assert instance.metrics()["oracle_taint_rejected"] == 0
 
 
 def test_health_is_dependency_aware() -> None:
