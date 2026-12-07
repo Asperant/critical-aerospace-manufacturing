@@ -1,7 +1,7 @@
 # WP-SEC-003 Core entrypoint negative verification
 
-Run date: 2026-12-07  
-Implementation revision: `b47c904e912f6e65cec8fd7fda04539b4a0cb15d`  
+Run date: 2026-12-07
+Implementation revision: `b47c904e912f6e65cec8fd7fda04539b4a0cb15d`
 Test: `TEST-SEC-003-002` / `TEST-SEC-AUTHZ-NEG` Core-entrypoint subset
 
 ## Environment
