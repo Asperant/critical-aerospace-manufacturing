@@ -1,0 +1,51 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-003-CURRENT-MAIN-20261207",
+  "work_package": "WP-EVT-003",
+  "date": "2026-12-07",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25",
+  "technical_closure_sha": "99cfb267af66f765e1c0e182b4b7f5d65eb2ed38",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 (postgres:18-alpine, sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream 2.10.22 (nats:2.10.22-alpine, sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca); unique container prefix cap-evt003-campaign-20261207-b; loopback ports 55496/54296/58296; disposable DB/roles/streams; containers removed after execution.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-evt003-campaign-20261207-b CI_PG_PORT=55496 CI_NATS_PORT=54296 CI_NATS_MON_PORT=58296 CI_POSTGRES_IMAGE=postgres:18-alpine ./ci/scripts/integration_services.sh up",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src EVT_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55496/ci CI_NATS_URL=nats://127.0.0.1:54296 uv run --project ci --locked python -m pytest -c packages/event-consumer/pyproject.toml packages/event-consumer/tests -m 'not integration' -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src EVT_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55496/ci CI_NATS_URL=nats://127.0.0.1:54296 uv run --project ci --locked python -m pytest -c packages/event-consumer/pyproject.toml packages/event-consumer/tests -m integration -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:services/vision-service/src:tools/demo-runtime/src VISION_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55496/ci CI_NATS_URL=nats://127.0.0.1:54296 uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_worker_idempotency.py -m integration -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:services/vision-service/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55496/ci CI_NATS_URL=nats://127.0.0.1:54296 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine",
+    "CI_SERVICE_PREFIX=cap-evt003-campaign-20261207-b ./ci/scripts/integration_services.sh down"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-EVT-003-001",
+      "asset": "packages/event-consumer/tests",
+      "result": "PASS: pure suite 6 passed, 33 deselected in 0.49s; real PostgreSQL/JetStream integration suite 33 passed, 6 deselected in 9.53s; quarantine entries applied: 0."
+    },
+    {
+      "test_id": "TEST-EVT-003-002",
+      "asset": "services/vision-service/tests/test_worker_idempotency.py",
+      "result": "PASS: 1 passed in 1.55s against real PostgreSQL and JetStream; quarantine entries applied: 0."
+    }
+  ],
+  "supporting_integration": [
+    {
+      "work_package": "WP-CORE-005",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "result": "PASS: 1 passed in 3.16s against real PostgreSQL and JetStream; this is supporting Core/Twin integration evidence, not a WP-EVT-003-owned TestID."
+    }
+  ],
+  "required_main_ci": [
+    {"name": "ci", "run_id": 47750420435, "conclusion": "success", "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25"},
+    {"name": "projectctl-full-regression", "run_id": 47750420458, "conclusion": "success", "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25"},
+    {"name": "release", "run_id": 47750420562, "conclusion": "success", "main_sha": "0aa06b3973289c10b1d3c96f42ee9fe4700bcf25"}
+  ],
+  "cleanup": "The dedicated integration_services.sh down command completed. docker ps -a returned no containers with the unique prefix.",
+  "result": "PASS for the common consumer framework, existing Vision consumer, and supporting Core-to-Twin path on exact source main. This is not full AV-SCEN-05 or RES-DUP-001 acceptance.",
+  "limitations": [
+    "No AI, Scheduler or Automation application consumer adoption was implemented or claimed; those product consumers remain outside this WP-local change.",
+    "Full AV-SCEN-05 scenario composition and RES-DUP-001 protected-effect aggregation remain unverified.",
+    "DEP-023 contract acceptance, DEP-024 full promised-consumer integration readiness, and DEP-025 deployed runtime readiness remain unverified.",
+    "Test event/effect rows are engineering probes, not real-factory observations or accepted protected manufacturing execution."
+  ]
+}
