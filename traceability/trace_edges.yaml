@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: da49c6505d0f4a1d2edd5ec71f813d3df820d9b19cd7391ceed12ba25d3d38b3
+  sha256: 3595637036d03d8830e66b11b2c9d7e9cccd6ff397b4d14a2f589e2a9ee0b7c2
 requirements:
   FR-GOV-001:
     meta:
@@ -1337,14 +1337,15 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
+    note: Group-level SplitManifests (TRAIN/CALIBRATION/FINAL_TEST), leakage detector, FINAL access guard, digest pinning and sealing are implemented and CI-checked; kolektorsdd2-official@1 (upstream test kept as FINAL_TEST) and vision-synthetic-sv-split@1 are sealed with zero leakage findings (WP-VDATA-002). BENCH-VIS-001 remains pending.
     realization:
       surface: sealed DatasetVersion + SplitManifest (train/calibration/final)
       deployable: Vision dataset pipeline (GAP-RTM-003 allocation)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/splits.py; services/vision-service/src/vision_service/public_import.py; services/vision-service/datasets/splits/
   FR-VIS-013:
     meta:
       class: F1
@@ -6853,7 +6854,9 @@ edges:
 - {"from": "FR-VIS-012", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-012", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
 - {"from": "FR-VIS-012", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-DATA", "applicability": "PLANNED"}
-- {"from": "FR-VIS-012", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-012", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/splits.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-012", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/public_import.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-012", "relation": "REALIZED_BY", "to": "repo:services/vision-service/datasets/splits/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-012", "relation": "USES_DATA", "to": "Vision DatasetVersion", "applicability": "PLANNED"}
 - {"from": "FR-VIS-012", "relation": "USES_DATA", "to": "SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-012", "relation": "VERIFIED_BY", "to": "INSP-VIS-DATASET", "applicability": "PLANNED"}

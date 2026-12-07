@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import json
 import shutil
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,7 @@ from vision_service.datasets import (
 ROOT = Path(__file__).resolve().parents[1] / "datasets"
 SYNTHETIC = "vision-smoke-synthetic@1"
 SV = "vision-synthetic-sv@1"
+KSDD2 = "kolektorsdd2@1"
 GENERATORS = {
     "vision_service.smoke.sample": smoke.sample,
     synthetic.ENTRYPOINT: synthetic.generate,
@@ -87,7 +89,7 @@ def public_version(root: Path, sources: list[str], licence: list[str]) -> Path:
 
 def test_committed_catalog_loads_with_pinned_records() -> None:
     register, versions = load_catalog(ROOT)
-    assert set(versions) == {SYNTHETIC, SV}
+    assert set(versions) == {SYNTHETIC, SV, KSDD2}
     item = versions[SYNTHETIC]
     assert item.provenance_class == "SYNTHETIC" and item.source_datasets == ()
     assert item.class_distribution == {"defect": 4, "no_defect": 4}
@@ -99,6 +101,20 @@ def test_synthetic_version_regenerates_to_its_content_hash(key: str) -> None:
     _, versions = load_catalog(ROOT)
     item = versions[key]
     assert regenerate(item, GENERATORS) == item.content_hash
+
+
+def test_kolektorsdd2_version_is_public_licence_verified_and_complete() -> None:
+    """WP-VDATA-002: the imported public set matches the upstream counts."""
+    register, versions = load_catalog(ROOT)
+    item = versions[KSDD2]
+    assert item.provenance_class == "PUBLIC" and item.source_datasets == (
+        "kolektorsdd2",
+    )
+    assert item.licence == ("CC-BY-NC-SA-4.0",) and item.label_provenance == "EXTERNAL"
+    assert item.class_distribution == {"defect": 356, "no_defect": 2979}
+    upstream = Counter(s["name"].split("/")[0] for s in item.samples)
+    assert upstream == {"train": 2331, "test": 1004}
+    assert core_dependency_admissible(item, register)
 
 
 def test_sv_version_covers_every_scenario_family() -> None:
@@ -289,7 +305,7 @@ def test_catalog_report_measures_provenance_coverage() -> None:
     report = catalog_report(ROOT)
     assert report["status"] == "OK"
     assert report["provenance_identified_percent"] == 100.0
-    assert report["core_admissible_versions"] == [SYNTHETIC, SV]
+    assert report["core_admissible_versions"] == [KSDD2, SYNTHETIC, SV]
     assert report["core_dependency_allowed_sources"] == ["kolektorsdd2", "mvtec-ad"]
     assert sum(report["rights_by_status"].values()) == report["rights_register_sources"]
 
