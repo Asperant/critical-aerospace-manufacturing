@@ -1,0 +1,68 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-POSTMERGE-20261207",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-POSTMERGE-20261207",
+  "source_main_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+  "technical_closure_pr": 275,
+  "technical_closure_merge_sha": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+  "current_main_sha_at_refresh": "fdc7dccd5b92b5d32a09872ab2ff5fba9a64f578",
+  "boundary_mode": "REAL",
+  "environment": "Isolated loopback PostgreSQL 18.6 and NATS JetStream plus exact-main GitHub integration CI.",
+  "status": "WP_SCOPED_POSTMERGE_FRESHNESS_AND_STALE_PRESENTATION_EVIDENCE_WITH_SCENARIO_AND_EVALUATION_ACCEPTANCE_PENDING",
+  "claim_boundary": "Real focused persistence and Core outbox to JetStream to durable Twin acceptance; exact-main browser stale-state acceptance; selected WP DoD only. Does not claim AV-SCEN-07 broker interruption/drain target, BENCH-PERF-CORE, AV-SCEN-01/09, final evaluation, or DEP-035 integration readiness.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-POSTMERGE-20261207.json",
+      "sha256": "5f8774ea04d90ee92f52eae001bed0c774007dacd547dd17e91991c6f06ae2eb"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-2026-12-07.md",
+      "sha256": "ad4fcf6c7ed13572c847dff3a6f9766a1021b130a6a6d04845f46baa6c0ed746"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-2026-12-07.md",
+      "sha256": "9c0a19cdfe412ff1934eb4f251706918466f4685245cef2e7136c463ec1d6bfd"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-2026-12-07.json",
+      "sha256": "f635550ca51a1db1376dc93e4495c2fefaa81bf5352bc8ed1a073c20ec06b208"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-07.json",
+      "sha256": "03e1a099b11b6ec804dfbc5448cd0744caf58a0366eea0ef76bf36e7ec2be26d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "a8c714cd19254c437c2751a50746ed4d2cdcb006cc7b3e3cec26524612318413"
+    },
+    {
+      "path": "tools/demo-runtime/src/cap_demo_runtime/twin_worker.py",
+      "sha256": "1856f8b830fc5def5976a21c543e0f4f8fd7d07026bca19082e15fee323221c6"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "fb0a6e19d47a4989515c9985635081107d31e32e1449c98b8c0ea855b475fe86"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "37375b8eaf99ef90ee7b4fda9e7a4b417d779a8c5c2ebe97105a908892e5012e"
+    }
+  ]
+}

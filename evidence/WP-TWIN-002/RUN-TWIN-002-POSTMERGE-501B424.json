@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-POSTMERGE-501B424",
+  "work_package": "WP-TWIN-002",
+  "source_main_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Disposable loopback PostgreSQL 18 and NATS JetStream; exact-main GitHub real integration and browser acceptance.",
+  "command": "Real broker-recovery integration test (two focused local executions on the final source tree); exact-main GitHub ci, projectctl-full-regression and release workflows; exact-main cap_trace validate and cap_trace drift --strict.",
+  "result": "PASS: focused broker recovery passed twice locally; exact-main CI integration, Core/Twin stale-state browser acceptance, unit/static/contract checks and all three required main workflows passed. Post-recovery ledger and projection each contain exactly three records/entities.",
+  "cleanup": "The uniquely named broker container is removed by the test. The local disposable integration PostgreSQL/NATS services used for the focused runs were stopped; no shared demo or Plane service was touched."
+}
