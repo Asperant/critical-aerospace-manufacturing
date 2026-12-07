@@ -4,7 +4,7 @@
   "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
   "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
   "run_id": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-20261207",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-TRACE-SCOPED-20261207",
   "required_ci": [
     {
       "name": "ci",
@@ -41,7 +41,7 @@
   "trace": {
     "result": "PASS",
     "validated_main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
-    "validation_scope": "Exact-current-main CI plus source-bound prior REAL integration; evidence/run/bundle and trace references refreshed without product behavior or acceptance-semantics changes.",
+    "validation_scope": "Exact-main CI and selected WP-owned sources are hash-bound; current shared RTM/trace rows are independently revalidated by the WP-scoped post-merge and trace validators.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
