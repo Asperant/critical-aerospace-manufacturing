@@ -4297,11 +4297,11 @@ FR-EVT-005:
   EXPOSED_BY: ["consumer idempotency policy"]
   VERIFIED_BY: [TEST-EVT-CONSUMER-IDEMP, RES-DUP-001]
   EXERCISED_IN: [AV-SCEN-05]
-  EXECUTED_AS: [RUN-EVT-003-LOCAL-001, RUN-EVT-003-CURRENT-MAIN-20261207]  # current-main framework, Vision and supporting Core-to-Twin acceptance; full requirement acceptance pending
+  EXECUTED_AS: [RUN-EVT-003-LOCAL-001, RUN-EVT-003-CURRENT-MAIN-20261207, RUN-EVT-003-POSTMERGE-20261207]  # current-main framework, Vision and supporting Core-to-Twin acceptance; full requirement acceptance pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "WP-EVT-003 framework acceptance covers real broker/DB duplicate, crash, restart, retry and replay isolation. RUN-EVT-003-CURRENT-MAIN-20261207 also records current-main framework, Vision and supporting Core-to-Twin consumer acceptance. evidence/WP-EVT-003/FINAL-ACCEPTANCE.md records limits: AI/Scheduler/Automation adoption, full AV-SCEN-05/RES-DUP-001 and DEP-023/024/025 integration evidence remain unverified."
+  note: "WP-EVT-003 framework acceptance covers real broker/DB duplicate, crash, restart, retry and replay isolation. RUN-EVT-003-POSTMERGE-20261207 records post-merge framework, Vision and supporting Core-to-Twin consumer acceptance at main caf801f986e5e0a89198a2e37b03d57d228b2e12. evidence/WP-EVT-003/FINAL-ACCEPTANCE.md records limits: AI/Scheduler/Automation adoption, full AV-SCEN-05/RES-DUP-001 and DEP-023/024/025 integration evidence remain unverified."
 FR-EVT-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-006 L169915"}
   DERIVED_FROM: [ITEM-22, ITEM-36, EV-INV-06]
@@ -7640,8 +7640,8 @@ WP-NORMAL. FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 | TEST-EVT-003-001 | `packages/event-consumer/tests`: common processed-message ledger and consumer framework pure checks plus real PostgreSQL/JetStream duplicate, retry, crash/restart and replay-isolation acceptance | TEST-EVT-CONSUMER-IDEMP | FR-EVT-005 |
 | TEST-EVT-003-002 | `services/vision-service/tests/test_worker_idempotency.py`: Vision application consumer idempotency over real PostgreSQL and JetStream | TEST-EVT-CONSUMER-IDEMP | FR-EVT-005 |
 
-`RUN-EVT-003-CURRENT-MAIN-20261207` records current-main execution at
-`0aa06b3973289c10b1d3c96f42ee9fe4700bcf25`: six framework pure checks, 33 real
+`RUN-EVT-003-POSTMERGE-20261207` records post-merge execution at
+`caf801f986e5e0a89198a2e37b03d57d228b2e12`: six framework pure checks, 33 real
 PostgreSQL/JetStream framework tests, one Vision consumer acceptance and a
 supporting Core outbox-to-Twin acceptance all passed. Only the framework and
 Vision tests are owned by these TestIDs. The Twin path is supporting integration
