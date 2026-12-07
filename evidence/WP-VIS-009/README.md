@@ -59,7 +59,21 @@ Toolchain: `uv run --project ci --locked`, Python 3.11, `PYTHONPATH=ci:ci/script
 | `tools/demo-runtime/tests` (Demo Lab uses `parse_request` and `inspect`) | 5 passed |
 | ruff, ruff format, pyright strict (vision-service) | clean |
 | static ratchet, architecture boundary rules, test strategy (206 files / 67 suites), trace validate + drift | PASS |
-| `test_oracle_taint_integration.py` (TEST-VIS-009-002, REAL SeaweedFS) | **not run locally**: this account has no Docker access. Without infra it fails (never skips). The result comes from the CI step "Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)" on the PR |
+| `test_oracle_taint_integration.py` (TEST-VIS-009-002, REAL SeaweedFS) | not run locally: this account has no Docker access. Without infra it fails (never skips). |
+
+### REAL SeaweedFS integration (CI)
+
+The step "Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)" was
+skipped on PR #293 (PR runs never select `t1-integration`) and on main `c7a8f65`
+(run 47792289520): ci-scope reported `integration= false`, because its path list did not
+include the guard. #298 adds `vision_service/taint.py` and the integration test to that
+list.
+
+| Run | Commit | Result |
+|---|---|---|
+| ci `push` run 47793070454, job `t1-integration` 146540062860 | `61d2078` = main `c7a8f65` + the #298 scope fix (Vision code identical to main) | step success: `test_oracle_taint_integration.py` 3 passed (oracle-classification, evaluator-lineage, relabelled Oracle image refused before the real read). WP-VIS-001 REAL SeaweedFS pipeline and WP-EVT-003 steps also passed. |
+
+The main run at the #298 merge SHA is the post-merge confirmation.
 
 Negative paths covered: Oracle classification; derived artifact; five evaluator or
 unknown lineage kinds; relabelled reference whose store view is Oracle, evaluator-lineage
@@ -86,5 +100,5 @@ string; no rejection message echoes a value.
 - Model-package and training-lineage taint (DATA-INV-20 for models) belongs to
   ModelPackage governance (WP-VDATA-004).
 - FR-VIS-013 is **not** verified. Its acceptance is CI + INTEGRATION + EVALUATION
-  at EV-L5. This WP supplies the CI evidence now and the INTEGRATION evidence once
-  the CI step passes. EVALUATION (BENCH-VIS-001) is later work.
+  at EV-L5. This WP supplies the CI evidence and the INTEGRATION evidence above
+  (REAL SeaweedFS, run 47793070454). EVALUATION (BENCH-VIS-001) is later work.
