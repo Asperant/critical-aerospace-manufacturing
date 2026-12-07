@@ -457,7 +457,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
                 (scope,),
             ).fetchall()
             rejected_delivery = connection.execute(
-                "SELECT count(*) FROM twin_consumer.processed_message "
+                "SELECT count(*) AS rejected_count FROM twin_consumer.processed_message "
                 "WHERE consumer_scope=%s AND event_id=%s",
                 (scope, wrong_world_event_id),
             ).fetchone()
@@ -475,7 +475,9 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
                 OutboxRepository(connection).get(record.outbox_id) for record in records
             ]
         assert len(applied) == 2
-        assert rejected_delivery is not None and rejected_delivery[0] == 0
+        assert (
+            rejected_delivery is not None and rejected_delivery["rejected_count"] == 0
+        )
         assert {row["event_id"] for row in applied} == {
             record.event.event_id for record in records
         }
