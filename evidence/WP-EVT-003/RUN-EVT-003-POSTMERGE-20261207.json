@@ -1,0 +1,58 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-003-POSTMERGE-20261207",
+  "work_package": "WP-EVT-003",
+  "date": "2026-12-07",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12",
+  "technical_closure_sha": "99cfb267af66f765e1c0e182b4b7f5d65eb2ed38",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 (postgres:18-alpine, sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream 2.10.22 (nats:2.10.22-alpine, sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca). Framework and Vision used disposable prefix cap-evt003-postmerge-20261207 on ports 55497/54297/58297. Supporting Core/Twin used prefix cap-evt003-postmerge-final-20261207 on ports 55499/54299/58299 after a successful PostgreSQL SELECT 1 readiness probe.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-evt003-postmerge-20261207 CI_PG_PORT=55497 CI_NATS_PORT=54297 CI_NATS_MON_PORT=58297 CI_POSTGRES_IMAGE=postgres:18-alpine ./ci/scripts/integration_services.sh up",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src EVT_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55497/ci CI_NATS_URL=nats://127.0.0.1:54297 uv run --project ci --locked python -m pytest -c packages/event-consumer/pyproject.toml packages/event-consumer/tests -m 'not integration' -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src EVT_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55497/ci CI_NATS_URL=nats://127.0.0.1:54297 uv run --project ci --locked python -m pytest -c packages/event-consumer/pyproject.toml packages/event-consumer/tests -m integration -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:services/vision-service/src:tools/demo-runtime/src VISION_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55497/ci CI_NATS_URL=nats://127.0.0.1:54297 uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_worker_idempotency.py -m integration -q -p pytest_quarantine",
+    "CI_SERVICE_PREFIX=cap-evt003-postmerge-20261207 ./ci/scripts/integration_services.sh down",
+    "CI_SERVICE_PREFIX=cap-evt003-postmerge-final-20261207 CI_PG_PORT=55499 CI_NATS_PORT=54299 CI_NATS_MON_PORT=58299 CI_POSTGRES_IMAGE=postgres:18-alpine ./ci/scripts/integration_services.sh up",
+    "CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55499/ci uv run --project ci --locked python -c 'import os, psycopg; conn = psycopg.connect(os.environ[\"CI_PG_DSN\"]); print(\"PostgreSQL query:\", conn.execute(\"select 1\").fetchone()); conn.close()'",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:services/vision-service/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55499/ci CI_NATS_URL=nats://127.0.0.1:54299 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine",
+    "CI_SERVICE_PREFIX=cap-evt003-postmerge-final-20261207 ./ci/scripts/integration_services.sh down"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-EVT-003-001",
+      "asset": "packages/event-consumer/tests",
+      "result": "PASS: pure suite 6 passed, 33 deselected in 0.48s; real PostgreSQL/JetStream integration suite 33 passed, 6 deselected in 7.89s; quarantine entries applied: 0."
+    },
+    {
+      "test_id": "TEST-EVT-003-002",
+      "asset": "services/vision-service/tests/test_worker_idempotency.py",
+      "result": "PASS: 1 passed in 1.56s against real PostgreSQL and JetStream; quarantine entries applied: 0."
+    }
+  ],
+  "supporting_integration": [
+    {
+      "work_package": "WP-CORE-005",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "result": "PASS: 1 passed in 11.06s against real PostgreSQL and JetStream after a successful PostgreSQL SELECT 1 readiness probe; this is supporting Core/Twin integration evidence, not a WP-EVT-003-owned TestID."
+    }
+  ],
+  "required_main_ci": [
+    {"name": "ci", "run_id": 47752544656, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"},
+    {"name": "projectctl-full-regression", "run_id": 47752544599, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"},
+    {"name": "release", "run_id": 47752544682, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"}
+  ],
+  "setup_attempts": [
+    "An initial supporting Core/Twin invocation omitted CI_NATS_URL due to a local command typo and stopped before its acceptance assertion; disposable services were removed.",
+    "A second supporting Core/Twin invocation failed during initial PostgreSQL fixture connection before assertions; disposable services were removed. The successful run used an explicit SELECT 1 readiness probe before starting the acceptance test."
+  ],
+  "cleanup": "Both successful infrastructure runs completed integration_services.sh down; docker ps -a returned no containers for either unique prefix. Failed setup attempts were also cleaned by their EXIT traps.",
+  "result": "PASS for the common consumer framework, existing Vision consumer and supporting Core-to-Twin path on exact post-merge main caf801f986e5e0a89198a2e37b03d57d228b2e12. This is not full AV-SCEN-05 or RES-DUP-001 acceptance.",
+  "limitations": [
+    "No AI, Scheduler or Automation application consumer adoption was implemented or claimed; those product consumers remain outside this WP-local change.",
+    "Full AV-SCEN-05 scenario composition and RES-DUP-001 protected-effect aggregation remain unverified.",
+    "DEP-023 contract acceptance, DEP-024 full promised-consumer integration readiness, and DEP-025 deployed runtime readiness remain unverified.",
+    "Test event/effect rows are engineering probes, not real-factory observations or accepted protected manufacturing execution."
+  ]
+}

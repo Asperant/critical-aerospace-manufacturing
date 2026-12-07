@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 9d62bca7bcc3c765658f03c2c6724f5cdcd9d796c080205e58385914b85c7005
+  sha256: eefebdb1d622acf1ea5560d534e9033a0151a25df1d928f8ee7b1ff983ed8bb2
 requirements:
   FR-GOV-001:
     meta:
@@ -1024,7 +1024,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: 'WP-EVT-003 framework acceptance covers real broker/DB duplicate, crash, restart, retry and replay isolation. RUN-EVT-003-CURRENT-MAIN-20261207 also records current-main framework, Vision and supporting Core-to-Twin consumer acceptance. evidence/WP-EVT-003/FINAL-ACCEPTANCE.md records limits: AI/Scheduler/Automation adoption, full AV-SCEN-05/RES-DUP-001 and DEP-023/024/025 integration evidence remain unverified.'
+    note: 'WP-EVT-003 framework acceptance covers real broker/DB duplicate, crash, restart, retry and replay isolation. RUN-EVT-003-POSTMERGE-20261207 records post-merge framework, Vision and supporting Core-to-Twin consumer acceptance at main caf801f986e5e0a89198a2e37b03d57d228b2e12. evidence/WP-EVT-003/FINAL-ACCEPTANCE.md records limits: AI/Scheduler/Automation adoption, full AV-SCEN-05/RES-DUP-001 and DEP-023/024/025 integration evidence remain unverified.'
     realization:
       surface: idempotent consumer framework (processed-message ledger)
       deployable: all event consumers
@@ -6608,6 +6608,7 @@ edges:
 - {"from": "FR-EVT-005", "relation": "VERIFIED_BY", "to": "RES-DUP-001", "applicability": "PLANNED"}
 - {"from": "FR-EVT-005", "relation": "EXECUTED_AS", "to": "RUN-EVT-003-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-005", "relation": "EXECUTED_AS", "to": "RUN-EVT-003-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-005", "relation": "EXECUTED_AS", "to": "RUN-EVT-003-POSTMERGE-20261207", "applicability": "RECORDED"}
 - {"from": "FR-EVT-006", "relation": "DERIVED_FROM", "to": "ITEM-22", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "DERIVED_FROM", "to": "ITEM-36", "applicability": "PLANNED"}
 - {"from": "FR-EVT-006", "relation": "DERIVED_FROM", "to": "EV-INV-06", "applicability": "PLANNED"}
