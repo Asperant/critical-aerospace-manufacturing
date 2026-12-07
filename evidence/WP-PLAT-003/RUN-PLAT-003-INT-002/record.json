@@ -1,0 +1,61 @@
+{
+  "run_id": "RUN-PLAT-003-INT-002",
+  "work_package": "WP-PLAT-003",
+  "verification_family": "TEST-DEP-PLATFORM",
+  "kind": "INTEGRATION run (EV-L3, shared host): a main-derived release deployed into the cap-platform environment through the formal deploy path",
+  "boundary_mode": "REAL",
+  "code_revision": "a7b66e9195fbffb974f1507bdc863d5cdd2c0d2a",
+  "release_run": "47931178878",
+  "release_id": "REL-4f56e3202eb0-47931178878",
+  "release_commit": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+  "deployment_record": "DEP-REC-20261207T223914Z-de895209",
+  "recorded_at": "2026-12-07T22:47:00+00:00",
+  "host": {
+    "machine": "x86_64",
+    "kernel": "7.0.0-43-generic",
+    "os": "Ubuntu 26.04.1 LTS",
+    "docker": "Ubuntu 26.04.1 LTS | linux | x86_64 | 29.9.2",
+    "compose": "5.6.1",
+    "systemd_detect_virt": "none",
+    "kubernetes_binaries": [],
+    "kubernetes_processes": ""
+  },
+  "checks": {
+    "x86-64 Linux": {
+      "result": "PASS",
+      "observed": "x86_64, Ubuntu 26.04.1 LTS",
+      "file": "host.json"
+    },
+    "Docker/Compose runtime": {
+      "result": "PASS",
+      "observed": "Docker 29.9.2, Compose 5.6.1",
+      "file": "host.json"
+    },
+    "no Kubernetes": {
+      "result": "PASS",
+      "observed": "binaries none, processes none",
+      "file": "host.json"
+    },
+    "formal deployment": {
+      "result": "PASS",
+      "observed": "SUCCEEDED {'preflight': 'PASSED', 'migrate': 'PASSED', 'rollout': 'PASSED', 'health': 'PASSED', 'smoke': 'PASSED'}",
+      "file": "deploy.record.json"
+    },
+    "full profile healthy": {
+      "result": "PASS",
+      "observed": "14/14 long-running services healthy",
+      "file": "containers.txt"
+    },
+    "no paid-cloud endpoint": {
+      "result": "PASS",
+      "observed": "hosted endpoints in the rendered `full` composition: none",
+      "file": "record.json"
+    },
+    "05 readiness checklist": {
+      "result": "PASS",
+      "observed": "exit 0",
+      "file": "readiness.txt"
+    }
+  },
+  "result": "PASS"
+}
