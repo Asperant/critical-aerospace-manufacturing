@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-002",
-  "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
+  "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
   "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
-  "run_id": "RUN-TWIN-002-CURRENT-MAIN-6081B97-20261208",
-  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-6081B97-TRACE-SCOPED-20261208",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47928555358,
+      "run_id": 47931178957,
       "conclusion": "success",
-      "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe"
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47928555533,
+      "run_id": 47931179285,
       "conclusion": "success",
-      "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe"
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
     },
     {
       "name": "release",
-      "run_id": 47928555519,
+      "run_id": 47931178878,
       "conclusion": "success",
-      "main_sha": "6081b979007a1842cf32f5217d95917722b98ffe"
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-6081B97-2026-12-08.md",
-    "source_sha256": "42d8241c16069f9cf5722821cc7c9b94de93c3b4bc51bdc5bd542fedc4e89c05",
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-4F56E32-2026-12-08.md",
+    "source_sha256": "aebd81bc3d7026942c3fb0e003bb98db07ad587aaf88b620828f871eb29bf288",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -40,8 +40,8 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "6081b979007a1842cf32f5217d95917722b98ffe",
-    "validation_scope": "Evidence refresh based on exact main 6081b97; canonical requirement rows, seeded registry and generated views pass cap_trace validate and drift, with the PR CI repeating validation.",
+    "validated_main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+    "validation_scope": "Evidence refresh based on exact main 4f56e32; canonical requirement rows, seeded registry and generated views pass cap_trace validate and drift, with PR CI repeating validation.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -56,6 +56,6 @@
     "FR-TWIN-004": "EVIDENCE_PENDING: broader EV-L4 measurement/evaluation remains open; revision/freshness behavior is recorded.",
     "FR-TWIN-005": "EVIDENCE_PENDING: AV-SCEN-07 bounded five-minute outage/drain target remains open; source-bound real interruption/recovery evidence is recorded.",
     "NFR-UX-002": "EVIDENCE_PENDING: full scenario measurement remains open; source-bound stale-state browser acceptance is recorded.",
-    "current_main_t1_integration": "SKIPPED at exact main 6081b97; no current-main integration execution is claimed. Supporting real integration at exact main 464cd13 and broker recovery at 02594 are recorded with selected paths unchanged."
+    "current_main_t1_integration": "PASS at exact main 4f56e32 (ci run 47931178957, t1-integration job 147019791420): real PostgreSQL/NATS Twin persistence, Core outbox projection, broker recovery and stale-state browser acceptance passed."
   }
 }
