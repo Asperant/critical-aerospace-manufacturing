@@ -1,0 +1,92 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207",
+  "work_package": "WP-TWIN-001",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-A401768-20261207",
+  "source_main_sha": "a4017685f1b392efb154980b328a674697ab5cdf",
+  "technical_closure_pr": 269,
+  "technical_closure_merge_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
+  "current_main_sha_at_refresh": "a4017685f1b392efb154980b328a674697ab5cdf",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at a401768; supporting real PostgreSQL and NATS JetStream integration run at ccd5096.",
+  "status": "EXACT_MAIN_LOCAL_CI_PASS_REUSED_REAL_INTEGRATION_FORMAL_F0_ACCEPTANCE_PENDING_TRACE_VALIDATED",
+  "claim_boundary": "Selected local Twin projection boundary. Real integration passed at ccd5096 and relevant paths are unchanged at a401768. Formal AV-SCEN-01/E2E-01 and EV-L5 remain pending. Shared RTM/trace files are checked by current WP-scoped trace validation, not pinned as whole blobs, so unrelated WP rows do not stale this bundle.",
+  "artifacts": [
+    {
+      "path": "traceability/generated/verification_coverage.csv",
+      "sha256": "b5b7f5f53a185135140acec6908507d51c7c117ebdeeb315895f625e64e57f10"
+    },
+    {
+      "path": "traceability/generated/claim_coverage.csv",
+      "sha256": "3eb1d3c5e96fa0e86606d7bd9ad69da1852604f3cb368d61124136fcd6a7b077"
+    },
+    {
+      "path": "traceability/generated/orphan_report.json",
+      "sha256": "3365aadb1369fc4bd36a2e360bba2a169ea5fb4bf985f5bf322ce57e4dbf51b5"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "d66c41357fba8efb608d2baa39798bd91f59d647ee68567003b9665afae930e2"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "04da4a68337f49785fd475ac3d1d9c6e69d460103121b6f46f40f0a1b25ad0eb"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "43f4cac7fb07d6430150d026554062a4a24fd8e4f4e7f22af9fda66336e845fe"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "020cd4dd015083d9731ab7896ebea36b774c013bd3e6080fa8ac64d372691859"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/migrations/0001_twin.sql",
+      "sha256": "03fadc590c791f0315390961e0f03fc59481d5685cd682d1ac6504674cd40dc6"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v1.json",
+      "sha256": "fbd9006e52c3fa551f5c75c031363021a4375bd7c4ccb3d094b24e22c491afe9"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v2.json",
+      "sha256": "cce932fb88a30ad0c253a0fd4f831c337dd728c7dc3ac1be6b2d5eda9f73a6f6"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/DOD-ASSESSMENT-A401768-2026-12-07.md",
+      "sha256": "15d79cc20d935d4601cfe6e6c5ad84243ec662265e0db0ade415260e19af14ec"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-A401768-2026-12-07.md",
+      "sha256": "7946f408a186e9e32c17a2184e85d7359d7d631baf7c370aa4d16430d59a4de5"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-A401768-20261207.json",
+      "sha256": "27fc8667b0bb5560e8f5c86fbafc95f9161da206ed972ec055f69fa1a757d8e5"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207.json",
+      "sha256": "92c8b95f0202e131064f9347a622ed447d384a726e24d30057f7c45dedbf1310"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
+      "sha256": "a486e229bff9f65c4c9aa87f9df91cc0748a244a3d357d21f5b3f759ed866ead"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-A401768-TRACE-SCOPED-20261207/README.md",
+      "sha256": "3561710e6d2f454629472b1e421dda85643aaddaadba9d40976981f601f29f8b"
+    }
+  ]
+}

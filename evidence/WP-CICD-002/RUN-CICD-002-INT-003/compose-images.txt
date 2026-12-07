@@ -1,0 +1,2 @@
+CONTAINER               REPOSITORY                    TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+cap-platform-mlflow-1   ghcr.io/asperant/cap-mlflow   <none>              linux/amd64         de92da6192b9        1.35GB              3 hours ago
