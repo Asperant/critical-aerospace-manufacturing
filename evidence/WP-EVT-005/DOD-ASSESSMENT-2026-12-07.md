@@ -1,29 +1,40 @@
-# WP-EVT-005 scoped post-merge technical DoD assessment
+# WP-EVT-005 scoped current-main DoD assessment — 2026-12-07
 
 Accountable owner: Asrın Dündar
 
-Assessment basis: WP-EVT-005 implementation PR #159 (technical head
-`7be828e49845a99edf8915f58416b510bbada47f`), exact-main CI at
-`d27176214aa7526078bbb55ba4d8aa52bd355af0`, and the focused architecture
-boundary suite. This closes the repository static-rule and CI-gate slice only.
-It does not claim runtime service-identity acceptance, cross-service database
-integration acceptance, or WP-SEC-002 completion. FR-EVT-007 evidence remains
-pending.
+Assessment basis: implementation PR #280, technical commit `370b85bda7fc3867d6100de91b8eaae4f7f7a8c5`, squash merge/current main `9a51bbc9c1453310d6fe2c623171129f2f0e274a`, exact-main CI, current-main focused tests and trace validation.
+
+This evidence closes the repository static architecture-boundary rule slice. It does not claim runtime service-identity authorization, deployed role bindings, or EV-L3 cross-service integration.
 
 | Criterion | Result | Evidence and disposition |
 |---|---|---|
-| DOD-WP-01 | PASS | The rule checker, canonical rule catalog, test suite, test-strategy registration, CI integration, and scoped explanation are present. `repo:ci/scripts/check_architecture_boundaries.py` `repo:ci/architecture/rules.json` `repo:ci/tests/test_architecture_boundaries.py` `repo:.github/workflows/ci.yml` `repo:ci/test-strategy.json` `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` |
-| DOD-WP-02 | PASS | Current trace names the checker and role-matrix surfaces while keeping requirement evidence pending and verification families planned. No cross-service or service-identity acceptance is promoted. `repo:docs/03_Requirements_Traceability_Matrix.md` `repo:traceability/trace_edges.yaml` `repo:traceability/generated/evidence_coverage.csv` `run:47714764893` |
-| DOD-WP-03 | PASS | `ci` 47714764893, `projectctl-full-regression` 47714764786, and `release` 47714764889 all succeeded on exact main `d27176214aa7526078bbb55ba4d8aa52bd355af0`. The architecture boundary job passed in `t1-static`. |
-| DOD-WP-04 | PASS | The four focused cases include rejection of private DB/Core repository imports, literal credentials, unregistered producers, and duplicate contract IDs. `repo:ci/tests/test_architecture_boundaries.py` `run:47714764893` |
-| DOD-WP-06 | N/A | This WP adds a static repository/CI check, not a runtime capability; it defines no runtime health or metric surface. `repo:ci/scripts/check_architecture_boundaries.py` `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` |
-| DOD-WP-07 | N/A | No runtime operator action is introduced by this static CI gate. Its invocation, current rule coverage, and limits are documented with the implementation. `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` `repo:.github/workflows/ci.yml` |
-| DOD-WP-12 | PASS | Synthetic negative fixtures are only checker tests. No fixture is presented as a real service-identity, factory, milestone, or final-evidence result. `repo:ci/tests/test_architecture_boundaries.py` `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` |
+| DOD-WP-01 | PASS | Contract-family owner/type and schema-root checks, Python and TypeScript service-source rules, negative tests and the `t1-static` CI integration are present. `repo:ci/scripts/check_architecture_boundaries.py` `repo:ci/tests/test_architecture_boundaries.py` `repo:.github/workflows/ci.yml` `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` |
+| DOD-WP-02 | PASS | The existing trace links the static boundary checker to FR-EVT-007 and records the limited static/role-binding surfaces. FR-EVT-007 remains `EVIDENCE_PENDING`; no EV-L3 or WP-SEC-002 acceptance is inferred. `repo:docs/03_Requirements_Traceability_Matrix.md` `repo:traceability/trace_edges.yaml` |
+| DOD-WP-03 | PASS | `ci` 47739637892, `projectctl-full-regression` 47739637859 and `release` 47739637921 succeeded on exact main `9a51bbc9c1453310d6fe2c623171129f2f0e274a`. `repo:evidence/WP-EVT-005/CURRENT-MAIN-VALIDATION-2026-12-07.md` |
+| DOD-WP-04 | PASS | Seven focused cases cover wrong registered producer, schema outside owner roots, unregistered producer, duplicate contract IDs, Python private DB/Core imports, TypeScript private DB imports and literal credentials. `repo:ci/tests/test_architecture_boundaries.py` |
+| DOD-WP-06 | N/A | This WP adds a static repository/CI check, not a runtime capability or metric. `repo:ci/scripts/check_architecture_boundaries.py` `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` |
+| DOD-WP-07 | N/A | No runtime operator action was added. Checker invocation and coverage limits are documented. `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` `repo:.github/workflows/ci.yml` |
+| DOD-WP-12 | PASS | Synthetic invalid source and registry fixtures are checker tests only. No runtime identity, factory, aerospace-performance or certification result is claimed. `repo:ci/tests/test_architecture_boundaries.py` `repo:evidence/WP-EVT-005/SLICE1_ARCH_RULES.md` |
 
-## Remaining acceptance
+## Verification families and external acceptance
 
-The static boundary checker and repository CI gate are implemented and tested.
-Runtime service identities, deployed role bindings, and real cross-service
-access-denial acceptance remain outside this WP slice and are not demonstrated
-by the static check. `TEST-SEC-SVCID` and the relevant integration obligations
-remain pending; no authorization or cross-service readiness claim is made.
+`TEST-ARCH-BOUNDARY` PASS: the focused suite passed 7 tests and the architecture checker passed on exact current main. Exact-main CI also passed the architecture-boundary static job.
+
+`TEST-SEC-SVCID` was not executed by this WP. The WBS lists it under WP-EVT-005, while the higher-precedence RTM entry at `docs/03_Requirements_Traceability_Matrix.md` §19.15 assigns runtime service-identity acceptance to WP-SEC-002 and explicitly says it is not claimed by WP-EVT-005. No deployed identity, cross-schema authorization or runtime service-identity proof is inferred here.
+
+FR-EVT-007 remains `EVIDENCE_PENDING`: this static rule set does not establish the full EV-L3 cross-service integration acceptance. The existing trace and this assessment preserve that boundary.
+
+## Actual verification
+
+- `uv run --project ci --locked python -m pytest ci/tests/test_architecture_boundaries.py -q`: 7 passed.
+- `uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py`: PASS.
+- `uv run --project ci --locked python ci/scripts/check_test_strategy.py`: PASS, zero violations.
+- Ruff check/format and Pyright for the changed checker: PASS; zero Pyright findings.
+- `uv run --project ci --locked python ci/scripts/static_ratchet.py check`: PASS, no new static findings.
+- `PYTHONPATH=tools/trace/src python -B -m cap_trace validate --json`: PASS, zero findings.
+- `PYTHONPATH=tools/trace/src python -B -m cap_trace drift --strict`: PASS, no drift.
+- Exact-main `ci`, `projectctl-full-regression` and `release`: all successful on `9a51bbc9c1453310d6fe2c623171129f2f0e274a`.
+
+## Canonical lifecycle note
+
+The current static DoD and trace assessment is complete. The approved lifecycle evaluator also derives `TEST-SEC-SVCID` from the lower-precedence WBS verification list, although the RTM assigns that runtime family to WP-SEC-002. The WP remains lifecycle-pending until its scoped acceptance is reconciled through canonical authority; no external family is marked PASS here.

@@ -1,0 +1,73 @@
+{
+  "schema": "cap.current-main-validation/v1",
+  "work_package": "WP-EVT-005",
+  "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a",
+  "technical_closure_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a",
+  "tests": [
+    {
+      "path": "ci/tests/test_architecture_boundaries.py",
+      "result": "PASS",
+      "passed": 7
+    },
+    {
+      "path": "ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS"
+    },
+    {
+      "path": "ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "violations": 0
+    },
+    {
+      "path": "ci/scripts/static_ratchet.py",
+      "result": "PASS",
+      "new_findings": 0
+    }
+  ],
+  "trace_validate": {
+    "result": "PASS",
+    "findings": 0,
+    "strict_drift": "PASS"
+  },
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47739637892,
+      "conclusion": "success",
+      "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47739637859,
+      "conclusion": "success",
+      "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a"
+    },
+    {
+      "name": "release",
+      "run_id": 47739637921,
+      "conclusion": "success",
+      "main_sha": "9a51bbc9c1453310d6fe2c623171129f2f0e274a"
+    }
+  ],
+  "startability": "STARTABLE",
+  "check_done": "PASS",
+  "scope_boundary": {
+    "test_arch_boundary": "PASS",
+    "test_sec_svcid": "NOT_EXECUTED_EXTERNAL_WP_SEC_002",
+    "fr_evt_007_evidence_state": "EVIDENCE_PENDING"
+  },
+  "lifecycle_transition": {
+    "requested": "DONE",
+    "result": "DENIED",
+    "reason_code": "CRITERION_NOT_CONFIRMED",
+    "evidence_refs": [
+      "pr:280",
+      "run:47739637892",
+      "run:47739637859",
+      "run:47739637921"
+    ],
+    "state_change_verified": false,
+    "unresolved_policy_criterion": "TEST-SEC-SVCID",
+    "canonical_disposition": "RTM §19.15 assigns runtime service-identity acceptance to WP-SEC-002"
+  }
+}
