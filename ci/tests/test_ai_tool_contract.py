@@ -4,7 +4,7 @@ import asyncio
 import json
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from ai_intelligence.clients import (
@@ -32,8 +32,11 @@ DECLARATION = REGISTRY.get("ai.tool-interface.v1")
 FIXTURE_DIR = ROOT / "services/ai-intelligence/contracts/v1"
 
 
-def fixture(name: str) -> dict[str, object]:
-    return json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
+def fixture(name: str) -> dict[str, Any]:
+    return cast(
+        dict[str, Any],
+        json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8")),
+    )
 
 
 @pytest.mark.parametrize(
@@ -142,10 +145,14 @@ def test_runtime_catalog_is_exactly_bound_to_versioned_contract_and_outputs() ->
 
 def test_dispatch_validates_and_binds_core_result_to_requested_order() -> None:
     invocation = fixture("ai-tool.core-order-read.json")
-    payload = json.loads(
-        (
-            ROOT / "services/manufacturing-core/contracts/v1/order-query.normal.json"
-        ).read_text()
+    payload = cast(
+        dict[str, Any],
+        json.loads(
+            (
+                ROOT
+                / "services/manufacturing-core/contracts/v1/order-query.normal.json"
+            ).read_text()
+        ),
     )
     invocation["input"]["order_id"] = payload["order"]["id"]
     seen: list[tuple[str, str]] = []
@@ -253,7 +260,7 @@ def test_simulation_requires_counterfactual_world_and_returns_bound_reference() 
 
 def test_dispatch_keeps_proposal_as_bound_reference_and_never_execution() -> None:
     invocation = fixture("ai-tool.propose-recovery.json")
-    payload = {
+    payload: dict[str, Any] = {
         "proposal_id": "PROP-001",
         "proposal_revision": "proposal-r1",
         "world_id": invocation["world_id"],
@@ -334,10 +341,14 @@ def test_failure_semantics_are_explicit_bounded_and_payload_free() -> None:
 
 def test_typed_client_ports_bind_core_request_and_world_context() -> None:
     invocation = fixture("ai-tool.core-order-read.json")
-    payload = json.loads(
-        (
-            ROOT / "services/manufacturing-core/contracts/v1/order-query.normal.json"
-        ).read_text()
+    payload = cast(
+        dict[str, Any],
+        json.loads(
+            (
+                ROOT
+                / "services/manufacturing-core/contracts/v1/order-query.normal.json"
+            ).read_text()
+        ),
     )
     invocation["input"]["order_id"] = payload["order"]["id"]
     seen: list[tuple[CoreOrderReadRequest, str]] = []
@@ -365,18 +376,22 @@ def test_typed_client_ports_bind_twin_simulator_and_proposal_inputs() -> None:
     twin_invocation = fixture("ai-tool.twin-snapshot-read.json")
     twin_invocation["world_id"] = "PRIMARY"
     twin_invocation["input"]["snapshot_revision"] = "twin-rev-184202"
-    twin_payload = json.loads(
-        (
-            ROOT
-            / "services/manufacturing-core/contracts/v1/scheduling-snapshot.normal.json"
-        ).read_text()
+    twin_payload = cast(
+        dict[str, Any],
+        json.loads(
+            (
+                ROOT
+                / "services/manufacturing-core/contracts/v1/scheduling-snapshot.normal.json"
+            ).read_text()
+        ),
     )
     seen_twin: list[TwinSnapshotReadRequest] = []
 
     class TwinClient:
         async def read_snapshot(
-            self, request: TwinSnapshotReadRequest, _context: ToolContext
+            self, request: TwinSnapshotReadRequest, context: ToolContext
         ) -> dict[str, Any]:
+            del context
             seen_twin.append(request)
             return twin_payload
 
@@ -404,8 +419,9 @@ def test_typed_client_ports_bind_twin_simulator_and_proposal_inputs() -> None:
 
     class SimulatorClient:
         async def simulate_recovery(
-            self, request: CounterfactualRecoveryRequest, _context: ToolContext
+            self, request: CounterfactualRecoveryRequest, context: ToolContext
         ) -> dict[str, Any]:
+            del context
             seen_sim.append(request)
             return sim_payload
 
@@ -429,7 +445,7 @@ def test_typed_client_ports_bind_twin_simulator_and_proposal_inputs() -> None:
     ]
 
     proposal_invocation = fixture("ai-tool.propose-recovery.json")
-    proposal_payload = {
+    proposal_payload: dict[str, Any] = {
         "proposal_id": "PROP-001",
         "proposal_revision": "proposal-r1",
         "world_id": proposal_invocation["world_id"],
@@ -440,8 +456,9 @@ def test_typed_client_ports_bind_twin_simulator_and_proposal_inputs() -> None:
 
     class ProposalClient:
         async def create_proposal(
-            self, request: RecoveryProposalRequest, _context: ToolContext
+            self, request: RecoveryProposalRequest, context: ToolContext
         ) -> dict[str, Any]:
+            del context
             seen_proposal.append(request)
             return proposal_payload
 
