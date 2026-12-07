@@ -73,6 +73,13 @@ that threshold and the reproduction below it, on a loaded DEV host.
 
 ## Findings
 
+- **PostgreSQL could be healthy before it was up, and unhealthy while it was coming up.**
+  The image's first-boot initdb runs a temporary server on the Unix socket only; a socket
+  `pg_isready` answered at t=5 s while TCP did not, then the server restarted (probe of a
+  disposable container, 2026-12-08). A fresh initdb on the loaded shared host took about
+  3 minutes, beyond the 24 × 5 s budget, so `up --wait` failed (2026-12-07, before
+  RUN-CICD-002-INT-002). The probe now uses TCP and has a 300 s start period; a fresh
+  disposable start went through exit 2 (no answer), 1 (starting) to 0 and was healthy in 76 s.
 - **A one-shot job makes `up --wait` fail even with exit 0.** The namespace job was first a
   job that exited; Compose `--wait` reported the profile unhealthy. It now stays up as a health
   probe.
