@@ -1,0 +1,9 @@
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/pyright.exit
+db668de51c7ecb37ed0c6e58fdf07c5c520152a4ffa341ff6b86c340877b9413  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/pyright.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/pytest.exit
+c1b27251f88c2cfc62a3c133ce02f37252f520c07c4b7a397946cc772be4b323  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/pytest.log
+1a387e8fb94a4ba9a4108e391708b9a16e88e753c07ad1073c05af6a3c184aef  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/record.json
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/ruff-check.exit
+82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/ruff-check.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/ruff-format.exit
+eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd  evidence/WP-HITL-002/runs/slice1-binding-0c2f3e2/ruff-format.log
