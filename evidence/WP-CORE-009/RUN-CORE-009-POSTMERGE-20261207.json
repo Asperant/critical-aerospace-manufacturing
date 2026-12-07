@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-009-POSTMERGE-20261207",
+  "work_package": "WP-CORE-009",
+  "source_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "technical_closure_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main GitHub CI and disposable loopback PostgreSQL 18 with fixture-created restricted migration/runtime roles and per-test database.",
+  "command": "Focused test_lifecycle.py unit suite; real PostgreSQL tests/persistence/test_persistence.py integration suite; DEP-020 consumer checks from tests/test_transitions.py and tests/persistence/test_transitions_persistence.py; cap_trace validate and strict drift. Exact-main CI run IDs are in CI-RUNS-2026-12-07.json.",
+  "result": "PASS: lifecycle unit 9 passed; PostgreSQL lifecycle/repository persistence 28 passed; WP-CORE-002 consumer unit and PostgreSQL tests 44 passed; trace validate PASS with zero findings; strict trace drift PASS; required exact-main ci, projectctl-full-regression and release workflows succeeded.",
+  "cleanup": "Disposable containers cap-asrin-core009-postmerge-20261207 and cap-asrin-core009-dep020-20261207 were removed; fixture-created PostgreSQL databases and restricted roles were dropped. No shared demo or Plane service was used."
+}

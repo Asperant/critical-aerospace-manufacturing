@@ -5,8 +5,10 @@
   "producer_wp": "WP-CORE-009",
   "producer_pr": 146,
   "producer_merge_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
-  "validated_main_sha": "dda541038d6289b8ed79c0c4c80092c9263847c9",
-  "consumer_edges": ["DEP-020"],
+  "validated_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "consumer_edges": [
+    "DEP-020"
+  ],
   "consumer_wp": "WP-CORE-002",
   "artifact": "evidence/WP-CORE-009/COMPONENT-READY.md",
   "change_control": "CHG-059",
@@ -17,11 +19,40 @@
     "test_id": "TEST-CORE-LIFECYCLE",
     "transition_legality": "OUT_OF_SCOPE_WP-CORE-002"
   },
-  "ci": {
-    "product_push_run": 40474885983,
-    "product_merge_main_run": 40475355234,
-    "final_t1_run": 40476475004,
-    "final_projectctl_full_run": 40476474980
+  "current_main_validation": {
+    "run_id": "RUN-CORE-009-POSTMERGE-20261207",
+    "source_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+    "tests": {
+      "lifecycle_unit": {
+        "path": "services/manufacturing-core/tests/test_lifecycle.py",
+        "passed": 9
+      },
+      "postgres_lifecycle_persistence": {
+        "path": "services/manufacturing-core/tests/persistence/test_persistence.py",
+        "passed": 28
+      },
+      "dep_020_consumer": {
+        "unit_and_postgres_passed": 44,
+        "paths": [
+          "services/manufacturing-core/tests/test_transitions.py",
+          "services/manufacturing-core/tests/persistence/test_transitions_persistence.py"
+        ]
+      }
+    },
+    "required_ci": {
+      "ci": 47731708023,
+      "projectctl-full-regression": 47731707980,
+      "release": 47731708039
+    },
+    "trace": "PASS"
+  },
+  "implementation_source_blobs": {
+    "services/manufacturing-core/src/manufacturing_core/lifecycle.py": "c00bf8701b9f78903059d6b16688ffbd52bb675b",
+    "services/manufacturing-core/src/manufacturing_core/repository.py": "456cde42a2c3c71dbfa12da928e4722c239ffb4b",
+    "services/manufacturing-core/src/manufacturing_core/migrations/0003_lifecycle.sql": "9d1c754a23d9c31f0ee24bda232cf842c49da42e",
+    "services/manufacturing-core/alembic/versions/0003_lifecycle.py": "f94ca606cda764b9f605e5d00341cf5a6bee8fef",
+    "services/manufacturing-core/tests/test_lifecycle.py": "b712c6978cfd3241ec4f0c66269a7badae3f351c",
+    "services/manufacturing-core/tests/persistence/test_persistence.py": "1b2f9ba7dd2285347f69662de356bea5eb435a19"
   },
   "dep_019": {
     "stage": "INTEGRATION",
