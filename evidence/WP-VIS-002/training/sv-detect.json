@@ -1,0 +1,51 @@
+{
+ "schema": "vision.training-record/v1",
+ "task": "sv-detect",
+ "recipe": {
+  "weights": "yolo11n.pt",
+  "imgsz": 256,
+  "epochs": 120,
+  "batch": 32,
+  "patience": 30,
+  "seed": 20261207,
+  "deterministic": true
+ },
+ "prepare_manifest_sha256": "bc5f2432cdffe591b7f6bac93add6f08e78586ff37bb7c3d35a22019416c050d",
+ "prepare": {
+  "counts": {
+   "final": {
+    "boxes": 71,
+    "images": 57,
+    "ood_skipped": 0
+   },
+   "train": {
+    "boxes": 479,
+    "images": 270,
+    "ood_skipped": 0
+   },
+   "val": {
+    "boxes": 91,
+    "images": 47,
+    "ood_skipped": 26
+   }
+  },
+  "dataset_version": "vision-synthetic-sv@1",
+  "final_test_digest": "fae0abd1f85a78d3ce7014b017594f87d3ddc02aa9c20b4eb9ad6421a9979be6",
+  "split": "vision-synthetic-sv-split@1",
+  "task": "sv-detect"
+ },
+ "pretrained_weights": {
+  "name": "yolo11n.pt",
+  "sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1"
+ },
+ "best_weights_sha256": "a93bb3aa6abd5b3566a868d630b03a98a6483e6fd44f298b30af8380a5cb845e",
+ "environment": {
+  "python": "3.11.16",
+  "torch": "2.15.0+cu132",
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 2060 SUPER",
+  "ultralytics": "8.4.230",
+  "ultralytics_licence": "AGPL-3.0"
+ },
+ "run_dir": "/srv/ailab/workspaces/selman/data/work/runs/sv-detect"
+}

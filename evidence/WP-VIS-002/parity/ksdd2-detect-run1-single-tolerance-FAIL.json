@@ -1,0 +1,487 @@
+{
+ "schema": "vision.onnx-parity/v1",
+ "task": "ksdd2-detect",
+ "onnx_sha256": "5881bb7c399063ec8352eca52e20a0b9b444da1d0db16116e7644263cc318ae7",
+ "weights_sha256": "e63b00175735570f8fb65de8ed207613fc95e7720b0cf4d372b4057ac5ec2b00",
+ "opset": 17,
+ "imgsz": 640,
+ "onnxruntime": "1.32.0",
+ "cpp_binary_sha256": "c278bc1a2b3b93556b514eb627f89c7a94223305551d4e0cc1f2ef94789cbb7f",
+ "tolerances": {
+  "raw_atol": 0.001,
+  "box_atol_px": 0.01,
+  "score_atol": 1e-05,
+  "conf": 0.25,
+  "nms_iou": 0.7
+ },
+ "images": 50,
+ "max_raw_diff": 0.0029144287109375,
+ "verdict": "FAIL",
+ "failures": [
+  "test_20000.png: raw diff 1.04e-03",
+  "test_20020.png: raw diff 1.04e-03",
+  "test_20140.png: raw diff 1.16e-03",
+  "test_20220.png: raw diff 1.04e-03",
+  "test_20240.png: raw diff 1.27e-03",
+  "test_20320.png: raw diff 1.31e-03",
+  "test_20340.png: raw diff 1.01e-03",
+  "test_20360.png: raw diff 2.91e-03",
+  "test_20520.png: raw diff 1.19e-03",
+  "test_20760.png: raw diff 1.46e-03",
+  "test_20800.png: raw diff 1.02e-03",
+  "test_20820.png: raw diff 1.34e-03",
+  "test_20900.png: raw diff 1.71e-03"
+ ],
+ "rows": [
+  {
+   "image": "test_20000.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00103759765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20020.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00103759765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20040.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000885009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20060.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000640869140625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20080.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00079345703125,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20100.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00067138671875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20120.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008544921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20140.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00115966796875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20160.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0006103515625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20180.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000946044921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20200.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000579833984375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20220.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00103759765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20240.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0012664794921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20260.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000885009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20280.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000762939453125,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20300.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008392333984375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20320.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.001312255859375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20340.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.001007080078125,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20360.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0029144287109375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20380.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0005950927734375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20400.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000640869140625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20420.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000762939453125,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20440.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0009918212890625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20460.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008544921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20480.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008544921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20500.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00091552734375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20520.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.001190185546875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20540.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0006103515625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20560.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20580.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008697509765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20600.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008544921875,
+   "detections_python": 1,
+   "detections_cpp": 1,
+   "same_detections": true,
+   "box_max_abs_diff_px": 1.562597657311926e-05,
+   "score_max_abs_diff": 4.450073087802764e-10
+  },
+  {
+   "image": "test_20620.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0005950927734375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20640.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0008544921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20660.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0009765625,
+   "detections_python": 2,
+   "detections_cpp": 2,
+   "same_detections": true,
+   "box_max_abs_diff_px": 1.5180664036051894e-05,
+   "score_max_abs_diff": 1.288452677883356e-10
+  },
+  {
+   "image": "test_20680.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000885009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20700.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000732421875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20720.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000885009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20740.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000823974609375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20760.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00146484375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20780.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000885009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20800.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0010223388671875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20820.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0013427734375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20840.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00079345703125,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20860.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00091552734375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20880.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.00091552734375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20900.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.001708984375,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20920.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000946044921875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20940.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000732421875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20960.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.0009765625,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  },
+  {
+   "image": "test_20980.png",
+   "raw_max_abs_diff_torch_vs_ort": 0.000732421875,
+   "detections_python": 0,
+   "detections_cpp": 0,
+   "same_detections": true,
+   "box_max_abs_diff_px": 0.0,
+   "score_max_abs_diff": 0.0
+  }
+ ]
+}
