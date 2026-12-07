@@ -1,0 +1,25 @@
+{
+  "schema": "cap.required-ci-evidence/v1",
+  "work_package": "WP-DOC-002",
+  "main_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47734174364,
+      "conclusion": "success",
+      "head_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47734174262,
+      "conclusion": "success",
+      "head_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22"
+    },
+    {
+      "name": "release",
+      "run_id": 47734174413,
+      "conclusion": "success",
+      "head_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22"
+    }
+  ]
+}
