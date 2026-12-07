@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-001",
-  "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a",
+  "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999",
   "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-FC09-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-FC09-20261207",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207",
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-AED7E7E-20261207",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47801297297,
+      "run_id": 47848402785,
       "conclusion": "success",
-      "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a"
+      "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47801297151,
+      "run_id": 47848402677,
       "conclusion": "success",
-      "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a"
+      "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999"
     },
     {
       "name": "release",
-      "run_id": 47801297290,
+      "run_id": 47848402640,
       "conclusion": "success",
-      "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a"
+      "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "cebe53a546f16a184d309bd923fb2873aa53014e631e6194cfed626e4d159397",
+    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-AED7E7E-2026-12-07.md",
+    "source_sha256": "cf2ec2a07cc6d27487fd7134a73e5d18f2dea73ba2b6aaab9b52a1889e685cba",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -39,7 +39,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a",
+    "validated_main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -51,6 +51,8 @@
   "acceptance_boundary": {
     "FR-TWIN-001": "EVIDENCE_PENDING: F0 EV-L5 evaluation, AV-SCEN-01 and E2E-01 remain open.",
     "FR-TWIN-002": "CURRENT: event-derived projection and no-mutation boundary verified at EV-L2.",
-    "FR-TWIN-009": "CURRENT: source EventID/revision persistence verified at EV-L2."
+    "FR-TWIN-009": "CURRENT: source EventID/revision persistence verified at EV-L2.",
+    "core_to_twin_integration": "REUSED PASS from exact source fc09dda1b3c3ba319c035e72b863267e35301a9a; relevant integration paths are unchanged at current main.",
+    "current_main_outbox_retry": "NOT_EXECUTED: interrupted before tests ran; not counted as acceptance."
   }
 }
