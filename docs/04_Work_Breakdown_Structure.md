@@ -487,7 +487,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-TRANSITIONS |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | services/manufacturing-core/src/manufacturing_core/transitions.py; services/manufacturing-core/tests/test_transitions.py; services/manufacturing-core/tests/persistence/test_transitions_persistence.py; evidence/WP-CORE-002/TEST-CORE-STATEMACHINE.md |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Make legal manufacturing transitions (start/complete, hold, release, rework, split, merge) authoritative in Core so no other service invents legality.
 
