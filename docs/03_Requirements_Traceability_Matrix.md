@@ -4495,7 +4495,7 @@ FR-VIS-011:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-011 L169937"}
   DERIVED_FROM: [ITEM-17, ITEM-55, ITEM-56, VMLOPS-INV-03, SYN-INV-01]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-VIS-MODEL, ARCH-VIS-DATA]
-  REALIZED_BY: {surface: "dataset card + provenance class field (SYNTHETIC/PUBLIC)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: "services/vision-service/src/vision_service/datasets.py; services/vision-service/datasets/"}
+  REALIZED_BY: {surface: "dataset card + provenance class field (SYNTHETIC/PUBLIC)", deployable: "Vision dataset pipeline (GAP-RTM-003 allocation)", ref: "services/vision-service/src/vision_service/datasets.py; services/vision-service/src/vision_service/synthetic.py; services/vision-service/datasets/"}
   USES_DATA: ["Vision DatasetVersion"]
   VERIFIED_BY: [INSP-VIS-DATASET, BENCH-VIS-001]
   MITIGATES: [DATA-R03]
@@ -4503,7 +4503,7 @@ FR-VIS-011:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
-  note: "SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending."
+  note: "SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The S1 procedural SV-01..SV-10 generator and its SYNTHETIC DatasetVersion vision-synthetic-sv@1 are regenerated and hash-checked in CI (WP-VDATA-003). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending."
 FR-VIS-012:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-012 L169938"}
   DERIVED_FROM: [ITEM-17, ITEM-45, VMLOPS-INV-01, MLOPS-INV-04, VMLOPS-INV-04]
