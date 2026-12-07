@@ -1,0 +1,111 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-001-LOCAL-20261207T221853Z",
+  "work_package": "WP-AI-001",
+  "source_revision": "4e6622bd0eac8b911241ba72687975c7bfde928d",
+  "base_revision_included": "6081b979007a1842cf32f5217d95917722b98ffe",
+  "environment": "Campaign 02 isolated worktree and locked CI virtual environment",
+  "commands": [
+    {
+      "name": "focused_pytest",
+      "command": "ci/.venv/bin/python -m pytest -c services/ai-intelligence/pyproject.toml ci/tests/test_ai_tool_contract.py services/ai-intelligence/tests -q",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "37 passed in 4.07s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "ci/.venv/bin/ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "All checks passed!"
+    },
+    {
+      "name": "ruff_format",
+      "command": "ci/.venv/bin/ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "5 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "ci/.venv/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "ci/.venv/bin/python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: no new static findings; baseline is tight."
+    },
+    {
+      "name": "architecture_boundaries",
+      "command": "ci/.venv/bin/python ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: architecture boundary rules (producer ownership, private imports, literal credentials, exceptions)"
+    },
+    {
+      "name": "contracts",
+      "command": "ci/.venv/bin/python ci/scripts/check_contracts.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "Contracts: 34 schema(s), 12 instance(s) validated."
+    },
+    {
+      "name": "test_strategy",
+      "command": "ci/.venv/bin/python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: test strategy covers 213 test files in 73 suites; 0 violation(s); PASS: test strategy covers 213 test files in 73 suites; 0 violation(s)"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "ci/.venv/bin/projectctl validate --json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS \u2014 180 WPs"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "ci/.venv/bin/projectctl startability WP-AI-001",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "trace_validate",
+      "command": "ci/.venv/bin/python -m cap_trace validate",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "trace lint (TL-01, TL-02, TL-03, TL-04, TL-05, TL-06, TL-07, TL-08, TL-09, TL-10, TL-11, TL-12): PASS; 306 requirements, 3162 edges (ALLOCATED_TO 582, DECIDED_BY 5, DERIVED_FROM 1006, EVIDENCED_BY 34, EXECUTED_AS 112, EXERCISED_IN 148, EXPOSED_BY 102, GOVERNED_BY 57, MITIGATES 150, REALIZED_BY 351, USES_DATA 53, USES_MODEL 13, VERIFIED_BY 549)"
+    },
+    {
+      "name": "trace_drift",
+      "command": "ci/.venv/bin/python -m cap_trace drift --strict",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "no drift between traceability/trace_edges.yaml and docs/03_Requirements_Traceability_Matrix.md \u00a717"
+    },
+    {
+      "name": "diff_check",
+      "command": "git diff --check origin/main",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": ""
+    }
+  ],
+  "github_ci": "NOT_RUN",
+  "pull_request": "NOT_OPENED_SHARED_TEST_STRATEGY_OVERLAP",
+  "integration_acceptance": "NOT_RUN",
+  "completion_claim": false,
+  "remaining": [
+    "Trace edges for the WP-owned requirements are not updated because shared trace files are active in PR #332.",
+    "GitHub CI and PR validation remain pending because open PRs #180, #332 and #334 concurrently edit ci/test-strategy.json.",
+    "DOD-WP-05, AV-SCEN-01, E2E-01, BENCH-E2E-001 and BENCH-RQ1-001 integrated acceptance have not run.",
+    "Durable AgentRun persistence/checkpointing and provider/task-policy composition remain in their owning integration scopes."
+  ]
+}
