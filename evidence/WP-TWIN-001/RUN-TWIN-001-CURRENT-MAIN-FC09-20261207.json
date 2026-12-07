@@ -1,0 +1,62 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-FC09-20261207",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-07",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a",
+  "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 and NATS JetStream containers using repository integration_services.sh; unique prefix cap-twin001-campaign-20261207d; PostgreSQL image postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 and NATS image nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca; generated databases, schemas and roles were disposable.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-twin001-campaign-20261207d CI_PG_PORT=55558 CI_NATS_PORT=54358 CI_NATS_MON_PORT=58358 CI_POSTGRES_IMAGE=postgres:18-alpine ./ci/scripts/integration_services.sh up",
+    "Wait for docker exec cap-twin001-campaign-20261207d-postgres psql -U ci -d ci -tAc 'SELECT 1' to return 1 before starting tests.",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55558/ci CI_NATS_URL=nats://127.0.0.1:54358 uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55558/ci CI_NATS_URL=nats://127.0.0.1:54358 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection -m integration -q -p pytest_quarantine",
+    "CI_SERVICE_PREFIX=cap-twin001-campaign-20261207d ./ci/scripts/integration_services.sh down"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests",
+      "result": "PASS: 23 non-integration tests passed in 0.63s; 6 integration cases deselected."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "result": "PASS: 6 real PostgreSQL 18 integration tests passed in 2.78s."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "result": "PASS: 1 real PostgreSQL 18 and JetStream integration test passed in 3.17s."
+    }
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47801297297,
+      "conclusion": "success",
+      "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47801297151,
+      "conclusion": "success",
+      "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a"
+    },
+    {
+      "name": "release",
+      "run_id": 47801297290,
+      "conclusion": "success",
+      "main_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a"
+    }
+  ],
+  "result": "PASS: current-main Twin projector tests, real PostgreSQL projection/restart/catch-up tests, and the Core outbox to JetStream to durable Twin projection test passed. All three required workflows succeeded on the exact source main SHA.",
+  "cleanup": "The dedicated integration_services.sh down command completed. PostgreSQL fixtures dropped temporary databases and roles. docker ps -a returned no containers for the unique prefix.",
+  "limitations": [
+    "FR-TWIN-001 remains EVIDENCE_PENDING for its F0 EV-L5 evaluation target; no AV-SCEN-01/E2E-01 acceptance or global DN-EVT-SPINE/DN-RT-PG readiness is claimed.",
+    "The test uses generated engineering inputs, not real-factory observations or deployed service identity evidence."
+  ]
+}
