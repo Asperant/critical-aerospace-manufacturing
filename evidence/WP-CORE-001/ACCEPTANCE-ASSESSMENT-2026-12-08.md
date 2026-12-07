@@ -4,6 +4,8 @@ Prepared by the implementation agent under the authorized Asrın campaign. This 
 
 Implementation PR: #264, merge `a5d1919efa1fc07baa9abee48e87ed9852f48d76`. Current main: `32c40e0052c1ada70dd459c3f43ad46ef6b01c2a`. The exact Core repository/query context boundary and local query acceptance are present. The Core service source and test tree are byte-identical between the local acceptance run at `e8ce42972ba54dfa7731f81b25b55adf396ef9da` and current main `32c40e0052c1ada70dd459c3f43ad46ef6b01c2a`. The WP is **INCOMPLETE_WITH_EXACT_REMAINING_WORK** because DOD-WP-05 is still pending.
 
+Requirements covered by this evidence refresh: `FR-CORE-001`, `FR-CORE-002`. This records evidence bindings only; it changes no requirement semantics or Core behavior.
+
 | Criterion | Result | Evidence |
 |---|---|---|
 | DOD-WP-01 | PASS | Canonical domain, query contract, migrations, fixtures, Core context binder and tests exist. The WP repository reference in docs/04 points to these concrete deliverables. `repo:docs/04_Work_Breakdown_Structure.md` `repo:services/manufacturing-core/src/manufacturing_core/domain.py` `repo:services/manufacturing-core/src/manufacturing_core/query_v1.py` `repo:services/manufacturing-core/src/manufacturing_core/http_context.py` `pr:264` |
