@@ -1,0 +1,28 @@
+{
+  "schema": "cap.ci-run-capture/v1",
+  "work_package": "WP-TWIN-002",
+  "head_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47781777713,
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "501b424605a37ddc20765484c54c9045e8a030b1"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47781777656,
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "501b424605a37ddc20765484c54c9045e8a030b1"
+    },
+    {
+      "name": "release",
+      "run_id": 47781777666,
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "501b424605a37ddc20765484c54c9045e8a030b1"
+    }
+  ]
+}
