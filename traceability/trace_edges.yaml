@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 4c0444561d38be3db17a0a05cc93c9504b9aae3441ea0b8e8dc057c813acfa85
+  sha256: 8b1ab00446e1756f0ba91802f15b01bdb90825796e8ac4aaf889d9f06b208d9a
 requirements:
   FR-GOV-001:
     meta:
@@ -7159,7 +7159,9 @@ edges:
 - {"from": "FR-AI-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "VERIFIED_BY", "to": "TEST-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-AI-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-AI-003", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "DERIVED_FROM", "to": "AUTH-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "DERIVED_FROM", "to": "AGENT-INV-03", "applicability": "PLANNED"}
@@ -7173,7 +7175,9 @@ edges:
 - {"from": "FR-AI-003", "relation": "VERIFIED_BY", "to": "TEST-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-AI-003", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-AI-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-AI-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-AI-003", "relation": "MITIGATES", "to": "AI-R06", "applicability": "PLANNED"}
 - {"from": "FR-AI-004", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}
 - {"from": "FR-AI-004", "relation": "DERIVED_FROM", "to": "ITEM-68", "applicability": "PLANNED"}
@@ -7990,7 +7994,9 @@ edges:
 - {"from": "FR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-SEC-AISURFACE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "MITIGATES", "to": "AI-R06", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "DERIVED_FROM", "to": "SEC-INV-17", "applicability": "PLANNED"}
@@ -8005,7 +8011,9 @@ edges:
 - {"from": "FR-SEC-005", "relation": "VERIFIED_BY", "to": "TEST-SEC-AISURFACE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "EXECUTED_AS", "to": "RUN-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "EVIDENCED_BY", "to": "EVID-WP-AI-002-FIX-LOCAL-20261207", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "MITIGATES", "to": "AI-R06", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "ITEM-49", "applicability": "PLANNED"}

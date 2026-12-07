@@ -4817,8 +4817,8 @@ FR-AI-002:
   EXPOSED_BY: ["AI Tool interfaces (versioned)"]
   VERIFIED_BY: [TEST-AI-TOOLS]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207]
-  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207]
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "Local fixture-backed registry and adapter checks only. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope."
@@ -4830,8 +4830,8 @@ FR-AI-003:
   GOVERNED_BY: ["AuthorityPolicy", "tool allowlist"]
   VERIFIED_BY: [TEST-AI-TOOLS, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
-  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207]
-  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207]
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "Authority and world-scope negatives pass in the local fixture-backed boundary suite; current-main CI evidence remains pending."
@@ -5759,8 +5759,8 @@ FR-SEC-004:
   GOVERNED_BY: ["tool allowlist"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
-  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207]
-  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207]
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "The bounded inventory rejects unregistered execution surfaces in local tests; deployed runtime and current-main CI evidence remain pending."
@@ -5772,8 +5772,8 @@ FR-SEC-005:
   GOVERNED_BY: ["tool allowlist"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
-  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207]
-  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207]
+  EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
+  EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "The bounded inventory rejects unregistered SQL surfaces in local tests; deployed runtime and current-main CI evidence remain pending."
