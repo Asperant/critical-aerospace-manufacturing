@@ -49,7 +49,7 @@
     {"name": "projectctl-full-regression", "run_id": 47848402677, "conclusion": "success", "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999"},
     {"name": "release", "run_id": 47848402640, "conclusion": "success", "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999"}
   ],
-  "trace": {"result": "PASS", "main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999", "strict_drift": "PASS"},
+  "trace": {"result": "PASS", "validation_scope": "Evidence-refresh worktree based on tested main aed7e7e3378468519ebc84f9b2fa2ea17378b999; only run/bundle references were changed.", "strict_drift": "PASS"},
   "result": "PASS for the current-main non-integration and PostgreSQL projection suites, plus the byte-identical reused real Core-to-Twin integration result; no current-main outbox retry pass is claimed.",
   "cleanup": "The dedicated integration_services.sh down command completed. Docker reports no containers with the unique prefix."
 }

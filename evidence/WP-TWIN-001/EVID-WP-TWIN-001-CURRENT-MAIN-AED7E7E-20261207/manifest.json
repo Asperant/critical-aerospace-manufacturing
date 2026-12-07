@@ -26,7 +26,7 @@
     },
     {
       "path": "evidence/WP-TWIN-001/CURRENT-MAIN-REVALIDATION-AED7E7E-2026-12-07.md",
-      "sha256": "da868d7def8d614f785c7e5b7439f5a5dae52e96477301d9458ef488bafa100c"
+      "sha256": "f61595743fe7c33eedabb9fdf362a9690feef932589ae88341c3103783a4894b"
     },
     {
       "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-2026-12-07.md",
@@ -34,7 +34,7 @@
     },
     {
       "path": "evidence/WP-TWIN-001/DOD-ASSESSMENT-AED7E7E-2026-12-07.md",
-      "sha256": "cf2ec2a07cc6d27487fd7134a73e5d18f2dea73ba2b6aaab9b52a1889e685cba"
+      "sha256": "ac61ecbaa5e40bce5a067f20bc949d1de380df001e6fcea21d65cfcfcf6309c7"
     },
     {
       "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-AED7E7E-20261207/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
-      "sha256": "32532a7e27f91aeb577aa6826303c5551b1dfb1e8029279f2eb004143ad9dd57"
+      "sha256": "6c912a902a10b7c3f8b63e1f27cd4c436cd2e1c18f4bdaa421c37dfb889192dd"
     },
     {
       "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-AED7-OUTBOX-RETRY-ABORTED-20261207.json",
@@ -54,7 +54,7 @@
     },
     {
       "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-AED7E7E-20261207.json",
-      "sha256": "b88a5aab74aae62cdc29c7f7cc1b939c14adb065c387e637a86e8fffc237963d"
+      "sha256": "625b4952ed8487fea76b7290caba7bd95e050d933a76289572be9f6eb9869ffd"
     },
     {
       "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-FC09-20261207.json",

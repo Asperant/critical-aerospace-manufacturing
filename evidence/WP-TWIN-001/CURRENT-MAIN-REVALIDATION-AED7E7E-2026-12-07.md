@@ -11,7 +11,10 @@ this exact main; result: `STARTABLE`, with no HARD + START blocker.
 - Real PostgreSQL projection, ledger, restart, sequence-gap, catch-up and
   recovery suite: **6 passed in 21.94 seconds** against a dedicated disposable
   PostgreSQL 18.6 instance.
-- Trace validation: **PASS**, zero findings; strict trace drift: **PASS**.
+- After rebinding the trace run/bundle IDs in this evidence-refresh worktree,
+  trace validation: **PASS**, zero findings; strict trace drift: **PASS**. The
+  worktree is based on the tested main SHA above; the trace edits change evidence
+  references only.
 - Exact-main CI, projectctl-full-regression and release all succeeded at
   `aed7e7e3378468519ebc84f9b2fa2ea17378b999` (runs 47848402785,
   47848402677 and 47848402640).

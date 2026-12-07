@@ -27,7 +27,7 @@
   ],
   "dod": {
     "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-AED7E7E-2026-12-07.md",
-    "source_sha256": "cf2ec2a07cc6d27487fd7134a73e5d18f2dea73ba2b6aaab9b52a1889e685cba",
+    "source_sha256": "ac61ecbaa5e40bce5a067f20bc949d1de380df001e6fcea21d65cfcfcf6309c7",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -40,6 +40,7 @@
   "trace": {
     "result": "PASS",
     "validated_main_sha": "aed7e7e3378468519ebc84f9b2fa2ea17378b999",
+    "validation_scope": "Trace run/bundle references were refreshed and validated in an evidence-only worktree based on this tested main; requirement semantics and product code did not change.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
