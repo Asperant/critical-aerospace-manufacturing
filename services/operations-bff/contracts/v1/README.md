@@ -84,3 +84,16 @@ duration, correlation id) and never a query string, cookie, header or body.
   unmodified; the BFF interprets none of them.
 - Out of scope so far: concrete OIDC provider deployment, broker consumers,
   database access, the artifact access API and live integrated acceptance.
+# Backend context binding
+
+`operations_bff.backend_context` binds the authenticated session actor and
+typed request metadata to the existing `core.order-query.v1` operation. It
+preserves the explicit WorldID, correlation/causation/trace identifiers, and
+either UTC wall-clock time or the shared `SimulationTime` type. It rejects
+browser-derived authority and mismatched operation/world context.
+
+The module is the internal BFF context adapter. It does not define an HTTP
+endpoint, header encoding, wire envelope, or service credential. The current
+Core context boundary is also internal and transport-free; a cross-service HTTP
+serialization contract and live service authentication remain separate binding
+work and are not asserted by these types or tests.
