@@ -1,0 +1,16 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-20261207",
+  "work_package": "WP-TWIN-001",
+  "source_main_sha": "001ab5737d76fb70495af9c1de4c7dc90f36f867",
+  "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18.6 and NATS JetStream 2.10.22 containers bound to loopback only; independent ports 55452/54252; isolated Twin databases, schema migrations and runtime roles; postgres@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b; nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca",
+  "commands": [
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine",
+    "TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=<disposable loopback PostgreSQL DSN> PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine",
+    "OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=<disposable loopback PostgreSQL DSN> CI_NATS_URL=<disposable loopback JetStream URL> PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine"
+  ],
+  "result": "PASS: 23 non-integration Twin tests passed (6 integration tests deselected); 6 real PostgreSQL projection/restart/catch-up tests passed in 3.13 seconds; 1 real Core outbox \u2192 NATS JetStream \u2192 durable Twin projection integration test passed in 7.80 seconds. The integration path exercised two accepted LotHeld events and checked original EventIDs, WorldID/PRIMARY branch scope, correlation/causation/trace and typed timestamps, durable event ledger, source revision, lag recovery, and restricted Core/Twin runtime-role boundaries.",
+  "cleanup": "The disposable cap-wptwin001-20261207 PostgreSQL and NATS containers were stopped and removed. Fixtures dropped their temporary databases and roles. The shared demo and Plane services were not used or changed."
+}
