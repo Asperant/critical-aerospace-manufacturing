@@ -408,7 +408,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 **Inputs / required contracts.** no inbound dependency edges in 05 — this package is an early unlocker
 
 **Deliverables.**
-- CHG-035 / BIND-EVT002-HTTP-CORE future binding obligation: Core backend HTTP context boundary for the versioned query contract at `services/manufacturing-core/src/manufacturing_core/http_context.py`. Consumer API adapter: WP-UI-001; waiting envelope-integration consumer: WP-EVT-002. FUTURE_NOT_IMPLEMENTED; exact operations/trusted context/version mapping remain required before integration.
+- CHG-035 / BIND-EVT002-HTTP-CORE implementation is present at `services/manufacturing-core/src/manufacturing_core/http_context.py`. It binds exact operation `core.order-query` version 1 to the existing query contract, checks equality between the explicit request WorldID and an already server-derived trusted context, retains correlation/causation/trace and UTC-versus-simulation time, and calls the existing read-only Core query. PR #264 and current-main Core tests verify this internal boundary. It does not authenticate raw HTTP input, add a route or wire schema, or provide the WP-UI-001 BFF adapter. BFF transport and WP-EVT-002 integrated propagation remain pending.
 - domain model modules in manufacturing-core
 - `core` schema migrations
 - versioned Core query contract (v1) + fixtures
