@@ -1,0 +1,39 @@
+{
+  "schema": "cap.ci-run-capture/v1",
+  "work_package": "WP-TWIN-002",
+  "head_sha": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47805028204,
+      "conclusion": "success",
+      "main_sha": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+      "status": "completed"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47805028027,
+      "conclusion": "success",
+      "main_sha": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+      "status": "completed"
+    },
+    {
+      "name": "release",
+      "run_id": 47805028057,
+      "conclusion": "success",
+      "main_sha": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+      "status": "completed"
+    }
+  ],
+  "supporting_exact_main_integration": {
+    "head_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+    "run_id": 47781777713,
+    "status": "completed",
+    "conclusion": "success",
+    "acceptance_steps": [
+      "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "Core/Twin stale-state browser acceptance (WP-TWIN-002, NFR-UX-002)"
+    ],
+    "purpose": "supports the selected real/browser acceptance; this is distinct from the latest current-main required CI run, whose integration job was skipped by changed-scope filtering."
+  }
+}

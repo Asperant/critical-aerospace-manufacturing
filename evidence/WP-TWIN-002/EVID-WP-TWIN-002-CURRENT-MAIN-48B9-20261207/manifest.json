@@ -1,0 +1,88 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-CURRENT-MAIN-48B9-20261207",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-48B9-20261207",
+  "source_main_sha": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+  "technical_closure_pr": 295,
+  "technical_closure_merge_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "current_main_sha_at_refresh": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18 and NATS JetStream loopback services; exact-current-main required CI plus successful technical-closure-main integration/browser CI.",
+  "status": "WP_SCOPED_REAL_BROKER_INTERRUPTION_BACKLOG_RECOVERY_AND_CURRENT_MAIN_REVALIDATION; broader scenario, performance and milestone acceptance pending",
+  "claim_boundary": "Real current-main persistence and broker restart/backlog recovery; successful current-main required workflows; exact-main stale-state browser acceptance from technical-closure run 47781777713. Does not claim AV-SCEN-07 five-minute interruption/drain target, AV-SCEN-01/09, BENCH-PERF-CORE, final evaluation or DEP-035 milestone readiness.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-48B9-20261207.json",
+      "sha256": "7cff96d7bf3772dad2594862f801e916c049699fe2c6057822d5e035fa6216ce"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-48B9.md",
+      "sha256": "5c42294d870990c4a75f2933170aa81e4b1505a345ad5e40c6318b8fec15fe20"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-48B9.md",
+      "sha256": "dab0bfc4413314ca1a8fdc2cb5daa598f2e9dcbe93df6170eac2fe846323a62f"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-48B9-20261207.json",
+      "sha256": "71db0834a9796d72274c5205a36937e9284752e6d60bedcf02007e0ac3e8ed95"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-07.json",
+      "sha256": "d2ae271289ade2f64325002955dbeacbbb64841a9c897684f8ca58307197992b"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/EVID-WP-TWIN-002-CURRENT-MAIN-48B9-20261207/README.md",
+      "sha256": "5697474a47c268855cce0299de88338b7244b555921395e4c309b1aba1909bb8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "020cd4dd015083d9731ab7896ebea36b774c013bd3e6080fa8ac64d372691859"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "sha256": "2d97938837b352a01d607df5c8b44abb8057c2cbc8802d28240939d4a2e6a1e8"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "7a9669559e533784c516f6670d94b0ccfbcaf32a11ff5cd945976118176fb500"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "f22cee75f8969f580190cadb825defbc93cc40016dc44d7440a0f4ec62580fd8"
+    },
+    {
+      "path": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "sha256": "9ed79df85c338601def6931ce7fc4ea8992a1d9c9bdc40b4d2072dda1eca3886"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "7279a05afd9466db33ce5fd2815fca3c9c6fb1290feedef66292cd14c59a13d9"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "2100d1dc061b4d663fda331ad6fd87178ea9b9d69c53b4e18cca11c72e54a11e"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "a2f6feee4ca4d0903c7f45e102ea4e8f02046cc50921a07c5d0461a54c65ea0b"
+    }
+  ]
+}

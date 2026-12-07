@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-48B9-20261207",
+  "work_package": "WP-TWIN-002",
+  "source_main_sha": "48b9f74c292c978f684395cf9ab7e86b05ff0a84",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18 and NATS JetStream loopback services from ci/scripts/integration_services.sh, prefix cap-twin002-main48b9-20261207h. Images: postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 and nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca.",
+  "command": "With CI_POSTGRES_IMAGE=postgres:18-alpine, CI_PG_DSN and CI_NATS_URL pointed at the isolated services, OUTBOX_TWIN_TEST_DISPOSABLE=1 and TWIN_TEST_DISPOSABLE=1: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine; uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine; uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine; uv run --project ci --locked python -m pytest ci/integration/test_twin_broker_recovery.py -m integration -q -p pytest_quarantine.",
+  "result": "PASS: Twin non-integration tests 23 passed (6 integration tests deselected); real PostgreSQL projection tests 6 passed; real Core outbox to durable Twin JetStream integration tests 2 passed; actual JetStream interruption/backlog recovery test 1 passed in 41.06 seconds. Required ci, projectctl-full-regression and release workflows also succeeded on exact current main 48b9f74c292c978f684395cf9ab7e86b05ff0a84. The successful exact-main integration run at technical-closure main 501b424605a37ddc20765484c54c9045e8a030b1 also included the Core/Twin stale-state browser acceptance.",
+  "cleanup": "The uniquely prefixed PostgreSQL/NATS services were removed by the integration_services.sh EXIT cleanup. The recovery test removed its own uniquely named NATS container. No shared demo or Plane service was stopped or modified."
+}
