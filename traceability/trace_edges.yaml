@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e1f4837b8b0a9114b9fb84140e2cb88003eb71dba10cfb0f3b4c834ccb7a7109
+  sha256: 7989f00d7d48c41941f76394bbcf97aaf0484dce33176ef3a4b9c5d9e7e35c5e
 requirements:
   FR-GOV-001:
     meta:
@@ -5420,7 +5420,7 @@ requirements:
       workload: release deployments
       hardware: N/A (not hardware-bound)
       observed: null
-    note: a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; no application image carries Core yet.
+    note: a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; the first release binding a schema target (manufacturing-core:0007_lot_lineage) was deployed and migrated on INTEGRATION by RUN-CICD-002-INT-002.
     realization:
       surface: migration stage of the deploy path with pre- and post-checks, an inspectable status surface and halt semantics
       deployable: deploy command
@@ -8913,6 +8913,8 @@ edges:
 - {"from": "NFR-DEP-004", "relation": "VERIFIED_BY", "to": "TEST-CICD-003-001", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-004", "relation": "VERIFIED_BY", "to": "TEST-CICD-003-002", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-003-DEV-001", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-002-INT-002", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-002-INT-003", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "NFR-INV-44", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "DX-INV-51", "applicability": "PLANNED"}
