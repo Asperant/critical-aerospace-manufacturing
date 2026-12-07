@@ -1,0 +1,9 @@
+{
+  "include": ["src"],
+  "extraPaths": [
+    "src",
+    "../../packages/contracts/src"
+  ],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "standard"
+}

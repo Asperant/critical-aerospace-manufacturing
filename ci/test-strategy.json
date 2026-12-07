@@ -25,7 +25,7 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_wp_test_002_contract_suite.py", "owner": "Asrın", "work_package": "WP-TEST-002", "families": ["TEST-DATA-CONTRACTVALID", "TEST-EVT-SCHEMA"], "test_ids": ["TEST-TEST-002-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_ai_tool_contract.py", "owner": "Asrın", "work_package": "WP-AI-002", "families": ["TEST-AI-TOOLS"], "test_ids": ["TEST-AI-002-001"],
+    {"path": "ci/tests/test_ai_tool_contract.py", "owner": "Asrın", "work_package": "WP-AI-002", "families": ["TEST-AI-TOOLS", "TEST-AUTH-NEG", "TEST-SEC-AISURFACE"], "test_ids": ["TEST-AI-002-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_vision_inspection_observation_contract.py", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-EVT-SCHEMA"], "test_ids": ["TEST-VIS-001-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
