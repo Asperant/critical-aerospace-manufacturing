@@ -1,0 +1,86 @@
+{
+  "run_id": "RUN-CICD-002-INT-001",
+  "work_package": "WP-CICD-002",
+  "kind": "INTEGRATION run (EV-L3, shared host): a main-derived release deployed into the cap-platform environment from a clean checkout of its commit",
+  "boundary_mode": "REAL",
+  "code_revision": "c7e43050cd66e19660b67fa1e746b688bd8c374b",
+  "release_run": "47844558405",
+  "release_id": "REL-66272f5c5474-47844558405",
+  "release_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+  "recorded_at": "2026-12-07T15:26:49+00:00",
+  "outcomes": {
+    "refusal_dirty_tree": {
+      "result": "FAILED",
+      "preflight": "1 manual change(s) in the host source tree (NFR-DEP-003): [' M infra/compose/README.md']"
+    },
+    "refusal_unknown_digest": {
+      "result": "FAILED",
+      "preflight": "digest not found in the registry: ['ghcr.io/asperant/cap-mlflow@sha256:0000000000000000000000000000000000000000000000000000000000000000']"
+    },
+    "deploy": {
+      "result": "SUCCEEDED",
+      "stages": {
+        "preflight": "PASSED",
+        "migrate": "PASSED",
+        "rollout": "PASSED",
+        "health": "PASSED",
+        "smoke": "PASSED"
+      },
+      "record_id": "DEP-REC-20261207T152027Z-2041efbc"
+    }
+  },
+  "steps": [
+    {
+      "step": "manifest",
+      "exit_code": 0,
+      "note": "REL-66272f5c5474-47844558405 at 66272f5c5474",
+      "output": "release-manifest.json"
+    },
+    {
+      "step": "refusal-dirty-tree",
+      "exit_code": 1,
+      "note": "result FAILED",
+      "output": "refusal-dirty-tree.record.json"
+    },
+    {
+      "step": "refusal-unknown-digest",
+      "exit_code": 1,
+      "note": "result FAILED",
+      "output": "refusal-unknown-digest.record.json"
+    },
+    {
+      "step": "migration-status-before",
+      "exit_code": 0,
+      "note": "the read-only migration status",
+      "output": "migration-status-before.txt"
+    },
+    {
+      "step": "deploy",
+      "exit_code": 0,
+      "note": "result SUCCEEDED",
+      "output": "deploy.record.json"
+    },
+    {
+      "step": "migration-status-after",
+      "exit_code": 0,
+      "note": "the read-only migration status",
+      "output": "migration-status-after.txt"
+    },
+    {
+      "step": "demo-core-image",
+      "exit_code": 0,
+      "note": "the running demo-runtime container's image reference",
+      "output": "demo-core-container-image.txt"
+    },
+    {
+      "step": "container-image",
+      "exit_code": 0,
+      "note": "the running container's image reference",
+      "output": "mlflow-container-image.txt"
+    }
+  ],
+  "non_zero_explained": {
+    "refusal-dirty-tree": "expected: the host source tree carried a manual change",
+    "refusal-unknown-digest": "expected: the forged digest is not in the registry"
+  }
+}

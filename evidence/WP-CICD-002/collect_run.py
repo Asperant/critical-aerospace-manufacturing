@@ -6,6 +6,9 @@ has published the image of a main commit:
     uv run --project ci --locked python evidence/WP-CICD-002/collect_run.py <release-run-id> [NNN]
 
 The optional NNN numbers the run (RUN-CICD-002-DEV-NNN); every run is kept, failed ones too.
+`INT-NNN` instead names an INTEGRATION run (RUN-CICD-002-INT-NNN, EV-L3 on the shared host):
+it deploys into the host's `cap-platform` environment with the operator's
+CAP_MIGRATION_DSN / CAP_RUNTIME_ROLE and records `migration-status` before and after.
 
 It downloads that run's ReleaseManifest, checks out the release commit in a throw-away
 worktree and, with `python -m cap_release deploy`:
@@ -34,7 +37,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-RUN_ID = "RUN-CICD-002-DEV-" + (sys.argv[2] if len(sys.argv) > 2 else "001")
+_SUFFIX = sys.argv[2] if len(sys.argv) > 2 else "001"
+INTEGRATION = _SUFFIX.startswith("INT-")
+RUN_ID = "RUN-CICD-002-" + (_SUFFIX if INTEGRATION else "DEV-" + _SUFFIX)
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 REPO = "Asperant/critical-aerospace-manufacturing"
 
@@ -66,6 +71,13 @@ def main() -> int:
         (str(root), "<repo>"),
         (str(work), "<tmp>"),
         (socket.gethostname(), "<host>"),
+    ]
+    # Operator secrets (passwords, DSNs) must never reach the evidence.
+    replacements += [
+        (value, "<redacted>")
+        for name, value in os.environ.items()
+        if len(value) >= 8
+        and (name.endswith(("_PASSWORD", "_SECRET", "_DSN", "_API_KEY")))
     ]
 
     def clean(text: str) -> str:
@@ -121,11 +133,11 @@ def main() -> int:
         print(done.stderr, file=sys.stderr)
         return 2
     state = work / "state"
-    env = {
-        **os.environ,
-        "PYTHONPATH": "tools/release/src",
-        "CAP_RELEASE_STATE_DIR": str(state),
-    }
+    env = {**os.environ, "PYTHONPATH": "tools/release/src"}
+    if (
+        not INTEGRATION
+    ):  # an INTEGRATION run keeps its record in the host's release state
+        env["CAP_RELEASE_STATE_DIR"] = str(state)
     deploy = [
         "uv",
         "run",
@@ -173,8 +185,33 @@ def main() -> int:
         forged_path.write_text(json.dumps(forged), "utf-8")
         refusal_digest = run_deploy("refusal-unknown-digest", forged_path)
 
+        def migration_status(label: str) -> None:
+            done = sh(*deploy[:-1], "migration-status", cwd=tree, env=env)
+            save(f"{label}.txt", done.stdout + done.stderr)
+            record(
+                label, done.returncode, "the read-only migration status", f"{label}.txt"
+            )
+
         # (c) the real deployment
+        if INTEGRATION:
+            migration_status("migration-status-before")
         success = run_deploy("deploy", manifest_path)
+        if INTEGRATION:
+            migration_status("migration-status-after")
+            core = sh(
+                "docker",
+                "inspect",
+                "cap-platform-demo-core-1",
+                "--format",
+                "{{.Config.Image}} | {{.Image}}",
+            )
+            save("demo-core-container-image.txt", core.stdout)
+            record(
+                "demo-core-image",
+                core.returncode,
+                "the running demo-runtime container's image reference",
+                "demo-core-container-image.txt",
+            )
         inspect = sh(
             "docker",
             "inspect",
@@ -199,7 +236,8 @@ def main() -> int:
             cwd=tree,
         )
         save("compose-images.txt", build_probe.stdout + build_probe.stderr)
-        sh("infra/compose/stack.sh", "down", cwd=tree, env=env)
+        if not INTEGRATION:  # the INTEGRATION environment stays up after its deployment
+            sh("infra/compose/stack.sh", "down", cwd=tree, env=env)
     finally:
         sh("git", "worktree", "remove", "--force", str(tree))
         shutil.rmtree(work, ignore_errors=True)
@@ -207,7 +245,12 @@ def main() -> int:
     summary = {
         "run_id": RUN_ID,
         "work_package": "WP-CICD-002",
-        "kind": "DEV run on the shared host: the first published image, deployed from a clean checkout of its commit",
+        "kind": (
+            "INTEGRATION run (EV-L3, shared host): a main-derived release deployed into the "
+            "cap-platform environment from a clean checkout of its commit"
+            if INTEGRATION
+            else "DEV run on the shared host: the first published image, deployed from a clean checkout of its commit"
+        ),
         "boundary_mode": "REAL",
         "code_revision": sh("git", "rev-parse", "HEAD").stdout.strip(),
         "release_run": release_run,

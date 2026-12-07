@@ -1,0 +1,22 @@
+warning: `VIRTUAL_ENV=<repo>/ci/.venv` does not match the project environment path `ci/.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.11.16
+Creating virtual environment at: ci/.venv
+   Building cap-artifacts @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/artifacts
+   Building cap-contracts @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/contracts
+   Building cap-observability @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/observability
+   Building manufacturing-simulator @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/services/manufacturing-simulator
+   Building manufacturing-scheduler @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/services/scheduler-service
+   Building mfgctl @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/tools/mfgctl
+   Building projectctl @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/tools/projectctl
+   Building vision-service @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/services/vision-service
+   Building cap-event-consumer @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/event-consumer
+      Built vision-service @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/services/vision-service
+      Built projectctl @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/tools/projectctl
+      Built manufacturing-scheduler @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/services/scheduler-service
+      Built manufacturing-simulator @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/services/manufacturing-simulator
+      Built mfgctl @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/tools/mfgctl
+      Built cap-contracts @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/contracts
+      Built cap-event-consumer @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/event-consumer
+      Built cap-observability @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/observability
+      Built cap-artifacts @ file://<home>/.cache/tmp/cicd002-zt_g8xof/host-checkout/packages/artifacts
+Installed 72 packages in 622ms

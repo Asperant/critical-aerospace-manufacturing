@@ -1,0 +1,63 @@
+{
+  "environment": {
+    "class": "INTEGRATION",
+    "id": "integration"
+  },
+  "finished_at": "2026-12-07T15:05:39+00:00",
+  "host_source": {
+    "checked_out_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+    "manual_patches": 0,
+    "release_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997"
+  },
+  "manifest_sha256": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d",
+  "previous_release_id": null,
+  "record_id": "DEP-REC-20261207T145722Z-1b786edf",
+  "release_id": "REL-66272f5c5474-47844558405",
+  "result": "FAILED",
+  "rollback": null,
+  "schema": "cap.deployment-record/v1",
+  "stages": [
+    {
+      "detail": "main-derived, ci-gate green, digests present, host source clean",
+      "finished_at": "2026-12-07T14:57:28+00:00",
+      "result": "PASSED",
+      "stage": "preflight",
+      "started_at": "2026-12-07T14:57:22+00:00"
+    },
+    {
+      "detail": "database already at 0007_lot_lineage; nothing to apply",
+      "finished_at": "2026-12-07T14:57:28+00:00",
+      "result": "PASSED",
+      "stage": "migrate",
+      "started_at": "2026-12-07T14:57:28+00:00"
+    },
+    {
+      "detail": "Restored 9 messages for stream '$G > CAP_EVENTS' in 165ms\nnats-1             | [1] 2026/12/07 14:51:05.872782 [INF]   Recovering 1 consumers for stream - '$G > CAP_EVENTS'\nnats-1             | [1] 2026/12/07 14:51:05.925519 [INF] Listening for client connections on 0.0.0.0:4222\nnats-1             | [1] 2026/12/07 14:51:05.925620 [INF] Server is ready\nERROR: profile(s) full did not become healthy",
+      "finished_at": "2026-12-07T15:05:39+00:00",
+      "result": "FAILED",
+      "stage": "rollout",
+      "started_at": "2026-12-07T14:57:28+00:00"
+    },
+    {
+      "detail": "an earlier stage did not pass",
+      "finished_at": null,
+      "result": "NOT_RUN",
+      "stage": "health",
+      "started_at": null
+    },
+    {
+      "detail": "an earlier stage did not pass",
+      "finished_at": null,
+      "result": "NOT_RUN",
+      "stage": "smoke",
+      "started_at": null
+    }
+  ],
+  "started_at": "2026-12-07T14:57:22+00:00",
+  "supply_chain_verification": {
+    "ci_gate": "success",
+    "digests_in_registry": true,
+    "main_derived": true,
+    "tags_trusted": false
+  }
+}
