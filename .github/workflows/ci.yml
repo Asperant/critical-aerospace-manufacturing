@@ -350,6 +350,8 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
       - name: Vision pipeline over REAL SeaweedFS (WP-VIS-001)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_pipeline_integration.py -m integration -q -p pytest_quarantine
+      - name: Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)
+        run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_oracle_taint_integration.py -m integration -q -p pytest_quarantine
       - name: Vision idempotent consumer over real PostgreSQL and JetStream (WP-EVT-003)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_worker_idempotency.py -m integration -q -p pytest_quarantine
       - name: Set up Node (version pinned in .node-version)

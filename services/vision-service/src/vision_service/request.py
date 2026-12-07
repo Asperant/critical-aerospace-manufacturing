@@ -3,7 +3,9 @@
 IC-VIS-001 is owned by its producer and its exact schema is not frozen yet
 (02 marks the field list as derived candidates). This module accepts only the
 fields Vision needs and rejects every other field, so Oracle or evaluator labels
-cannot enter the inference path by accident. It is not a published contract.
+cannot enter the inference path by accident, and admits the referenced artifact
+only under the Oracle-taint policy (vision_service.taint, WP-VIS-009). It is not a
+published contract.
 """
 
 from __future__ import annotations
@@ -14,6 +16,9 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from cap_artifacts import ArtifactReference, InvalidReferenceError
+
+from vision_service.errors import RequestError
+from vision_service.taint import check_input_artifact
 
 OPAQUE = re.compile(r"^\S{1,128}$")
 FIELDS = frozenset(
@@ -28,11 +33,8 @@ SUBJECT_FIELDS = frozenset(
         "route_visit_id",
     }
 )
-IMAGE_TYPE = "inspection_image"
 
-
-class RequestError(ValueError):
-    """The request is malformed or outside Vision's accepted input; names fields only."""
+__all__ = ["InspectionWork", "RequestError", "Subject", "parse_request"]
 
 
 @dataclass(frozen=True)
@@ -94,12 +96,7 @@ def parse_request(value: object) -> InspectionWork:
     except InvalidReferenceError:
         raise RequestError("artifact: invalid cap.artifact-ref/v1 reference") from None
     world_id = _opaque(data, "world_id", "")
-    if artifact.data["artifact_type"] != IMAGE_TYPE:
-        raise RequestError(f"artifact/artifact_type: expected {IMAGE_TYPE}")
-    if artifact.data["classification"] == "RESTRICTED_ORACLE":
-        raise RequestError(
-            "artifact/classification: Oracle artifacts are not Vision input"
-        )
+    check_input_artifact(artifact)
     if artifact.data["context"]["world_id"] != world_id:
         raise RequestError("world_id: does not match the artifact context")
     return InspectionWork(

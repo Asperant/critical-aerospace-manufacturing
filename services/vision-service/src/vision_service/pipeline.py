@@ -2,6 +2,8 @@
 InspectionObservation v1 payload (02: InspectionRequested -> Artifact Retrieval ->
 Inference -> Structured InspectionObservation).
 
+The artifact is admitted under the Oracle-taint policy (vision_service.taint)
+against the store's own view of the reference before any byte is read.
 Artifact integrity failures (unavailable, missing or checksum mismatch) raise and
 produce no observation: they are infrastructure faults, never perception results.
 An artifact that is readable but not an evaluable image yields NOT_EVALUATED.
@@ -26,6 +28,7 @@ from vision_service.image import SUPPORTED_CONTENT_TYPES, decode_image
 from vision_service.png import ImageDecodeError
 from vision_service.preprocessing import PREPROCESSING_VERSION, preprocess
 from vision_service.request import InspectionWork
+from vision_service.taint import read_input
 
 OUTPUT_SCHEMA_VERSION = "vision.inspection-observation.v1"
 EVENT_TYPE = "vision.inspection-observation"
@@ -33,7 +36,10 @@ SUPPORTED_CONTENT_TYPE = "image/png"
 
 
 class ArtifactReader(Protocol):
-    """cap_artifacts.ArtifactStore satisfies this: verified reads of AVAILABLE versions."""
+    """cap_artifacts.ArtifactStore satisfies this: the store's authoritative view of
+    a reference and verified reads of AVAILABLE versions."""
+
+    def current(self, ref: ArtifactReference) -> ArtifactReference: ...
 
     def read(self, ref: ArtifactReference) -> bytes: ...
 
@@ -87,7 +93,7 @@ def inspect(
     """Return one InspectionObservation v1 payload for `work`."""
     policy = policy or ThresholdPolicy()
     started = clock()
-    data = reader.read(work.artifact)
+    data = read_input(reader, work.artifact)
 
     quality, flags = "VALID", ()
     defects: list[dict[str, Any]] = []
