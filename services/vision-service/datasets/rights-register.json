@@ -1,0 +1,83 @@
+{
+  "schema": "vision.dataset-rights-register/v1",
+  "sources": [
+    {
+      "source_id": "mvtec-ad",
+      "name": "MVTec Anomaly Detection dataset (MVTec AD)",
+      "licence_status": "VERIFIED",
+      "licence": "CC-BY-NC-SA-4.0",
+      "commercial_use": "RESTRICTED",
+      "redistribution": "RESTRICTED",
+      "annotation": "pixel-precise anomaly masks; over 5000 high-resolution images in 15 object and texture categories",
+      "citation": "MVTec AD - A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection; extended version linked from the page (Springer, s11263-020-01400-4); authors and venue not in the page text",
+      "checked_on": "2026-12-07",
+      "checked_source": "official dataset page www.mvtec.com/company/research/datasets/mvtec-ad (HTTP 200)",
+      "finding": "Page states release under CC BY-NC-SA 4.0 and that commercial use is not allowed. Redistribution follows the ShareAlike licence; no separate clause."
+    },
+    {
+      "source_id": "kolektorsdd2",
+      "name": "Kolektor Surface-Defect Dataset 2 (KolektorSDD2)",
+      "licence_status": "VERIFIED",
+      "licence": "CC-BY-NC-SA-4.0",
+      "commercial_use": "RESTRICTED",
+      "redistribution": "RESTRICTED",
+      "annotation": "356 defective and 2979 defect-free images (about 230x630 px); train 246/2085, test 110/894; annotation type not stated on the page",
+      "citation": "Bozic, Tabernik, Skocaj. Mixed supervision for surface-defect detection: from weakly to fully supervised learning. Computers in Industry, 2021",
+      "checked_on": "2026-12-07",
+      "checked_source": "official dataset page www.vicos.si/resources/kolektorsdd2 (HTTP 200)",
+      "finding": "Page states CC BY-NC-SA 4.0; commercial use requires contacting the authors."
+    },
+    {
+      "source_id": "neu-surface-defect",
+      "name": "NEU surface defect database (NEU-CLS / NEU-DET)",
+      "licence_status": "NO_EXPLICIT_LICENCE",
+      "licence": null,
+      "commercial_use": "UNSTATED",
+      "redistribution": "UNSTATED",
+      "annotation": "1800 grayscale 200x200 images, 6 classes x 300; NEU-DET gives class and bounding-box location per defect",
+      "citation": "Song and Yan, Applied Surface Science 285 (2013) 858-864; He, Song, Meng, Yan, IEEE TIM 69(4) 2020; Bao et al., IEEE TIM 2021",
+      "checked_on": "2026-12-07",
+      "checked_source": "official researcher homepage faculty.neu.edu.cn/songkechen (HTTP 200)",
+      "finding": "Page asks for citation only; no licence or use terms stated. Ambiguous rights: excluded from any core dependency."
+    },
+    {
+      "source_id": "gc10-det",
+      "name": "GC10-DET metallic surface defect dataset",
+      "licence_status": "NO_EXPLICIT_LICENCE",
+      "licence": null,
+      "commercial_use": "UNSTATED",
+      "redistribution": "UNSTATED",
+      "annotation": "README says box-level ground truth while the repository description says pixel-level; image count and classes not stated in the README",
+      "citation": "Deep Metallic Surface Defect Detection: the New Benchmark and Detection Network (authors/venue not stated on the page)",
+      "checked_on": "2026-12-07",
+      "checked_source": "official GitHub repository lvxiaoming2019/GC10-DET-Metallic-Surface-Defect-Datasets README (HTTP 200); no LICENSE file",
+      "finding": "README welcomes use and asks for citation; no licence. Annotation type is contradictory on the page. Ambiguous rights: excluded from any core dependency."
+    },
+    {
+      "source_id": "magnetic-tile",
+      "name": "Magnetic Tile defect dataset (Huang et al.)",
+      "licence_status": "NO_EXPLICIT_LICENCE",
+      "licence": null,
+      "commercial_use": "UNSTATED",
+      "redistribution": "UNSTATED",
+      "annotation": "README: 6 common defect types with pixel-level ground truth; repository folders MT_Blowhole, MT_Break, MT_Crack, MT_Fray, MT_Uneven, MT_Free; image count not stated",
+      "citation": "Saliency of magnetic tile surface defects (authors' paper; authors/venue not stated in the README)",
+      "checked_on": "2026-12-07",
+      "checked_source": "official GitHub repository abin24/Magnetic-tile-defect-datasets. (name ends with a period) README via GitHub API; GitHub reports no licence",
+      "finding": "README welcomes use and asks research users to cite the paper; no licence. Used only as a methodological reference for the WP-VIS-001 baseline design; no data is a product dependency. Ambiguous rights: excluded from any core dependency."
+    },
+    {
+      "source_id": "gdxray",
+      "name": "GDXray X-ray image database (GRIMA, D. Mery)",
+      "licence_status": "UNVERIFIED",
+      "licence": null,
+      "commercial_use": "UNKNOWN",
+      "redistribution": "UNKNOWN",
+      "annotation": "not read",
+      "citation": null,
+      "checked_on": "2026-12-07",
+      "checked_source": "official page domingomery.ing.puc.cl/material/gdxray: HTTP 301 to a malformed URL on another domain; not followed",
+      "finding": "Official terms could not be read. Excluded from any core dependency until the terms are verified."
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "schema": "vision.dataset-version/v1",
+  "dataset_id": "vision-smoke-synthetic",
+  "version": 1,
+  "modality": "grayscale-image/png-8bit",
+  "provenance_class": "SYNTHETIC",
+  "parent_version": null,
+  "source_datasets": [],
+  "licence": [
+    "PROJECT-OWNED-SYNTHETIC"
+  ],
+  "label_provenance": "SYNTHETIC",
+  "annotation_schema_version": "vision.image-label/v1 (defect | no_defect; planted-defect ground truth)",
+  "preprocessing": null,
+  "split_manifest": null,
+  "generator": {
+    "entrypoint": "vision_service.smoke.sample",
+    "version": "smoke-sample/1",
+    "config": {
+      "count": 8,
+      "size": 512
+    },
+    "seeds": "numpy default_rng(1000 + index), index 0..7; even indexes carry one planted 4x20 bright defect"
+  },
+  "sample_count": 8,
+  "class_distribution": {
+    "defect": 4,
+    "no_defect": 4
+  },
+  "samples": [
+    {
+      "name": "smoke-00",
+      "sha256": "bcdb010267908d6f45a4c99cc8254a341a9c7f8f9f013a4fbece9316b188c54c",
+      "label": "defect"
+    },
+    {
+      "name": "smoke-01",
+      "sha256": "23cfa80b27a15fa790ba4d6dd95a08c4f6e8fb0c6632504f3d0edbccd182642a",
+      "label": "no_defect"
+    },
+    {
+      "name": "smoke-02",
+      "sha256": "8f9bbd72e0ebbb0537f8c083fc87aeb78a2d322ff585864e7f3bff303bb1d11e",
+      "label": "defect"
+    },
+    {
+      "name": "smoke-03",
+      "sha256": "14773aca9bde31a89f0e5870e8980cae80fb5dd5bceeb7611ae4361c18108077",
+      "label": "no_defect"
+    },
+    {
+      "name": "smoke-04",
+      "sha256": "5f721b87be511a1d5c6e52b2745051a061b987741d2869ea0c2558a7667fcd36",
+      "label": "defect"
+    },
+    {
+      "name": "smoke-05",
+      "sha256": "03ba410ff0fa551d1b5d46a8173a42016203f248eeedd01cde04bbfa9934ec94",
+      "label": "no_defect"
+    },
+    {
+      "name": "smoke-06",
+      "sha256": "3104d91279a41364f8ad8e22a3a3ad31a0fe72e2d0c4ac8a8e63e6823fe4a2ec",
+      "label": "defect"
+    },
+    {
+      "name": "smoke-07",
+      "sha256": "cca51eb2d593557e20b55cb402a74861d8cdc86415368ff8aec336536b02b26f",
+      "label": "no_defect"
+    }
+  ],
+  "content_hash": "4a5a82b2233ec6c6db110e10a0596305b938f3d90dafeab187569e7b5a791eff",
+  "creator": "Selman Özdemir (WP-VDATA-001)",
+  "source_commit": "deedc7158804b0996e6264f897355509cb81d793",
+  "data_location": "not stored; regenerated deterministically by the generator entrypoint"
+}
