@@ -1,0 +1,63 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-07",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+  "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI on ccd5096; t1-integration used disposable real PostgreSQL and NATS JetStream services.",
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests",
+      "workflow_run": 47872083512,
+      "job_id": 146813966630,
+      "step": "Twin local projection tests and typing",
+      "result": "PASS"
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "result": "PASS"
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "step": "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)",
+      "result": "PASS"
+    }
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47872083512,
+      "conclusion": "success",
+      "main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47872083441,
+      "conclusion": "success",
+      "main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7"
+    },
+    {
+      "name": "release",
+      "run_id": 47872083752,
+      "conclusion": "success",
+      "main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7"
+    }
+  ],
+  "trace": {
+    "result": "PASS",
+    "validation_scope": "Evidence-only refresh based on exact current main ccd5096e290cd5bc30b076691c51d45ed5552ba7; no product code or requirement semantics changed.",
+    "strict_drift": "PASS"
+  },
+  "result": "PASS for exact-main Twin local projection tests, real PostgreSQL projection persistence and the real Core outbox to JetStream to durable Twin integration; formal AV-SCEN-01/E2E-01 and EV-L5 remain pending."
+}

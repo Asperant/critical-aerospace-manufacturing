@@ -1,0 +1,96 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+  "work_package": "WP-TWIN-001",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+  "source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+  "technical_closure_pr": 269,
+  "technical_closure_merge_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
+  "current_main_sha_at_refresh": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI; T1 integration uses disposable real PostgreSQL and NATS JetStream services.",
+  "status": "EXACT_MAIN_SELECTED_DOD_PASS_FORMAL_F0_ACCEPTANCE_PENDING",
+  "claim_boundary": "Selected local Twin projection boundary only. Formal AV-SCEN-01/E2E-01 and EV-L5 remain pending. No deployed identity, broad event-family, global readiness, or factory-data claim.",
+  "artifacts": [
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "ef52e8b45325790abe624039c8f76517e196f4528117af4e7c85f2a1891a84a7"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "106256d42cb32e4888d914689b4b0a0725237128bfac7e5b7c82fa177f86c0fc"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "7017d81ade9ee8f36ccc233a1096a21d37e82fa7cb73c1ce5bb0726f668d3eb3"
+    },
+    {
+      "path": "traceability/generated/verification_coverage.csv",
+      "sha256": "b5b7f5f53a185135140acec6908507d51c7c117ebdeeb315895f625e64e57f10"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "bfc34649ecdd91f0cf49793d8ab6b8af2f7c3a909a14680cd2fcd88130915e2b"
+    },
+    {
+      "path": "traceability/generated/claim_coverage.csv",
+      "sha256": "3eb1d3c5e96fa0e86606d7bd9ad69da1852604f3cb368d61124136fcd6a7b077"
+    },
+    {
+      "path": "traceability/generated/orphan_report.json",
+      "sha256": "5623e1033dfe2d38e500e850884d1cdabeb2190c7fdc081ac3eeca0bffa7cacf"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "43f4cac7fb07d6430150d026554062a4a24fd8e4f4e7f22af9fda66336e845fe"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "020cd4dd015083d9731ab7896ebea36b774c013bd3e6080fa8ac64d372691859"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/migrations/0001_twin.sql",
+      "sha256": "03fadc590c791f0315390961e0f03fc59481d5685cd682d1ac6504674cd40dc6"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v1.json",
+      "sha256": "fbd9006e52c3fa551f5c75c031363021a4375bd7c4ccb3d094b24e22c491afe9"
+    },
+    {
+      "path": "packages/contracts/registry/core.lot-held.v2.json",
+      "sha256": "cce932fb88a30ad0c253a0fd4f831c337dd728c7dc3ac1be6b2d5eda9f73a6f6"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/DOD-ASSESSMENT-CCD5096-2026-12-07.md",
+      "sha256": "89db3c2410022697082bd03a30a86c1732af25603dc37684ff848bb262a49a5c"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/CURRENT-MAIN-VALIDATION-CCD5096-2026-12-07.md",
+      "sha256": "cf73841e42f5bf5c20ad29f70eebdfe36ba2eec19dc4fa58c4c1ad8147ae7c57"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207.json",
+      "sha256": "92c8b95f0202e131064f9347a622ed447d384a726e24d30057f7c45dedbf1310"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-07.json",
+      "sha256": "0410df863c29bd1d371f5f32baa9c48eb9bf6b96bd69d0bb47b6d79f566e76b5"
+    },
+    {
+      "path": "evidence/WP-TWIN-001/EVID-WP-TWIN-001-CURRENT-MAIN-CCD5096-20261207/README.md",
+      "sha256": "8dea91a946da324303e5b644be8d9a60c2c37dd6296958ea7d78a88aff0c34dc"
+    }
+  ]
+}
