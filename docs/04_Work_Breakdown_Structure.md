@@ -2278,7 +2278,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-VIS-PUBLIC |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/vision-service/src/vision_service/datasets.py`; `services/vision-service/datasets/`; `services/vision-service/tests/test_datasets.py` |
 
 **Purpose.** Keep every dataset used for a formal claim identified by source, version and rights status.
 

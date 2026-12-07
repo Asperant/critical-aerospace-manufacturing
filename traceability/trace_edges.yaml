@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: d9d396a2385dcdfa6455cacd362c07e56da99a4f33d361a38ae73e26e3ce4464
+  sha256: 12efd9721ef706f2146a848e9a5f36256f64a9ec02725683e9b4ad56859e4981
 requirements:
   FR-GOV-001:
     meta:
@@ -1317,14 +1317,15 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
+    note: SYNTHETIC/PUBLIC provenance class, digest-pinned DatasetVersion records, rights register and dataset card are implemented and CI-checked (WP-VDATA-001). The INSP-VIS-DATASET EVALUATION inspection and BENCH-VIS-001 remain pending.
     realization:
       surface: dataset card + provenance class field (SYNTHETIC/PUBLIC)
       deployable: Vision dataset pipeline (GAP-RTM-003 allocation)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/datasets.py; services/vision-service/datasets/
   FR-VIS-012:
     meta:
       class: F1
@@ -6836,7 +6837,8 @@ edges:
 - {"from": "FR-VIS-011", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-MODEL", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-DATA", "applicability": "PLANNED"}
-- {"from": "FR-VIS-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-011", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/datasets.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-011", "relation": "REALIZED_BY", "to": "repo:services/vision-service/datasets/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-011", "relation": "USES_DATA", "to": "Vision DatasetVersion", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "VERIFIED_BY", "to": "INSP-VIS-DATASET", "applicability": "PLANNED"}
 - {"from": "FR-VIS-011", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
