@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e3ec71359361ae59324a26b5a9190a8e3fa111a1799702fe62426abb83ae166f
+  sha256: 4b2a04dca6f0bb18e6d3d49d942c7e4fcf1578991ad6b23ae6d3594a9dcd5109
 requirements:
   FR-GOV-001:
     meta:
@@ -2981,7 +2981,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: OD-CICD-01 is decided as JSON documents validated by JSON Schema (release/README.md); an ADR follows when the ADR index can admit it (WP-DOC-002). Identities without a producer are NOT_YET_PRODUCED.
+    note: 'OD-CICD-01 is decided as JSON documents validated by JSON Schema (release/README.md); no ADR is required: 02 leaves the representation to the implementation and no mandatory ADR trigger applies (release/README.md). Identities without a producer are NOT_YET_PRODUCED.'
     realization:
       surface: ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)
       deployable: release workflow and deploy command

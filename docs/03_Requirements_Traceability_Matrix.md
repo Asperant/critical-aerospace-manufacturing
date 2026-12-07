@@ -5645,7 +5645,7 @@ FR-PLAT-005:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "OD-CICD-01 is decided as JSON documents validated by JSON Schema (release/README.md); an ADR follows when the ADR index can admit it (WP-DOC-002). Identities without a producer are NOT_YET_PRODUCED."
+  note: "OD-CICD-01 is decided as JSON documents validated by JSON Schema (release/README.md); no ADR is required: 02 leaves the representation to the implementation and no mandatory ADR trigger applies (release/README.md). Identities without a producer are NOT_YET_PRODUCED."
 FR-PLAT-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-006 L170084"}
   DERIVED_FROM: [ITEM-47, ITEM-61, TECH-INV-14]

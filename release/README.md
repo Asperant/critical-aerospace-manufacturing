@@ -102,8 +102,12 @@ contract messages and exception class names are surfaced.
   JSON documents validated by a JSON Schema shipped with the tool; a manifest is
   fingerprinted by the SHA-256 of its canonical (sorted-key, compact) JSON and a record
   names that fingerprint. 02 leaves JSON schema, a database table or another form to the
-  implementation. This is recorded here until an ADR can be admitted to the ADR index
-  (WP-DOC-002); an ADR for OD-CICD-01 is a follow-up.
+  implementation. No ADR is required: 02 makes the representation an implementation-time
+  choice, and it meets none of the mandatory ADR triggers of `docs/adr/README.md` (no
+  boundary, ownership, authority, persistence-technology, event-backbone, trust-boundary or
+  deployment-topology change; a format choice behind the fixed conceptual field lists).
+  This section is the decision record. A later change that makes these records a canonical
+  persistence surface (for example a database table) would be such a trigger.
 - **Identities without a producer are explicit.** Model, workflow, prompt/tool/routing,
   knowledge-index and configuration-schema versions, and the database schema target
   (until `manufacturing-core` is a release image), are `NOT_YET_PRODUCED` with a reason, never
