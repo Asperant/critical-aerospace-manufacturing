@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-20261207",
+  "work_package": "WP-CORE-004",
+  "source_main_sha": "eaba0c1e00916ccbc6519b69c077d8f98f416a42",
+  "technical_closure_sha": "d2753de2d6f142fca822c055a6ff6d3a809a40bf",
+  "boundary_mode": "REAL",
+  "environment": "disposable loopback PostgreSQL 18.6 on 127.0.0.1:55441; isolated test databases and migration/runtime roles",
+  "command": "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55441/ci CORE_TEST_DISPOSABLE=1 uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_rework.py services/manufacturing-core/tests/test_lineage.py services/manufacturing-core/tests/persistence/test_rework_persistence.py services/manufacturing-core/tests/persistence/test_lineage_persistence.py services/manufacturing-core/tests/persistence/test_genealogy_queries.py -m 'not integration or integration' -q",
+  "result": "PASS: 138 passed in 21.34 seconds across the focused rework, lineage and genealogy-query modules; this does not cover ExecuteApprovedReworkDirective or integrated real-lineage acceptance.",
+  "cleanup": "Disposable container cap-asrin-core004-postgres-20261207 stopped and removed; fixtures dropped their isolated databases and roles."
+}
