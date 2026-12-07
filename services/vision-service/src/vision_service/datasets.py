@@ -408,3 +408,67 @@ def regenerate(
         for image in produced
     )
     return content_hash(samples)
+
+
+def catalog_report(root: Path) -> dict[str, Any]:
+    """Health surface of the dataset catalog (NFR-DATA-006 provenance coverage).
+
+    Never raises for a governance failure: the report carries ``status=FAILED`` and
+    the field-only error, so CI and operators see why the catalog is unusable.
+    """
+    try:
+        register, versions = load_catalog(root)
+    except DatasetGovernanceError as exc:
+        return {
+            "schema": "vision.dataset-catalog-report/v1",
+            "status": "FAILED",
+            "error": str(exc),
+        }
+    identified = [
+        item
+        for item in versions.values()
+        if item.licence
+        and (item.provenance_class == "SYNTHETIC" or item.source_datasets)
+    ]
+    statuses = Counter(entry.licence_status for entry in register.values())
+    return {
+        "schema": "vision.dataset-catalog-report/v1",
+        "status": "OK",
+        "dataset_versions": len(versions),
+        "provenance_identified_percent": (
+            100.0 * len(identified) / len(versions) if versions else 100.0
+        ),
+        "by_provenance_class": dict(
+            Counter(item.provenance_class for item in versions.values())
+        ),
+        "core_admissible_versions": sorted(
+            item.key
+            for item in versions.values()
+            if core_dependency_admissible(item, register)
+        ),
+        "rights_register_sources": len(register),
+        "rights_by_status": dict(sorted(statuses.items())),
+        "core_dependency_allowed_sources": sorted(
+            key for key, entry in register.items() if entry.core_dependency_allowed
+        ),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="python -m vision_service.datasets",
+        description="Validate the Vision dataset catalog and print its report.",
+    )
+    parser.add_argument(
+        "root", type=Path, nargs="?", default=Path("services/vision-service/datasets")
+    )
+    args = parser.parse_args(argv)
+    report = catalog_report(args.root)
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return 0 if report["status"] == "OK" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
