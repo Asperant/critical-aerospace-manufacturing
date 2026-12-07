@@ -1161,7 +1161,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-SNAPCON |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | `services/operational-twin/src/operational_twin/scheduling_snapshot.py`; `services/operational-twin/tests/test_scheduling_snapshot.py`; `services/scheduler-service/src/manufacturing_scheduler/snapshot.py`; `services/scheduler-service/tests/test_snapshot_twin.py` |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Provide the stable read surface used by UI, AI and Scheduler, including the SchedulingSnapshot contract.
 

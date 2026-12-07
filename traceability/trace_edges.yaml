@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 0afe368adb6ed908083d5902eafebebac4fed612490238c467eec16dc91a9f52
+  sha256: d9d396a2385dcdfa6455cacd362c07e56da99a4f33d361a38ae73e26e3ce4464
 requirements:
   FR-GOV-001:
     meta:
@@ -895,11 +895,10 @@ requirements:
       coverage: ALLOCATED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: The versioned Twin SchedulingSnapshot query and Scheduler consumer adapter exist and are contract-tested with the published fixture. Production projection-provider integration and the other promised UI/AI read surfaces remain unverified; no REAL acceptance is inferred.
     realization:
       surface: read-only query API + SchedulingSnapshot export; consumer read scopes
       deployable: digital-twin-service
-      ref: services/operational-twin/src/operational_twin/scheduling_snapshot.py; services/scheduler-service/src/manufacturing_scheduler/snapshot.py
+      ref: TBD_BY_IMPLEMENTATION
   FR-TWIN-009:
     meta:
       class: F1
@@ -3685,7 +3684,6 @@ requirements:
       workload: WP-NORMAL
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
-    note: Twin records method-level SchedulingSnapshot query duration with a bounded outcome label. This does not measure the required backend/BFF receipt-to-response path; BENCH-PERF-CORE remains NOT_YET_EXECUTED.
   NFR-PERF-002:
     meta:
       class: S2
@@ -3746,7 +3744,6 @@ requirements:
       workload: WP-NORMAL (healthy backbone)
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
-    note: WP-TWIN-003 query-duration instrumentation does not measure canonical-event-to-readable-projection lag. The required NFR-PERF-004 p95/p99 evaluation remains NOT_YET_EXECUTED.
   NFR-PERF-005:
     meta:
       class: S2
@@ -6529,8 +6526,7 @@ edges:
 - {"from": "FR-TWIN-008", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-008", "relation": "EXPOSED_BY", "to": "Twin Query API", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-008", "relation": "EXPOSED_BY", "to": "IC-SCH-001 SchedulingSnapshot", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-008", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/scheduling_snapshot.py", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-008", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/snapshot.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-008", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-008", "relation": "VERIFIED_BY", "to": "TEST-TWIN-READONLY", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-008", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
