@@ -1907,7 +1907,7 @@ DEP-051:
   precise_requirement: null
   risk_class: DR-4
   source: "Item 66 #55; Item 68 #59"
-  status: NOT_READY
+  status: READY
 DEP-052:
   predecessor: {node: DN-VIS-SPLIT, owner: "Selman"}
   successor: {node: DN-VIS-BASELINES, owner: "Selman"}
