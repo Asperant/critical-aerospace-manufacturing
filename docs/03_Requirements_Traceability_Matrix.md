@@ -4136,31 +4136,31 @@ FR-TWIN-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-003 L169895"}
   DERIVED_FROM: [ITEM-11, DT-INV-03, INT-INV-04, UI-INV-04]
   ALLOCATED_TO: [ARCH-TWIN-STATE, ARCH-WORLD-SCOPE]
-  REALIZED_BY: {surface: "epistemic-class tagging in projection model", deployable: "digital-twin-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "epistemic-class tagging in projection model", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/tests/test_projector.py"}
   EXPOSED_BY: ["Twin Query API (epistemic field)"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-09]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-004 L169896"}
   DERIVED_FROM: [ITEM-11, DT-INV-07]
   ALLOCATED_TO: [ARCH-TWIN-FRESHNESS, ARCH-TWIN-API]
-  REALIZED_BY: {surface: "revision/freshness metadata on query responses", deployable: "digital-twin-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "revision/freshness metadata on query responses", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/src/operational_twin/postgres_projection.py; tools/demo-runtime/src/cap_demo_runtime/bff.py"}
   EXPOSED_BY: ["Twin Query API (revision/freshness)"]
   VERIFIED_BY: [TEST-TWIN-FRESHNESS, BENCH-PERF-CORE]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-005 L169897"}
   DERIVED_FROM: [ITEM-11, EVTINF-INV-09, OBS-INV-11, UI-INV-13]
   ALLOCATED_TO: [ARCH-TWIN-FRESHNESS]
-  REALIZED_BY: {surface: "sequence-gap detector + persisted stale marking", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/src/operational_twin/nats_consumer.py; services/operational-twin/migrations/0001_twin.sql; tools/demo-runtime/src/cap_demo_runtime/migrate.py; services/operational-twin/tests/test_postgres_projection.py"}
+  REALIZED_BY: {surface: "sequence-gap and transport-lag detection with persisted stale/degraded marking", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/src/operational_twin/nats_consumer.py; services/operational-twin/src/operational_twin/freshness.py; services/operational-twin/migrations/0001_twin.sql; tools/demo-runtime/src/cap_demo_runtime/migrate.py; tools/demo-runtime/src/cap_demo_runtime/twin_worker.py; services/operational-twin/tests/test_postgres_projection.py; ci/integration/test_core_outbox_twin.py"}
   EXPOSED_BY: ["Twin Query API (staleness)"]
   VERIFIED_BY: [TEST-TWIN-FRESHNESS]
   EXERCISED_IN: [AV-SCEN-07]
@@ -7247,13 +7247,14 @@ NFR-UX-002:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-UX-002 L172560"}
   DERIVED_FROM: [ITEM-33, NFR-INV-52, UI-INV-13, OBS-INV-11]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-TWIN-FRESHNESS]
+  REALIZED_BY: {surface: "BFF propagates Twin freshness and Command Center visibly labels stale/degraded state", deployable: "operations-bff → Command Center", ref: "tools/demo-runtime/src/cap_demo_runtime/bff.py; services/command-center-web/src/routes/OverviewPage.tsx; services/command-center-web/e2e/demo-runtime.spec.ts"}
   MEASUREMENT: {metric: "known-stale user-facing state presented as current", threshold: "= 0", workload: "staleness injection (AV-SCEN-07/08)", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-UI-SEMANTICS]
   EXERCISED_IN: [AV-SCEN-07]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 NFR-UX-003:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-UX-003 L172571"}
   DERIVED_FROM: [ITEM-24, ITEM-33, NFR-INV-53, UI-INV-07]

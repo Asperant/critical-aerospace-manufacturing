@@ -7,7 +7,7 @@ does not provision streams or infer a world from message payloads.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from .postgres_projection import PostgresProjectionStore
@@ -87,6 +87,7 @@ def build_consumer(
     projection_store: PostgresProjectionStore,
     expected_world_id: str,
     expected_branch_id: str = "PRIMARY",
+    freshness_is_degraded: Callable[[], bool] | None = None,
 ):
     """Build the EVT-003 transaction-owning boundary around local projection.
 
@@ -133,6 +134,16 @@ def build_consumer(
             expected_branch_id=expected_branch_id,
         )
         projection_store.apply(connection, projector, projection_event)
+        if (
+            freshness_is_degraded is not None
+            and freshness_is_degraded()
+            and projection_store.mark_degraded(
+                connection,
+                world_id=expected_world_id,
+                branch_id=expected_branch_id,
+            )
+        ):
+            projector.mark_degraded("event consumer lag")
 
     class _TwinConsumer(Consumer):
         def _apply(self, event: Event, context: DeliveryContext) -> Any:

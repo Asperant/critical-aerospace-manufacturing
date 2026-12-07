@@ -20,6 +20,7 @@ from operational_twin import (
     ProjectionState,
     Projector,
 )
+from operational_twin.freshness import ProjectionFreshnessMonitor
 from operational_twin.nats_consumer import build_consumer
 from psycopg import Connection, sql
 from psycopg.conninfo import make_conninfo
@@ -201,6 +202,93 @@ def test_gap_marker_is_ignored_after_the_missing_revision_wins_the_race(
     caught_up = restore(twin_database_dsn, store, "RACE")
     assert caught_up.health()["status"] == "FRESH"
     assert caught_up.health()["source_revision"] == "E-2"
+
+
+def test_recoverable_transport_lag_persists_until_drain_and_never_clears_a_gap(
+    twin_database_dsn: str,
+) -> None:
+    store = PostgresProjectionStore("twin-test-freshness-monitor")
+    projector = Projector(ProjectionState("LAG-WORLD"))
+    assert (
+        apply_event(
+            twin_database_dsn,
+            store,
+            projector,
+            event("LAG-E-1", 1, world_id="LAG-WORLD", aggregate_id="LOT-LAG"),
+        )
+        == "PROCESSED"
+    )
+    monitor = ProjectionFreshnessMonitor(
+        connect=lambda: connect_dict(twin_database_dsn),
+        projection_store=store,
+        projector=projector,
+    )
+
+    monitor.observe(connected=True)
+    assert monitor.is_degraded()
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "DEGRADED"
+    )
+    monitor.observe(connected=False)
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "DEGRADED"
+    )
+    assert monitor.is_degraded()
+
+    consumer_projector = restore(twin_database_dsn, store, "LAG-WORLD")
+    consumer = build_consumer(
+        ledger=ProcessedMessageLedger("twin_consumer"),
+        scope="twin-test-freshness-monitor",
+        connect=lambda: connect_dict(twin_database_dsn),
+        projector=consumer_projector,
+        projection_store=store,
+        expected_world_id="LAG-WORLD",
+        freshness_is_degraded=monitor.is_degraded,
+    )
+    assert (
+        asyncio.run(
+            consumer.handle(
+                _Delivery(
+                    _wire_event(
+                        "LAG-E-2", 2, world_id="LAG-WORLD", aggregate_id="LOT-LAG"
+                    )
+                ),
+                DeliveryContext(),
+            )
+        )
+        is Outcome.PROCESSED
+    )
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "DEGRADED"
+    )
+
+    monitor.observe(connected=True, pending=2, ack_pending=0)
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "DEGRADED"
+    )
+    assert monitor.event_lag == 2
+    monitor.observe(connected=False)
+    assert monitor.event_lag == 2
+    monitor.observe(connected=True, pending=0, ack_pending=0)
+    assert not monitor.is_degraded()
+    assert monitor.event_lag == 0
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "FRESH"
+    )
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        assert (
+            store.mark_stale(
+                connection,
+                event("LAG-E-4", 4, world_id="LAG-WORLD", aggregate_id="LOT-LAG"),
+            )
+            is True
+        )
+    monitor.observe(connected=False)
+    monitor.observe(connected=True, pending=0, ack_pending=0)
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "STALE"
+    )
 
 
 def test_world_and_branch_projections_restore_independently(

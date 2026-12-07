@@ -32,8 +32,15 @@ applies this migration and supplies a schema-scoped runtime connection.
 `nats_consumer.py` reuses the EVT-002 envelope validator and binds the EVT-003
 consumer to `PostgresProjectionStore` in the same caller-owned transaction.
 Stream, subject, durable and ACK settings remain explicit inputs; this package
-does not provision or alter NATS durables. Real Core publication and deployed
-JetStream delivery remain DEP-032/CHG-035 integration work.
+does not provision or alter NATS durables. The demo Twin worker observes broker
+disconnects and JetStream pending/unacknowledged deliveries. It persists
+recoverable lag as `DEGRADED`, keeps known sequence gaps `STALE`, and clears a
+degraded status only after the connection is available and the durable backlog
+is drained. The real Core outbox → PostgreSQL → JetStream → Twin acceptance
+exercises a two-event backlog and verifies the status stays degraded until both
+events are projected. This does not measure the separate five-minute outage and
+15-minute drain target in NFR-REL-006. When the OTLP endpoint is configured, the
+worker exports `twin_event_lag` as pending plus unacknowledged JetStream events.
 
 ## Recovery
 

@@ -267,6 +267,95 @@ class PostgresProjectionStore:
         )
         return True
 
+    def mark_degraded(
+        self,
+        connection: Any,
+        *,
+        world_id: str,
+        branch_id: str = "PRIMARY",
+    ) -> bool:
+        """Persist recoverable transport lag without weakening a known gap."""
+        self._require_transaction(connection)
+        self._lock_scope(connection, world_id, branch_id)
+        row = _fetchone(
+            connection,
+            """
+            SELECT status FROM twin.projection_revision
+            WHERE world_id = %s AND branch_id = %s
+            """,
+            (world_id, branch_id),
+        )
+        if row is None or row[0] == "STALE":
+            return False
+        if row[0] == "DEGRADED":
+            return False
+        connection.execute(
+            """
+            UPDATE twin.projection_revision
+            SET status = 'DEGRADED', updated_at = now()
+            WHERE world_id = %s AND branch_id = %s AND status = 'FRESH'
+            """,
+            (world_id, branch_id),
+        )
+        return True
+
+    def mark_fresh(
+        self,
+        connection: Any,
+        *,
+        world_id: str,
+        branch_id: str = "PRIMARY",
+    ) -> bool:
+        """Clear recoverable lag only after the consumer reports no backlog.
+
+        An unresolved sequence gap is stronger evidence of staleness and must
+        remain visible until the missing revisions are applied.
+        """
+        self._require_transaction(connection)
+        self._lock_scope(connection, world_id, branch_id)
+        pending_gap = _fetchone(
+            connection,
+            """
+            SELECT 1 FROM twin.projection_gap
+            WHERE consumer_scope = %s AND world_id = %s AND branch_id = %s
+            LIMIT 1
+            """,
+            (self.consumer_scope, world_id, branch_id),
+        )
+        if pending_gap is not None:
+            return False
+        row = _fetchone(
+            connection,
+            """
+            SELECT status FROM twin.projection_revision
+            WHERE world_id = %s AND branch_id = %s
+            """,
+            (world_id, branch_id),
+        )
+        if row is None or row[0] != "DEGRADED":
+            return False
+        result = connection.execute(
+            """
+            UPDATE twin.projection_revision
+            SET status = 'FRESH', updated_at = now()
+            WHERE world_id = %s AND branch_id = %s AND status = 'DEGRADED'
+            """,
+            (world_id, branch_id),
+        )
+        return result.rowcount == 1
+
+    def _lock_scope(self, connection: Any, world_id: str, branch_id: str) -> None:
+        if not world_id.strip() or not branch_id.strip():
+            raise ValueError("projection world and branch must be nonblank")
+        lock_key = json.dumps(
+            [self.consumer_scope, world_id, branch_id],
+            ensure_ascii=True,
+            separators=(",", ":"),
+        )
+        connection.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (lock_key,)
+        )
+
     @staticmethod
     def _require_transaction(connection: Any) -> None:
         if connection.info.transaction_status.name != "INTRANS":

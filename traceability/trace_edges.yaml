@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 4585d6f398e28d1c6e24679f4ae2dfc6d253f01a4f68adc2bba708d5c6685810
+  sha256: 894e540f2ad1cbb2c943abcf4b3552dc3b4ecd8661e1bec8e92033a76aedd510
 requirements:
   FR-GOV-001:
     meta:
@@ -799,13 +799,13 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: epistemic-class tagging in projection model
       deployable: digital-twin-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/operational-twin/src/operational_twin/projector.py; services/operational-twin/tests/test_projector.py
   FR-TWIN-004:
     meta:
       class: F1
@@ -817,13 +817,13 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: revision/freshness metadata on query responses
       deployable: digital-twin-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/operational-twin/src/operational_twin/projector.py; services/operational-twin/src/operational_twin/postgres_projection.py; tools/demo-runtime/src/cap_demo_runtime/bff.py
   FR-TWIN-005:
     meta:
       class: F1
@@ -839,9 +839,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
     realization:
-      surface: sequence-gap detector + persisted stale marking
+      surface: sequence-gap and transport-lag detection with persisted stale/degraded marking
       deployable: digital-twin-service
-      ref: services/operational-twin/src/operational_twin/projector.py; services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/src/operational_twin/nats_consumer.py; services/operational-twin/migrations/0001_twin.sql; tools/demo-runtime/src/cap_demo_runtime/migrate.py; services/operational-twin/tests/test_postgres_projection.py
+      ref: services/operational-twin/src/operational_twin/projector.py; services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/src/operational_twin/nats_consumer.py; services/operational-twin/src/operational_twin/freshness.py; services/operational-twin/migrations/0001_twin.sql; tools/demo-runtime/src/cap_demo_runtime/migrate.py; tools/demo-runtime/src/cap_demo_runtime/twin_worker.py; services/operational-twin/tests/test_postgres_projection.py; ci/integration/test_core_outbox_twin.py
   FR-TWIN-006:
     meta:
       class: F1
@@ -5836,15 +5836,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known-stale user-facing state presented as current
       threshold: = 0
       workload: staleness injection (AV-SCEN-07/08)
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: BFF propagates Twin freshness and Command Center visibly labels stale/degraded state
+      deployable: operations-bff → Command Center
+      ref: tools/demo-runtime/src/cap_demo_runtime/bff.py; services/command-center-web/src/routes/OverviewPage.tsx; services/command-center-web/e2e/demo-runtime.spec.ts
   NFR-UX-003:
     meta:
       class: H0
@@ -6431,7 +6435,8 @@ edges:
 - {"from": "FR-TWIN-003", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-STATE", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-SCOPE", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "EXPOSED_BY", "to": "Twin Query API (epistemic field)", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-TWIN-003", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-003", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/tests/test_projector.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "VERIFIED_BY", "to": "TEST-TWIN-EPISTEMIC", "applicability": "PLANNED"}
@@ -6440,7 +6445,9 @@ edges:
 - {"from": "FR-TWIN-004", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-FRESHNESS", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-API", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "EXPOSED_BY", "to": "Twin Query API (revision/freshness)", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-TWIN-004", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-004", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/postgres_projection.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-004", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/bff.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "VERIFIED_BY", "to": "TEST-TWIN-FRESHNESS", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-004", "relation": "VERIFIED_BY", "to": "BENCH-PERF-CORE", "applicability": "PLANNED"}
@@ -6453,9 +6460,12 @@ edges:
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/postgres_projection.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/nats_consumer.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/freshness.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/migrations/0001_twin.sql", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/migrate.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/twin_worker.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/tests/test_postgres_projection.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-005", "relation": "REALIZED_BY", "to": "repo:ci/integration/test_core_outbox_twin.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-07", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-005", "relation": "VERIFIED_BY", "to": "TEST-TWIN-FRESHNESS", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-005", "relation": "MITIGATES", "to": "PERF-R03", "applicability": "PLANNED"}
@@ -8958,6 +8968,9 @@ edges:
 - {"from": "NFR-UX-002", "relation": "DERIVED_FROM", "to": "OBS-INV-11", "applicability": "PLANNED"}
 - {"from": "NFR-UX-002", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "NFR-UX-002", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-FRESHNESS", "applicability": "PLANNED"}
+- {"from": "NFR-UX-002", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/bff.py", "applicability": "RECORDED"}
+- {"from": "NFR-UX-002", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/OverviewPage.tsx", "applicability": "RECORDED"}
+- {"from": "NFR-UX-002", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/e2e/demo-runtime.spec.ts", "applicability": "RECORDED"}
 - {"from": "NFR-UX-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-07", "applicability": "PLANNED"}
 - {"from": "NFR-UX-002", "relation": "VERIFIED_BY", "to": "TEST-UI-SEMANTICS", "applicability": "PLANNED"}
 - {"from": "NFR-UX-003", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
