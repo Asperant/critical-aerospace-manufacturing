@@ -18,8 +18,12 @@ dependencies = [
     "manufacturing-scheduler==0.1.0",
     "vision-service==0.1.0",
     "cap-artifacts",
+    "cap-observability[otel]",
     "numpy>=2,<3",
 ]
+
+[tool.uv.sources]
+cap-observability = { path = "../../packages/observability", editable = true }
 
 [tool.setuptools.packages.find]
 where = ["src"]

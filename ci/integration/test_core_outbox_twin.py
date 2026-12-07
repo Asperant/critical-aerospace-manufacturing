@@ -32,6 +32,7 @@ from manufacturing_core.transitions import CoreTransitionService
 from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.api import DeliverPolicy
 from nats.js.errors import NotFoundError
+from operational_twin.freshness import ProjectionFreshnessMonitor
 from operational_twin.nats_consumer import build_consumer
 from operational_twin.postgres_projection import PostgresProjectionStore
 from operational_twin.projector import ProjectionState, Projector
@@ -134,35 +135,40 @@ def connect_dict(dsn: str) -> psycopg.Connection[DictRow]:
     return psycopg.Connection[DictRow].connect(dsn, row_factory=dict_row)
 
 
-def core_hold_outbox_record(dsn: str) -> OutboxRecord:
-    occurred = datetime(2026, 11, 23, 12, tzinfo=UTC)
+def core_hold_outbox_record(dsn: str, suffix: str = "1") -> OutboxRecord:
+    occurred = datetime(2026, 11, 23, 12 + int(suffix), tzinfo=UTC)
+    route_id = f"ROUTE-OUTBOX-{suffix}"
+    order_id = f"ORDER-OUTBOX-{suffix}"
+    lot_id = f"LOT-OUTBOX-{suffix}"
+    revision = f"CORE-REV-{suffix}"
+    hold_id = f"HOLD-OUTBOX-{suffix}"
     with connect_runtime(dsn) as connection, connection.transaction():
         connection.execute(
             "INSERT INTO core.manufacturing_route(id, revision) VALUES (%s, %s)",
-            ("ROUTE-OUTBOX-1", "route-r1"),
+            (route_id, f"route-r{suffix}"),
         )
         connection.execute(
             "INSERT INTO core.production_order(id, revision, route_id) VALUES (%s, %s, %s)",
-            ("ORDER-OUTBOX-1", "order-r1", "ROUTE-OUTBOX-1"),
+            (order_id, f"order-r{suffix}", route_id),
         )
         connection.execute(
             "INSERT INTO core.lot(id, revision, order_id) VALUES (%s, %s, %s)",
-            ("LOT-OUTBOX-1", "CORE-REV-1", "ORDER-OUTBOX-1"),
+            (lot_id, revision, order_id),
         )
         connection.execute(
             "INSERT INTO core.lot_state(id, revision) VALUES (%s, %s)",
-            ("LOT-OUTBOX-1", "CORE-REV-1"),
+            (lot_id, revision),
         )
         command = PlaceLotOnHold.model_validate(
             {
-                "idempotency_key": "hold-outbox-1",
+                "idempotency_key": f"hold-outbox-{suffix}",
                 "world_id": "OUTBOX-TEST-WORLD",
-                "correlation_id": "CORR-OUTBOX-1",
-                "causation_id": "INCIDENT-OUTBOX-1",
-                "target": {"entity_type": "Lot", "entity_id": "LOT-OUTBOX-1"},
-                "expected": {"expected_revision": "CORE-REV-1"},
+                "correlation_id": f"CORR-OUTBOX-{suffix}",
+                "causation_id": f"INCIDENT-OUTBOX-{suffix}",
+                "target": {"entity_type": "Lot", "entity_id": lot_id},
+                "expected": {"expected_revision": revision},
                 "hold_reason": "inspection anomaly",
-                "material_hold_id": "HOLD-OUTBOX-1",
+                "material_hold_id": hold_id,
             }
         )
         outcome = CoreTransitionService(connection).place_lot_on_hold(
@@ -170,11 +176,16 @@ def core_hold_outbox_record(dsn: str) -> OutboxRecord:
         )
         assert outcome.status is OutcomeStatus.ACCEPTED
         records = OutboxRepository(connection).pending()
-        assert len(records) == 1
-        record = records[0]
+        matching = [
+            item
+            for item in records
+            if item.event.causation_id == str(command.command_id)
+        ]
+        assert len(matching) == 1
+        record = matching[0]
         hold = connection.execute(
             "SELECT status, placed_command_id FROM core.material_hold WHERE id = %s",
-            ("HOLD-OUTBOX-1",),
+            (hold_id,),
         ).fetchone()
         assert hold is not None and hold["status"] == "ACTIVE"
         assert str(hold["placed_command_id"]) == str(command.command_id)
@@ -184,10 +195,14 @@ def core_hold_outbox_record(dsn: str) -> OutboxRecord:
 
 
 async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> None:
-    record = core_hold_outbox_record(database.core_runtime_dsn)
+    first_record = core_hold_outbox_record(database.core_runtime_dsn, "1")
     nc = await nats.connect(nats_url, connect_timeout=10)
     js = nc.jetstream()
-    stream, subject, durable = "CAP_EVENTS", "cap.core.events", "twin-outbox-test"
+    run_id = uuid.uuid4().hex[:10]
+    stream = f"TWIN_EVENTS_{run_id.upper()}"
+    subject = f"cap.twin.outbox.{run_id}"
+    durable = f"twin-outbox-test-{run_id}"
+    scope = f"twin-outbox-test-{run_id}"
     subscription: JetStreamConsumer | None = None
     stream_created = False
     try:
@@ -198,7 +213,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             stream_created = True
         else:
             pytest.fail(
-                "dedicated CAP_EVENTS fixture already exists; refusing to reuse it"
+                "dedicated Twin test stream already exists; refusing to reuse it"
             )
 
         publisher = JetStreamOutboxPublisher(js, stream, subject)
@@ -218,29 +233,50 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             relay = OutboxRelay(connection)
             assert await relay.publish_pending_async(failed_attempt, limit=25) == 0
             with connection.transaction():
-                failed = OutboxRepository(connection).get(record.outbox_id)
+                failed = OutboxRepository(connection).get(first_record.outbox_id)
         assert failed is not None
         assert failed.publication_status == "PENDING"
         assert failed.attempt_count == 1
         assert failed.last_error == "RuntimeError"
         assert failed_attempt.ack_seq is not None
 
+        second_record = core_hold_outbox_record(database.core_runtime_dsn, "2")
+        records = (first_record, second_record)
         with connect_dict(database.core_runtime_dsn) as connection:
             assert (
                 await OutboxRelay(connection).publish_pending_async(publisher, limit=25)
-                == 1
+                == 2
             )
         with connect_dict(database.admin_dsn) as connection, connection.transaction():
-            published = OutboxRepository(connection).get(record.outbox_id)
-        assert published is not None
-        assert published.publication_status == "PUBLISHED"
-        assert published.attempt_count == 1
+            published = [
+                OutboxRepository(connection).get(record.outbox_id) for record in records
+            ]
+        assert all(item is not None for item in published)
+        assert published[0] is not None
+        assert published[0].publication_status == "PUBLISHED"
+        assert published[0].attempt_count == 1
+        assert published[1] is not None
+        assert published[1].publication_status == "PUBLISHED"
         info = await js.stream_info(stream)
-        assert info.state.last_seq == failed_attempt.ack_seq
+        assert info.state.last_seq == failed_attempt.ack_seq + 1
 
-        scope = "twin-outbox-test"
         store = PostgresProjectionStore(scope)
         projector = Projector(ProjectionState("OUTBOX-TEST-WORLD"))
+        freshness = ProjectionFreshnessMonitor(
+            connect=lambda: connect_dict(database.twin_runtime_dsn),
+            projection_store=store,
+            projector=projector,
+        )
+
+        def persisted_freshness() -> str:
+            with (
+                connect_dict(database.twin_runtime_dsn) as connection,
+                connection.transaction(),
+            ):
+                return store.restore_projector(
+                    connection, world_id="OUTBOX-TEST-WORLD"
+                ).health()["freshness"]
+
         with (
             psycopg.connect(database.twin_runtime_dsn, autocommit=True) as twin_runtime,
             pytest.raises(psycopg.errors.InsufficientPrivilege),
@@ -253,6 +289,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             projector=projector,
             projection_store=store,
             expected_world_id="OUTBOX-TEST-WORLD",
+            freshness_is_degraded=freshness.is_degraded,
         )
         received_envelopes: list[EventEnvelope] = []
         identify = consumer.identify
@@ -280,42 +317,71 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             DeliveryContext(),
             ack_timeout=5,
         )
-        assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
-        assert len(received_envelopes) == 1
-        received = received_envelopes[0]
-        assert received.event_id == record.event.event_id
-        assert received.correlation_id == record.event.correlation_id
-        assert received.causation_id == record.event.causation_id
-        assert received.trace_id == record.event.trace_id
-        assert received.world_id == record.event.world_id
-        assert received.occurred_at == record.event.occurred_at.value
-        assert received.observed_at == record.event.observed_at
+        info = await js.consumer_info(stream, durable)
+        assert info.num_pending == 2
+        freshness.observe(
+            connected=nc.is_connected,
+            pending=info.num_pending,
+            ack_pending=info.num_ack_pending,
+        )
+        assert freshness.is_degraded()
+
+        for pending_after_receive in (1, 0):
+            assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
+            info = await js.consumer_info(stream, durable)
+            assert info.num_pending == pending_after_receive
+            freshness.observe(
+                connected=nc.is_connected,
+                pending=info.num_pending,
+                ack_pending=info.num_ack_pending,
+            )
+            expected_freshness = "DEGRADED" if pending_after_receive else "FRESH"
+            assert persisted_freshness() == expected_freshness
+
+        assert [item.event_id for item in received_envelopes] == [
+            record.event.event_id for record in records
+        ]
+        for received, record in zip(received_envelopes, records, strict=True):
+            assert received.correlation_id == record.event.correlation_id
+            assert received.causation_id == record.event.causation_id
+            assert received.trace_id == record.event.trace_id
+            assert received.world_id == record.event.world_id
+            assert received.occurred_at == record.event.occurred_at.value
+            assert received.observed_at == record.event.observed_at
 
         with connect_dict(database.admin_dsn) as connection:
             applied = connection.execute(
                 "SELECT event_id, world_id, aggregate_version FROM twin.applied_event "
-                "WHERE consumer_scope=%s AND event_id=%s",
-                (scope, record.event.event_id),
-            ).fetchone()
-            entity = connection.execute(
-                "SELECT state->>'lifecycle' AS lifecycle, source_event_id "
-                "FROM twin.projection_entity WHERE world_id=%s AND aggregate_id=%s",
-                ("OUTBOX-TEST-WORLD", "LOT-OUTBOX-1"),
-            ).fetchone()
+                "WHERE consumer_scope=%s ORDER BY applied_at, event_id",
+                (scope,),
+            ).fetchall()
+            entities = connection.execute(
+                "SELECT aggregate_id, state->>'lifecycle' AS lifecycle, source_event_id "
+                "FROM twin.projection_entity WHERE world_id=%s ORDER BY aggregate_id",
+                ("OUTBOX-TEST-WORLD",),
+            ).fetchall()
             revision = connection.execute(
                 "SELECT source_event_id, status FROM twin.projection_revision "
                 "WHERE world_id=%s AND branch_id='PRIMARY'",
                 ("OUTBOX-TEST-WORLD",),
             ).fetchone()
-            outbox = OutboxRepository(connection).get(record.outbox_id)
-        assert applied is not None and applied["event_id"] == record.event.event_id
-        assert applied["aggregate_version"] == 1
-        assert entity is not None and entity["lifecycle"] == "HELD"
-        assert entity["source_event_id"] == record.event.event_id
+            outbox_rows = [
+                OutboxRepository(connection).get(record.outbox_id) for record in records
+            ]
+        assert len(applied) == 2
+        assert {row["event_id"] for row in applied} == {
+            record.event.event_id for record in records
+        }
+        assert {row["aggregate_version"] for row in applied} == {1}
+        assert len(entities) == 2
+        assert all(row["lifecycle"] == "HELD" for row in entities)
+        assert {row["source_event_id"] for row in entities} == {
+            record.event.event_id for record in records
+        }
         assert revision is not None and revision["status"] == "FRESH"
-        assert revision["source_event_id"] == record.event.event_id
-        assert outbox is not None and outbox.publication_status == "PUBLISHED"
-        assert outbox.attempt_count == 1
+        assert revision["source_event_id"] == records[-1].event.event_id
+        assert all(item is not None for item in outbox_rows)
+        assert all(item.publication_status == "PUBLISHED" for item in outbox_rows)
 
         with pytest.raises(NatsTimeoutError):
             await subscription.receive_once(timeout=0.25)
