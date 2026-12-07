@@ -29,9 +29,17 @@ EXCEPTION_PROCESS_RULE = "BR-05"
 MAX_EXCEPTION_DAYS = 90
 DB_IMPORT = re.compile(r"^\s*(?:from|import)\s+(?:psycopg|asyncpg|sqlalchemy)\b")
 CORE_IMPORT = re.compile(r"^\s*(?:from|import)\s+manufacturing_core(?:\.|\s|$)")
-LITERAL_CREDENTIAL = re.compile(
-    r"\b(?:password|client_secret|api[_-]?key|access[_-]?token|refresh[_-]?token)\s*=\s*['\"]"
+JS_DB_MODULE = r"(?:pg|postgres|mysql|mysql2|sqlite3|better-sqlite3|sequelize|knex|typeorm|@prisma/client)(?:/[^'\"\s]*)?"
+JS_DB_IMPORT = re.compile(
+    rf"^\s*(?:import\s+(?:[^;]*?\s+from\s*)?|export\s+[^;]*?\s+from\s*)['\"]{JS_DB_MODULE}['\"]"
+    rf"|^\s*(?:const|let|var)\s+[\w$]+\s*=\s*require\s*\(\s*['\"]{JS_DB_MODULE}['\"]\s*\)"
+    rf"|\bimport\s*\(\s*['\"]{JS_DB_MODULE}['\"]\s*\)"
 )
+LITERAL_CREDENTIAL = re.compile(
+    r"(?:['\"]\s*)?\b(?:password|client[_-]?secret|api[_-]?key|access[_-]?token|refresh[_-]?token)\b['\"]?\s*[:=]\s*['\"]",
+    re.IGNORECASE,
+)
+SERVICE_SOURCE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx"}
 
 
 class Violation(str):
@@ -57,10 +65,53 @@ def check_registry(root: Path) -> list[str]:
     declarations: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     try:
-        authority = json.loads(authority_path.read_text(encoding="utf-8"))
-        producers = {item["producer"] for item in authority["producers"]}
+        authority: Any = json.loads(authority_path.read_text(encoding="utf-8"))
+        producers: set[str] = set()
+        family_owners: dict[str, tuple[str, str, tuple[str, ...]]] = {}
+        for item in authority["producers"]:
+            producer_name = item["producer"]
+            producers.add(producer_name)
+            source_roots: Any = item["source_roots"]
+            if (
+                not isinstance(source_roots, list)
+                or not source_roots
+                or any(
+                    not isinstance(root, str)
+                    or not root.endswith("/")
+                    or root.startswith("/")
+                    or ".." in Path(root).parts
+                    for root in cast("list[Any]", source_roots)
+                )
+            ):
+                raise ValueError(f"invalid source roots for producer {producer_name!r}")
+            for owned in item["contracts"]:
+                family = owned["family"]
+                if family in family_owners:
+                    errors.append(
+                        Violation(
+                            "BR-01",
+                            str(authority_path),
+                            f"{authority_path}: contract family {family!r} has multiple canonical producers",
+                        )
+                    )
+                else:
+                    family_owners[family] = (
+                        producer_name,
+                        owned["contract_type"],
+                        tuple(cast("list[str]", source_roots)),
+                    )
         for path in sorted(registry_dir.glob("*.json")):
-            value = json.loads(path.read_text(encoding="utf-8"))
+            raw_value: Any = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(raw_value, dict):
+                errors.append(
+                    Violation(
+                        "BR-01",
+                        str(path),
+                        f"{path}: contract declaration must be an object",
+                    )
+                )
+                continue
+            value = cast("dict[str, Any]", raw_value)
             contract_id = value.get("contract_id")
             producer = value.get("canonical_producer")
             if not isinstance(contract_id, str) or not contract_id.strip():
@@ -91,8 +142,69 @@ def check_registry(root: Path) -> list[str]:
                         f"{path}: producer {producer!r} is not registered",
                     )
                 )
+            if isinstance(contract_id, str) and contract_id.strip():
+                versioned = re.fullmatch(r"(.+)\.v[1-9][0-9]*", contract_id)
+                if versioned is None:
+                    errors.append(
+                        Violation(
+                            "BR-01",
+                            str(path),
+                            f"{path}: contract_id {contract_id!r} is not a versioned contract identity",
+                        )
+                    )
+                else:
+                    family = versioned[1]
+                    owner = family_owners.get(family)
+                    if owner is None:
+                        errors.append(
+                            Violation(
+                                "BR-01",
+                                str(path),
+                                f"{path}: contract family {family!r} has no canonical producer authority",
+                            )
+                        )
+                    else:
+                        expected_producer, expected_type, source_roots = owner
+                        if producer != expected_producer:
+                            errors.append(
+                                Violation(
+                                    "BR-01",
+                                    str(path),
+                                    f"{path}: canonical producer {producer!r} does not own family {family!r}; expected {expected_producer!r}",
+                                )
+                            )
+                        contract_type = value.get("contract_type")
+                        if contract_type != expected_type:
+                            errors.append(
+                                Violation(
+                                    "BR-01",
+                                    str(path),
+                                    f"{path}: contract type {contract_type!r} does not match owner declaration {expected_type!r} for family {family!r}",
+                                )
+                            )
+                        schema = value.get("output_schema")
+                        schema_path = (
+                            cast("dict[str, Any]", schema).get("path")
+                            if isinstance(schema, dict)
+                            else None
+                        )
+                        if (
+                            not isinstance(schema_path, str)
+                            or schema_path.startswith("/")
+                            or ".." in Path(schema_path).parts
+                            or not any(
+                                schema_path.startswith(root) for root in source_roots
+                            )
+                        ):
+                            errors.append(
+                                Violation(
+                                    "BR-01",
+                                    str(path),
+                                    f"{path}: output schema path is outside canonical producer {expected_producer!r} source roots",
+                                )
+                            )
             declarations.append(value)
-    except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         return [
             Violation(
                 "BR-01",
@@ -114,7 +226,9 @@ def check_registry(root: Path) -> list[str]:
 def check_service_sources(root: Path) -> list[str]:
     errors: list[str] = []
     source_root = root / "services"
-    for path in sorted(source_root.glob("*/src/**/*.py")):
+    for path in sorted(source_root.glob("*/src/**/*")):
+        if not path.is_file() or path.suffix not in SERVICE_SOURCE_SUFFIXES:
+            continue
         relative = path.relative_to(root).as_posix()
         is_core = relative.startswith("services/manufacturing-core/")
         try:
@@ -125,7 +239,9 @@ def check_service_sources(root: Path) -> list[str]:
             )
             continue
         for line_number, line in enumerate(lines, start=1):
-            if not is_core and DB_IMPORT.match(line):
+            python_db_import = path.suffix == ".py" and DB_IMPORT.match(line)
+            typed_db_import = path.suffix != ".py" and JS_DB_IMPORT.search(line)
+            if not is_core and (python_db_import or typed_db_import):
                 errors.append(
                     Violation(
                         "BR-02",
@@ -133,7 +249,7 @@ def check_service_sources(root: Path) -> list[str]:
                         f"{relative}:{line_number}: private database import outside manufacturing-core",
                     )
                 )
-            if not is_core and CORE_IMPORT.match(line):
+            if not is_core and path.suffix == ".py" and CORE_IMPORT.match(line):
                 errors.append(
                     Violation(
                         "BR-03",
