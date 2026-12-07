@@ -5,13 +5,28 @@
   "technical_closure_sha": "99cfb267af66f765e1c0e182b4b7f5d65eb2ed38",
   "run_id": "RUN-EVT-003-POSTMERGE-20261207",
   "required_ci": [
-    {"name": "ci", "run_id": 47752544656, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"},
-    {"name": "projectctl-full-regression", "run_id": 47752544599, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"},
-    {"name": "release", "run_id": 47752544682, "conclusion": "success", "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"}
+    {
+      "name": "ci",
+      "run_id": 47752544656,
+      "conclusion": "success",
+      "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47752544599,
+      "conclusion": "success",
+      "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"
+    },
+    {
+      "name": "release",
+      "run_id": 47752544682,
+      "conclusion": "success",
+      "main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12"
+    }
   ],
   "dod": {
     "source": "evidence/WP-EVT-003/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "c80c3f59e17af14cc91ae42826777cf1db9a04008d47b519a986b6754f47289c",
+    "source_sha256": "22f33612675cc8299a3dcff4f9f53efe76cfe57110a3a3beb2a115409335f8bf",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -28,7 +43,9 @@
     "validated_main_sha": "caf801f986e5e0a89198a2e37b03d57d228b2e12",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
-    "requirements": ["FR-EVT-005"]
+    "requirements": [
+      "FR-EVT-005"
+    ]
   },
   "acceptance_boundary": {
     "TEST-EVT-003-001": "PASS: 6 pure and 33 real PostgreSQL/JetStream framework tests",
