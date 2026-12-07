@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-001",
-  "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
+  "main_sha": "39109242dcea1bbcc5d7f70522140bf1a4a31e81",
   "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-3910924-20261207",
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-3910924-20261207",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47877290115,
+      "run_id": 47882463602,
       "conclusion": "success",
-      "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc"
+      "main_sha": "39109242dcea1bbcc5d7f70522140bf1a4a31e81"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47877290072,
+      "run_id": 47882463563,
       "conclusion": "success",
-      "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc"
+      "main_sha": "39109242dcea1bbcc5d7f70522140bf1a4a31e81"
     },
     {
       "name": "release",
-      "run_id": 47877289940,
+      "run_id": 47882463623,
       "conclusion": "success",
-      "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc"
+      "main_sha": "39109242dcea1bbcc5d7f70522140bf1a4a31e81"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-F8D0B6A-2026-12-07.md",
-    "source_sha256": "08517c6b7e74b8751d46451778125f4f71358aeccfde9e13136e240fb377b9b7",
+    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-3910924-2026-12-07.md",
+    "source_sha256": "885f47d3ea00c90dfbac69e5b47b5ea560d64f0e6a8fff48f822110f25e286e2",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -39,7 +39,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
+    "validated_main_sha": "39109242dcea1bbcc5d7f70522140bf1a4a31e81",
     "validation_scope": "Evidence-only refresh on exact current main; no product code or requirement semantics changed.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
@@ -53,7 +53,7 @@
     "FR-TWIN-001": "EVIDENCE_PENDING: formal F0 EV-L5 evaluation, AV-SCEN-01 and E2E-01 remain open.",
     "FR-TWIN-002": "CURRENT: event-derived projection and no-mutation boundary verified at EV-L2.",
     "FR-TWIN-009": "CURRENT: source EventID/revision persistence verified at EV-L2.",
-    "core_to_twin_integration": "PASS at exact main ccd5096; source paths are unchanged at current main f8d0b6a.",
+    "core_to_twin_integration": "PASS at exact main ccd5096; source paths are unchanged at current main 3910924.",
     "current_main_t1_integration": "SKIPPED; no current-main integration execution is claimed."
   }
 }
