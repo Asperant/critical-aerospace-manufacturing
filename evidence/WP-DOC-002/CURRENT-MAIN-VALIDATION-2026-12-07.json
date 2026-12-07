@@ -1,0 +1,39 @@
+{
+  "schema": "cap.current-main-validation/v1",
+  "work_package": "WP-DOC-002",
+  "main_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22",
+  "technical_closure_sha": "db86f8137637bcb4029edf8e9f3ed86332caab78",
+  "test": {
+    "path": "ci/tests/test_adr_scaffold.py",
+    "result": "PASS",
+    "passed": 51
+  },
+  "trace_validate": {
+    "result": "PASS",
+    "findings": 0,
+    "strict_drift": "PASS"
+  },
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47734174364,
+      "conclusion": "success",
+      "main_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47734174262,
+      "conclusion": "success",
+      "main_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22"
+    },
+    {
+      "name": "release",
+      "run_id": 47734174413,
+      "conclusion": "success",
+      "main_sha": "61c2466b7c2509f306d92b150cfe502b51a06d22"
+    }
+  ],
+  "adr_records": 13,
+  "adr_validation_state": "PENDING",
+  "fr_gov_004_evidence_state": "EVIDENCE_PENDING"
+}
