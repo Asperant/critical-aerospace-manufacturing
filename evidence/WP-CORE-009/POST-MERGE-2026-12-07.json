@@ -1,0 +1,49 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-CORE-009",
+  "main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "technical_closure_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47731708023,
+      "conclusion": "success",
+      "main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47731707980,
+      "conclusion": "success",
+      "main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320"
+    },
+    {
+      "name": "release",
+      "run_id": 47731708039,
+      "conclusion": "success",
+      "main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-CORE-009/DOD-ASSESSMENT-2026-12-07.md",
+    "source_sha256": "d80944abfab16fa00165ffa5ef14a3b02334161dbf7f671614cc5455178c1bdc",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-05": "PASS",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-CORE-003"
+    ]
+  },
+  "run_id": "RUN-CORE-009-POSTMERGE-20261207",
+  "evidence_bundle": "EVID-WP-CORE-009-POSTMERGE-20261207"
+}

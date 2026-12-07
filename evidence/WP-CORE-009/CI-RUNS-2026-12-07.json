@@ -1,0 +1,31 @@
+{
+  "schema": "cap.required-ci-evidence/v1",
+  "work_package": "WP-CORE-009",
+  "main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47731708023,
+      "conclusion": "success",
+      "head_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+      "jobs": {
+        "t1-static": "success",
+        "t1-unit": "success",
+        "t1-contract": "success",
+        "t1-integration": "skipped_by_scope"
+      }
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47731707980,
+      "conclusion": "success",
+      "head_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320"
+    },
+    {
+      "name": "release",
+      "run_id": 47731708039,
+      "conclusion": "success",
+      "head_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320"
+    }
+  ]
+}

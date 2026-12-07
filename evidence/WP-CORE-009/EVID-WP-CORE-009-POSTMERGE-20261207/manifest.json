@@ -1,0 +1,104 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-009-POSTMERGE-20261207",
+  "work_package": "WP-CORE-009",
+  "run_id": "RUN-CORE-009-POSTMERGE-20261207",
+  "source_main_sha": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "technical_closure_pr": 146,
+  "technical_closure_merge_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
+  "current_main_sha_at_refresh": "2f9e1a3055f72ba17e560db72ef67f121b0d4320",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main GitHub CI plus isolated loopback PostgreSQL 18.",
+  "status": "WP_SCOPED_CURRENT_MAIN_COMPONENT_AND_DEP020_CONSUMER_ACCEPTANCE_WITH_LATER_GATES_PENDING",
+  "claim_boundary": "WP-CORE-009 lifecycle component and DEP-020 producer-consumer binding only. DEP-019 runtime integration and full FR-CORE-003 / AV-SCEN-01 / E2E-01 acceptance remain pending.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-009/POST-MERGE-2026-12-07.json",
+      "sha256": "a6d05960711937bf936394f0629b5f6d3a0310aa7b16640d480d1d9eee364991"
+    },
+    {
+      "path": "evidence/WP-CORE-009/RUN-CORE-009-POSTMERGE-20261207.json",
+      "sha256": "331878097ec330822d57815db5ff623e5417bffd1b14a9ef11b11bddd05e1052"
+    },
+    {
+      "path": "evidence/WP-CORE-009/CI-RUNS-2026-12-07.json",
+      "sha256": "b29a3a6967f16d888581a83c7bdb8de9466605b72e09ae12f5989a0b974f890a"
+    },
+    {
+      "path": "evidence/WP-CORE-009/CURRENT-MAIN-VALIDATION-2026-12-07.md",
+      "sha256": "c6484448c0ac309f59972def3e477c3742d17e37d412889e6b7a8392ae49e761"
+    },
+    {
+      "path": "evidence/WP-CORE-009/DOD-ASSESSMENT-2026-12-07.md",
+      "sha256": "d80944abfab16fa00165ffa5ef14a3b02334161dbf7f671614cc5455178c1bdc"
+    },
+    {
+      "path": "evidence/WP-CORE-009/COMPONENT-READY.md",
+      "sha256": "f753206a6484fe202e0306d13ffddb417884bfc9ff10e04cd32fc169bbf087bf"
+    },
+    {
+      "path": "evidence/WP-CORE-009/TEST-CORE-LIFECYCLE.md",
+      "sha256": "e06d60a17aebda8df3ca088da5b7ded59ca5fbda5495750784d152bb41e14ebd"
+    },
+    {
+      "path": "evidence/readiness/DN-CORE-LIFECYCLE.json",
+      "sha256": "6b4971414b4b94dc3e4cb26c2aa7c94cdcc8a392af6a886f169f06b8410573bb"
+    },
+    {
+      "path": "evidence/WP-CORE-009/EVID-WP-CORE-009-POSTMERGE-20261207/README.md",
+      "sha256": "4cb044deb1d30847e48e9c0c1363736343c5d8d81223f17e70e480a255b07582"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "fb0a6e19d47a4989515c9985635081107d31e32e1449c98b8c0ea855b475fe86"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "37375b8eaf99ef90ee7b4fda9e7a4b417d779a8c5c2ebe97105a908892e5012e"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lifecycle.py",
+      "sha256": "15061cb9fbd02b6afd711f4b0836333e9b268a72dd210bd3d4a1f205f3701a9b"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/repository.py",
+      "sha256": "f506d1fa7a4c3c06f976fda5426ae9948d012ecb3268a8af25771f5965444c6b"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrations/0003_lifecycle.sql",
+      "sha256": "2b209583f6ce324e3aafdb40f34143082fbfe6dedfeb16b542af4aae29a20034"
+    },
+    {
+      "path": "services/manufacturing-core/alembic/versions/0003_lifecycle.py",
+      "sha256": "1baa377fb6ab61078c90e83ed2d90a4b53a67d9b463e89a3b395167812e8da21"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lifecycle.py",
+      "sha256": "b7f9627a91a46c5c0f4328598db4e239887408e4110f200f7e4518244d102ed5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_persistence.py",
+      "sha256": "eecf121f579cd0aa05117c0576ebd098397c0404870bcab184a555f64a24685b"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_transitions.py",
+      "sha256": "8961cb93c68e30bf79df156f3d2dbb713e112a72759d666971dbae54a99d5bf2"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "f89060e100a2b374b55d7a14ee622bbf54efd35f38fd6d656bdee63a6520bbec"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/observability.py",
+      "sha256": "7ea160d7603b05d07d082376886a194d8f8408ef30d1a44c2c711bd5b03a8d73"
+    },
+    {
+      "path": "services/manufacturing-core/README.md",
+      "sha256": "6c22c1d8e5440a8889556b72f61f7c89df73a2a92890ec7b6772f3fa3a7c5c86"
+    },
+    {
+      "path": "evidence/archive/WP-CORE-009/POST-MERGE-2026-11-25.json",
+      "sha256": "f8069dbf6db1ecf252dc10a797cb86ae7c39b35660b06ed62b4d8b7af0f30cac"
+    }
+  ]
+}
