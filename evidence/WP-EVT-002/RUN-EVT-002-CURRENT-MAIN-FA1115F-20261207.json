@@ -1,0 +1,78 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207",
+  "work_package": "WP-EVT-002",
+  "source_main_sha": "fa1115f26da69db0b2a0da1ff479dcea1d964647",
+  "technical_closure_sha": "bb6337519b76828a8b3b1621470ae0a6b4b3c955",
+  "boundary_mode": "REAL",
+  "environment": "Disposable loopback PostgreSQL 18.6 and NATS JetStream 2.10.22, each bound to 127.0.0.1 with unique per-run container names and ports. PostgreSQL image digest postgres@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b; NATS image digest nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_event_envelope.py -q",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src; CI_PG_DSN=<disposable loopback PostgreSQL DSN>; CI_NATS_URL=<disposable loopback NATS URL>; OUTBOX_TWIN_TEST_DISPOSABLE=1; uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine",
+    "PYTHONPATH=tools/trace/src python -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src python -m cap_trace drift --strict",
+    "PYTHONPATH=tools/projectctl/src projectctl validate --json"
+  ],
+  "results": {
+    "envelope_suite": {
+      "result": "PASS",
+      "passed": 181,
+      "failed": 0,
+      "duration_seconds": 0.67
+    },
+    "core_nats_twin_integration": {
+      "result": "PASS",
+      "passed": 2,
+      "failed": 0,
+      "duration_seconds": 4.05,
+      "coverage": "Core PlaceLotOnHold and DispatchLot outbox publication to real JetStream; durable Twin consume/projection; envelope identity and context preservation; retry after simulated crash following JetStream ACK."
+    },
+    "trace_validation": {
+      "result": "PASS",
+      "checks": [
+        "TL-01",
+        "TL-02",
+        "TL-03",
+        "TL-04",
+        "TL-05",
+        "TL-06",
+        "TL-07",
+        "TL-08",
+        "TL-09",
+        "TL-10",
+        "TL-11",
+        "TL-12"
+      ],
+      "findings": 0
+    },
+    "strict_trace_drift": {
+      "result": "PASS"
+    },
+    "projectctl_validation": {
+      "result": "PASS",
+      "note": "Offline project/source consistency validation only; this is not runtime readiness or WP acceptance."
+    },
+    "exact_main_ci": [
+      {
+        "name": "ci",
+        "run_id": 47815615408,
+        "conclusion": "success",
+        "main_sha": "fa1115f26da69db0b2a0da1ff479dcea1d964647"
+      },
+      {
+        "name": "projectctl-full-regression",
+        "run_id": 47815615406,
+        "conclusion": "success",
+        "main_sha": "fa1115f26da69db0b2a0da1ff479dcea1d964647"
+      },
+      {
+        "name": "release",
+        "run_id": 47815615571,
+        "conclusion": "success",
+        "main_sha": "fa1115f26da69db0b2a0da1ff479dcea1d964647"
+      }
+    ]
+  },
+  "cleanup": "Disposable PostgreSQL and NATS containers were stopped and removed after the run. Per-test database roles and database were removed by the fixture.",
+  "claim_boundary": "Current-main envelope/library, strict metadata and one real Core/NATS/Twin propagation slice only. BFF HTTP and Temporal context propagation, broker-path cross-world negative acceptance, TEST-OBS-TRACEPROP, formal persisted time evidence, AV-SCEN-01/09/10 and full WP acceptance remain open."
+}

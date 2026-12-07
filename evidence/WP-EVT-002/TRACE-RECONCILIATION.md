@@ -163,3 +163,11 @@ hygiene were run for this documentation-only change:
 - `git diff --check`: **PASS**.
 
 No product test, broad suite, service/infrastructure run or lifecycle write was run.
+
+## Current-main evidence refresh — 2026-12-07
+
+At source main fa1115f26da69db0b2a0da1ff479dcea1d964647, the envelope suite passed 181 tests in 0.67s. The real disposable PostgreSQL 18.6 + NATS JetStream 2.10.22 Core-outbox/Twin integration passed both tests in 4.05s, covering PlaceLotOnHold and DispatchLot propagation, ACK/retry behavior and durable Twin projection. Current-main trace validation and strict drift passed; exact-source-main ci, projectctl-full-regression and release runs 47815615408, 47815615406 and 47815615571 succeeded.
+
+Run and artifact references: RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207 and EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. The RTM binds these as partial evidence while preserving EVIDENCE_PENDING.
+
+The BFF HTTP adapter remains unavailable because the exact Core route/wire binding is not specified under CHG-035. Temporal workflow/activity propagation remains a WP-AUTO-001 output owned by Batuhan. Cross-world broker rejection, TEST-OBS-TRACEPROP, persisted formal time evidence and AV-SCEN-01/09/10 remain pending. This refresh makes no full acceptance or DONE claim.
