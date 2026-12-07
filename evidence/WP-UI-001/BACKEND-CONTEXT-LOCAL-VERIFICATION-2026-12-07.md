@@ -1,6 +1,7 @@
 # WP-UI-001 backend context binding — local verification
 
-Base remote-main revision: `44e6a25ed08543e06b9a73fab0609f36ad5971d4`.
+Initial remote-main revision: `44e6a25ed08543e06b9a73fab0609f36ad5971d4`.
+Final rebased verification base: `c6e56c007733c40f068997b3624836e1ef5a5a3f`.
 
 ## Implemented in this slice
 
