@@ -1,0 +1,60 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-HITL-001-CURRENT-MAIN-0B75E4A-PRE-REG-20261207",
+  "work_package": "WP-HITL-001",
+  "source_revision": "f93d9b993850a1aa4aaef5ca520c5963a2c1f013",
+  "base_revision_included": "0b75e4af35770b0f4b805e76bf5b1ce69545d689",
+  "environment": "Campaign 02 dedicated WP-HITL-001 CI virtual environment; CPython 3.11.16",
+  "commands": [
+    {
+      "name": "policy_tests",
+      "command": "uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine",
+      "result": "PASS",
+      "summary": "31 passed"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check packages/authority-policy",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check packages/authority-policy",
+      "result": "PASS",
+      "summary": "3 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright packages/authority-policy/src",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "uv run --project ci --locked python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "summary": "No new Ruff or Pyright findings"
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "uv run --project ci --locked python ci/scripts/check_test_strategy.py",
+      "result": "BLOCKED",
+      "summary": "Exit 1: test_policy.py unregistered; 213 files, 72 suites, one violation"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "CAP_PROFILE=asrin projectctl startability WP-HITL-001",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "lifecycle": "No DONE claim; local component evidence only",
+  "remaining": [
+    "Register the policy suite and CI step; completed in commit c18d611.",
+    "Run AV-SCEN-01 and AV-SCEN-04 integrated acceptance.",
+    "Run BENCH-RQ3-001 evaluation.",
+    "Real Automation runtime integration and trusted-source validation for policy context remain unverified."
+  ]
+}
