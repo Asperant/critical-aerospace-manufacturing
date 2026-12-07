@@ -1,0 +1,89 @@
+{
+  "build_provenance": {
+    "run_attempt": 1,
+    "run_id": 47844558405,
+    "run_url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47844558405",
+    "workflow": "release"
+  },
+  "configuration_schema_version": {
+    "reason": "no configuration schema exists yet",
+    "state": "NOT_YET_PRODUCED"
+  },
+  "contract_catalog_version": {
+    "contracts": 13,
+    "digest": "sha256:2e21e74525da5ab432b05c5cf36800dcd54dcb3855fe98f33ff955fdbc159c79"
+  },
+  "created_at": "2026-12-07T14:41:57+00:00",
+  "database_schema_target": {
+    "identity": "manufacturing-core:0007_lot_lineage",
+    "state": "BOUND"
+  },
+  "knowledge_index_version": {
+    "reason": "no KnowledgeIndexVersion exists yet",
+    "state": "NOT_YET_PRODUCED"
+  },
+  "model_versions": {
+    "reason": "no ModelPackage exists yet",
+    "state": "NOT_YET_PRODUCED"
+  },
+  "product_version": "0.1.0",
+  "prompt_tool_routing_versions": {
+    "reason": "no prompt, tool or model-routing version exists yet",
+    "state": "NOT_YET_PRODUCED"
+  },
+  "release_id": "REL-66272f5c5474-47844558405",
+  "schema": "cap.release-manifest/v1",
+  "service_images": [
+    {
+      "digest": "sha256:de92da6192b9e14d5c8333209be5caa9307583c80d2be0db28dd10f081411b7f",
+      "name": "mlflow",
+      "provenance_attestation": {
+        "location": "https://github.com/Asperant/critical-aerospace-manufacturing/attestations/77547947",
+        "state": "PUBLISHED"
+      },
+      "reference": "ghcr.io/asperant/cap-mlflow@sha256:de92da6192b9e14d5c8333209be5caa9307583c80d2be0db28dd10f081411b7f",
+      "repository": "ghcr.io/asperant/cap-mlflow",
+      "sbom": {
+        "location": "BuildKit SBOM attestation attached to the image index sha256:de92da6192b9e14d5c8333209be5caa9307583c80d2be0db28dd10f081411b7f",
+        "state": "PUBLISHED"
+      }
+    },
+    {
+      "digest": "sha256:a94da11b57a19828a2dba98a4a5b1458397a93f6792fe0277421f4c6f7ef2c3e",
+      "name": "demo-runtime",
+      "provenance_attestation": {
+        "location": "https://github.com/Asperant/critical-aerospace-manufacturing/attestations/77548132",
+        "state": "PUBLISHED"
+      },
+      "reference": "ghcr.io/asperant/cap-demo-runtime@sha256:a94da11b57a19828a2dba98a4a5b1458397a93f6792fe0277421f4c6f7ef2c3e",
+      "repository": "ghcr.io/asperant/cap-demo-runtime",
+      "sbom": {
+        "location": "BuildKit SBOM attestation attached to the image index sha256:a94da11b57a19828a2dba98a4a5b1458397a93f6792fe0277421f4c6f7ef2c3e",
+        "state": "PUBLISHED"
+      }
+    },
+    {
+      "digest": "sha256:358e29a9e07b60d3a0da53ed4ab787ac0997fa59f078074220d48e4a6ef9dc0e",
+      "name": "command-center-web",
+      "provenance_attestation": {
+        "location": "https://github.com/Asperant/critical-aerospace-manufacturing/attestations/77548224",
+        "state": "PUBLISHED"
+      },
+      "reference": "ghcr.io/asperant/cap-command-center-web@sha256:358e29a9e07b60d3a0da53ed4ab787ac0997fa59f078074220d48e4a6ef9dc0e",
+      "repository": "ghcr.io/asperant/cap-command-center-web",
+      "sbom": {
+        "location": "BuildKit SBOM attestation attached to the image index sha256:358e29a9e07b60d3a0da53ed4ab787ac0997fa59f078074220d48e4a6ef9dc0e",
+        "state": "PUBLISHED"
+      }
+    }
+  ],
+  "source": {
+    "commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+    "ref": "refs/heads/main",
+    "tag": null
+  },
+  "workflow_definition_versions": {
+    "reason": "no Automation workflow definition exists yet",
+    "state": "NOT_YET_PRODUCED"
+  }
+}
