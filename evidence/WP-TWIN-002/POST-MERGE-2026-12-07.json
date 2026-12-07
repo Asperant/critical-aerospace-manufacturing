@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-002",
-  "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735",
+  "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
   "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
-  "run_id": "RUN-TWIN-002-CURRENT-MAIN-586263C-20261207",
-  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-586263C-20261207",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-21A5307-20261207",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47887880198,
+      "run_id": 47889941288,
       "conclusion": "success",
-      "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735"
+      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47887880187,
+      "run_id": 47889941223,
       "conclusion": "success",
-      "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735"
+      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
     },
     {
       "name": "release",
-      "run_id": 47887880328,
+      "run_id": 47889941340,
       "conclusion": "success",
-      "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735"
+      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-586263C-2026-12-07.md",
-    "source_sha256": "9a36fb0cf33479a16f7993ad05f5d2c156c7d3c39a433a54da2437a3a3c05b7d",
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-21A5307-2026-12-07.md",
+    "source_sha256": "b97a4571951ef0ea867da98a9304ea4252e42b6694668f4aef7238aaffe6b862",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -40,7 +40,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735",
+    "validated_main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
     "validation_scope": "Exact-current-main CI plus source-bound prior REAL integration; evidence/run/bundle and trace references refreshed without product behavior or acceptance-semantics changes.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
@@ -56,6 +56,6 @@
     "FR-TWIN-004": "EVIDENCE_PENDING: broader EV-L4 measurement/evaluation remains open; revision/freshness behavior is recorded.",
     "FR-TWIN-005": "EVIDENCE_PENDING: AV-SCEN-07 bounded five-minute outage/drain target remains open; source-bound real interruption/recovery evidence is recorded.",
     "NFR-UX-002": "EVIDENCE_PENDING: full scenario measurement remains open; source-bound stale-state browser acceptance is recorded.",
-    "current_main_t1_integration": "SKIPPED at exact main 586263C; no current-main integration execution is claimed."
+    "current_main_t1_integration": "SKIPPED at exact main 21A5307; no current-main integration execution is claimed."
   }
 }
