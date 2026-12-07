@@ -51,7 +51,26 @@ def test_production_projection_is_traceable_and_read_only() -> None:
     assert projector.health()["source_revision"] == "E-1"
     assert query["epistemic_class"] == "OBSERVED"
     assert query["freshness"] == "FRESH"
+    assert "lifecycle" not in query
+    assert "execution_state" not in query
     assert not hasattr(projector, "mutate")
+
+
+def test_lot_held_event_preserves_independent_lifecycle_and_execution_state() -> None:
+    state = ProjectionState("PRIMARY")
+    state.entities[("Lot", "LOT-1")] = {
+        "lifecycle": "IN_PRODUCTION",
+        "execution_state": "DISPATCHED",
+    }
+    projector = Projector(state)
+
+    projector.apply(event("E-1", 1))
+
+    projected = projector.query("Lot", "LOT-1")
+    assert projected is not None
+    assert projected["lifecycle"] == "IN_PRODUCTION"
+    assert projected["execution_state"] == "DISPATCHED"
+    assert projected["hold_id"] == "H-1"
 
 
 @pytest.mark.parametrize(
@@ -104,7 +123,8 @@ def test_registered_core_lot_held_versions_preserve_source_revision(
     assert result.outcome == "PROCESSED"
     projected = projector.query("Lot", payload["aggregate_id"])
     assert projected is not None
-    assert projected["lifecycle"] == "HELD"
+    assert "lifecycle" not in projected
+    assert "execution_state" not in projected
     assert projected["hold_id"] == payload["material_hold_id"]
     assert projected["source_event_id"] == event_id
     assert projected["source_revision"] == payload["lot_revision"]

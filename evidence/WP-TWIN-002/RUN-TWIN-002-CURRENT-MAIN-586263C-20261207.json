@@ -1,0 +1,94 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-586263C-20261207",
+  "work_package": "WP-TWIN-002",
+  "date": "2026-12-07",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at 586263C; supporting REAL PostgreSQL 18, NATS JetStream and browser integration at exact main ccd5096; broker recovery test at exact main 02594bda.",
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-EPISTEMIC TEST-TWIN-FRESHNESS",
+      "asset": "services/operational-twin/tests",
+      "workflow_run": 47887880198,
+      "job_id": 146869803458,
+      "step": "Twin local projection tests and typing (WP-TWIN-001)",
+      "source_main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735",
+      "result": "PASS; exact-main CI unit step completed successfully."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "step": "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)",
+      "result": "PASS; Twin persistence implementation and test path unchanged at current main."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "result": "PASS; this is the post-change run for the revised Core outbox integration test."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_twin_broker_recovery.py",
+      "workflow_run": 47843208200,
+      "job_id": 146712111466,
+      "supporting_source_main_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+      "step": "Integration smoke (boundary mode REAL)",
+      "result": "PASS; actual JetStream interruption/backlog recovery test passed; test file unchanged at current main."
+    },
+    {
+      "test_id": "TEST-UI-SEMANTICS",
+      "asset": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "step": "Core/Twin stale-state browser acceptance (WP-TWIN-002, NFR-UX-002)",
+      "result": "PASS; relevant BFF, UI and acceptance test paths unchanged at current main."
+    }
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47887880198,
+      "conclusion": "success",
+      "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47887880187,
+      "conclusion": "success",
+      "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735"
+    },
+    {
+      "name": "release",
+      "run_id": 47887880328,
+      "conclusion": "success",
+      "main_sha": "586263c9c4bd91363cf7105b904fb900c35c4735"
+    }
+  ],
+  "supporting_exact_main_runs": [
+    {
+      "main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "ci_run": 47872083512,
+      "integration_job": 146814076878,
+      "conclusion": "success"
+    },
+    {
+      "main_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+      "ci_run": 47843208200,
+      "integration_job": 146712111466,
+      "conclusion": "success"
+    }
+  ],
+  "current_main_t1_integration": "SKIPPED on 586263C; not claimed as executed.",
+  "result": "PASS for exact-main CI/unit and supporting real integration, persistence, broker recovery and stale-state presentation evidence. AV-SCEN-07 target, broader AV-SCEN-01/09, performance/final evaluation and DEP-035 remain pending."
+}
