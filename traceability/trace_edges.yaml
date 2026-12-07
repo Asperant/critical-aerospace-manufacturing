@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: a8c193bb8bcd0f457b38adb3c9dd1173530deb1443f5499c7b9776d6de1642e4
+  sha256: 7f1592d1689ec46a7f7f0463b356eb67e61ca7112b620d227ea933145f81c2f7
 requirements:
   FR-GOV-001:
     meta:
@@ -767,7 +767,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: Local projection slice implemented; DEP-032/DEP-033 real integration and F0 acceptance remain pending.
+    note: Current-main real Core/PostgreSQL outbox → JetStream → Twin projection and PostgreSQL restart/catch-up acceptance passed in RUN-TWIN-001-CURRENT-MAIN-20261207. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made.
     realization:
       surface: twin-projector-worker + twin-query-api + `twin` schema
       deployable: digital-twin-service
@@ -785,8 +785,8 @@ requirements:
     state:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: EVIDENCE_PENDING
-    note: Read-only boundary and event-derived handlers are locally verified; runtime integration remains pending.
+      evidence: CURRENT
+    note: Current-main CI verifies event-derived production/equipment/quality projection and the no-mutation boundary; the real Core-to-Twin integration run also passed.
     realization:
       surface: event-consumer projection handlers (no mutation endpoint)
       deployable: digital-twin-service
@@ -912,8 +912,8 @@ requirements:
     state:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: EVIDENCE_PENDING
-    note: Source EventID/revision ledger model and local tests exist; real PostgreSQL migration evidence is DEP-033 pending.
+      evidence: CURRENT
+    note: Current-main tests verify source EventID/revision retention across real PostgreSQL persistence, restart and catch-up; the broader F0 scenario remains pending under FR-TWIN-001.
     realization:
       surface: projection revision ↔ source EventID/revision ledger
       deployable: digital-twin-service
@@ -6436,6 +6436,8 @@ edges:
 - {"from": "FR-TWIN-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-001", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-001", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
+- {"from": "FR-TWIN-001", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-001", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-001", "relation": "MITIGATES", "to": "ARCH-R06", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "DERIVED_FROM", "to": "DT-INV-01", "applicability": "PLANNED"}
@@ -6446,6 +6448,8 @@ edges:
 - {"from": "FR-TWIN-002", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-002", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "VERIFIED_BY", "to": "TEST-TWIN-READONLY", "applicability": "PLANNED"}
+- {"from": "FR-TWIN-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-002", "relation": "MITIGATES", "to": "ARCH-R06", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "DERIVED_FROM", "to": "DT-INV-03", "applicability": "PLANNED"}
@@ -6528,6 +6532,8 @@ edges:
 - {"from": "FR-TWIN-009", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-009", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/migrations/0001_twin.sql", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-009", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
+- {"from": "FR-TWIN-009", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-07", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
