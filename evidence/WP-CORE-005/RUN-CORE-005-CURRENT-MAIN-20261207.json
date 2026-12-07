@@ -12,6 +12,18 @@
     "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CORE_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55491/ci uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_transitions_persistence.py -m integration -q -p pytest_quarantine",
     "CI_SERVICE_PREFIX=cap-core005-20261207-a ./ci/scripts/integration_services.sh down"
   ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-CORE-005-001",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "result": "1 passed in 3.65s"
+    },
+    {
+      "test_id": "TEST-CORE-005-002",
+      "asset": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "result": "5 passed in 1.90s"
+    }
+  ],
   "result": "PASS: real Core outbox to durable Twin projection test 1 passed in 3.65s; real PostgreSQL Core transition/outbox persistence tests 5 passed in 1.90s. Exact-main ci 47744571583, projectctl-full-regression 47744571463, and release 47744571474 all succeeded at source_main_sha.",
   "cleanup": "ci/scripts/integration_services.sh down with CI_SERVICE_PREFIX=cap-core005-20261207-a; docker confirmed both unique containers removed.",
   "limitations": [
