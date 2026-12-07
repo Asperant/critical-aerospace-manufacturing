@@ -1,0 +1,18 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-B2A-20261207",
+  "work_package": "WP-CORE-001",
+  "source_main_sha": "b2a659458d6bc8e86ed2438830d78d22db875a4f",
+  "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
+  "boundary_mode": "REAL",
+  "environment": "Locked CI Python environment; isolated disposable loopback PostgreSQL 18-alpine (postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream (nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca); per-test database and roles; temporary service prefix cap-core001-mainb2a-20261207.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_http_context.py -q",
+    "CI_POSTGRES_IMAGE=postgres:18-alpine CORE_TEST_DISPOSABLE=1 CI_PG_DSN=<ephemeral disposable loopback DSN> PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_query_round_trip.py -m integration -q",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace drift --strict",
+    "git diff --quiet 017c88d66e4243f48f5b5f8ae5ce627ca35c5c15..b2a659458d6bc8e86ed2438830d78d22db875a4f -- services/manufacturing-core packages/contracts"
+  ],
+  "result": "PASS: exact-main HTTP context tests 14 passed in 0.62s; real PostgreSQL 18 normal and re-entrant persistence-to-read-only-query tests 3 passed in 2.28s; trace validation PASS with no findings; trace drift check PASS. The previous full Core suite remains evidenced by RUN-CORE-001-CURRENT-MAIN-20261207 at source main 017c88d66e4243f48f5b5f8ae5ce627ca35c5c15; the Core and contracts source/test trees are byte-identical between that revision and this run's source main b2a659458d6bc8e86ed2438830d78d22db875a4f.",
+  "cleanup": "The disposable PostgreSQL and NATS containers were bound to loopback and removed. Test fixtures dropped only their uniquely named disposable databases and roles. No shared or production service was used."
+}
