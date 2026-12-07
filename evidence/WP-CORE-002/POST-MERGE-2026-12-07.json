@@ -24,8 +24,8 @@
     }
   ],
   "dod": {
-    "source": "evidence/WP-CORE-002/DOD-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "2b8c0499f310e887622c4e1c9bfaf12bbd2ef01ef8d92ec598e6152a17ebf5d5",
+    "source": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
+    "source_sha256": "bcb404b0dcf3ecd32f30a731187f3c6faed9b354a249f68eb0f8ba899c584839",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",

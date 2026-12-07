@@ -21,8 +21,8 @@
       "sha256": "e4824534faf56fb9ac617491ecbb646206443b7503111b57178e8a75f7ecf3b8"
     },
     {
-      "path": "evidence/WP-CORE-002/DOD-ASSESSMENT-2026-12-07.md",
-      "sha256": "2b8c0499f310e887622c4e1c9bfaf12bbd2ef01ef8d92ec598e6152a17ebf5d5"
+      "path": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
+      "sha256": "bcb404b0dcf3ecd32f30a731187f3c6faed9b354a249f68eb0f8ba899c584839"
     },
     {
       "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
