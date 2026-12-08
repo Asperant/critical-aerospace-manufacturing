@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 425b80f2aa172cdc88919aa490d7f70512beed1270b7a0471e3aea7e5ea8893a
+  sha256: be7e39d2afabacd5f743acec24fe5555ac78891631ab1962196a9be711d0cd67
 requirements:
   FR-GOV-001:
     meta:
@@ -2573,15 +2573,16 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
+    note: Pure binding semantics and 43 component tests pass at commit 26e45c4; durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending.
     realization:
-      surface: approval ↔ Proposal revision binding
-      deployable: approval binding service
-      ref: TBD_BY_IMPLEMENTATION
+      surface: exact ActionProposal identity/revision, target, world, base revision, decision context, risk and authority binding
+      deployable: approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)
+      ref: packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py
   FR-HITL-004:
     meta:
       class: F1
@@ -2593,15 +2594,16 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
+    note: A changed plan digest or material decision-context version marks the binding SUPERSEDED. The 43 component tests pass at commit 26e45c4; durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending.
     realization:
-      surface: approval ↔ Plan revision binding; material plan change invalidation
-      deployable: approval binding service
-      ref: TBD_BY_IMPLEMENTATION
+      surface: exact RecoveryPlan identity/content revision and decision-context invalidation on material change
+      deployable: approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)
+      ref: packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py
   FR-HITL-005:
     meta:
       class: F1
@@ -2613,15 +2615,16 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
+    note: World, base revision, material context version and policy/approval requirements are compared exactly. The 43 component tests pass at commit 26e45c4; durable integration and AV-SCEN-10 acceptance remain pending.
     realization:
-      surface: WorldID + freshness/revision scope on approval
-      deployable: approval binding service
-      ref: TBD_BY_IMPLEMENTATION
+      surface: WorldID, base revision, risk/policy outcome, approver roles and approval count bound to the exact decision context
+      deployable: approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)
+      ref: packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py
   FR-HITL-006:
     meta:
       class: F1
@@ -7692,18 +7695,24 @@ edges:
 - {"from": "FR-HITL-003", "relation": "DERIVED_FROM", "to": "SEC-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 ApprovalRequest", "applicability": "PLANNED"}
-- {"from": "FR-HITL-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-003", "relation": "REALIZED_BY", "to": "repo:packages/approval-binding/src/cap_approval_binding/model.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-003", "relation": "REALIZED_BY", "to": "repo:packages/approval-binding/README.md", "applicability": "RECORDED"}
+- {"from": "FR-HITL-003", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_approval_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-HITL-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "VERIFIED_BY", "to": "TEST-HITL-BINDING", "applicability": "PLANNED"}
+- {"from": "FR-HITL-003", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-004", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "DERIVED_FROM", "to": "HITL-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 ApprovalRequest", "applicability": "PLANNED"}
-- {"from": "FR-HITL-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-004", "relation": "REALIZED_BY", "to": "repo:packages/approval-binding/src/cap_approval_binding/model.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-004", "relation": "REALIZED_BY", "to": "repo:packages/approval-binding/README.md", "applicability": "RECORDED"}
+- {"from": "FR-HITL-004", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_approval_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-HITL-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "VERIFIED_BY", "to": "TEST-HITL-BINDING", "applicability": "PLANNED"}
+- {"from": "FR-HITL-004", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-005", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "DERIVED_FROM", "to": "HITL-INV-15", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "DERIVED_FROM", "to": "HITL-INV-10", "applicability": "PLANNED"}
@@ -7711,9 +7720,12 @@ edges:
 - {"from": "FR-HITL-005", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-EXPIRY", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-SCOPE", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 ApprovalRequest", "applicability": "PLANNED"}
-- {"from": "FR-HITL-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-005", "relation": "REALIZED_BY", "to": "repo:packages/approval-binding/src/cap_approval_binding/model.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-005", "relation": "REALIZED_BY", "to": "repo:packages/approval-binding/README.md", "applicability": "RECORDED"}
+- {"from": "FR-HITL-005", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_approval_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-HITL-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-10", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "VERIFIED_BY", "to": "TEST-HITL-BINDING", "applicability": "PLANNED"}
+- {"from": "FR-HITL-005", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-006", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-006", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
 - {"from": "FR-HITL-006", "relation": "DERIVED_FROM", "to": "HITL-INV-08", "applicability": "PLANNED"}

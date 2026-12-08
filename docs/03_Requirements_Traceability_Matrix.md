@@ -5370,38 +5370,41 @@ FR-HITL-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-003 L170047"}
   DERIVED_FROM: [ITEM-24, HITL-INV-08, SEC-INV-07]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "approval ↔ Proposal revision binding", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "exact ActionProposal identity/revision, target, world, base revision, decision context, risk and authority binding", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "Pure binding semantics and 43 component tests pass at commit 26e45c4; durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-004 L170048"}
   DERIVED_FROM: [ITEM-24, HITL-INV-09]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "approval ↔ Plan revision binding; material plan change invalidation", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "exact RecoveryPlan identity/content revision and decision-context invalidation on material change", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "A changed plan digest or material decision-context version marks the binding SUPERSEDED. The 43 component tests pass at commit 26e45c4; durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-005 L170049"}
   DERIVED_FROM: [ITEM-24, HITL-INV-15, HITL-INV-10]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL, ARCH-HITL-EXPIRY, ARCH-WORLD-SCOPE]
-  REALIZED_BY: {surface: "WorldID + freshness/revision scope on approval", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "WorldID, base revision, risk/policy outcome, approver roles and approval count bound to the exact decision context", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-10]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "World, base revision, material context version and policy/approval requirements are compared exactly. The 43 component tests pass at commit 26e45c4; durable integration and AV-SCEN-10 acceptance remain pending."
 FR-HITL-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-006 L170050"}
   DERIVED_FROM: [ITEM-24, ITEM-84, HITL-INV-08, SEC-INV-26, E2E-INV-22]
