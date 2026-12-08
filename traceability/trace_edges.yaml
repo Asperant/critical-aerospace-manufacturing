@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 8a8e281484834d830b8b5bd73e8a6ba0d737b9885ddc42747ffb326940783516
+  sha256: d3c979edcd65a238e374dab78bb151584714c770a787cfe9f79917ad5f9fd491
 requirements:
   FR-GOV-001:
     meta:
@@ -951,11 +951,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed.
+    note: Scoped WP-EVT-001 registry, Core event subject bindings, publisher permission projection and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed.
     realization:
       surface: Integration Contract Registry (Git-backed)
       deployable: contracts package + all bounded services
-      ref: packages/contracts/; evidence/WP-EVT-001/CLOSEOUT.md (registry primitives; cross-service adoption pending)
+      ref: packages/contracts/ including stream-definitions.json for the bounded Core event subjects; evidence/WP-EVT-001/CLOSEOUT.md (registry and subject-permission primitives; runtime adoption pending)
   FR-EVT-002:
     meta:
       class: F1
@@ -1084,11 +1084,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed.
+    note: Scoped WP-EVT-001 subject bindings and exact publisher permission projection are present; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed.
     realization:
       surface: canonical-producer field + producer ACL on broker subjects
       deployable: Integration Contract Registry
-      ref: packages/contracts/src/cap_contracts/authority.py; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)
+      ref: packages/contracts/src/cap_contracts/authority.py; packages/contracts/stream-definitions.json; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)
   FR-EVT-009:
     meta:
       class: F1
@@ -6726,6 +6726,7 @@ edges:
 - {"from": "FR-EVT-008", "relation": "ALLOCATED_TO", "to": "ARCH-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-EVT-008", "relation": "EXPOSED_BY", "to": "Integration Contract Registry", "applicability": "PLANNED"}
 - {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:packages/contracts/src/cap_contracts/authority.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:packages/contracts/stream-definitions.json", "applicability": "RECORDED"}
 - {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:packages/contracts/src/cap_contracts/permissions.py", "applicability": "RECORDED"}
 - {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:evidence/WP-EVT-001/CLOSEOUT.md", "applicability": "RECORDED"}
 - {"from": "FR-EVT-008", "relation": "VERIFIED_BY", "to": "TEST-ARCH-BOUNDARY", "applicability": "PLANNED"}
