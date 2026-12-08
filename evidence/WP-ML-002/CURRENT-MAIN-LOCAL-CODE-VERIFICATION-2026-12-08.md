@@ -2,9 +2,9 @@
 
 **Status:** focused local implementation and contract verification only. This is not a BENCH-ML-M1-001 result, downstream integration acceptance, model promotion, or WP completion evidence.
 
-**Run time:** 2026-12-08 15:44 UTC  
-**Base main revision:** `f9ca8bb726cf70003d571e8394ae22e65619d745`  
-**Verified implementation revision:** `db46ab0adf58bde448733427236fac6be0e1bbd3`  
+**Run time:** 2026-12-08 15:44 UTC
+**Base main revision:** `f9ca8bb726cf70003d571e8394ae22e65619d745`
+**Verified implementation revision:** `db46ab0adf58bde448733427236fac6be0e1bbd3`
 **Environment:** campaign-02 worktree, locked `ci` project, Python 3.11
 
 ## Scope checked
