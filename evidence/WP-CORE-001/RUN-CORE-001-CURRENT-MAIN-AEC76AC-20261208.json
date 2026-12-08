@@ -1,0 +1,67 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-AEC76AC-20261208",
+  "work_package": "WP-CORE-001",
+  "date": "2026-12-08",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions workflows at aec76ac; supporting REAL PostgreSQL 18.6 query integration and focused Core context/query tests at e8ce429 with services/manufacturing-core unchanged through aec76ac.",
+  "commands": [
+    "GitHub Actions ci run 47984978259 on exact main aec76ac036412bcd2062616ddcbcae5248bc514f (T1 unit/static/contract and ci-gate passed; T1 integration skipped by scope)",
+    "GitHub Actions projectctl-full-regression run 47984978232 on exact main aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "GitHub Actions release run 47984978247 on exact main aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace drift --strict",
+    "Focused Core tests and disposable PostgreSQL query acceptance are preserved in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208.json; exact comparison from e8ce429 to aec76ac shows no changes under services/manufacturing-core/**."
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47984978259,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47984978232,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    },
+    {
+      "name": "release",
+      "run_id": 47984978247,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    }
+  ],
+  "current_main_t1_integration": {
+    "status": "SKIPPED_BY_SCOPE",
+    "run_id": 47984978259,
+    "reason": "WP-scoped code/test paths were unchanged; exact-main ci-gate passed. No live Core/BFF transport run is claimed."
+  },
+  "supporting_real_integration": {
+    "run_record": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208.json",
+    "source_main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da",
+    "conclusion": "success",
+    "contract_tests_passed": 48,
+    "postgres_tests_passed": 3,
+    "services_unchanged_through_main": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "scope": "Actual Core query against disposable PostgreSQL 18.6 with normal/reentrant persisted data, read-only transaction, exact v1 contract serialization and missing-order rejection."
+  },
+  "trace": {
+    "validate": "PASS; 12 checks, zero findings on exact main aec76ac",
+    "strict_drift": "PASS; no drift on exact main aec76ac",
+    "validated_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "coverage_state": "No requirement coverage/evidence state was promoted by this refresh."
+  },
+  "result": "Exact-main CI/projectctl/release and trace validation passed. The Core HTTP context binder and actual Core query behavior are verified by focused tests and real PostgreSQL acceptance at e8ce429; services/manufacturing-core source/test tree is unchanged through aec76ac. DOD-WP-05 remains PENDING for the separately owned BFF-to-Core and WP-EVT-002 integrated consumer path.",
+  "limitations": [
+    "No live BFF-to-Core HTTP exchange or WP-EVT-002 cross-service propagation is claimed.",
+    "No no-fixture F0 E2E-01/AV-SCEN-01 acceptance was executed.",
+    "CHG-035 does not define a route, headers or wire payload for this producer WP.",
+    "No factory, aerospace production or certification claim is made."
+  ],
+  "cleanup": "The source PostgreSQL 18.6 test run used a disposable isolated database/container and records its cleanup in the original run record; no shared service was used."
+}
