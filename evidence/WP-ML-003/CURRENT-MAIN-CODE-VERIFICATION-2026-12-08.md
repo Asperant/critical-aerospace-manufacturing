@@ -36,3 +36,18 @@
 - These checks use controlled in-memory fixtures. No simulator-generated or real/public M2 dataset was evaluated, so no benchmark metrics or model-performance claims are made. `BENCH-ML-M2-001` remains unexecuted.
 - DEP-074 simulator-data evaluation and DEP-075 MLflow governance remain later-stage gates. This branch does not claim scheduler, online inference, or MLflow integration acceptance.
 - The PR is expected to remain Draft until actual benchmark and applicable integration evidence are available. This record is local code verification only and does not certify WP-ML-003 DONE.
+
+## Current-main refresh
+
+- Current main included: `6fd5fba3980de856eeadb8fedadc8d248f1661c8`.
+- Tested source revision: `246173b7ae7fba33225becb246dde3b8c687dae5`.
+- M2 focused tests: 7 passed.
+- Test-strategy validation: PASS, 226 files / 84 suites.
+- Ruff: PASS; Pyright: 0 errors, 0 warnings, 0 informations.
+- Static ratchet, architecture boundaries, and contract validation: PASS (35 schemas / 12 instances).
+- Trace strict drift and validation against current main: PASS, 306 requirements / 3,226 edges.
+- `projectctl startability WP-ML-003`: `STARTABLE`.
+- `projectctl check-done WP-ML-003`: `UNKNOWN` — post-merge evidence is missing.
+
+This refresh did not use a dataset or run BENCH-ML-M2-001. The acceptance
+limitations above remain unchanged.
