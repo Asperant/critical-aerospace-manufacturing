@@ -6,7 +6,7 @@
   "source_main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
   "technical_closure_pr": 238,
   "technical_closure_merge_sha": "bb6337519b76828a8b3b1621470ae0a6b4b3c955",
-  "current_main_sha_at_refresh": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+  "current_main_sha_at_refresh": "474f5a5a155810359734892158faa44c21617cec",
   "boundary_mode": "REAL",
   "environment": "Exact-main GitHub Actions plus locked Python envelope tests and isolated disposable PostgreSQL 18.6 + NATS JetStream 2.10.22 integration.",
   "status": "EXACT_MAIN_PARTIAL_EVENT_ENVELOPE_AND_REAL_NATS_TWIN_VALIDATION",
@@ -42,11 +42,11 @@
     },
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "d96a57c06c1609a8ac15f9b58c219ed93c01d58137b50399bca02028265c270d"
+      "sha256": "cc30dd09ffd7f2c3c7aa4ef49eaea186a40a05212c1ed63b955696b354bf190c"
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "b04680283fd1ee3b5316db097493a0c358da6bf1d40c1e992b22beb13d67326e"
+      "sha256": "d942f0e9822390bab9d2444594d94eeeb1c74296bfc168ac95f6ae025e287be0"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
@@ -87,6 +87,10 @@
     {
       "path": "services/operations-bff/src/operations_bff/backend_context.py",
       "sha256": "4e34c9a5d98c2161a2efcd3fa482d8e4265072a48f75f89b13b6ae17538bfbde"
+    },
+    {
+      "path": "evidence/WP-EVT-002/MANIFEST-REFRESH-474F5A5-2026-12-08.md",
+      "sha256": "620dc5338efb3ae95b04900bd321269c274bc8dd96bba5a77b83c53a066ff8ad"
     }
   ]
 }
