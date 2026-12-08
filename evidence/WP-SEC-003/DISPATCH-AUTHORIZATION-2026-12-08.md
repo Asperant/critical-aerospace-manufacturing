@@ -1,38 +1,48 @@
 # WP-SEC-003 Core DispatchLot authorization verification
 
 Run date: 2026-12-08
-Implementation revision: `4f6387b` (`[WP-SEC-003] Enforce authorization for dispatch`)
+Implementation revision: `96eb5f1` (`[WP-SEC-003] Enforce DispatchLot command permission`)
 Test family: `TEST-SEC-003-002` / `TEST-SEC-AUTHZ-NEG` Core-entrypoint subset
 
 ## Change
 
 `CoreTransitionService.dispatch_lot` accepted a permission collection but did not
-evaluate it before reading or mutating command state. The Core policy catalog now
-includes the existing `DispatchLot` action and its already-used
+evaluate it before reading or mutating command state. A separate Core command
+RBAC map now binds the existing `DispatchLot` command to the already-used
 `core.lot.dispatch` permission, and the transition entrypoint authorizes before
-command acceptance. A real PostgreSQL negative test verifies that missing or
-unrelated permission leaves the command ledger, lot state and outbox unchanged.
-Existing accepted-dispatch and active-hold tests continue to exercise the exact
-permission path and domain rejection behavior.
+command acceptance. The closed governed `AuthorityPolicy` action set is
+unchanged. A real PostgreSQL negative test verifies that missing or unrelated
+permission leaves the command ledger, lot state and outbox unchanged. Existing
+accepted-dispatch and active-hold tests continue to exercise the exact permission
+path and domain rejection behavior.
 
 ## Environment and results
 
 - Disposable PostgreSQL 18 container from `postgres:18-alpine`, image digest
   `sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5`.
 - Manufacturing Core persistence integration suite: **121 passed**.
-- Manufacturing Core non-integration suite: **453 passed**, 121 integration
+- Manufacturing Core non-integration suite: **440 passed**, 121 integration
   cases deselected.
-- Core authorization/enforcement unit subset: **178 passed**.
-- Test Strategy: **PASS**, 213 test files across 73 suites, 0 violations.
+- Core authorization/enforcement unit subset: **165 passed**.
+- Authority Policy suite: **31 passed**; the governed action catalog remains
+  unchanged.
+- Test Strategy: **PASS**, 214 test files across 74 suites, 0 violations.
 - Pyright for Manufacturing Core: **0 errors, 0 warnings, 0 informations**.
 - Ruff check and format check on changed files: **PASS**.
 - `projectctl validate`: **PASS** (offline documentation validation only).
+- `projectctl startability WP-SEC-003`: **STARTABLE**.
+- Pre-merge `projectctl check-done WP-SEC-003`: **UNKNOWN**, because required
+  post-merge evidence does not exist before merge.
 - `cap_trace validate --json`: **PASS**, no findings.
 - `cap_trace drift --strict`: **PASS**, no drift.
 - `git diff --check`: **PASS**.
 
 The disposable PostgreSQL container and its per-test databases and roles were
 removed after the run. No shared application database or broker was used.
+
+These results are pre-merge implementation evidence. The PR still requires
+current-head CI, mergeability, exact merge-revision verification, and the
+canonical post-merge acceptance path.
 
 ## Acceptance boundary
 
