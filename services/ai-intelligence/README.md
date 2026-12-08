@@ -33,9 +33,11 @@ Focused checks from the repository root:
 
 ```bash
 PYTHONPATH=ci:services/ai-intelligence/src uv run --project ci --locked \
-  python -m pytest ci/tests/test_ai_tool_contract.py -q
+  python -m pytest -c ci/pyproject.toml ci/tests/test_ai_tool_contract.py \
+  services/ai-intelligence/tests -q
 uv run --project ci --locked ruff check \
-  ci/tests/test_ai_tool_contract.py services/ai-intelligence/src/ai_intelligence
+  ci/tests/test_ai_tool_contract.py services/ai-intelligence/src/ai_intelligence \
+  services/ai-intelligence/tests
 uv run --project ci --locked pyright \
   --project services/ai-intelligence/pyrightconfig.json
 ```
@@ -43,3 +45,35 @@ uv run --project ci --locked pyright \
 These checks exercise the local boundary and fixture-backed adapters. They do
 not claim runtime integration with deployed Core, Twin, Simulator or proposal
 services, nor AV-SCEN-01 acceptance.
+
+## Deterministic orchestration core
+
+`ai_intelligence.orchestrator.DeterministicOrchestrator` runs a trusted
+`AgentTaskPolicy` through the canonical ordered phases. The provider receives
+only the current phase, structured prior phase artifacts, and tool results from
+that phase. It cannot choose a phase transition, budget, WorldID, tool version,
+or authority. Provider tool requests contain only a tool ID and input; the
+runtime binds the rest and routes each call through `ToolRegistry`.
+
+`AgentBudgetProfile` is required at run time and has no repository defaults.
+Its numeric limits and explicit cost unit must come from trusted policy. The
+runtime accounts input tokens cumulatively, checks each request against the
+context token budget, caps cumulative output tokens, wall time, LLM/tool calls,
+per-tool calls, retries, concurrency, and cost. Retry budget is run-wide; the
+catalog separately caps retries for each tool. Async-job budget accounting is
+present, but the current typed-tool interface has no asynchronous-job operation.
+Retries are allowed only for timeout, temporary dependency-unavailable, and
+rate-limited tool results, and only when both the tool catalog and run budget
+permit them.
+
+The final output passes strict JSON Schema validation. Every reference path
+declared by the task policy is checked against the run's allowed IDs; task
+schemas must declare their reference paths for fabricated-reference rejection.
+Run events and tool traces are in-memory, payload-minimized records; this component does
+not claim durable AgentRun persistence or publish domain events. Each AgentRun
+requires a trusted `ActorContext` whose AgentRun ID matches the run; the same
+context reaches the registry authorizer and tool handlers. Authentication and
+construction of that trusted context, task-policy selection, durable
+checkpointing, task-specific RCA contracts, and AV-SCEN-01 integration remain
+application integration work. This component cannot execute protected
+manufacturing actions; recommendations remain proposals for Automation/HITL.

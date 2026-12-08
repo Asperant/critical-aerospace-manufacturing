@@ -1,0 +1,1 @@
+test_strategy_exit=1

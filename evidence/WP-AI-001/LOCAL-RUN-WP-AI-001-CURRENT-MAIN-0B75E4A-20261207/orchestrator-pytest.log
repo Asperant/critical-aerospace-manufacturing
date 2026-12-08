@@ -1,0 +1,7 @@
+Using CPython 3.11.16
+Creating virtual environment at: ci/.venv
+Installed 73 packages in 33ms
+..............                                                           [100%]
+----------------- flaky-test quarantine (ci/flaky_tests.yaml) ------------------
+0 registry entr(y/ies); 0 applied in this run
+14 passed in 1.67s

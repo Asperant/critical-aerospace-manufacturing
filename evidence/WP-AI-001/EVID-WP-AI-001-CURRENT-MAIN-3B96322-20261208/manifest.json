@@ -1,0 +1,145 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-AI-001-CURRENT-MAIN-3B96322-20261208",
+  "work_package": "WP-AI-001",
+  "run_id": "RUN-AI-001-CURRENT-MAIN-3B96322-20261208",
+  "status": "LOCAL_COMPONENT_AND_TRACE_CHECKS; CI_AND_REAL_INTEGRATION_PENDING",
+  "artifacts": [
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/ai_tool_and_service_tests.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/ai_tool_and_service_tests.log",
+      "sha256": "9c9b0832755145bb4a7f111e56b4415b0d3bfecd3661e4af0b52c5ce06ae413f"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/architecture_boundaries.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/architecture_boundaries.log",
+      "sha256": "6c0c98ecd9c2e69cfbd9d0b59582f5e9f02ac7b6fc0cc994d2d98b6bdcbde1d0"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/contracts.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/contracts.log",
+      "sha256": "89d9730769fdedfd9a7fe856e60caa2053310d4fd9206679558a5f8feaae0cbf"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/diff_check.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/diff_check.log",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/fast_scope_tests.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/fast_scope_tests.log",
+      "sha256": "43f029e4ce17402befd9040763a7d68fa66024309dcec27116034cd2f22c23f9"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/focused_orchestrator_tests.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/focused_orchestrator_tests.log",
+      "sha256": "af32bf248b9b72b12ec2648038dd505e63f48a7700c26c3ef424faf4a0dc37d6"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/projectctl_context.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/projectctl_context.log",
+      "sha256": "5a6436d163485e9d680d3f65c4cc21aba51f6efc08f1416ffd3efc19c004fcb8"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/projectctl_startability.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/projectctl_startability.log",
+      "sha256": "ae1722d3de151b493b2945b6300391122fb0efc21a65619e9bd85f58dce2d1ef"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/projectctl_validate.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/projectctl_validate.log",
+      "sha256": "1edcdfe45d9b404f2f7e8cbfaf4b0a1f7b52dd3686714f2d0dbc63235f555cab"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/pyright.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/pyright.log",
+      "sha256": "6886f538109228fb00e968d89f5ccf370b4440f061bdb10237a14d99da608dfb"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/ruff_check.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/ruff_check.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/ruff_format.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/ruff_format.log",
+      "sha256": "75b7030be9d7de96bf4e76e79b1f03f14af8899d169fd8d79564d59167d1ab80"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/run.json",
+      "sha256": "d6700df9871d639f16a661d2bed209f16de3c207f15f316fbfb17713e402a529"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/static_ratchet.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/static_ratchet.log",
+      "sha256": "d6172a4d7a63730068fac852848632d1545e8f82f1acf888ad31fa5faeccab48"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/test_strategy.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/test_strategy.log",
+      "sha256": "6f69331aaea83c0890e41d06c927975ea55495cfd1296f2aa9ca420013e4a3cd"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/trace_drift.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/trace_drift.log",
+      "sha256": "9eccfdeb8473d2f091728f89fb57304855a343859a7f8e34b0b5fdba93f9cca5"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/trace_validate.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "evidence/WP-AI-001/RUN-AI-001-CURRENT-MAIN-3B96322-20261208/trace_validate.log",
+      "sha256": "8c95565a1dcc0e403a39a3947b1635a29cd401866dbc26863124298edab434fd"
+    },
+    {
+      "path": "evidence/WP-AI-001/EVID-WP-AI-001-CURRENT-MAIN-3B96322-20261208/README.md",
+      "sha256": "2774c09f6214d5a4507b2fa895d263812f09084cb4d4939abaf77c7ab1b1c367"
+    }
+  ]
+}
