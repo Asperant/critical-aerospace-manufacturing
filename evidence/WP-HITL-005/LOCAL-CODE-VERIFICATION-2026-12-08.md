@@ -28,4 +28,18 @@ This does not demonstrate integrated approval-service wiring or 100% formal prot
 
 ## CI note
 
-Campaign PR checks observed on 2026-12-08 for #374 and #375 failed at `cap_trace drift --strict`: the trace registry differs from canonical requirements `FR-ML-004` and `FR-ML-005`. The new HITL-005 test-strategy and package checks pass locally; the shared ML trace drift needs correction on the WP-ML-005 branch and CI must be rerun against the resulting heads.
+Initial campaign PR checks exposed stale generated trace entries for the canonical requirement changes in ML-005, AI-004 and HITL-005. Each branch now contains an official trace-seed refresh; current-head CI remains to be confirmed.
+
+## Trace registry follow-up
+
+The official trace seed was regenerated from canonical `docs/03` §17 at source
+revision `e03e6ee5bff02c70bb9cb7fc73ea38c0133fe259`, recording the implemented
+ApprovalRecord storage references for FR-HITL-008 and NFR-SEC-010.
+
+- `cap_trace drift --strict`: PASS, no drift.
+- `cap_trace validate --base origin/main`: PASS, 306 requirements / 3,216 edges.
+- Unit tests after the generated-only update: 18 passed.
+
+The PostgreSQL integration result above used a disposable local database; the
+trace seed update did not change package code or that test boundary. CI must
+still pass on the current PR head.
