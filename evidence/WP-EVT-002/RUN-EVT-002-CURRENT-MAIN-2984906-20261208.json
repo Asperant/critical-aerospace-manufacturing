@@ -1,0 +1,72 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208",
+  "work_package": "WP-EVT-002",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+  "technical_closure_sha": "bb6337519b76828a8b3b1621470ae0a6b4b3c955",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main source at 2984906. Envelope tests used the locked ci Python environment. Integration used isolated loopback PostgreSQL 18.6 image postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5 and NATS JetStream 2.10.22 image nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca; dedicated containers, ports and unique test DB/roles/streams.",
+  "commands": [
+    "PYTHONPATH=packages/contracts/src uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_event_envelope.py -q — 181 passed, 0.66 s",
+    "CI_PG_DSN=<disposable loopback PostgreSQL DSN> CI_NATS_URL=<disposable loopback JetStream URL> OUTBOX_TWIN_TEST_DISPOSABLE=1 PYTHONPATH=ci:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q — 2 passed, 9.90 s",
+    "Initial integration invocation: 2 fixture setup errors while the PostgreSQL init server was shutting down for final server startup; test bodies did not run. Container logs/readiness verified transient startup window; one rerun after pg_isready passed with no code changes.",
+    "GitHub Actions ci run 48068711945 on exact main 2984906c2b84d38690b32fabe5d7ddb3311f1575 — success; t1-integration skipped by scope",
+    "GitHub Actions projectctl-full-regression run 48068711630 on exact main 2984906c2b84d38690b32fabe5d7ddb3311f1575 — success",
+    "GitHub Actions release run 48068711500 on exact main 2984906c2b84d38690b32fabe5d7ddb3311f1575 — success",
+    "uv run --project ci --locked mfgctl trace validate --json --base origin/main — PASS, zero findings",
+    "uv run --project ci --locked mfgctl trace drift --strict — PASS, no drift"
+  ],
+  "results": {
+    "envelope_suite": {
+      "result": "PASS",
+      "passed": 181,
+      "failed": 0,
+      "duration_seconds": 0.66
+    },
+    "core_nats_twin_integration": {
+      "result": "PASS",
+      "passed": 2,
+      "failed": 0,
+      "duration_seconds": 9.9,
+      "coverage": "Real Core PlaceLotOnHold and DispatchLot outbox publication to JetStream; durable Twin consumer/projection; envelope context preservation; ACK retry after simulated crash; valid wrong-WorldID broker delivery NAKed with no processed-message ledger or projection mutation."
+    },
+    "exact_main_ci": [
+      {
+        "name": "ci",
+        "run_id": 48068711945,
+        "conclusion": "success",
+        "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+        "t1_integration": "SKIPPED_BY_SCOPE"
+      },
+      {
+        "name": "projectctl-full-regression",
+        "run_id": 48068711630,
+        "conclusion": "success",
+        "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575"
+      },
+      {
+        "name": "release",
+        "run_id": 48068711500,
+        "conclusion": "success",
+        "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575"
+      }
+    ],
+    "trace": {
+      "validate": "PASS; TL-01 through TL-12; zero findings",
+      "strict_drift": "PASS",
+      "validated_main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+      "coverage_state": "No requirement coverage/evidence state was promoted. FR-EVT-002/003/004 and NFR-DATA-008 remain EVIDENCE_PENDING."
+    }
+  },
+  "limitations": [
+    "No approved Core HTTP route, context wire schema, or service authentication mapping exists under CHG-035; no HTTP transport implementation is claimed.",
+    "No Temporal workflow/activity/worker binding is implemented; the adapter is owned by WP-AUTO-001 / Batuhan.",
+    "TEST-OBS-TRACEPROP, persisted formal-time evidence, broader downstream adoption and AV-SCEN-01/09/10 remain outstanding.",
+    "This evidence does not certify DN-EVT-CONTRACTS readiness or full WP-EVT-002 acceptance.",
+    "No real-factory, production-performance, certification, or final-evidence claim is made."
+  ],
+  "cleanup": "Dedicated PostgreSQL/NATS containers were stopped and removed after execution. The disposable database, roles and test streams are created/deleted by the integration fixtures/test cleanup. No shared services or Plane state was used.",
+  "result": "PASS"
+}

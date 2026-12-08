@@ -2674,7 +2674,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-ML |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | packages/contracts/registry/ai.prediction.v1.json; services/ai-intelligence/src/ai_intelligence/prediction.py |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Expose all three models through one versioned Prediction contract bound to model identity and input revision.
 

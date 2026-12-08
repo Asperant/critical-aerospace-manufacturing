@@ -3863,8 +3863,8 @@ FR-CORE-013:
   GOVERNED_BY: ["DB role/grant configuration"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-SEC-SVCID, TEST-AUTH-NEG]
   MITIGATES: [ARCH-R05]
-  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "The current-main Core PostgreSQL suite exercised migration and restricted-role boundaries. It does not establish deployed Core, Twin, Automation or AI service identity bindings or complete TEST-SEC-SVCID acceptance; no deployed identity is inferred."
@@ -4260,11 +4260,11 @@ FR-EVT-002:
   REALIZED_BY: {surface: "event envelope EventID generation", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:new_event_id/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md"}
   EXPOSED_BY: ["event envelope"]
   VERIFIED_BY: [TEST-EVT-ENVELOPE]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # scoped unit/fixture and one real Core/NATS/Twin path; broader boundary acceptance pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # current-main envelope tests and actual Core/NATS/Twin positive plus cross-world rejection; broader boundary acceptance pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path are recorded in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance."
+  note: "Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path, including rejection of a cross-world broker delivery without ledger/projection mutation, are recorded in EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance."
 FR-EVT-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-003 L169912"}
   DERIVED_FROM: [ITEM-12, ITEM-47, BE-INV-09, OBS-INV-05]
@@ -4273,11 +4273,11 @@ FR-EVT-003:
   EXPOSED_BY: ["event envelope", "IC-SHARED-003 ActorContext"]
   VERIFIED_BY: [TEST-EVT-ENVELOPE, TEST-OBS-TRACEPROP]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # envelope and one real NATS propagation path; HTTP/Temporal pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # envelope and real NATS propagation; HTTP/Temporal and full trace propagation pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records the Core → JetStream → Twin propagation path. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending."
+  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208 records Core → JetStream → Twin propagation and cross-world rejection. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending."
 FR-EVT-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-004 L169913"}
   DERIVED_FROM: [ITEM-12, ITEM-84, SEC-INV-20, DX-INV-59]
@@ -4287,11 +4287,11 @@ FR-EVT-004:
   VERIFIED_BY: [TEST-EVT-ENVELOPE]
   EXERCISED_IN: [AV-SCEN-10, AV-SCEN-09]
   MITIGATES: [ARCH-R09]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # pure mismatch rejection and one real same-world consumer path; integrated negative pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # pure guard and real broker cross-world rejection; wider mutation scenarios remain pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records one same-world Core → JetStream → Twin path. Mismatched-world rejection is covered only by pure guard tests; a real cross-world mutation/isolation negative, broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED."
+  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208 records same-world Core → JetStream → Twin propagation and a real cross-world broker-delivery rejection with no Twin ledger/projection mutation. Broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED."
 FR-EVT-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-005 L169914"}
   DERIVED_FROM: [ITEM-36, EV-INV-03, EVTINF-INV-05, TEST-INV-09]
@@ -7039,8 +7039,8 @@ NFR-DEP-004:
   REALIZED_BY: {surface: "migration stage of the deploy path with pre- and post-checks, an inspectable status surface and halt semantics", deployable: "deploy command", ref: "tools/release/src/cap_release/migrations.py; tools/release/src/cap_release/deploy.py; release/images.json; release/README.md"}
   MEASUREMENT: {metric: "release-required migrations executed outside versioned automated tooling", threshold: "= 0; status inspectable", workload: "release deployments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DEP-MIGRATION, TEST-CICD-003-001, TEST-CICD-003-002]
-  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-001 DEV run on a disposable PostgreSQL; INT-002/003 INTEGRATION (EV-L3) deploys of release REL-66272f5c5474-47844558405: INT-002 migrate applied 0001..0007 (EMPTY -> CURRENT), INT-003 verified 0007
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003, RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208]  # CORE-007 is supporting REAL disposable-PostgreSQL evidence for its migration/role slice; it does not replace the release-deployment measurement
+  EVIDENCED_BY: [EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208]  # supporting Core migration/role evidence only; release-level NFR acceptance remains pending
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; the first release binding a schema target (manufacturing-core:0007_lot_lineage) was deployed and migrated on INTEGRATION by RUN-CICD-002-INT-002."
@@ -7243,11 +7243,11 @@ NFR-DATA-008:
   REALIZED_BY: {surface: "explicit UTC vs simulation-time envelope metadata (static portion only)", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:SimulationTime/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md; REAL persisted-evidence verification pending"}
   MEASUREMENT: {metric: "persisted formal evidence fields with ambiguous UTC-vs-simulation time", threshold: "= 0", workload: "formal persisted evidence", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-TIME]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # UTC/simulation-time envelope tests only; persisted evidence remains pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; NFR acceptance remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # UTC/simulation-time envelope tests only; persisted evidence remains pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; NFR acceptance remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
+  note: "Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
 ```
 
 ### 17.NM NFR-UX
@@ -7635,9 +7635,11 @@ run bindings. EvidenceState remains EVIDENCE_PENDING.
 |---|---|---|
 | `services/manufacturing-core/tests/persistence/test_role_matrix_integration.py`: real PostgreSQL 18 acceptance for all four explicit owner/runtime bindings, service-local SELECT/INSERT, denied UPDATE, and denied cross-schema SELECT/INSERT | TEST-SEC-SVCID | FR-CORE-013 |
 
-`RUN-CORE-007-ROLE-MATRIX-20261206-001` and
-`RUN-CORE-007-ROLE-MATRIX-20261207-001` record the disposable PostgreSQL
-executions and cleanup. They use generated test-only identities and do not
+`RUN-CORE-007-ROLE-MATRIX-20261206-001`,
+`RUN-CORE-007-ROLE-MATRIX-20261207-001`, and
+`RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208` record the disposable PostgreSQL
+executions and cleanup. The current-main run is bound to evidence bundle
+`EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208`. They use generated test-only identities and do not
 claim any deployed service identity, anonymous HTTP mutation rejection,
 shared-host DEP-007 readiness, or full TEST-SEC-SVCID acceptance. The
 requirement's full CI/INTEGRATION acceptance and EvidenceState remain

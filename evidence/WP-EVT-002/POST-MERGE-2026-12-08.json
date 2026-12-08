@@ -1,0 +1,61 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-EVT-002",
+  "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+  "technical_closure_sha": "bb6337519b76828a8b3b1621470ae0a6b4b3c955",
+  "run_id": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208",
+  "evidence_bundle": "EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48068711945,
+      "conclusion": "success",
+      "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48068711630,
+      "conclusion": "success",
+      "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575"
+    },
+    {
+      "name": "release",
+      "run_id": 48068711500,
+      "conclusion": "success",
+      "main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-EVT-002/DOD-ASSESSMENT-2984906-2026-12-08.md",
+    "source_sha256": "7bc064dce6c8412b33958a00fdc511c8370455ef947eabb71b79e6573dbf661a",
+    "assessments": {
+      "DOD-WP-01": "PENDING",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": "PENDING",
+      "DOD-WP-07": "PENDING",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+    "validation_scope": "mfgctl trace validate and strict drift after regenerating trace from the WP-scoped RTM evidence bindings; zero findings and no evidence-state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-EVT-002",
+      "FR-EVT-003",
+      "FR-EVT-004",
+      "NFR-DATA-008"
+    ]
+  },
+  "acceptance_boundary": {
+    "FR-EVT-002": "EVIDENCE_PENDING; real Core/NATS/Twin path and cross-world rejection are partial evidence; broader adoption and scenarios remain open.",
+    "FR-EVT-003": "EVIDENCE_PENDING; HTTP/Temporal and full trace propagation remain open.",
+    "FR-EVT-004": "EVIDENCE_PENDING; broader runtime tagging/admission and AV-SCEN-09/10 remain open.",
+    "NFR-DATA-008": "EVIDENCE_PENDING; observed remains null pending persisted formal-time evidence."
+  },
+  "current_main_t1_integration": "Skipped by exact-main path-scope gate; separate isolated PostgreSQL 18.6 + JetStream 2.10.22 integration passed on this exact source main."
+}
