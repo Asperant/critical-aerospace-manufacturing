@@ -1,0 +1,75 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208",
+  "work_package": "WP-HITL-001",
+  "source_revision": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "base_revision_included": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "environment": "Campaign 02 isolated WP-HITL-001 worktree; CPython 3.11.16; locked CI toolchain.",
+  "commands": [
+    {
+      "name": "policy_tests",
+      "command": "PYTHONPATH=ci:ci/scripts uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine",
+      "result": "PASS",
+      "summary": "31 passed; 0 active quarantines.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208/policy-pytest.log"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright packages/authority-policy/src",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208/pyright.log"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check packages/authority-policy",
+      "result": "PASS",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208/ruff-check.log"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check packages/authority-policy",
+      "result": "PASS",
+      "summary": "3 files already formatted.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208/ruff-format.log"
+    },
+    {
+      "name": "projectctl_validation",
+      "command": "uv run --project ci --locked projectctl validate --json",
+      "result": "PASS",
+      "summary": "180 work packages, 306 requirements; existing warnings retained."
+    },
+    {
+      "name": "trace_validation",
+      "command": "PYTHONPATH=ci:ci/scripts:tools/trace/src uv run --project ci --locked python -m cap_trace validate",
+      "result": "PASS",
+      "summary": "306 requirements, 3204 edges; no findings."
+    },
+    {
+      "name": "strict_trace_drift",
+      "command": "PYTHONPATH=ci:ci/scripts:tools/trace/src uv run --project ci --locked python -m cap_trace drift --strict",
+      "result": "PASS",
+      "summary": "No drift."
+    },
+    {
+      "name": "projectctl_check_done",
+      "command": "uv run --project ci --locked projectctl check-done WP-HITL-001",
+      "result": "UNKNOWN",
+      "summary": "Post-merge evidence is missing; no DONE claim.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208/check-done-current.json"
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "Exact-main CI runs passed; see current_main_validation.required_ci.",
+  "lifecycle": "Component readiness only; WP remains VALIDATING.",
+  "remaining": [
+    "AV-SCEN-01 and AV-SCEN-04 real integrated scenarios remain unexecuted.",
+    "BENCH-RQ3-001 evaluation remains unexecuted.",
+    "Identity authentication, approval persistence, and command execution remain downstream."
+  ],
+  "consumer_startability": {
+    "wp_id": "WP-AI-004",
+    "result": "STARTABLE",
+    "basis": "DEP-076 COMPONENT_READY artifact and canonical edge status READY"
+  }
+}
