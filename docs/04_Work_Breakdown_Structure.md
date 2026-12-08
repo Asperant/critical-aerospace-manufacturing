@@ -4593,7 +4593,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-UI-SHELL |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | `services/command-center-web/src/investigation/` and `services/command-center-web/e2e/investigation.spec.ts` |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Present RCA output so hypotheses, evidence, conflicts and abstention are visually distinct.
 
