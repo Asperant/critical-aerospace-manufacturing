@@ -4188,7 +4188,7 @@ FR-TWIN-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-007 L169899"}
   DERIVED_FROM: [ITEM-11, DT-INV-04, EV-INV-05]
   ALLOCATED_TO: [ARCH-TWIN-STATE, ARCH-WORLD-ISOLATION]
-  REALIZED_BY: {surface: "what-if stream family separated from primary projection", deployable: "digital-twin-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Twin projections bind state to WorldID and BranchID, persist each world's event ledger independently, and reject cross-world writes before persistence; the WP-TWIN-005 PostgreSQL tests cover five-world restoration and cross-world write rejection", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/tests/test_counterfactual_isolation.py"}
   GOVERNED_BY: ["World-Scope Model"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-09]

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 3c18da736c1394d88dd7d4b69ec9f37eb2d19b769334f2405f567e0b3b74e20c
+  sha256: 330400f621bd2fdebe28342df81fc3926260c9f8166e45b2b6bbce0882ebdb88
 requirements:
   FR-GOV-001:
     meta:
@@ -878,9 +878,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: what-if stream family separated from primary projection
+      surface: Twin projections bind state to WorldID and BranchID, persist each world's event ledger independently, and reject cross-world writes before persistence; the WP-TWIN-005 PostgreSQL tests cover five-world restoration and cross-world write rejection
       deployable: digital-twin-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/tests/test_counterfactual_isolation.py
   FR-TWIN-008:
     meta:
       class: F1
@@ -6540,7 +6540,8 @@ edges:
 - {"from": "FR-TWIN-007", "relation": "DERIVED_FROM", "to": "EV-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-007", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-STATE", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-007", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-ISOLATION", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-TWIN-007", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/postgres_projection.py", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-007", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/tests/test_counterfactual_isolation.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-007", "relation": "GOVERNED_BY", "to": "World-Scope Model", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-007", "relation": "VERIFIED_BY", "to": "TEST-TWIN-EPISTEMIC", "applicability": "PLANNED"}
