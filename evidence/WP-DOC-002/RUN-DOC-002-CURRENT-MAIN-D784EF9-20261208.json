@@ -1,0 +1,27 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-DOC-002-CURRENT-MAIN-D784EF9-20261208",
+  "work_package": "WP-DOC-002",
+  "source_main_sha": "d784ef961035660949d9f40472b9ec4da1b1f793",
+  "technical_closure_sha": "db86f8137637bcb4029edf8e9f3ed86332caab78",
+  "boundary_mode": "REAL",
+  "environment": "Current-main source d784ef961035660949d9f40472b9ec4da1b1f793; documentation tests and repository trace validators only; no factory data or live product services.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -q -c ci/pyproject.toml ci/tests/test_adr_scaffold.py",
+    "PYTHONPATH=tools/trace/src python -B -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src python -B -m cap_trace drift --strict"
+  ],
+  "results": {
+    "adr_scaffold": "51 passed in 0.48s",
+    "adr_inventory": "13 records, 13 index rows, no missing IDs, no broken index links",
+    "trace_validate": "PASS; 12 checks; zero findings",
+    "trace_drift_strict": "PASS; no drift",
+    "exact_main_ci": "ci 48002737414, projectctl-full-regression 48002737408 and release 48002737465 all passed at source_main_sha"
+  },
+  "result": "PASS: documentation scaffold and trace structure checks passed at current main; lifecycle check-done remains UNKNOWN.",
+  "limitations": [
+    "All ADR validation states remain PENDING; this run validates scaffold and trace registration, not decision correctness.",
+    "FR-GOV-004 remains EVIDENCE_PENDING for the separately allocated WP-GOV-002 acceptance.",
+    "projectctl check-done reports missing accountable-owner certification and evidence bundle, and a FR-GOV-004 evidence coverage mismatch; no DONE transition is authorized."
+  ]
+}
