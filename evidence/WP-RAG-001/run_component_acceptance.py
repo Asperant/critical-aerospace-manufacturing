@@ -203,7 +203,7 @@ def run() -> dict[str, Any]:
         server_version = registry.conn.execute("SHOW server_version").fetchone()
         return {
             "schema_version": "cap-wp-rag-001-component-run/v1",
-            "run_id": "RUN-WP-RAG-001-COMPONENT-READY-20261208",
+            "run_id": "RUN-RAG-001-COMPONENT-READY-20261208",
             "work_package": "WP-RAG-001",
             "status": "PASS_LOCAL_REAL_COMPONENT_INGESTION",
             "ci_validation": "PENDING",
