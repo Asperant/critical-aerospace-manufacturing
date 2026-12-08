@@ -575,6 +575,7 @@ class CoreTransitionService:
         now: datetime | None = None,
         expected_world_id: str | None = None,
     ):
+        authorize(permissions, "DispatchLot")
         return self._log_rejection(
             command,
             self.ledger.accept(

@@ -57,6 +57,7 @@ PROTECTED_ACTIONS: Mapping[str, ProtectedAction] = _build_catalog(
     _action(
         "ReleaseMaterialHold", "core.material.release_hold", "release_material_hold"
     ),
+    _action("DispatchLot", "core.lot.dispatch", "dispatch_lot"),
     _action("IsolateMachine", "core.machine.isolate", "isolate_machine"),
     _action(
         "ReleaseMachineIsolation",

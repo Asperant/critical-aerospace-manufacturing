@@ -278,8 +278,12 @@ def test_hold_dispatch_and_authorization_negative_paths(
     )
     # The active material hold is the primary dispatch safety gate, even when
     # the execution state is not yet QUEUED.
-    outcome = service.dispatch_lot(set(), dispatch, resource_available=True)
+    outcome = service.dispatch_lot(
+        {"core.lot.dispatch"}, dispatch, resource_available=True
+    )
     assert outcome.status is OutcomeStatus.REJECTED
     assert outcome.error_code == "ACTIVE_HOLD"
-    replay = service.dispatch_lot(set(), dispatch, resource_available=True)
+    replay = service.dispatch_lot(
+        {"core.lot.dispatch"}, dispatch, resource_available=True
+    )
     assert replay == outcome
