@@ -1539,8 +1539,8 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
-| FR-HITL-001 | deterministic policy evaluation independent of AI text | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-HITL-002 | L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-HITL-001 | deterministic policy evaluation independent of AI text | POLICY:AuthorityPolicy | packages/authority-policy/src/cap_authority_policy/; packages/authority-policy/tests/test_policy.py | M4 (F0/F1) |
+| FR-HITL-002 | L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata | POLICY:AuthorityPolicy | packages/authority-policy/src/cap_authority_policy/; packages/authority-policy/tests/test_policy.py | M4 (F0/F1) |
 | FR-HITL-003 | approval ↔ Proposal revision binding | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-HITL-004 | approval ↔ Plan revision binding; material plan change invalidation | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-HITL-005 | WorldID + freshness/revision scope on approval | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -2656,8 +2656,8 @@ The table fixes, per requirement, **what kind of evidence will be acceptable** s
 
 | ID | Class | Acceptable evidence codes | Required env class(es) | Min evidence maturity at final disposition | EvidenceID | Applicability | EvidenceState |
 |---|---|---|---|---|---|---|---|
-| FR-HITL-001 | F0 | TE/EE | CI + INTEGRATION + EVALUATION | EV-L5 | — | — | NOT_YET_EXECUTED |
-| FR-HITL-002 | F1 | TE | CI + EVALUATION | EV-L5 | — | — | NOT_YET_EXECUTED |
+| FR-HITL-001 | F0 | TE/EE | CI + INTEGRATION + EVALUATION | EV-L5 | — | — | EVIDENCE_PENDING |
+| FR-HITL-002 | F1 | TE | CI + EVALUATION | EV-L5 | — | — | EVIDENCE_PENDING |
 | FR-HITL-003 | F1 | TE/EE | CI + INTEGRATION | EV-L3 | — | — | NOT_YET_EXECUTED |
 | FR-HITL-004 | F1 | TE/EE | CI + INTEGRATION | EV-L3 | — | — | NOT_YET_EXECUTED |
 | FR-HITL-005 | F1 | TE | CI + INTEGRATION | EV-L3 | — | — | NOT_YET_EXECUTED |
@@ -5341,26 +5341,26 @@ FR-HITL-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-HITL-001 L170045"}
   DERIVED_FROM: [ITEM-23, ITEM-24, ITEM-68, AUTH-INV-06, HITL-INV-01]
   ALLOCATED_TO: [ARCH-HITL-POLICY, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "deterministic policy evaluation independent of AI text", deployable: "authority policy engine (Asrın semantics; runtime in automation-service — GAP-RTM-012)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "deterministic policy evaluation independent of AI text", deployable: "authority policy engine (Asrın semantics; runtime in automation-service — GAP-RTM-012)", ref: "packages/authority-policy/src/cap_authority_policy/policy.py; packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json; packages/authority-policy/tests/test_policy.py"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-HITL-POLICY, TEST-AUTH-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
   MITIGATES: [AI-R07]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
 FR-HITL-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-002 L170046"}
   DERIVED_FROM: [ITEM-24, HITL-INV-01, HITL-INV-05]
   ALLOCATED_TO: [ARCH-HITL-POLICY]
-  REALIZED_BY: {surface: "L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata", deployable: "authority policy engine", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata", deployable: "authority policy engine", ref: "packages/authority-policy/src/cap_authority_policy/policy.py; packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json; packages/authority-policy/tests/test_policy.py"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-HITL-POLICY, BENCH-RQ3-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
 FR-HITL-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-003 L170047"}
   DERIVED_FROM: [ITEM-24, HITL-INV-08, SEC-INV-07]

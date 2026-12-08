@@ -1,0 +1,60 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-HITL-001-COMPONENT-LOCAL-20261207",
+  "work_package": "WP-HITL-001",
+  "source_revision": "19aca57a8218422b78276df9741ab342d8d1226a",
+  "base_revision_included": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
+  "environment": "Campaign 02 dedicated CI and projectctl virtual environments",
+  "commands": [
+    {
+      "name": "policy_tests",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q",
+      "result": "PASS",
+      "summary": "31 passed in 0.44s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff check packages/authority-policy",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff format --check packages/authority-policy",
+      "result": "PASS",
+      "summary": "3 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pyright packages/authority-policy/src",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "CAP_PROFILE=asrin projectctl startability WP-HITL-001",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "CAP_PROFILE=asrin projectctl validate",
+      "result": "PASS",
+      "summary": "Exit 0; existing REQUIREMENT_FIELDS_MISSING advisories emitted."
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "python ci/scripts/check_test_strategy.py",
+      "result": "BLOCKED",
+      "summary": "Exit 1: packages/authority-policy/tests/test_policy.py belongs to no declared suite; shared registration was left untouched due the active conflicting test-strategy PR."
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "lifecycle": "No DONE claim; local component evidence only",
+  "remaining": [
+    "Register the policy test suite and resolve the active ci/test-strategy.json conflict before CI/PR validation.",
+    "Real Automation runtime integration and trusted-source validation for policy context.",
+    "AV-SCEN-01 and AV-SCEN-04 integrated execution.",
+    "BENCH-RQ3-001 evaluation evidence."
+  ]
+}
