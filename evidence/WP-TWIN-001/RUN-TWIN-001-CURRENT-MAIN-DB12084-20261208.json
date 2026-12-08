@@ -1,0 +1,21 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-DB12084-20261208",
+  "work_package": "WP-TWIN-001",
+  "source_main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions exact-main CI on db12084; t1-integration used disposable real PostgreSQL 18 and NATS JetStream.",
+  "result": "PASS: exact-main ci, projectctl-full-regression and release succeeded; Twin local projection and Pyright passed; REAL Core outbox-to-Twin and PostgreSQL projection integration passed.",
+  "commands": [
+    "GitHub Actions ci run 48012406131, head db12084; t1-unit job 147293254098: Twin local projection tests 27 passed, 7 deselected; Pyright 0 errors, 0 warnings, 0 informations.",
+    "GitHub Actions ci run 48012406131, t1-integration job 147293340352: Core outbox-to-Twin 2 passed; Twin PostgreSQL projection 6 passed; integration smoke 5 passed, including broker recovery.",
+    "GitHub Actions projectctl-full-regression run 48012405885, head db12084: success.",
+    "GitHub Actions release run 48012405761, head db12084: success.",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace validate --json: PASS, TL-01..TL-12, zero findings.",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace drift --strict: PASS, no drift.",
+    "PYTHONPATH=tools/projectctl/src uv run --project ci --locked python -c \"from projectctl.cli import app; app()\" validate --json: PASS."
+  ],
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-DB12084-20261208",
+  "claim_boundary": "Selected WP-TWIN-001 DoD only. Formal AV-SCEN-01/E2E-01, EV-L5, deployed service identity acceptance and broader event-spine readiness remain pending. No factory or overall readiness claim."
+}
