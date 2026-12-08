@@ -26,7 +26,8 @@ fresh projection status, and acknowledged JetStream delivery.
 - CI integration service ports were isolated on loopback (`55473`, `54273`,
   `58273`). The service script's 60-second PostgreSQL readiness window expired
   during first initialization; the same container subsequently reached
-  `pg_isready` acceptance and the test ran successfully. No test retry occurred.
+  `pg_isready` acceptance. The focused test and then the full module passed;
+  no failing test was rerun.
 - Command: `uv run --project ci --locked python -m pytest
   ci/integration/test_core_outbox_twin.py -m integration -q`, with the CI
   integration `PYTHONPATH`, disposable PostgreSQL DSN and JetStream URL.
