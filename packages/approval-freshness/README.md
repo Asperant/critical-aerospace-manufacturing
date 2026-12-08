@@ -1,5 +1,7 @@
 # Approval freshness semantics (WP-HITL-003)
 
+Canonical requirements: `FR-HITL-006` and `NFR-REL-002`.
+
 `cap_approval_freshness.verify_for_execution` checks the expiry window, asks an
 injected verifier to compare the approved binding with the current execution
 binding, and atomically reserves the approval nonce digest before returning
