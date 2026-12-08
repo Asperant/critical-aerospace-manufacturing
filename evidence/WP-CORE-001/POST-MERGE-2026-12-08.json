@@ -1,31 +1,31 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-001",
-  "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a",
+  "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
   "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47950401648,
+      "run_id": 47984978259,
       "conclusion": "success",
-      "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a"
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47950401524,
+      "run_id": 47984978232,
       "conclusion": "success",
-      "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a"
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
     },
     {
       "name": "release",
-      "run_id": 47950401925,
+      "run_id": 47984978247,
       "conclusion": "success",
-      "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a"
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
     }
   ],
   "dod": {
-    "source": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
-    "source_sha256": "e4c1049a93fee607c34bb18004521c65d8e1b9a3a2ea8d6dc4a0f5ac987c40a3",
+    "source": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-AEC76AC-2026-12-08.md",
+    "source_sha256": "9678f2687b6da19688e121c8aa4d04aafe7dc1145ac4e0b3452e8c674f3e0d2d",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -37,7 +37,8 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a",
+    "validated_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "validation_scope": "Exact current-main cap_trace validation and strict drift; no requirement coverage state promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -46,6 +47,13 @@
       "FR-CORE-013"
     ]
   },
-  "run_id": "RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208",
-  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-939C6E8-20261208"
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-AEC76AC-20261208",
+  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-AEC76AC-20261208",
+  "acceptance_boundary": {
+    "FR-CORE-001": "EVIDENCE_PENDING: no no-fixture F0 E2E-01/AV-SCEN-01 scenario or promised-consumer integration acceptance is recorded.",
+    "FR-CORE-002": "EVIDENCE_PENDING: no no-fixture F0 E2E-01/AV-SCEN-02 scenario or promised-consumer integration acceptance is recorded.",
+    "FR-CORE-013": "EVIDENCE_PENDING: existing scoped database negatives do not certify complete architecture-boundary/service-identity/authorization acceptance.",
+    "BIND-EVT002-HTTP-CORE": "IMPLEMENTATION_PRESENT; acceptance remains PENDING under CHG-035 until separately owned BFF/EVENT-002 integration is executed.",
+    "current_main_t1_integration": "SKIPPED_BY_SCOPE at aec76ac; focused real Core/PostgreSQL acceptance passed at e8ce429 and the entire manufacturing-core tree is unchanged."
+  }
 }
