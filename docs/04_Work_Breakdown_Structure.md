@@ -3165,7 +3165,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AI-TOOLCON |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/ai-intelligence/src/ai_intelligence/tool_registry.py`; `services/ai-intelligence/src/ai_intelligence/clients.py`; `services/ai-intelligence/contracts/v1/tool-catalog.v1.json`; `ci/tests/test_ai_tool_contract.py` |
 
 **Purpose.** Give the AI a versioned, typed, allowlisted set of read/simulate/propose tools and nothing else.
 

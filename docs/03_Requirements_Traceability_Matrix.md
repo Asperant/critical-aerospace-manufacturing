@@ -4819,7 +4819,7 @@ FR-AI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-002 L169983"}
   DERIVED_FROM: [ITEM-28, AGENT-INV-06, INT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS]
-  REALIZED_BY: {surface: "fixed versioned tool catalog, validated dispatch and typed service-client ports; real transport bindings remain pending", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; services/ai-intelligence/contracts/v1/tool-catalog.v1.json; ci/tests/test_ai_tool_contract.py; TBD_BY_IMPLEMENTATION"}
+  REALIZED_BY: {surface: "fixed versioned tool catalog, validated dispatch and typed service-client ports; real transport bindings remain pending", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; services/ai-intelligence/contracts/v1/tool-catalog.v1.json; ci/tests/test_ai_tool_contract.py"}
   EXPOSED_BY: ["AI Tool interfaces (versioned)"]
   VERIFIED_BY: [TEST-AI-TOOLS]
   EXERCISED_IN: [AV-SCEN-01]
@@ -4827,7 +4827,7 @@ FR-AI-002:
   EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Local fixture-backed registry and adapter checks only. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope."
+  note: "Current-main component tests and CI gates pass, but the run remains fixture-backed. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope."
 FR-AI-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-003 L169984"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-01, AGENT-INV-03]
@@ -4840,7 +4840,7 @@ FR-AI-003:
   EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Authority and world-scope negatives pass in the local fixture-backed boundary suite; current-main CI evidence remains pending."
+  note: "Authority and world-scope negatives pass in the fixture-backed boundary suite; PR #314 checks and current-main CI gates pass. Evidence remains pending for the integrated AI tool path."
 FR-AI-004:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-AI-004 L169985"}
   DERIVED_FROM: [ITEM-23, ITEM-68, AUTH-INV-01, AUTH-INV-08, AGENT-INV-03, E2E-INV-07]
@@ -5771,7 +5771,7 @@ FR-SEC-004:
   EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "The bounded inventory rejects unregistered execution surfaces in local tests; deployed runtime and current-main CI evidence remain pending."
+  note: "The bounded inventory rejects unregistered execution surfaces in local tests; current-main CI gates pass, while deployed runtime integration remains pending."
 FR-SEC-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-005 L170100"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, KG-INV-08, AGENT-INV-05]
@@ -5784,7 +5784,7 @@ FR-SEC-005:
   EVIDENCED_BY: [EVID-WP-AI-002-LOCAL-20261207, EVID-WP-AI-002-FIX-LOCAL-20261207]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "The bounded inventory rejects unregistered SQL surfaces in local tests; deployed runtime and current-main CI evidence remain pending."
+  note: "The bounded inventory rejects unregistered SQL surfaces in local tests; current-main CI gates pass, while deployed runtime integration remains pending."
 FR-SEC-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-006 L170101"}
   DERIVED_FROM: [ITEM-48, ITEM-49, SEC-INV-12, PLAT-INV-04, GIT-INV-14]
