@@ -1,0 +1,61 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-001-COMPONENT-LOCAL-20261207",
+  "work_package": "WP-AI-001",
+  "source_revision": "4294a4983ae2e7bb1ee550582df5711f32b9b968",
+  "base_revision_included": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
+  "environment": "Campaign 02 dedicated CI and projectctl virtual environments",
+  "commands": [
+    {
+      "name": "contract_and_orchestrator_tests",
+      "command": "PYTHONPATH=ci:services/ai-intelligence/src /srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pytest -c ci/pyproject.toml ci/tests/test_ai_tool_contract.py services/ai-intelligence/tests -q",
+      "result": "PASS",
+      "summary": "35 passed in 3.72s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "summary": "5 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "CAP_PROFILE=asrin projectctl startability WP-AI-001",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "CAP_PROFILE=asrin projectctl validate",
+      "result": "PASS",
+      "summary": "Exit 0; existing REQUIREMENT_FIELDS_MISSING advisories emitted."
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "python ci/scripts/check_test_strategy.py",
+      "result": "BLOCKED",
+      "summary": "Exit 1: test_orchestrator.py belongs to no declared suite; the active conflicting WP-VIS-001 PR #180 also changes ci/test-strategy.json, so this shared file was left untouched."
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "pull_request": "NOT_OPENED_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "lifecycle": "No DONE claim; local component implementation and test evidence only",
+  "remaining": [
+    "Register the new suite and resolve the active ci/test-strategy.json conflict before CI/PR validation.",
+    "Run required GitHub CI and post-merge validation after the shared test-strategy conflict is resolved.",
+    "Execute AV-SCEN-01, E2E-01, BENCH-E2E-001, and BENCH-RQ1-001 integrated verification.",
+    "Integrate durable AgentRun persistence/checkpointing and runtime task-policy/provider adapters under their canonical downstream scopes."
+  ]
+}

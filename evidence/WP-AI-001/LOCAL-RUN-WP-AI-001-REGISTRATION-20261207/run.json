@@ -1,0 +1,73 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-001-CURRENT-MAIN-20261207",
+  "work_package": "WP-AI-001",
+  "source_revision": "6465ca13ea1ec69f2eab7ce4cc837aeae52d37e2",
+  "base_revision_included": "ce4c3b9ace72e583e1f8313ccb978419e09e73c6",
+  "environment": "Campaign 02 per-WP locked CI virtual environment; Python 3.11.16",
+  "commands": [
+    {
+      "name": "orchestrator_unit_tests",
+      "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine",
+      "result": "PASS",
+      "summary": "14 passed"
+    },
+    {
+      "name": "typed_tool_contract_tests",
+      "command": "uv run --project ci --locked python -m pytest ci/tests/test_ai_tool_contract.py -q -p pytest_quarantine",
+      "result": "PASS",
+      "summary": "21 passed"
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "uv run --project ci --locked python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "summary": "213 test files, 73 suites, 0 violations"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "uv run --project ci --locked python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "summary": "No new Ruff or Pyright findings; baseline tight"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "summary": "5 files already formatted"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "projectctl startability WP-AI-001",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "projectctl validate",
+      "result": "PASS",
+      "summary": "Exit 0; existing REQUIREMENT_FIELDS_MISSING advisories remain"
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN",
+  "pull_request": "NOT_OPENED_PENDING_CURRENT_TRACE_GENERATION",
+  "lifecycle": "No DONE claim; component and CI registration checks only",
+  "remaining": [
+    "Regenerate WP-AI-001 trace edges and derived views after active PR #327 finishes changing shared trace inputs.",
+    "Run required GitHub CI and merge through the approved WP branch workflow.",
+    "Execute AV-SCEN-01, E2E-01, BENCH-E2E-001, and BENCH-RQ1-001 integrated verification.",
+    "Runtime provider/task-policy integration and durable AgentRun persistence/checkpointing remain unverified."
+  ]
+}

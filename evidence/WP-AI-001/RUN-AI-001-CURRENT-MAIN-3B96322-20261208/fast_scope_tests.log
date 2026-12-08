@@ -1,0 +1,4 @@
+FAST_SCOPE ci-policy: uv run --project ci --locked python -m pytest ci/tests/test_test_strategy.py ci/tests/test_contract_ci_gate.py -q
+................................................                         [100%]
+48 passed in 1.13s
+FAST_SCOPE selected=1 changed_files=134

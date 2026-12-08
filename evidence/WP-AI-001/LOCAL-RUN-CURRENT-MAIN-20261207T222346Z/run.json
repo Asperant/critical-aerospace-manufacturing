@@ -1,0 +1,125 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-001-LOCAL-20261207T222346Z",
+  "work_package": "WP-AI-001",
+  "source_revision": "d35b794abccce9b7dea748343baaa9e03355e80c",
+  "base_revision_included": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+  "environment": "Campaign 02 isolated worktree; locked CI virtual environment",
+  "commands": [
+    {
+      "name": "focused_pytest",
+      "command": "ci/.venv/bin/python -m pytest -c services/ai-intelligence/pyproject.toml ci/tests/test_ai_tool_contract.py services/ai-intelligence/tests -q",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": ".....................................                                    [100%]\n37 passed in 4.48s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "ci/.venv/bin/ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "All checks passed!"
+    },
+    {
+      "name": "ruff_format",
+      "command": "ci/.venv/bin/ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "5 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "ci/.venv/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "0 errors, 0 warnings, 0 informations \nWARNING: there is a new pyright version available (v1.1.389 -> v1.1.414).\nPlease install the new version or set PYRIGHT_PYTHON_FORCE_VERSION to `latest`"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "ci/.venv/bin/python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "Current: ruff=277 pyright=181 unformatted=52 ({'ruff': 'ruff 0.7.4', 'pyright': 'pyright 1.1.389'})\nPASS: no new static findings; baseline is tight."
+    },
+    {
+      "name": "architecture_boundaries",
+      "command": "ci/.venv/bin/python ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: architecture boundary rules (producer ownership, private imports, literal credentials, exceptions)"
+    },
+    {
+      "name": "contracts",
+      "command": "ci/.venv/bin/python ci/scripts/check_contracts.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "K    services/manufacturing-core/contracts/v1/scheduling-snapshot.v1.schema.json\nOK    services/manufacturing-simulator/contracts/v1/decision-request.v1.schema.json (+instance)\nOK    services/manufacturing-simulator/contracts/v1/dispatch-intake.v1.schema.json (+instance)\nOK    services/manufacturing-simulator/contracts/v1/dispatch-outcome.v1.schema.json (+instance)\nOK    services/operations-bff/contracts/v1/command.schema.json\nOK    services/operations-bff/contracts/v1/common.schema.json\nOK    services/operations-bff/contracts/v1/facility-state.schema.json\nOK    services/operations-bff/contracts/v1/overview-query.schema.json\nOK    services/operations-bff/contracts/v1/session.schema.json\nOK    services/operations-bff/contracts/v1/stream-message.schema.json\nOK    services/scheduler-service/contracts/v1/recovery-plan.v1.schema.json (+instance)\nOK    services/vision-service/contracts/v1/inspection-observation.v1.schema.json\nOK    tools/mfgctl/schemas/capabilities.schema.json (+instance)\nOK    tools/release/src/cap_release/schemas/deployment-record.schema.json\nOK    tools/release/src/cap_release/schemas/release-manifest.schema.json\nContracts: 34 schema(s), 12 instance(s) validated.\nPASS"
+    },
+    {
+      "name": "test_strategy",
+      "command": "ci/.venv/bin/python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: test strategy covers 213 test files in 73 suites; 0 violation(s)"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "ci/.venv/bin/projectctl validate --json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "cae4119232776ee9753f258a06a\",\n    \"docs/05_Dependency_Graph.md\": \"5c214876e6091e57494a02f8a2e1d7587527b9a5c52f3b5ccef1296fa0dc6a5f\",\n    \"docs/06A_Asrin_Engineering_Roadmap.md\": \"0dea788dc98adf738b87267c62e6aa4c31f999a3d09ca5854ad1204aeca61b4a\",\n    \"docs/06B_Selman_Engineering_Roadmap.md\": \"8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160\",\n    \"docs/06C_Batu_Engineering_Roadmap.md\": \"01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17\",\n    \"docs/06D_Yavuz_Engineering_Roadmap.md\": \"cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a\",\n    \"docs/07_Milestone_and_Release_Plan.md\": \"f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692\",\n    \"docs/08_Definition_of_Ready_and_Done.md\": \"432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e\",\n    \"docs/09_Change_Control_Process.md\": \"0b08d327d81da72415049c6b92df8f95fc376ac4586c7edcf6d2770cdf77c73c\",\n    \"project_control/execution_preferences.yaml\": \"703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7\"\n  },\n  \"unscheduled_wp_ids\": [\n    \"WP-R2-001\",\n    \"WP-R2-002\",\n    \"WP-R2-003\",\n    \"WP-S-001\",\n    \"WP-X-001\"\n  ],\n  \"validation\": \"PASS\",\n  \"wp_count\": 180\n}"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "ci/.venv/bin/projectctl startability WP-AI-001",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "{\n  \"advisories\": [],\n  \"blockers\": [],\n  \"result\": \"STARTABLE\",\n  \"schema_version\": \"cap-startability-v1\",\n  \"wp_id\": \"WP-AI-001\"\n}"
+    },
+    {
+      "name": "trace_validate",
+      "command": "ci/.venv/bin/python -m cap_trace validate",
+      "result": "FAIL",
+      "exit_code": 1,
+      "summary": "/srv/ailab/workspaces/asrin/campaign-02/worktrees/wp-ai-001-deterministic-orchestrator/ci/.venv/bin/python: No module named cap_trace"
+    },
+    {
+      "name": "trace_drift",
+      "command": "ci/.venv/bin/python -m cap_trace drift --strict",
+      "result": "FAIL",
+      "exit_code": 1,
+      "summary": "/srv/ailab/workspaces/asrin/campaign-02/worktrees/wp-ai-001-deterministic-orchestrator/ci/.venv/bin/python: No module named cap_trace"
+    },
+    {
+      "name": "diff_check",
+      "command": "git diff --check origin/main",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": ""
+    },
+    {
+      "name": "trace_validate_retry",
+      "command": "PYTHONPATH=tools/trace/src ci/.venv/bin/python -m cap_trace validate",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "123 edges: artifact type (no identity registry)\n     96 edges: descriptive interface surface\n   2797 edges: resolved against a registry\n    146 edges: run/evidence (TL-06)\ntrace lint (TL-01, TL-02, TL-03, TL-04, TL-05, TL-06, TL-07, TL-08, TL-09, TL-10, TL-11, TL-12): PASS; 306 requirements, 3162 edges (ALLOCATED_TO 582, DECIDED_BY 5, DERIVED_FROM 1006, EVIDENCED_BY 34, EXECUTED_AS 112, EXERCISED_IN 148, EXPOSED_BY 102, GOVERNED_BY 57, MITIGATES 150, REALIZED_BY 351, USES_DATA 53, USES_MODEL 13, VERIFIED_BY 549)"
+    },
+    {
+      "name": "trace_drift_retry",
+      "command": "PYTHONPATH=tools/trace/src ci/.venv/bin/python -m cap_trace drift --strict",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "no drift between traceability/trace_edges.yaml and docs/03_Requirements_Traceability_Matrix.md \u00a717"
+    }
+  ],
+  "github_ci": "NOT_RUN",
+  "pull_request": "NOT_OPENED_SHARED_TEST_STRATEGY_OVERLAP",
+  "integration_acceptance": "NOT_RUN",
+  "completion_claim": false,
+  "remaining": [
+    "Shared test-strategy changes in open PRs #180, #332 and #334 prevent safe PR publication until overlap is resolved.",
+    "AV-SCEN-01, E2E-01, BENCH-E2E-001 and BENCH-RQ1-001 integrated acceptance have not run.",
+    "Durable AgentRun persistence/checkpointing and provider/task-policy composition remain in their owning integration scopes."
+  ],
+  "environment_note": "The first trace invocation omitted PYTHONPATH=tools/trace/src and failed to import cap_trace. The CI tool environment does not install tools/trace; both checks were retried with the repository package path and passed. Initial failure logs are retained."
+}
