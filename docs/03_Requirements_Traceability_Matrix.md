@@ -3713,10 +3713,10 @@ FR-CORE-001:
   VERIFIED_BY: [TEST-CORE-DOMAIN, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208, EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208, EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208, EVID-WP-CORE-001-CURRENT-MAIN-939C6E8-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Core boundary/contract tests and real PostgreSQL normal-order read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 32c40e0052c1ada70dd459c3f43ad46ef6b01c2a, whose required CI also passed. The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed."
+  note: "Core boundary/contract tests and real PostgreSQL normal-order read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 939c6e8ac9c59dfa7bfc84bce481436ab8e7365a, whose required CI, projectctl regression and release passed (47950401648, 47950401524, 47950401925). The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed."
 FR-CORE-002:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-CORE-002 L169850"}
   DERIVED_FROM: [ITEM-08, ITEM-09, ITEM-68, DATA-INV-05]
@@ -3726,10 +3726,10 @@ FR-CORE-002:
   VERIFIED_BY: [TEST-CORE-DOMAIN, TEST-CORE-GENEALOGY, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-02]
   EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208, EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208, EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208, EVID-WP-CORE-001-CURRENT-MAIN-939C6E8-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Core route/visit boundary tests and real PostgreSQL re-entrant read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 32c40e0052c1ada70dd459c3f43ad46ef6b01c2a, whose required CI also passed. The fixture is synthetic; F0 integrated scenario and EV-L5 acceptance remain pending."
+  note: "Core route/visit boundary tests and real PostgreSQL re-entrant read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 939c6e8ac9c59dfa7bfc84bce481436ab8e7365a, whose required CI, projectctl regression and release passed (47950401648, 47950401524, 47950401925). The fixture is synthetic; F0 integrated scenario and EV-L5 acceptance remain pending."
 FR-CORE-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-003 L169851"}
   DERIVED_FROM: [ITEM-09, ITEM-15, BE-INV-01, WL-INV-06, WL-INV-07]
