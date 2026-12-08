@@ -4606,7 +4606,7 @@ FR-ML-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-003 L169952"}
   DERIVED_FROM: [ITEM-27, ML-INV-09, ML-INV-10]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "M3 pre-inspection quality model", deployable: "ai-intelligence-service (predictive intelligence) — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "M3 pre-inspection defect-risk baselines, point-in-time feature and label guards, representative-prevalence calibration, sealed test evaluation, and lineage-bound ModelPackage; simulator-data benchmark and runtime/MLflow integration remain pending", deployable: "ai-intelligence-service predictive component", ref: "services/ai-intelligence/src/ai_intelligence/predictive/m3.py; services/ai-intelligence/tests/test_m3_predictive.py; TBD_BY_IMPLEMENTATION"}
   USES_DATA: ["DatasetVersion/SplitManifest"]
   USES_MODEL: ["M3 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, TEST-ML-LEAKAGE, BENCH-ML-M3-001]

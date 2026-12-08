@@ -2632,7 +2632,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-ML |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/ai-intelligence/src/ai_intelligence/predictive/m3.py`; `services/ai-intelligence/tests/test_m3_predictive.py` |
 
 **Purpose.** Deliver the pre-inspection quality risk prediction that complements perception evidence.
 

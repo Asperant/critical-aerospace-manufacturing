@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 3c18da736c1394d88dd7d4b69ec9f37eb2d19b769334f2405f567e0b3b74e20c
+  sha256: cbd08b9db87dd7bb11f7095cacda5082162fb9d7d36eefd7f056bc94c8b1dc3f
 requirements:
   FR-GOV-001:
     meta:
@@ -1476,9 +1476,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M3 pre-inspection quality model
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M3 pre-inspection defect-risk baselines, point-in-time feature and label guards, representative-prevalence calibration, sealed test evaluation, and lineage-bound ModelPackage; simulator-data benchmark and runtime/MLflow integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/m3.py; services/ai-intelligence/tests/test_m3_predictive.py; TBD_BY_IMPLEMENTATION
   FR-ML-004:
     meta:
       class: F1
@@ -6990,6 +6990,8 @@ edges:
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
+- {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m3_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "USES_MODEL", "to": "M3 ModelPackage", "applicability": "PLANNED"}
