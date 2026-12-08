@@ -269,26 +269,27 @@ class TwinReader(FacilityStateReader):
     def name(self) -> str:
         return TWIN_SOURCE
 
-    def _rows(self, world_id: str, branch_id: str) -> tuple[dict[str, Any], ...]:
+    def _projection(
+        self, world_id: str, branch_id: str
+    ) -> tuple[str, str, datetime, tuple[dict[str, Any], ...]]:
         with _connection(self.settings) as connection:
-            return tuple(
-                connection.execute(
-                    "SELECT aggregate_type, state, aggregate_id, aggregate_version, "
-                    "source_revision "
-                    "FROM twin.projection_entity WHERE world_id=%s AND branch_id=%s "
-                    "ORDER BY aggregate_type, aggregate_id",
-                    (world_id, branch_id),
-                ).fetchall()
+            connection.execute(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
             )
-
-    def _revision(self, world_id: str, branch_id: str) -> tuple[str, str, datetime]:
-        with _connection(self.settings) as connection:
             row = connection.execute(
                 "SELECT source_event_id, status, updated_at "
                 "FROM twin.projection_revision "
                 "WHERE world_id=%s AND branch_id=%s",
                 (world_id, branch_id),
             ).fetchone()
+            rows = tuple(
+                connection.execute(
+                    "SELECT aggregate_type, state, aggregate_id, aggregate_version "
+                    "FROM twin.projection_entity WHERE world_id=%s AND branch_id=%s "
+                    "ORDER BY aggregate_type, aggregate_id",
+                    (world_id, branch_id),
+                ).fetchall()
+            )
         if (
             row is None
             or not isinstance(row.get("source_event_id"), str)
@@ -298,7 +299,7 @@ class TwinReader(FacilityStateReader):
             or row["updated_at"].tzinfo is None
         ):
             raise SourceUnavailable
-        return row["source_event_id"], row["status"], row["updated_at"]
+        return row["source_event_id"], row["status"], row["updated_at"], rows
 
     def _scope(self, query: FacilityStateQuery | OverviewQuery) -> tuple[str, str]:
         if (
@@ -320,10 +321,10 @@ class TwinReader(FacilityStateReader):
 
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
         world_id, branch_id = self._scope(query)
-        revision, freshness, as_of = self._revision(world_id, branch_id)
+        revision, freshness, as_of, rows = self._projection(world_id, branch_id)
         lots: list[LotState] = []
         equipment: list[EquipmentState] = []
-        for row in self._rows(world_id, branch_id):
+        for row in rows:
             state = row["state"]
             if not isinstance(state, dict):
                 raise SourceUnavailable
@@ -395,26 +396,29 @@ class TwinReader(FacilityStateReader):
 
     def read_overview(self, query: OverviewQuery) -> SourceSnapshot:
         world_id, branch_id = self._scope(query)
-        revision, freshness, as_of = self._revision(world_id, branch_id)
-        facts = tuple(
-            AttentionFact(
-                item_id=f"hold/{row['aggregate_id']}",
-                kind="QUALITY_EXCURSION",
-                epistemic_class=str(row["state"].get("epistemic_class", "OBSERVED")),
-                subject_type="Lot",
-                subject_id=row["aggregate_id"],
-                summary=str(row["state"].get("hold_reason", "Material hold active")),
-            )
-            for row in self._rows(world_id, branch_id)
-            if isinstance(row["state"], dict)
-            if row["state"].get("hold_id")
-        )
+        revision, freshness, as_of, rows = self._projection(world_id, branch_id)
+        facts: list[AttentionFact] = []
+        for row in rows:
+            state = row["state"]
+            if not isinstance(state, dict):
+                raise SourceUnavailable
+            if row["aggregate_type"] == "Lot" and state.get("hold_id"):
+                facts.append(
+                    AttentionFact(
+                        item_id=f"hold/{row['aggregate_id']}",
+                        kind="QUALITY_EXCURSION",
+                        epistemic_class=str(state.get("epistemic_class", "OBSERVED")),
+                        subject_type="Lot",
+                        subject_id=row["aggregate_id"],
+                        summary=str(state.get("hold_reason", "Material hold active")),
+                    )
+                )
         return SourceSnapshot(
             source=TWIN_SOURCE,
             revision=revision,
             as_of=as_of,
             freshness=freshness,
-            items=facts,
+            items=tuple(facts),
         )
 
 

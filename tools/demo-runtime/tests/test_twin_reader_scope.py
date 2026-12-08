@@ -122,7 +122,10 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
         query, now=AS_OF, correlation_id=query.correlation_id
     )
 
-    assert [params for _statement, params in connection.calls] == [
+    assert connection.calls[0][0] == (
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+    )
+    assert [params for _statement, params in connection.calls[1:]] == [
         ("ALT-WORLD", "ALT-BRANCH"),
         ("ALT-WORLD", "ALT-BRANCH"),
     ]
@@ -149,7 +152,10 @@ def test_overview_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
 
     snapshot = reader.read_overview(query)
 
-    assert [params for _statement, params in connection.calls] == [
+    assert connection.calls[0][0] == (
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+    )
+    assert [params for _statement, params in connection.calls[1:]] == [
         ("ALT-WORLD", "ALT-BRANCH"),
         ("ALT-WORLD", "ALT-BRANCH"),
     ]
