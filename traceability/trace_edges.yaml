@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e22e42571c71e59b1c32d4981fd1e5f4c2d4e4110ce866cc4e1179b29f6d64a8
+  sha256: 1772f4e6493e7a5665b524f7dc114ed8f1c0ddd7fb3e79e48299ca9e13b31efe
 requirements:
   FR-GOV-001:
     meta:
@@ -6188,8 +6188,8 @@ edges:
 - {"from": "FR-CORE-009", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
-- {"from": "FR-CORE-009", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-009", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
+- {"from": "FR-CORE-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-010", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-010", "relation": "DERIVED_FROM", "to": "WL-INV-02", "applicability": "PLANNED"}
 - {"from": "FR-CORE-010", "relation": "DERIVED_FROM", "to": "WL-INV-03", "applicability": "PLANNED"}
@@ -6197,8 +6197,8 @@ edges:
 - {"from": "FR-CORE-010", "relation": "EXPOSED_BY", "to": "Core Query API (genealogy)", "applicability": "PLANNED"}
 - {"from": "FR-CORE-010", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/genealogy_queries.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-010", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
-- {"from": "FR-CORE-010", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-010", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-010", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
+- {"from": "FR-CORE-010", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-011", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-011", "relation": "DERIVED_FROM", "to": "WL-INV-02", "applicability": "PLANNED"}
 - {"from": "FR-CORE-011", "relation": "DERIVED_FROM", "to": "WL-INV-03", "applicability": "PLANNED"}
@@ -6206,8 +6206,8 @@ edges:
 - {"from": "FR-CORE-011", "relation": "EXPOSED_BY", "to": "Core Query API (genealogy)", "applicability": "PLANNED"}
 - {"from": "FR-CORE-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/genealogy_queries.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-011", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
-- {"from": "FR-CORE-011", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-011", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-011", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
+- {"from": "FR-CORE-011", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-012", "relation": "DERIVED_FROM", "to": "ITEM-25", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "DERIVED_FROM", "to": "KG-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "DERIVED_FROM", "to": "KG-INV-16", "applicability": "PLANNED"}
@@ -6220,8 +6220,8 @@ edges:
 - {"from": "FR-CORE-012", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "VERIFIED_BY", "to": "TEST-CORE-GENEALOGY", "applicability": "PLANNED"}
 - {"from": "FR-CORE-012", "relation": "VERIFIED_BY", "to": "BENCH-RQ1-001", "applicability": "PLANNED"}
-- {"from": "FR-CORE-012", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-012", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-012", "relation": "EXECUTED_AS", "to": "RUN-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
+- {"from": "FR-CORE-012", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-004-CURRENT-MAIN-3B96322-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-013", "relation": "DERIVED_FROM", "to": "ITEM-13", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "DERIVED_FROM", "to": "ITEM-34", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "DERIVED_FROM", "to": "ITEM-35", "applicability": "PLANNED"}
