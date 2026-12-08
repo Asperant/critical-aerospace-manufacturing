@@ -373,8 +373,12 @@ Subjects are exact lower-case ASCII dot-separated literals, with at least two
 segments. Segments follow `[a-z][a-z0-9]*(?:-[a-z0-9]+)*`. No case folding, aliases,
 whitespace, empty segments, `*`, `>` or inline wildcard override is accepted. The
 subject need not encode the family/version: its explicit binding is authoritative.
-This format defines no production subject namespace. Canonical wildcard ownership
-is not defined by this format and would require a separate explicit contract.
+The bounded Core event catalog in `stream-definitions.json` binds active
+`LotHeld.v1`, `LotHeld.v2` and `LotDispatchAuthorized.v1` contracts to distinct
+exact subjects under `cap.production.*.vN`. These concrete names are implementation
+details and may be refined through normal reviewed implementation work. Canonical
+wildcard ownership is not defined by this format and would require a separate
+explicit contract.
 
 A binding resolves one exact contract version and validates its registered producer,
 owner, authority and source ownership with `ProducerAuthorities.validate`. Its
@@ -389,16 +393,15 @@ WORK_COMMAND. Retention classes are DOMAIN_CRITICAL/DOMAIN_STANDARD for events a
 WORK_OPERATIONAL for commands; classifications are PUBLIC_INTERNAL, INTERNAL or
 SENSITIVE. Other classes, including telemetry and Oracle, fail closed until their
 specific binding contracts are implemented. The real `core.order-query.v1` remains
-a synchronous query and cannot be registered as a publishable event. Core-owned
-LotHeld.v1 and LotDispatchAuthorized.v1 payload declarations are registered, but
-no production stream or subject binding is introduced here.
+a synchronous query and cannot be registered as a publishable event. The current
+bounded catalog covers the registered asynchronous Core domain-event family.
 
 Registry hash/schema/reference verification remains a separate prerequisite via
 `Registry.verify` and the existing gate. This model does not replace that verification
-or certify artifact validity, authenticated publishers, NATS/JetStream readiness,
-consumer integration, ACL enforcement or freeze readiness. Approved production
-bindings remain subsequent work; final ACL derivation requires those explicit
-validated bindings.
+or certify artifact validity, authenticated production publishers, NATS/JetStream
+installation, consumer integration or freeze readiness. The validated catalog feeds
+the pure publisher-permission projection below; runtime identity binding and broker
+ACL installation remain separate deployment work.
 
 ## Local StreamDefinition catalog loading and gate validation
 
@@ -441,7 +444,9 @@ catalog against the supplied canonical registry/ownership snapshot and derives
 lists. Only each binding's canonical producer receives its subject. Consumer labels,
 stream consumer lists, wildcard patterns and implicit aliases confer no publishing
 permission. `allows_publish(producer, subject)` denies unknown names/subjects,
-patterns and malformed inputs; `to_json()` is deterministic.
+patterns and malformed inputs; `to_json()` is deterministic. The checked-in Core
+catalog exercises this projection against the active held and dispatch event
+versions.
 
 This is a semantic policy projection for later runtime application, not a NATS
 user/account configuration, authenticated service-identity binding, subscribe ACL,

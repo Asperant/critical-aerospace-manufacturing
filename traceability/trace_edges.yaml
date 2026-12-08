@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b9324f83cc221c3c614748b46cb798f250f534a6f8101b050687f5e5e2248905
+  sha256: 86117e624db7b5b16f6231812e2b4c04e9277c5dea60ad56a79f13d0a66dd88f
 requirements:
   FR-GOV-001:
     meta:
@@ -951,11 +951,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed.
+    note: Scoped WP-EVT-001 registry, Core event subject bindings, publisher permission projection and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed.
     realization:
       surface: Integration Contract Registry (Git-backed)
       deployable: contracts package + all bounded services
-      ref: packages/contracts/; evidence/WP-EVT-001/CLOSEOUT.md (registry primitives; cross-service adoption pending)
+      ref: packages/contracts/ including stream-definitions.json for the bounded Core event subjects; evidence/WP-EVT-001/CLOSEOUT.md (registry and subject-permission primitives; runtime adoption pending)
   FR-EVT-002:
     meta:
       class: F1
@@ -970,7 +970,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path are recorded in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance.
+    note: Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path, including rejection of a cross-world broker delivery without ledger/projection mutation, are recorded in EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance.
     realization:
       surface: event envelope EventID generation
       deployable: contracts package
@@ -989,7 +989,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records the Core → JetStream → Twin propagation path. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending.
+    note: Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208 records Core → JetStream → Twin propagation and cross-world rejection. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending.
     realization:
       surface: CorrelationID/CausationID envelope and one Core outbox → JetStream → Twin propagation path
       deployable: contracts package + manufacturing-core outbox publisher + operational-twin consumer
@@ -1008,7 +1008,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records one same-world Core → JetStream → Twin path. Mismatched-world rejection is covered only by pure guard tests; a real cross-world mutation/isolation negative, broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED.
+    note: Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208 records same-world Core → JetStream → Twin propagation and a real cross-world broker-delivery rejection with no Twin ledger/projection mutation. Broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED.
     realization:
       surface: WorldID scope guard and expected-world Twin consumer admission
       deployable: contracts package + operational-twin consumer
@@ -1084,11 +1084,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed.
+    note: Scoped WP-EVT-001 subject bindings and exact publisher permission projection are present; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed.
     realization:
       surface: canonical-producer field + producer ACL on broker subjects
       deployable: Integration Contract Registry
-      ref: packages/contracts/src/cap_contracts/authority.py; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)
+      ref: packages/contracts/src/cap_contracts/authority.py; packages/contracts/stream-definitions.json; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)
   FR-EVT-009:
     meta:
       class: F1
@@ -1494,9 +1494,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: common Prediction contract + PredictionCreated event
+      surface: common Prediction contract + PredictionGenerated event
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py
   FR-ML-005:
     meta:
       class: F1
@@ -1514,7 +1514,7 @@ requirements:
     realization:
       surface: ModelPackage/version + input revision fields
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py
   FR-ML-006:
     meta:
       class: F1
@@ -5824,7 +5824,7 @@ requirements:
       workload: formal persisted evidence
       hardware: N/A (not hardware-bound)
       observed: null
-    note: Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed.
+    note: Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed.
     realization:
       surface: explicit UTC vs simulation-time envelope metadata (static portion only)
       deployable: contracts package
@@ -6245,7 +6245,9 @@ edges:
 - {"from": "FR-CORE-013", "relation": "VERIFIED_BY", "to": "TEST-SEC-SVCID", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "EXECUTED_AS", "to": "RUN-CORE-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-013", "relation": "EXECUTED_AS", "to": "RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-013", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-013", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-013", "relation": "MITIGATES", "to": "ARCH-R05", "applicability": "PLANNED"}
 - {"from": "FR-CORE-014", "relation": "DERIVED_FROM", "to": "ITEM-12", "applicability": "PLANNED"}
 - {"from": "FR-CORE-014", "relation": "DERIVED_FROM", "to": "ITEM-15", "applicability": "PLANNED"}
@@ -6621,7 +6623,9 @@ edges:
 - {"from": "FR-EVT-002", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SCHEMA-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-002", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-WORLD-SCOPE-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-002", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-002", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "FR-EVT-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "FR-EVT-003", "relation": "DERIVED_FROM", "to": "ITEM-12", "applicability": "PLANNED"}
 - {"from": "FR-EVT-003", "relation": "DERIVED_FROM", "to": "ITEM-47", "applicability": "PLANNED"}
 - {"from": "FR-EVT-003", "relation": "DERIVED_FROM", "to": "BE-INV-09", "applicability": "PLANNED"}
@@ -6640,7 +6644,9 @@ edges:
 - {"from": "FR-EVT-003", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SLICE1-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-003", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SCHEMA-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-003", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-003", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "FR-EVT-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "FR-EVT-004", "relation": "DERIVED_FROM", "to": "ITEM-12", "applicability": "PLANNED"}
 - {"from": "FR-EVT-004", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
 - {"from": "FR-EVT-004", "relation": "DERIVED_FROM", "to": "SEC-INV-20", "applicability": "PLANNED"}
@@ -6659,7 +6665,9 @@ edges:
 - {"from": "FR-EVT-004", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SCHEMA-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-004", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-WORLD-SCOPE-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "FR-EVT-004", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-004", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "FR-EVT-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "FR-EVT-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "FR-EVT-004", "relation": "MITIGATES", "to": "ARCH-R09", "applicability": "PLANNED"}
 - {"from": "FR-EVT-005", "relation": "DERIVED_FROM", "to": "ITEM-36", "applicability": "PLANNED"}
 - {"from": "FR-EVT-005", "relation": "DERIVED_FROM", "to": "EV-INV-03", "applicability": "PLANNED"}
@@ -6718,6 +6726,7 @@ edges:
 - {"from": "FR-EVT-008", "relation": "ALLOCATED_TO", "to": "ARCH-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-EVT-008", "relation": "EXPOSED_BY", "to": "Integration Contract Registry", "applicability": "PLANNED"}
 - {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:packages/contracts/src/cap_contracts/authority.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:packages/contracts/stream-definitions.json", "applicability": "RECORDED"}
 - {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:packages/contracts/src/cap_contracts/permissions.py", "applicability": "RECORDED"}
 - {"from": "FR-EVT-008", "relation": "REALIZED_BY", "to": "repo:evidence/WP-EVT-001/CLOSEOUT.md", "applicability": "RECORDED"}
 - {"from": "FR-EVT-008", "relation": "VERIFIED_BY", "to": "TEST-ARCH-BOUNDARY", "applicability": "PLANNED"}
@@ -8979,6 +8988,8 @@ edges:
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-003-DEV-001", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-002-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-002-INT-003", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "NFR-INV-44", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "DX-INV-51", "applicability": "PLANNED"}
@@ -9126,7 +9137,9 @@ edges:
 - {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SLICE1-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-SCHEMA-LOCAL-001", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-008", "relation": "EXECUTED_AS", "to": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-008", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207", "applicability": "RECORDED"}
+- {"from": "NFR-DATA-008", "relation": "EVIDENCED_BY", "to": "EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208", "applicability": "RECORDED"}
 - {"from": "NFR-UX-001", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
 - {"from": "NFR-UX-001", "relation": "DERIVED_FROM", "to": "NFR-INV-51", "applicability": "PLANNED"}
 - {"from": "NFR-UX-001", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
