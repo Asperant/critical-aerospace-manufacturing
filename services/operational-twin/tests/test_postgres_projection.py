@@ -336,41 +336,73 @@ def test_av_scen_09_twin_projection_isolated_across_five_worlds(
     """Exercise Twin's projection boundary, not the full Simulator/UI/HITL scenario."""
     store = PostgresProjectionStore("twin-test-five-worlds")
     worlds = (
-        ("SHOP-2", "PRIMARY", "E-LIVE", 1, "OBSERVED"),
-        ("WHAT_IF-1", "FORK-1", "E-FORK-1", 2, "COUNTERFACTUAL"),
-        ("WHAT_IF-2", "FORK-2", "E-FORK-2", 2, "COUNTERFACTUAL"),
-        ("WHAT_IF-3", "FORK-3", "E-FORK-3", 2, "COUNTERFACTUAL"),
-        ("WHAT_IF-4", "FORK-4", "E-FORK-4", 2, "COUNTERFACTUAL"),
+        ("SHOP-2", "PRIMARY", (("E-LIVE", 1, "OBSERVED"),)),
+        (
+            "WHAT_IF-1",
+            "FORK-1",
+            (
+                ("E-FORK-1-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-1-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+        (
+            "WHAT_IF-2",
+            "FORK-2",
+            (
+                ("E-FORK-2-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-2-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+        (
+            "WHAT_IF-3",
+            "FORK-3",
+            (
+                ("E-FORK-3-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-3-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+        (
+            "WHAT_IF-4",
+            "FORK-4",
+            (
+                ("E-FORK-4-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-4-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
     )
 
-    for world_id, branch_id, event_id, version, epistemic_class in worlds:
+    for world_id, branch_id, world_events in worlds:
         projector = Projector(ProjectionState(world_id, branch_id))
-        assert (
-            apply_event(
-                twin_database_dsn,
-                store,
-                projector,
-                event(
-                    event_id,
-                    version,
-                    world_id=world_id,
-                    branch_id=branch_id,
-                    aggregate_id="LOT-SHARED",
-                    epistemic_class=epistemic_class,
-                ),
+        for event_id, version, epistemic_class in world_events:
+            assert (
+                apply_event(
+                    twin_database_dsn,
+                    store,
+                    projector,
+                    event(
+                        event_id,
+                        version,
+                        world_id=world_id,
+                        branch_id=branch_id,
+                        aggregate_id="LOT-SHARED",
+                        epistemic_class=epistemic_class,
+                    ),
+                )
+                == "PROCESSED"
             )
-            == "PROCESSED"
-        )
 
-    for world_id, branch_id, event_id, version, epistemic_class in worlds:
+    for world_id, branch_id, world_events in worlds:
+        latest_event_id, latest_version, epistemic_class = world_events[-1]
         restored = restore(twin_database_dsn, store, world_id, branch_id)
         entity = restored.query("Lot", "LOT-SHARED")
         assert restored.state.world_id == world_id
         assert restored.state.branch_id == branch_id
-        assert restored.state.applied_events == {event_id: version}
+        assert restored.state.applied_events == {
+            event_id: version for event_id, version, _ in world_events
+        }
         assert entity is not None
-        assert entity["source_event_id"] == event_id
-        assert entity["hold_id"] == f"H-{version}"
+        assert entity["source_event_id"] == latest_event_id
+        assert entity["hold_id"] == f"H-{latest_version}"
         assert entity["epistemic_class"] == epistemic_class
 
 
