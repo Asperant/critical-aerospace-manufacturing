@@ -1,0 +1,75 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-FF736D0-20261208",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-08",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at ff736d0; t1-integration used isolated PostgreSQL 18 and NATS JetStream.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48018765665,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48018766125,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    },
+    {
+      "name": "release",
+      "run_id": 48018765792,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "result": "PASS; two Core outbox-to-Twin tests on real PostgreSQL and JetStream."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "result": "PASS; eight Twin PostgreSQL projection tests on real PostgreSQL 18."
+    },
+    {
+      "test_id": "TEST-TWIN-READONLY",
+      "asset": "ci/integration",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "result": "PASS; five integration smoke tests, including Twin broker recovery."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314289660,
+      "result": "PASS; 27 shared Twin local projection tests passed, 7 deselected; Pyright zero findings."
+    }
+  ],
+  "trace": {
+    "validate": "PASS; 12 checks, zero findings after WP-owned trace binding update",
+    "strict_drift": "PASS; no drift",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ],
+    "evidence_states_preserved": true
+  },
+  "result": "PASS: exact-main ci, projectctl-full-regression and release succeeded at ff736d0; REAL Twin integration passed.",
+  "limitations": "EV-L5, formal AV-SCEN-01/E2E-01, deployed identity acceptance and broader integration readiness remain pending at their existing gates.",
+  "claim_boundary": "Selected WP DoD only. No factory, production-performance, certification, Plane lifecycle or final project readiness claim.",
+  "local_attempts": "Local failed/misconfigured attempts, if any, are separately documented and not part of the pass basis."
+}

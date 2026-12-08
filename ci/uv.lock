@@ -83,6 +83,11 @@ version = "0.1.0"
 source = { editable = "../packages/approval-binding" }
 
 [[package]]
+name = "cap-approval-freshness"
+version = "0.1.0"
+source = { editable = "../packages/approval-freshness" }
+
+[[package]]
 name = "cap-artifacts"
 version = "0.1.0"
 source = { editable = "../packages/artifacts" }
@@ -108,6 +113,7 @@ dependencies = [
     { name = "ai-intelligence" },
     { name = "alembic" },
     { name = "cap-approval-binding" },
+    { name = "cap-approval-freshness" },
     { name = "cap-artifacts" },
     { name = "cap-contracts" },
     { name = "cap-observability", extra = ["dev"] },
@@ -140,6 +146,7 @@ requires-dist = [
     { name = "ai-intelligence", editable = "../services/ai-intelligence" },
     { name = "alembic", specifier = "==1.14.1" },
     { name = "cap-approval-binding", editable = "../packages/approval-binding" },
+    { name = "cap-approval-freshness", editable = "../packages/approval-freshness" },
     { name = "cap-artifacts", editable = "../packages/artifacts" },
     { name = "cap-contracts", editable = "../packages/contracts" },
     { name = "cap-observability", extras = ["dev"], editable = "../packages/observability" },

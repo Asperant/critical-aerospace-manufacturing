@@ -1,0 +1,56 @@
+{
+  "schema": "cap.current-main-validation/v1",
+  "work_package": "WP-TEST-002",
+  "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e",
+  "technical_closure_sha": "fe8b7382bbc85da922148c97f6192671ea36e612",
+  "tests": [
+    {
+      "path": "ci/tests/test_wp_test_002_contract_suite.py",
+      "result": "PASS",
+      "passed": 18
+    },
+    {
+      "path": "ci/tests/test_contract_compatibility.py + ci/tests/test_contract_resolved_compatibility.py + ci/tests/test_contract_version_policy.py",
+      "result": "PASS",
+      "passed": 102
+    }
+  ],
+  "trace_validate": {
+    "result": "PASS",
+    "checks": 12,
+    "findings": 0,
+    "strict_drift": "PASS"
+  },
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48005752294,
+      "conclusion": "success",
+      "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48005752372,
+      "conclusion": "success",
+      "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+    },
+    {
+      "name": "release",
+      "run_id": 48005752282,
+      "conclusion": "success",
+      "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+    }
+  ],
+  "startability": "STARTABLE",
+  "check_done": {
+    "result": "PASS",
+    "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e",
+    "transition_authorized": false
+  },
+  "scope_boundary": {
+    "TEST-EVT-SCHEMA": "PASS_CI_FIXTURE_SCHEMA_SCOPE",
+    "TEST-DATA-CONTRACTVALID": "PENDING_EV-L5_FINAL_EVIDENCE_EVALUATION",
+    "NFR-DATA-005": "EVIDENCE_PENDING"
+  },
+  "outcome": "OWNER_WORK_COMPLETE_EXTERNAL_ACCEPTANCE_PENDING"
+}
