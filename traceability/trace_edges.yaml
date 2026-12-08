@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 50e0ff410fc2836d826321fd966c9c92706b7fbe4cdea9713b3b18db6a40969c
+  sha256: 3c08c45da5c0827793a491d2bf86141a4c30a123e4b8c6c080207b0180ccaf70
 requirements:
   FR-GOV-001:
     meta:
@@ -1582,13 +1582,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: This implementation establishes approved-source ingestion and the versioned PostgreSQL corpus registry. Documentary retrieval, TEST-RAG-RETRIEVAL, and AV-SCEN-01 remain pending; no end-to-end retrieval claim is made.
     realization:
-      surface: versioned corpus ingestion + DocumentVersion metadata in PostgreSQL
-      deployable: ai-intelligence-service (RAG)
-      ref: TBD_BY_IMPLEMENTATION
+      surface: rights-gated versioned corpus ingestion + DocumentVersion metadata in PostgreSQL
+      deployable: ai-intelligence-service (RAG) + corpus registry
+      ref: packages/rag-corpus-registry/src/cap_rag_corpus_registry; services/ai-intelligence/src/ai_intelligence/rag; services/ai-intelligence/tests/test_rag_ingestion.py; packages/rag-corpus-registry/tests/test_records.py; packages/rag-corpus-registry/tests/test_registry_integration.py
   FR-RAG-002:
     meta:
       class: F1
@@ -1726,13 +1727,14 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: The exact CorpusVersion identity and membership are implemented; formal RetrievalProfile/ExperimentDefinition binding, formal evaluation, and EV-L5 evidence remain pending.
     realization:
-      surface: CorpusVersion/RetrievalProfile binding in ExperimentDefinition
+      surface: deterministic CorpusVersion identity over an exact DocumentVersion set; RetrievalProfile/ExperimentDefinition binding remains pending
       deployable: ai-intelligence-service + experiment runner
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/rag-corpus-registry/src/cap_rag_corpus_registry; services/ai-intelligence/src/ai_intelligence/rag; packages/rag-corpus-registry/tests/test_records.py; packages/rag-corpus-registry/tests/test_registry_integration.py
   FR-RAG-010:
     meta:
       class: F1
@@ -7055,7 +7057,11 @@ edges:
 - {"from": "FR-RAG-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
 - {"from": "FR-RAG-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-PG", "applicability": "PLANNED"}
-- {"from": "FR-RAG-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-001", "relation": "REALIZED_BY", "to": "repo:packages/rag-corpus-registry/src/cap_rag_corpus_registry", "applicability": "RECORDED"}
+- {"from": "FR-RAG-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag", "applicability": "RECORDED"}
+- {"from": "FR-RAG-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_rag_ingestion.py", "applicability": "RECORDED"}
+- {"from": "FR-RAG-001", "relation": "REALIZED_BY", "to": "repo:packages/rag-corpus-registry/tests/test_records.py", "applicability": "RECORDED"}
+- {"from": "FR-RAG-001", "relation": "REALIZED_BY", "to": "repo:packages/rag-corpus-registry/tests/test_registry_integration.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-001", "relation": "USES_DATA", "to": "CorpusVersion", "applicability": "PLANNED"}
 - {"from": "FR-RAG-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-RAG-001", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
@@ -7133,7 +7139,10 @@ edges:
 - {"from": "FR-RAG-009", "relation": "DERIVED_FROM", "to": "MLOPS-INV-19", "applicability": "PLANNED"}
 - {"from": "FR-RAG-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-009", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
-- {"from": "FR-RAG-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-009", "relation": "REALIZED_BY", "to": "repo:packages/rag-corpus-registry/src/cap_rag_corpus_registry", "applicability": "RECORDED"}
+- {"from": "FR-RAG-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag", "applicability": "RECORDED"}
+- {"from": "FR-RAG-009", "relation": "REALIZED_BY", "to": "repo:packages/rag-corpus-registry/tests/test_records.py", "applicability": "RECORDED"}
+- {"from": "FR-RAG-009", "relation": "REALIZED_BY", "to": "repo:packages/rag-corpus-registry/tests/test_registry_integration.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-009", "relation": "USES_DATA", "to": "CorpusVersion", "applicability": "PLANNED"}
 - {"from": "FR-RAG-009", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-009", "relation": "VERIFIED_BY", "to": "INSP-AI-BEHAVIOR", "applicability": "PLANNED"}
