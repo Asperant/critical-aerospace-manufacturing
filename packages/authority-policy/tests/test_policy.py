@@ -149,6 +149,33 @@ def test_predictive_isolation_requires_human_approval(
     assert result.decision is Decision.HUMAN_REQUIRED
 
 
+def test_critical_return_to_service_requires_cross_role_dual_approval(
+    policy: AuthorityPolicy, context: EvaluationContext
+) -> None:
+    result = policy.evaluate(
+        replace(
+            context,
+            action_id="ReleaseMachineIsolation",
+            variant="RETURN_TO_SERVICE",
+        )
+    )
+    assert result.authority_level is AuthorityLevel.L3
+    assert result.decision is Decision.DUAL_APPROVAL_REQUIRED
+    assert result.hard_human_required is True
+    assert result.dual_approval_required is True
+    assert result.required_approver_roles == (
+        "EQUIPMENT_MAINTENANCE",
+        "MANUFACTURING_OPERATIONS",
+    )
+    assert result.required_approval_count == 2
+
+
+def test_policy_version_changes_with_dual_approval_semantics(
+    policy: AuthorityPolicy,
+) -> None:
+    assert policy.policy_version == "1.1.0"
+
+
 def test_realized_machine_failure_path_requires_verified_fact_and_all_l2_gates(
     policy: AuthorityPolicy, context: EvaluationContext
 ) -> None:
@@ -185,8 +212,28 @@ def test_hard_human_required_actions_cannot_be_lowered_by_context(
     )
     result = policy.evaluate(lowered)
     assert result.authority_level is AuthorityLevel.L3
-    assert result.decision is Decision.HUMAN_REQUIRED
+    expected = (
+        Decision.DUAL_APPROVAL_REQUIRED
+        if action_id == "ReleaseMachineIsolation"
+        else Decision.HUMAN_REQUIRED
+    )
+    assert result.decision is expected
     assert result.hard_human_required is True
+
+
+def test_other_l3_actions_remain_single_approval_policy(
+    policy: AuthorityPolicy, context: EvaluationContext
+) -> None:
+    for action_id, variant in (
+        ("ReleaseMaterialHold", "QUALITY_OR_ENGINEERING"),
+        ("ActivateSchedule", "INCIDENT_OR_UNCLASSIFIED"),
+    ):
+        result = policy.evaluate(replace(context, action_id=action_id, variant=variant))
+        assert result.authority_level is AuthorityLevel.L3
+        assert result.decision is Decision.HUMAN_REQUIRED
+        assert result.dual_approval_required is False
+        assert result.required_approver_roles == ()
+        assert result.required_approval_count is None
 
 
 def test_other_protected_actions_default_to_explicit_human_approval(
@@ -327,3 +374,31 @@ def test_policy_artifact_rejects_incomplete_or_duplicate_action_definitions(
     duplicate["actions"].append(duplicate["actions"][0])
     with pytest.raises(PolicyArtifactError, match="AUTHORITY_POLICY_ACTIONS_INVALID"):
         AuthorityPolicy(duplicate)
+
+
+@pytest.mark.parametrize(
+    ("roles", "count"),
+    [
+        (["EQUIPMENT_MAINTENANCE", "EQUIPMENT_MAINTENANCE"], 2),
+        (["EQUIPMENT_MAINTENANCE", "MANUFACTURING_OPERATIONS"], 1),
+    ],
+)
+def test_policy_artifact_rejects_invalid_dual_quorum(
+    policy: AuthorityPolicy, roles: list[str], count: int
+) -> None:
+    artifact = json.loads(
+        files("cap_authority_policy")
+        .joinpath("data", "authority-policy.v1.json")
+        .read_text(encoding="utf-8")
+    )
+    release = next(
+        action
+        for action in artifact["actions"]
+        if action["action_id"] == "ReleaseMachineIsolation"
+    )
+    variant = release["variants"]["RETURN_TO_SERVICE"]
+    variant["required_approver_roles"] = roles
+    variant["required_approval_count"] = count
+
+    with pytest.raises(PolicyArtifactError, match="AUTHORITY_POLICY_ACTIONS_INVALID"):
+        AuthorityPolicy(artifact)
