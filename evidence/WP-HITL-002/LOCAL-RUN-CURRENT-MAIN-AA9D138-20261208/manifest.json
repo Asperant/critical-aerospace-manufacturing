@@ -1,0 +1,39 @@
+{
+  "schema_version": "wp-local-run-manifest-v1",
+  "wp_id": "WP-HITL-002",
+  "source_commit": "26e45c47eb2818f23701697b65077228fdb0d7ce",
+  "base_main": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "files": {
+    "packages/approval-binding/src/cap_approval_binding/model.py": "03cf3bb03b44ebeb55a72de2f10c4bbfcc7619790f71663050979fdfd484265d",
+    "packages/approval-binding/src/cap_approval_binding/__init__.py": "d409fafca2538810f6c99744b5011fec7fbcf39ecec264675c065390b3ba000c",
+    "packages/approval-binding/README.md": "6c0391d3897b7251b55e79cd2d523e2779310e3e3def6b333fe8fcd2fddef07b",
+    "ci/tests/test_approval_binding.py": "65269408caf2d2aa50215335dc5b381b378381505f25d76f7115705b678dc103",
+    "docs/03_Requirements_Traceability_Matrix.md": "be7e39d2afabacd5f743acec24fe5555ac78891631ab1962196a9be711d0cd67",
+    "docs/04_Work_Breakdown_Structure.md": "4afbeb214d434aa92c78e86b026747c8b1984b1ed95a860070ec748e16b4c83e"
+  },
+  "outputs": {
+    "README.md": "16763a119e7561f5d38745cbabea4653aa0cd1e06dfebde2c8f3c080bcc74dde",
+    "context.json": "9f6603b6e7e4d5d0e6eb562b5d6ae77c0e9eb4cfa6bfe6995bf3fb0a612028ef",
+    "context.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "diff_check.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "focused_pytest.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "projectctl-validation.json.gz": "379ab138222e8db136738fbf2fcbb29542b28f04b30e6a58f87712dc76032056",
+    "projectctl_validate.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pyright.log": "db668de51c7ecb37ed0c6e58fdf07c5c520152a4ffa341ff6b86c340877b9413",
+    "pyright.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pytest.log": "8ff060936d22d19fe37cbade6ec74fd3232a92969e6521b0a7bf517da2453a80",
+    "ruff-check.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "ruff-format.log": "eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd",
+    "ruff_check.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ruff_format.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "startability.json": "511e25d49bbfcbc82788f9bfde1df3c9c1fee52b36bb87c400341f5ec2bea4a4",
+    "startability.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trace-drift.log": "9eccfdeb8473d2f091728f89fb57304855a343859a7f8e34b0b5fdba93f9cca5",
+    "trace-seed.log": "a605238502ba063f069cb56fff37dd4a32df4845dd6c6bcb4bb123b74b052e7b",
+    "trace-validate.log": "66d59e440ddd8dd0e92e21e246547d79a7a75a124952b02b2c3dd656fd506fbd",
+    "trace_drift.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trace_seed.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trace_validate.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -3863,8 +3863,8 @@ FR-CORE-013:
   GOVERNED_BY: ["DB role/grant configuration"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-SEC-SVCID, TEST-AUTH-NEG]
   MITIGATES: [ARCH-R05]
-  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "The current-main Core PostgreSQL suite exercised migration and restricted-role boundaries. It does not establish deployed Core, Twin, Automation or AI service identity bindings or complete TEST-SEC-SVCID acceptance; no deployed identity is inferred."
@@ -5370,38 +5370,41 @@ FR-HITL-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-003 L170047"}
   DERIVED_FROM: [ITEM-24, HITL-INV-08, SEC-INV-07]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "approval ↔ Proposal revision binding", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "exact ActionProposal identity/revision, target, world, base revision, decision context, risk and authority binding", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "Pure binding semantics and 43 component tests pass at commit 26e45c4; durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-004 L170048"}
   DERIVED_FROM: [ITEM-24, HITL-INV-09]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "approval ↔ Plan revision binding; material plan change invalidation", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "exact RecoveryPlan identity/content revision and decision-context invalidation on material change", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "A changed plan digest or material decision-context version marks the binding SUPERSEDED. The 43 component tests pass at commit 26e45c4; durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-005 L170049"}
   DERIVED_FROM: [ITEM-24, HITL-INV-15, HITL-INV-10]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL, ARCH-HITL-EXPIRY, ARCH-WORLD-SCOPE]
-  REALIZED_BY: {surface: "WorldID + freshness/revision scope on approval", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "WorldID, base revision, risk/policy outcome, approver roles and approval count bound to the exact decision context", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-10]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "World, base revision, material context version and policy/approval requirements are compared exactly. The 43 component tests pass at commit 26e45c4; durable integration and AV-SCEN-10 acceptance remain pending."
 FR-HITL-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-006 L170050"}
   DERIVED_FROM: [ITEM-24, ITEM-84, HITL-INV-08, SEC-INV-26, E2E-INV-22]
@@ -7036,8 +7039,8 @@ NFR-DEP-004:
   REALIZED_BY: {surface: "migration stage of the deploy path with pre- and post-checks, an inspectable status surface and halt semantics", deployable: "deploy command", ref: "tools/release/src/cap_release/migrations.py; tools/release/src/cap_release/deploy.py; release/images.json; release/README.md"}
   MEASUREMENT: {metric: "release-required migrations executed outside versioned automated tooling", threshold: "= 0; status inspectable", workload: "release deployments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DEP-MIGRATION, TEST-CICD-003-001, TEST-CICD-003-002]
-  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-001 DEV run on a disposable PostgreSQL; INT-002/003 INTEGRATION (EV-L3) deploys of release REL-66272f5c5474-47844558405: INT-002 migrate applied 0001..0007 (EMPTY -> CURRENT), INT-003 verified 0007
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003, RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208]  # CORE-007 is supporting REAL disposable-PostgreSQL evidence for its migration/role slice; it does not replace the release-deployment measurement
+  EVIDENCED_BY: [EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208]  # supporting Core migration/role evidence only; release-level NFR acceptance remains pending
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; the first release binding a schema target (manufacturing-core:0007_lot_lineage) was deployed and migrated on INTEGRATION by RUN-CICD-002-INT-002."
@@ -7632,9 +7635,11 @@ run bindings. EvidenceState remains EVIDENCE_PENDING.
 |---|---|---|
 | `services/manufacturing-core/tests/persistence/test_role_matrix_integration.py`: real PostgreSQL 18 acceptance for all four explicit owner/runtime bindings, service-local SELECT/INSERT, denied UPDATE, and denied cross-schema SELECT/INSERT | TEST-SEC-SVCID | FR-CORE-013 |
 
-`RUN-CORE-007-ROLE-MATRIX-20261206-001` and
-`RUN-CORE-007-ROLE-MATRIX-20261207-001` record the disposable PostgreSQL
-executions and cleanup. They use generated test-only identities and do not
+`RUN-CORE-007-ROLE-MATRIX-20261206-001`,
+`RUN-CORE-007-ROLE-MATRIX-20261207-001`, and
+`RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208` record the disposable PostgreSQL
+executions and cleanup. The current-main run is bound to evidence bundle
+`EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208`. They use generated test-only identities and do not
 claim any deployed service identity, anonymous HTTP mutation rejection,
 shared-host DEP-007 readiness, or full TEST-SEC-SVCID acceptance. The
 requirement's full CI/INTEGRATION acceptance and EvidenceState remain
