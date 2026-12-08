@@ -1,0 +1,59 @@
+{
+  "schema_version": "cap-evidence-manifest/v1",
+  "evidence_id": "EVID-WP-AI-001-COMPONENT-LOCAL-20261207",
+  "work_package": "WP-AI-001",
+  "source_revision": "4294a4983ae2e7bb1ee550582df5711f32b9b968",
+  "classification": "LOCAL_COMPONENT_TESTS_ONLY",
+  "artifacts": [
+    {
+      "path": "evidence/WP-AI-001/EVID-WP-AI-001-COMPONENT-LOCAL-20261207/README.md",
+      "sha256": "911c3d69f58c7d9541be808ed1c75149337874bfefcd7e04d37c086c9a578fb4",
+      "size_bytes": 1089
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/pyright.log",
+      "sha256": "db668de51c7ecb37ed0c6e58fdf07c5c520152a4ffa341ff6b86c340877b9413",
+      "size_bytes": 192
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/pytest.log",
+      "sha256": "17d2de25de24f8456ed0b4f4614ab4353b7aa331e12bcce5cf9c97a257cf03d2",
+      "size_bytes": 99
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/ruff-check.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size_bytes": 19
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/ruff-format.log",
+      "sha256": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1",
+      "size_bytes": 26
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/run.json",
+      "sha256": "52a4691a17935d5b4dbe0a96764ccbf4b047671f8ff532f8f1bb707c66662442",
+      "size_bytes": 2932
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/startability.log",
+      "sha256": "ae1722d3de151b493b2945b6300391122fb0efc21a65619e9bd85f58dce2d1ef",
+      "size_bytes": 133
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/test-strategy-exit.txt",
+      "sha256": "2b7760216192a84e6baf6fdab3d368ae47653f615d540ac4bb4ec36a9901f6c4",
+      "size_bytes": 21
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/test-strategy.log",
+      "sha256": "b533906df8be682544ff2b5745c0da4d6aa6f9c71ab5d36bdfbb26b6d34a95c5",
+      "size_bytes": 173
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-WP-AI-001-20261207/validate.log",
+      "sha256": "43d7bf8dedc03dd136760895568c4a3d5deed2c45130abaa5b3bd5c72c5acd13",
+      "size_bytes": 70159
+    }
+  ]
+}

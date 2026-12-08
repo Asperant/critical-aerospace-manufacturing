@@ -3122,7 +3122,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AI-ORCH |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/ai-intelligence/src/ai_intelligence/orchestrator.py`; `services/ai-intelligence/tests/test_orchestrator.py`; `services/ai-intelligence/README.md`; `evidence/WP-AI-001/` |
 
 **Purpose.** Build the explicit orchestrator state machine (not an open-ended agent loop) with enforced budgets and bounded termination.
 

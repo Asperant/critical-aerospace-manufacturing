@@ -4806,14 +4806,15 @@ FR-AI-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-AI-001 L169982"}
   DERIVED_FROM: [ITEM-14, ITEM-28, ITEM-68, AI-INV-03, AGENT-INV-01]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-AI-TOOLS]
-  REALIZED_BY: {surface: "custom deterministic orchestrator state machine (backfill ADR 13, OD-AI-01)", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "custom deterministic orchestrator state machine (backfill ADR 13, OD-AI-01)", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/orchestrator.py; services/ai-intelligence/tests/test_orchestrator.py"}
   EXPOSED_BY: ["IC-AI-001 Evidence", "IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-AI-OUTPUT, BENCH-RQ1-001, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-001-CURRENT-MAIN-3B96322-20261208]
+  EVIDENCED_BY: [EVID-WP-AI-001-CURRENT-MAIN-3B96322-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The current-main-derived branch implements the deterministic orchestration component and records local budget/output negative-path tests. Its provider and tool boundaries use scripted fixtures; real service integration, AV-SCEN-01/E2E-01 participation, and EV-L5 acceptance remain pending."
 FR-AI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-002 L169983"}
   DERIVED_FROM: [ITEM-28, AGENT-INV-06, INT-INV-05]
@@ -4943,26 +4944,28 @@ FR-AI-012:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-012 L169993"}
   DERIVED_FROM: [ITEM-28, AGENT-INV-11, AGENT-INV-12, COST-INV-06]
   ALLOCATED_TO: [ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "AgentBudgetProfile enforcement (numeric limits OD-AI-02)", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "AgentBudgetProfile enforcement (numeric limits OD-AI-02)", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/orchestrator.py; services/ai-intelligence/tests/test_orchestrator.py"}
   GOVERNED_BY: ["AgentBudgetProfile"]
   VERIFIED_BY: [TEST-AI-BUDGET]
   MITIGATES: [AI-R09]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-001-CURRENT-MAIN-3B96322-20261208]
+  EVIDENCED_BY: [EVID-WP-AI-001-CURRENT-MAIN-3B96322-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Local tests exercise tool/LLM/cost/time budgets and bounded termination; required current-head CI remains pending."
 FR-AI-013:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-013 L169994"}
   DERIVED_FROM: [ITEM-28, RES-INV-09, AGENT-INV-14]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-CTR-EVTSCHEMA]
-  REALIZED_BY: {surface: "structured-output schema validation gate before publication", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "structured-output schema validation gate before publication", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/orchestrator.py; services/ai-intelligence/tests/test_orchestrator.py"}
   EXPOSED_BY: ["IC-AI-003/004 schemas"]
   VERIFIED_BY: [TEST-AI-OUTPUT]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-AI-001-CURRENT-MAIN-3B96322-20261208]
+  EVIDENCED_BY: [EVID-WP-AI-001-CURRENT-MAIN-3B96322-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Local tests verify strict output-schema and evidence-reference rejection; runtime integration and AV-SCEN-01 remain pending."
 ```
 
 ### 17.FJ FR-SCH
