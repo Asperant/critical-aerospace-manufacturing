@@ -1,7 +1,7 @@
 # WP-SEC-003 Core DispatchLot authorization verification
 
-Run date: 2026-12-08  
-Implementation revision: `4f6387b` (`[WP-SEC-003] Enforce authorization for dispatch`)  
+Run date: 2026-12-08
+Implementation revision: `4f6387b` (`[WP-SEC-003] Enforce authorization for dispatch`)
 Test family: `TEST-SEC-003-002` / `TEST-SEC-AUTHZ-NEG` Core-entrypoint subset
 
 ## Change
