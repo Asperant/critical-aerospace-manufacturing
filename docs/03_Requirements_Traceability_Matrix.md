@@ -1457,8 +1457,8 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-ML-001 | M1 equipment-risk model training/inference | MODEL:M1 ModelPackage · DATA:DatasetVersion/SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-002 | M2 cycle-time/tardiness model | MODEL:M2 ModelPackage · DATA:DatasetVersion/SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-003 | M3 pre-inspection quality model | MODEL:M3 ModelPackage · DATA:DatasetVersion/SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-ML-004 | common Prediction contract + PredictionCreated event | CONTRACT:IC-AI-002 Prediction | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-ML-005 | ModelPackage/version + input revision fields | CONTRACT:IC-AI-002 Prediction · MODEL:M1/M2/M3 ModelPackage | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-ML-004 | common Prediction contract + PredictionGenerated event | CONTRACT:IC-AI-002 Prediction | packages/contracts/registry/ai.prediction.v1.json; services/ai-intelligence/src/ai_intelligence/prediction.py | M4 (F0/F1) |
+| FR-ML-005 | ModelPackage/version + input revision fields | CONTRACT:IC-AI-002 Prediction · MODEL:M1/M2/M3 ModelPackage | packages/contracts/registry/ai.prediction.v1.json; services/ai-intelligence/src/ai_intelligence/prediction.py | M4 (F0/F1) |
 | FR-ML-006 | calibration step + calibrated probability output | MODEL:calibration artifact bound to ModelPackage | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-007 | DatasetVersion/SplitManifest binding in training/eval runs | DATA:DatasetVersion · DATA:SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-008 | FINAL-partition access guard in training/tuning jobs | DATA:SplitManifest (FINAL sealed) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -4619,7 +4619,7 @@ FR-ML-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-004 L169953"}
   DERIVED_FROM: [ITEM-27, ITEM-22, INT-INV-04]
   ALLOCATED_TO: [ARCH-CTR-EVTSCHEMA, ARCH-AI-ORCH, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "common Prediction contract + PredictionCreated event", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "common Prediction contract + PredictionGenerated event", deployable: "ai-intelligence-service", ref: "repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py"}
   EXPOSED_BY: ["IC-AI-002 Prediction"]
   VERIFIED_BY: [TEST-ML-CONTRACT, TEST-EVT-SCHEMA]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4630,7 +4630,7 @@ FR-ML-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-005 L169954"}
   DERIVED_FROM: [ITEM-27, ITEM-45, MLOPS-INV-08, INT-INV-07]
   ALLOCATED_TO: [ARCH-CTR-EVTSCHEMA, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "ModelPackage/version + input revision fields", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ModelPackage/version + input revision fields", deployable: "ai-intelligence-service", ref: "repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py"}
   EXPOSED_BY: ["IC-AI-002 Prediction"]
   USES_MODEL: ["M1/M2/M3 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, INSP-AI-BEHAVIOR]
@@ -7691,6 +7691,19 @@ Vision tests are owned by these TestIDs. The Twin path is supporting integration
 evidence. AI, Scheduler and Automation application adoption, full AV-SCEN-05 and
 RES-DUP-001 aggregation, and DEP-023/024/025 integration readiness remain
 unverified; FR-EVT-005 remains `EVIDENCE_PENDING`.
+
+### 19.20 WP-ML-005 concrete PredictionGenerated contract assets
+
+| TestID | Concrete asset | Family | Source requirement |
+|---|---|---|---|
+| TEST-ML-005-001 | `ci/tests/test_ml_prediction_contract.py`: synthetic M1/M2/M3 schema fixtures, producer/consumer validation, model package and input revision identity, abstention/malformed uncertainty rejection, envelope binding, and JetStream message-ID adapter test double | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
+
+The three registry fixtures are synthetic contract examples, not model inference
+or evaluation outputs. CI runs this asset in the "CI tooling tests" unit step
+with FIXTURE_ALLOWED boundaries. The JetStream adapter check uses a test double
+and does not establish live NATS delivery, durable outbox behavior, model-serving
+integration, or M4/M5 dependency acceptance. EvidenceState remains
+EVIDENCE_PENDING.
 
 ## 20. Rejected Alternatives
 
