@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-002",
-  "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8",
+  "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
   "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
-  "run_id": "RUN-TWIN-002-CURRENT-MAIN-DB12084-20261208",
-  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-DB12084-20261208",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-FF736D0-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-FF736D0-20261208",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 48012406131,
+      "run_id": 48018765665,
       "conclusion": "success",
-      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 48012405885,
+      "run_id": 48018766125,
       "conclusion": "success",
-      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
     },
     {
       "name": "release",
-      "run_id": 48012405761,
+      "run_id": 48018765792,
       "conclusion": "success",
-      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-DB12084-2026-12-08.md",
-    "source_sha256": "da8f64bae45ec84fbf16a034a57feb6423b5d7cc2a60d4f4ec87e18244300ddc",
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-FF736D0-2026-12-08.md",
+    "source_sha256": "bb5e3835c4ec8e5c06f78d697e8224195e222ff5d20f2e8d0638faced75a4d08",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -40,8 +40,8 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8",
-    "validation_scope": "Trace registry validation and strict drift passed after binding WP-owned rows to exact source main db12084; no state promotion.",
+    "validated_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+    "validation_scope": "Trace registry validation and strict drift passed after binding WP-owned evidence references to exact source main; no evidence state promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -52,11 +52,10 @@
     ]
   },
   "acceptance_boundary": {
-    "FR-TWIN-003": "EVIDENCE_PENDING: wider AV-SCEN-01/09 and associated evaluation remain open; current implementation and bounded real integration evidence are recorded.",
-    "FR-TWIN-004": "EVIDENCE_PENDING: broader EV-L4 measurement/evaluation remains open; revision/freshness behavior is recorded.",
-    "FR-TWIN-005": "EVIDENCE_PENDING: AV-SCEN-07 five-minute outage/15-minute drain target remains open; bounded real interruption/recovery evidence is recorded.",
-    "NFR-UX-002": "EVIDENCE_PENDING: full scenario measurement remains open; current-main stale-state browser acceptance is recorded.",
-    "current_main_t1_integration": "PASS at exact db12084; real PostgreSQL/NATS and authenticated stale-state browser acceptance passed."
+    "FR-TWIN-003": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-004": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-005": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "NFR-UX-002": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open."
   },
-  "local_attempts": "Local attempts are documented and excluded from the pass basis."
+  "current_main_t1_integration": "PASS at exact ff736d0; see run record for real PostgreSQL/NATS/browser results."
 }
