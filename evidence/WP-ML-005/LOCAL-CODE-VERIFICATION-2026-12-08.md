@@ -4,9 +4,9 @@
 live NATS acceptance, M1/M2/M3 inference evidence, M4/M5 dependency acceptance, or
 WP completion evidence.
 
-**Run date:** 2026-12-08 UTC  
-**Base main revision:** `85903fb95ed9180bba4ff969529fefb8890c22ff`  
-**Tested source revision:** `84bf6d2fd2ad5eafe1ba84f6825b185c4a66010e`  
+**Run date:** 2026-12-08 UTC
+**Base main revision:** `85903fb95ed9180bba4ff969529fefb8890c22ff`
+**Tested source revision:** `84bf6d2fd2ad5eafe1ba84f6825b185c4a66010e`
 **Environment:** Python 3.11.16, uv 0.12.13, locked `ci` project
 
 ## Scope checked
