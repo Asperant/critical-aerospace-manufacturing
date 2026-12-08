@@ -4117,8 +4117,8 @@ FR-TWIN-001:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FF736D0-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FF736D0-20261208]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "Exact-main CI, projectctl regression and release at db12084 pass Twin local projection tests. Real PostgreSQL 18 + JetStream Core outbox → durable Twin projection integration passed at exact main db12084. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
@@ -4130,8 +4130,8 @@ FR-TWIN-002:
   EXPOSED_BY: ["consumed domain event schemas"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FF736D0-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FF736D0-20261208]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
   note: "Exact-main CI at db12084 verifies event-derived projection and the no-mutation boundary; real PostgreSQL 18 + JetStream Core-to-Twin integration passed at exact main db12084."
@@ -4143,8 +4143,8 @@ FR-TWIN-003:
   EXPOSED_BY: ["Twin Query API (epistemic field)"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-09]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-712A605-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-712A605-20261208]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-004:
@@ -4155,8 +4155,8 @@ FR-TWIN-004:
   EXPOSED_BY: ["Twin Query API (revision/freshness)"]
   VERIFIED_BY: [TEST-TWIN-FRESHNESS, BENCH-PERF-CORE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-712A605-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-712A605-20261208]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-005:
@@ -4168,8 +4168,8 @@ FR-TWIN-005:
   VERIFIED_BY: [TEST-TWIN-FRESHNESS]
   EXERCISED_IN: [AV-SCEN-07]
   MITIGATES: [PERF-R03]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-712A605-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-712A605-20261208]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-TWIN-006:
@@ -4216,8 +4216,8 @@ FR-TWIN-009:
   REALIZED_BY: {surface: "projection revision ↔ source EventID/revision ledger", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/migrations/0001_twin.sql"}
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-FF736D0-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-FF736D0-20261208]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
   note: "Exact-main Twin local projection tests and real PostgreSQL projection/source-revision integration passed at db12084. The broader F0 scenario remains pending under FR-TWIN-001."
@@ -5370,38 +5370,41 @@ FR-HITL-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-003 L170047"}
   DERIVED_FROM: [ITEM-24, HITL-INV-08, SEC-INV-07]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "approval ↔ Proposal revision binding", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "exact ActionProposal identity/revision, target, world, base revision, decision context, risk and authority binding", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "Pure binding semantics and 43 component tests pass at commit 26e45c4; durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-004 L170048"}
   DERIVED_FROM: [ITEM-24, HITL-INV-09]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "approval ↔ Plan revision binding; material plan change invalidation", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "exact RecoveryPlan identity/content revision and decision-context invalidation on material change", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "A changed plan digest or material decision-context version marks the binding SUPERSEDED. The 43 component tests pass at commit 26e45c4; durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-005 L170049"}
   DERIVED_FROM: [ITEM-24, HITL-INV-15, HITL-INV-10]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL, ARCH-HITL-EXPIRY, ARCH-WORLD-SCOPE]
-  REALIZED_BY: {surface: "WorldID + freshness/revision scope on approval", deployable: "approval binding service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "WorldID, base revision, risk/policy outcome, approver roles and approval count bound to the exact decision context", deployable: "approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)", ref: "packages/approval-binding/src/cap_approval_binding/model.py; packages/approval-binding/README.md; ci/tests/test_approval_binding.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-10]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
+  note: "World, base revision, material context version and policy/approval requirements are compared exactly. The 43 component tests pass at commit 26e45c4; durable integration and AV-SCEN-10 acceptance remain pending."
 FR-HITL-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-006 L170050"}
   DERIVED_FROM: [ITEM-24, ITEM-84, HITL-INV-08, SEC-INV-26, E2E-INV-22]
@@ -7268,8 +7271,8 @@ NFR-UX-002:
   MEASUREMENT: {metric: "known-stale user-facing state presented as current", threshold: "= 0", workload: "staleness injection (AV-SCEN-07/08)", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-UI-SEMANTICS]
   EXERCISED_IN: [AV-SCEN-07]
-  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-712A605-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-712A605-20261208]
+  EXECUTED_AS: [RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208]
+  EVIDENCED_BY: [EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 NFR-UX-003:
