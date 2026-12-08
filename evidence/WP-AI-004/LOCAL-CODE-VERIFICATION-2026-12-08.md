@@ -51,3 +51,16 @@ authenticated identity integration, live Automation receiver, approval or
 command execution, AV-SCEN-01/04 run, or BENCH-RQ3-001 evaluation was performed.
 Downstream execution-time revalidation remains required. No sealed EvidenceID or
 post-merge validation is claimed.
+
+## Trace registry follow-up
+
+The official trace seed was regenerated from canonical `docs/03` §17 at source
+revision `0054f6ff798d40d63842ba882c8cba0469f03ae2`, recording the implementation
+references and planned binding test for FR-AI-009/010.
+
+- `cap_trace drift --strict`: PASS, no drift.
+- `cap_trace validate --base origin/main`: PASS, 306 requirements / 3,217 edges.
+- Proposal tests after the generated-only update: 22 passed.
+
+The source change only refreshed derived trace data; it did not change runtime
+proposal code. CI must still pass on the current PR head.
