@@ -1,7 +1,9 @@
 # WP-UI-002 — manufacturing facility state and operational views
 
-Baseline: `origin/main` `85903fb95ed9180bba4ff969529fefb8890c22ff`.
-Branch: `wp/WP-UI-002-projection-fidelity`.
+Baseline: `origin/main` `bd14cfc64976677b0b14c540b2aad466bcf9b214`.
+Corrective PR: [#372](https://github.com/Asperant/critical-aerospace-manufacturing/pull/372),
+merged at `bd14cfc64976677b0b14c540b2aad466bcf9b214` from source head
+`b06944c3e6c4c81875b3bc24bffcba360281b7cf`.
 Requirements: `FR-UI-002`, `NFR-PERF-005`.
 Corrective implementation commit: `21252ac35154e48a77ee0f8c478de70c01e3593f`.
 Owner-local implementation status: scoped query correction implemented; full
@@ -55,9 +57,12 @@ reported one existing Starlette/httpx TestClient deprecation warning. The
 frontend test results above are from the earlier implementation and were not
 rerun for this backend-only correction.
 
-`projectctl check-done WP-UI-002` returns `UNKNOWN` because post-merge evidence
-is not yet available. No merge, browser integration, AV-SCEN-01, or accepted
-latency result is claimed by this branch.
+`projectctl check-done WP-UI-002` returns `UNKNOWN` because the selected DoD and
+post-merge evidence are incomplete. Exact-main CI, projectctl full regression,
+release, trace validation and drift checks passed after PR #372; the integration
+job was skipped by changed-path scope. The exact run IDs and remaining blockers
+are recorded in `POST-MERGE-CHECKPOINT-BD14CFC-2026-12-08.md`. No browser
+integration, AV-SCEN-01 or accepted latency result is claimed.
 
 ## Readiness and acceptance boundary
 
@@ -71,11 +76,15 @@ latency result is claimed by this branch.
   DEMO-GS01-001 and the accepted-profile `BENCH-PERF-UI` run remain external or
   later-stage evidence gates.
 - Current event-backed Twin projections lack lot lifecycle/execution/hold and
-  route-position facts, and equipment maintenance state. With the strict
-  response mapping, the current demo projection is therefore reported as
-  unavailable until those facts are supplied through an approved canonical
+  route-position facts, and the reader's required top-level equipment
+  maintenance state. The corrected reader returns unavailable for such partial
+  rows until those facts are supplied through an approved canonical
   producer/contract path. This is an explicit integration limitation, not a
   successful facility-state acceptance.
+- Canonical DoD applicability conflicts on whether DOD-WP-08's S2 measurement
+  requirement applies to this WP: the WP card omits it while the DoD definition
+  includes S2 NFR-driven work. The p95 result remains unmeasured pending
+  canonical resolution.
 - Synthetic fixtures are used only for deterministic local contract and browser
   tests. They are not real-factory data and do not certify final acceptance.
 
