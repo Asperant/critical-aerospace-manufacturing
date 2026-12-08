@@ -1,0 +1,28 @@
+{
+  "schema_version": "wp-local-run-v1",
+  "wp_id": "WP-HITL-001",
+  "run_id": "RUN-HITL-001-DEP-076-DIAGNOSTIC-BASELINE-20261208",
+  "captured_at_utc": "2026-12-08T05:22:24.171094+00:00",
+  "source_commit": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "base_main": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "commands": [
+    {
+      "name": "focused_pytest",
+      "command": "uv run --project ci --locked python -m pytest tools/projectctl/tests/test_dependencies.py::test_dependency_baseline_and_findings -q",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "pytest.log"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check tools/projectctl/tests/test_dependencies.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "ruff-check.log"
+    }
+  ],
+  "overall_result": "PASS",
+  "related_main_failure_run": 47992208214,
+  "summary": "Updated offline dependency diagnostic baseline from 162 to 161 after exact DEP-076 COMPONENT_READY evidence; explicitly asserts DEP-076 is absent from PRECISION_MISSING.",
+  "manifest_sha256": "e58f46aa7d3b49e0d6c99d19f972170470944c02b3013378405779317f10bed9"
+}
