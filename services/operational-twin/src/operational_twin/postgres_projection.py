@@ -10,6 +10,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from .effect_verification import TwinEffectProjection
 from .projector import (
     AdmissionError,
     ApplyResult,
@@ -343,6 +344,90 @@ class PostgresProjectionStore:
             (world_id, branch_id),
         )
         return result.rowcount == 1
+
+    def query_effect_projection(
+        self,
+        connection: Any,
+        *,
+        event_id: str,
+        world_id: str,
+        branch_id: str,
+        aggregate_type: str,
+        aggregate_id: str,
+        aggregate_version: int,
+    ) -> TwinEffectProjection:
+        """Read current projection state and exact event-ledger membership.
+
+        This is a read-only query. The caller owns the transaction and supplies
+        the current Core event identity; the Twin never reads or mutates Core.
+        """
+        self._require_transaction(connection)
+        identities = (event_id, world_id, branch_id, aggregate_type, aggregate_id)
+        if any(not isinstance(value, str) or not value.strip() for value in identities):
+            raise ValueError("effect projection identities must be nonblank")
+        if type(aggregate_version) is not int or aggregate_version < 1:
+            raise ValueError("aggregate_version must be a positive integer")
+
+        revision = _fetchone(
+            connection,
+            """
+            SELECT status FROM twin.projection_revision
+            WHERE world_id = %s AND branch_id = %s
+            """,
+            (world_id, branch_id),
+        )
+        freshness = str(revision[0]) if revision is not None else "UNAVAILABLE"
+        entity_row = _fetchone(
+            connection,
+            """
+            SELECT aggregate_version, state, source_event_id, source_revision
+            FROM twin.projection_entity
+            WHERE world_id = %s AND branch_id = %s
+              AND aggregate_type = %s AND aggregate_id = %s
+            """,
+            (world_id, branch_id, aggregate_type, aggregate_id),
+        )
+        entity: dict[str, Any] | None = None
+        if entity_row is not None:
+            version, state, source_event_id, source_revision = entity_row
+            if isinstance(state, str):
+                state = json.loads(state)
+            if not isinstance(state, Mapping):
+                raise AdmissionError("projection state: persisted entity is invalid")
+            entity = dict(state)
+            entity.update(
+                aggregate_type=aggregate_type,
+                aggregate_id=aggregate_id,
+                aggregate_version=version,
+                source_event_id=source_event_id,
+                source_revision=source_revision,
+            )
+
+        applied = _fetchone(
+            connection,
+            """
+            SELECT 1 FROM twin.applied_event
+            WHERE consumer_scope = %s AND event_id = %s AND world_id = %s
+              AND branch_id = %s AND aggregate_type = %s AND aggregate_id = %s
+              AND aggregate_version = %s
+            """,
+            (
+                self.consumer_scope,
+                event_id,
+                world_id,
+                branch_id,
+                aggregate_type,
+                aggregate_id,
+                aggregate_version,
+            ),
+        )
+        return TwinEffectProjection(
+            world_id=world_id,
+            branch_id=branch_id,
+            freshness=freshness,
+            entity=entity,
+            applied_event=applied is not None,
+        )
 
     def _lock_scope(self, connection: Any, world_id: str, branch_id: str) -> None:
         if not world_id.strip() or not branch_id.strip():

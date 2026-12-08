@@ -172,8 +172,10 @@ jobs:
           uv run --project ci --locked pyright packages/authority-policy/src
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
-          uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/operational-twin/pyrightconfig.json
+      - name: Twin effect verification tests (WP-TWIN-006)
+        run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
       - name: Simulator kernel unit/property tests and typing (WP-SIM-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-simulator/pyproject.toml services/manufacturing-simulator/tests -q -p pytest_quarantine
@@ -354,6 +356,8 @@ jobs:
           if-no-files-found: error
       - name: Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)
         run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine
+      - name: Twin effect verification query (real PostgreSQL, WP-TWIN-006)
+        run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_effect_verification_postgres.py -m integration -q -p pytest_quarantine
       - name: Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)
         env:
           EVT_TEST_DISPOSABLE: "1"
