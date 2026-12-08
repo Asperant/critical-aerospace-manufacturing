@@ -1,0 +1,32 @@
+{
+  "schema": "cap.current-main-validation/v1",
+  "work_package": "WP-DOC-002",
+  "main_sha": "d784ef961035660949d9f40472b9ec4da1b1f793",
+  "technical_closure_sha": "db86f8137637bcb4029edf8e9f3ed86332caab78",
+  "test": {
+    "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_adr_scaffold.py -q",
+    "path": "ci/tests/test_adr_scaffold.py",
+    "result": "PASS",
+    "passed": 51,
+    "duration": "0.48s"
+  },
+  "trace_validate": {
+    "result": "PASS",
+    "checks": 12,
+    "findings": 0,
+    "strict_drift": "PASS"
+  },
+  "required_ci": [
+    {"name": "ci", "run_id": 48002737414, "conclusion": "success", "main_sha": "d784ef961035660949d9f40472b9ec4da1b1f793"},
+    {"name": "projectctl-full-regression", "run_id": 48002737408, "conclusion": "success", "main_sha": "d784ef961035660949d9f40472b9ec4da1b1f793"},
+    {"name": "release", "run_id": 48002737465, "conclusion": "success", "main_sha": "d784ef961035660949d9f40472b9ec4da1b1f793"}
+  ],
+  "adr_inventory": {
+    "records": 13,
+    "index_rows": 13,
+    "missing_ids": [],
+    "broken_index_links": []
+  },
+  "adr_validation_state": "PENDING",
+  "fr_gov_004_evidence_state": "EVIDENCE_PENDING"
+}
