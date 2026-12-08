@@ -1,8 +1,8 @@
 # WP-EVT-001 Core subject catalog and publisher-permission slice
 
-Execution date: 2026-12-08  
-Implementation base: `f9ca8bb726cf70003d571e8394ae22e65619d745`  
-Implementation commit: `958cece682265ae0056c75589dbc94b258587851`  
+Execution date: 2026-12-08
+Implementation base: `f9ca8bb726cf70003d571e8394ae22e65619d745`
+Implementation commit: `958cece682265ae0056c75589dbc94b258587851`
 Branch: `wp/WP-EVT-001-core-subject-bindings`
 
 ## Implemented
