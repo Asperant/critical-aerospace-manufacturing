@@ -305,7 +305,7 @@ if __name__ == "__main__":
     output = Path(
         os.environ.get(
             "CAP_RAG_ACCEPTANCE_OUTPUT",
-            "evidence/WP-RAG-001/RUN-WP-RAG-001-COMPONENT-READY-20261208.json",
+            "evidence/WP-RAG-001/RUN-RAG-001-COMPONENT-READY-20261208.json",
         )
     )
     output.parent.mkdir(parents=True, exist_ok=True)
