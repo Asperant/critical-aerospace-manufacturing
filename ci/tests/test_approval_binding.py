@@ -1,3 +1,5 @@
+# pyright: reportMissingTypeStubs=false
+
 """WP-HITL-002: exact proposal, plan, material, world and authority binding."""
 
 from dataclasses import replace
