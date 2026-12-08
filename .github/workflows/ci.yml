@@ -163,6 +163,10 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
+      - name: Authority policy tests and typing (WP-HITL-001)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright packages/authority-policy/src
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5f16c772b852d8e9da54ebffa107ed34b8f8cb1cb2b71933c81cbc48a9a0621a
+  sha256: 7c0eb98b9fa9fb43cec1d6a7427c794204435fe5d45079990f5af0bbaef8fe62
 requirements:
   FR-GOV-001:
     meta:
@@ -2528,15 +2528,15 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
     realization:
       surface: deterministic policy evaluation independent of AI text
       deployable: authority policy engine (Asrın semantics; runtime in automation-service — GAP-RTM-012)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/authority-policy/src/cap_authority_policy/policy.py; packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json; packages/authority-policy/tests/test_policy.py
   FR-HITL-002:
     meta:
       class: F1
@@ -2548,15 +2548,15 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
     realization:
       surface: L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata
       deployable: authority policy engine
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/authority-policy/src/cap_authority_policy/policy.py; packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json; packages/authority-policy/tests/test_policy.py
   FR-HITL-003:
     meta:
       class: F1
@@ -7631,22 +7631,28 @@ edges:
 - {"from": "FR-HITL-001", "relation": "DERIVED_FROM", "to": "HITL-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-POLICY", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
-- {"from": "FR-HITL-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-001", "relation": "REALIZED_BY", "to": "repo:packages/authority-policy/src/cap_authority_policy/policy.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-001", "relation": "REALIZED_BY", "to": "repo:packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-HITL-001", "relation": "REALIZED_BY", "to": "repo:packages/authority-policy/tests/test_policy.py", "applicability": "RECORDED"}
 - {"from": "FR-HITL-001", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "VERIFIED_BY", "to": "TEST-HITL-POLICY", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-HITL-001", "relation": "VERIFIED_BY", "to": "BENCH-RQ3-001", "applicability": "PLANNED"}
+- {"from": "FR-HITL-001", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-001", "relation": "MITIGATES", "to": "AI-R07", "applicability": "PLANNED"}
 - {"from": "FR-HITL-002", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-002", "relation": "DERIVED_FROM", "to": "HITL-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-002", "relation": "DERIVED_FROM", "to": "HITL-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-HITL-002", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-POLICY", "applicability": "PLANNED"}
-- {"from": "FR-HITL-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-002", "relation": "REALIZED_BY", "to": "repo:packages/authority-policy/src/cap_authority_policy/policy.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-002", "relation": "REALIZED_BY", "to": "repo:packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-HITL-002", "relation": "REALIZED_BY", "to": "repo:packages/authority-policy/tests/test_policy.py", "applicability": "RECORDED"}
 - {"from": "FR-HITL-002", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-HITL-002", "relation": "VERIFIED_BY", "to": "TEST-HITL-POLICY", "applicability": "PLANNED"}
 - {"from": "FR-HITL-002", "relation": "VERIFIED_BY", "to": "BENCH-RQ3-001", "applicability": "PLANNED"}
+- {"from": "FR-HITL-002", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-003", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "DERIVED_FROM", "to": "HITL-INV-08", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "DERIVED_FROM", "to": "SEC-INV-07", "applicability": "PLANNED"}

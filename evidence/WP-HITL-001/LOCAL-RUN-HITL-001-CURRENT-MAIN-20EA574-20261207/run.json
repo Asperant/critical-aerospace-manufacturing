@@ -1,0 +1,65 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-HITL-001-CURRENT-MAIN-20EA574-20261207",
+  "work_package": "WP-HITL-001",
+  "source_revision": "f36640192efd17fc2b8e4b766e8eb1d63b646177",
+  "base_revision_included": "20ea574cbcd104ad34f8808dcc8d4766b4c2a3a4",
+  "environment": "Campaign 02 dedicated WP-HITL-001 CI virtual environment; CPython 3.11.16",
+  "commands": [
+    {
+      "name": "policy_tests",
+      "command": "PYTHONPATH=ci:ci/scripts uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine",
+      "result": "PASS",
+      "summary": "31 passed"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright packages/authority-policy/src",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check packages/authority-policy",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check packages/authority-policy",
+      "result": "PASS",
+      "summary": "3 files already formatted"
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "uv run --project ci --locked python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "summary": "213 test files, 73 suites, 0 violations"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "uv run --project ci --locked python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "summary": "No new Ruff or Pyright findings"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "CAP_PROFILE=asrin projectctl startability WP-HITL-001",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "CAP_PROFILE=asrin projectctl validate",
+      "result": "PASS",
+      "summary": "Exit 0; existing canonical metadata advisories remain"
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN",
+  "lifecycle": "No DONE claim; local component and repository checks only",
+  "remaining": [
+    "Run AV-SCEN-01 and AV-SCEN-04 integrated acceptance after Automation provides a real enforcement path.",
+    "Run BENCH-RQ3-001 evaluation.",
+    "Trusted-source validation for policy context and real Automation enforcement remain external integration obligations."
+  ]
+}
