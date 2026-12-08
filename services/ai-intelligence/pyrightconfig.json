@@ -2,7 +2,8 @@
   "include": ["src"],
   "extraPaths": [
     "src",
-    "../../packages/contracts/src"
+    "../../packages/contracts/src",
+    "../../packages/rag-corpus-registry/src"
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard"

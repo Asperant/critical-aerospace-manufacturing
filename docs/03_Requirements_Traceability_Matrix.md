@@ -1467,7 +1467,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
-| FR-RAG-001 | versioned corpus ingestion + DocumentVersion metadata in PostgreSQL | DATA:CorpusVersion | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-001 | versioned corpus ingestion + DocumentVersion metadata in PostgreSQL | DATA:CorpusVersion | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
 | FR-RAG-002 | documentary evidence type separate from operational evidence type | CONTRACT:IC-AI-001 Evidence (source class) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-003 | sparse retrieval profile | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-004 | dense retrieval profile (embedding model: OD-RAG-02) | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -1475,7 +1475,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-RAG-006 | chunk provenance (DocumentVersion, chunk span) in retrieval results | CONTRACT:IC-AI-001 Evidence (documentary ref) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-007 | eligibility/rights payload filter at query time | POLICY:corpus rights/eligibility policy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-008 | retrieved-content-as-data isolation in prompt assembly | POLICY:AuthorityPolicy (non-overridable) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-RAG-009 | CorpusVersion/RetrievalProfile binding in ExperimentDefinition | DATA:CorpusVersion · POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-009 | CorpusVersion/RetrievalProfile binding in ExperimentDefinition | DATA:CorpusVersion · POLICY:RetrievalProfile | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
 | FR-RAG-010 | citation-bearing EvidenceRef in RootCauseAssessment | CONTRACT:IC-AI-003 RootCauseAssessment | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 
 ### 8.FI FR-AI — Operational AI / RCA
@@ -4681,14 +4681,15 @@ FR-RAG-001:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-001 L169965"}
   DERIVED_FROM: [ITEM-26, RAG-INV-02, RAG-INV-12]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR, ARCH-DATA-PG]
-  REALIZED_BY: {surface: "versioned corpus ingestion + DocumentVersion metadata in PostgreSQL", deployable: "ai-intelligence-service (RAG)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "rights-gated versioned corpus ingestion + DocumentVersion metadata in PostgreSQL", deployable: "ai-intelligence-service (RAG) + corpus registry", ref: "packages/rag-corpus-registry/src/cap_rag_corpus_registry; services/ai-intelligence/src/ai_intelligence/rag; services/ai-intelligence/tests/test_rag_ingestion.py; packages/rag-corpus-registry/tests/test_records.py; packages/rag-corpus-registry/tests/test_registry_integration.py"}
   USES_DATA: ["CorpusVersion"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-RAG-001-COMPONENT-READY-20261208, RUN-RAG-001-LOCAL-VERIFICATION-20261208]
+  EVIDENCED_BY: [EVID-WP-RAG-001-COMPONENT-READY-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "This implementation establishes approved-source ingestion and the versioned PostgreSQL corpus registry. Documentary retrieval, TEST-RAG-RETRIEVAL, and AV-SCEN-01 remain pending; no end-to-end retrieval claim is made."
 FR-RAG-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-002 L169966"}
   DERIVED_FROM: [ITEM-26, RAG-INV-01, TECH-INV-06, DATA-INV-21]
@@ -4774,14 +4775,15 @@ FR-RAG-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-009 L169973"}
   DERIVED_FROM: [ITEM-26, ITEM-29, ITEM-60, MLOPS-INV-19]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-LINEAGE]
-  REALIZED_BY: {surface: "CorpusVersion/RetrievalProfile binding in ExperimentDefinition", deployable: "ai-intelligence-service + experiment runner", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "deterministic CorpusVersion identity over an exact DocumentVersion set; RetrievalProfile/ExperimentDefinition binding remains pending", deployable: "ai-intelligence-service + experiment runner", ref: "packages/rag-corpus-registry/src/cap_rag_corpus_registry; services/ai-intelligence/src/ai_intelligence/rag; packages/rag-corpus-registry/tests/test_records.py; packages/rag-corpus-registry/tests/test_registry_integration.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   USES_DATA: ["CorpusVersion"]
   VERIFIED_BY: [INSP-AI-BEHAVIOR, BENCH-RQ1-001, BENCH-RAG-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-RAG-001-COMPONENT-READY-20261208, RUN-RAG-001-LOCAL-VERIFICATION-20261208]
+  EVIDENCED_BY: [EVID-WP-RAG-001-COMPONENT-READY-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The exact CorpusVersion identity and membership are implemented; formal RetrievalProfile/ExperimentDefinition binding, formal evaluation, and EV-L5 evidence remain pending."
 FR-RAG-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-010 L169974"}
   DERIVED_FROM: [ITEM-26, ITEM-28, AGENT-INV-13, AI-INV-03]

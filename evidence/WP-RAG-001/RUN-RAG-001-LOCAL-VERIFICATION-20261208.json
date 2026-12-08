@@ -1,0 +1,97 @@
+{
+  "schema_version": "cap-wp-rag-001-verification-run/v1",
+  "run_id": "RUN-RAG-001-LOCAL-VERIFICATION-20261208",
+  "work_package": "WP-RAG-001",
+  "source_revision": "cfe60cd1b5e32ed512a51a40a9aa40919bf5ff1d",
+  "result": "PASS",
+  "ci_validation": "PENDING",
+  "environment": {
+    "python": "3.11.16 via the locked CI environment",
+    "uv": "0.12.13",
+    "postgresql": "isolated disposable PostgreSQL 18.6",
+    "artifact_store": "isolated disposable SeaweedFS; see component acceptance run"
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests -m not integration -q -p pytest_quarantine",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 1.563,
+      "summary": "25 passed, 6 deselected in 1.09s"
+    },
+    {
+      "id": "postgresql_registry_integration",
+      "command": "uv run --project ci --locked python -m pytest -c packages/rag-corpus-registry/pyproject.toml packages/rag-corpus-registry/tests -m integration -q -p pytest_quarantine",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 3.964,
+      "summary": "6 passed, 7 deselected in 3.54s"
+    },
+    {
+      "id": "pyright_registry",
+      "command": "uv run --project ci --locked pyright --project packages/rag-corpus-registry/pyrightconfig.json",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 1.113,
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "id": "pyright_ai_intelligence",
+      "command": "uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 1.475,
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "id": "ruff_check",
+      "command": "uv run --project ci --locked ruff check packages/rag-corpus-registry services/ai-intelligence/src/ai_intelligence/rag services/ai-intelligence/tests evidence/WP-RAG-001/run_component_acceptance.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 0.019,
+      "summary": "All checks passed!"
+    },
+    {
+      "id": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check packages/rag-corpus-registry services/ai-intelligence/src/ai_intelligence/rag services/ai-intelligence/tests evidence/WP-RAG-001/run_component_acceptance.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 0.019,
+      "summary": "12 files already formatted"
+    },
+    {
+      "id": "test_strategy",
+      "command": "uv run --project ci --locked python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 0.192,
+      "summary": "PASS: test strategy covers 218 test files in 77 suites; 0 violation(s)"
+    },
+    {
+      "id": "architecture_boundaries",
+      "command": "uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 0.12,
+      "summary": "PASS: architecture boundary rules (producer ownership, private imports, literal credentials, exceptions)"
+    },
+    {
+      "id": "projectctl_validate",
+      "command": "projectctl validate",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 2.962,
+      "summary": "validation: PASS"
+    },
+    {
+      "id": "startability",
+      "command": "projectctl startability WP-RAG-001",
+      "result": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 4.694,
+      "summary": "\"result\": \"STARTABLE\""
+    }
+  ],
+  "claim_boundary": "Focused implementation, registry, static, test-strategy, architecture and canonical-startability checks only. Trace lint/drift is validated separately in the PR workflow. Documentary retrieval, Qdrant acceptance, AV-SCEN-01 and formal evaluation remain pending."
+}

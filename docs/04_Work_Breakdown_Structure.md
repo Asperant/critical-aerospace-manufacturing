@@ -2812,7 +2812,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-RAG-CORPUS |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/rag-corpus-registry/`; `services/ai-intelligence/src/ai_intelligence/rag/`; `services/ai-intelligence/tests/test_rag_*.py` |
 
 **Purpose.** Create the versioned documentary corpus with per-document provenance and rights metadata.
 
