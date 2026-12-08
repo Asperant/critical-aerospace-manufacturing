@@ -1,0 +1,7 @@
+# EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-REFRESH-DECBF18-20261208
+
+Integrity-refresh bundle for `RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208`. The actual WP-TWIN-002 execution remains bound to source main `4f56e3202eb0f8614f7d09ac852b38df3ec1458f` and its existing real integration evidence. The original immutable bundle `EVID-WP-TWIN-002-CURRENT-MAIN-4F56E32-TRACE-SCOPED-20261208` is retained unchanged.
+
+This refresh is recorded at current main `decbf18a824c388c338b35bda0566ae117c6e4de`. The only artifact in this bundle whose contents changed after the execution source is `ci/test-strategy.json`: its intervening diff adds a WP-SEC-003 authorization-persistence test registration. WP-TWIN-002 test registrations, implementation, acceptance tests and runtime configuration are unchanged. The refreshed digest keeps the bundle's artifact inventory verifiable; it does not claim that WP-TWIN-002 integration tests were rerun on `decbf18a824c388c338b35bda0566ae117c6e4de`.
+
+Current-main repository validation at `decbf18a824c388c338b35bda0566ae117c6e4de` passed: CI run `47952852043`, projectctl full regression `47952852328`, release `47952852138`. The existing run's claim boundary remains: exact-main integration at `4f56e3202eb0f8614f7d09ac852b38df3ec1458f` covered Twin persistence, Core-to-Twin projection, JetStream interruption/backlog recovery and browser stale-state acceptance. It does not claim the five-minute outage/drain target, AV-SCEN-01/07/09, BENCH-PERF-CORE, final evaluation or DEP-035 milestone readiness.
