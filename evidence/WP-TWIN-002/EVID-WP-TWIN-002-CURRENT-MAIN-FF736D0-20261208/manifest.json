@@ -1,0 +1,112 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-CURRENT-MAIN-FF736D0-20261208",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-FF736D0-20261208",
+  "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+  "technical_closure_pr": 295,
+  "technical_closure_merge_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "current_main_sha_at_refresh": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions ci, projectctl-full-regression and release; REAL PostgreSQL 18 + NATS JetStream integration and authenticated browser acceptance.",
+  "status": "EXACT_MAIN_CI_REAL_TWIN_RECOVERY_AND_BROWSER_VALIDATED",
+  "claim_boundary": "Selected WP-TWIN-002 DoD only. AV-SCEN-07 timing targets, AV-SCEN-01/09, BENCH-PERF-CORE, broader EV-L4/final evaluation and DEP-035 remain open. No factory claim.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-FF736D0-2026-12-08.md",
+      "sha256": "773b2692e48a323cca3362415a9e6706d0e30509bfe065d5986fdb582e838f7c"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-FF736D0-2026-12-08.md",
+      "sha256": "bb5e3835c4ec8e5c06f78d697e8224195e222ff5d20f2e8d0638faced75a4d08"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/LOCAL-VERIFICATION-ATTEMPTS-2026-12-08.md",
+      "sha256": "1596d1e937fbc97d1d20bbcc6a8b9a890edf4c2213183e0c1f756b656236f85d"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-FF736D0-20261208.json",
+      "sha256": "cc9def67506fa4d33d643fda38351c75553a09a85c106b4dbf3024df888de416"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-FF736D0-20261208.json",
+      "sha256": "2d4cdcb57499af7f4a807e891bfbea4c331193d405b0d8ad5542b5b8c5409d6a"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-08.json",
+      "sha256": "8efafcba7fd35cdc06f5bccbde469fb97e10d7cb6293bcceb9494dad0fcb1cdb"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-HISTORY-DB12084-2026-12-08.json.txt",
+      "sha256": "ee3f1855cf9e90a9c89bae332ac6f6ea5a5337a83a161994362583e84edfa539"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-HISTORY-2026-12-07.json.txt",
+      "sha256": "e78895d554d527ea1eb0c5511f11147717a04a873f17bd1258c23962a11ab14b"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/EVID-WP-TWIN-002-CURRENT-MAIN-FF736D0-20261208/README.md",
+      "sha256": "aac7fcd0680e6eace15083ea509bef286f25da0fb57fe112ceb1ef777beacaac"
+    },
+    {
+      "path": "services/operational-twin/README.md",
+      "sha256": "03b9036336055d6865faaf21ffa9edc6c3aaa0c1f452c38f367c0b1fdfda420a"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "ddb0eb0af81ae3617768f14e94a60d0cf1f35ad1963e2b47defb296a8124b041"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_projector.py",
+      "sha256": "2ae5261bd87210fa9c56b7e75b6619995a7ff7c6d04d80fd7722e36cd61f37c8"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "e112857e5154f1149fecf208e40e5c43dab76d3d93e0fd1e57675ebc9fee943f"
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "sha256": "2d97938837b352a01d607df5c8b44abb8057c2cbc8802d28240939d4a2e6a1e8"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "sha256": "08c348ce9d57911d4498ae22cebb7b3e4f70bbb1a2cd5c88ef491bd9d45dfb81"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "090ccb0cf8e8c7aa643d18ce3a07e1e5da6ea905e95b906b05af9e42249095a1"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "aebf8a5ef67c596096f1dc1ce17e9d25b6ad41f5e6a403f9039c184d3dfcf258"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "3e760a08d4454335c1acc07668f9cee313b858f00cfe9c52db08b8b395c30b9f"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "b3de8743034cc79858b3ef13c5e558bf88e62568f15bdf03e6439846691de596"
+    },
+    {
+      "path": "traceability/generated/verification_coverage.csv",
+      "sha256": "b5b7f5f53a185135140acec6908507d51c7c117ebdeeb315895f625e64e57f10"
+    }
+  ]
+}

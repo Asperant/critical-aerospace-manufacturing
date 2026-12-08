@@ -1,5 +1,17 @@
 """Read-only Digital Twin projection primitives."""
 
+from .effect_verification import (
+    EFFECT_VERIFICATION_READ,
+    CanonicalCoreEffect,
+    ConvergenceAssertionError,
+    EffectRunVerification,
+    EffectStatus,
+    EffectVerificationAPI,
+    EffectVerificationError,
+    EffectVerificationResult,
+    TwinEffectProjection,
+    assert_run_converged,
+)
 from .postgres_projection import PostgresProjectionStore
 from .projector import (
     AdmissionError,
@@ -21,6 +33,14 @@ from .scheduling_snapshot import (
 __all__ = [
     "AdmissionError",
     "ApplyResult",
+    "CanonicalCoreEffect",
+    "ConvergenceAssertionError",
+    "EFFECT_VERIFICATION_READ",
+    "EffectRunVerification",
+    "EffectStatus",
+    "EffectVerificationAPI",
+    "EffectVerificationError",
+    "EffectVerificationResult",
     "ProjectionEvent",
     "ProjectionGap",
     "ProjectionOrderError",
@@ -32,4 +52,6 @@ __all__ = [
     "SnapshotQueryError",
     "TwinQueryAPI",
     "TwinReadContext",
+    "TwinEffectProjection",
+    "assert_run_converged",
 ]

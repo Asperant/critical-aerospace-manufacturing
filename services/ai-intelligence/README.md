@@ -1,5 +1,29 @@
 # AI Intelligence tool boundary
 
+## Common prediction contract and publication boundary (WP-ML-005)
+
+`ai.prediction.v1` is the common payload contract for M1, M2 and M3. It binds
+each output to its target entity revision, explicit prediction time/horizon,
+world and input revision, model version and ModelPackage SHA-256. Uncertainty
+uses a tagged calibrated probability, interval, quantile distribution or
+explicit unavailable form. `UNKNOWN` and `ABSTAIN` are distinct from numeric
+predictions. The event name is `PredictionGenerated`; its metadata remains the
+separate `cap event-envelope.v1` contract.
+
+`ai_intelligence.prediction.PredictionEventPublisher` validates the payload
+against the registered `ai.prediction.v1` schema, checks that the typed event
+envelope names the same producer, world and target revision, then calls an
+injected asynchronous publisher with subject `ai.prediction.v1` and the event
+ID as message ID. `JetStreamEventPublisher` adapts a connected JetStream
+context and uses that ID as `Nats-Msg-Id` for redelivery deduplication. The
+application composition supplies the connected publisher; any durable outbox
+is outside this boundary. A transport acknowledgement is not a manufacturing
+effect. Each M1/M2/M3 inference and ModelPackage adapter must supply its model
+output and exact input context before the common publisher can emit an event.
+
+The three `prediction.m*.json` registry fixtures are synthetic contract-test
+payloads. They are not model evaluation or factory evidence.
+
 `ai_intelligence.tool_registry.ToolRegistry` loads the existing versioned
 `ai.tool-interface.v1` contract and binds its exact four tool identities to a
 fixed runtime catalog. Dispatch checks schema, identity/version, authority,

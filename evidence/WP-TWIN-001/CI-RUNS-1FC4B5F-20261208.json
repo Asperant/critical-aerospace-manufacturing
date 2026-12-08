@@ -1,0 +1,49 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-001",
+  "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 48030340729,
+      "conclusion": "success",
+      "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48030340702,
+      "conclusion": "success",
+      "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    },
+    {
+      "name": "release",
+      "run_id": 48030340705,
+      "conclusion": "success",
+      "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    }
+  ],
+  "focused_jobs": [
+    {
+      "workflow_run_id": 48030340729,
+      "job_id": 147353430812,
+      "job": "t1-unit",
+      "result": "success",
+      "source_main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    },
+    {
+      "workflow_run_id": 48030340729,
+      "job_id": 147353497486,
+      "job": "t1-integration",
+      "result": "skipped_by_changed_scope_gate",
+      "source_main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    },
+    {
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "job": "t1-integration",
+      "result": "success",
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "details": "REAL PostgreSQL 18/NATS JetStream smoke, Core outbox-to-Twin, and Twin PostgreSQL projection acceptance passed. Scoped Twin implementation and integration-test paths are byte-identical through 1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e."
+    }
+  ]
+}

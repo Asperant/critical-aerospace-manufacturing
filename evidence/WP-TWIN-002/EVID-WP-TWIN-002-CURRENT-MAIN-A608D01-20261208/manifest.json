@@ -1,0 +1,92 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208",
+  "source_main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84",
+  "technical_closure_pr": 295,
+  "technical_closure_merge_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "current_main_sha_at_refresh": "a608d01f07c6c9aeb1497192a68467afb1769a84",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at a608d01; REAL PostgreSQL 18/NATS JetStream integration and authenticated browser acceptance at ff736d0 on byte-identical scoped Twin source/test paths.",
+  "status": "CURRENT_MAIN_CI_REAL_TWIN_RECOVERY_AND_BROWSER_VALIDATED_WP_SCOPED_BUNDLE",
+  "claim_boundary": "Selected WP-TWIN-002 DoD only. REAL integration/browser provenance is ff736d0; exact current-main CI is a608d01. AV-SCEN-07 timing targets, AV-SCEN-01/09, BENCH-PERF-CORE, broader EV-L4/final evaluation and DEP-035 remain open. No factory or certification claim.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-A608D01-2026-12-08.md",
+      "sha256": "718ae0e9deb50e47faf1fd88160a70972bc78f9fc07929ec443d96dad6b68fc7"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-A608D01-2026-12-08.md",
+      "sha256": "d84cb7d5b999d2ffb2c620a806a536643ce5f4afd28cf6b7553097de8a34d6ce"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/LOCAL-VERIFICATION-ATTEMPTS-2026-12-08.md",
+      "sha256": "1596d1e937fbc97d1d20bbcc6a8b9a890edf4c2213183e0c1f756b656236f85d"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208.json",
+      "sha256": "7db3f7d8010c95f2c2f411def0183c87d65ce022392fc7a92e0d02dab8c08bd8"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-A608D01-20261208.json",
+      "sha256": "4f22975a5a0401330d9fa2a9d444d4d7a7edc872ab5dc2f861230115eead7dc4"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-08.json",
+      "sha256": "b92ebec20df79e12bb110c6be434750e2a3062d0a84225df6ed61c62d44de070"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-HISTORY-712A605-2026-12-08.json.txt",
+      "sha256": "90f6043aa04f0d604e258609ddb3e77b702bff249c2b80cb712ff07efb4126ec"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208/README.md",
+      "sha256": "f8e84938d5517ed60ee667f7ad09672765acb441c7c426bcc6ef2bca7484d410"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/SLICE1_EPISTEMIC_FRESHNESS.md",
+      "sha256": "828c33d2064d6dd3d557c3662aa60df9d879c1457fa59ed8e576b0bc27ac9fb8"
+    },
+    {
+      "path": "services/operational-twin/README.md",
+      "sha256": "03b9036336055d6865faaf21ffa9edc6c3aaa0c1f452c38f367c0b1fdfda420a"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "ddb0eb0af81ae3617768f14e94a60d0cf1f35ad1963e2b47defb296a8124b041"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_projector.py",
+      "sha256": "2ae5261bd87210fa9c56b7e75b6619995a7ff7c6d04d80fd7722e36cd61f37c8"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "e112857e5154f1149fecf208e40e5c43dab76d3d93e0fd1e57675ebc9fee943f"
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "sha256": "2d97938837b352a01d607df5c8b44abb8057c2cbc8802d28240939d4a2e6a1e8"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "sha256": "08c348ce9d57911d4498ae22cebb7b3e4f70bbb1a2cd5c88ef491bd9d45dfb81"
+    }
+  ]
+}

@@ -63,3 +63,30 @@ The API records `twin.scheduling_snapshot.query.duration` in seconds with only
 bounded `operation` and `outcome` attributes. It omits world and consumer IDs.
 This measures the Twin method, not the backend/BFF receipt-to-response NFR; the
 formal BENCH-PERF-CORE measurement remains unexecuted.
+
+## Effect verification view — WP-TWIN-006
+
+`EffectVerificationAPI` is a read-only query over a caller-supplied Core event
+and the current Twin projection. The caller must pass the event only after
+validating it at the Core/event boundary, and must provide the explicit branch
+scope. It binds the observation to the event's Core `causation_id` and returns
+that command identity with the outcome and aggregate revision. Dispatch effects
+also require the projected dispatch identity to match the event's command
+causation. The query requires the `twin:effect-verification:read` scope and
+never reads or mutates Core.
+
+The current predicates cover Core `production.lot-held` v1/v2 and
+`production.lot-dispatch-authorized` v1, matching the fields already projected
+by `Projector`. The PostgreSQL read checks projection freshness, the exact
+consumer-scoped applied-event identity, aggregate revision, source event/revision
+and the action's projected fields. A later aggregate revision verifies only when
+the event ledger records the exact event and the current projection still retains
+its expected effect fields. Stale/degraded projections, mismatches, unsupported
+events and unavailable reads never return `VERIFIED`.
+
+`verify_run` produces one result per unique Core event; `assert_run_converged`
+fails if any result is unresolved. Unsupported actions, including hold release
+which currently emits no Core event in this implementation, remain unresolved.
+This view does not provide an HTTP route, authenticate the event or caller,
+implement a durable Automation workflow, or establish AV-SCEN-01,
+BENCH-E2E-001, DEMO-GS01-001 or the NFR-REL-010 evaluation measurement.

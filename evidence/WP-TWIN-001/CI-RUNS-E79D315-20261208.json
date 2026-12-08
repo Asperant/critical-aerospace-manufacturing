@@ -1,0 +1,47 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-001",
+  "main_sha": "e79d3156288b099a795440ce28cf633406941b53",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 48025382952,
+      "conclusion": "success",
+      "main_sha": "e79d3156288b099a795440ce28cf633406941b53"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48025382842,
+      "conclusion": "success",
+      "main_sha": "e79d3156288b099a795440ce28cf633406941b53"
+    },
+    {
+      "name": "release",
+      "run_id": 48025382887,
+      "conclusion": "success",
+      "main_sha": "e79d3156288b099a795440ce28cf633406941b53"
+    }
+  ],
+  "focused_jobs": [
+    {
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "job": "t1-integration",
+      "result": "success",
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "details": "At ff736d0, 5 integration smoke tests including broker recovery, 2 Core outbox-to-Twin tests and 8 Twin PostgreSQL projection tests passed on real PostgreSQL 18/NATS JetStream. Exact-main e79d315 t1-integration was skipped by changed-scope gating; relevant Twin implementation and integration test paths are byte-identical from ff736d0 through e79d315."
+    },
+    {
+      "workflow_run_id": 48025382952,
+      "job_id": 147336600315,
+      "job": "t1-unit",
+      "result": "success",
+      "source_main_sha": "e79d3156288b099a795440ce28cf633406941b53",
+      "details": "At exact main e79d315, shared Twin local projection suite passed 27 tests with 9 deselected; Pyright reported zero errors, warnings or informations."
+    }
+  ],
+  "trace_validation": {
+    "validate": "PASS; TL-01..12, zero findings after WP-owned trace binding update",
+    "strict_drift": "PASS; no drift"
+  }
+}
