@@ -70,6 +70,23 @@ describe("routes and shell", () => {
       screen.getByRole("link", { name: "Go to the overview" }),
     ).toHaveAttribute("href", "/overview");
   });
+
+  it("opens the RCA investigation workspace without inventing an assessment", async () => {
+    await renderAt("/investigation?incident_id=INC-17");
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Investigation workspace",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("INC-17")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Assessment unavailable" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No cause is presented as confirmed/),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("sign in", () => {
