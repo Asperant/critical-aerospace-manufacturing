@@ -1,0 +1,74 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-SEC-003-CORE-DISPATCH-2FE2F49-20261208",
+  "work_package": "WP-SEC-003",
+  "run_id": "RUN-SEC-003-CORE-DISPATCH-2FE2F49-20261208",
+  "source_main_sha": "9a7a83f13c584e8c45e9c826f21dd0820ff7e733",
+  "tested_commit": "2fe2f495c168ef23e92621029f6700b345e75c62",
+  "boundary_mode": "REAL",
+  "environment": "Asrın Ubuntu 26.04.1 LTS workspace; isolated disposable PostgreSQL 18.6-alpine on loopback, image sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b.",
+  "status": "PARTIAL_LOCAL_REAL_CORE_AUTHORIZATION_NEGATIVE_ACCEPTANCE",
+  "claim_boundary": "Core DispatchLot deny-before-effects slice only. FR-SEC-003 coverage remains ALLOCATED and evidence EVIDENCE_PENDING. No HTTP authentication, canonical role mapping, Automation enforcement, AV-SCEN-04, BENCH-RQ3-001 or full WP acceptance is claimed.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-SEC-003/CORE-DISPATCH-AUTHORIZATION-LOCAL-2026-12-08.md",
+      "sha256": "82bbb20c677a68ff0f227039c320217287e25186192b7efb73733a055a950503"
+    },
+    {
+      "path": "evidence/WP-SEC-003/RUN-SEC-003-CORE-DISPATCH-2FE2F49-20261208.json",
+      "sha256": "19495b96e24de8bdb86ae90efba03d867aba43d21f5e31f6f5390b7dd4d6d46d"
+    },
+    {
+      "path": "evidence/WP-SEC-003/EVID-WP-SEC-003-CORE-DISPATCH-2FE2F49-20261208/README.md",
+      "sha256": "827aa755946dea0162a0821003b5092d2e643dd9ecee1b784a5594600a554ed3"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "752e7fa66ee5f9dc9a6065652bcb013f8f90dcd9c318a314e96a10ef9483c56a"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "cc23017fb81e8f54810754f837d328b89cf7fffbbf4daf18709c69a56b213a85"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "cd7be7b66dc20f6318cc6d8c66f5d5e2de24e0be8aa9abe2b8ff9a7912667bb0"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "24a17a42cc08f6daf459171f78c93f4fdc2affe2f5fac5d109b39ff26de09dbc"
+    },
+    {
+      "path": "traceability/generated/orphan_report.json",
+      "sha256": "39ef08adfe7346d1ab88cc7bb3a2a842c68c42c17b6f63937397d18e84848fc8"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/authz.py",
+      "sha256": "9ee36c6bcb1c70f00ed417915aeff33559fb2cfac8cd810f3dff46995d02f5f7"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/enforcement.py",
+      "sha256": "91417943ea79c74e3e8a61560d80bac78a3f9ab40820408bb9d062ac20ae720d"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
+      "sha256": "3b6472bd87abedf2890bd4aadd63505e8a63785b0254535e1e116b27cdd85c56"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_authz.py",
+      "sha256": "4bc259786cd476709601803dd60e0e9e4bf5d48a93bdcd44c0765820be3ea317"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_authz_enforcement.py",
+      "sha256": "a31539325050c76256c550146583a11fefbd874c70c3c36a94ed39357db08e54"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_authz_persistence.py",
+      "sha256": "1eafd049d8b6f07f9bf97d1381e717949080a6c99d144625d23d3bbeb45aacfe"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "876b2c729fd6983fbcc838eac7f3ea3f18aade4625f82a6935e33f3e35929a9c"
+    }
+  ]
+}

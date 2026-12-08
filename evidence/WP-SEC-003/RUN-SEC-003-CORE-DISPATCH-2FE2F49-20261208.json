@@ -1,0 +1,40 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-SEC-003-CORE-DISPATCH-2FE2F49-20261208",
+  "work_package": "WP-SEC-003",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "9a7a83f13c584e8c45e9c826f21dd0820ff7e733",
+  "tested_commit": "2fe2f495c168ef23e92621029f6700b345e75c62",
+  "boundary_mode": "REAL",
+  "workload_profile": "TEST-SEC-AUTHZ-NEG local Core-entrypoint subset; 185 unit and disposable-PostgreSQL integration tests",
+  "environment": "Asrın Ubuntu 26.04.1 LTS workspace; isolated loopback-only disposable PostgreSQL 18.6-alpine, image sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b; generated database and roles removed by fixture.",
+  "hardware_profile": "MC-2 shared Ubuntu workstation; Intel Core i7-9700K, 8 cores / 8 threads; GPU not used.",
+  "focused_tests": [
+    {
+      "test_id": "TEST-SEC-AUTHZ-NEG",
+      "assets": [
+        "services/manufacturing-core/tests/test_authz.py",
+        "services/manufacturing-core/tests/test_authz_enforcement.py",
+        "services/manufacturing-core/tests/persistence/test_authz_persistence.py",
+        "services/manufacturing-core/tests/persistence/test_transitions_persistence.py"
+      ],
+      "result": "PASS",
+      "count": 185,
+      "duration_seconds": 1.87,
+      "claim": "Unauthorized Core DispatchLot is denied before command outcome, outbox, or revision effects; authorized dispatch reaches the active-hold domain rejection. Existing hold/release denials and authorization catalog behavior remain green."
+    }
+  ],
+  "trace": {
+    "requirements": ["FR-SEC-003"],
+    "coverage": "ALLOCATED",
+    "evidence": "EVIDENCE_PENDING",
+    "full_acceptance_claimed": false
+  },
+  "limitations": [
+    "No HTTP identity/authentication entrypoint exists in this scope.",
+    "Canonical role-to-permission mapping remains unresolved; no role mapping was added.",
+    "Automation enforcement, HITL binding, AV-SCEN-04, BENCH-RQ3-001 and H0 100% acceptance remain unverified."
+  ],
+  "result": "PASS for the stated local Core negative-test slice; WP-SEC-003 remains incomplete."
+}

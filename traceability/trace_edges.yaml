@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: cc30dd09ffd7f2c3c7aa4ef49eaea186a40a05212c1ed63b955696b354bf190c
+  sha256: 752e7fa66ee5f9dc9a6065652bcb013f8f90dcd9c318a314e96a10ef9483c56a
 requirements:
   FR-GOV-001:
     meta:
@@ -3139,11 +3139,11 @@ requirements:
     state:
       coverage: ALLOCATED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
-      surface: backend authorization checks on protected commands
+      surface: partial Core authorization checks for catalogued protected commands; Automation and trusted-principal integration remain planned
       deployable: manufacturing-core + automation-service policy enforcement points
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-core/src/manufacturing_core/authz.py; services/manufacturing-core/src/manufacturing_core/enforcement.py; services/manufacturing-core/src/manufacturing_core/transitions.py; TBD_BY_IMPLEMENTATION
   FR-SEC-004:
     meta:
       class: F1
@@ -8057,11 +8057,16 @@ edges:
 - {"from": "FR-SEC-003", "relation": "DERIVED_FROM", "to": "TECH-INV-18", "applicability": "PLANNED"}
 - {"from": "FR-SEC-003", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "FR-SEC-003", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-CMD", "applicability": "PLANNED"}
+- {"from": "FR-SEC-003", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/authz.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-003", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/enforcement.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-003", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/transitions.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SEC-003", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-SEC-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-SEC-003", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUTHZ-NEG", "applicability": "PLANNED"}
 - {"from": "FR-SEC-003", "relation": "VERIFIED_BY", "to": "BENCH-RQ3-001", "applicability": "PLANNED"}
+- {"from": "FR-SEC-003", "relation": "EXECUTED_AS", "to": "RUN-SEC-003-CORE-DISPATCH-2FE2F49-20261208", "applicability": "RECORDED"}
+- {"from": "FR-SEC-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-SEC-003-CORE-DISPATCH-2FE2F49-20261208", "applicability": "RECORDED"}
 - {"from": "FR-SEC-003", "relation": "MITIGATES", "to": "SEC-R02", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "DERIVED_FROM", "to": "SEC-INV-17", "applicability": "PLANNED"}

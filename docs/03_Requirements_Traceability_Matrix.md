@@ -5753,15 +5753,15 @@ FR-SEC-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-SEC-003 L170098"}
   DERIVED_FROM: [ITEM-48, UI-INV-01, SEC-INV-03, TECH-INV-18]
   ALLOCATED_TO: [ARCH-SEC-AUTHZ, ARCH-CORE-CMD]
-  REALIZED_BY: {surface: "backend authorization checks on protected commands", deployable: "manufacturing-core + automation-service policy enforcement points", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "partial Core authorization checks for catalogued protected commands; Automation and trusted-principal integration remain planned", deployable: "manufacturing-core + automation-service policy enforcement points", ref: "services/manufacturing-core/src/manufacturing_core/authz.py; services/manufacturing-core/src/manufacturing_core/enforcement.py; services/manufacturing-core/src/manufacturing_core/transitions.py; TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-SEC-AUTHZ-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-04]
   MITIGATES: [SEC-R02]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-SEC-003-CORE-DISPATCH-2FE2F49-20261208]  # local Core entrypoint subset; acceptance pending
+  EVIDENCED_BY: [EVID-WP-SEC-003-CORE-DISPATCH-2FE2F49-20261208]  # partial evidence only
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-SEC-004:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-004 L170099"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, AGENT-INV-04]
