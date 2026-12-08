@@ -276,14 +276,12 @@ def test_l4_override_is_human_only_and_ai_break_glass_is_denied(
 def test_policy_and_classifications_are_immutable(policy: AuthorityPolicy) -> None:
     with pytest.raises(AttributeError, match="immutable"):
         policy.policy_version = "9.9.9"  # type: ignore[misc]
+    classification = policy.classifications["EXCEPTIONAL_GOVERNANCE_OVERRIDE"]
     with pytest.raises(TypeError):
-        policy.classifications["EXCEPTIONAL_GOVERNANCE_OVERRIDE"][
-            "authority_levels"
-        ] = ("L0",)
+        classification["authority_levels"] = ("L0",)  # type: ignore[index]
+    authority_levels = classification["authority_levels"]
     with pytest.raises(TypeError):
-        policy.classifications["EXCEPTIONAL_GOVERNANCE_OVERRIDE"]["authority_levels"][
-            0
-        ] = "L0"
+        authority_levels[0] = "L0"  # type: ignore[index]
 
 
 def test_unknown_action_wrong_versions_and_non_primary_worlds_fail_closed(
