@@ -5510,14 +5510,15 @@ FR-UI-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-004 L170065"}
   DERIVED_FROM: [ITEM-33, UI-INV-06]
   ALLOCATED_TO: [ARCH-EDGE-WEB]
-  REALIZED_BY: {surface: "RCA hypothesis/evidence/abstention panels", deployable: "command-center-web (Incident/Investigation Workspace)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "RCA hypothesis/evidence/abstention panels backed by a typed IC-AI-003 view model", deployable: "command-center-web (Incident/Investigation Workspace)", ref: "services/command-center-web/src/investigation/InvestigationPage.tsx; services/command-center-web/src/investigation/RootCauseAssessmentView.tsx; services/command-center-web/src/investigation/investigationViewModel.ts"}
   EXPOSED_BY: ["IC-AI-003 via BFF view model"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The typed presentation, evidence/counter-evidence panels, abstention state and callback-based evidence reference action are implemented. The current BFF contract has no RCA assessment query or Evidence source resolver; live assessment loading, source navigation binding, AV-SCEN-01 and DEMO-GS01-001 remain integration/evidence work."
 FR-UI-005:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-UI-005 L170066"}
   DERIVED_FROM: [ITEM-33, UI-INV-08]
