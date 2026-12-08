@@ -1,0 +1,282 @@
+{
+  "cycle_ids": [
+    "S5",
+    "S6"
+  ],
+  "dependency_edges": [],
+  "diagnostics": [
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-002",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-002",
+        "line_end": 169983,
+        "line_start": 169983,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-002 | F1    | Asrın | The AI orchestrator SHALL execute through explicit versioned tool interfaces.                                                                                         | T/E    | TE/EE    |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-003",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-003",
+        "line_end": 169984,
+        "line_start": 169984,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-003 | F1    | Asrın | AI tools SHALL expose only approved READ, SIMULATE or PROPOSE operations to the AI layer.                                                                             | T/N    | TE       |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-SEC-004",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-SEC-004",
+        "line_end": 170099,
+        "line_start": 170099,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-SEC-004 | F1    | Yavuz | Runtime services SHALL NOT expose arbitrary shell execution capability to the AI layer.                                                       | N/I    | TE/PE    |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-SEC-005",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-SEC-005",
+        "line_end": 170100,
+        "line_start": 170100,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-SEC-005 | F1    | Yavuz | Runtime services SHALL NOT expose unrestricted arbitrary SQL execution to the AI layer.                                                       | N/I    | TE/PE    |"
+      }
+    }
+  ],
+  "execution_status": "UNAVAILABLE (documentation only)",
+  "milestone_id": "M3",
+  "requirements": [
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "EE"
+      ],
+      "id": "FR-AI-002",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-002",
+        "line_end": 169983,
+        "line_start": 169983,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-002 | F1    | Asrın | The AI orchestrator SHALL execute through explicit versioned tool interfaces.                                                                                         | T/E    | TE/EE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "The AI orchestrator SHALL execute through explicit versioned tool interfaces.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "E"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE"
+      ],
+      "id": "FR-AI-003",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-003",
+        "line_end": 169984,
+        "line_start": 169984,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-003 | F1    | Asrın | AI tools SHALL expose only approved READ, SIMULATE or PROPOSE operations to the AI layer.                                                                             | T/N    | TE       |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "AI tools SHALL expose only approved READ, SIMULATE or PROPOSE operations to the AI layer.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "PE"
+      ],
+      "id": "FR-SEC-004",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Yavuz Gümüş",
+        "source_spelling": "Yavuz"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-SEC-004",
+        "line_end": 170099,
+        "line_start": 170099,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-SEC-004 | F1    | Yavuz | Runtime services SHALL NOT expose arbitrary shell execution capability to the AI layer.                                                       | N/I    | TE/PE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "Runtime services SHALL NOT expose arbitrary shell execution capability to the AI layer.",
+      "title": null,
+      "verification_codes": [
+        "N",
+        "I"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "PE"
+      ],
+      "id": "FR-SEC-005",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Yavuz Gümüş",
+        "source_spelling": "Yavuz"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-SEC-005",
+        "line_end": 170100,
+        "line_start": 170100,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-SEC-005 | F1    | Yavuz | Runtime services SHALL NOT expose unrestricted arbitrary SQL execution to the AI layer.                                                       | N/I    | TE/PE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "Runtime services SHALL NOT expose unrestricted arbitrary SQL execution to the AI layer.",
+      "title": null,
+      "verification_codes": [
+        "N",
+        "I"
+      ]
+    }
+  ],
+  "source_manifest": {
+    "09_change/development_review_policy.json": "f5f09ec64e9a63ae12a093e86286fb05a5bc8d1912906e7f95604b38c71c01bf",
+    "docs/01_Master_Project_Specification.md": "1554cb7cbe74092eee7149d8e6dc505b3b71fbe6093a9a5b6f69614dd9f2b3f0",
+    "docs/03_Requirements_Traceability_Matrix.md": "425b80f2aa172cdc88919aa490d7f70512beed1270b7a0471e3aea7e5ea8893a",
+    "docs/04_Work_Breakdown_Structure.md": "32870c04f023ec6cb526881aa3d4d2a6df88965743c25ecdb7029c2b0ceff4a2",
+    "docs/05_Dependency_Graph.md": "5c214876e6091e57494a02f8a2e1d7587527b9a5c52f3b5ccef1296fa0dc6a5f",
+    "docs/06A_Asrin_Engineering_Roadmap.md": "0dea788dc98adf738b87267c62e6aa4c31f999a3d09ca5854ad1204aeca61b4a",
+    "docs/06B_Selman_Engineering_Roadmap.md": "8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160",
+    "docs/06C_Batu_Engineering_Roadmap.md": "01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17",
+    "docs/06D_Yavuz_Engineering_Roadmap.md": "cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a",
+    "docs/07_Milestone_and_Release_Plan.md": "f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692",
+    "docs/08_Definition_of_Ready_and_Done.md": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e",
+    "docs/09_Change_Control_Process.md": "0b08d327d81da72415049c6b92df8f95fc376ac4586c7edcf6d2770cdf77c73c",
+    "project_control/execution_preferences.yaml": "703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7"
+  },
+  "work_package": {
+    "architecture_refs": [
+      "ARCH-AI-TOOLS",
+      "ARCH-SEC-AUTHZ"
+    ],
+    "capability_area": "WP-AI",
+    "cut_fallback": "No cut (authority hard gate).",
+    "deliverables": [
+      "tool interface definitions + fixtures",
+      "allowlist with READ/SIMULATE/PROPOSE tags",
+      "tool surface inventory test (no shell, no arbitrary SQL)"
+    ],
+    "dependency_refs": [],
+    "dod_refs": [
+      "DOD-WP-01",
+      "DOD-WP-02",
+      "DOD-WP-03",
+      "DOD-WP-04",
+      "DOD-WP-06",
+      "DOD-WP-07",
+      "DOD-WP-12"
+    ],
+    "dor_refs": [
+      "DOR-WP-01",
+      "DOR-WP-02",
+      "DOR-WP-03",
+      "DOR-WP-04",
+      "DOR-WP-05",
+      "DOR-WP-06",
+      "DOR-WP-07",
+      "DOR-WP-08"
+    ],
+    "evidence_expectations": "CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.",
+    "id": "WP-AI-002",
+    "inputs_required_contracts": "no inbound dependency edges in 05 — this package is an early unlocker",
+    "integration_checkpoint": null,
+    "major_tasks": [
+      "define tool schemas against Core/Twin/Vision/RAG capabilities",
+      "implement typed clients with failure semantics",
+      "implement allowlist enforcement",
+      "inventory test proving absent capabilities"
+    ],
+    "milestone": "M3",
+    "nfr_class": null,
+    "primary_owner": {
+      "canonical_name": "Asrın Dündar",
+      "source_spelling": "Asrın"
+    },
+    "provenance": {
+      "heading": "WP-AI-002 — Typed tool registry and authority-tagged tool access",
+      "line_end": 3199,
+      "line_start": 3157,
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "raw_context": "#### WP-AI-002 — Typed tool registry and authority-tagged tool access\n\n| Field | Value |\n|---|---|\n| PrimaryOwner | Asrın |\n| Supporting owner (most frequent reviewer) | Yavuz |\n| ScopeClass | F1 |\n| Target milestone / sprint window | M3 / S5–S6 |\n| Readiness node (05) | DN-AI-TOOLCON |\n| Size band (indicative, no hour estimates) | M (≈4–7 focused days) |\n| Status | NOT_STARTED |\n| Repository reference | `services/ai-intelligence/src/ai_intelligence/tool_registry.py`; `services/ai-intelligence/src/ai_intelligence/clients.py`; `services/ai-intelligence/contracts/v1/tool-catalog.v1.json`; `ci/tests/test_ai_tool_contract.py` |\n\n**Purpose.** Give the AI a versioned, typed, allowlisted set of read/simulate/propose tools and nothing else.\n\n**Source requirements (03).** FR-AI-002, FR-AI-003, FR-SEC-004, FR-SEC-005\n\n**Architecture components (02).** ARCH-AI-TOOLS, ARCH-SEC-AUTHZ\n\n**Inputs / required contracts.** no inbound dependency edges in 05 — this package is an early unlocker\n\n**Deliverables.**\n- tool interface definitions + fixtures\n- allowlist with READ/SIMULATE/PROPOSE tags\n- tool surface inventory test (no shell, no arbitrary SQL)\n\n**Major tasks.**\n- define tool schemas against Core/Twin/Vision/RAG capabilities\n- implement typed clients with failure semantics\n- implement allowlist enforcement\n- inventory test proving absent capabilities\n\n**Verification work (03 planned families).** AV-SCEN-01, TEST-AI-TOOLS, TEST-AUTH-NEG, TEST-SEC-AISURFACE\n\n**Expected evidence artifact.** CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.\n\n**Risk hooks (Item 69).** AI-R06\n\n**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.\n\n**Cut / fallback semantics.** No cut (authority hard gate).\n\n"
+    },
+    "purpose": "Give the AI a versioned, typed, allowlisted set of read/simulate/propose tools and nothing else.",
+    "raw_dor_dod": "DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.",
+    "raw_planning_status": "NOT_STARTED",
+    "raw_planning_window": "M3 / S5–S6",
+    "raw_scope": "F1",
+    "readiness_refs": [
+      "DN-AI-TOOLCON"
+    ],
+    "repository_reference": "`services/ai-intelligence/src/ai_intelligence/tool_registry.py`; `services/ai-intelligence/src/ai_intelligence/clients.py`; `services/ai-intelligence/contracts/v1/tool-catalog.v1.json`; `ci/tests/test_ai_tool_contract.py`",
+    "requirement_refs": [
+      "FR-AI-002",
+      "FR-AI-003",
+      "FR-SEC-004",
+      "FR-SEC-005"
+    ],
+    "risk_hooks": "AI-R06",
+    "scope_class": "F1",
+    "size_band": "M (≈4–7 focused days)",
+    "sprint_window": "S5–S6",
+    "supporting_reviewers": [
+      {
+        "canonical_name": "Yavuz Gümüş",
+        "source_spelling": "Yavuz"
+      }
+    ],
+    "title": "Typed tool registry and authority-tagged tool access",
+    "verification_expectations": "AV-SCEN-01, TEST-AI-TOOLS, TEST-AUTH-NEG, TEST-SEC-AISURFACE"
+  }
+}

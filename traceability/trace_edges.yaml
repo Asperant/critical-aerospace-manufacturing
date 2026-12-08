@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 1772f4e6493e7a5665b524f7dc114ed8f1c0ddd7fb3e79e48299ca9e13b31efe
+  sha256: 425b80f2aa172cdc88919aa490d7f70512beed1270b7a0471e3aea7e5ea8893a
 requirements:
   FR-GOV-001:
     meta:
@@ -1786,11 +1786,11 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: Local fixture-backed registry and adapter checks only. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope.
+    note: Current-main component tests and CI gates pass, but the run remains fixture-backed. No service transport binding or AV-SCEN-01 integration is claimed; the REAL EV-L3 acceptance remains pending. DEP-064 remains limited to its existing contract-ready scope.
     realization:
       surface: fixed versioned tool catalog, validated dispatch and typed service-client ports; real transport bindings remain pending
       deployable: ai-intelligence-service
-      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; services/ai-intelligence/contracts/v1/tool-catalog.v1.json; ci/tests/test_ai_tool_contract.py; TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; services/ai-intelligence/contracts/v1/tool-catalog.v1.json; ci/tests/test_ai_tool_contract.py
   FR-AI-003:
     meta:
       class: F1
@@ -1805,7 +1805,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: Authority and world-scope negatives pass in the local fixture-backed boundary suite; current-main CI evidence remains pending.
+    note: 'Authority and world-scope negatives pass in the fixture-backed boundary suite; PR #314 checks and current-main CI gates pass. Evidence remains pending for the integrated AI tool path.'
     realization:
       surface: fixed tool allowlist with READ/SIMULATE/PROPOSE authority tags, trusted per-run allowlist and receiver-side policy check
       deployable: ai-intelligence-service
@@ -3155,7 +3155,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: The bounded inventory rejects unregistered execution surfaces in local tests; deployed runtime and current-main CI evidence remain pending.
+    note: The bounded inventory rejects unregistered execution surfaces in local tests; current-main CI gates pass, while deployed runtime integration remains pending.
     realization:
       surface: fixed runtime tool inventory and typed capability ports without shell execution capability
       deployable: ai-intelligence-service runtime
@@ -3174,7 +3174,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: The bounded inventory rejects unregistered SQL surfaces in local tests; deployed runtime and current-main CI evidence remain pending.
+    note: The bounded inventory rejects unregistered SQL surfaces in local tests; current-main CI gates pass, while deployed runtime integration remains pending.
     realization:
       surface: fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability
       deployable: ai-intelligence-service runtime
@@ -7197,7 +7197,6 @@ edges:
 - {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/tool-catalog.v1.json", "applicability": "RECORDED"}
 - {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
-- {"from": "FR-AI-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "VERIFIED_BY", "to": "TEST-AI-TOOLS", "applicability": "PLANNED"}
 - {"from": "FR-AI-002", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
