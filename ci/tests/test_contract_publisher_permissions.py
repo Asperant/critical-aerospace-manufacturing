@@ -2,12 +2,20 @@
 
 import json
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
-from cap_contracts import ContractError, Registry, StreamDefinitions
+from cap_contracts import (
+    ContractError,
+    ProducerAuthorities,
+    Registry,
+    StreamDefinitions,
+)
 from cap_contracts.permissions import PublisherPermissions
 from test_contract_subject_bindings import catalog, context, stream
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def permissions(*values: dict[str, Any]) -> PublisherPermissions:
@@ -111,3 +119,50 @@ def test_raw_unvalidated_mapping_is_rejected() -> None:
     value: Any = catalog(stream())
     with pytest.raises(ContractError, match="PUBLISHER_PERMISSIONS_UNVERIFIABLE"):
         PublisherPermissions(value, *context())
+
+
+def test_committed_core_catalog_binds_every_active_async_core_event_version() -> None:
+    registry = Registry.load(ROOT / "packages/contracts/registry")
+    authorities = ProducerAuthorities.load(
+        ROOT / "packages/contracts/producer-authorities.json"
+    )
+    catalog = StreamDefinitions.load(ROOT, registry, authorities)
+    bindings = {
+        binding.contract_id: binding
+        for definition in catalog.definitions
+        for binding in definition.bindings
+    }
+    async_core_events = {
+        declaration.contract_id
+        for declaration in (registry.get(key) for key in registry.contract_ids())
+        if declaration.canonical_producer == "manufacturing-core"
+        and declaration.contract_type == "EVENT"
+        and declaration.sync_semantics == "ASYNC"
+        and declaration.deprecation.status == "ACTIVE"
+        and declaration.parsed_id.family
+        in {"core.lot-held", "core.lot-dispatch-authorized"}
+    }
+
+    assert async_core_events == {
+        "core.lot-held.v1",
+        "core.lot-held.v2",
+        "core.lot-dispatch-authorized.v1",
+    }
+    assert set(bindings) == async_core_events
+    assert len({binding.subject for binding in bindings.values()}) == len(bindings)
+
+    permissions = PublisherPermissions(catalog, registry, authorities)
+    assert len(permissions.entries) == 1
+    assert permissions.entries[0].producer == "manufacturing-core"
+    assert permissions.entries[0].subjects == (
+        "cap.production.lot-dispatch-authorized.v1",
+        "cap.production.lot-held.v1",
+        "cap.production.lot-held.v2",
+    )
+    assert permissions.allows_publish(
+        "manufacturing-core", "cap.production.lot-held.v2"
+    )
+    assert not permissions.allows_publish(
+        "manufacturing-simulator", "cap.production.lot-held.v2"
+    )
+    assert not permissions.allows_publish("manufacturing-core", "cap.>")

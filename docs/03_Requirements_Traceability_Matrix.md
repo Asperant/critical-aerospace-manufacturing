@@ -4243,7 +4243,7 @@ FR-EVT-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-EVT-001 L169910"}
   DERIVED_FROM: [ITEM-22, ITEM-68, INT-INV-02, INT-INV-15]
   ALLOCATED_TO: [ARCH-CTR-CMDSCHEMA, ARCH-CTR-EVTSCHEMA, ARCH-CTR-API, ARCH-CTR-VERSIONING]
-  REALIZED_BY: {surface: "Integration Contract Registry (Git-backed)", deployable: "contracts package + all bounded services", ref: "packages/contracts/; evidence/WP-EVT-001/CLOSEOUT.md (registry primitives; cross-service adoption pending)"}
+  REALIZED_BY: {surface: "Integration Contract Registry (Git-backed)", deployable: "contracts package + all bounded services", ref: "packages/contracts/ including stream-definitions.json for the bounded Core event subjects; evidence/WP-EVT-001/CLOSEOUT.md (registry and subject-permission primitives; runtime adoption pending)"}
   EXPOSED_BY: ["IC-VIS-*", "IC-AI-*", "IC-SCH-*", "IC-AUTO-*", "IC-SHARED-*"]
   VERIFIED_BY: [TEST-EVT-SCHEMA, TEST-ARCH-BOUNDARY, BENCH-E2E-001]
   EXERCISED_IN: [AV-SCEN-01]
@@ -4252,7 +4252,7 @@ FR-EVT-001:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed."
+  note: "Scoped WP-EVT-001 registry, Core event subject bindings, publisher permission projection and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed."
 FR-EVT-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-002 L169911"}
   DERIVED_FROM: [ITEM-12, EVTINF-INV-04]
@@ -4335,7 +4335,7 @@ FR-EVT-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-008 L169917"}
   DERIVED_FROM: [ITEM-22, INT-INV-03, EV-INV-08]
   ALLOCATED_TO: [ARCH-CTR-VERSIONING, ARCH-EVT-SCHEMA]
-  REALIZED_BY: {surface: "canonical-producer field + producer ACL on broker subjects", deployable: "Integration Contract Registry", ref: "packages/contracts/src/cap_contracts/authority.py; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)"}
+  REALIZED_BY: {surface: "canonical-producer field + producer ACL on broker subjects", deployable: "Integration Contract Registry", ref: "packages/contracts/src/cap_contracts/authority.py; packages/contracts/stream-definitions.json; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)"}
   EXPOSED_BY: ["Integration Contract Registry"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-EVT-SCHEMA]
   MITIGATES: [ARCH-R05]
@@ -4343,7 +4343,7 @@ FR-EVT-008:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed."
+  note: "Scoped WP-EVT-001 subject bindings and exact publisher permission projection are present; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed."
 FR-EVT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-EVT-009 L169918"}
   DERIVED_FROM: [ITEM-36, EV-INV-07, EVTINF-INV-11, AUTO-INV-07]
