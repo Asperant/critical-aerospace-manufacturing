@@ -3252,7 +3252,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AI-ACTCON |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | `services/ai-intelligence/contracts/v1/recommendation.v1.schema.json`; `services/ai-intelligence/src/ai_intelligence/proposals.py`; `services/ai-intelligence/tests/test_action_proposals.py` |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Emit proposals that are bound to the exact world, revision and evidence set they were reasoned from.
 
