@@ -1,0 +1,55 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-UI-001",
+  "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05",
+  "technical_closure_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48059303455,
+      "conclusion": "success",
+      "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48059303787,
+      "conclusion": "success",
+      "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05"
+    },
+    {
+      "name": "release",
+      "run_id": 48059303770,
+      "conclusion": "success",
+      "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-UI-001/ACCEPTANCE-ASSESSMENT-D208968-2026-12-08.md",
+    "source_sha256": "39884ac806c68870cf683ef8c6d21bb12fcb13621d6d12e6f0e7c16345a492a3",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-05": "PENDING",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05",
+    "validation_scope": "Exact current-main trace validation and strict drift; no requirement coverage state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-UI-001",
+      "NFR-PERF-014"
+    ]
+  },
+  "run_id": "RUN-UI-001-CURRENT-MAIN-D208968-20261208",
+  "acceptance_boundary": {
+    "FR-UI-001": "EVIDENCE_PENDING: fixture-boundary browser acceptance passed; live Core/Twin integration and F0 scenario remain absent.",
+    "NFR-PERF-014": "EVIDENCE_PENDING: the accepted LAN/client profile and real backend data were unavailable; fixture engineering measurements do not satisfy final evaluation.",
+    "BIND-EVT002-HTTP-BFF": "FUTURE_NOT_IMPLEMENTED per CHG-035/WBS for the real backend client transport; the existing typed context binder does not define HTTP route, wire schema, or service authentication."
+  }
+}
