@@ -11,6 +11,8 @@ dependencies = [
     "mfgctl[dev]",
     "cap-observability[dev]",
     "cap-contracts",
+    "cap-approval-binding",
+    "cap-approval-freshness",
     "cap-artifacts",
     "cap-rag-corpus-registry",
     "manufacturing-simulator[dev]",
@@ -44,6 +46,8 @@ projectctl = { path = "../tools/projectctl", editable = true }
 mfgctl = { path = "../tools/mfgctl", editable = true }
 cap-observability = { path = "../packages/observability", editable = true }
 cap-contracts = { path = "../packages/contracts", editable = true }
+cap-approval-binding = { path = "../packages/approval-binding", editable = true }
+cap-approval-freshness = { path = "../packages/approval-freshness", editable = true }
 cap-artifacts = { path = "../packages/artifacts", editable = true }
 cap-rag-corpus-registry = { path = "../packages/rag-corpus-registry", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }

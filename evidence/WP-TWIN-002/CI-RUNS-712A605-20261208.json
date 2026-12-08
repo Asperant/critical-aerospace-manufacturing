@@ -1,0 +1,47 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-002",
+  "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 48021478882,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48021478672,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    },
+    {
+      "name": "release",
+      "run_id": 48021478676,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    }
+  ],
+  "focused_jobs": [
+    {
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "job": "t1-integration",
+      "result": "success",
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "details": "At ff736d0, 5 integration smoke tests (including broker recovery), 2 Core outbox-to-Twin tests, 8 Twin PostgreSQL projection tests, and the WP-TWIN-002 authenticated stale-state browser acceptance passed. Exact-main 712a605 CI skipped t1-integration because the changed-scope gate found no integration-path changes. Git diff confirms all Twin service, integration test, and browser acceptance paths are byte-identical between ff736d0 and 712a605."
+    },
+    {
+      "workflow_run_id": 48021478882,
+      "job_id": 147323371450,
+      "job": "t1-unit",
+      "result": "success",
+      "source_main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554",
+      "details": "At exact main 712a605, shared Twin projection suite passed 27 tests with 9 deselected; Pyright reported 0 errors, 0 warnings, 0 informations."
+    }
+  ],
+  "trace_validation": {
+    "validate": "PASS; TL-01..12, zero findings after WP-owned evidence binding update",
+    "strict_drift": "PASS; no drift"
+  }
+}

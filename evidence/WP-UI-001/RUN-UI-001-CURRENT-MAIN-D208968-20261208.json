@@ -1,0 +1,70 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-UI-001-CURRENT-MAIN-D208968-20261208",
+  "work_package": "WP-UI-001",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05",
+  "technical_closure_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main repository at d208968. BFF tests ran in the locked ci environment. Browser tests ran in an isolated Playwright 1.64.0 Noble container (image sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f); the test harness uses scripted identity and fixture Core/Twin readers.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -q services/operations-bff/tests — 243 passed, 1 upstream deprecation warning, 3.65 s",
+    "npm ci --no-audit --no-fund; npm run e2e — production build passed; 28 Playwright tests passed (14 Chromium, 14 Firefox), 1.6 min, retries=0",
+    "GitHub Actions ci run 48059303455 at exact main d20896888e2e833378beebb0fbf76fcfce295a05 — success; t1-integration skipped by scope",
+    "GitHub Actions projectctl-full-regression run 48059303787 at exact main d20896888e2e833378beebb0fbf76fcfce295a05 — success",
+    "GitHub Actions release run 48059303770 at exact main d20896888e2e833378beebb0fbf76fcfce295a05 — success",
+    "uv run --project ci --locked mfgctl trace validate --json --base origin/main — PASS, zero findings",
+    "uv run --project ci --locked mfgctl trace drift --strict — PASS, no drift"
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48059303455,
+      "conclusion": "success",
+      "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48059303787,
+      "conclusion": "success",
+      "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05"
+    },
+    {
+      "name": "release",
+      "run_id": 48059303770,
+      "conclusion": "success",
+      "main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05"
+    }
+  ],
+  "current_main_t1_integration": {
+    "status": "SKIPPED_BY_SCOPE",
+    "run_id": 48059303455,
+    "reason": "The exact-main ci workflow completed successfully but skipped t1-integration; the local Playwright suite uses scripted identity and fixture Core/Twin boundaries."
+  },
+  "playwright": {
+    "result": "PASS",
+    "test_count": 28,
+    "chromium": 14,
+    "firefox": 14,
+    "retries": 0,
+    "harness": "services/operations-bff/e2e/harness.py",
+    "external_boundaries": "Scripted identity provider; fixture-backed Core and Twin readers"
+  },
+  "trace": {
+    "validate": "PASS; 12 checks, zero findings on exact main d208968",
+    "strict_drift": "PASS; no drift on exact main d208968",
+    "validated_main_sha": "d20896888e2e833378beebb0fbf76fcfce295a05",
+    "coverage_state": "No requirement coverage/evidence state was promoted by this run."
+  },
+  "result": "Current-main BFF tests and fixture-boundary browser tests passed. Owner-executable local implementation is verified; DOD-WP-05 remains pending for the canonical transport binding and actual Core/Twin/identity-provider integrated acceptance.",
+  "limitations": [
+    "No real Keycloak authentication run is claimed.",
+    "No live Core or Twin backend adapter/exchange is claimed.",
+    "CHG-035 defines no HTTP route, context wire schema, or service-auth mapping; no such contract was invented.",
+    "No no-fixture AV-SCEN-01, E2E-01, or DEMO-GS01-001 acceptance was executed.",
+    "The historical engineering benchmark used fixture readers and does not seal NFR-PERF-014 on the accepted LAN/client profile.",
+    "No real-factory, aerospace production, certification, or final-evidence claim is made."
+  ],
+  "cleanup": "Browser tests ran in a disposable isolated container. Generated node_modules/dist were removed from the isolated worktree. No shared runtime, demo service, Plane service, or production-like volume was changed."
+}
