@@ -1,0 +1,31 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-005-CURRENT-MAIN-0DE38FD-20261208",
+  "work_package": "WP-CORE-005",
+  "source_main_sha": "0de38fdd2a45a63240e00e4e327807b235d5601d",
+  "technical_closure_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 (postgres:18-alpine, postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream 2.10.22 (nats:2.10.22-alpine, nats@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca); unique container prefix cap-asrin-core005-0de-20261208; ports 55497, 54297 and 58297 bound to loopback; fixture-created database and roles were dropped; both containers were removed after execution.",
+  "focused_tests": [
+    {
+      "test_id": "TEST-CORE-005-001",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "command": "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55497/ci CI_NATS_URL=nats://127.0.0.1:54297 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine",
+      "result": "2 passed in 3.78s"
+    },
+    {
+      "test_id": "TEST-CORE-005-002",
+      "asset": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "command": "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CORE_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55497/ci uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_transitions_persistence.py -m integration -q -p pytest_quarantine",
+      "result": "5 passed in 2.28s"
+    }
+  ],
+  "result": "PASS: focused real PostgreSQL 18 and NATS JetStream integration suite passed (2 tests); real PostgreSQL Core transition/outbox persistence suite passed (5 tests). Exact-main ci 47999483205, projectctl-full-regression 47999483254, and release 47999483245 all succeeded at source_main_sha.",
+  "cleanup": "Disposable database fixtures dropped their generated database and roles; the EXIT cleanup removed both uniquely named containers. A post-run docker ps check found no container with this prefix.",
+  "limitations": [
+    "This is focused Core/outbox/Twin integration evidence, not WP-NORMAL workload, RES-BROKER-001, AV-SCEN-07, or full WP-CORE-005 acceptance.",
+    "The real broker-to-Twin path covers LotHeld.v2; dispatch publication is verified at the Core PostgreSQL/outbox boundary only, with no production Twin dispatch consumer acceptance.",
+    "The selected Core contract sections define no ReleaseMaterialHold event; no release event was inferred.",
+    "No NFR-PERF-003 benchmark result or DONE lifecycle transition is claimed."
+  ]
+}
