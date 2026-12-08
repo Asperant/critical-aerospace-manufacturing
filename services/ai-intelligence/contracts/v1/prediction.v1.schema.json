@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:prediction:v1",
+  "title": "AI PredictionGenerated payload v1",
+  "description": "Common model prediction payload. The event envelope is published separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_type",
+    "schema_version",
+    "prediction_id",
+    "prediction_type",
+    "target",
+    "target_entity",
+    "prediction_time",
+    "horizon",
+    "result_status",
+    "value",
+    "uncertainty",
+    "model_identity",
+    "generated_at",
+    "valid_until",
+    "input_context",
+    "input_quality",
+    "provenance"
+  ],
+  "properties": {
+    "event_type": {"const": "PredictionGenerated"},
+    "schema_version": {"const": 1},
+    "prediction_id": {"$ref": "#/$defs/nonEmpty"},
+    "prediction_type": {"enum": ["M1", "M2", "M3"]},
+    "target": {"$ref": "#/$defs/nonEmpty"},
+    "target_entity": {"$ref": "#/$defs/targetEntity"},
+    "prediction_time": {
+      "oneOf": [
+        {"$ref": "#/$defs/utcPredictionTime"},
+        {"$ref": "#/$defs/simulationPredictionTime"}
+      ]
+    },
+    "horizon": {"$ref": "#/$defs/nonEmpty"},
+    "result_status": {"enum": ["PREDICTED", "UNKNOWN", "ABSTAIN"]},
+    "value": {"$ref": "#/$defs/value"},
+    "uncertainty": {"$ref": "#/$defs/uncertainty"},
+    "model_identity": {"$ref": "#/$defs/modelIdentity"},
+    "generated_at": {"$ref": "#/$defs/utcInstant"},
+    "valid_until": {
+      "oneOf": [{"$ref": "#/$defs/utcInstant"}, {"type": "null"}]
+    },
+    "input_context": {"$ref": "#/$defs/inputContext"},
+    "input_quality": {"enum": ["COMPLETE", "DEGRADED", "INSUFFICIENT"]},
+    "provenance": {"$ref": "#/$defs/provenance"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"result_status": {"enum": ["UNKNOWN", "ABSTAIN"]}},
+        "required": ["result_status"]
+      },
+      "then": {
+        "properties": {
+          "value": {"properties": {"kind": {"const": "UNKNOWN"}}},
+          "uncertainty": {"properties": {"kind": {"const": "NOT_AVAILABLE"}}}
+        }
+      },
+      "else": {
+        "properties": {
+          "value": {
+            "not": {
+              "properties": {"kind": {"const": "UNKNOWN"}},
+              "required": ["kind"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"result_status": {"const": "PREDICTED"}},
+        "required": ["result_status"]
+      },
+      "then": {
+        "properties": {
+          "model_identity": {
+            "properties": {"calibration_version": {"$ref": "#/$defs/nonEmpty"}}
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "uncertainty": {
+            "properties": {"kind": {"const": "CALIBRATED_PROBABILITY"}},
+            "required": ["kind"]
+          }
+        },
+        "required": ["uncertainty"]
+      },
+      "then": {
+        "properties": {
+          "value": {"properties": {"kind": {"const": "PROBABILITY"}}}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonEmpty": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "utcInstant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "targetEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity_type", "entity_id", "entity_revision"],
+      "properties": {
+        "entity_type": {"enum": ["Machine", "Lot", "SerializedComponent"]},
+        "entity_id": {"$ref": "#/$defs/nonEmpty"},
+        "entity_revision": {"$ref": "#/$defs/nonEmpty"}
+      }
+    },
+    "utcPredictionTime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clock", "value"],
+      "properties": {
+        "clock": {"const": "UTC"},
+        "value": {"$ref": "#/$defs/utcInstant"}
+      }
+    },
+    "simulationPredictionTime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clock", "value", "unit", "simulation_run_id"],
+      "properties": {
+        "clock": {"const": "SIMULATION"},
+        "value": {"type": "number"},
+        "unit": {"$ref": "#/$defs/nonEmpty"},
+        "simulation_run_id": {"$ref": "#/$defs/nonEmpty"}
+      }
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value", "unit"],
+          "properties": {
+            "kind": {"const": "SCALAR"},
+            "value": {"type": "number"},
+            "unit": {"oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": {"const": "PROBABILITY"},
+            "value": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": {"const": "CLASSIFICATION"},
+            "value": {"$ref": "#/$defs/nonEmpty"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {"kind": {"const": "UNKNOWN"}}
+        }
+      ]
+    },
+    "uncertainty": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "probability"],
+          "properties": {
+            "kind": {"const": "CALIBRATED_PROBABILITY"},
+            "probability": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "lower", "upper", "coverage_level", "unit"],
+          "properties": {
+            "kind": {"const": "PREDICTION_INTERVAL"},
+            "lower": {"type": "number"},
+            "upper": {"type": "number"},
+            "coverage_level": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "unit": {"oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "quantiles", "unit"],
+          "properties": {
+            "kind": {"const": "QUANTILE_DISTRIBUTION"},
+            "quantiles": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["quantile", "value"],
+                "properties": {
+                  "quantile": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                  "value": {"type": "number"}
+                }
+              }
+            },
+            "unit": {"oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "reason"],
+          "properties": {
+            "kind": {"const": "NOT_AVAILABLE"},
+            "reason": {"enum": ["INSUFFICIENT_INPUT", "MODEL_ABSTENTION", "NOT_ESTIMATED"]}
+          }
+        }
+      ]
+    },
+    "modelIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_version",
+        "model_package_sha256",
+        "feature_set_version",
+        "calibration_version",
+        "prediction_schema_version"
+      ],
+      "properties": {
+        "model_version": {"$ref": "#/$defs/nonEmpty"},
+        "model_package_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "feature_set_version": {"$ref": "#/$defs/nonEmpty"},
+        "calibration_version": {
+          "oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]
+        },
+        "prediction_schema_version": {"const": "ai.prediction.v1"}
+      }
+    },
+    "inputContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["world_id", "input_revision", "base_twin_revision", "simulation_run_id"],
+      "properties": {
+        "world_id": {"$ref": "#/$defs/nonEmpty"},
+        "input_revision": {"$ref": "#/$defs/nonEmpty"},
+        "base_twin_revision": {
+          "oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]
+        },
+        "simulation_run_id": {
+          "oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inference_policy_version", "preprocessing_version"],
+      "properties": {
+        "inference_policy_version": {
+          "oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]
+        },
+        "preprocessing_version": {
+          "oneOf": [{"$ref": "#/$defs/nonEmpty"}, {"type": "null"}]
+        }
+      }
+    }
+  }
+}

@@ -56674,7 +56674,7 @@ Mümkün olduğunda publisher authority broker ACL’larıyla enforce edilecekti
 
 AI appropriate olarak:
 
-* PredictionCreated
+* PredictionGenerated
 * RootCauseAssessmentCreated
 * RecommendationCreated
 
