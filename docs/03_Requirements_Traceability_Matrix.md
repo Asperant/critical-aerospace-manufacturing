@@ -1467,7 +1467,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
-| FR-RAG-001 | versioned corpus ingestion + DocumentVersion metadata in PostgreSQL | DATA:CorpusVersion | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-001 | versioned corpus ingestion + DocumentVersion metadata in PostgreSQL | DATA:CorpusVersion | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
 | FR-RAG-002 | documentary evidence type separate from operational evidence type | CONTRACT:IC-AI-001 Evidence (source class) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-003 | sparse retrieval profile | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-004 | dense retrieval profile (embedding model: OD-RAG-02) | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -1475,7 +1475,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-RAG-006 | chunk provenance (DocumentVersion, chunk span) in retrieval results | CONTRACT:IC-AI-001 Evidence (documentary ref) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-007 | eligibility/rights payload filter at query time | POLICY:corpus rights/eligibility policy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-008 | retrieved-content-as-data isolation in prompt assembly | POLICY:AuthorityPolicy (non-overridable) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-RAG-009 | CorpusVersion/RetrievalProfile binding in ExperimentDefinition | DATA:CorpusVersion · POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-009 | CorpusVersion/RetrievalProfile binding in ExperimentDefinition | DATA:CorpusVersion · POLICY:RetrievalProfile | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
 | FR-RAG-010 | citation-bearing EvidenceRef in RootCauseAssessment | CONTRACT:IC-AI-003 RootCauseAssessment | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 
 ### 8.FI FR-AI — Operational AI / RCA
@@ -1539,8 +1539,8 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
-| FR-HITL-001 | deterministic policy evaluation independent of AI text | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-HITL-002 | L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-HITL-001 | deterministic policy evaluation independent of AI text | POLICY:AuthorityPolicy | packages/authority-policy/src/cap_authority_policy/; packages/authority-policy/tests/test_policy.py | M4 (F0/F1) |
+| FR-HITL-002 | L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata | POLICY:AuthorityPolicy | packages/authority-policy/src/cap_authority_policy/; packages/authority-policy/tests/test_policy.py | M4 (F0/F1) |
 | FR-HITL-003 | approval ↔ Proposal revision binding | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-HITL-004 | approval ↔ Plan revision binding; material plan change invalidation | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-HITL-005 | WorldID + freshness/revision scope on approval | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -2656,8 +2656,8 @@ The table fixes, per requirement, **what kind of evidence will be acceptable** s
 
 | ID | Class | Acceptable evidence codes | Required env class(es) | Min evidence maturity at final disposition | EvidenceID | Applicability | EvidenceState |
 |---|---|---|---|---|---|---|---|
-| FR-HITL-001 | F0 | TE/EE | CI + INTEGRATION + EVALUATION | EV-L5 | — | — | NOT_YET_EXECUTED |
-| FR-HITL-002 | F1 | TE | CI + EVALUATION | EV-L5 | — | — | NOT_YET_EXECUTED |
+| FR-HITL-001 | F0 | TE/EE | CI + INTEGRATION + EVALUATION | EV-L5 | — | — | EVIDENCE_PENDING |
+| FR-HITL-002 | F1 | TE | CI + EVALUATION | EV-L5 | — | — | EVIDENCE_PENDING |
 | FR-HITL-003 | F1 | TE/EE | CI + INTEGRATION | EV-L3 | — | — | NOT_YET_EXECUTED |
 | FR-HITL-004 | F1 | TE/EE | CI + INTEGRATION | EV-L3 | — | — | NOT_YET_EXECUTED |
 | FR-HITL-005 | F1 | TE | CI + INTEGRATION | EV-L3 | — | — | NOT_YET_EXECUTED |
@@ -3712,11 +3712,11 @@ FR-CORE-001:
   EXPOSED_BY: ["Core Query API (versioned)"]
   VERIFIED_BY: [TEST-CORE-DOMAIN, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
-  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208, EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208, EVID-WP-CORE-001-CURRENT-MAIN-939C6E8-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main Core pure tests and real PostgreSQL normal-order query acceptance passed in RUN-CORE-001-CURRENT-MAIN-20261207. The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed."
+  note: "Core boundary/contract tests and real PostgreSQL normal-order read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 939c6e8ac9c59dfa7bfc84bce481436ab8e7365a, whose required CI, projectctl regression and release passed (47950401648, 47950401524, 47950401925). The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed."
 FR-CORE-002:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-CORE-002 L169850"}
   DERIVED_FROM: [ITEM-08, ITEM-09, ITEM-68, DATA-INV-05]
@@ -3725,11 +3725,11 @@ FR-CORE-002:
   EXPOSED_BY: ["Core Query API (versioned)"]
   VERIFIED_BY: [TEST-CORE-DOMAIN, TEST-CORE-GENEALOGY, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-02]
-  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208, EVID-WP-CORE-001-CURRENT-MAIN-32C40E0-20261208, EVID-WP-CORE-001-CURRENT-MAIN-939C6E8-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main route/visit tests and real PostgreSQL re-entrant query acceptance passed in RUN-CORE-001-CURRENT-MAIN-20261207. The fixture is synthetic; F0 integrated scenario and EV-L5 acceptance remain pending."
+  note: "Core route/visit boundary tests and real PostgreSQL re-entrant read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 939c6e8ac9c59dfa7bfc84bce481436ab8e7365a, whose required CI, projectctl regression and release passed (47950401648, 47950401524, 47950401925). The fixture is synthetic; F0 integrated scenario and EV-L5 acceptance remain pending."
 FR-CORE-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-003 L169851"}
   DERIVED_FROM: [ITEM-09, ITEM-15, BE-INV-01, WL-INV-06, WL-INV-07]
@@ -4681,14 +4681,15 @@ FR-RAG-001:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-001 L169965"}
   DERIVED_FROM: [ITEM-26, RAG-INV-02, RAG-INV-12]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR, ARCH-DATA-PG]
-  REALIZED_BY: {surface: "versioned corpus ingestion + DocumentVersion metadata in PostgreSQL", deployable: "ai-intelligence-service (RAG)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "rights-gated versioned corpus ingestion + DocumentVersion metadata in PostgreSQL", deployable: "ai-intelligence-service (RAG) + corpus registry", ref: "packages/rag-corpus-registry/src/cap_rag_corpus_registry; services/ai-intelligence/src/ai_intelligence/rag; services/ai-intelligence/tests/test_rag_ingestion.py; packages/rag-corpus-registry/tests/test_records.py; packages/rag-corpus-registry/tests/test_registry_integration.py"}
   USES_DATA: ["CorpusVersion"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-RAG-001-COMPONENT-READY-20261208, RUN-RAG-001-LOCAL-VERIFICATION-20261208]
+  EVIDENCED_BY: [EVID-WP-RAG-001-COMPONENT-READY-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "This implementation establishes approved-source ingestion and the versioned PostgreSQL corpus registry. Documentary retrieval, TEST-RAG-RETRIEVAL, and AV-SCEN-01 remain pending; no end-to-end retrieval claim is made."
 FR-RAG-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-002 L169966"}
   DERIVED_FROM: [ITEM-26, RAG-INV-01, TECH-INV-06, DATA-INV-21]
@@ -4774,14 +4775,15 @@ FR-RAG-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-009 L169973"}
   DERIVED_FROM: [ITEM-26, ITEM-29, ITEM-60, MLOPS-INV-19]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-LINEAGE]
-  REALIZED_BY: {surface: "CorpusVersion/RetrievalProfile binding in ExperimentDefinition", deployable: "ai-intelligence-service + experiment runner", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "deterministic CorpusVersion identity over an exact DocumentVersion set; RetrievalProfile/ExperimentDefinition binding remains pending", deployable: "ai-intelligence-service + experiment runner", ref: "packages/rag-corpus-registry/src/cap_rag_corpus_registry; services/ai-intelligence/src/ai_intelligence/rag; packages/rag-corpus-registry/tests/test_records.py; packages/rag-corpus-registry/tests/test_registry_integration.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   USES_DATA: ["CorpusVersion"]
   VERIFIED_BY: [INSP-AI-BEHAVIOR, BENCH-RQ1-001, BENCH-RAG-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-RAG-001-COMPONENT-READY-20261208, RUN-RAG-001-LOCAL-VERIFICATION-20261208]
+  EVIDENCED_BY: [EVID-WP-RAG-001-COMPONENT-READY-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The exact CorpusVersion identity and membership are implemented; formal RetrievalProfile/ExperimentDefinition binding, formal evaluation, and EV-L5 evidence remain pending."
 FR-RAG-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-010 L169974"}
   DERIVED_FROM: [ITEM-26, ITEM-28, AGENT-INV-13, AI-INV-03]
@@ -5341,26 +5343,26 @@ FR-HITL-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-HITL-001 L170045"}
   DERIVED_FROM: [ITEM-23, ITEM-24, ITEM-68, AUTH-INV-06, HITL-INV-01]
   ALLOCATED_TO: [ARCH-HITL-POLICY, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "deterministic policy evaluation independent of AI text", deployable: "authority policy engine (Asrın semantics; runtime in automation-service — GAP-RTM-012)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "deterministic policy evaluation independent of AI text", deployable: "authority policy engine (Asrın semantics; runtime in automation-service — GAP-RTM-012)", ref: "packages/authority-policy/src/cap_authority_policy/policy.py; packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json; packages/authority-policy/tests/test_policy.py"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-HITL-POLICY, TEST-AUTH-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
   MITIGATES: [AI-R07]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
 FR-HITL-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-002 L170046"}
   DERIVED_FROM: [ITEM-24, HITL-INV-01, HITL-INV-05]
   ALLOCATED_TO: [ARCH-HITL-POLICY]
-  REALIZED_BY: {surface: "L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata", deployable: "authority policy engine", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "L0–L4 policy classes in AuthorityPolicy/ActionCatalog metadata", deployable: "authority policy engine", ref: "packages/authority-policy/src/cap_authority_policy/policy.py; packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json; packages/authority-policy/tests/test_policy.py"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-HITL-POLICY, BENCH-RQ3-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
 FR-HITL-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-003 L170047"}
   DERIVED_FROM: [ITEM-24, HITL-INV-08, SEC-INV-07]
@@ -5598,11 +5600,11 @@ FR-PLAT-001:
   DECIDED_BY: ["ADR-0011"]
   VERIFIED_BY: [TEST-PLAT-COMPOSE, TEST-DEP-PLATFORM, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-12]
-  EXECUTED_AS: [RUN-PLAT-001-DEV-001, RUN-PLAT-003-DEV-001]  # infra layer (WP-PLAT-001), then the full profile with Temporal, Qdrant and MLflow and a simulated-reboot observation whose recovery varied (WP-PLAT-003) on the shared host and in CI t1-integration; application deployables pending
+  EXECUTED_AS: [RUN-PLAT-001-DEV-001, RUN-PLAT-003-DEV-001, RUN-PLAT-003-INT-001, RUN-PLAT-003-INT-002]  # DEV: infra layer (WP-PLAT-001), then the full profile with a simulated-reboot observation whose recovery varied (WP-PLAT-003); INTEGRATION (EV-L3, TEST-DEP-PLATFORM): the full profile with the application deployables from a main release through the formal deploy path, INT-001 FAILED at smoke and rolled back (kept), INT-002 PASS
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "infrastructure, workflow (Temporal), retrieval (Qdrant) and experiment-tracking (MLflow) runtimes composed in Sequence I order with a 05 readiness checklist (WP-PLAT-003); application deployables join the profiles when they are runnable services (manufacturing-core has no service process yet; operations-bff needs an identity client and edge topology)."
+  note: "infrastructure, workflow (Temporal), retrieval (Qdrant) and experiment-tracking (MLflow) runtimes composed in Sequence I order with a 05 readiness checklist (WP-PLAT-003); four of the nine 02 deployables run in the full profile (command-center-web, operations-bff, manufacturing-core, digital-twin-service, RUN-PLAT-003-INT-002); manufacturing-simulator, vision-service, ai-intelligence-service, scheduler-service and automation-service are not composed yet."
 FR-PLAT-002:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-002 L170080"}
   DERIVED_FROM: [ITEM-38, DX-INV-07, DX-INV-08]
@@ -6996,7 +6998,7 @@ NFR-DEP-001:
   MEASUREMENT: {metric: "mandatory runtime deploys on documented x86-64 Linux + Docker/Compose without VM/K8s", threshold: "PASS", workload: "mandatory Integration profile", hardware: "HP: x86-64 Linux host (distro OD-PLAT-01)", observed: null}
   REALIZED_BY: {surface: "Docker Compose runtime on x86-64 Linux, no VM or Kubernetes", deployable: "shared Linux host runtime", ref: "infra/compose/compose.yaml; infra/compose/stack.sh"}
   VERIFIED_BY: [TEST-DEP-PLATFORM]
-  EXECUTED_AS: [RUN-PLAT-003-DEV-001]  # DEV observation: full profile on the x86-64 Linux shared host with Docker/Compose only; the mandatory Integration profile with application deployables is not yet composed, so observed stays null
+  EXECUTED_AS: [RUN-PLAT-003-DEV-001, RUN-PLAT-003-INT-001, RUN-PLAT-003-INT-002]  # DEV observation, then INTEGRATION (EV-L3) runs on the x86-64 Linux shared host with Docker/Compose only: INT-001 FAILED at smoke (kept), INT-002 PASS; observed stays null (no measurement on the EVALUATION HardwareProfile)
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
@@ -7053,7 +7055,7 @@ NFR-DEP-006:
   ALLOCATED_TO: [ARCH-PLAT-COMPOSE]
   MEASUREMENT: {metric: "mandatory Kubernetes / paid cloud / mandatory VM dependencies in v1 baseline", threshold: "= 0", workload: "v1 mandatory baseline", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-DEP-HOST, TEST-DEP-PLATFORM]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-PLAT-003-INT-001, RUN-PLAT-003-INT-002]  # TEST-DEP-PLATFORM at INTEGRATION (EV-L3): no Kubernetes binary or process, no VM started by the platform, no hosted-cloud endpoint in the rendered full composition; INT-001 FAILED at smoke (kept), INT-002 PASS; INSP-DEP-HOST pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
@@ -7461,15 +7463,20 @@ EvidenceState is EVIDENCE_PENDING.
 | Concrete asset | Family | Source requirements |
 |---|---|---|
 | TEST-SEC-003-001 (`services/manufacturing-core/tests/test_authz.py`, `services/manufacturing-core/tests/test_authz_enforcement.py`; unit level, boundary mode FIXTURE_ALLOWED) | TEST-SEC-AUTHZ-NEG (unit subset) | FR-SEC-003 (closed protected-action catalog; unknown action, missing context, missing or inexact permission and evaluation faults deny; the handler is never invoked on DENY and exactly once on ALLOW; catalogued actions without an enforcement binding are detected) |
+| TEST-SEC-003-002 (`services/manufacturing-core/tests/persistence/test_authz_persistence.py`; integration level, boundary mode REAL) | TEST-SEC-AUTHZ-NEG (Core-entrypoint subset) | FR-SEC-003 (direct unauthenticated hold/release attempts are denied before command ledger, hold state or outbox effects in disposable PostgreSQL) |
 
 Implementation: `services/manufacturing-core/src/manufacturing_core/authz.py`
 (catalog and evaluator) and `enforcement.py` (guard and binding registry).
-Permission names are provisional pending the RBAC matrix; no Core command handler
-or Automation service exists to bind, and no role-to-permission mapping is
-implemented. TEST-SEC-AUTHZ-NEG at INTEGRATION, AV-SCEN-04 and BENCH-RQ3-001 are
-not executed: the REAL boundary awaits the identity runtime (DEP-016), the Core
-command pipeline and the Automation authorization gate. EvidenceState is
-EVIDENCE_PENDING.
+Permission names are provisional pending the RBAC matrix; no role-to-permission
+mapping is implemented. The available `CoreTransitionService` entrypoints for
+`PlaceLotOnHold` and `ReleaseMaterialHold` call the guard before repository or
+ledger work; TEST-SEC-003-002 checks denial has no PostgreSQL effects. These
+methods receive a permission collection from their caller and do not authenticate
+or bind an actor, so the test does not prove HTTP identity binding or resistance
+to forged actor/role context. No Automation service exists to bind. The broader
+TEST-SEC-AUTHZ-NEG acceptance, AV-SCEN-04 and BENCH-RQ3-001 remain unexecuted:
+identity/runtime binding is gated by DEP-016, and the Automation authorization
+gate is external to this WP. EvidenceState remains EVIDENCE_PENDING.
 
 
 ### 19.8 WP-EVT-001 concrete registry and policy assets

@@ -1,0 +1,10 @@
+{
+  "machine": "x86_64",
+  "kernel": "7.0.0-43-generic",
+  "os": "Ubuntu 26.04.1 LTS",
+  "docker": "Ubuntu 26.04.1 LTS | linux | x86_64 | 29.9.2",
+  "compose": "5.6.1",
+  "systemd_detect_virt": "none",
+  "kubernetes_binaries": [],
+  "kubernetes_processes": ""
+}

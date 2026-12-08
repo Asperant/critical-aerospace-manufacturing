@@ -40,6 +40,8 @@
     {"path": "packages/artifacts/tests", "owner": "Yavuz", "work_package": "WP-OBJ-001", "families": ["TEST-DATA-CHECKSUM"], "test_ids": ["TEST-OBJ-001-001", "TEST-OBJ-001-002", "TEST-OBJ-001-003", "TEST-OBJ-001-004", "TEST-OBJ-001-005", "TEST-OBJ-001-006", "TEST-OBJ-001-007"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Artifact reference contract tests and typing (WP-OBJ-001)"},
               {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Artifact store tests (REAL SeaweedFS, WP-OBJ-001)"}]},
+    {"path": "packages/authority-policy/tests/test_policy.py", "owner": "Asrın", "work_package": "WP-HITL-001", "families": ["TEST-AUTH-NEG", "TEST-HITL-POLICY"], "test_ids": ["TEST-HITL-001-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Authority policy tests and typing (WP-HITL-001)"}]},
     {"path": "services/vision-service/tests", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-001-002", "TEST-VIS-001-003"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"},
               {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision pipeline over REAL SeaweedFS (WP-VIS-001)"}]},
@@ -95,6 +97,8 @@
     {"path": "services/manufacturing-core/tests/persistence", "owner": "Asrın", "work_package": "WP-CORE-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"}]},
     {"path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py", "owner": "Asrın", "work_package": "WP-CORE-005", "families": ["TEST-CORE-OUTBOX"], "test_ids": ["TEST-CORE-005-002"],
+     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"}]},
+    {"path": "services/manufacturing-core/tests/persistence/test_authz_persistence.py", "owner": "Asrın", "work_package": "WP-SEC-003", "families": ["TEST-SEC-AUTHZ-NEG"], "test_ids": ["TEST-SEC-003-002"],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"}]},
     {"path": "services/manufacturing-simulator/tests", "owner": "Batu", "work_package": "WP-SIM-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
@@ -165,6 +169,13 @@
     {"path": "services/command-center-web/e2e", "owner": "Asrın", "work_package": "WP-UI-001", "families": ["TEST-UI-BROWSER"], "test_ids": [],
      "runs": [{"tier": "integration", "boundary_mode": "FIXTURE_ALLOWED", "fixture_boundaries": ["scripted identity provider", "fixture Core and Twin readers"], "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"}]},
     {"path": "services/command-center-web/e2e/bench.spec.ts", "owner": "Asrın", "work_package": "WP-UI-001", "families": [], "family_note": "engineering measurement through the test harness; not acceptance evidence", "test_ids": [],
-     "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": null, "on_request": "npm run bench:ui (BENCH=1); never a CI gate"}]}
+     "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": null, "on_request": "npm run bench:ui (BENCH=1); never a CI gate"}]},
+    {"path": "packages/rag-corpus-registry/tests", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "DocumentVersion/CorpusVersion registry mechanics; not real-source licensing approval or final retrieval acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"},
+              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "RAG corpus PostgreSQL registry tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_ingestion.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_repository.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]}
   ]
 }

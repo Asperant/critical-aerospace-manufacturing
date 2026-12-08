@@ -12,6 +12,7 @@ dependencies = [
     "cap-observability[dev]",
     "cap-contracts",
     "cap-artifacts",
+    "cap-rag-corpus-registry",
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
     "vision-service",
@@ -44,6 +45,7 @@ mfgctl = { path = "../tools/mfgctl", editable = true }
 cap-observability = { path = "../packages/observability", editable = true }
 cap-contracts = { path = "../packages/contracts", editable = true }
 cap-artifacts = { path = "../packages/artifacts", editable = true }
+cap-rag-corpus-registry = { path = "../packages/rag-corpus-registry", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }
 manufacturing-scheduler = { path = "../services/scheduler-service", editable = true }
 vision-service = { path = "../services/vision-service", editable = true }
