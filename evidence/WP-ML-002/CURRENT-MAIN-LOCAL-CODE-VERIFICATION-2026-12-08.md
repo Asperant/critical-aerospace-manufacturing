@@ -43,3 +43,20 @@ The official [NASA Milling Wear catalog record](https://data.nasa.gov/dataset/mi
 The required BENCH-ML-M1-001 evidence remains open: an approved/versioned source dataset, a frozen entity/time/scenario split, per-target and per-horizon baseline comparison, and actual discrimination, calibration, operational false-alarm, and event-lead-time results. The tooling reports these metrics but fixture outputs are not benchmark evidence. Runtime/MLflow integration remains a later DEP-075 milestone obligation.
 
 No promotion or DONE status is claimed.
+
+## Current-main refresh
+
+- Current main included: `6fd5fba3980de856eeadb8fedadc8d248f1661c8`.
+- Tested source revision: `03528fe226c7eaace88abd9eb15e4ab959f0ee68`.
+- M1 tests: 13 passed.
+- Test strategy: PASS, 226 files / 84 suites.
+- Ruff and Pyright: PASS; Pyright 0 errors, 0 warnings, 0 informations.
+- Static ratchet and architecture boundary checks: PASS.
+- Contract validation: PASS, 35 schemas and 12 instances.
+- Trace drift and `validate --base origin/main`: PASS, 306 requirements / 3,228 edges.
+- `projectctl startability WP-ML-002`: `STARTABLE`; DEP-074/075 remain milestone-exit gates.
+- `projectctl check-done WP-ML-002`: `UNKNOWN` — post-merge evidence is missing.
+
+No dataset or benchmark was added during this refresh. The rights and frozen-split
+gaps described above remain unresolved; these fixture-only checks do not establish
+predictive performance.
