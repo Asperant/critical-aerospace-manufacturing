@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: be7e39d2afabacd5f743acec24fe5555ac78891631ab1962196a9be711d0cd67
+  sha256: fb40560ea93ec9537281a0431e4b4e27b0aa9fee07f4951ae516cba1c589a803
 requirements:
   FR-GOV-001:
     meta:
@@ -6241,7 +6241,9 @@ edges:
 - {"from": "FR-CORE-013", "relation": "VERIFIED_BY", "to": "TEST-SEC-SVCID", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-CORE-013", "relation": "EXECUTED_AS", "to": "RUN-CORE-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-013", "relation": "EXECUTED_AS", "to": "RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-013", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-001-CURRENT-MAIN-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-013", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208", "applicability": "RECORDED"}
 - {"from": "FR-CORE-013", "relation": "MITIGATES", "to": "ARCH-R05", "applicability": "PLANNED"}
 - {"from": "FR-CORE-014", "relation": "DERIVED_FROM", "to": "ITEM-12", "applicability": "PLANNED"}
 - {"from": "FR-CORE-014", "relation": "DERIVED_FROM", "to": "ITEM-15", "applicability": "PLANNED"}
@@ -8971,6 +8973,8 @@ edges:
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-003-DEV-001", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-002-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CICD-002-INT-003", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-004", "relation": "EXECUTED_AS", "to": "RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208", "applicability": "RECORDED"}
+- {"from": "NFR-DEP-004", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208", "applicability": "RECORDED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "NFR-INV-44", "applicability": "PLANNED"}
 - {"from": "NFR-DEP-005", "relation": "DERIVED_FROM", "to": "DX-INV-51", "applicability": "PLANNED"}
