@@ -1,0 +1,71 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TEST-002",
+  "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e",
+  "technical_closure_sha": "fe8b7382bbc85da922148c97f6192671ea36e612",
+  "run_id": "RUN-TEST-002-CURRENT-MAIN-C6F789A-20261208",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48005752294,
+      "conclusion": "success",
+      "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48005752372,
+      "conclusion": "success",
+      "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+    },
+    {
+      "name": "release",
+      "run_id": 48005752282,
+      "conclusion": "success",
+      "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TEST-002/DOD-ASSESSMENT-2026-12-08.md",
+    "source_sha256": "a6cea9ab5a376c84dad93cc848ca47a3611ba40954545a29aec7ebbedee95aa1",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "Contract verification tooling only; no runtime capability or telemetry surface.",
+        "evidence_refs": [
+          "repo:ci/tests/test_wp_test_002_contract_suite.py",
+          "repo:evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md"
+        ]
+      },
+      "DOD-WP-07": {
+        "result": "N/A",
+        "reason": "No runtime operator action is introduced.",
+        "evidence_refs": [
+          "repo:packages/contracts/README.md",
+          "repo:evidence/WP-TEST-002/SLICE2_REGISTRY_CONTRACT_SUITE.md"
+        ]
+      },
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "c6f789a6560467d2048a328066ca32e22cce825e",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-EVT-006",
+      "NFR-DATA-005"
+    ]
+  },
+  "acceptance_boundary": {
+    "TEST-EVT-SCHEMA": "PASS_CI_FIXTURE_SCHEMA_SCOPE",
+    "TEST-DATA-CONTRACTVALID": "PENDING_EV-L5_FINAL_EVIDENCE_EVALUATION",
+    "NFR-DATA-005": "EVIDENCE_PENDING"
+  },
+  "outcome": "OWNER_WORK_COMPLETE_EXTERNAL_ACCEPTANCE_PENDING",
+  "lifecycle_state": "UNKNOWN; not verified by the advisory queue read"
+}

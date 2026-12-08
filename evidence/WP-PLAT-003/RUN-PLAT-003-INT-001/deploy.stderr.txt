@@ -1,0 +1,24 @@
+warning: `VIRTUAL_ENV=<repo>/ci/.venv` does not match the project environment path `ci/.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.11.16
+Creating virtual environment at: ci/.venv
+   Building ai-intelligence @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/ai-intelligence
+   Building cap-artifacts @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/artifacts
+   Building cap-contracts @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/contracts
+   Building cap-observability @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/observability
+   Building manufacturing-scheduler @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/scheduler-service
+   Building manufacturing-simulator @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/manufacturing-simulator
+   Building vision-service @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/vision-service
+   Building cap-event-consumer @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/event-consumer
+   Building mfgctl @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/tools/mfgctl
+   Building projectctl @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/tools/projectctl
+      Built cap-observability @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/observability
+      Built vision-service @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/vision-service
+      Built manufacturing-simulator @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/manufacturing-simulator
+      Built ai-intelligence @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/ai-intelligence
+      Built cap-event-consumer @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/event-consumer
+      Built projectctl @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/tools/projectctl
+      Built manufacturing-scheduler @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/services/scheduler-service
+      Built mfgctl @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/tools/mfgctl
+      Built cap-contracts @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/contracts
+      Built cap-artifacts @ file://<home>/.cache/tmp/plat003-0l65ohry/host-checkout/packages/artifacts
+Installed 73 packages in 330ms

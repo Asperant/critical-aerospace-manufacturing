@@ -1,0 +1,9 @@
+{
+  "advisories": [],
+  "blockers": [
+    "HARD_START_DEPENDENCY_UNRESOLVED:DEP-076"
+  ],
+  "result": "BLOCK",
+  "schema_version": "cap-startability-v1",
+  "wp_id": "WP-AI-004"
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-001-CURRENT-MAIN-D43BD73-20261208",
+  "work_package": "WP-EVT-001",
+  "source_main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43",
+  "technical_closure_sha": "86eab529ca86166b0bdde3b619d2a5f2d3817cc0",
+  "boundary_mode": "REAL",
+  "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_contract_registry.py ci/tests/test_contract_schema_references.py ci/tests/test_contract_compatibility.py ci/tests/test_contract_version_policy.py ci/tests/test_contract_subject_bindings.py ci/tests/test_contract_stream_catalog.py ci/tests/test_contract_publisher_permissions.py -q",
+  "result": "PASS: 286 passed in 3.41 seconds at exact source main d43bd738e1ff60a2a6de56907f74065c72202b43.",
+  "scope": "Registry, schema references, compatibility/versioning, subject/catalog policy and pure publisher-permission tests. This run did not use NATS/JetStream, install broker ACLs, bind runtime service identities or claim integrated producer/consumer acceptance.",
+  "additional_checks": {
+    "exact_main_ci": "ci 47995277422, projectctl-full-regression 47995277504, and release 47995277553 all passed.",
+    "trace_validate": "PASS: 12 checks, zero findings.",
+    "trace_drift_strict": "PASS: no drift."
+  }
+}

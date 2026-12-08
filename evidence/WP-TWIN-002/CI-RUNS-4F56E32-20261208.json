@@ -1,0 +1,41 @@
+{
+  "schema": "cap.ci-run-capture/v1",
+  "work_package": "WP-TWIN-002",
+  "head_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47931178957,
+      "conclusion": "success",
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+      "status": "completed"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47931179285,
+      "conclusion": "success",
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+      "status": "completed"
+    },
+    {
+      "name": "release",
+      "run_id": 47931178878,
+      "conclusion": "success",
+      "main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+      "status": "completed"
+    }
+  ],
+  "current_main_t1_integration": {
+    "status": "success",
+    "run_id": 47931178957,
+    "job_id": 147019791420,
+    "acceptance_steps": [
+      "Integration smoke (boundary mode REAL)",
+      "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)",
+      "Core/Twin stale-state browser acceptance (WP-TWIN-002, NFR-UX-002)",
+      "ci/integration/test_twin_broker_recovery.py passed within the REAL integration job"
+    ],
+    "conclusion": "success"
+  }
+}

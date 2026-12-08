@@ -1,0 +1,513 @@
+{
+  "conclusion": "success",
+  "databaseId": 47984978259,
+  "headSha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "jobs": [
+    {
+      "completedAt": "2026-12-08T04:14:56Z",
+      "conclusion": "success",
+      "databaseId": 147203111716,
+      "name": "t1-static",
+      "startedAt": "2026-12-08T04:14:15Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Install pinned uv",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Sync locked CI toolchain",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Static ratchet (Ruff lint + format, Pyright)",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Consumer framework static checks (WP-EVT-003)",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "AI typed tool registry typing (WP-AI-002)",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Architecture boundary rules (WP-EVT-005)",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Set up Node (version pinned in .node-version)",
+          "number": 9,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Frontend install (exact committed lockfile, no scripts)",
+          "number": 10,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Frontend lint, format and type-check (WP-UI-001)",
+          "number": 11,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Frontend production build (WP-UI-001)",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Set up Node (version pinned in .node-version)",
+          "number": 23,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 24,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 25,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259/job/147203111716"
+    },
+    {
+      "completedAt": "2026-12-08T04:14:50Z",
+      "conclusion": "success",
+      "databaseId": 147203111979,
+      "name": "t1-contract",
+      "startedAt": "2026-12-08T04:14:16Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Install pinned uv",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Sync locked CI toolchain",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Contract registry compatibility (WP-EVT-001)",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "JSON Schema contracts",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Operations BFF v1 contract tests and typing (WP-UI-001)",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Scheduler RecoveryPlan contract tests (WP-SCH-002)",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 16,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 17,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259/job/147203111979"
+    },
+    {
+      "completedAt": "2026-12-08T04:14:20Z",
+      "conclusion": "success",
+      "databaseId": 147203112347,
+      "name": "ci-scope",
+      "startedAt": "2026-12-08T04:14:15Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run python3 - <<'PY'",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259/job/147203112347"
+    },
+    {
+      "completedAt": "2026-12-08T04:18:28Z",
+      "conclusion": "success",
+      "databaseId": 147203112438,
+      "name": "t1-unit",
+      "startedAt": "2026-12-08T04:14:16Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Install pinned uv",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Sync locked CI toolchain",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Flake governance (registry, expiry, no retry-until-green)",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "CI tooling tests",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "AI deterministic orchestrator tests (WP-AI-001)",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Test strategy conformance (WP-TEST-001)",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Projectctl changed-scope regressions (PR)",
+          "number": 9,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Consumer framework pure checks (WP-EVT-003)",
+          "number": 10,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Core pure domain tests and typing (WP-CORE-001)",
+          "number": 11,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Authority policy tests and typing (WP-HITL-001)",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Twin local projection tests and typing (WP-TWIN-001)",
+          "number": 13,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Simulator kernel unit/property tests and typing (WP-SIM-001)",
+          "number": 14,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Simulator replay and hash determinism regression (WP-SIM-002)",
+          "number": 15,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Simulator operational model evidence collector tests (WP-SIM-003)",
+          "number": 16,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Simulator dispatch interface evidence collector tests (WP-SIM-006)",
+          "number": 17,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)",
+          "number": 18,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)",
+          "number": 19,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "mfgctl tests (quarantine-aware)",
+          "number": 20,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Observability standard tests and typing (WP-OBS-001)",
+          "number": 21,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Artifact reference contract tests and typing (WP-OBJ-001)",
+          "number": 22,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Release tooling lint and tests (WP-CICD-002)",
+          "number": 23,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Vision inspection pipeline tests and typing (WP-VIS-001)",
+          "number": 24,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Vision dataset catalog report (WP-VDATA-001)",
+          "number": 25,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Vision split manifest leakage report (WP-VDATA-002)",
+          "number": 26,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Vision ModelPackage lineage check (WP-VIS-002)",
+          "number": 27,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Trace registry lint and tests (WP-GOV-002)",
+          "number": 28,
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "PR Requirement-Impact (TL-13, WP-GOV-002)",
+          "number": 29,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Platform composition definition tests (WP-PLAT-001)",
+          "number": 30,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Demo runtime migration tests (WP-DOC-004)",
+          "number": 31,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "RAG corpus metadata and registry unit tests (WP-RAG-001)",
+          "number": 32,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Host Plane queue tests (offline)",
+          "number": 33,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Host Plane transition tests (offline)",
+          "number": 34,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Set up Node (version pinned in .node-version)",
+          "number": 35,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Frontend install (exact committed lockfile, no scripts)",
+          "number": 36,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Frontend component tests (WP-UI-001)",
+          "number": 37,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Set up Node (version pinned in .node-version)",
+          "number": 73,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "number": 74,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 75,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259/job/147203112438"
+    },
+    {
+      "completedAt": "2026-12-08T04:14:21Z",
+      "conclusion": "skipped",
+      "databaseId": 147203163424,
+      "name": "t1-integration",
+      "startedAt": "2026-12-08T04:14:21Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259/job/147203163424"
+    },
+    {
+      "completedAt": "2026-12-08T04:18:34Z",
+      "conclusion": "success",
+      "databaseId": 147204950133,
+      "name": "ci-gate",
+      "startedAt": "2026-12-08T04:18:30Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Require every T1 job to have run and succeeded",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 3,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259/job/147204950133"
+    }
+  ],
+  "name": "ci",
+  "status": "completed",
+  "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/47984978259"
+}

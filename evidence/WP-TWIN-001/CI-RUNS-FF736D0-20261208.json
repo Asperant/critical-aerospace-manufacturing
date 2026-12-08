@@ -1,0 +1,45 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-001",
+  "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 48018765665,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48018766125,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    },
+    {
+      "name": "release",
+      "run_id": 48018765792,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    }
+  ],
+  "focused_jobs": [
+    {
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "job": "t1-integration",
+      "result": "success",
+      "details": "The exact-main t1-integration job passed 2 Core outbox-to-Twin tests, 8 Twin PostgreSQL projection tests and 5 integration smoke tests. The shared Twin local suite passed 27 tests with 7 deselected; Pyright reported zero findings."
+    },
+    {
+      "workflow_run_id": 48018765665,
+      "job_id": 147314289660,
+      "job": "t1-unit",
+      "result": "success",
+      "details": "27 shared Twin local projection tests passed, 7 deselected; Pyright zero findings."
+    }
+  ],
+  "trace_validation": {
+    "validate": "PASS; 12 checks, zero findings after WP-owned trace binding update",
+    "strict_drift": "PASS; no drift"
+  }
+}

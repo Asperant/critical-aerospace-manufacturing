@@ -1,9 +1,8 @@
 import pytest
-
-from projectctl.parsers.dependencies import parse_dependencies, PATH
-from projectctl.validators.dependencies import validate_dependencies, hard_cycle
 from projectctl.dependency_models import Endpoint, Strength
 from projectctl.enums import Severity
+from projectctl.parsers.dependencies import PATH, parse_dependencies
+from projectctl.validators.dependencies import hard_cycle, validate_dependencies
 
 
 @pytest.fixture
@@ -19,10 +18,11 @@ def test_dependency_baseline_and_findings(graph):
     findings = validate_dependencies(graph)
     assert not [d for d in findings if d.severity == Severity.ERROR]
     assert {d.record_id for d in findings if d.code == "READINESS_INCOMPATIBLE"} == set()
-    # CHG-055 and the later approved precision bindings changed the canonical
-    # warning set without changing the graph shape. Keep this count as a
-    # diagnostic baseline; all diagnostic identities remain fail-closed below.
-    assert len([d for d in findings if d.code == "PRECISION_MISSING"]) == 162
+    # CHG-055 and approved precision bindings changed the warning set without
+    # changing graph shape. DEP-076 now has exact COMPONENT_READY precision.
+    precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
+    assert len(precision_missing) == 161
+    assert "DEP-076" not in precision_missing
     assert {d.record_id for d in findings if d.code == "FIXTURE_SEMANTICS"} == set()
 
 

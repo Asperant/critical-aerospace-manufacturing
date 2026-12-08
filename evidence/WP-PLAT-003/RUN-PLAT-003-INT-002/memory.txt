@@ -1,0 +1,14 @@
+cap-platform-demo-ui-1	10.58MiB / 128MiB	8.27%	0.00%
+cap-platform-demo-bff-1	62.98MiB / 384MiB	16.40%	0.06%
+cap-platform-demo-twin-1	26.21MiB / 256MiB	10.24%	0.00%
+cap-platform-demo-relay-1	51.95MiB / 256MiB	20.29%	4.27%
+cap-platform-demo-core-1	60.4MiB / 384MiB	15.73%	0.06%
+cap-platform-mlflow-1	623.2MiB / 768MiB	81.14%	0.19%
+cap-platform-postgres-1	69.47MiB / 1GiB	6.78%	2.54%
+cap-platform-temporal-namespace-1	39.12MiB / 128MiB	30.56%	0.00%
+cap-platform-temporal-1	125.7MiB / 768MiB	16.37%	0.84%
+cap-platform-qdrant-1	67.96MiB / 512MiB	13.27%	0.03%
+cap-platform-seaweedfs-1	66.32MiB / 512MiB	12.95%	0.04%
+cap-platform-nats-1	6.246MiB / 256MiB	2.44%	0.02%
+cap-platform-keycloak-1	628.8MiB / 1GiB	61.40%	0.08%
+cap-platform-valkey-1	4.457MiB / 256MiB	1.74%	0.14%

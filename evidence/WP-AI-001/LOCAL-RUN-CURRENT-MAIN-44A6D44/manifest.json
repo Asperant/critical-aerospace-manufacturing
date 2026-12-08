@@ -1,0 +1,149 @@
+{
+  "schema_version": "cap-evidence-manifest/v1",
+  "evidence_id": "EVID-WP-AI-001-LOCAL-CURRENT-MAIN-44A6D44",
+  "work_package": "WP-AI-001",
+  "source_revision": "cb6561ff249d0910ea1be97210d4613760274b40",
+  "classification": "LOCAL_COMPONENT_TESTS_ONLY",
+  "artifacts": [
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/focused_pytest.log.gz",
+      "sha256": "e74350b8e15155c130b34f0fc0701809bb065b10263a7f95c350acd7573f55d9",
+      "size_bytes": 52
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/focused_pytest.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/ruff_check.log.gz",
+      "sha256": "f3af4d142827f5aad2eb0c72d556d325488a57fb6219aac10afeb51085667d53",
+      "size_bytes": 39
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/ruff_check.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/ruff_format.log.gz",
+      "sha256": "93adb7412eb9635fee4387257d796f293b46413ac45d3a10258f5ef54a693dfd",
+      "size_bytes": 46
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/ruff_format.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/pyright.log.gz",
+      "sha256": "5925af85b74459f758ceb498a8657b7488574f3bc610c18abf085b1b02d85dc7",
+      "size_bytes": 177
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/pyright.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/static_ratchet.log.gz",
+      "sha256": "52002264b6112ca4a62a0561e6e5296adc13b60195c9e7118686899aea83eb05",
+      "size_bytes": 144
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/static_ratchet.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/architecture_boundaries.log.gz",
+      "sha256": "894b75c345074d764e44a8a9342755951a8cf7b9d6651227c6d1ea45d6cb30d9",
+      "size_bytes": 112
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/architecture_boundaries.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/contracts.log.gz",
+      "sha256": "ffbfb4469d8c1928e13e1f45aa0b1c82444e9c17c772daa2440fe8e6e1ccf6f1",
+      "size_bytes": 577
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/contracts.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/test_strategy.log.gz",
+      "sha256": "2730fb595d12e3e776d9ac6736ac934e56440887e36c6a1812b8eee1ed818055",
+      "size_bytes": 85
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/test_strategy.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/projectctl_validate.log.gz",
+      "sha256": "8bcdcf9522d86be0e59b7eb422885157b4041c5beecb7df98cb120c5acf174a0",
+      "size_bytes": 48551
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/projectctl_validate.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/projectctl_startability.log.gz",
+      "sha256": "06ca1d5c6eda6e46259a8865d538a6996b6cdab54b2d2c8d986569570044a445",
+      "size_bytes": 128
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/projectctl_startability.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/trace_validate.log.gz",
+      "sha256": "0a826c245e73d5cfa97ddf3ed62719b6fc2cc368631afb3c4aea5fd1e20b4b8c",
+      "size_bytes": 341
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/trace_validate.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/trace_drift.log.gz",
+      "sha256": "29cd766e6cefd3d24c40a368f902e4a65fe3780a0239724882baea27aeb6a9bb",
+      "size_bytes": 108
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/trace_drift.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/diff_check.log.gz",
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "size_bytes": 20
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/diff_check.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/README.md",
+      "sha256": "f9f96664f3a02470e0dce37769657724879928e912f97f1a724d5ed57c3c801c",
+      "size_bytes": 466
+    },
+    {
+      "path": "evidence/WP-AI-001/LOCAL-RUN-CURRENT-MAIN-44A6D44/run.json",
+      "sha256": "2ce1b302fa4cba8ae4d136104b9876d708a4b008c55eb0e67cd205e57b1c4069",
+      "size_bytes": 7498
+    }
+  ]
+}

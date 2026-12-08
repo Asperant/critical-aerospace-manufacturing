@@ -1,0 +1,88 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-712A605-20261208",
+  "work_package": "WP-TWIN-002",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at 712a605; current-main t1-integration was skipped by its changed-scope gate. REAL PostgreSQL 18/NATS JetStream/browser acceptance passed on ff736d0; all Twin service, integration test, and browser acceptance paths are byte-identical through 712a605.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48021478882,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48021478672,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    },
+    {
+      "name": "release",
+      "run_id": 48021478676,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_twin_broker_recovery.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; recovery smoke test passed. Twin service/test paths are byte-identical at current main 712a605."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; two Core outbox-to-Twin tests passed on real PostgreSQL and JetStream. Relevant service/test paths are byte-identical at current main 712a605."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; eight Twin PostgreSQL projection tests passed on real PostgreSQL 18. Test and implementation paths are byte-identical at current main 712a605."
+    },
+    {
+      "test_id": "TEST-UI-SEMANTICS",
+      "asset": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; WP-TWIN-002 authenticated stale-state browser acceptance and final demo verification passed. Browser test path is byte-identical at current main 712a605."
+    },
+    {
+      "test_id": "TEST-TWIN-EPISTEMIC",
+      "asset": "services/operational-twin/tests",
+      "workflow_run_id": 48021478882,
+      "job_id": 147323371450,
+      "source_main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554",
+      "result": "PASS at exact main 712a605; shared Twin local projection suite 27 passed, 9 deselected; Pyright zero findings."
+    }
+  ],
+  "trace": {
+    "validate": "PASS; TL-01..12, zero findings after WP-owned trace binding update",
+    "strict_drift": "PASS; no drift",
+    "requirements": [
+      "FR-TWIN-003",
+      "FR-TWIN-004",
+      "FR-TWIN-005",
+      "NFR-UX-002"
+    ],
+    "evidence_states_preserved": true
+  },
+  "result": "PASS for selected WP-TWIN-002 technical DoD: current-main CI passed at exact 712a605; REAL integration/browser acceptance passed at ff736d0, with relevant implementation and test paths byte-identical at 712a605.",
+  "limitations": "The t1-integration job did not rerun at 712a605 because only evidence/docs/trace paths changed; the last real run is ff736d0 and all scoped Twin source/test paths are byte-identical. AV-SCEN-07 five-minute outage / 15-minute drain targets, AV-SCEN-01/09, BENCH-PERF-CORE, broader EV-L4/final evaluation and DEP-035 remain open.",
+  "claim_boundary": "Selected WP DoD only. Integration provenance stays bound to ff736d0; current-main CI is bound to 712a605. No factory, production-performance, certification, Plane lifecycle or final project readiness claim.",
+  "local_attempts": "Local failed/misconfigured attempts, if any, are separately documented and not part of the pass basis."
+}
