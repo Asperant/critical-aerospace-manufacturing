@@ -4685,10 +4685,10 @@ FR-RAG-001:
   USES_DATA: ["CorpusVersion"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-RAG-001-COMPONENT-READY-20261208, RUN-RAG-001-LOCAL-VERIFICATION-20261208]
+  EVIDENCED_BY: [EVID-WP-RAG-001-COMPONENT-READY-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "This implementation establishes approved-source ingestion and the versioned PostgreSQL corpus registry. Documentary retrieval, TEST-RAG-RETRIEVAL, and AV-SCEN-01 remain pending; no end-to-end retrieval claim is made."
 FR-RAG-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-002 L169966"}
@@ -4779,10 +4779,10 @@ FR-RAG-009:
   GOVERNED_BY: ["RetrievalProfile"]
   USES_DATA: ["CorpusVersion"]
   VERIFIED_BY: [INSP-AI-BEHAVIOR, BENCH-RQ1-001, BENCH-RAG-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-RAG-001-COMPONENT-READY-20261208, RUN-RAG-001-LOCAL-VERIFICATION-20261208]
+  EVIDENCED_BY: [EVID-WP-RAG-001-COMPONENT-READY-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
   note: "The exact CorpusVersion identity and membership are implemented; formal RetrievalProfile/ExperimentDefinition binding, formal evaluation, and EV-L5 evidence remain pending."
 FR-RAG-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-010 L169974"}
