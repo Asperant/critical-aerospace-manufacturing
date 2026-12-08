@@ -3,7 +3,7 @@
 Baseline: `origin/main` `85903fb95ed9180bba4ff969529fefb8890c22ff`.
 Branch: `wp/WP-UI-002-projection-fidelity`.
 Requirements: `FR-UI-002`, `NFR-PERF-005`.
-Corrective implementation commit: `19a570da45b8010ae4680a1b27e1e77d713190f9`.
+Corrective implementation commit: `21252ac35154e48a77ee0f8c478de70c01e3593f`.
 Owner-local implementation status: scoped query correction implemented; full
 facility-state runtime acceptance remains incomplete because current Twin
 projections do not contain all facts required by the response contract.
@@ -47,8 +47,9 @@ Final DONE status: not claimed.
 | TEST-UI-BROWSER | 94 frontend tests, including facility rendering, malformed/unavailable responses, world binding and polling cadence |
 | Contract validation | BFF contract/transport tests validate the new schema, fixture, OpenAPI path and negative paths |
 
-On corrective commit `19a570d`, the demo-runtime and Operations BFF suites passed
-254 tests. Ruff check/format and `ci/scripts/check_test_strategy.py` passed; the
+On corrective commit `21252ac`, the demo-runtime and Operations BFF suites passed
+254 tests. Ruff check/format, Pyright for the changed regression test, and
+`ci/scripts/check_test_strategy.py` passed; the
 strategy covered 224 test files in 82 suites with no violations. The test run
 reported one existing Starlette/httpx TestClient deprecation warning. The
 frontend test results above are from the earlier implementation and were not
