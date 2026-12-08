@@ -1,0 +1,409 @@
+{
+  "cycle_ids": [
+    "S5",
+    "S6"
+  ],
+  "dependency_edges": [
+    {
+      "fallback": "F0",
+      "id": "DEP-090",
+      "need_by": "E2E-01 readiness (end S4)",
+      "precise_requirement": null,
+      "predecessor": {
+        "node": "DN-RT-IDP",
+        "owner": "Yavuz"
+      },
+      "provenance": {
+        "heading": "DEP-090",
+        "line_end": 2354,
+        "line_start": 2344,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-090:\n  predecessor: {node: DN-RT-IDP, owner: \"Yavuz\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: RUNTIME, strength: HARD, blocking_stage: INTEGRATION, required_readiness: INTEGRATION_READY}\n  need_by: \"E2E-01 readiness (end S4)\"   # sprint 4\n  fallback: F0\n  unblock_evidence: \"authenticated approval bound to actor\"\n  precise_requirement: null\n  risk_class: DR-3\n  source: \"Item 66 #34, #81; Item 67 #118–#119\"\n  status: NOT_READY"
+      },
+      "risk_class": "DR-3",
+      "semantics": {
+        "blocking_stage": "INTEGRATION",
+        "kind": "RUNTIME",
+        "required_readiness": "INTEGRATION_READY",
+        "strength": "HARD"
+      },
+      "source": "Item 66 #34, #81; Item 67 #118–#119",
+      "status": "NOT_READY",
+      "successor": {
+        "node": "DN-HITL-APPROVAL",
+        "owner": "Asrın"
+      },
+      "unblock_evidence": "authenticated approval bound to actor"
+    },
+    {
+      "fallback": "F0",
+      "id": "DEP-091",
+      "need_by": "E2E-01 (end S5)",
+      "precise_requirement": null,
+      "predecessor": {
+        "node": "DN-HITL-POLICY",
+        "owner": "Asrın"
+      },
+      "provenance": {
+        "heading": "DEP-091",
+        "line_end": 2365,
+        "line_start": 2355,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-091:\n  predecessor: {node: DN-HITL-POLICY, owner: \"Asrın\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: INTEGRATION, required_readiness: INTEGRATION_READY}\n  need_by: \"E2E-01 (end S5)\"   # sprint 5\n  fallback: F0\n  unblock_evidence: \"policy evaluation independent of AI text\"\n  precise_requirement: null\n  risk_class: DR-1\n  source: \"Item 66 #78; FR-HITL-001\"\n  status: NOT_READY"
+      },
+      "risk_class": "DR-1",
+      "semantics": {
+        "blocking_stage": "INTEGRATION",
+        "kind": "CAPABILITY",
+        "required_readiness": "INTEGRATION_READY",
+        "strength": "HARD"
+      },
+      "source": "Item 66 #78; FR-HITL-001",
+      "status": "NOT_READY",
+      "successor": {
+        "node": "DN-HITL-APPROVAL",
+        "owner": "Asrın"
+      },
+      "unblock_evidence": "policy evaluation independent of AI text"
+    },
+    {
+      "fallback": "F1",
+      "id": "DEP-092",
+      "need_by": "E2E-01 readiness (end S4)",
+      "precise_requirement": "exact plan revision binding",
+      "predecessor": {
+        "node": "DN-SCH-PLANCON",
+        "owner": "Batu"
+      },
+      "provenance": {
+        "heading": "DEP-092",
+        "line_end": 2376,
+        "line_start": 2366,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-092:\n  predecessor: {node: DN-SCH-PLANCON, owner: \"Batu\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: CONTRACT, strength: HARD, blocking_stage: INTEGRATION, required_readiness: CONTRACT_READY}\n  need_by: \"E2E-01 readiness (end S4)\"   # sprint 4\n  fallback: F1\n  unblock_evidence: \"contract merged + contract tests green + example fixture published\"\n  precise_requirement: \"exact plan revision binding\"\n  risk_class: DR-1\n  source: \"Item 67 table (RecoveryPlan, ApprovalDecision CONTRACT_READY)\"\n  status: NOT_READY"
+      },
+      "risk_class": "DR-1",
+      "semantics": {
+        "blocking_stage": "INTEGRATION",
+        "kind": "CONTRACT",
+        "required_readiness": "CONTRACT_READY",
+        "strength": "HARD"
+      },
+      "source": "Item 67 table (RecoveryPlan, ApprovalDecision CONTRACT_READY)",
+      "status": "NOT_READY",
+      "successor": {
+        "node": "DN-HITL-APPROVAL",
+        "owner": "Asrın"
+      },
+      "unblock_evidence": "contract merged + contract tests green + example fixture published"
+    },
+    {
+      "fallback": null,
+      "id": "DEP-093",
+      "need_by": "E2E-01 (end S5)",
+      "precise_requirement": null,
+      "predecessor": {
+        "node": "DN-UI-APPROVAL",
+        "owner": "Asrın"
+      },
+      "provenance": {
+        "heading": "DEP-093",
+        "line_end": 2387,
+        "line_start": 2377,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-093:\n  predecessor: {node: DN-UI-APPROVAL, owner: \"Asrın\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: MILESTONE_EXIT, required_readiness: INTEGRATION_READY}\n  need_by: \"E2E-01 (end S5)\"   # sprint 5\n  fallback: null\n  unblock_evidence: \"operator sees bound context and approves via real UI\"\n  precise_requirement: null\n  risk_class: DR-1\n  source: \"Item 67 #120, #143\"\n  status: NOT_READY"
+      },
+      "risk_class": "DR-1",
+      "semantics": {
+        "blocking_stage": "MILESTONE_EXIT",
+        "kind": "CAPABILITY",
+        "required_readiness": "INTEGRATION_READY",
+        "strength": "HARD"
+      },
+      "source": "Item 67 #120, #143",
+      "status": "NOT_READY",
+      "successor": {
+        "node": "DN-HITL-APPROVAL",
+        "owner": "Asrın"
+      },
+      "unblock_evidence": "operator sees bound context and approves via real UI"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "PRECISION_MISSING",
+      "message": "Precise requirement absent; section 23's general justification is retained but not certified",
+      "record_id": "DEP-090",
+      "severity": "WARNING",
+      "source": {
+        "heading": "DEP-090",
+        "line_end": 2354,
+        "line_start": 2344,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-090:\n  predecessor: {node: DN-RT-IDP, owner: \"Yavuz\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: RUNTIME, strength: HARD, blocking_stage: INTEGRATION, required_readiness: INTEGRATION_READY}\n  need_by: \"E2E-01 readiness (end S4)\"   # sprint 4\n  fallback: F0\n  unblock_evidence: \"authenticated approval bound to actor\"\n  precise_requirement: null\n  risk_class: DR-3\n  source: \"Item 66 #34, #81; Item 67 #118–#119\"\n  status: NOT_READY"
+      }
+    },
+    {
+      "code": "PRECISION_MISSING",
+      "message": "Precise requirement absent; section 23's general justification is retained but not certified",
+      "record_id": "DEP-091",
+      "severity": "WARNING",
+      "source": {
+        "heading": "DEP-091",
+        "line_end": 2365,
+        "line_start": 2355,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-091:\n  predecessor: {node: DN-HITL-POLICY, owner: \"Asrın\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: INTEGRATION, required_readiness: INTEGRATION_READY}\n  need_by: \"E2E-01 (end S5)\"   # sprint 5\n  fallback: F0\n  unblock_evidence: \"policy evaluation independent of AI text\"\n  precise_requirement: null\n  risk_class: DR-1\n  source: \"Item 66 #78; FR-HITL-001\"\n  status: NOT_READY"
+      }
+    },
+    {
+      "code": "PRECISION_MISSING",
+      "message": "Precise requirement absent; section 23's general justification is retained but not certified",
+      "record_id": "DEP-093",
+      "severity": "WARNING",
+      "source": {
+        "heading": "DEP-093",
+        "line_end": 2387,
+        "line_start": 2377,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-093:\n  predecessor: {node: DN-UI-APPROVAL, owner: \"Asrın\"}\n  successor: {node: DN-HITL-APPROVAL, owner: \"Asrın\"}\n  semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: MILESTONE_EXIT, required_readiness: INTEGRATION_READY}\n  need_by: \"E2E-01 (end S5)\"   # sprint 5\n  fallback: null\n  unblock_evidence: \"operator sees bound context and approves via real UI\"\n  precise_requirement: null\n  risk_class: DR-1\n  source: \"Item 67 #120, #143\"\n  status: NOT_READY"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-HITL-003",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-HITL-003",
+        "line_end": 170047,
+        "line_start": 170047,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-HITL-003 | F1    | Asrın | Approval-required actions SHALL bind approval to exact Proposal revision.                      | T/N/E  | TE/EE    |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-HITL-004",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-HITL-004",
+        "line_end": 170048,
+        "line_start": 170048,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-HITL-004 | F1    | Asrın | Approval-required actions SHALL bind approval to exact Plan revision where a plan is involved. | T/N/E  | TE/EE    |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-HITL-005",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-HITL-005",
+        "line_end": 170049,
+        "line_start": 170049,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-HITL-005 | F1    | Asrın | Approval SHALL bind to relevant WorldID and operational-state freshness/revision context.      | T/N    | TE       |"
+      }
+    }
+  ],
+  "execution_status": "UNAVAILABLE (documentation only)",
+  "milestone_id": "M3",
+  "requirements": [
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "EE"
+      ],
+      "id": "FR-HITL-003",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-HITL-003",
+        "line_end": 170047,
+        "line_start": 170047,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-HITL-003 | F1    | Asrın | Approval-required actions SHALL bind approval to exact Proposal revision.                      | T/N/E  | TE/EE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "Approval-required actions SHALL bind approval to exact Proposal revision.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N",
+        "E"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "EE"
+      ],
+      "id": "FR-HITL-004",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-HITL-004",
+        "line_end": 170048,
+        "line_start": 170048,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-HITL-004 | F1    | Asrın | Approval-required actions SHALL bind approval to exact Plan revision where a plan is involved. | T/N/E  | TE/EE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "Approval-required actions SHALL bind approval to exact Plan revision where a plan is involved.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N",
+        "E"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE"
+      ],
+      "id": "FR-HITL-005",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-HITL-005",
+        "line_end": 170049,
+        "line_start": 170049,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-HITL-005 | F1    | Asrın | Approval SHALL bind to relevant WorldID and operational-state freshness/revision context.      | T/N    | TE       |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "Approval SHALL bind to relevant WorldID and operational-state freshness/revision context.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N"
+      ]
+    }
+  ],
+  "source_manifest": {
+    "09_change/development_review_policy.json": "f5f09ec64e9a63ae12a093e86286fb05a5bc8d1912906e7f95604b38c71c01bf",
+    "docs/01_Master_Project_Specification.md": "1554cb7cbe74092eee7149d8e6dc505b3b71fbe6093a9a5b6f69614dd9f2b3f0",
+    "docs/03_Requirements_Traceability_Matrix.md": "be7e39d2afabacd5f743acec24fe5555ac78891631ab1962196a9be711d0cd67",
+    "docs/04_Work_Breakdown_Structure.md": "4afbeb214d434aa92c78e86b026747c8b1984b1ed95a860070ec748e16b4c83e",
+    "docs/05_Dependency_Graph.md": "f0f7d11b09b701ac2c13d00a520278138cf4ded59f53318242630d913296a9a2",
+    "docs/06A_Asrin_Engineering_Roadmap.md": "0dea788dc98adf738b87267c62e6aa4c31f999a3d09ca5854ad1204aeca61b4a",
+    "docs/06B_Selman_Engineering_Roadmap.md": "8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160",
+    "docs/06C_Batu_Engineering_Roadmap.md": "01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17",
+    "docs/06D_Yavuz_Engineering_Roadmap.md": "cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a",
+    "docs/07_Milestone_and_Release_Plan.md": "f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692",
+    "docs/08_Definition_of_Ready_and_Done.md": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e",
+    "docs/09_Change_Control_Process.md": "0b08d327d81da72415049c6b92df8f95fc376ac4586c7edcf6d2770cdf77c73c",
+    "project_control/execution_preferences.yaml": "703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7"
+  },
+  "work_package": {
+    "architecture_refs": [
+      "ARCH-HITL-APPROVAL",
+      "ARCH-HITL-EXPIRY",
+      "ARCH-WORLD-SCOPE"
+    ],
+    "capability_area": "WP-HITL",
+    "cut_fallback": "No cut (hard gate).",
+    "deliverables": [
+      "approval binding fields in ApprovalRequest",
+      "material-change invalidation rule",
+      "binding tests"
+    ],
+    "dependency_refs": [
+      "DEP-090",
+      "DEP-091",
+      "DEP-092",
+      "DEP-093"
+    ],
+    "dod_refs": [
+      "DOD-WP-01",
+      "DOD-WP-02",
+      "DOD-WP-03",
+      "DOD-WP-04",
+      "DOD-WP-06",
+      "DOD-WP-07",
+      "DOD-WP-12"
+    ],
+    "dor_refs": [
+      "DOR-WP-01",
+      "DOR-WP-02",
+      "DOR-WP-03",
+      "DOR-WP-04",
+      "DOR-WP-05",
+      "DOR-WP-06",
+      "DOR-WP-07",
+      "DOR-WP-08"
+    ],
+    "evidence_expectations": "CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.",
+    "id": "WP-HITL-002",
+    "inputs_required_contracts": "gated by DEP-090 (DN-RT-IDP → DN-HITL-APPROVAL, HARD/INTEGRATION@INTEGRATION_READY, need-by E2E-01 readiness (end S4)), DEP-091 (DN-HITL-POLICY → DN-HITL-APPROVAL, HARD/INTEGRATION@INTEGRATION_READY, need-by E2E-01 (end S5)), DEP-092 (DN-SCH-PLANCON → DN-HITL-APPROVAL, HARD/INTEGRATION@CONTRACT_READY, need-by E2E-01 readiness (end S4)), DEP-093 (DN-UI-APPROVAL → DN-HITL-APPROVAL, HARD/MILESTONE_EXIT@INTEGRATION_READY, need-by E2E-01 (end S5))",
+    "integration_checkpoint": null,
+    "major_tasks": [
+      "define binding key (proposal/plan revision + WorldID + freshness)",
+      "implement invalidation on material change",
+      "test cross-world and cross-revision rejection"
+    ],
+    "milestone": "M3",
+    "nfr_class": null,
+    "primary_owner": {
+      "canonical_name": "Asrın Dündar",
+      "source_spelling": "Asrın"
+    },
+    "provenance": {
+      "heading": "WP-HITL-002 — Approval binding to exact proposal/plan revision and world",
+      "line_end": 4228,
+      "line_start": 4187,
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "raw_context": "#### WP-HITL-002 — Approval binding to exact proposal/plan revision and world\n\n| Field | Value |\n|---|---|\n| PrimaryOwner | Asrın |\n| Supporting owner (most frequent reviewer) | Batu |\n| ScopeClass | F1 |\n| Target milestone / sprint window | M3 / S5–S6 |\n| Readiness node (05) | DN-HITL-APPROVAL |\n| Size band (indicative, no hour estimates) | S (≈1–3 focused days) |\n| Status | NOT_STARTED |\n| Repository reference | `packages/approval-binding/src/cap_approval_binding/model.py`; `ci/tests/test_approval_binding.py` |\n\n**Purpose.** Bind every approval to the precise artifact revision, world and freshness context it was granted for.\n\n**Source requirements (03).** FR-HITL-003, FR-HITL-004, FR-HITL-005\n\n**Architecture components (02).** ARCH-HITL-APPROVAL, ARCH-HITL-EXPIRY, ARCH-WORLD-SCOPE\n\n**Inputs / required contracts.** gated by DEP-090 (DN-RT-IDP → DN-HITL-APPROVAL, HARD/INTEGRATION@INTEGRATION_READY, need-by E2E-01 readiness (end S4)), DEP-091 (DN-HITL-POLICY → DN-HITL-APPROVAL, HARD/INTEGRATION@INTEGRATION_READY, need-by E2E-01 (end S5)), DEP-092 (DN-SCH-PLANCON → DN-HITL-APPROVAL, HARD/INTEGRATION@CONTRACT_READY, need-by E2E-01 readiness (end S4)), DEP-093 (DN-UI-APPROVAL → DN-HITL-APPROVAL, HARD/MILESTONE_EXIT@INTEGRATION_READY, need-by E2E-01 (end S5))\n\n**Deliverables.**\n- approval binding fields in ApprovalRequest\n- material-change invalidation rule\n- binding tests\n\n**Major tasks.**\n- define binding key (proposal/plan revision + WorldID + freshness)\n- implement invalidation on material change\n- test cross-world and cross-revision rejection\n\n**Verification work (03 planned families).** AV-SCEN-01, AV-SCEN-04, AV-SCEN-10, TEST-HITL-BINDING\n\n**Expected evidence artifact.** CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.\n\n**Risk hooks (Item 69).** —\n\n**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.\n\n**Cut / fallback semantics.** No cut (hard gate).\n\n"
+    },
+    "purpose": "Bind every approval to the precise artifact revision, world and freshness context it was granted for.",
+    "raw_dor_dod": "DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.",
+    "raw_planning_status": "NOT_STARTED",
+    "raw_planning_window": "M3 / S5–S6",
+    "raw_scope": "F1",
+    "readiness_refs": [
+      "DN-HITL-APPROVAL"
+    ],
+    "repository_reference": "`packages/approval-binding/src/cap_approval_binding/model.py`; `ci/tests/test_approval_binding.py`",
+    "requirement_refs": [
+      "FR-HITL-003",
+      "FR-HITL-004",
+      "FR-HITL-005"
+    ],
+    "risk_hooks": "—",
+    "scope_class": "F1",
+    "size_band": "S (≈1–3 focused days)",
+    "sprint_window": "S5–S6",
+    "supporting_reviewers": [
+      {
+        "canonical_name": "Batuhan Kaya",
+        "source_spelling": "Batu"
+      }
+    ],
+    "title": "Approval binding to exact proposal/plan revision and world",
+    "verification_expectations": "AV-SCEN-01, AV-SCEN-04, AV-SCEN-10, TEST-HITL-BINDING"
+  }
+}

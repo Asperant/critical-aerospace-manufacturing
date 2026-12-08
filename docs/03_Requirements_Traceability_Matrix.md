@@ -5374,11 +5374,11 @@ FR-HITL-003:
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
-  note: "Pure binding semantics and component tests are implemented. Durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
+  note: "Pure binding semantics and 43 component tests pass at commit 26e45c4; durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-004 L170048"}
   DERIVED_FROM: [ITEM-24, HITL-INV-09]
@@ -5387,11 +5387,11 @@ FR-HITL-004:
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
-  note: "A changed plan digest or material decision-context version marks the binding SUPERSEDED. Durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
+  note: "A changed plan digest or material decision-context version marks the binding SUPERSEDED. The 43 component tests pass at commit 26e45c4; durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending."
 FR-HITL-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-005 L170049"}
   DERIVED_FROM: [ITEM-24, HITL-INV-15, HITL-INV-10]
@@ -5400,11 +5400,11 @@ FR-HITL-005:
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-HITL-BINDING]
   EXERCISED_IN: [AV-SCEN-10]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}
-  note: "World, base revision, material context version and policy/approval requirements are compared exactly. Durable integration and AV-SCEN-10 acceptance remain pending."
+  note: "World, base revision, material context version and policy/approval requirements are compared exactly. The 43 component tests pass at commit 26e45c4; durable integration and AV-SCEN-10 acceptance remain pending."
 FR-HITL-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-006 L170050"}
   DERIVED_FROM: [ITEM-24, ITEM-84, HITL-INV-08, SEC-INV-26, E2E-INV-22]

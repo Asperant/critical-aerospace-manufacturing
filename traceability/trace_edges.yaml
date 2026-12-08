@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: aae584ad6cef6d38742be74218a461dccb86e694e16e99a5c7600a6136c8f5e2
+  sha256: be7e39d2afabacd5f743acec24fe5555ac78891631ab1962196a9be711d0cd67
 requirements:
   FR-GOV-001:
     meta:
@@ -2578,7 +2578,7 @@ requirements:
       evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
-    note: Pure binding semantics and component tests are implemented. Durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending.
+    note: Pure binding semantics and 43 component tests pass at commit 26e45c4; durable Automation integration and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending.
     realization:
       surface: exact ActionProposal identity/revision, target, world, base revision, decision context, risk and authority binding
       deployable: approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)
@@ -2599,7 +2599,7 @@ requirements:
       evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
-    note: A changed plan digest or material decision-context version marks the binding SUPERSEDED. Durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending.
+    note: A changed plan digest or material decision-context version marks the binding SUPERSEDED. The 43 component tests pass at commit 26e45c4; durable request invalidation and REAL EV-L3 AV-SCEN-01/04 acceptance remain pending.
     realization:
       surface: exact RecoveryPlan identity/content revision and decision-context invalidation on material change
       deployable: approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)
@@ -2620,7 +2620,7 @@ requirements:
       evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
-    note: World, base revision, material context version and policy/approval requirements are compared exactly. Durable integration and AV-SCEN-10 acceptance remain pending.
+    note: World, base revision, material context version and policy/approval requirements are compared exactly. The 43 component tests pass at commit 26e45c4; durable integration and AV-SCEN-10 acceptance remain pending.
     realization:
       surface: WorldID, base revision, risk/policy outcome, approver roles and approval count bound to the exact decision context
       deployable: approval binding semantics package (Asrın); durable ApprovalRequest persistence remains in automation-service (Batu)
@@ -7701,6 +7701,7 @@ edges:
 - {"from": "FR-HITL-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-HITL-003", "relation": "VERIFIED_BY", "to": "TEST-HITL-BINDING", "applicability": "PLANNED"}
+- {"from": "FR-HITL-003", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-004", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "DERIVED_FROM", "to": "HITL-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
@@ -7711,6 +7712,7 @@ edges:
 - {"from": "FR-HITL-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-HITL-004", "relation": "VERIFIED_BY", "to": "TEST-HITL-BINDING", "applicability": "PLANNED"}
+- {"from": "FR-HITL-004", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-005", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "DERIVED_FROM", "to": "HITL-INV-15", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "DERIVED_FROM", "to": "HITL-INV-10", "applicability": "PLANNED"}
@@ -7723,6 +7725,7 @@ edges:
 - {"from": "FR-HITL-005", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_approval_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-HITL-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-10", "applicability": "PLANNED"}
 - {"from": "FR-HITL-005", "relation": "VERIFIED_BY", "to": "TEST-HITL-BINDING", "applicability": "PLANNED"}
+- {"from": "FR-HITL-005", "relation": "EXECUTED_AS", "to": "evidence/WP-HITL-002/LOCAL-RUN-CURRENT-MAIN-AA9D138-20261208/run.json", "applicability": "RECORDED"}
 - {"from": "FR-HITL-006", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-HITL-006", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
 - {"from": "FR-HITL-006", "relation": "DERIVED_FROM", "to": "HITL-INV-08", "applicability": "PLANNED"}
