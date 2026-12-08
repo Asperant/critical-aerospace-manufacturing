@@ -25,3 +25,13 @@ contract gap and dispatch consumer/full event-family acceptance remain unresolve
 The separate five-minute WP-NORMAL broker interruption scenario is owned by Yavuz
 and was not run as part of this Core-local validation. No event semantics, consumer
 binding, NFR pass or lifecycle transition is inferred here.
+
+## Documentation provenance boundary
+
+The current WBS paragraph describing the Twin test database role and dispatch
+scenario is stale relative to the current-main test code and this run. The approved
+`project_control/merged_external_bindings.yaml` policy pins the whole WBS source hash
+`32870c04f023ec6cb526881aa3d4d2a6df88965743c25ecdb7029c2b0ceff4a2`. Editing the
+WBS here makes the generated merged-binding provenance check fail. This WP branch
+leaves the WBS unchanged; correcting it requires a separately approved control item
+that refreshes the pinned provenance.

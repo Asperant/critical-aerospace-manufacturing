@@ -11,7 +11,7 @@
   ],
   "dod": {
     "source": "evidence/WP-CORE-005/DOD-ASSESSMENT-2026-12-08.md",
-    "source_sha256": "ea075c3f11db5468a37c84812586f42f777952bdbca7f1f9169411df4fb36198",
+    "source_sha256": "4c6a06d35248004eabcd509ab4ffd6016eb6f5d2f4a37553b6711c79d0200afd",
     "assessments": {
       "DOD-WP-01": "PENDING",
       "DOD-WP-02": "PASS",
