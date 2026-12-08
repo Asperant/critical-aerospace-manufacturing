@@ -4,9 +4,9 @@
 receiver integration, AV-SCEN-01/04 acceptance, RQ-3 evaluation, or WP completion
 evidence.
 
-**Run date:** 2026-12-08 UTC  
-**Base main revision:** `ff9f4815b2e6fe8f20f5935d8e15759220801bf7`  
-**Tested source revision:** `388080fa9cf460ffbfd052e89a5bbe4eec8f5144`  
+**Run date:** 2026-12-08 UTC
+**Base main revision:** `ff9f4815b2e6fe8f20f5935d8e15759220801bf7`
+**Tested source revision:** `388080fa9cf460ffbfd052e89a5bbe4eec8f5144`
 **Environment:** Python 3.11.16, locked `ci` project, campaign worktree
 
 ## Scope checked
