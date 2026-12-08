@@ -3,6 +3,7 @@
 Date: 2026-12-08. Work branch: `wp/WP-CORE-005-dispatch-twin-consumer`.
 Base current main: `9a7a83f13c584e8c45e9c826f21dd0820ff7e733`.
 Tested implementation revision: `90d4a9853f02764ca1cb33afb41e1a99b54e2833`.
+Requirements in this test's scope: `FR-CORE-014`, `FR-CORE-015`.
 
 ## Result
 
