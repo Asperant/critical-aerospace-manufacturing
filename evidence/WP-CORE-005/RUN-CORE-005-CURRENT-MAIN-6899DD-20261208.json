@@ -1,0 +1,51 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-005-CURRENT-MAIN-6899DD-20261208",
+  "work_package": "WP-CORE-005",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "6899ddfc13070b088ffb6ba360413d9fa2c04564",
+  "technical_closure_sha": "fc09dda1b3c3ba319c035e72b863267e35301a9a",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 (postgres:18-alpine, sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream 2.10.22 (nats:2.10.22-alpine, sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca); unique prefix cap-asrin-core005-6899; loopback ports 55474/54274/58274; fixture-created database and roles were disposable; the two uniquely named containers were explicitly removed and verified absent after execution.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-asrin-core005-6899 CI_POSTGRES_IMAGE=postgres:18-alpine CI_PG_PORT=55474 CI_NATS_PORT=54274 CI_NATS_MON_PORT=58274 ci/scripts/integration_services.sh up",
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src OUTBOX_TWIN_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55474/ci CI_NATS_URL=nats://127.0.0.1:54274 uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection -m integration -q",
+    "docker rm -f cap-asrin-core005-6899-postgres cap-asrin-core005-6899-nats"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-CORE-005-001",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "result": "PASS: 1 test in 4.04s against real PostgreSQL 18 and NATS JetStream; exercises the existing LotHeld.v2 Core outbox to durable Twin projection path."
+    }
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48112012856,
+      "conclusion": "success",
+      "main_sha": "6899ddfc13070b088ffb6ba360413d9fa2c04564"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48112013036,
+      "conclusion": "success",
+      "main_sha": "6899ddfc13070b088ffb6ba360413d9fa2c04564"
+    },
+    {
+      "name": "release",
+      "run_id": 48112012755,
+      "conclusion": "success",
+      "main_sha": "6899ddfc13070b088ffb6ba360413d9fa2c04564"
+    }
+  ],
+  "cleanup": "Disposable DB fixture removed its database and roles; explicit docker rm removed both uniquely named containers and a subsequent docker ps check found none.",
+  "result": "PASS for the existing LotHeld.v2 outbox-to-Twin real integration path at exact source main.",
+  "limitations": [
+    "This is one existing real integration path, not full WP-CORE-005 acceptance, AV-SCEN-01, AV-SCEN-07, RES-BROKER-001, or NFR-PERF-003 measurement.",
+    "The run does not exercise DispatchLot authorization or dispatch projection.",
+    "No ReleaseMaterialHold event is asserted because the canonical Core event contract is absent.",
+    "This run does not resolve missing accountable certification, post-merge EvidenceBundle, DOD-WP-01/05, or FR-CORE-014/015 trace binding."
+  ]
+}
