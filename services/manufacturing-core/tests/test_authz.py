@@ -11,6 +11,7 @@ ACTIONS = sorted(PROTECTED_ACTIONS)
 CANDIDATE_MEMBERS = {
     "PlaceLotOnHold",
     "ReleaseMaterialHold",
+    "DispatchLot",
     "IsolateMachine",
     "ReleaseMachineIsolation",
     "ActivateSchedule",

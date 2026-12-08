@@ -276,10 +276,40 @@ def test_hold_dispatch_and_authorization_negative_paths(
             "resource_id": "E-1",
         }
     )
-    # The active material hold is the primary dispatch safety gate, even when
-    # the execution state is not yet QUEUED.
-    outcome = service.dispatch_lot(set(), dispatch, resource_available=True)
+    # Authorization is checked before any command ledger or domain effect. The
+    # active material hold remains the primary dispatch safety gate after an
+    # authorized request reaches the domain transition.
+    before_revision = connection.execute(
+        "SELECT revision FROM core.lot_state WHERE id = 'L-1'"
+    ).fetchone()
+    before_outbox = connection.execute(
+        "SELECT count(*) AS count FROM core.outbox"
+    ).fetchone()
+    with pytest.raises(AuthorizationDenied):
+        service.dispatch_lot(set(), dispatch, resource_available=True)
+    assert (
+        connection.execute(
+            "SELECT 1 FROM core.command_outcome WHERE idempotency_key = 'dispatch-1'"
+        ).fetchone()
+        is None
+    )
+    assert (
+        connection.execute("SELECT count(*) AS count FROM core.outbox").fetchone()
+        == before_outbox
+    )
+    assert (
+        connection.execute(
+            "SELECT revision FROM core.lot_state WHERE id = 'L-1'"
+        ).fetchone()
+        == before_revision
+    )
+
+    outcome = service.dispatch_lot(
+        {"core.lot.dispatch"}, dispatch, resource_available=True
+    )
     assert outcome.status is OutcomeStatus.REJECTED
     assert outcome.error_code == "ACTIVE_HOLD"
-    replay = service.dispatch_lot(set(), dispatch, resource_available=True)
+    replay = service.dispatch_lot(
+        {"core.lot.dispatch"}, dispatch, resource_available=True
+    )
     assert replay == outcome
