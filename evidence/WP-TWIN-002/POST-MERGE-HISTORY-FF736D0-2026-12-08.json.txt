@@ -1,0 +1,61 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TWIN-002",
+  "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-FF736D0-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-FF736D0-20261208",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48018765665,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48018766125,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    },
+    {
+      "name": "release",
+      "run_id": 48018765792,
+      "conclusion": "success",
+      "main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-FF736D0-2026-12-08.md",
+    "source_sha256": "bb5e3835c4ec8e5c06f78d697e8224195e222ff5d20f2e8d0638faced75a4d08",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+    "validation_scope": "Trace registry validation and strict drift passed after binding WP-owned evidence references to exact source main; no evidence state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-TWIN-003",
+      "FR-TWIN-004",
+      "FR-TWIN-005",
+      "NFR-UX-002"
+    ]
+  },
+  "acceptance_boundary": {
+    "FR-TWIN-003": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-004": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-005": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "NFR-UX-002": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open."
+  },
+  "current_main_t1_integration": "PASS at exact ff736d0; see run record for real PostgreSQL/NATS/browser results."
+}

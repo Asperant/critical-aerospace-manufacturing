@@ -1,0 +1,85 @@
+{
+  "schema_version": "cap-evidence-manifest/v1",
+  "evidence_id": "EVID-WP-HITL-001-CURRENT-MAIN-20261208",
+  "work_package": "WP-HITL-001",
+  "source_revision": "ae83d8d675ab1c75a67873062cd793f052f44a0d",
+  "base_revision": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a",
+  "classification": "LOCAL_CURRENT_MAIN_COMPONENT_TESTS",
+  "artifacts": [
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/README.md",
+      "sha256": "c4db4e65cf3b6490b72cc2bdfb51b23cec7499d5783d0caa9c1e819bec09161a",
+      "size_bytes": 481
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/architecture.log",
+      "sha256": "6c0c98ecd9c2e69cfbd9d0b59582f5e9f02ac7b6fc0cc994d2d98b6bdcbde1d0",
+      "size_bytes": 105
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/base-revision.txt",
+      "sha256": "cfbf9cca6f360de133c08ca32d4dc596a2efcfcbbf2216fa2c2609627186eeb9",
+      "size_bytes": 41
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/contracts.log",
+      "sha256": "89d9730769fdedfd9a7fe856e60caa2053310d4fd9206679558a5f8feaae0cbf",
+      "size_bytes": 2671
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/flake-policy.log",
+      "sha256": "18073e852c5e0470707a9722fb2d553175657ad593d56973e37ba7cbd4f09983",
+      "size_bytes": 52
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/policy-pytest.log",
+      "sha256": "38a82216c4130ba450c741a1d6f15d1f7a15e3f98ab7455de043896e17bd8ddd",
+      "size_bytes": 226
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/ruff-check.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size_bytes": 19
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/ruff-format.log",
+      "sha256": "eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd",
+      "size_bytes": 26
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/run.json",
+      "sha256": "08c1a1270dcf1694db6ad17de2c329669d80bc5f62964e9f4da081d9ece627a8",
+      "size_bytes": 5167
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/source-revision.txt",
+      "sha256": "5424b515e3c4a03b891310b4c29f7c0186c6f96adea31f6a68fa15d0693ba30d",
+      "size_bytes": 41
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/startability.log",
+      "sha256": "5615b901aaa2339f6b4dc6cbfd1011f5535bac2e6c7d3a43b862fc6e25711ab3",
+      "size_bytes": 135
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/static-ratchet.log",
+      "sha256": "d6172a4d7a63730068fac852848632d1545e8f82f1acf888ad31fa5faeccab48",
+      "size_bytes": 149
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/test-strategy.log",
+      "sha256": "2b539a7e13653459d10a982c07755e1e206c08f252556d97b61bd407f4ed91c7",
+      "size_bytes": 71
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/trace-drift.log",
+      "sha256": "9eccfdeb8473d2f091728f89fb57304855a343859a7f8e34b0b5fdba93f9cca5",
+      "size_bytes": 100
+    },
+    {
+      "path": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/trace-validate.log",
+      "sha256": "93f0bc66d7ac5d6a3d8c499e9f5074c7e383d3874bdce975aa0c3cb94896c8a1",
+      "size_bytes": 522
+    }
+  ]
+}

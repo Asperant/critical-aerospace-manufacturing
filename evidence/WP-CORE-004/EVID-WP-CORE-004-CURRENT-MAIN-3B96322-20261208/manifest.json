@@ -1,0 +1,73 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-004-CURRENT-MAIN-3B96322-20261208",
+  "work_package": "WP-CORE-004",
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-3B96322-20261208",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-004/CURRENT-MAIN-VERIFICATION-2026-12-08.md",
+      "sha256": "55c571a36f289fffad47d4c2234c62662396a81e5bb11f8e690f0d766d25cf3e",
+      "role": "run_report"
+    },
+    {
+      "path": "evidence/WP-CORE-004/RUN-CORE-004-CURRENT-MAIN-3B96322-20261208.json",
+      "sha256": "266750bedbb14528d9c6d1d3cfe165b7b997845863848a71e70d144349ba3a01",
+      "role": "run_record"
+    },
+    {
+      "path": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
+      "sha256": "65a071b857f61e187f884352a9af3af8c49e96e4d122b84cb61da10728b64afc",
+      "role": "dod_assessment"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/genealogy_queries.py",
+      "sha256": "d2e0488385b04c9813c15e8d723d3dbb532f0b0af7ea8cb2fabd822f9b89817f",
+      "role": "implementation"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lineage.py",
+      "sha256": "5959c1b84bfb22070773c0c53c931571db8a21779a39f7efff3308d2848ea53a",
+      "role": "implementation"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lineage_repository.py",
+      "sha256": "bf6a25a18d0846c1f080c14f87431a714fde68d90e9a4f265c0580303b8efd6b",
+      "role": "implementation"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/rework.py",
+      "sha256": "08ada7a2495b465ce6cd33c5da2c5822b5b8ed6eb971aff55b308bc8d7b831d6",
+      "role": "implementation"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/rework_repository.py",
+      "sha256": "cae00924de0816ea1907d6cb1a92f327b3b1fe7fcd6fd2b4f7146c5b14114b53",
+      "role": "implementation"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lineage.py",
+      "sha256": "3aff3737f44cf44adb1cf864cd5aa1e9437f1bdb0787f1701a7b79ece69e0ac5",
+      "role": "test"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_rework.py",
+      "sha256": "11326f979e9a862a32dd58a8632d3f45206bf53eab26ffa96fba33b99274036d",
+      "role": "test"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_genealogy_queries.py",
+      "sha256": "b046138a49e2a0f099b841707b9816f7563e4dd4bf2d90152cbb8b17fb736b0f",
+      "role": "test"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_lineage_persistence.py",
+      "sha256": "814a031708c2ada351c43590a7bdc1c2bb08dc4bd1478c05e74ba03c3ef734f6",
+      "role": "test"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_rework_persistence.py",
+      "sha256": "829648cc9b314869f64bb22608b9d5f5328e682d247252d670fe5c2e50c422a3",
+      "role": "test"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-HITL-001-CURRENT-MAIN-20261208",
+  "work_package": "WP-HITL-001",
+  "source_revision": "ae83d8d675ab1c75a67873062cd793f052f44a0d",
+  "base_revision_included": "32c40e0052c1ada70dd459c3f43ad46ef6b01c2a",
+  "environment": "Campaign 02 dedicated WP-HITL-001 worktree; CPython 3.11.16; locked ci toolchain.",
+  "commands": [
+    {
+      "name": "policy_tests",
+      "command": "PYTHONPATH=ci:ci/scripts uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine",
+      "result": "PASS",
+      "summary": "31 passed; quarantine registry had 0 entries.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/policy-pytest.log"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright packages/authority-policy/src",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations."
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check packages/authority-policy",
+      "result": "PASS",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/ruff-check.log"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check packages/authority-policy",
+      "result": "PASS",
+      "summary": "3 files already formatted.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/ruff-format.log"
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "uv run --project ci --locked python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "summary": "214 test files, 74 suites, 0 violations.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/test-strategy.log"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "uv run --project ci --locked python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "summary": "No new Ruff or Pyright findings.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/static-ratchet.log"
+    },
+    {
+      "name": "architecture_boundaries",
+      "command": "uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/architecture.log"
+    },
+    {
+      "name": "contracts",
+      "command": "uv run --project ci --locked python ci/scripts/check_contracts.py",
+      "result": "PASS",
+      "summary": "34 schemas and 12 instances validated.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/contracts.log"
+    },
+    {
+      "name": "flake_policy",
+      "command": "uv run --project ci --locked python ci/scripts/check_flake_policy.py",
+      "result": "PASS",
+      "summary": "0 active quarantines; no retry-until-green.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/flake-policy.log"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "projectctl validate",
+      "result": "PASS",
+      "summary": "Canonical validation passed with existing source-gap warnings retained."
+    },
+    {
+      "name": "trace_validate",
+      "command": "PYTHONPATH=tools/trace/src:ci:ci/scripts uv run --project ci --locked python -m cap_trace validate",
+      "result": "PASS",
+      "summary": "306 requirements and 3174 trace edges; 0 findings.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/trace-validate.log"
+    },
+    {
+      "name": "trace_drift",
+      "command": "PYTHONPATH=tools/trace/src:ci:ci/scripts uv run --project ci --locked python -m cap_trace drift --strict",
+      "result": "PASS",
+      "summary": "No drift between traceability/trace_edges.yaml and docs/03 §17.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/trace-drift.log"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "projectctl startability WP-HITL-001",
+      "result": "PASS",
+      "summary": "STARTABLE.",
+      "log": "evidence/WP-HITL-001/LOCAL-RUN-HITL-001-CURRENT-MAIN-20261208/startability.log"
+    },
+    {
+      "name": "git_diff_check",
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "environment_setup_note": "An initial pytest invocation without the CI PYTHONPATH failed before collection because pytest_quarantine was not importable. The exact CI-equivalent command with PYTHONPATH=ci:ci/scripts passed; the initial attempt was not a test failure.",
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN",
+  "lifecycle": "Local component verification only; no DONE claim.",
+  "remaining": [
+    "Run AV-SCEN-01 and AV-SCEN-04 against the real integrated Automation/HITL path when those consumers are available.",
+    "Run BENCH-RQ3-001 evaluation at its required environment and evidence level.",
+    "The policy package does not authenticate the source of trusted context facts and does not execute commands; runtime enforcement belongs to Automation."
+  ]
+}

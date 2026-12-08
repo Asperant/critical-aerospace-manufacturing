@@ -397,7 +397,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-CONTRACTS |
 | Size band (indicative, no hour estimates) | L (≈7–12 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-core/src/manufacturing_core/domain.py`; `services/manufacturing-core/src/manufacturing_core/query_v1.py`; `services/manufacturing-core/src/manufacturing_core/http_context.py`; `services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql`; `services/manufacturing-core/contracts/v1/`; `services/manufacturing-core/tests/` |
 
 **Purpose.** Establish the single canonical representation of orders, lots, serialized components, routes, operations and equipment references, including reentrant route/visit semantics, as the semantic root of the whole system.
 
@@ -2812,7 +2812,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-RAG-CORPUS |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/rag-corpus-registry/`; `services/ai-intelligence/src/ai_intelligence/rag/`; `services/ai-intelligence/tests/test_rag_*.py` |
 
 **Purpose.** Create the versioned documentary corpus with per-document provenance and rights metadata.
 
@@ -3122,7 +3122,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AI-ORCH |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/ai-intelligence/src/ai_intelligence/orchestrator.py`; `services/ai-intelligence/tests/test_orchestrator.py`; `services/ai-intelligence/README.md`; `evidence/WP-AI-001/` |
 
 **Purpose.** Build the explicit orchestrator state machine (not an open-ended agent loop) with enforced budgets and bounded termination.
 
@@ -3165,7 +3165,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AI-TOOLCON |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/ai-intelligence/src/ai_intelligence/tool_registry.py`; `services/ai-intelligence/src/ai_intelligence/clients.py`; `services/ai-intelligence/contracts/v1/tool-catalog.v1.json`; `ci/tests/test_ai_tool_contract.py` |
 
 **Purpose.** Give the AI a versioned, typed, allowlisted set of read/simulate/propose tools and nothing else.
 
@@ -4153,7 +4153,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-HITL-POLICY |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/authority-policy/` |
 
 **Purpose.** Implement deterministic policy evaluation that decides required human involvement independently of any AI text.
 

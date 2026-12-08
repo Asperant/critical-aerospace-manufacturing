@@ -1,0 +1,24 @@
+{
+  "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47992208140,
+      "conclusion": "success",
+      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47992208214,
+      "conclusion": "failure",
+      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
+    },
+    {
+      "name": "release",
+      "run_id": 47992208203,
+      "conclusion": "success",
+      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
+    }
+  ],
+  "summary": "The projectctl full regression is red on the exact current main; no CI pass is claimed."
+}

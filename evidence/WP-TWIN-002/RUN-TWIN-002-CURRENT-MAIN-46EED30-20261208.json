@@ -1,0 +1,65 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-46EED30-20261208",
+  "work_package": "WP-TWIN-002",
+  "date": "2026-12-08",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at 46eed30; supporting REAL PostgreSQL/NATS integration and authenticated browser acceptance at 4f56e32. No shared demo or Plane service was used for test execution.",
+  "commands": [
+    "GitHub Actions ci run 47979769383 on exact main 46eed3007f7839f4f3a3cb23f392f8ea731f5e3b (T1 unit, static, contract passed; T1 integration skipped by scope; ci-gate passed)",
+    "GitHub Actions projectctl-full-regression run 47979769317 on exact main 46eed3007f7839f4f3a3cb23f392f8ea731f5e3b",
+    "GitHub Actions release run 47979769327 on exact main 46eed3007f7839f4f3a3cb23f392f8ea731f5e3b",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace drift --strict",
+    "GitHub compare 4f56e3202eb0f8614f7d09ac852b38df3ec1458f...46eed3007f7839f4f3a3cb23f392f8ea731f5e3b: no changes to services/operational-twin/**, ci/integration/test_twin_broker_recovery.py, ci/integration/test_core_outbox_twin.py, or services/command-center-web/e2e/demo-runtime.spec.ts"
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47979769383,
+      "conclusion": "success",
+      "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47979769317,
+      "conclusion": "success",
+      "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b"
+    },
+    {
+      "name": "release",
+      "run_id": 47979769327,
+      "conclusion": "success",
+      "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b"
+    }
+  ],
+  "current_main_integration": {
+    "status": "SKIPPED_BY_SCOPE",
+    "run_id": 47979769383,
+    "reason": "The exact-main commit changed evidence/documentation only for this WP; ci-gate passed. The relevant REAL integration remains valid because its scoped source/test files are unchanged."
+  },
+  "supporting_real_integration": {
+    "run_record": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208.json",
+    "workflow_run_id": 47931178957,
+    "job_id": 147019791420,
+    "source_main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+    "conclusion": "success",
+    "scope": "Real PostgreSQL Twin persistence, Core outbox-to-Twin projection, JetStream broker interruption/backlog recovery, and authenticated stale-state browser acceptance.",
+    "relevant_source_and_test_paths_unchanged_through_main": true
+  },
+  "trace": {
+    "validate": "PASS; 12 checks, zero findings on exact main 46eed30",
+    "strict_drift": "PASS; no drift on exact main 46eed30"
+  },
+  "result": "PASS: exact-main ci, projectctl-full-regression and release succeeded at 46eed30; the current-main ci job passed T1 unit/static/contract checks and skipped T1 integration by scope. The latest relevant REAL PostgreSQL/NATS/browser integration passed at 4f56e32, with all scoped implementation, test and acceptance paths unchanged through 46eed30.",
+  "limitations": [
+    "AV-SCEN-07 five-minute outage and at-most-15-minute drain target is not measured or claimed.",
+    "AV-SCEN-01/09, BENCH-PERF-CORE and broader EV-L4/final evaluation remain open.",
+    "HARD MILESTONE_EXIT dependency DEP-035 remains at its existing later-stage gate; this evidence makes no readiness claim.",
+    "Generated payloads are not factory observations."
+  ],
+  "cleanup": "No local integration services were launched. The supporting CI integration run used its isolated test infrastructure; no shared demo or Plane service was touched."
+}

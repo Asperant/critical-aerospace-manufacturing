@@ -1,0 +1,101 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-001-CURRENT-MAIN-AEC76AC-20261208",
+  "work_package": "WP-CORE-001",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-AEC76AC-20261208",
+  "source_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-001/CURRENT-MAIN-VERIFICATION-AEC76AC-2026-12-08.md",
+      "sha256": "2ff7112f5487c5cb097e2dba2b1b4541b0963f88f32040435dae794d5c394d26"
+    },
+    {
+      "path": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-AEC76AC-2026-12-08.md",
+      "sha256": "9678f2687b6da19688e121c8aa4d04aafe7dc1145ac4e0b3452e8c674f3e0d2d"
+    },
+    {
+      "path": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-AEC76AC-20261208.json",
+      "sha256": "84bb0a56c8d36a37b58cf0012b0e3f7f0ba9544987471d043e0ea269cd86b89e"
+    },
+    {
+      "path": "evidence/WP-CORE-001/CI-RUNS-AEC76AC-20261208.json",
+      "sha256": "ad9aa25ccc361e5ad5dd3a030480acc99843405c44f2eec6c7e97cea9043056a"
+    },
+    {
+      "path": "evidence/WP-CORE-001/POST-MERGE-2026-12-08.json",
+      "sha256": "603212cb3a8ac584dc90796ab391542a9110a243c7a32d58d4751b150d616e59"
+    },
+    {
+      "path": "evidence/WP-CORE-001/EVID-WP-CORE-001-CURRENT-MAIN-AEC76AC-20261208/README.md",
+      "sha256": "500e4e5d962a3bfd4ecc9e2f4385b517d398cd1b164f558dfab733c00f7d6bba"
+    },
+    {
+      "path": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208.json",
+      "sha256": "092e06dd533dc9e0c9b21e7a569a2ce2dd58ccea558691c2db507a657a42b480"
+    },
+    {
+      "path": "evidence/WP-CORE-001/HTTP-CONTEXT-LOCAL-VERIFICATION-2026-12-07.md",
+      "sha256": "b5fc18713c24f82a00d0bab13a8b63202ae83bdd0753714947c9119504b5c21c"
+    },
+    {
+      "path": "evidence/WP-CORE-001/SLICE3.md",
+      "sha256": "70a85ab06cfcdd47ba06346704ba0167f2e4461c70e3118eff5feb10e27715cb"
+    },
+    {
+      "path": "services/manufacturing-core/README.md",
+      "sha256": "6c22c1d8e5440a8889556b72f61f7c89df73a2a92890ec7b6772f3fa3a7c5c86"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/domain.py",
+      "sha256": "3f05738ba0e877e1f3148fbe38bc748b9a48a13168f54bb9a3006f3497b78bff"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/http_context.py",
+      "sha256": "094551e4340a1b560e5ad05e7854bd0959cc3c6a211d9a3c0f7869300821a503"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/observability.py",
+      "sha256": "7ea160d7603b05d07d082376886a194d8f8408ef30d1a44c2c711bd5b03a8d73"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/query_v1.py",
+      "sha256": "8957c2f78b7a0a45c04e3f409f86aceab6c893d3bd0f40c06a70e44cf5a5c733"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/repository.py",
+      "sha256": "f506d1fa7a4c3c06f976fda5426ae9948d012ecb3268a8af25771f5965444c6b"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql",
+      "sha256": "86e824ba1ead5ddcb83837e7c5b26dd3d61bb15f54d918689cef72db0da3eedd"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query-request.schema.json",
+      "sha256": "274c8d621f4f35ab525eb79aea52d59c65ebff2c1ad17ab89d7ab2a8f19de593"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query.schema.json",
+      "sha256": "bb2e576c48196cadc3aecae84ba9cbab51e4d127e7bb0c1fe4767044b03723f0"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query.normal.json",
+      "sha256": "c88a764ce64880cf3fef18675b48dc83f36cf1c7de5f46ff088242eb1ddedbc9"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query.reentrant.json",
+      "sha256": "08a4c868b9b4e17ce5b7564402316e31a91da55188dd745e00c2cf59e1b5d01c"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_http_context.py",
+      "sha256": "caf65cfb5801121849964ee2d1830ac1c9077ccdc8e1468b2ca881590e8c7bcf"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_query_contract.py",
+      "sha256": "02d51fa797eb0e1e9d2dcdecad6258a4a6770a13829028c7c07d261a433f43d9"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_query_round_trip.py",
+      "sha256": "72ad6241296336c3fbc4a9e37300e255c23045966d1e363bf67246d437fa3c16"
+    }
+  ]
+}

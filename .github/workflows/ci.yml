@@ -69,6 +69,7 @@ jobs:
               "packages/artifacts/",
               "packages/event-consumer/",
               "packages/observability/",
+              "packages/rag-corpus-registry/",
               "services/command-center-web/",
               "services/manufacturing-core/",
               "services/operational-twin/",
@@ -148,6 +149,8 @@ jobs:
         run: uv run --project ci --locked python ci/scripts/check_flake_policy.py
       - name: CI tooling tests
         run: uv run --project ci --locked python -m pytest ci/tests -p pytest_quarantine
+      - name: AI deterministic orchestrator tests (WP-AI-001)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
       - name: Projectctl changed-scope regressions (PR)
@@ -163,10 +166,20 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
+      - name: Authority policy tests and typing (WP-HITL-001)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright packages/authority-policy/src
+      - name: Approval freshness tests and typing (WP-HITL-003)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/approval-freshness/pyproject.toml packages/approval-freshness/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project packages/approval-freshness/pyrightconfig.json
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
-          uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/operational-twin/pyrightconfig.json
+      - name: Twin effect verification tests (WP-TWIN-006)
+        run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
       - name: Simulator kernel unit/property tests and typing (WP-SIM-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-simulator/pyproject.toml services/manufacturing-simulator/tests -q -p pytest_quarantine
@@ -243,6 +256,11 @@ jobs:
         env:
           PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
+      - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
+        run: |
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project packages/rag-corpus-registry/pyrightconfig.json
+          uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: Host Plane queue tests (offline)
         run: uv run --project ci --locked python -m unittest discover -s tools/host/plane-queue -p 'test_*.py'
       - name: Host Plane transition tests (offline)
@@ -342,6 +360,8 @@ jobs:
           if-no-files-found: error
       - name: Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)
         run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine
+      - name: Twin effect verification query (real PostgreSQL, WP-TWIN-006)
+        run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_effect_verification_postgres.py -m integration -q -p pytest_quarantine
       - name: Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)
         env:
           EVT_TEST_DISPOSABLE: "1"
@@ -365,6 +385,10 @@ jobs:
         env:
           CAP_ARTIFACT_TEST_DISPOSABLE: "1"
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
+      - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
+        env:
+          CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"
+        run: CAP_RAG_PG_DSN="$CI_PG_DSN" uv run --project ci --locked python -m pytest -c packages/rag-corpus-registry/pyproject.toml packages/rag-corpus-registry/tests -m integration -q -p pytest_quarantine
       - name: Vision pipeline over REAL SeaweedFS (WP-VIS-001)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_pipeline_integration.py -m integration -q -p pytest_quarantine
       - name: Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)

@@ -1,0 +1,53 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-002",
+  "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 48012406131,
+      "conclusion": "success",
+      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48012405885,
+      "conclusion": "success",
+      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+    },
+    {
+      "name": "release",
+      "run_id": 48012405761,
+      "conclusion": "success",
+      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+    }
+  ],
+  "focused_jobs": [
+    {
+      "workflow_run_id": 48012406131,
+      "job_id": 147293340352,
+      "job": "t1-integration",
+      "result": "success",
+      "details": [
+        "Integration smoke: 5 passed, including ci/integration/test_twin_broker_recovery.py (1 passed).",
+        "Core outbox to durable Twin projection on real PostgreSQL and JetStream: 2 passed.",
+        "Twin durable projection persistence on real PostgreSQL 18: 6 passed.",
+        "WP-TWIN-002 Core/Twin stale-state browser acceptance: authenticated Playwright acceptance passed; final demo verification OVERALL PASS."
+      ]
+    },
+    {
+      "workflow_run_id": 48012406131,
+      "job_id": 147293254098,
+      "job": "t1-unit",
+      "result": "success",
+      "details": [
+        "Shared Twin local projection tests: 27 passed, 7 deselected.",
+        "Twin Pyright: 0 errors, 0 warnings, 0 informations."
+      ]
+    }
+  ],
+  "trace_validation": {
+    "validate": "PASS; 12 checks, zero findings",
+    "strict_drift": "PASS; no drift"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "schema": "component-readiness-evidence-v1",
+  "node": "DN-HITL-POLICY",
+  "level": "COMPONENT_READY",
+  "producer": {
+    "owner": "Asr\u0131n D\u00fcndar",
+    "login": "Asperant"
+  },
+  "producer_wp": "WP-HITL-001",
+  "producer_pr": 344,
+  "producer_merge_sha": "17c80925e64307cd01388e465fbbdc70df72248d",
+  "validated_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "consumer_edges": [
+    "DEP-076"
+  ],
+  "consumer_wp": "WP-AI-004",
+  "artifact": "evidence/WP-HITL-001/COMPONENT-READY-2026-12-08.md",
+  "scope": {
+    "policy_id": "HITL-AUTHORITY",
+    "policy_version": "1.0.0",
+    "authority_levels": [
+      "L0",
+      "L1",
+      "L2",
+      "L3",
+      "L4"
+    ],
+    "catalogued_action_ids": [
+      "PlaceLotOnHold",
+      "ReleaseMaterialHold",
+      "IsolateMachine",
+      "ReleaseMachineIsolation",
+      "ActivateSchedule",
+      "CreateMaintenanceWorkOrder",
+      "UpdateLotPriority",
+      "ExecuteApprovedReworkDirective"
+    ],
+    "context_input_excludes_model_output": true,
+    "deterministic_evaluator": true,
+    "component_has_identity_persistence_or_execution_authority": false,
+    "test_id": "TEST-HITL-POLICY"
+  },
+  "current_main_validation": {
+    "run_id": "RUN-HITL-001-CURRENT-MAIN-AEC76AC-20261208",
+    "source_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "tests": {
+      "policy_unit": {
+        "path": "packages/authority-policy/tests/test_policy.py",
+        "passed": 31
+      },
+      "pyright": {
+        "path": "packages/authority-policy/src",
+        "result": "0 errors, 0 warnings, 0 informations"
+      },
+      "ruff_check": {
+        "path": "packages/authority-policy",
+        "result": "PASS"
+      },
+      "ruff_format": {
+        "path": "packages/authority-policy",
+        "result": "3 files already formatted"
+      },
+      "ci_authority_policy": {
+        "run_id": 47984978259,
+        "job": "t1-unit",
+        "step": "Authority policy tests and typing (WP-HITL-001)",
+        "result": "success"
+      }
+    },
+    "required_ci": {
+      "ci": 47984978259,
+      "projectctl-full-regression": 47984978232,
+      "release": 47984978247
+    },
+    "trace": {
+      "result": "PASS",
+      "requirements": 306,
+      "edges": 3204,
+      "strict_drift": "NO_DRIFT"
+    },
+    "projectctl_validation": {
+      "result": "PASS",
+      "work_packages": 180,
+      "requirements": 306,
+      "diagnostics": 616
+    }
+  },
+  "implementation_source_blobs": {
+    "packages/authority-policy/README.md": "6bfd98cfcf2646e80ae04a7a212030fbe83f5dbf",
+    "packages/authority-policy/src/cap_authority_policy/policy.py": "c8f7115cc1bd099dc3eed2b45bc7b061ea5c4ceb",
+    "packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json": "ae69e700b0acf641a0ef559aa72d32eccbce2c1e",
+    "packages/authority-policy/tests/test_policy.py": "51b63ec8f3dbfba64fc0618a8de4ee8d2bf6183e"
+  },
+  "later_stage_gates": [
+    {
+      "edge": "DEP-091",
+      "stage": "INTEGRATION",
+      "required_readiness": "INTEGRATION_READY",
+      "certified": false
+    },
+    {
+      "edge": "DEP-147",
+      "stage": "FREEZE",
+      "required_readiness": "EVALUATION_READY",
+      "certified": false
+    }
+  ],
+  "scope_boundary": "This artifact certifies only deterministic policy component readiness for DEP-076 START. It does not certify integrated approval/execution, AV-SCEN-01/04, BENCH-RQ3-001, or WP-HITL-001 DONE.",
+  "consumer_startability": {
+    "edge": "DEP-076",
+    "edge_status": "READY",
+    "consumer_wp": "WP-AI-004",
+    "result": "STARTABLE"
+  }
+}

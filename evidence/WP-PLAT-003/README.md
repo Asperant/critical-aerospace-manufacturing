@@ -71,8 +71,33 @@ behavior on a guess. NFR-REL-005 (reboot with intact volumes, healthy or known-d
 minutes) belongs to AV-SCEN-12 / RES-REBOOT-001 and is not claimed; the recorded 926 s is above
 that threshold and the reproduction below it, on a loaded DEV host.
 
+## INTEGRATION runs (TEST-DEP-PLATFORM, EV-L3, shared host, 2026-12-07)
+
+`collect_int.py <release-run-id> NNN` deploys a main release into the host's `cap-platform`
+environment through the formal deploy path (`python -m cap_release deploy`: preflight, migrate,
+rollout of `full`, health, REAL smoke) and records the host platform, the composition that runs,
+the 05 readiness checklist and memory. Release run 47931178878 is main `4f56e32` (#337), the
+first release with the TCP PostgreSQL probe.
+
+| Run | Result | What happened |
+|---|---|---|
+| RUN-PLAT-003-INT-001 | FAILED at smoke, ROLLED_BACK | preflight, migrate, rollout and health PASSED; the Qdrant smoke query was served about 21 s after it was sent (15 s client timeout) while the host was under I/O pressure after the rollout; the deploy rolled back to the previous release. The observability stack was not up, so DEP-011 was WAIT. Three later runs of the Qdrant test passed in about 2 s |
+| RUN-PLAT-003-INT-002 | **PASS** | observability stack started first; deploy SUCCEEDED with all five stages PASSED; x86-64 Ubuntu 26.04.1 LTS, Docker 29.9.2, Compose 5.6.1, no Kubernetes binary or process, no hosted-cloud endpoint in the rendered `full` composition; 14 of 14 long-running services healthy, including the five application deployables; readiness 10 of 10 OK; MLflow at 81 % of its memory limit |
+
+INT-002 is not a fresh start of every service (unchanged containers kept running), so it is not
+the NFR-DEP-002 startup measurement. The OpenTelemetry Collector needed about 2 minutes to answer
+its health port under the same I/O pressure, beyond `infra/observability/stack.sh`'s wait
+(WP-OBS-001).
+
 ## Findings
 
+- **PostgreSQL could be healthy before it was up, and unhealthy while it was coming up.**
+  The image's first-boot initdb runs a temporary server on the Unix socket only; a socket
+  `pg_isready` answered at t=5 s while TCP did not, then the server restarted (probe of a
+  disposable container, 2026-12-08). A fresh initdb on the loaded shared host took about
+  3 minutes, beyond the 24 × 5 s budget, so `up --wait` failed (2026-12-07, before
+  RUN-CICD-002-INT-002). The probe now uses TCP and has a 300 s start period; a fresh
+  disposable start went through exit 2 (no answer), 1 (starting) to 0 and was healthy in 76 s.
 - **A one-shot job makes `up --wait` fail even with exit 0.** The namespace job was first a
   job that exited; Compose `--wait` reported the profile unhealthy. It now stays up as a health
   probe.
@@ -93,6 +118,6 @@ that threshold and the reproduction below it, on a loaded DEV host.
   roles belong to WP-SEC-002.
 - The realm holds one service-account client; roles, users, BFF/UI OIDC clients and TLS are
   WP-SEC-001. DEP-010's "real login works" is shown at service level only.
-- Application deployables are not composed yet; the mandatory Integration profile, BENCH-E2E-001,
-  E2E-01, AV-SCEN-12 and INSP-DEP-HOST remain open. EvidenceState is EVIDENCE_PENDING and
+- The application deployables now run in `full` (INT-002); BENCH-E2E-001, E2E-01, AV-SCEN-12 and
+  INSP-DEP-HOST remain open at their own gates. EvidenceState is EVIDENCE_PENDING and
   `observed` stays null.
