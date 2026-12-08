@@ -7,10 +7,18 @@ name = "ai-intelligence"
 version = "0.1.0"
 description = "AI Intelligence tool registry and bounded dispatch boundary"
 requires-python = ">=3.11"
-dependencies = ["cap-contracts", "jsonschema>=4.19,<5"]
+dependencies = [
+    "cap-artifacts",
+    "cap-contracts",
+    "cap-rag-corpus-registry",
+    "jsonschema>=4.19,<5",
+    "pypdf>=7,<8",
+]
 
 [tool.uv.sources]
+cap-artifacts = { path = "../../packages/artifacts", editable = true }
 cap-contracts = { path = "../../packages/contracts", editable = true }
+cap-rag-corpus-registry = { path = "../../packages/rag-corpus-registry", editable = true }
 
 [tool.setuptools.packages.find]
 where = ["src"]

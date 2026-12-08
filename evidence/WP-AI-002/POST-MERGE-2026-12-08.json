@@ -1,0 +1,57 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-AI-002",
+  "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "technical_closure_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47984978259,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47984978232,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    },
+    {
+      "name": "release",
+      "run_id": 47984978247,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-AI-002/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
+    "source_sha256": "40393664f34e90610cb7df0426c7d76dd18584084eb5a4e8d260188b7c82123b",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "This WP supplies typed library ports and no deployed or independently operated runtime endpoint; health and metrics belong to application composition.",
+        "evidence_refs": [
+          "repo:services/ai-intelligence/README.md"
+        ]
+      },
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-AI-002",
+      "FR-AI-003",
+      "FR-SEC-004",
+      "FR-SEC-005"
+    ]
+  }
+}

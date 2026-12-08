@@ -102,6 +102,29 @@ class ToolFailure(Exception):
 
 
 @dataclass(frozen=True)
+class ActorContext:
+    """Trusted initiating-actor context; never selected by provider output."""
+
+    initiated_by: str
+    service_identity: str
+    delegated_actor: str | None
+    correlation_id: str
+    agent_run_id: str
+
+    def __post_init__(self) -> None:
+        if not self.initiated_by.strip() or not self.service_identity.strip():
+            raise ValueError("initiating actor and service identity are required")
+        if self.delegated_actor is not None and not self.delegated_actor.strip():
+            raise ValueError("delegated_actor must be nonblank when provided")
+        if not self.correlation_id.strip():
+            raise ValueError("correlation_id must be nonblank")
+        try:
+            UUID(self.agent_run_id)
+        except (ValueError, TypeError, AttributeError):
+            raise ValueError("agent_run_id must be a UUID") from None
+
+
+@dataclass(frozen=True)
 class ToolContext:
     """Trusted, run-scoped context assembled outside model-controlled input."""
 
@@ -109,12 +132,17 @@ class ToolContext:
     world_kind: WorldKind
     task_type: str
     allowed_tool_ids: frozenset[str]
+    actor_context: ActorContext | None = None
 
     def __post_init__(self) -> None:
         if not self.world_id.strip() or not self.task_type.strip():
             raise ValueError("world_id and task_type must be nonblank")
         if not isinstance(self.world_kind, WorldKind):
             raise ValueError("world_kind must be a canonical WorldKind")
+        if self.actor_context is not None and not isinstance(
+            self.actor_context, ActorContext
+        ):
+            raise ValueError("actor_context must be a trusted ActorContext")
 
 
 @dataclass(frozen=True)

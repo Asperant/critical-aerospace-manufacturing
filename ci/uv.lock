@@ -7,14 +7,20 @@ name = "ai-intelligence"
 version = "0.1.0"
 source = { editable = "../services/ai-intelligence" }
 dependencies = [
+    { name = "cap-artifacts" },
     { name = "cap-contracts" },
+    { name = "cap-rag-corpus-registry" },
     { name = "jsonschema" },
+    { name = "pypdf" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-artifacts", editable = "../packages/artifacts" },
     { name = "cap-contracts", editable = "../packages/contracts" },
+    { name = "cap-rag-corpus-registry", editable = "../packages/rag-corpus-registry" },
     { name = "jsonschema", specifier = ">=4.19,<5" },
+    { name = "pypdf", specifier = ">=7,<8" },
 ]
 
 [[package]]
@@ -105,6 +111,7 @@ dependencies = [
     { name = "cap-artifacts" },
     { name = "cap-contracts" },
     { name = "cap-observability", extra = ["dev"] },
+    { name = "cap-rag-corpus-registry" },
     { name = "cryptography" },
     { name = "fastapi" },
     { name = "httpx" },
@@ -136,6 +143,7 @@ requires-dist = [
     { name = "cap-artifacts", editable = "../packages/artifacts" },
     { name = "cap-contracts", editable = "../packages/contracts" },
     { name = "cap-observability", extras = ["dev"], editable = "../packages/observability" },
+    { name = "cap-rag-corpus-registry", editable = "../packages/rag-corpus-registry" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "fastapi", specifier = "==0.142.4" },
     { name = "httpx", specifier = "==0.28.1" },
@@ -209,6 +217,21 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
 ]
 provides-extras = ["validate", "otel", "dev"]
+
+[[package]]
+name = "cap-rag-corpus-registry"
+version = "0.1.0"
+source = { editable = "../packages/rag-corpus-registry" }
+dependencies = [
+    { name = "psycopg", extra = ["binary"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
+]
+provides-extras = ["dev"]
 
 [[package]]
 name = "certifi"
@@ -1009,6 +1032,15 @@ wheels = [
 [package.optional-dependencies]
 crypto = [
     { name = "cryptography" },
+]
+
+[[package]]
+name = "pypdf"
+version = "7.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/70/6318f3d9d1319228403230a14fc7ffca5b111f33cd1d3257bbc35154b1c2/pypdf-7.3.0.tar.gz", hash = "sha256:770c1297fdaf07e9a9070f835a7342cc3baf0addca7507c2dbc7bb06fa4efd3d", size = 7287270, upload-time = "2026-12-06T14:43:20.234Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b6/62/0194fc291a32e91697edb7634ea359dbd2bddc4dbc791e5d0259400f2518/pypdf-7.3.0-py3-none-any.whl", hash = "sha256:bbd889459bc177355eac656becfcfc17ea80f8e6f89d988326c9da360c1cd6eb", size = 436212, upload-time = "2026-12-06T14:43:18.492Z" },
 ]
 
 [[package]]
