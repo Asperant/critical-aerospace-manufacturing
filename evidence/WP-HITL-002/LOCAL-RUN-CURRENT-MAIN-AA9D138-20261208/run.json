@@ -1,0 +1,102 @@
+{
+  "schema_version": "wp-local-run-v1",
+  "wp_id": "WP-HITL-002",
+  "run_id": "RUN-HITL-002-LOCAL-20261208-AA9D138",
+  "captured_at_utc": "2026-12-08T05:17:54.035755+00:00",
+  "source_commit": "26e45c47eb2818f23701697b65077228fdb0d7ce",
+  "base_main": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "branch": "wp/WP-HITL-002-approval-binding",
+  "commands": [
+    {
+      "name": "context",
+      "command": "projectctl context WP-HITL-002",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "context.json",
+      "stderr_file": "context.stderr.log"
+    },
+    {
+      "name": "startability",
+      "command": "projectctl startability WP-HITL-002",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "startability.json",
+      "stderr_file": "startability.stderr.log"
+    },
+    {
+      "name": "focused_pytest",
+      "command": "uv run --project ci --locked pytest -c ci/pyproject.toml ci/tests/test_approval_binding.py -q",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "pytest.log",
+      "stderr_file": "focused_pytest.stderr.log"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check packages/approval-binding ci/tests/test_approval_binding.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "ruff-check.log",
+      "stderr_file": "ruff_check.stderr.log"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check packages/approval-binding ci/tests/test_approval_binding.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "ruff-format.log",
+      "stderr_file": "ruff_format.stderr.log"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright packages/approval-binding/src/cap_approval_binding",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "pyright.log",
+      "stderr_file": "pyright.stderr.log"
+    },
+    {
+      "name": "trace_seed",
+      "command": "uv run --project ci --locked python -m cap_trace seed",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "trace-seed.log",
+      "stderr_file": "trace_seed.stderr.log"
+    },
+    {
+      "name": "trace_validate",
+      "command": "uv run --project ci --locked python -m cap_trace validate",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "trace-validate.log",
+      "stderr_file": "trace_validate.stderr.log"
+    },
+    {
+      "name": "trace_drift",
+      "command": "uv run --project ci --locked python -m cap_trace drift",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "trace-drift.log",
+      "stderr_file": "trace_drift.stderr.log"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "projectctl validate --json",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "projectctl-validation.json.gz",
+      "stderr_file": "projectctl_validate.stderr.log"
+    },
+    {
+      "name": "diff_check",
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "PASS",
+      "stdout_file": "diff-check.log",
+      "stderr_file": "diff_check.stderr.log"
+    }
+  ],
+  "overall_result": "PASS",
+  "acceptance_limit": "Pure component binding semantics and static/project validation only; durable Automation persistence, authenticated approval, runtime invalidation, and AV-SCEN-01/04/10 integration acceptance remain pending.",
+  "manifest_sha256": "a7a0dee629778ea7ae83d64139cd5a32cb37d07dc40a3ab630e50b3a7cff2710"
+}
