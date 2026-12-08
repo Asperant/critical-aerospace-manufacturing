@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cap-approval-binding"
 version = "0.1.0"
-description = "Immutable proposal, plan, world and operational revision binding semantics for HITL approvals"
+description = "Immutable proposal, plan, material context, world, risk and authority binding semantics for HITL approvals"
 requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]

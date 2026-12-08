@@ -4195,7 +4195,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-HITL-APPROVAL |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/approval-binding/src/cap_approval_binding/model.py`; `ci/tests/test_approval_binding.py` |
 
 **Purpose.** Bind every approval to the precise artifact revision, world and freshness context it was granted for.
 
