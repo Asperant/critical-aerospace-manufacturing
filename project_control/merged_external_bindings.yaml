@@ -10,7 +10,7 @@ bindings:
   producer_scope: 7a094c05891133311faaee660daceacd072af0e4e9cbdaa94d55ca536e5d8208
   consumer_wp: WP-EVT-002
   consumer_owner: asrin
-  consumer_scope: a21fd6544fcc82c977fb04d336da242b8c896b18182269e7f2e8c2744417c615
+  consumer_scope: 49fe84a278639d83013048011b417ba0c2857e4566a91b226a93d930fd6855b7
   requirement: Provide the BFF backend client context adapter consuming the Core query API contract, preserving
     exact world and causal/trace context and explicitly typed time metadata across the HTTP boundary.
   provenance:
@@ -23,7 +23,7 @@ bindings:
   producer_scope: d989e5e426e7ce8e592b5ea5e7dca2d0090c28ced6719e81807563bb52a2da0c
   consumer_wp: WP-EVT-002
   consumer_owner: asrin
-  consumer_scope: a21fd6544fcc82c977fb04d336da242b8c896b18182269e7f2e8c2744417c615
+  consumer_scope: 49fe84a278639d83013048011b417ba0c2857e4566a91b226a93d930fd6855b7
   requirement: Provide replay-deterministic workflow context carriage and activity-side restoration with exact workflow/activity/worker
     binding and preserved world, causal/trace and UTC versus simulation-time semantics.
   provenance:
