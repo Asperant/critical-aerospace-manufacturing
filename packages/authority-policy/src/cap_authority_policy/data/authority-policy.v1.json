@@ -1,0 +1,286 @@
+{
+  "schema_version": "cap-authority-policy/v1",
+  "policy_id": "HITL-AUTHORITY",
+  "policy_version": "1.0.0",
+  "source_refs": [
+    "docs/01_Master_Project_Specification.md#Varsayilan-Action-Level-Mapping",
+    "docs/01_Master_Project_Specification.md#HITL-INV-01",
+    "docs/02_System_Architecture_Specification.md#HITL-Governance",
+    "docs/02_System_Architecture_Specification.md#Action-Catalog"
+  ],
+  "levels": {
+    "L0": {"name": "Observation", "execution_mode": "NO_MUTATION"},
+    "L1": {"name": "Recommendation", "execution_mode": "PROPOSE_ONLY"},
+    "L2": {"name": "Guarded Automation", "execution_mode": "DETERMINISTIC_POLICY"},
+    "L3": {"name": "Explicit Approval", "execution_mode": "HUMAN_APPROVAL"},
+    "L4": {"name": "Break Glass", "execution_mode": "HUMAN_ONLY_OVERRIDE"}
+  },
+  "classifications": {
+    "QUERY_ANALYSIS_INVESTIGATION": {
+      "authority_levels": ["L0"],
+      "decision": "DENIED",
+      "description": "Read-only observation; not an operational mutation."
+    },
+    "PREDICTION_RCA_RECOMMENDATION": {
+      "authority_levels": ["L1"],
+      "decision": "DENIED",
+      "description": "Produces a proposal or assessment, never execution authority."
+    },
+    "COUNTERFACTUAL_SIMULATION": {
+      "authority_levels": ["L1", "L2"],
+      "decision": "DENIED",
+      "description": "Simulation authority is world-isolated and cannot mutate the primary world."
+    },
+    "SCHEDULING_COMPUTATION": {
+      "authority_levels": ["L2"],
+      "decision": "AUTO_ALLOWED",
+      "description": "Computes a candidate plan; it does not activate that plan."
+    },
+    "ROUTINE_DISPATCH_VALIDATED_SCHEDULE": {
+      "authority_levels": ["L2"],
+      "decision": "AUTO_ALLOWED",
+      "description": "Routine dispatch under an already active validated schedule."
+    },
+    "BOUNDED_ROUTINE_RESCHEDULING": {
+      "authority_levels": ["L2"],
+      "decision": "AUTO_ALLOWED",
+      "description": "Bounded rescheduling with deterministic validation and fresh state."
+    },
+    "NOTIFICATION_INVESTIGATION_OR_DRAFT_WORK_ORDER": {
+      "authority_levels": ["L2"],
+      "decision": "AUTO_ALLOWED",
+      "description": "Notification, investigation task, or draft work order only."
+    },
+    "NARROW_DETERMINISTIC_PROTECTIVE_HOLD": {
+      "authority_levels": ["L2"],
+      "decision": "AUTO_ALLOWED",
+      "description": "Level 2 is possible only when every Level 2 eligibility criterion passes."
+    },
+    "AI_RISK_DRIVEN_MACHINE_ISOLATION": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "description": "Predictive or AI-risk-driven isolation requires explicit approval."
+    },
+    "BROAD_MATERIAL_HOLD": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "description": "Broad MaterialHold requires explicit approval."
+    },
+    "INCIDENT_RECOVERY_SCHEDULE_ACTIVATION": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "description": "Incident recovery activation is not routine dispatch."
+    },
+    "MAJOR_PRIORITY_OR_HIGH_PRIORITY_BATCH_CHANGE": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "description": "Major priority or high-priority-batch change requires approval."
+    },
+    "PRODUCTION_IMPACTING_MAINTENANCE_COMMITMENT": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "description": "A production-impacting maintenance commitment requires approval."
+    },
+    "REWORK_EXECUTION": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "description": "Rework execution requires explicit approval."
+    },
+    "QUALITY_OR_ENGINEERING_HOLD_RELEASE": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "hard_human_required": true,
+      "description": "Quality or Engineering Hold release is hard human-required."
+    },
+    "MACHINE_RETURN_TO_SERVICE": {
+      "authority_levels": ["L3"],
+      "decision": "HUMAN_REQUIRED",
+      "hard_human_required": true,
+      "description": "Machine Return-to-Service is hard human-required."
+    },
+    "PRODUCTION_MATERIAL_SCRAP": {
+      "authority_levels": ["L3"],
+      "decision": "DUAL_APPROVAL_REQUIRED",
+      "action_catalog_status": "NO_CATALOG_ENTRY",
+      "description": "Mandatory dual approval; no execution is available without a catalogued action."
+    },
+    "VERY_BROAD_OR_HIGH_RISK_RELEASE": {
+      "authority_levels": ["L3"],
+      "decision": "DUAL_APPROVAL_REQUIRED",
+      "action_catalog_status": "NO_CATALOG_ENTRY",
+      "description": "Dual approval is required when a separately governed policy classifies the release this way."
+    },
+    "EXCEPTIONAL_GOVERNANCE_OVERRIDE": {
+      "authority_levels": ["L4"],
+      "decision": "BREAK_GLASS_ONLY",
+      "action_catalog_status": "NO_CATALOG_ENTRY",
+      "description": "Human-only exceptional override; unavailable to AI."
+    },
+    "DIRECT_DATABASE_MUTATION": {
+      "authority_levels": ["L0", "L1", "L2", "L3", "L4"],
+      "decision": "DENIED",
+      "action_catalog_status": "NEVER",
+      "description": "Direct database mutation is never an authorized action."
+    },
+    "AI_BREAK_GLASS": {
+      "authority_levels": ["L4"],
+      "decision": "DENIED",
+      "action_catalog_status": "NEVER",
+      "description": "AI cannot invoke or exercise a break-glass override."
+    }
+  },
+  "actions": [
+    {
+      "action_id": "PlaceLotOnHold",
+      "action_version": 1,
+      "default_variant": "BROAD_OR_UNCLASSIFIED",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "BROAD_OR_UNCLASSIFIED": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        },
+        "NARROW_PROTECTIVE": {
+          "authority_level": "L2",
+          "decision": "AUTO_ALLOWED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": true,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "ReleaseMaterialHold",
+      "action_version": 1,
+      "default_variant": "OTHER_OR_UNCLASSIFIED",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "OTHER_OR_UNCLASSIFIED": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        },
+        "QUALITY_OR_ENGINEERING": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": true,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "IsolateMachine",
+      "action_version": 1,
+      "default_variant": "PREDICTIVE_OR_UNCLASSIFIED",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "PREDICTIVE_OR_UNCLASSIFIED": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        },
+        "REALIZED_MACHINE_FAILURE": {
+          "authority_level": "L2",
+          "decision": "AUTO_ALLOWED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": true,
+          "requires_verified_trigger_fact": true
+        }
+      }
+    },
+    {
+      "action_id": "ReleaseMachineIsolation",
+      "action_version": 1,
+      "default_variant": "RETURN_TO_SERVICE",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "RETURN_TO_SERVICE": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": true,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "ActivateSchedule",
+      "action_version": 1,
+      "default_variant": "INCIDENT_OR_UNCLASSIFIED",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "INCIDENT_OR_UNCLASSIFIED": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "CreateMaintenanceWorkOrder",
+      "action_version": 1,
+      "default_variant": "PRODUCTION_IMPACTING_COMMITMENT",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "PRODUCTION_IMPACTING_COMMITMENT": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "UpdateLotPriority",
+      "action_version": 1,
+      "default_variant": "MAJOR_OR_HIGH_PRIORITY_BATCH_CHANGE",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "MAJOR_OR_HIGH_PRIORITY_BATCH_CHANGE": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "ExecuteApprovedReworkDirective",
+      "action_version": 1,
+      "default_variant": "REWORK_EXECUTION",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "REWORK_EXECUTION": {
+          "authority_level": "L3",
+          "decision": "HUMAN_REQUIRED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Current: ruff=277 pyright=181 unformatted=52 ({'ruff': 'ruff 0.7.4', 'pyright': 'pyright 1.1.389'})
+PASS: no new static findings; baseline is tight.

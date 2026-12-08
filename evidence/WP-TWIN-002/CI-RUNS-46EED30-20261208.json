@@ -1,0 +1,38 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-002",
+  "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47979769383,
+      "conclusion": "success",
+      "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47979769317,
+      "conclusion": "success",
+      "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b"
+    },
+    {
+      "name": "release",
+      "run_id": 47979769327,
+      "conclusion": "success",
+      "main_sha": "46eed3007f7839f4f3a3cb23f392f8ea731f5e3b"
+    }
+  ],
+  "t1_integration": {
+    "status": "SKIPPED_BY_SCOPE",
+    "run_id": 47979769383,
+    "job_id": null,
+    "reason": "Evidence-only main commit; current-main CI gate passed. Reuse the latest successful REAL integration at 4f56e32 because all relevant Twin source, test, broker-recovery and browser-acceptance paths are unchanged through this main revision."
+  },
+  "supporting_real_integration": {
+    "run_id": 47931178957,
+    "job_id": 147019791420,
+    "source_main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+    "conclusion": "success",
+    "verified_unchanged_paths": []
+  }
+}
