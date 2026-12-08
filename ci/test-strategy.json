@@ -42,6 +42,8 @@
               {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Artifact store tests (REAL SeaweedFS, WP-OBJ-001)"}]},
     {"path": "packages/authority-policy/tests/test_policy.py", "owner": "Asrın", "work_package": "WP-HITL-001", "families": ["TEST-AUTH-NEG", "TEST-HITL-POLICY"], "test_ids": ["TEST-HITL-001-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Authority policy tests and typing (WP-HITL-001)"}]},
+    {"path": "packages/approval-freshness/tests/test_freshness.py", "owner": "Asrın", "work_package": "WP-HITL-003", "families": ["TEST-HITL-REPLAY-NEG"], "test_ids": ["TEST-HITL-003-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval freshness tests and typing (WP-HITL-003)"}]},
     {"path": "services/vision-service/tests", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-001-002", "TEST-VIS-001-003"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"},
               {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision pipeline over REAL SeaweedFS (WP-VIS-001)"}]},
