@@ -1,0 +1,28 @@
+{
+  "work_package": "WP-EVT-001",
+  "source_main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "owner": "Asrın Dündar",
+  "requirements": [
+    "FR-EVT-001",
+    "FR-EVT-006",
+    "FR-EVT-008",
+    "NFR-DATA-005"
+  ],
+  "selected_dod": [
+    "DOD-WP-01",
+    "DOD-WP-02",
+    "DOD-WP-03",
+    "DOD-WP-05",
+    "DOD-WP-06",
+    "DOD-WP-12"
+  ],
+  "startability": "STARTABLE",
+  "dependency": {
+    "id": "DEP-021",
+    "strength": "HARD",
+    "blocking_stage": "START",
+    "required_readiness": "CONTRACT_READY",
+    "status": "READY",
+    "binding": "core.order-query.v1 query contract, ordered re-entrant route visits, normal and reentrant fixtures, and green producer tests"
+  }
+}
