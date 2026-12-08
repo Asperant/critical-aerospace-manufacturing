@@ -1,0 +1,51 @@
+{
+  "contract_id": "ai.prediction.v1",
+  "name": "AI PredictionGenerated event v1 (IC-AI-002)",
+  "contract_type": "EVENT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": [
+    "Scheduler risk/objective input",
+    "AI/RCA evidence intake",
+    "Digital Twin prediction projection"
+  ],
+  "purpose": "Publish a versioned M1/M2/M3 prediction with explicit uncertainty, exact model package identity, target, world and input revision provenance.",
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/prediction.v1.schema.json",
+    "sha256": "4b35a327bdcb25bca2a6087159791c4a181100ada3366032a64cda4275e4aa0a"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/prediction.m1.json",
+      "sha256": "76e19ae2c778ff60cb7a96787b7eb4c54cf4695a960278d26a5d469e2c5bef45"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/prediction.m2.json",
+      "sha256": "de6355a81b79912cbee9914d5507746ddc71c3c5c6dd8944334302ef22835190"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/prediction.m3.json",
+      "sha256": "b7513bcfbf74021e87836c8d6b38857f7a36ac2272c6814bb230e8d9131edf97"
+    }
+  ],
+  "authority_level": "AI prediction output only; no canonical manufacturing mutation or protected-action execution authority",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal model output metadata; no raw feature payloads, credentials or hidden Simulator Oracle state",
+  "semantics": {
+    "event_name": "PredictionGenerated",
+    "namespace": "ai",
+    "subject": "ai.prediction.v1",
+    "envelope": "cap event-envelope.v1 from WP-EVT-002",
+    "schema_versions": "payload schema_version and model_identity.prediction_schema_version bind the exact v1 contract",
+    "model_identity": "model_version and model_package_sha256 identify the exact producing ModelPackage; feature and calibration versions are explicit",
+    "input_binding": "target entity revision, world_id, input_revision and optional Twin/simulation context are explicit; envelope world and target references must match",
+    "uncertainty": "calibrated probability, interval, quantile distribution or explicit NOT_AVAILABLE; UNKNOWN and ABSTAIN are never numeric zero",
+    "authority": "informational prediction only; consumers decide use and no state-changing action is executed from a PredictionGenerated event",
+    "publication": "producer validates the payload and exact envelope binding before invoking the injected async publisher port"
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

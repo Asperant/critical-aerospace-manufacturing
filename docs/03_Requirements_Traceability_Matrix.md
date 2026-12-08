@@ -1457,8 +1457,8 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-ML-001 | M1 equipment-risk model training/inference | MODEL:M1 ModelPackage · DATA:DatasetVersion/SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-002 | M2 cycle-time/tardiness model | MODEL:M2 ModelPackage · DATA:DatasetVersion/SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-003 | M3 pre-inspection quality model | MODEL:M3 ModelPackage · DATA:DatasetVersion/SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-ML-004 | common Prediction contract + PredictionCreated event | CONTRACT:IC-AI-002 Prediction | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-ML-005 | ModelPackage/version + input revision fields | CONTRACT:IC-AI-002 Prediction · MODEL:M1/M2/M3 ModelPackage | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-ML-004 | common Prediction contract + PredictionGenerated event | CONTRACT:IC-AI-002 Prediction | packages/contracts/registry/ai.prediction.v1.json; services/ai-intelligence/src/ai_intelligence/prediction.py | M4 (F0/F1) |
+| FR-ML-005 | ModelPackage/version + input revision fields | CONTRACT:IC-AI-002 Prediction · MODEL:M1/M2/M3 ModelPackage | packages/contracts/registry/ai.prediction.v1.json; services/ai-intelligence/src/ai_intelligence/prediction.py | M4 (F0/F1) |
 | FR-ML-006 | calibration step + calibrated probability output | MODEL:calibration artifact bound to ModelPackage | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-007 | DatasetVersion/SplitManifest binding in training/eval runs | DATA:DatasetVersion · DATA:SplitManifest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-ML-008 | FINAL-partition access guard in training/tuning jobs | DATA:SplitManifest (FINAL sealed) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -3863,8 +3863,8 @@ FR-CORE-013:
   GOVERNED_BY: ["DB role/grant configuration"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-SEC-SVCID, TEST-AUTH-NEG]
   MITIGATES: [ARCH-R05]
-  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207]
+  EXECUTED_AS: [RUN-CORE-001-CURRENT-MAIN-20261207, RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208]
+  EVIDENCED_BY: [EVID-WP-CORE-001-CURRENT-MAIN-20261207, EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "The current-main Core PostgreSQL suite exercised migration and restricted-role boundaries. It does not establish deployed Core, Twin, Automation or AI service identity bindings or complete TEST-SEC-SVCID acceptance; no deployed identity is inferred."
@@ -4243,7 +4243,7 @@ FR-EVT-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-EVT-001 L169910"}
   DERIVED_FROM: [ITEM-22, ITEM-68, INT-INV-02, INT-INV-15]
   ALLOCATED_TO: [ARCH-CTR-CMDSCHEMA, ARCH-CTR-EVTSCHEMA, ARCH-CTR-API, ARCH-CTR-VERSIONING]
-  REALIZED_BY: {surface: "Integration Contract Registry (Git-backed)", deployable: "contracts package + all bounded services", ref: "packages/contracts/; evidence/WP-EVT-001/CLOSEOUT.md (registry primitives; cross-service adoption pending)"}
+  REALIZED_BY: {surface: "Integration Contract Registry (Git-backed)", deployable: "contracts package + all bounded services", ref: "packages/contracts/ including stream-definitions.json for the bounded Core event subjects; evidence/WP-EVT-001/CLOSEOUT.md (registry and subject-permission primitives; runtime adoption pending)"}
   EXPOSED_BY: ["IC-VIS-*", "IC-AI-*", "IC-SCH-*", "IC-AUTO-*", "IC-SHARED-*"]
   VERIFIED_BY: [TEST-EVT-SCHEMA, TEST-ARCH-BOUNDARY, BENCH-E2E-001]
   EXERCISED_IN: [AV-SCEN-01]
@@ -4252,7 +4252,7 @@ FR-EVT-001:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed."
+  note: "Scoped WP-EVT-001 registry, Core event subject bindings, publisher permission projection and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed."
 FR-EVT-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-002 L169911"}
   DERIVED_FROM: [ITEM-12, EVTINF-INV-04]
@@ -4260,11 +4260,11 @@ FR-EVT-002:
   REALIZED_BY: {surface: "event envelope EventID generation", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:new_event_id/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md"}
   EXPOSED_BY: ["event envelope"]
   VERIFIED_BY: [TEST-EVT-ENVELOPE]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # scoped unit/fixture and one real Core/NATS/Twin path; broader boundary acceptance pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # current-main envelope tests and actual Core/NATS/Twin positive plus cross-world rejection; broader boundary acceptance pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path are recorded in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance."
+  note: "Current-main envelope/world-scope tests and the real Core PlaceLotOnHold/DispatchLot → transactional outbox → JetStream → durable Twin path, including rejection of a cross-world broker delivery without ledger/projection mutation, are recorded in EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208. This remains partial evidence, not complete durable-producer adoption or final requirement acceptance."
 FR-EVT-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-003 L169912"}
   DERIVED_FROM: [ITEM-12, ITEM-47, BE-INV-09, OBS-INV-05]
@@ -4273,11 +4273,11 @@ FR-EVT-003:
   EXPOSED_BY: ["event envelope", "IC-SHARED-003 ActorContext"]
   VERIFIED_BY: [TEST-EVT-ENVELOPE, TEST-OBS-TRACEPROP]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # envelope and one real NATS propagation path; HTTP/Temporal pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # envelope and real NATS propagation; HTTP/Temporal and full trace propagation pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records the Core → JetStream → Twin propagation path. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending."
+  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208 records Core → JetStream → Twin propagation and cross-world rejection. HTTP/BFF and Temporal propagation, TEST-OBS-TRACEPROP, broader downstream adoption and AV-SCEN-01 remain NOT_YET_EXECUTED; REAL requirement acceptance is pending."
 FR-EVT-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-004 L169913"}
   DERIVED_FROM: [ITEM-12, ITEM-84, SEC-INV-20, DX-INV-59]
@@ -4287,11 +4287,11 @@ FR-EVT-004:
   VERIFIED_BY: [TEST-EVT-ENVELOPE]
   EXERCISED_IN: [AV-SCEN-10, AV-SCEN-09]
   MITIGATES: [ARCH-R09]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # pure mismatch rejection and one real same-world consumer path; integrated negative pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; requirement remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-WORLD-SCOPE-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # pure guard and real broker cross-world rejection; wider mutation scenarios remain pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; requirement remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207 records one same-world Core → JetStream → Twin path. Mismatched-world rejection is covered only by pure guard tests; a real cross-world mutation/isolation negative, broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED."
+  note: "Current-main evidence EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208 records same-world Core → JetStream → Twin propagation and a real cross-world broker-delivery rejection with no Twin ledger/projection mutation. Broader runtime tagging/admission and AV-SCEN-09/10 remain pending / NOT_YET_EXECUTED."
 FR-EVT-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-005 L169914"}
   DERIVED_FROM: [ITEM-36, EV-INV-03, EVTINF-INV-05, TEST-INV-09]
@@ -4335,7 +4335,7 @@ FR-EVT-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-EVT-008 L169917"}
   DERIVED_FROM: [ITEM-22, INT-INV-03, EV-INV-08]
   ALLOCATED_TO: [ARCH-CTR-VERSIONING, ARCH-EVT-SCHEMA]
-  REALIZED_BY: {surface: "canonical-producer field + producer ACL on broker subjects", deployable: "Integration Contract Registry", ref: "packages/contracts/src/cap_contracts/authority.py; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)"}
+  REALIZED_BY: {surface: "canonical-producer field + producer ACL on broker subjects", deployable: "Integration Contract Registry", ref: "packages/contracts/src/cap_contracts/authority.py; packages/contracts/stream-definitions.json; packages/contracts/src/cap_contracts/permissions.py; evidence/WP-EVT-001/CLOSEOUT.md (runtime enforcement pending)"}
   EXPOSED_BY: ["Integration Contract Registry"]
   VERIFIED_BY: [TEST-ARCH-BOUNDARY, TEST-EVT-SCHEMA]
   MITIGATES: [ARCH-R05]
@@ -4343,7 +4343,7 @@ FR-EVT-008:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Scoped WP-EVT-001 primitives and unit evidence only; see evidence/WP-EVT-001/CLOSEOUT.md. No complete cross-service, broker, final-evidence or freeze acceptance is claimed."
+  note: "Scoped WP-EVT-001 subject bindings and exact publisher permission projection are present; see evidence/WP-EVT-001/CLOSEOUT.md. Runtime broker identity/ACL installation, complete cross-service, final-evidence and freeze acceptance are not claimed."
 FR-EVT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-EVT-009 L169918"}
   DERIVED_FROM: [ITEM-36, EV-INV-07, EVTINF-INV-11, AUTO-INV-07]
@@ -4619,7 +4619,7 @@ FR-ML-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-004 L169953"}
   DERIVED_FROM: [ITEM-27, ITEM-22, INT-INV-04]
   ALLOCATED_TO: [ARCH-CTR-EVTSCHEMA, ARCH-AI-ORCH, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "common Prediction contract + PredictionCreated event", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "common Prediction contract + PredictionGenerated event", deployable: "ai-intelligence-service", ref: "repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py"}
   EXPOSED_BY: ["IC-AI-002 Prediction"]
   VERIFIED_BY: [TEST-ML-CONTRACT, TEST-EVT-SCHEMA]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4630,7 +4630,7 @@ FR-ML-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-005 L169954"}
   DERIVED_FROM: [ITEM-27, ITEM-45, MLOPS-INV-08, INT-INV-07]
   ALLOCATED_TO: [ARCH-CTR-EVTSCHEMA, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "ModelPackage/version + input revision fields", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ModelPackage/version + input revision fields", deployable: "ai-intelligence-service", ref: "repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py"}
   EXPOSED_BY: ["IC-AI-002 Prediction"]
   USES_MODEL: ["M1/M2/M3 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, INSP-AI-BEHAVIOR]
@@ -7039,8 +7039,8 @@ NFR-DEP-004:
   REALIZED_BY: {surface: "migration stage of the deploy path with pre- and post-checks, an inspectable status surface and halt semantics", deployable: "deploy command", ref: "tools/release/src/cap_release/migrations.py; tools/release/src/cap_release/deploy.py; release/images.json; release/README.md"}
   MEASUREMENT: {metric: "release-required migrations executed outside versioned automated tooling", threshold: "= 0; status inspectable", workload: "release deployments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DEP-MIGRATION, TEST-CICD-003-001, TEST-CICD-003-002]
-  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-001 DEV run on a disposable PostgreSQL; INT-002/003 INTEGRATION (EV-L3) deploys of release REL-66272f5c5474-47844558405: INT-002 migrate applied 0001..0007 (EMPTY -> CURRENT), INT-003 verified 0007
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: [RUN-CICD-003-DEV-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003, RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208]  # CORE-007 is supporting REAL disposable-PostgreSQL evidence for its migration/role slice; it does not replace the release-deployment measurement
+  EVIDENCED_BY: [EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208]  # supporting Core migration/role evidence only; release-level NFR acceptance remains pending
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "a release binds the newest version of each declared migration set and the deploy command migrates through the Core tooling; the measurement over release deployments (observed) is not taken, so observed stays null; the first release binding a schema target (manufacturing-core:0007_lot_lineage) was deployed and migrated on INTEGRATION by RUN-CICD-002-INT-002."
@@ -7243,11 +7243,11 @@ NFR-DATA-008:
   REALIZED_BY: {surface: "explicit UTC vs simulation-time envelope metadata (static portion only)", deployable: "contracts package", ref: "packages/contracts/src/cap_contracts/envelope.py:SimulationTime/EventEnvelope (fb552ba17acf62a009046794b5a87f7f9b2f8139); packages/contracts/schemas/event-envelope.v1.schema.json and packages/contracts/fixtures/event-envelope.utc.json, packages/contracts/fixtures/event-envelope.simulation.json (82d108ce844dc501c7ee876def836b6dcd624abf); ci/tests/test_event_envelope.py:TEST-EVT-002-001; evidence/WP-EVT-002/TRACE-RECONCILIATION.md; REAL persisted-evidence verification pending"}
   MEASUREMENT: {metric: "persisted formal evidence fields with ambiguous UTC-vs-simulation time", threshold: "= 0", workload: "formal persisted evidence", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-TIME]
-  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # UTC/simulation-time envelope tests only; persisted evidence remains pending
-  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207]  # partial current-main evidence bundle; NFR acceptance remains EVIDENCE_PENDING
+  EXECUTED_AS: [RUN-EVT-002-SLICE1-LOCAL-001, RUN-EVT-002-SCHEMA-LOCAL-001, RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207, RUN-EVT-002-CURRENT-MAIN-2984906-20261208]  # UTC/simulation-time envelope tests only; persisted evidence remains pending
+  EVIDENCED_BY: [EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207, EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208]  # partial current-main evidence bundles; NFR acceptance remains EVIDENCE_PENDING
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
+  note: "Current-main envelope tests record UTC/simulation-time metadata, schema and fixture distinctions in EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208. Formal persisted real-time evidence and the zero-ambiguity measurement at the REAL boundary remain pending; observed stays null and NFR acceptance is not claimed."
 ```
 
 ### 17.NM NFR-UX
@@ -7635,9 +7635,11 @@ run bindings. EvidenceState remains EVIDENCE_PENDING.
 |---|---|---|
 | `services/manufacturing-core/tests/persistence/test_role_matrix_integration.py`: real PostgreSQL 18 acceptance for all four explicit owner/runtime bindings, service-local SELECT/INSERT, denied UPDATE, and denied cross-schema SELECT/INSERT | TEST-SEC-SVCID | FR-CORE-013 |
 
-`RUN-CORE-007-ROLE-MATRIX-20261206-001` and
-`RUN-CORE-007-ROLE-MATRIX-20261207-001` record the disposable PostgreSQL
-executions and cleanup. They use generated test-only identities and do not
+`RUN-CORE-007-ROLE-MATRIX-20261206-001`,
+`RUN-CORE-007-ROLE-MATRIX-20261207-001`, and
+`RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208` record the disposable PostgreSQL
+executions and cleanup. The current-main run is bound to evidence bundle
+`EVID-WP-CORE-007-CURRENT-MAIN-FF9F481-20261208`. They use generated test-only identities and do not
 claim any deployed service identity, anonymous HTTP mutation rejection,
 shared-host DEP-007 readiness, or full TEST-SEC-SVCID acceptance. The
 requirement's full CI/INTEGRATION acceptance and EvidenceState remain
@@ -7675,6 +7677,19 @@ Vision tests are owned by these TestIDs. The Twin path is supporting integration
 evidence. AI, Scheduler and Automation application adoption, full AV-SCEN-05 and
 RES-DUP-001 aggregation, and DEP-023/024/025 integration readiness remain
 unverified; FR-EVT-005 remains `EVIDENCE_PENDING`.
+
+### 19.20 WP-ML-005 concrete PredictionGenerated contract assets
+
+| TestID | Concrete asset | Family | Source requirement |
+|---|---|---|---|
+| TEST-ML-005-001 | `ci/tests/test_ml_prediction_contract.py`: synthetic M1/M2/M3 schema fixtures, producer/consumer validation, model package and input revision identity, abstention/malformed uncertainty rejection, envelope binding, and JetStream message-ID adapter test double | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
+
+The three registry fixtures are synthetic contract examples, not model inference
+or evaluation outputs. CI runs this asset in the "CI tooling tests" unit step
+with FIXTURE_ALLOWED boundaries. The JetStream adapter check uses a test double
+and does not establish live NATS delivery, durable outbox behavior, model-serving
+integration, or M4/M5 dependency acceptance. EvidenceState remains
+EVIDENCE_PENDING.
 
 ## 20. Rejected Alternatives
 
