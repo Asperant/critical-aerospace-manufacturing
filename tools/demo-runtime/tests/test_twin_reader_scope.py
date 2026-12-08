@@ -122,6 +122,13 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
         query, now=AS_OF, correlation_id=query.correlation_id
     )
 
+    meta = body["meta"]
+    facility = body["facility"]
+    assert isinstance(meta, dict)
+    assert isinstance(facility, dict)
+    lots = facility["lots"]
+    assert isinstance(lots, list)
+    assert isinstance(lots[0], dict)
     assert connection.calls[0][0] == (
         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
     )
@@ -129,12 +136,12 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
         ("ALT-WORLD", "ALT-BRANCH"),
         ("ALT-WORLD", "ALT-BRANCH"),
     ]
-    assert body["meta"]["world"] == {
+    assert meta["world"] == {
         "world_id": "ALT-WORLD",
         "branch_id": "ALT-BRANCH",
     }
-    assert body["meta"]["as_of"] == AS_OF.isoformat().replace("+00:00", "Z")
-    assert body["facility"]["lots"][0]["lot_id"] == "LOT-ALT-1"
+    assert meta["as_of"] == AS_OF.isoformat().replace("+00:00", "Z")
+    assert lots[0]["lot_id"] == "LOT-ALT-1"
 
 
 def test_overview_reader_uses_requested_world_and_branch(monkeypatch: Any) -> None:
