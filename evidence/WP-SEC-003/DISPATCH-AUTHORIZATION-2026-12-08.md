@@ -2,6 +2,8 @@
 
 Run date: 2026-12-08
 Implementation revision: `96eb5f1` (`[WP-SEC-003] Enforce DispatchLot command permission`)
+Supporting bootstrap-fixture compatibility: `6bd8dbd` (uses the exact command
+permission; does not define a runtime identity or role grant).
 Test family: `TEST-SEC-003-002` / `TEST-SEC-AUTHZ-NEG` Core-entrypoint subset
 
 ## Change
@@ -40,6 +42,13 @@ path and domain rejection behavior.
 The disposable PostgreSQL container and its per-test databases and roles were
 removed after the run. No shared application database or broker was used.
 
+- Full platform T1 push integration at `6bd8dbd`, run `47965955507`: **FAIL**.
+  The demo seed completed, then the `AV-SCEN-03` browser scenario's `DispatchLot`
+  request to the existing Core HTTP route returned **403**. The generated
+  `demo-core.env` grants `core.lot.place_hold` only. No dispatch grant or
+  role/ActorContext mapping was added; accepted authenticated HTTP dispatch
+  remains unverified. T1 unit, contract and static jobs passed on that run.
+
 These results are pre-merge implementation evidence. The PR still requires
 current-head CI, mergeability, exact merge-revision verification, and the
 canonical post-merge acceptance path.
@@ -47,12 +56,12 @@ canonical post-merge acceptance path.
 ## Acceptance boundary
 
 This closes the missing Core authorization check for the existing `DispatchLot`
-entrypoint. The command methods still receive a permission collection from their
-caller. The canonical role-to-permission matrix remains unresolved, and no
-server-authenticated ActorContext is wired to this Core command entrypoint; a
-caller that can forge that collection is not covered by this test. No HTTP
-protected-command route or Automation policy gate is present in this checkout.
+entrypoint. The demo `/v1/commands` HTTP route exists and reaches the Core check,
+but its permission collection is process-level configuration rather than a
+server-authenticated `ActorContext`. With the current generated demo grant, the
+HTTP dispatch is denied as expected. The canonical service/role-to-permission
+binding remains unresolved, so a successful authenticated HTTP dispatch cannot
+be demonstrated without inventing a grant. The Automation policy gate is absent.
 The full `TEST-SEC-AUTHZ-NEG`, `AV-SCEN-04`, `BENCH-RQ3-001`, release-bound
-measurement and those identity/Automation integrations remain unverified. This
-record does not claim WP-TWIN-003 completion, DN-SEC-BASE readiness, WP-SEC-003
-DONE or a lifecycle transition.
+measurement and identity/Automation integrations remain incomplete. This record
+does not claim DN-SEC-BASE readiness, WP-SEC-003 DONE or a lifecycle transition.
