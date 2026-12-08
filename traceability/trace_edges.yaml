@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: be7e39d2afabacd5f743acec24fe5555ac78891631ab1962196a9be711d0cd67
+  sha256: ed918d9c9b7f965484ed788a0dccd8fe8b3b2a1fb75acc9789a78eb2dc623d08
 requirements:
   FR-GOV-001:
     meta:
@@ -1494,9 +1494,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: common Prediction contract + PredictionCreated event
+      surface: common Prediction contract + PredictionGenerated event
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py
   FR-ML-005:
     meta:
       class: F1
@@ -1514,7 +1514,7 @@ requirements:
     realization:
       surface: ModelPackage/version + input revision fields
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: repo:packages/contracts/registry/ai.prediction.v1.json; repo:services/ai-intelligence/src/ai_intelligence/prediction.py
   FR-ML-006:
     meta:
       class: F1
