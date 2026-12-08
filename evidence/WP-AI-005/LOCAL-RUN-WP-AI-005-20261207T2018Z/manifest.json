@@ -16,9 +16,9 @@
       "size_bytes": 2
     },
     {
-      "path": "evidence/WP-AI-005/LOCAL-RUN-WP-AI-005-20261207T2018Z/projectctl-validate.log",
-      "sha256": "4d88fee69fe347b94465418855dd7f4ea006ea3eef14bf77bc0d8fe1c8498d8a",
-      "size_bytes": 70159
+      "path": "evidence/WP-AI-005/LOCAL-RUN-WP-AI-005-20261207T2018Z/projectctl-validate.log.gz",
+      "sha256": "68c2994d12b9cd49254ea7bf3c633622b1f937b92030d7d54064cfcc097faf44",
+      "size_bytes": 1893
     },
     {
       "path": "evidence/WP-AI-005/LOCAL-RUN-WP-AI-005-20261207T2018Z/pyright.exit",
@@ -26,9 +26,9 @@
       "size_bytes": 2
     },
     {
-      "path": "evidence/WP-AI-005/LOCAL-RUN-WP-AI-005-20261207T2018Z/pyright.log",
-      "sha256": "db668de51c7ecb37ed0c6e58fdf07c5c520152a4ffa341ff6b86c340877b9413",
-      "size_bytes": 192
+      "path": "evidence/WP-AI-005/LOCAL-RUN-WP-AI-005-20261207T2018Z/pyright.log.gz",
+      "sha256": "5925af85b74459f758ceb498a8657b7488574f3bc610c18abf085b1b02d85dc7",
+      "size_bytes": 177
     },
     {
       "path": "evidence/WP-AI-005/LOCAL-RUN-WP-AI-005-20261207T2018Z/pytest.exit",
