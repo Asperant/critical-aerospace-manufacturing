@@ -6,7 +6,7 @@
     "pyright": "pyright 1.1.389"
   },
   "totals": {
-    "ruff": 277,
+    "ruff": 276,
     "pyright": 181,
     "unformatted_files": 52
   },
@@ -142,9 +142,6 @@
     },
     "tools/projectctl/tests/test_control_plane.py": {
       "E702": 3,
-      "I001": 1
-    },
-    "tools/projectctl/tests/test_dependencies.py": {
       "I001": 1
     },
     "tools/projectctl/tests/test_governance.py": {
