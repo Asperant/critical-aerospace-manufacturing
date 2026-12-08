@@ -1,0 +1,88 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-DB12084-20261208",
+  "work_package": "WP-TWIN-002",
+  "date": "2026-12-08",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at db12084; t1-integration used isolated PostgreSQL 18 and NATS JetStream; browser acceptance ran against isolated demo services.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48012406131,
+      "conclusion": "success",
+      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48012405885,
+      "conclusion": "success",
+      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+    },
+    {
+      "name": "release",
+      "run_id": 48012405761,
+      "conclusion": "success",
+      "main_sha": "db12084c8ae15995b246ca09dc12c19aa6b7c3b8"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_twin_broker_recovery.py",
+      "workflow_run_id": 48012406131,
+      "job_id": 147293340352,
+      "result": "PASS; integration smoke reported 5 passed, including broker recovery."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 48012406131,
+      "job_id": 147293340352,
+      "result": "PASS; two Core outbox to Twin integration tests passed on real PostgreSQL and JetStream."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 48012406131,
+      "job_id": 147293340352,
+      "result": "PASS; six durable Twin projection tests passed on real PostgreSQL 18."
+    },
+    {
+      "test_id": "TEST-UI-SEMANTICS",
+      "asset": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "workflow_run_id": 48012406131,
+      "job_id": 147293340352,
+      "result": "PASS; exact-main WP-TWIN-002 stale-state browser acceptance passed with final demo verification OVERALL PASS."
+    },
+    {
+      "test_id": "TEST-TWIN-EPISTEMIC",
+      "asset": "services/operational-twin/tests",
+      "workflow_run_id": 48012406131,
+      "job_id": 147293254098,
+      "result": "PASS; shared Twin local projection suite 27 passed, 7 deselected; Pyright zero findings."
+    }
+  ],
+  "trace": {
+    "validate": "PASS; 12 checks, zero findings",
+    "strict_drift": "PASS; no drift",
+    "requirements": [
+      "FR-TWIN-003",
+      "FR-TWIN-004",
+      "FR-TWIN-005",
+      "NFR-UX-002"
+    ],
+    "evidence_states_preserved": "EVIDENCE_PENDING"
+  },
+  "result": "PASS for selected WP-TWIN-002 technical DoD on exact current main db12084; current-main ci, projectctl-full-regression and release succeeded, and exact-main REAL integration/browser acceptance passed.",
+  "limitations": [
+    "AV-SCEN-07 five-minute outage and at-most-15-minute drain target is not measured or claimed.",
+    "AV-SCEN-01/09, BENCH-PERF-CORE, broader EV-L4/final evaluation remain open.",
+    "HARD MILESTONE_EXIT dependency DEP-035 remains at its existing later-stage gate.",
+    "Generated test payloads are not factory observations."
+  ],
+  "local_attempts": "See evidence/WP-TWIN-002/LOCAL-VERIFICATION-ATTEMPTS-2026-12-08.md; local failed/misconfigured attempts are not included in the pass basis.",
+  "cleanup": "GitHub integration used disposable test infrastructure. Local containers were cleaned; no shared demo or Plane service was touched."
+}
