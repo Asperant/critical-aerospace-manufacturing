@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: cc30dd09ffd7f2c3c7aa4ef49eaea186a40a05212c1ed63b955696b354bf190c
+  sha256: 54968b4a44bc4888505bc58496848974aacc2369eacfd1782200a66169beccbe
 requirements:
   FR-GOV-001:
     meta:
@@ -2790,13 +2790,14 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: The typed presentation, evidence/counter-evidence panels, abstention state and callback-based evidence reference action are implemented. The current BFF contract has no RCA assessment query or Evidence source resolver; live assessment loading, source navigation binding, AV-SCEN-01 and DEMO-GS01-001 remain integration/evidence work.
     realization:
-      surface: RCA hypothesis/evidence/abstention panels
+      surface: RCA hypothesis/evidence/abstention panels backed by a typed IC-AI-003 view model
       deployable: command-center-web (Incident/Investigation Workspace)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/investigation/InvestigationPage.tsx; services/command-center-web/src/investigation/RootCauseAssessmentView.tsx; services/command-center-web/src/investigation/investigationViewModel.ts
   FR-UI-005:
     meta:
       class: F1
@@ -7825,7 +7826,9 @@ edges:
 - {"from": "FR-UI-004", "relation": "DERIVED_FROM", "to": "UI-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "EXPOSED_BY", "to": "IC-AI-003 via BFF view model", "applicability": "PLANNED"}
-- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/investigation/InvestigationPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/investigation/RootCauseAssessmentView.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/investigation/investigationViewModel.ts", "applicability": "RECORDED"}
 - {"from": "FR-UI-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "VERIFIED_BY", "to": "TEST-UI-BROWSER", "applicability": "PLANNED"}
