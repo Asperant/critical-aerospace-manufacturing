@@ -67,6 +67,7 @@ jobs:
               "ci/scripts/integration_services.sh",
               "infra/",
               "packages/artifacts/",
+              "packages/approval-audit/",
               "packages/event-consumer/",
               "packages/observability/",
               "packages/rag-corpus-registry/",
@@ -174,6 +175,8 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c packages/approval-freshness/pyproject.toml packages/approval-freshness/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/approval-freshness/pyrightconfig.json
+      - name: Approval audit record tests (WP-HITL-005)
+        run: uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py -m 'not integration' -q -p pytest_quarantine
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
@@ -345,10 +348,14 @@ jobs:
           mkdir -p .ci-artifacts
           ci/scripts/integration_services.sh up
           ci/scripts/integration_services.sh env >> "$GITHUB_ENV"
+      - name: Create isolated approval audit PostgreSQL database
+        run: docker exec cap-ci-postgres createdb -U ci cap_wp_hitl005
       - name: Integration smoke (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest ci/integration -m integration -p pytest_quarantine
       - name: Core initial migration and persistence (real PostgreSQL 18)
         run: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence -m integration -q -p pytest_quarantine
+      - name: Approval audit PostgreSQL store tests (WP-HITL-005)
+        run: CAP_WP_HITL005_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_hitl005" uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_postgres_store_integration.py -m integration -q -p pytest_quarantine
       - name: Core outbox to durable Twin projection (real PostgreSQL and JetStream)
         run: uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine
       - name: Upload Core migration status artifact
