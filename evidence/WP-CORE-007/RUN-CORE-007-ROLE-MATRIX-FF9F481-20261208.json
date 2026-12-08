@@ -1,0 +1,36 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-007-ROLE-MATRIX-FF9F481-20261208",
+  "work_package": "WP-CORE-007",
+  "date": "2026-12-08",
+  "source_main_sha": "ff9f4815b2e6fe8f20f5935d8e15759220801bf7",
+  "technical_closure_sha": "3534a42670cde25c7c86300ca5d7783130d270a9",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18.6 Alpine container, image postgres@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b, loopback-only port 55498, no shared volume; container removed after the run.",
+  "commands": [
+    "CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55498/ci CORE_TEST_DISPOSABLE=1 PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -q -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence/test_role_matrix_integration.py services/manufacturing-core/tests/persistence/test_persistence.py services/manufacturing-core/tests/test_role_matrix.py",
+    "GitHub Actions ci run 48054136884: success on exact main ff9f4815b2e6fe8f20f5935d8e15759220801bf7",
+    "GitHub Actions projectctl-full-regression run 48054136832: success on exact main ff9f4815b2e6fe8f20f5935d8e15759220801bf7",
+    "GitHub Actions release run 48054136796: success on exact main ff9f4815b2e6fe8f20f5935d8e15759220801bf7",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src uv run --project ci --locked python -m cap_trace drift --strict"
+  ],
+  "focused_tests": {
+    "result": "31 passed in 4.90s",
+    "role_contract": "Four schema runtime roles were exercised; same-schema SELECT/INSERT allowed, same-schema UPDATE denied, and foreign-schema SELECT/INSERT denied.",
+    "migration_contract": "Core PostgreSQL persistence tests exercised migration creation, replay, checksum validation and migration/runtime role separation.",
+    "test_database_and_roles_cleanup_verified": true
+  },
+  "exact_main_ci": {
+    "ci": {"run_id": 48054136884, "conclusion": "success", "main_sha": "ff9f4815b2e6fe8f20f5935d8e15759220801bf7"},
+    "projectctl-full-regression": {"run_id": 48054136832, "conclusion": "success", "main_sha": "ff9f4815b2e6fe8f20f5935d8e15759220801bf7"},
+    "release": {"run_id": 48054136796, "conclusion": "success", "main_sha": "ff9f4815b2e6fe8f20f5935d8e15759220801bf7"}
+  },
+  "result": "PASS for current-main Core migration and role-matrix local acceptance; this does not certify deployed identities or shared-host integration.",
+  "limitations": [
+    "Generated test identities do not establish deployed Core, Twin, Automation or AI service identities or full TEST-SEC-SVCID acceptance.",
+    "DEP-007 remains HARD/INTEGRATION/INTEGRATION_READY and NOT_READY; this run does not establish shared-host integration readiness.",
+    "NFR-DEP-004 release-deployment measurement remains unobserved; this Core test is supporting evidence only.",
+    "DOD-WP-08 applicability is not resolved: the WP card omits it while docs/08 applies it to NFR-driven A1 work. No measurement or applicability decision is fabricated."
+  ]
+}
