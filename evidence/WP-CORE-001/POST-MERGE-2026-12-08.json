@@ -1,31 +1,31 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-001",
-  "main_sha": "b2a659458d6bc8e86ed2438830d78d22db875a4f",
+  "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a",
   "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47807853193,
+      "run_id": 47950401648,
       "conclusion": "success",
-      "main_sha": "b2a659458d6bc8e86ed2438830d78d22db875a4f"
+      "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47807853242,
+      "run_id": 47950401524,
       "conclusion": "success",
-      "main_sha": "b2a659458d6bc8e86ed2438830d78d22db875a4f"
+      "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a"
     },
     {
       "name": "release",
-      "run_id": 47807853303,
+      "run_id": 47950401925,
       "conclusion": "success",
-      "main_sha": "b2a659458d6bc8e86ed2438830d78d22db875a4f"
+      "main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a"
     }
   ],
   "dod": {
-    "source": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "2c02da9863557987d6283d0c88ea7560c53fbb24aa39d22d69bf1b5d520c80d4",
+    "source": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
+    "source_sha256": "e4c1049a93fee607c34bb18004521c65d8e1b9a3a2ea8d6dc4a0f5ac987c40a3",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -37,7 +37,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "b2a659458d6bc8e86ed2438830d78d22db875a4f",
+    "validated_main_sha": "939c6e8ac9c59dfa7bfc84bce481436ab8e7365a",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -46,6 +46,6 @@
       "FR-CORE-013"
     ]
   },
-  "run_id": "RUN-CORE-001-CURRENT-MAIN-B2A-20261207",
-  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-B2A-20261207"
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208",
+  "evidence_bundle": "EVID-WP-CORE-001-CURRENT-MAIN-939C6E8-20261208"
 }

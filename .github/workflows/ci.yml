@@ -69,6 +69,7 @@ jobs:
               "packages/artifacts/",
               "packages/event-consumer/",
               "packages/observability/",
+              "packages/rag-corpus-registry/",
               "services/command-center-web/",
               "services/manufacturing-core/",
               "services/operational-twin/",
@@ -163,6 +164,10 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
+      - name: Authority policy tests and typing (WP-HITL-001)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright packages/authority-policy/src
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' -q -p pytest_quarantine
@@ -243,6 +248,11 @@ jobs:
         env:
           PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
+      - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
+        run: |
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project packages/rag-corpus-registry/pyrightconfig.json
+          uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: Host Plane queue tests (offline)
         run: uv run --project ci --locked python -m unittest discover -s tools/host/plane-queue -p 'test_*.py'
       - name: Host Plane transition tests (offline)
@@ -365,6 +375,10 @@ jobs:
         env:
           CAP_ARTIFACT_TEST_DISPOSABLE: "1"
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
+      - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
+        env:
+          CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"
+        run: CAP_RAG_PG_DSN="$CI_PG_DSN" uv run --project ci --locked python -m pytest -c packages/rag-corpus-registry/pyproject.toml packages/rag-corpus-registry/tests -m integration -q -p pytest_quarantine
       - name: Vision pipeline over REAL SeaweedFS (WP-VIS-001)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_pipeline_integration.py -m integration -q -p pytest_quarantine
       - name: Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)
