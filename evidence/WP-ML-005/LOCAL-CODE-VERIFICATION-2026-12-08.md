@@ -44,3 +44,17 @@ M1/M2/M3 adapter, MLflow ModelPackage lookup, or downstream consumer was exercis
 DEP-074 and DEP-075 remain their canonical M4/M5 milestone-exit gates. The
 contract tests do not establish model performance or factory evidence. No sealed
 EvidenceID or post-merge verification is claimed.
+
+## Trace registry follow-up
+
+The official trace seed was regenerated from canonical `docs/03` §17 at source
+revision `baeab09a5688626d1c5188b3f1ff1c0084bd1a54`. This generated-only update
+records the approved `PredictionGenerated` name and implemented contract and
+publisher references for FR-ML-004/005.
+
+- `cap_trace drift --strict`: PASS, no drift.
+- `cap_trace validate --base origin/main`: PASS, 306 requirements / 3,212 edges.
+
+The earlier implementation tests remain bound to `84bf6d2`; runtime package
+code did not change in the trace seed update. CI must still pass on the current
+PR head.
