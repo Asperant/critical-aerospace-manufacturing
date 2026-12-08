@@ -412,7 +412,8 @@ def run_av01(run_id: str, browser_path: Path) -> dict[str, Any]:
                     "causation_id",
                     "trace_id",
                 )
-            },
+            }
+            | {"payload": event.get("payload")},
             "twin": reached,
             "nats": asyncio.run(_nats_info()),
             "surfaces": surfaces,
@@ -557,7 +558,8 @@ def run_av03(run_id: str, browser_path: Path, dispatch_path: Path) -> dict[str, 
                     "causation_id",
                     "trace_id",
                 )
-            },
+            }
+            | {"payload": event.get("payload")},
             "twin": {"projection": dict(projection), "applied_event": dict(applied)},
             "nats": asyncio.run(_nats_info()),
             "surfaces": surfaces,
