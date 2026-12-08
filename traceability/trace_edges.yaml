@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: cc30dd09ffd7f2c3c7aa4ef49eaea186a40a05212c1ed63b955696b354bf190c
+  sha256: d86735e2cabe3430760450ae8633fe289eb7abcb1b280b6dff27ff1d665ea28d
 requirements:
   FR-GOV-001:
     meta:
@@ -1457,9 +1457,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M2 cycle-time/tardiness model
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M2 point-in-time remaining-cycle-time and due-date risk baselines with validation-fitted interval calibration and lineage-bound ModelPackage; simulator-data evaluation and scheduler/runtime integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/m2.py; services/ai-intelligence/tests/test_m2_predictive.py
   FR-ML-003:
     meta:
       class: F1
@@ -6975,7 +6975,8 @@ edges:
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
-- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m2_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-002", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "USES_MODEL", "to": "M2 ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "VERIFIED_BY", "to": "TEST-ML-CONTRACT", "applicability": "PLANNED"}
