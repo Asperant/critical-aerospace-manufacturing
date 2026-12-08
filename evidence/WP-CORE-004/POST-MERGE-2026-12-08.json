@@ -1,31 +1,30 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-004",
-  "main_sha": "3b963221a85c652cb5f34100b35e4e54fb07b9b7",
+  "main_sha": "2b6d638edb8fad949fb12b972fdea40c205c5e6b",
   "technical_closure_sha": "d2753de2d6f142fca822c055a6ff6d3a809a40bf",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47974279254,
+      "run_id": 47988896076,
       "conclusion": "success",
-      "main_sha": "3b963221a85c652cb5f34100b35e4e54fb07b9b7"
+      "main_sha": "2b6d638edb8fad949fb12b972fdea40c205c5e6b"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47974279229,
+      "run_id": 47988896145,
       "conclusion": "success",
-      "main_sha": "3b963221a85c652cb5f34100b35e4e54fb07b9b7"
+      "main_sha": "2b6d638edb8fad949fb12b972fdea40c205c5e6b"
     },
     {
       "name": "release",
-      "run_id": 47974279209,
+      "run_id": 47988896158,
       "conclusion": "success",
-      "main_sha": "3b963221a85c652cb5f34100b35e4e54fb07b9b7"
+      "main_sha": "2b6d638edb8fad949fb12b972fdea40c205c5e6b"
     }
   ],
   "dod": {
-    "source": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
-    "source_sha256": "65a071b857f61e187f884352a9af3af8c49e96e4d122b84cb61da10728b64afc",
+    "source": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-2B6D638-2026-12-08.md",
     "assessments": {
       "DOD-WP-01": "PENDING",
       "DOD-WP-02": "PASS",
@@ -34,11 +33,13 @@
       "DOD-WP-06": "PASS",
       "DOD-WP-07": "PASS",
       "DOD-WP-12": "PASS"
-    }
+    },
+    "source_sha256": "a9e128e1a290d1fc51c4c399f3f90af0ceaaeee3cafc5b9719aea1e26405b8e7"
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "3b963221a85c652cb5f34100b35e4e54fb07b9b7",
+    "validated_main_sha": "2b6d638edb8fad949fb12b972fdea40c205c5e6b",
+    "validation_scope": "Exact current-main trace validation and strict drift; no requirement coverage state promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -48,6 +49,14 @@
       "FR-CORE-012"
     ]
   },
-  "run_id": "RUN-CORE-004-CURRENT-MAIN-3B96322-20261208",
-  "evidence_bundle": "EVID-WP-CORE-004-CURRENT-MAIN-3B96322-20261208"
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-2B6D638-20261208",
+  "evidence_bundle": "EVID-WP-CORE-004-CURRENT-MAIN-2B6D638-20261208",
+  "acceptance_boundary": {
+    "FR-CORE-009": "PENDING: append-only rework history is implemented and tested; protected ExecuteApprovedReworkDirective lacks frozen command and approval bindings.",
+    "FR-CORE-010": "PENDING: split lineage model, persistence and query are implemented/tested; trace evidence remains pending and complete requirement-level acceptance is not claimed.",
+    "FR-CORE-011": "PENDING: policy-permitted merge lineage model, persistence and query are implemented/tested; trace evidence remains pending and complete requirement-level acceptance is not claimed.",
+    "FR-CORE-012": "PENDING: temporal genealogy queries and local WP-NORMAL sanity measurements exist; broader AV-SCEN-01/BENCH-RQ1-001 acceptance is not claimed.",
+    "ExecuteApprovedReworkDirective": "BLOCKED_BY_CANONICAL_SPECIFICATION_GAP: authoritative approval lookup, lifecycle producer interface and frozen protected-command binding are absent.",
+    "DEP-029": "HARD/INTEGRATION@COMPONENT_READY, NOT_READY; no cross-owner integration proof is claimed."
+  }
 }
