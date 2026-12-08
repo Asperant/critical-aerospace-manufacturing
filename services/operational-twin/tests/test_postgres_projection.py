@@ -330,19 +330,20 @@ def test_world_and_branch_projections_restore_independently(
     assert alternate_state.state.applied_events == {"E-S": 1}
 
 
-def test_five_world_projection_families_restore_without_cross_world_leakage(
+def test_av_scen_09_twin_projection_isolated_across_five_worlds(
     twin_database_dsn: str,
 ) -> None:
+    """Exercise Twin's projection boundary, not the full Simulator/UI/HITL scenario."""
     store = PostgresProjectionStore("twin-test-five-worlds")
     worlds = (
-        ("SHOP-2", "PRIMARY", "E-LIVE", "OBSERVED"),
-        ("WHAT_IF-1", "FORK-1", "E-FORK-1", "COUNTERFACTUAL"),
-        ("WHAT_IF-2", "FORK-2", "E-FORK-2", "COUNTERFACTUAL"),
-        ("WHAT_IF-3", "FORK-3", "E-FORK-3", "COUNTERFACTUAL"),
-        ("WHAT_IF-4", "FORK-4", "E-FORK-4", "COUNTERFACTUAL"),
+        ("SHOP-2", "PRIMARY", "E-LIVE", 1, "OBSERVED"),
+        ("WHAT_IF-1", "FORK-1", "E-FORK-1", 2, "COUNTERFACTUAL"),
+        ("WHAT_IF-2", "FORK-2", "E-FORK-2", 2, "COUNTERFACTUAL"),
+        ("WHAT_IF-3", "FORK-3", "E-FORK-3", 2, "COUNTERFACTUAL"),
+        ("WHAT_IF-4", "FORK-4", "E-FORK-4", 2, "COUNTERFACTUAL"),
     )
 
-    for world_id, branch_id, event_id, epistemic_class in worlds:
+    for world_id, branch_id, event_id, version, epistemic_class in worlds:
         projector = Projector(ProjectionState(world_id, branch_id))
         assert (
             apply_event(
@@ -351,7 +352,7 @@ def test_five_world_projection_families_restore_without_cross_world_leakage(
                 projector,
                 event(
                     event_id,
-                    1,
+                    version,
                     world_id=world_id,
                     branch_id=branch_id,
                     aggregate_id="LOT-SHARED",
@@ -361,20 +362,22 @@ def test_five_world_projection_families_restore_without_cross_world_leakage(
             == "PROCESSED"
         )
 
-    for world_id, branch_id, event_id, epistemic_class in worlds:
+    for world_id, branch_id, event_id, version, epistemic_class in worlds:
         restored = restore(twin_database_dsn, store, world_id, branch_id)
         entity = restored.query("Lot", "LOT-SHARED")
         assert restored.state.world_id == world_id
         assert restored.state.branch_id == branch_id
-        assert restored.state.applied_events == {event_id: 1}
+        assert restored.state.applied_events == {event_id: version}
         assert entity is not None
         assert entity["source_event_id"] == event_id
+        assert entity["hold_id"] == f"H-{version}"
         assert entity["epistemic_class"] == epistemic_class
 
 
-def test_postgres_rejects_cross_world_write_before_persisting(
+def test_av_scen_10_twin_rejects_cross_world_write_before_persisting(
     twin_database_dsn: str,
 ) -> None:
+    """Exercise Twin admission only; protected approval and execution are out of scope."""
     store = PostgresProjectionStore("twin-test-cross-world-write")
     primary = Projector(ProjectionState("SHOP-2", "PRIMARY"))
     fork_event = event(
