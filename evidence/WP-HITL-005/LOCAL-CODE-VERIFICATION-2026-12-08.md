@@ -43,3 +43,20 @@ ApprovalRecord storage references for FR-HITL-008 and NFR-SEC-010.
 The PostgreSQL integration result above used a disposable local database; the
 trace seed update did not change package code or that test boundary. CI must
 still pass on the current PR head.
+
+## Current-main refresh
+
+- Current main included: `e1f1d86e7d4641e091889d1fc09d4200bde2c1ec`.
+- Current source revision: `ccc49212ed9ab7596e1b4c9b3a03863747fd9546`.
+- Approval record and store unit tests: 18 passed.
+- Test-strategy validation: PASS, 228 files / 86 suites.
+- Ruff: PASS; Pyright: 0 errors, 0 warnings, 0 informations.
+- Trace drift and validation: PASS, 306 requirements / 3,229 edges.
+- `projectctl startability WP-HITL-005`: `STARTABLE`.
+- `projectctl check-done WP-HITL-005`: `UNKNOWN` because the PR is not merged and post-merge evidence does not exist yet.
+
+The disposable PostgreSQL migration/store integration above remains the recorded
+real-infrastructure run. No product code in `packages/approval-audit/` changed
+when current main was merged. This refresh did not rerun AV-SCEN-01, authenticated
+approval-service wiring, formal protected-action coverage, or downstream
+command/effect integration.
