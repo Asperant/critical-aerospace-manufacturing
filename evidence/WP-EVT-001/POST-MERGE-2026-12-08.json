@@ -1,59 +1,37 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-EVT-001",
-  "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43",
   "technical_closure_sha": "86eab529ca86166b0bdde3b619d2a5f2d3817cc0",
+  "run_id": "RUN-EVT-001-CURRENT-MAIN-D43BD73-20261208",
   "required_ci": [
-    {
-      "name": "ci",
-      "run_id": 47992208140,
-      "conclusion": "success",
-      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
-    },
-    {
-      "name": "projectctl-full-regression",
-      "run_id": 47992208214,
-      "conclusion": "failure",
-      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
-    },
-    {
-      "name": "release",
-      "run_id": 47992208203,
-      "conclusion": "success",
-      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
-    }
+    {"name": "ci", "run_id": 47995277422, "conclusion": "success", "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43"},
+    {"name": "projectctl-full-regression", "run_id": 47995277504, "conclusion": "success", "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43"},
+    {"name": "release", "run_id": 47995277553, "conclusion": "success", "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43"}
   ],
   "dod": {
-    "source": "evidence/WP-EVT-001/DOD-ASSESSMENT-AA9D138-2026-12-08.md",
-    "source_sha256": "60d49f3030c367ef07b30c565739d71e1581a688affe19c683f733d838ee77d8",
+    "source": "evidence/WP-EVT-001/DOD-ASSESSMENT-D43BD73-2026-12-08.md",
+    "source_sha256": "1dc55f2a8a808327ad3c6cc3faf0490626b35ff6432e0bf2a91e5df1ed99c0bd",
     "assessments": {
       "DOD-WP-01": "PENDING",
       "DOD-WP-02": "PASS",
-      "DOD-WP-03": "PENDING",
+      "DOD-WP-03": "PASS",
       "DOD-WP-05": "PENDING",
       "DOD-WP-06": {
         "result": "N/A",
         "reason": "This contract/policy library creates no runtime service or health endpoint; runtime observability belongs to consumers.",
-        "evidence_refs": [
-          "repo:evidence/WP-EVT-001/CLOSEOUT.md",
-          "repo:packages/contracts/README.md"
-        ]
+        "evidence_refs": ["repo:evidence/WP-EVT-001/CLOSEOUT.md", "repo:packages/contracts/README.md"]
       },
       "DOD-WP-12": "PASS"
     }
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+    "validated_main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43",
     "validation_scope": "Exact-main cap_trace validation and strict drift; no requirement coverage promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
-    "requirements": [
-      "FR-EVT-001",
-      "FR-EVT-006",
-      "FR-EVT-008",
-      "NFR-DATA-005"
-    ]
+    "requirements": ["FR-EVT-001", "FR-EVT-006", "FR-EVT-008", "NFR-DATA-005"]
   },
   "acceptance_boundary": {
     "DEP-021": "READY at START for the bounded core.order-query.v1 contract exemplar only.",
