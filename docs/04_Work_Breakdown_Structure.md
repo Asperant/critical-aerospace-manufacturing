@@ -3294,7 +3294,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AI-PROVIDER |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | `services/ai-intelligence/src/ai_intelligence/behavior.py`; `services/ai-intelligence/src/ai_intelligence/provider.py`; `services/ai-intelligence/src/ai_intelligence/egress.py`; `services/ai-intelligence/src/ai_intelligence/baseline.py`; `services/ai-intelligence/tests/test_provider_baseline.py`; `services/ai-intelligence/README.md`; `evidence/WP-AI-005/` |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Keep the LLM provider replaceable, record exactly which behavior produced each result, and keep a non-LLM path that works without a paid provider.
 
