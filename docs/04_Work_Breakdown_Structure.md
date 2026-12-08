@@ -6451,7 +6451,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-SIM-COREINT |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | `tools/demo-runtime/scripts/av_test_003.py`; `tools/demo-runtime/src/cap_demo_runtime/wp_test_003.py` |
+| Repository reference | TBD_BY_IMPLEMENTATION |
 
 **Purpose.** Execute the core closed-loop and authority scenarios on real infrastructure.
 
