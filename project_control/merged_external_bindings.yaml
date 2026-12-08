@@ -14,7 +14,7 @@ bindings:
   requirement: Provide the BFF backend client context adapter consuming the Core query API contract, preserving
     exact world and causal/trace context and explicitly typed time metadata across the HTTP boundary.
   provenance:
-    docs/04_Work_Breakdown_Structure.md: 8d4833da612109bfe6d72dae8727253ca6ef942d9fe7a45b2a9a3de7e2625705
+    docs/04_Work_Breakdown_Structure.md: a4cdb655a288355fa9a3fc5b10cfab1f80b1a4f1a937a0bbdfca4e5b0e00e282
   binding_paths:
   - services/operations-bff/src/operations_bff/backend_context.py
 - id: BIND-EVT002-TEMPORAL
@@ -27,7 +27,7 @@ bindings:
   requirement: Provide replay-deterministic workflow context carriage and activity-side restoration with exact workflow/activity/worker
     binding and preserved world, causal/trace and UTC versus simulation-time semantics.
   provenance:
-    docs/04_Work_Breakdown_Structure.md: 8d4833da612109bfe6d72dae8727253ca6ef942d9fe7a45b2a9a3de7e2625705
+    docs/04_Work_Breakdown_Structure.md: a4cdb655a288355fa9a3fc5b10cfab1f80b1a4f1a937a0bbdfca4e5b0e00e282
   binding_paths:
   - services/automation/src/automation/workflow_context.py
   - services/automation/src/automation/activity_context.py

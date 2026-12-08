@@ -397,7 +397,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-CONTRACTS |
 | Size band (indicative, no hour estimates) | L (≈7–12 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-core/src/manufacturing_core/domain.py`; `services/manufacturing-core/src/manufacturing_core/query_v1.py`; `services/manufacturing-core/src/manufacturing_core/http_context.py`; `services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql`; `services/manufacturing-core/contracts/v1/`; `services/manufacturing-core/tests/` |
 
 **Purpose.** Establish the single canonical representation of orders, lots, serialized components, routes, operations and equipment references, including reentrant route/visit semantics, as the semantic root of the whole system.
 

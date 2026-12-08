@@ -59,3 +59,14 @@ pre-existing governance-source drift; this allocation does not edit docs/09 or
 weaken the slot proof to hide it. After source review/merge, deployment and fresh
 accountable evidence, that distinct proof condition still needs supported handling.
 No slot release, readiness, DONE or acceptance is claimed by this record.
+
+## 2026-12-08 provenance refresh
+
+The WP-CORE-001 WBS card now names the existing domain, query, context, migration,
+contract and test paths delivered by PR #264. This is a repository-reference
+correction only; WP-CORE-001 requirements, scope projection and the CHG-035
+binding allocation/status are unchanged. The canonical WBS SHA256 changed from
+`8d4833da612109bfe6d72dae8727253ca6ef942d9fe7a45b2a9a3de7e2625705` to
+`977862373622a8f4425726814c90ed3e0daf4217fa611c17d4718908d6ae5cdb`. The
+HTTP-BFF and Temporal registry provenance entries were rebound to that resulting
+WBS digest. No lifecycle, readiness, acceptance or deployment state is changed.
