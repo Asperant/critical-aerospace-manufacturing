@@ -1,0 +1,1 @@
+WP-CORE-004 current-main evidence at exact source main aa9d138bd633513f78edf52383814e0136603ef3. Focused REAL PostgreSQL acceptance: 138 passed. Exact-main trace validation and strict drift passed. The exact-main projectctl-full-regression failed in run 47992208214; DOD-WP-01/03/04 remain pending. No DONE claim is made.

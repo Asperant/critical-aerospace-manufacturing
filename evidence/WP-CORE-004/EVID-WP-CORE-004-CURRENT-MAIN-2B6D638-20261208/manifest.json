@@ -1,0 +1,93 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-004-CURRENT-MAIN-2B6D638-20261208",
+  "work_package": "WP-CORE-004",
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-2B6D638-20261208",
+  "source_main_sha": "2b6d638edb8fad949fb12b972fdea40c205c5e6b",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-004/CURRENT-MAIN-VERIFICATION-2B6D638-2026-12-08.md",
+      "sha256": "0c1cfff676bf5bc05557517ccfc06be0c4caf3aec8d1418cfed19fdd5fff4874"
+    },
+    {
+      "path": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-2B6D638-2026-12-08.md",
+      "sha256": "a9e128e1a290d1fc51c4c399f3f90af0ceaaeee3cafc5b9719aea1e26405b8e7"
+    },
+    {
+      "path": "evidence/WP-CORE-004/RUN-CORE-004-CURRENT-MAIN-2B6D638-20261208.json",
+      "sha256": "e9a84dee088bd5e68d386d8f554b2bd44f1240ffbe2e3fc5d734d00524c15036"
+    },
+    {
+      "path": "evidence/WP-CORE-004/CI-RUNS-2B6D638-20261208.json",
+      "sha256": "079c7e47f668c6c2fc99780e8aea6825eba7ebd437708e67c60e1dcea31a4bb1"
+    },
+    {
+      "path": "evidence/WP-CORE-004/POST-MERGE-2026-12-08.json",
+      "sha256": "eeceb80fb28d3623a78e5865850905231a03a1d243de6a94086bbec38e8898b7"
+    },
+    {
+      "path": "evidence/WP-CORE-004/EVID-WP-CORE-004-CURRENT-MAIN-2B6D638-20261208/README.md",
+      "sha256": "768b7161381f9ff5ddad51b1eef78258ed602535c24d0a54df8278d2b2765617"
+    },
+    {
+      "path": "evidence/WP-CORE-004/RUN-CORE-004-CURRENT-MAIN-3B96322-20261208.json",
+      "sha256": "266750bedbb14528d9c6d1d3cfe165b7b997845863848a71e70d144349ba3a01"
+    },
+    {
+      "path": "evidence/WP-CORE-004/GENEALOGY-QUERIES.md",
+      "sha256": "8e9198e1c55e7ae38109205b4aec17e15fcf9d4729bad82f95bb84b32d828621"
+    },
+    {
+      "path": "evidence/WP-CORE-004/DOD-ASSESSMENT-2026-12-07.md",
+      "sha256": "31318fffb3b695aaac02b2ae58d8fd1b1acc3e2346d0d8ab4a84c0b42dc269e7"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/genealogy_queries.py",
+      "sha256": "d2e0488385b04c9813c15e8d723d3dbb532f0b0af7ea8cb2fabd822f9b89817f"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lineage.py",
+      "sha256": "5959c1b84bfb22070773c0c53c931571db8a21779a39f7efff3308d2848ea53a"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lineage_repository.py",
+      "sha256": "bf6a25a18d0846c1f080c14f87431a714fde68d90e9a4f265c0580303b8efd6b"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/rework.py",
+      "sha256": "08ada7a2495b465ce6cd33c5da2c5822b5b8ed6eb971aff55b308bc8d7b831d6"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/rework_repository.py",
+      "sha256": "cae00924de0816ea1907d6cb1a92f327b3b1fe7fcd6fd2b4f7146c5b14114b53"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrations/0006_rework_history.sql",
+      "sha256": "3be22b32fb796f9cb816b4de22a5dde741ae21c2f77b0b9cd8b0d1e4340423ea"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrations/0007_lot_lineage.sql",
+      "sha256": "4fd64a29dca59603ca3b2cd9725232dcff6b64502f316d950fa6e953c2c54fe3"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lineage.py",
+      "sha256": "3aff3737f44cf44adb1cf864cd5aa1e9437f1bdb0787f1701a7b79ece69e0ac5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_rework.py",
+      "sha256": "11326f979e9a862a32dd58a8632d3f45206bf53eab26ffa96fba33b99274036d"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_genealogy_queries.py",
+      "sha256": "b046138a49e2a0f099b841707b9816f7563e4dd4bf2d90152cbb8b17fb736b0f"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_lineage_persistence.py",
+      "sha256": "814a031708c2ada351c43590a7bdc1c2bb08dc4bd1478c05e74ba03c3ef734f6"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_rework_persistence.py",
+      "sha256": "829648cc9b314869f64bb22608b9d5f5328e682d247252d670fe5c2e50c422a3"
+    }
+  ]
+}
