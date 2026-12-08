@@ -1,0 +1,40 @@
+{
+  "event_type": "PredictionGenerated",
+  "schema_version": 1,
+  "prediction_id": "prediction-m3-test-001",
+  "prediction_type": "M3",
+  "target": "pre-inspection-quality-risk",
+  "target_entity": {
+    "entity_type": "SerializedComponent",
+    "entity_id": "COMP-TEST-03",
+    "entity_revision": "component-rev-3"
+  },
+  "prediction_time": {
+    "clock": "UTC",
+    "value": "2026-12-08T08:02:00Z"
+  },
+  "horizon": "next-inspection",
+  "result_status": "PREDICTED",
+  "value": {"kind": "PROBABILITY", "value": 0.71},
+  "uncertainty": {"kind": "CALIBRATED_PROBABILITY", "probability": 0.71},
+  "model_identity": {
+    "model_version": "m3-test-1.0.0",
+    "model_package_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "feature_set_version": "m3-features-test-v1",
+    "calibration_version": "m3-calibration-test-v1",
+    "prediction_schema_version": "ai.prediction.v1"
+  },
+  "generated_at": "2026-12-08T08:02:01Z",
+  "valid_until": null,
+  "input_context": {
+    "world_id": "primary-test-world",
+    "input_revision": "component-context-revision-3",
+    "base_twin_revision": null,
+    "simulation_run_id": null
+  },
+  "input_quality": "COMPLETE",
+  "provenance": {
+    "inference_policy_version": "m3-inference-test-v1",
+    "preprocessing_version": "m3-preprocessing-test-v1"
+  }
+}
