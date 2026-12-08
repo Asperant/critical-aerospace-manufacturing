@@ -29,6 +29,7 @@ ci/.venv/bin/ruff format --check packages/approval-freshness
 ci/.venv/bin/pyright --project packages/approval-freshness/pyrightconfig.json
 ```
 
-The repository's shared test-strategy registration and GitHub CI are pending.
-AV-SCEN-04, AV-SCEN-10, BENCH-RQ3-001 and durable runtime acceptance remain
-unexecuted; this component evidence does not establish WP completion.
+The package tests are registered in `ci/test-strategy.json` and run by the
+`Approval freshness tests and typing (WP-HITL-003)` CI step. AV-SCEN-04,
+AV-SCEN-10, BENCH-RQ3-001 and durable runtime acceptance remain unexecuted;
+this component evidence does not establish WP completion.
