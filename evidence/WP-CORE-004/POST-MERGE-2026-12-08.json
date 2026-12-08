@@ -1,35 +1,21 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-004",
-  "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43",
   "technical_closure_sha": "d2753de2d6f142fca822c055a6ff6d3a809a40bf",
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-D43BD73-20261208",
   "required_ci": [
-    {
-      "name": "ci",
-      "run_id": 47992208140,
-      "conclusion": "success",
-      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
-    },
-    {
-      "name": "projectctl-full-regression",
-      "run_id": 47992208214,
-      "conclusion": "failure",
-      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
-    },
-    {
-      "name": "release",
-      "run_id": 47992208203,
-      "conclusion": "success",
-      "main_sha": "aa9d138bd633513f78edf52383814e0136603ef3"
-    }
+    {"name": "ci", "run_id": 47995277422, "conclusion": "success", "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43"},
+    {"name": "projectctl-full-regression", "run_id": 47995277504, "conclusion": "success", "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43"},
+    {"name": "release", "run_id": 47995277553, "conclusion": "success", "main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43"}
   ],
   "dod": {
-    "source": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-AA9D138-2026-12-08.md",
-    "source_sha256": "0dbe1cc4e984ad07088bee3a5166de2252ce0d01a85a6d014d3051671f9cb8ea",
+    "source": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-D43BD73-2026-12-08.md",
+    "source_sha256": "fdfe289d9b13c0087e2fe7e87842fb46fdb21dc8a4ceb2118af95afc51576a03",
     "assessments": {
       "DOD-WP-01": "PENDING",
       "DOD-WP-02": "PASS",
-      "DOD-WP-03": "PENDING",
+      "DOD-WP-03": "PASS",
       "DOD-WP-04": "PENDING",
       "DOD-WP-06": "PASS",
       "DOD-WP-07": "PASS",
@@ -38,19 +24,12 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+    "validated_main_sha": "d43bd738e1ff60a2a6de56907f74065c72202b43",
     "validation_scope": "Exact-main cap_trace validation and strict drift; no requirement coverage state promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
-    "requirements": [
-      "FR-CORE-009",
-      "FR-CORE-010",
-      "FR-CORE-011",
-      "FR-CORE-012"
-    ]
+    "requirements": ["FR-CORE-009", "FR-CORE-010", "FR-CORE-011", "FR-CORE-012"]
   },
-  "run_id": "RUN-CORE-004-CURRENT-MAIN-AA9D138-20261208",
-  "evidence_bundle": "EVID-WP-CORE-004-CURRENT-MAIN-AA9D138-20261208",
   "acceptance_boundary": {
     "FR-CORE-009": "PENDING: append-only rework history is tested; protected ExecuteApprovedReworkDirective lacks canonical command and approval bindings.",
     "FR-CORE-010": "PENDING: split lineage model, persistence and query are tested; full requirement acceptance is not claimed.",
@@ -58,6 +37,6 @@
     "FR-CORE-012": "PENDING: temporal genealogy queries are tested; broader AV-SCEN-01 and BENCH-RQ1-001 acceptance is not claimed.",
     "ExecuteApprovedReworkDirective": "BLOCKED_BY_CANONICAL_SPECIFICATION_GAP: authoritative approval lookup, lifecycle producer interface and frozen protected-command binding are absent.",
     "DEP-029": "HARD/INTEGRATION@COMPONENT_READY, NOT_READY; no cross-owner integration proof is claimed.",
-    "repository_ci": "projectctl-full-regression is failed on exact current main; no CI pass is claimed."
+    "repository_ci": "Exact-main ci, projectctl-full-regression and release all succeeded at d43bd738e1ff60a2a6de56907f74065c72202b43."
   }
 }
