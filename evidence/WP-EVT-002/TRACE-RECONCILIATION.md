@@ -171,3 +171,33 @@ At source main fa1115f26da69db0b2a0da1ff479dcea1d964647, the envelope suite pass
 Run and artifact references: RUN-EVT-002-CURRENT-MAIN-FA1115F-20261207 and EVID-WP-EVT-002-CURRENT-MAIN-FA1115F-20261207. The RTM binds these as partial evidence while preserving EVIDENCE_PENDING.
 
 The BFF HTTP adapter remains unavailable because the exact Core route/wire binding is not specified under CHG-035. Temporal workflow/activity propagation remains a WP-AUTO-001 output owned by Batuhan. Cross-world broker rejection, TEST-OBS-TRACEPROP, persisted formal time evidence and AV-SCEN-01/09/10 remain pending. This refresh makes no full acceptance or DONE claim.
+
+## Current-main evidence refresh — 2026-12-08
+
+At source main `2984906c2b84d38690b32fabe5d7ddb3311f1575`, the locked event
+envelope suite passed 181 tests in 0.66 s. The isolated real PostgreSQL 18.6 +
+JetStream 2.10.22 Core-outbox/Twin integration passed both tests in 9.90 s.
+Alongside the existing PlaceLotOnHold/DispatchLot, durable projection and
+ACK/retry coverage, it delivered a valid envelope with the wrong WorldID through
+the broker; the consumer rejected it without processed-message ledger or
+projection mutation. One initial invocation failed during PostgreSQL fixture
+startup before test bodies ran; after logs and readiness checks confirmed the
+transient init-server transition, one rerun passed without code changes. The
+dedicated containers were stopped after the run.
+
+Exact-main `ci` run 48068711945, `projectctl-full-regression` run 48068711630,
+and `release` run 48068711500 succeeded. T1 integration was skipped by the main
+path-scope gate; the separate isolated integration run above exercised the
+broker/database path. Trace validation and strict drift passed with zero
+findings/no drift. The RTM binds the run and evidence bundle for FR-EVT-002,
+FR-EVT-003, FR-EVT-004 and NFR-DATA-008 while preserving all four evidence states
+as `EVIDENCE_PENDING`; the NFR observed value remains null.
+
+The current BFF includes PR #310's typed session-derived context binder, but
+there is still no approved Core HTTP route, wire schema or service-auth mapping.
+The actual HTTP backend binding remains unavailable under CHG-035. Temporal
+workflow/activity propagation remains a WP-AUTO-001 output owned by Batuhan.
+`TEST-OBS-TRACEPROP`, persisted formal-time acceptance, broader downstream
+adoption and AV-SCEN-01/09/10 remain outstanding. This refresh records partial
+current-main evidence only; no requirement-state promotion, DN-EVT-CONTRACTS
+readiness, full WP acceptance or DONE claim is made.

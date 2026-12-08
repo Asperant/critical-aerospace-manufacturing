@@ -1,0 +1,42 @@
+{
+  "event_type": "PredictionGenerated",
+  "schema_version": 1,
+  "prediction_id": "prediction-m1-test-001",
+  "prediction_type": "M1",
+  "target": "equipment-failure-risk",
+  "target_entity": {
+    "entity_type": "Machine",
+    "entity_id": "EQ-TEST-01",
+    "entity_revision": "equipment-rev-12"
+  },
+  "prediction_time": {
+    "clock": "SIMULATION",
+    "value": 1200,
+    "unit": "simulation-tick",
+    "simulation_run_id": "run-test-001"
+  },
+  "horizon": "next-8-hours",
+  "result_status": "PREDICTED",
+  "value": {"kind": "PROBABILITY", "value": 0.23},
+  "uncertainty": {"kind": "CALIBRATED_PROBABILITY", "probability": 0.23},
+  "model_identity": {
+    "model_version": "m1-test-1.0.0",
+    "model_package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "feature_set_version": "m1-features-test-v1",
+    "calibration_version": "m1-calibration-test-v1",
+    "prediction_schema_version": "ai.prediction.v1"
+  },
+  "generated_at": "2026-12-08T08:00:00Z",
+  "valid_until": null,
+  "input_context": {
+    "world_id": "simulation-test-world",
+    "input_revision": "twin-revision-42",
+    "base_twin_revision": "twin-revision-42",
+    "simulation_run_id": "run-test-001"
+  },
+  "input_quality": "COMPLETE",
+  "provenance": {
+    "inference_policy_version": "m1-inference-test-v1",
+    "preprocessing_version": null
+  }
+}
