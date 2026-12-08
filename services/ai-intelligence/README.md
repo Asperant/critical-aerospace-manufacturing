@@ -29,6 +29,23 @@ catalog and permission vocabulary remain governed by the architecture's open
 decisions; the per-run allowlist and authorizer must be supplied from trusted
 AgentPolicy/ActorContext by the application composition layer.
 
+## Recommendation and ActionProposal boundary
+
+`ai_intelligence.proposals` defines the versioned IC-AI-004 Recommendation and
+nested ActionProposal contract. Provider output is limited to recommendation
+content; the application supplies WorldID, base revision, evidence references,
+ActionCatalog risk identity, policy assessment and initiating actor from trusted
+run context. The proposal receives an immutable content digest, a bounded
+validity window and `PROPOSAL_ONLY` authority. Schema and cross-field checks
+reject command-like fields, mismatched binding, changed proposal content and
+invalid validity windows. `assess_freshness` fails closed on changed world,
+revision, evidence, action/policy context, proposal revision or expiry.
+
+This package defines the contract and pure freshness boundary. It does not
+persist proposals, authenticate actors, execute commands, or replace receiver
+side Automation/HITL authorization and freshness checks. Those integrations
+remain downstream acceptance work.
+
 Focused checks from the repository root:
 
 ```bash
