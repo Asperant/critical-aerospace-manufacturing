@@ -1,0 +1,241 @@
+{
+  "cycle_ids": [
+    "S5",
+    "S6"
+  ],
+  "dependency_edges": [
+    {
+      "fallback": null,
+      "id": "DEP-076",
+      "need_by": "S3–S4",
+      "precise_requirement": "HITL-AUTHORITY@1.0.0 defines L0–L4 and per-action approval requirements; deterministic evaluation returns authority level, decision, hard-human-required and dual-approval-required flags, rejects unsupported action/version/world/context, and has no model-output authority input. Identity authentication, approval persistence and command execution remain downstream.",
+      "predecessor": {
+        "node": "DN-HITL-POLICY",
+        "owner": "Asrın"
+      },
+      "provenance": {
+        "heading": "DEP-076",
+        "line_end": 2190,
+        "line_start": 2180,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-076:\n  predecessor: {node: DN-HITL-POLICY, owner: \"Asrın\"}\n  successor: {node: DN-AI-ACTCON, owner: \"Asrın\"}\n  semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: START, required_readiness: COMPONENT_READY}\n  need_by: \"S3–S4\"   # sprint 4\n  fallback: null\n  unblock_evidence: \"risk class/approval requirement defined per action; component evidence: evidence/readiness/DN-HITL-POLICY.json\"\n  precise_requirement: \"HITL-AUTHORITY@1.0.0 defines L0–L4 and per-action approval requirements; deterministic evaluation returns authority level, decision, hard-human-required and dual-approval-required flags, rejects unsupported action/version/world/context, and has no model-output authority input. Identity authentication, approval persistence and command execution remain downstream.\"\n  risk_class: DR-1\n  source: \"Item 66 #69, #78\"\n  status: READY"
+      },
+      "risk_class": "DR-1",
+      "semantics": {
+        "blocking_stage": "START",
+        "kind": "CAPABILITY",
+        "required_readiness": "COMPONENT_READY",
+        "strength": "HARD"
+      },
+      "source": "Item 66 #69, #78",
+      "status": "READY",
+      "successor": {
+        "node": "DN-AI-ACTCON",
+        "owner": "Asrın"
+      },
+      "unblock_evidence": "risk class/approval requirement defined per action; component evidence: evidence/readiness/DN-HITL-POLICY.json"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "NEED_BY_AMBIGUOUS",
+      "message": "Unresolved need-by expression retained: S3–S4",
+      "record_id": "DEP-076",
+      "severity": "WARNING",
+      "source": {
+        "heading": "DEP-076",
+        "line_end": 2190,
+        "line_start": 2180,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-076:\n  predecessor: {node: DN-HITL-POLICY, owner: \"Asrın\"}\n  successor: {node: DN-AI-ACTCON, owner: \"Asrın\"}\n  semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: START, required_readiness: COMPONENT_READY}\n  need_by: \"S3–S4\"   # sprint 4\n  fallback: null\n  unblock_evidence: \"risk class/approval requirement defined per action; component evidence: evidence/readiness/DN-HITL-POLICY.json\"\n  precise_requirement: \"HITL-AUTHORITY@1.0.0 defines L0–L4 and per-action approval requirements; deterministic evaluation returns authority level, decision, hard-human-required and dual-approval-required flags, rejects unsupported action/version/world/context, and has no model-output authority input. Identity authentication, approval persistence and command execution remain downstream.\"\n  risk_class: DR-1\n  source: \"Item 66 #69, #78\"\n  status: READY"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-009",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-009",
+        "line_end": 169990,
+        "line_start": 169990,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-009 | F1    | Asrın | AI-generated operational actions SHALL be represented as proposals rather than executed effects.                                                                      | T/N/E  | TE/EE    |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-010",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-010",
+        "line_end": 169991,
+        "line_start": 169991,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-010 | F1    | Asrın | Every AI proposal SHALL bind to the operational evidence/revision context on which it was generated.                                                                  | T/N    | TE       |"
+      }
+    }
+  ],
+  "execution_status": "UNAVAILABLE (documentation only)",
+  "milestone_id": "M3",
+  "requirements": [
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "EE"
+      ],
+      "id": "FR-AI-009",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-009",
+        "line_end": 169990,
+        "line_start": 169990,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-009 | F1    | Asrın | AI-generated operational actions SHALL be represented as proposals rather than executed effects.                                                                      | T/N/E  | TE/EE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "AI-generated operational actions SHALL be represented as proposals rather than executed effects.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N",
+        "E"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE"
+      ],
+      "id": "FR-AI-010",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-010",
+        "line_end": 169991,
+        "line_start": 169991,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-010 | F1    | Asrın | Every AI proposal SHALL bind to the operational evidence/revision context on which it was generated.                                                                  | T/N    | TE       |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "Every AI proposal SHALL bind to the operational evidence/revision context on which it was generated.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N"
+      ]
+    }
+  ],
+  "source_manifest": {
+    "09_change/development_review_policy.json": "f5f09ec64e9a63ae12a093e86286fb05a5bc8d1912906e7f95604b38c71c01bf",
+    "docs/01_Master_Project_Specification.md": "1554cb7cbe74092eee7149d8e6dc505b3b71fbe6093a9a5b6f69614dd9f2b3f0",
+    "docs/03_Requirements_Traceability_Matrix.md": "1772f4e6493e7a5665b524f7dc114ed8f1c0ddd7fb3e79e48299ca9e13b31efe",
+    "docs/04_Work_Breakdown_Structure.md": "8f6e8c9ba16160bc324bf6c80998e2b8c4fd8a205d777a8a2fca1438c5e1494d",
+    "docs/05_Dependency_Graph.md": "f0f7d11b09b701ac2c13d00a520278138cf4ded59f53318242630d913296a9a2",
+    "docs/06A_Asrin_Engineering_Roadmap.md": "0dea788dc98adf738b87267c62e6aa4c31f999a3d09ca5854ad1204aeca61b4a",
+    "docs/06B_Selman_Engineering_Roadmap.md": "8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160",
+    "docs/06C_Batu_Engineering_Roadmap.md": "01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17",
+    "docs/06D_Yavuz_Engineering_Roadmap.md": "cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a",
+    "docs/07_Milestone_and_Release_Plan.md": "f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692",
+    "docs/08_Definition_of_Ready_and_Done.md": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e",
+    "docs/09_Change_Control_Process.md": "0b08d327d81da72415049c6b92df8f95fc376ac4586c7edcf6d2770cdf77c73c",
+    "project_control/execution_preferences.yaml": "703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7"
+  },
+  "work_package": {
+    "architecture_refs": [
+      "ARCH-AI-PROPOSAL",
+      "ARCH-TWIN-FRESHNESS"
+    ],
+    "capability_area": "WP-AI",
+    "cut_fallback": "No cut; stale-proposal rejection is a hard gate.",
+    "deliverables": [
+      "Recommendation contract (IC-AI-004)",
+      "binding fields (WorldID, base revision, evidence set)",
+      "binding tests"
+    ],
+    "dependency_refs": [
+      "DEP-076"
+    ],
+    "dod_refs": [
+      "DOD-WP-01",
+      "DOD-WP-02",
+      "DOD-WP-03",
+      "DOD-WP-04",
+      "DOD-WP-06",
+      "DOD-WP-07",
+      "DOD-WP-12"
+    ],
+    "dor_refs": [
+      "DOR-WP-01",
+      "DOR-WP-02",
+      "DOR-WP-03",
+      "DOR-WP-04",
+      "DOR-WP-05",
+      "DOR-WP-06",
+      "DOR-WP-07",
+      "DOR-WP-08"
+    ],
+    "evidence_expectations": "CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.",
+    "id": "WP-AI-004",
+    "inputs_required_contracts": "gated by DEP-076 (DN-HITL-POLICY → DN-AI-ACTCON, HARD/START@COMPONENT_READY, need-by S3–S4)",
+    "integration_checkpoint": null,
+    "major_tasks": [
+      "define proposal schema with no command semantics",
+      "implement binding capture at proposal time",
+      "verify rejection paths when binding is stale (with Automation)"
+    ],
+    "milestone": "M3",
+    "nfr_class": null,
+    "primary_owner": {
+      "canonical_name": "Asrın Dündar",
+      "source_spelling": "Asrın"
+    },
+    "provenance": {
+      "heading": "WP-AI-004 — Action proposal and context binding",
+      "line_end": 3285,
+      "line_start": 3244,
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "raw_context": "#### WP-AI-004 — Action proposal and context binding\n\n| Field | Value |\n|---|---|\n| PrimaryOwner | Asrın |\n| Supporting owner (most frequent reviewer) | Batu |\n| ScopeClass | F1 |\n| Target milestone / sprint window | M3 / S5–S6 |\n| Readiness node (05) | DN-AI-ACTCON |\n| Size band (indicative, no hour estimates) | S (≈1–3 focused days) |\n| Status | NOT_STARTED |\n| Repository reference | TBD_BY_IMPLEMENTATION |\n\n**Purpose.** Emit proposals that are bound to the exact world, revision and evidence set they were reasoned from.\n\n**Source requirements (03).** FR-AI-009, FR-AI-010\n\n**Architecture components (02).** ARCH-AI-PROPOSAL, ARCH-TWIN-FRESHNESS\n\n**Inputs / required contracts.** gated by DEP-076 (DN-HITL-POLICY → DN-AI-ACTCON, HARD/START@COMPONENT_READY, need-by S3–S4)\n\n**Deliverables.**\n- Recommendation contract (IC-AI-004)\n- binding fields (WorldID, base revision, evidence set)\n- binding tests\n\n**Major tasks.**\n- define proposal schema with no command semantics\n- implement binding capture at proposal time\n- verify rejection paths when binding is stale (with Automation)\n\n**Verification work (03 planned families).** AV-SCEN-01, AV-SCEN-04, BENCH-RQ3-001, TEST-AI-BINDING, TEST-AUTH-NEG\n\n**Expected evidence artifact.** CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.\n\n**Risk hooks (Item 69).** —\n\n**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.\n\n**Cut / fallback semantics.** No cut; stale-proposal rejection is a hard gate.\n\n"
+    },
+    "purpose": "Emit proposals that are bound to the exact world, revision and evidence set they were reasoned from.",
+    "raw_dor_dod": "DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.",
+    "raw_planning_status": "NOT_STARTED",
+    "raw_planning_window": "M3 / S5–S6",
+    "raw_scope": "F1",
+    "readiness_refs": [
+      "DN-AI-ACTCON"
+    ],
+    "repository_reference": "TBD_BY_IMPLEMENTATION",
+    "requirement_refs": [
+      "FR-AI-009",
+      "FR-AI-010"
+    ],
+    "risk_hooks": "—",
+    "scope_class": "F1",
+    "size_band": "S (≈1–3 focused days)",
+    "sprint_window": "S5–S6",
+    "supporting_reviewers": [
+      {
+        "canonical_name": "Batuhan Kaya",
+        "source_spelling": "Batu"
+      }
+    ],
+    "title": "Action proposal and context binding",
+    "verification_expectations": "AV-SCEN-01, AV-SCEN-04, BENCH-RQ3-001, TEST-AI-BINDING, TEST-AUTH-NEG"
+  }
+}
