@@ -1,0 +1,54 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TEST-002-CURRENT-MAIN-C6F789A-20261208",
+  "work_package": "WP-TEST-002",
+  "source_main_sha": "c6f789a6560467d2048a328066ca32e22cce825e",
+  "technical_closure_sha": "fe8b7382bbc85da922148c97f6192671ea36e612",
+  "boundary_mode": "REAL",
+  "environment": "Locked CI Python 3.11 environment on exact current-main source; contract/schema fixture and trace checks only. No broker, database, final-evidence service, or factory data was used.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -q -c ci/pyproject.toml ci/tests/test_wp_test_002_contract_suite.py",
+    "uv run --project ci --locked python -m pytest -q -c ci/pyproject.toml ci/tests/test_contract_compatibility.py ci/tests/test_contract_resolved_compatibility.py ci/tests/test_contract_version_policy.py",
+    "PYTHONPATH=tools/trace/src python -B -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src python -B -m cap_trace drift --strict"
+  ],
+  "results": {
+    "registered_contract_suite": "18 passed in 10.18s",
+    "compatibility_regression_suite": "102 passed in 1.06s",
+    "trace_validate": {
+      "result": "PASS",
+      "checks": 12,
+      "findings": 0
+    },
+    "trace_drift": "PASS; no drift",
+    "required_exact_main_ci": [
+      {
+        "name": "ci",
+        "run_id": 48005752294,
+        "conclusion": "success",
+        "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+      },
+      {
+        "name": "projectctl-full-regression",
+        "run_id": 48005752372,
+        "conclusion": "success",
+        "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+      },
+      {
+        "name": "release",
+        "run_id": 48005752282,
+        "conclusion": "success",
+        "main_sha": "c6f789a6560467d2048a328066ca32e22cce825e"
+      }
+    ],
+    "TEST-EVT-SCHEMA": "PASS_CI_FIXTURE_SCHEMA_SCOPE",
+    "TEST-DATA-CONTRACTVALID": "PENDING_EV-L5_FINAL_EVIDENCE_EVALUATION",
+    "NFR-DATA-005": "EVIDENCE_PENDING"
+  },
+  "result": "PASS for the focused registered contract/schema and compatibility scope; EV-L5 final-evidence acceptance remains pending.",
+  "limitations": [
+    "The tests establish registered contract, schema-fixture, producer/consumer and compatibility behavior only; they do not establish live broker/database or downstream-consumer acceptance.",
+    "Canonical RTM section 19.16 leaves TEST-DATA-CONTRACTVALID EV-L5 final-evidence evaluation pending.",
+    "NFR-DATA-005 remains EVIDENCE_PENDING. No final-evidence bundle, EvidenceID, measured final-evidence result, or owner certification is claimed."
+  ]
+}

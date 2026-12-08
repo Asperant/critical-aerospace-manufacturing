@@ -1,0 +1,18 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-AA9D138-20261208",
+  "work_package": "WP-CORE-004",
+  "source_main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "technical_closure_sha": "d2753de2d6f142fca822c055a6ff6d3a809a40bf",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18.6 Alpine container, loopback-only port 55445, no persistent test volume; isolated test databases and runtime/migration roles.",
+  "command": "CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55445/ci CORE_TEST_DISPOSABLE=1 PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_rework.py services/manufacturing-core/tests/test_lineage.py services/manufacturing-core/tests/persistence/test_rework_persistence.py services/manufacturing-core/tests/persistence/test_lineage_persistence.py services/manufacturing-core/tests/persistence/test_genealogy_queries.py -m 'not integration or integration' -q",
+  "result": "PASS: 138 passed in 20.58 seconds at exact source main aa9d138bd633513f78edf52383814e0136603ef3.",
+  "additional_checks": {
+    "exact_main_ci": "ci and release passed; projectctl-full-regression failed in run 47992208214.",
+    "trace_validate": "PASS: 12 checks, zero findings.",
+    "trace_drift_strict": "PASS: no drift.",
+    "projectctl_startability": "STARTABLE; DEP-029 remains HARD/INTEGRATION@COMPONENT_READY and NOT_READY."
+  },
+  "cleanup": "The disposable PostgreSQL container was removed after execution."
+}
