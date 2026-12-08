@@ -6,6 +6,8 @@ refreshes. The structured post-merge record binds this exact main revision and
 the original WP-AI-002 technical closure
 `f8d0b6a364b327c01d06e86c82c8adb584447fdc`.
 
+Requirements (stable IDs, or NONE — reason / control-only scope; checked by TL-13): FR-AI-002, FR-AI-003, FR-SEC-004, FR-SEC-005.
+
 ## Results
 
 - Focused AI tool boundary suite on the updated Campaign 02 worktree: **21
