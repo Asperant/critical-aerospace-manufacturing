@@ -5,13 +5,18 @@ claims neither AV-SCEN-04 nor BENCH-RQ3-001.
 """
 
 import pytest
-from manufacturing_core.authz import PROTECTED_ACTIONS, Decision, evaluate
+from manufacturing_core.authz import (
+    CORE_COMMAND_PERMISSIONS,
+    PROTECTED_ACTIONS,
+    Decision,
+    evaluate,
+    evaluate_core_command,
+)
 
 ACTIONS = sorted(PROTECTED_ACTIONS)
 CANDIDATE_MEMBERS = {
     "PlaceLotOnHold",
     "ReleaseMaterialHold",
-    "DispatchLot",
     "IsolateMachine",
     "ReleaseMachineIsolation",
     "ActivateSchedule",
@@ -130,3 +135,13 @@ def test_evaluation_is_pure() -> None:
     assert evaluate(permissions, "IsolateMachine") is Decision.ALLOW
     assert evaluate(permissions, "IsolateMachine") is Decision.ALLOW
     assert permissions == before
+
+
+def test_dispatch_permission_uses_separate_core_rbac_map() -> None:
+    assert CORE_COMMAND_PERMISSIONS == {"DispatchLot": "core.lot.dispatch"}
+    assert evaluate_core_command({"core.lot.dispatch"}, "DispatchLot") is Decision.ALLOW
+    assert evaluate_core_command(set(), "DispatchLot") is Decision.DENY
+    assert (
+        evaluate_core_command({"core.lot.place_hold"}, "DispatchLot") is Decision.DENY
+    )
+    assert evaluate_core_command({"core.lot.dispatch"}, "Unknown") is Decision.DENY

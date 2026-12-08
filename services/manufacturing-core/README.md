@@ -116,6 +116,12 @@ mapping, no Automation binding and no HTTP or IdP wiring, and nothing here claim
 API or integration acceptance (TEST-SEC-AUTHZ-NEG at INTEGRATION, AV-SCEN-04 and
 BENCH-RQ3-001 remain unexecuted).
 
+`CoreTransitionService.dispatch_lot` has a separate exact command-permission
+check: `authorize_core_command` requires `core.lot.dispatch` before command
+acceptance. This RBAC check does not add `DispatchLot` to the governed
+`PROTECTED_ACTIONS`/AuthorityPolicy catalog. Its permission collection remains
+caller-supplied until the authenticated identity boundary is wired.
+
 ## Typed command acceptance — WP-CORE-003
 
 `manufacturing_core.commands` publishes the v1 typed operational command

@@ -24,7 +24,7 @@ from manufacturing_core.commands import (
     PlaceLotOnHold,
     ReleaseMaterialHold,
 )
-from manufacturing_core.enforcement import authorize
+from manufacturing_core.enforcement import authorize, authorize_core_command
 from manufacturing_core.events_v1 import (
     EntityReference,
     LotDispatchAuthorizedEvent,
@@ -575,7 +575,7 @@ class CoreTransitionService:
         now: datetime | None = None,
         expected_world_id: str | None = None,
     ):
-        authorize(permissions, "DispatchLot")
+        authorize_core_command(permissions, "DispatchLot")
         return self._log_rejection(
             command,
             self.ledger.accept(
