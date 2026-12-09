@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import psycopg
+from cap_observability.propagation import server_span
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from manufacturing_core.commands import (
@@ -81,21 +82,28 @@ def create_app() -> FastAPI:
         request.state.correlation_id = correlation_id
         started = time.perf_counter()
         status = 500
-        try:
-            response = await call_next(request)
-            status = response.status_code
-            response.headers[CORRELATION_HEADER] = correlation_id
-            return response
-        finally:
-            route = request.scope.get("route")
-            record_http_access(
-                correlation_id=correlation_id,
-                method=request.method,
-                route=getattr(route, "path", None) or "unmatched",
-                operation_id=getattr(route, "operation_id", None),
-                status=status,
-                duration_ms=(time.perf_counter() - started) * 1000,
-            )
+        # WP-OBS-002: Core is internal; it continues the caller's W3C trace, so the
+        # events a command writes carry that trace to their consumers.
+        with server_span(f"HTTP {request.method}", dict(request.headers)) as span:
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                response.headers[CORRELATION_HEADER] = correlation_id
+                return response
+            finally:
+                route = request.scope.get("route")
+                span.update_name(
+                    f"{request.method} {getattr(route, 'path', None) or 'unmatched'}"
+                )
+                span.set_attribute("http.response.status_code", status)
+                record_http_access(
+                    correlation_id=correlation_id,
+                    method=request.method,
+                    route=getattr(route, "path", None) or "unmatched",
+                    operation_id=getattr(route, "operation_id", None),
+                    status=status,
+                    duration_ms=(time.perf_counter() - started) * 1000,
+                )
 
     @app.get("/healthz")
     def healthz(request: Request) -> JSONResponse:

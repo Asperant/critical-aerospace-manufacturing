@@ -28,6 +28,7 @@ from uuid import NAMESPACE_URL, uuid5
 import nats
 import psycopg
 from cap_artifacts import ArtifactStore, S3Client, StoreConfig
+from cap_observability.propagation import inject
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from manufacturing_scheduler import (
@@ -223,11 +224,13 @@ def _core_json(
     body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload = None if body is None else json.dumps(body).encode("utf-8")
+    headers = {"Content-Type": "application/json"} if payload else {}
+    inject(headers)  # WP-OBS-002: Core continues this request's trace
     request = UrlRequest(
         f"{settings.core_url.rstrip('/')}{path}",
         method=method,
         data=payload,
-        headers={"Content-Type": "application/json"} if payload else {},
+        headers=headers,
     )
     try:
         with urlopen(request, timeout=10) as response:  # noqa: S310 - configured internal demo boundary
