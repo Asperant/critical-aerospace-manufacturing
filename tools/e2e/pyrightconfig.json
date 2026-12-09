@@ -1,0 +1,7 @@
+{
+  "include": ["src", "tests"],
+  "extraPaths": ["src", "../release/src", "tests"],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "standard",
+  "strict": ["src"]
+}

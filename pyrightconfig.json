@@ -19,6 +19,7 @@
     {"root": "ci", "extraPaths": ["ci", "ci/scripts", "ci/tests", "packages/contracts/src"]},
     {"root": "tools/trace", "extraPaths": ["tools/trace/src"]},
     {"root": "tools/release", "extraPaths": ["tools/release/src", "tools/release/tests"]},
+    {"root": "tools/e2e", "extraPaths": ["tools/e2e/src", "tools/e2e/tests", "tools/release/src"]},
     {
       "root": "services/manufacturing-simulator",
       "extraPaths": [
