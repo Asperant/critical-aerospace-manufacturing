@@ -202,6 +202,10 @@ jobs:
           uv run --project ci --locked python -m pytest -c services/scheduler-service/pyproject.toml services/scheduler-service/tests -q -p pytest_quarantine
           uv run --project ci --locked python -m pytest evidence/WP-SCH-001/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/scheduler-service/pyrightconfig.json
+      - name: Automation pre-execution revalidation tests and typing (WP-AUTO-003)
+        run: |
+          uv run --project ci --locked python -m pytest -c services/automation/pyproject.toml services/automation/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project services/automation/pyrightconfig.json
       - name: mfgctl tests (quarantine-aware)
         run: uv run --project ci --locked python -m pytest tools/mfgctl/tests -q -p pytest_quarantine
       - name: Observability standard tests and typing (WP-OBS-001)
