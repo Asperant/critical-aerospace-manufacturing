@@ -326,7 +326,7 @@ Solid edges are populated in this Draft (planned). Dotted edges are structurally
 |---|---|---|---|
 | DERIVED_FROM | REQ → DEC | Yes, all 306 | Item + invariant granularity; owner semantic confirmation pending (GAP-RTM-006) |
 | ALLOCATED_TO | REQ → ARCH | Yes, all 306 | Only 02 registry IDs; coarse allocations flagged |
-| DECIDED_BY | REQ → ADR | Partial (5 requirements carry edges) | ADR IDs minted in `docs/adr/` (ADR-0001…ADR-0013 by 02 backfill list position, CHG-029); edges reference `ADR-NNNN` — never counts as verification (RTM-INV-17) |
+| DECIDED_BY | REQ → ADR | Partial (6 requirements carry edges) | ADR IDs minted in `docs/adr/` (ADR-0001…ADR-0013 by 02 backfill list position, CHG-029; ADR-0014 OD-DATA-01, WP-OBJ-001); edges reference `ADR-NNNN` — never counts as verification (RTM-INV-17) |
 | EXPOSED_BY | REQ → CONTRACT | Where cross-service | IC-* namespaces from 02; exact schema versions TBD |
 | REALIZED_BY | REQ → IMPL | Planned surface only | Repository path = TBD_BY_IMPLEMENTATION (00 §7.3) |
 | USES_DATA / USES_MODEL / GOVERNED_BY | REQ → DATA/MODEL/POLICY | Artifact *types* | No DatasetVersion/ModelPackage IDs invented |
@@ -403,7 +403,7 @@ Evidence environment classes (Item 83 #70): DEV · CI · INTEGRATION · EVALUATI
 | <AREA>-Rnn (ARCH-R01, AUTO-R04, …) | EXISTING | 01 Item 69 Risk Register | MITIGATES hook targets (priority not restated) |
 | OD-*, R-001…R-009 | EXISTING | 02 Open Decisions / Reconciliation Register | Referenced, never resolved |
 | GAP-RTM-nnn | DERIVED (document-local) | This RTM | Findings register (View I) |
-| ADR-NNNN | EXISTING | `docs/adr/README.md` (CHG-029) | Minted ADR identity (ADR-0001…ADR-0013 backfill set); replaces the former `ADR:backfill-NN` placeholder reference |
+| ADR-NNNN | EXISTING | `docs/adr/README.md` (CHG-029) | Minted ADR identity (ADR-0001…ADR-0013 backfill set; ADR-0014 onward as decisions are taken); replaces the former `ADR:backfill-NN` placeholder reference |
 
 **Namespace hazards:** `WP-*` (Item 82 workload profiles) versus WBS work-package IDs was recorded as GAP-RTM-013 and is resolved by convention in 04 (full-pattern parsing `WP-[A-Z0-9]+-[0-9]{3}`; profiles carry no numeric suffix); `CP-SMALL/NORMAL/STRESS` (Item 51) vs `CP-1/2/3` critical paths (GAP-RTM-014); `RES-*` drills vs `NFR-RES-*` vs `RES-INV-*`, and 01 Item 34 two-digit `ARCH-INV-nn` vs 02 global three-digit `ARCH-INV-nnn` (GAP-RTM-016). This RTM cites only 01 two-digit `ARCH-INV-04` and avoids 02's global sequence in DERIVED_FROM.
 
@@ -7163,6 +7163,7 @@ NFR-DATA-001:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-DATA-001 L172444"}
   DERIVED_FROM: [ITEM-37, ITEM-49, SEC-INV-28, ART-INV-03]
   ALLOCATED_TO: [ARCH-DATA-OBJ, ARCH-DATA-LINEAGE]
+  DECIDED_BY: ["ADR-0014"]
   REALIZED_BY: {surface: "ArtifactReference contract, SHA-256 content identity verified at finalize and on read, write-once registry, consistency sweep", deployable: "shared artifact package used by producing services", ref: "packages/artifacts/src/cap_artifacts/; packages/artifacts/src/cap_artifacts/migrations/0001_registry.sql"}
   MEASUREMENT: {metric: "final critical immutable artifacts with verified checksum/content identity", threshold: "100%", workload: "final critical artifacts", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-DATA-CHECKSUM]
