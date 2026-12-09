@@ -83,6 +83,17 @@ root-owned volumes, and seaweedfs adds back `DAC_READ_SEARCH` only to read the
 host-owned 0600 `s3.json`. `stack.sh posture` checks the created containers with
 `docker inspect` (CI runs it after `up full`).
 
+## Service identities (WP-SEC-002)
+
+`service_identities.json` is the matrix of which generated credential each service
+receives; a test regenerates the state files and compares them exactly, and fails
+if a long-running client holds a super-credential (PostgreSQL superuser, S3 admin,
+Keycloak admin). Temporal (`cap_temporal`) and MLflow (`cap_mlflow`) log in with
+their own unprivileged roles that own only their databases; the one-shot
+`postgres-identities` job creates them and hands over objects an earlier run
+created as the superuser. NATS, Valkey and the Temporal frontend still accept
+unauthenticated clients; the matrix lists them as open gaps.
+
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
 `readiness.json` lists every runtime edge out of DN-PLAT-INTEG in 05 (DEP-005,
