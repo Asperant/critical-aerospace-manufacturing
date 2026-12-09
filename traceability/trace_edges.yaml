@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f75382369dbd1fb3c17e383db175b2cd438990d4bd67e5cdeee7f2b6f06168ca
+  sha256: 785ffdecdfbb1434f0386e798db9f0a2c1f9e8bde0b2157fa320211ba52391ee
 requirements:
   FR-GOV-001:
     meta:
@@ -2479,13 +2479,14 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification.'
     realization:
       surface: ActionCatalog registry (risk level, preconditions, idempotency, valid world types)
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; permission, timeout, retry, compensation and expected-event metadata remain TBD_BY_IMPLEMENTATION
   FR-AUTO-013:
     meta:
       class: F1
@@ -2497,13 +2498,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification.'
     realization:
       surface: external-approval gate (no self-authorization)
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION
   FR-AUTO-014:
     meta:
       class: F0
@@ -7638,6 +7640,8 @@ edges:
 - {"from": "FR-AUTO-012", "relation": "DERIVED_FROM", "to": "AUTO-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "DERIVED_FROM", "to": "AUTH-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-ACTIONCAT", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-012", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/catalog.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-012", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/gate.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-012", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "GOVERNED_BY", "to": "ActionCatalog", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "VERIFIED_BY", "to": "TEST-AUTO-ACTIONCAT", "applicability": "PLANNED"}
@@ -7648,6 +7652,8 @@ edges:
 - {"from": "FR-AUTO-013", "relation": "DERIVED_FROM", "to": "HITL-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-ACTIONCAT", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-POLICY", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-013", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/catalog.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-013", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/gate.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-013", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
