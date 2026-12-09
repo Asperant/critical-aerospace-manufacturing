@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 33733e7f9de77d89c32d95defc04229fa9ab6955b13ead966cb77e7a1f60e060
+  sha256: c84283a70210f2bb7005443dceb2cb1986519325a591d95bb287461d76f9589b
 requirements:
   FR-GOV-001:
     meta:
@@ -3123,7 +3123,7 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs'
+      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client'
       deployable: service identity infrastructure
       ref: infra/compose/service_identities.json; infra/compose/compose.yaml; infra/compose/stack.sh
   FR-SEC-003:

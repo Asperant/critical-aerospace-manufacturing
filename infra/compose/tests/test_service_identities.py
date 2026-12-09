@@ -124,7 +124,7 @@ def test_every_anonymous_data_plane_is_a_declared_gap() -> None:
         for n, e in MATRIX["services"].items()
         if "anonymous" in " ".join(e["identities"])
     }
-    assert {"nats"} <= set(MATRIX["anonymous"])
+    assert "nats" not in MATRIX["anonymous"], "NATS has per-service users"
     assert all(reason for reason in MATRIX["anonymous"].values())
     assert set(MATRIX["anonymous"]) <= set(SERVICES)
     assert all(
@@ -284,3 +284,125 @@ def test_postgres_rejects_unauthenticated_logins(parts: dict[str, str]) -> None:
     finally:
         if env_password is not None:
             os.environ["PGPASSWORD"] = env_password
+
+
+# ------------------------------------------- REAL NATS (after `stack.sh up full`) ---
+
+
+def _nats_endpoint() -> tuple[str, str, str]:
+    """(host:port, monitor user, monitor password) from `stack.sh env`."""
+    from urllib.parse import urlparse
+
+    value = os.environ.get("CAP_NATS_URL")
+    if not value:
+        pytest.fail(
+            "CAP_NATS_URL is not set: run infra/compose/stack.sh up and export its env"
+        )
+    url = urlparse(value)
+    assert (
+        url.username and url.password
+    ), "host NATS URL must carry the monitor identity"
+    return f"{url.hostname}:{url.port}", url.username, url.password
+
+
+def _state_secret(name: str) -> str:
+    state = Path(
+        os.environ.get("CAP_PLATFORM_STATE_DIR", "~/.local/state/cap-platform")
+    ).expanduser()
+    for line in (state / "nats.env").read_text("utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key == name and value:
+            return value
+    pytest.fail(f"{name} missing from nats.env")
+
+
+async def _connect(server: str, errors: list[str], **auth: str) -> Any:
+    import nats
+
+    async def on_error(exc: Exception) -> None:
+        errors.append(str(exc))
+
+    return await nats.connect(
+        f"nats://{server}",
+        connect_timeout=5,
+        max_reconnect_attempts=0,
+        allow_reconnect=False,
+        error_cb=on_error,
+        **auth,
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("auth", [{}, {"user": "cap-monitor", "password": "wrong"}])
+def test_nats_rejects_anonymous_and_wrong_password(auth: dict[str, str]) -> None:
+    import asyncio
+
+    server, _, _ = _nats_endpoint()
+    errors: list[str] = []
+
+    async def attempt() -> None:
+        nc = await _connect(server, errors, **auth)
+        await nc.close()
+
+    with pytest.raises(Exception):  # noqa: B017 - any refusal; the reason is asserted
+        asyncio.run(attempt())
+    assert any("authorization" in e.lower() for e in errors), errors
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("who", ["cap-monitor", "cap-twin"])
+def test_non_publishers_cannot_inject_core_events(who: str) -> None:
+    import asyncio
+
+    server, monitor_user, monitor_password = _nats_endpoint()
+    password = (
+        monitor_password
+        if who == monitor_user
+        else _state_secret("CAP_NATS_TWIN_PASSWORD")
+    )
+
+    async def attempt() -> tuple[int, int, bool, list[str]]:
+        errors: list[str] = []
+        nc = await _connect(server, errors, user=who, password=password)
+        try:
+            js = nc.jetstream()
+            before = (
+                (await js.stream_info("CAP_EVENTS")).state.messages
+                if who == monitor_user
+                else -1
+            )
+            refused = False
+            try:
+                await js.publish("cap.core.events", b"{}", timeout=2)
+            except Exception:  # noqa: BLE001 - no ACK is the expected outcome
+                refused = True
+            await asyncio.sleep(0.5)
+            after = (
+                (await js.stream_info("CAP_EVENTS")).state.messages
+                if who == monitor_user
+                else -1
+            )
+            return before, after, refused, errors
+        finally:
+            await nc.close()
+
+    before, after, refused, errors = asyncio.run(attempt())
+    assert refused, f"{who} published a Core event"
+    assert before == after
+    assert any("permissions violation" in e.lower() for e in errors), errors
+
+
+@pytest.mark.integration
+def test_monitor_reads_stream_state() -> None:
+    import asyncio
+
+    server, user, password = _nats_endpoint()
+
+    async def read() -> int:
+        nc = await _connect(server, [], user=user, password=password)
+        try:
+            return (await nc.jetstream().stream_info("CAP_EVENTS")).state.messages
+        finally:
+            await nc.close()
+
+    assert asyncio.run(read()) >= 0

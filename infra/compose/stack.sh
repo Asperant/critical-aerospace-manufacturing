@@ -65,7 +65,8 @@ secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECRET CAP_S3_WRITER_SECRET CAP_S3_READER_SECRET
   CAP_S3_MLFLOW_SECRET CAP_QDRANT_API_KEY CAP_KEYCLOAK_SMOKE_CLIENT_SECRET
   CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD
-  CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD)
+  CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD
+  CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -106,6 +107,11 @@ load_credentials() {
   [[ -f "${STATE_DIR}/s3.json" ]] && s3_before="$(cat "${STATE_DIR}/s3.json")"
   ( umask 077
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
+    # WP-SEC-002: the NATS server validates one user per client deployable; host
+    # tooling (stack.sh env, AV scenarios) gets the read-only cap-monitor user.
+    printf 'CAP_NATS_RELAY_PASSWORD=%s\nCAP_NATS_TWIN_PASSWORD=%s\nCAP_NATS_BFF_PASSWORD=%s\nCAP_NATS_MONITOR_PASSWORD=%s\n' \
+      "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats.env"
+    printf 'CAP_NATS_USER=cap-monitor\nCAP_NATS_PASSWORD=%s\n' "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats-host.env"
     # WP-SEC-002: the one-shot job that creates the per-service PostgreSQL roles.
     printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\n' \
       "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
@@ -115,12 +121,12 @@ load_credentials() {
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-core.env"
     printf 'CAP_CORE_DSN=postgresql://cap_core_runtime:%s@postgres:5432/cap\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-seed.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
-      "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n' \
-      "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-twin.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\n' \
-      "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-relay:%s@nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
+      "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_NATS_RELAY_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-twin:%s@nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n' \
+      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" > "${STATE_DIR}/demo-twin.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_NATS_URL=nats://cap-bff:%s@nats:4222\n' \
+      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
     # WP-PLAT-003: the platform realm's smoke-client secret, resolved by Keycloak on import.
     printf 'KC_BOOTSTRAP_ADMIN_PASSWORD=%s\nCAP_KEYCLOAK_SMOKE_CLIENT_SECRET=%s\nCAP_DEMO_USER_PASSWORD=%s\n' \
       "${CAP_KEYCLOAK_ADMIN_PASSWORD}" "${CAP_KEYCLOAK_SMOKE_CLIENT_SECRET}" "${CAP_DEMO_USER_PASSWORD}" > "${STATE_DIR}/keycloak.env"
@@ -216,7 +222,7 @@ case "${1:-}" in
   env)
     load_credentials
     echo "CAP_PG_DSN=postgresql://cap:${CAP_POSTGRES_PASSWORD}@127.0.0.1:${CAP_PG_PORT}/cap"
-    echo "CAP_NATS_URL=nats://127.0.0.1:${CAP_NATS_PORT}"
+    echo "CAP_NATS_URL=nats://cap-monitor:${CAP_NATS_MONITOR_PASSWORD}@127.0.0.1:${CAP_NATS_PORT}"  # read-only
     echo "CAP_NATS_MONITOR_URL=http://127.0.0.1:${CAP_NATS_MON_PORT}"
     echo "CAP_VALKEY_URL=redis://127.0.0.1:${CAP_VALKEY_PORT}/0"
     echo "CAP_S3_ENDPOINT=http://127.0.0.1:${CAP_S3_PORT}"

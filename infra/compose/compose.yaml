@@ -151,7 +151,16 @@ services:
     <<: *hardened
     image: nats:2.10.22-alpine
     profiles: *infra-profiles
-    command: ["-js", "-sd", "/data", "-m", "8222"]
+    # WP-SEC-002 / FR-SEC-002: no anonymous client. Each deployable has its own
+    # user, scoped to the subjects and JetStream API calls it actually makes;
+    # passwords come from nats.env (stack.sh), never from this file.
+    command: ["-c", "/etc/nats/cap.conf"]
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/nats.env
+        required: false  # a missing password stops NATS with a clear error
+    configs:
+      - source: nats-server-conf
+        target: /etc/nats/cap.conf
     volumes:
       - nats-data:/data
     ports:
@@ -721,6 +730,35 @@ volumes:
   qdrant-data:
 
 configs:
+  # WP-SEC-002: NATS server with per-service users (see the nats service).
+  nats-server-conf:
+    content: |
+      listen: "0.0.0.0:4222"
+      http: "0.0.0.0:8222"
+      jetstream { store_dir: "/data" }
+      authorization {
+        users = [
+          # Outbox relay: publishes Core events and provisions their stream.
+          { user: "cap-relay", password: $$CAP_NATS_RELAY_PASSWORD,
+            permissions: {
+              publish: { allow: ["cap.core.events", "$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.STREAM.CREATE.CAP_EVENTS"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          # Twin worker: reads the stream only through its durable consumer.
+          { user: "cap-twin", password: $$CAP_NATS_TWIN_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary.>", "$$JS.API.CONSUMER.DURABLE.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.MSG.NEXT.CAP_EVENTS.twin-primary", "$$JS.ACK.CAP_EVENTS.twin-primary.>"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          # BFF health and the host's read-only tooling: stream and consumer state.
+          { user: "cap-bff", password: $$CAP_NATS_BFF_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          { user: "cap-monitor", password: $$CAP_NATS_MONITOR_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+        ]
+      }
   # WP-SEC-002: PostgreSQL service roles (run by postgres-identities).
   postgres-identities-sql:
     content: |

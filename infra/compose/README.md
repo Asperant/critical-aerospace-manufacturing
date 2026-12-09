@@ -91,8 +91,11 @@ if a long-running client holds a super-credential (PostgreSQL superuser, S3 admi
 Keycloak admin). Temporal (`cap_temporal`) and MLflow (`cap_mlflow`) log in with
 their own unprivileged roles that own only their databases; the one-shot
 `postgres-identities` job creates them and hands over objects an earlier run
-created as the superuser. NATS, Valkey and the Temporal frontend still accept
-unauthenticated clients; the matrix lists them as open gaps.
+created as the superuser. NATS accepts no anonymous client: `cap-relay`,
+`cap-twin` and `cap-bff` may each use only the subjects and JetStream API calls
+they make, and host tooling (`stack.sh env` `CAP_NATS_URL`, the AV scenarios) uses
+the read-only `cap-monitor` user from `nats-host.env`. Valkey and the Temporal
+frontend still accept unauthenticated clients; the matrix lists them as open gaps.
 
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
