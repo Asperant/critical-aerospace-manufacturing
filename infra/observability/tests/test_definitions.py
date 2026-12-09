@@ -168,3 +168,12 @@ def test_stack_pulls_pinned_images_with_retry_and_mirror() -> None:
     o2 = SERVICES["openobserve"]["image"]
     assert o2.startswith("public.ecr.aws/zinclabs/openobserve:")
     assert "docker.io/openobserve/openobserve:${1##*:}" in script  # same tag
+
+
+def test_collector_joins_the_shared_telemetry_network() -> None:
+    """WP-OBS-001: platform services send OTLP to otel-collector:4318 on cap-telemetry."""
+    assert COMPOSE["networks"]["telemetry"] == {"name": "cap-telemetry"}
+    assert set(SERVICES["otel-collector"]["networks"]) == {"default", "telemetry"}
+    assert "telemetry" not in SERVICES["openobserve"].get("networks", [])
+    script = (HERE / "stack.sh").read_text("utf-8")
+    assert "docker network create cap-telemetry" in script

@@ -119,7 +119,8 @@ ensure_images() {
 }
 
 wait_for() {
-  local name="$1" url="$2" tries=90
+  # The Collector took about 2 minutes to answer under I/O load on the shared host.
+  local name="$1" url="$2" tries=300
   until curl -fsS -o /dev/null "${url}" 2>/dev/null; do
     tries=$((tries - 1))
     if [[ $tries -le 0 ]]; then
@@ -154,6 +155,7 @@ case "${1:-}" in
     load_credentials
     mask_in_ci
     ensure_images
+    docker network inspect cap-telemetry >/dev/null 2>&1 || docker network create cap-telemetry >/dev/null
     "${COMPOSE[@]}" up --detach --pull never
     resolve_ports
     wait_for openobserve "http://127.0.0.1:${O2_HTTP_PORT}/healthz"

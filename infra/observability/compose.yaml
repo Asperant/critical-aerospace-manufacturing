@@ -43,11 +43,20 @@ services:
       - "127.0.0.1:${OTEL_HEALTH_PORT-53133}:13133"
     depends_on:
       - openobserve
+    networks: [default, telemetry]
     deploy:
       resources:
         limits:
           memory: 256m
     restart: unless-stopped
+
+networks:
+  default: {}
+  # Platform services send OTLP to otel-collector:4318 on this shared network
+  # (infra/compose/compose.yaml); stack.sh creates it outside any
+  # project so no `down` removes it while the other stack still uses it.
+  telemetry:
+    name: cap-telemetry
 
 volumes:
   openobserve-data:

@@ -177,6 +177,7 @@ case "${1:-}" in
     load_credentials
     mask_in_ci
     mapfile -t args < <(profile_args "${profiles[@]}")
+    docker network inspect cap-telemetry >/dev/null 2>&1 || docker network create cap-telemetry >/dev/null
     "${COMPOSE[@]}" "${args[@]}" pull --quiet --ignore-buildable
     if [[ -z "${CAP_COMPOSE_OVERRIDE:-}" ]]; then
       "${COMPOSE[@]}" "${args[@]}" build --quiet
