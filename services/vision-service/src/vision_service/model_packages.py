@@ -13,6 +13,10 @@ ONNX artifact -> evaluation and parity reports (02: ModelPackage provenance chai
 - the evaluation and parity reports are committed, hash-pinned, name the same ONNX
   sha256, and parity passed;
 - the package is not promoted (promotion is MLflow/WP-VDATA-004 governance).
+
+WP-VIS-003 adds ``segmentation`` (FR-VIS-004) and ``anomaly_detection`` (FR-VIS-005).
+An anomaly package must be a single ``anomaly`` score whose evaluation report states
+how it is independent of the closed-set classifier (``independence``).
 """
 
 from __future__ import annotations
@@ -52,7 +56,9 @@ PACKAGE_FIELDS = frozenset(
         "promoted",
     }
 )
-TASKS = frozenset({"classification", "localization"})
+TASKS = frozenset(
+    {"classification", "localization", "segmentation", "anomaly_detection"}
+)
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -104,7 +110,7 @@ def load_package(path: Path, repo: Path) -> dict[str, Any]:
     ):
         raise _fail("package: file location differs from identity")
     if record["task"] not in TASKS:
-        raise _fail("task: classification or localization required")
+        raise _fail("task: unknown task")
     if record["promoted"] is not False:
         raise _fail("promoted: promotion is not recorded here (WP-VDATA-004)")
     artifact = _obj(record["artifact"], "artifact")
@@ -147,6 +153,10 @@ def load_package(path: Path, repo: Path) -> dict[str, Any]:
         raise _fail("evaluation: report is not for this artifact")
     if evaluation.get("final_test_digest") != split.final_test_digest:
         raise _fail("evaluation: report is not on the sealed FINAL_TEST")
+    if record["task"] == "anomaly_detection" and (
+        record["classes"] != ["anomaly"] or not evaluation.get("independence")
+    ):
+        raise _fail("anomaly: one anomaly score with a stated classifier independence")
     parity = _report(repo, _obj(record["parity"], "parity"), "parity")
     if parity.get("onnx_sha256") != onnx_sha or parity.get("verdict") != "PASS":
         raise _fail("parity: report must pass for this artifact")

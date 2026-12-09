@@ -89,7 +89,8 @@ def test_copy_loads(repo: Path) -> None:
         ),
         (lambda r: r["artifact"].update(sha256="0" * 64), "not for this artifact"),
         (lambda r: r["evaluation"].update(sha256="0" * 64), "pinned sha256"),
-        (lambda r: r.update(task="segmentation"), "task"),
+        (lambda r: r.update(task="tracking"), "task"),
+        (lambda r: r.update(task="anomaly_detection"), "anomaly"),
         (lambda r: r.pop("parity"), "fields"),
     ],
 )
