@@ -5766,8 +5766,8 @@ FR-SEC-004:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-004 L170099"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, AGENT-INV-04]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5779,8 +5779,8 @@ FR-SEC-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-005 L170100"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, KG-INV-08, AGENT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
