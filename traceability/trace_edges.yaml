@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 3c18da736c1394d88dd7d4b69ec9f37eb2d19b769334f2405f567e0b3b74e20c
+  sha256: f75382369dbd1fb3c17e383db175b2cd438990d4bd67e5cdeee7f2b6f06168ca
 requirements:
   FR-GOV-001:
     meta:
@@ -9060,6 +9060,7 @@ edges:
 - {"from": "NFR-DATA-001", "relation": "DERIVED_FROM", "to": "ART-INV-03", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
+- {"from": "NFR-DATA-001", "relation": "DECIDED_BY", "to": "ADR-0014", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-001", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-001", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/migrations/0001_registry.sql", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-001", "relation": "VERIFIED_BY", "to": "TEST-DATA-CHECKSUM", "applicability": "PLANNED"}
