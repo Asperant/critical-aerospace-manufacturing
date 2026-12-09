@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:tool-output:proposal-ref:v1",
+  "title": "AI recovery proposal reference",
+  "type": "object",
+  "properties": {
+    "proposal_id": {"type": "string", "pattern": "^\\S+$"},
+    "proposal_revision": {"type": "string", "pattern": "^\\S+$"},
+    "world_id": {"type": "string", "pattern": "^\\S+$"},
+    "base_revision": {"type": "string", "pattern": "^\\S+$"},
+    "evidence_refs": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^\\S+$"},
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": ["proposal_id", "proposal_revision", "world_id", "base_revision", "evidence_refs"],
+  "additionalProperties": false
+}

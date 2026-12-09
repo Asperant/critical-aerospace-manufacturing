@@ -1,0 +1,18 @@
+demo-ui	320e4c435f19	running	Up 10 seconds (healthy)
+demo-bff	9a6ef794ac6b	running	Up 23 seconds (healthy)
+demo-twin	9a6ef794ac6b	running	Up 37 seconds (healthy)
+demo-relay	9a6ef794ac6b	running	Up 54 seconds (healthy)
+demo-core	9a6ef794ac6b	running	Up 46 seconds (healthy)
+demo-seed	9a6ef794ac6b	exited	Exited (0) About a minute ago
+mlflow	97530940d763	running	Up About a minute (healthy)
+demo-migrate	9a6ef794ac6b	exited	Exited (0) About a minute ago
+mlflow-init	97530940d763	exited	Exited (0) About a minute ago
+postgres	postgres:18.6-alpine	running	Up 21 minutes (healthy)
+temporal-namespace	temporalio/admin-tools:1.32.1	running	Up 5 hours (healthy)
+temporal	temporalio/server:1.32.1	running	Up 7 hours (healthy)
+qdrant	qdrant/qdrant:v1.19.2	running	Up 7 hours (healthy)
+temporal-schema	temporalio/admin-tools:1.32.1	exited	Exited (0) About a minute ago
+seaweedfs	chrislusf/seaweedfs:3.80	running	Up 7 hours (healthy)
+nats	nats:2.10.22-alpine	running	Up 7 hours (healthy)
+keycloak	quay.io/keycloak/keycloak:26.0.5	running	Up 7 hours (healthy)
+valkey	valkey/valkey:8.0.1-alpine	running	Up 7 hours (healthy)

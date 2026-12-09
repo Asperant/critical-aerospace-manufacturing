@@ -1,0 +1,41 @@
+{
+  "schema": "cap.wp-ci-observation/v1",
+  "work_package": "WP-TWIN-002",
+  "validation_main_sha": "17c80925e64307cd01388e465fbbdc70df72248d",
+  "required_main_runs": [
+    {
+      "name": "ci",
+      "run_id": 47957228881,
+      "conclusion": "success",
+      "main_sha": "17c80925e64307cd01388e465fbbdc70df72248d",
+      "jobs": {
+        "t1-unit": "success",
+        "t1-static": "success",
+        "t1-contract": "success",
+        "t1-integration": "skipped_by_scope",
+        "ci-gate": "success"
+      }
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47957228738,
+      "conclusion": "success",
+      "main_sha": "17c80925e64307cd01388e465fbbdc70df72248d"
+    },
+    {
+      "name": "release",
+      "run_id": 47957228873,
+      "conclusion": "success",
+      "main_sha": "17c80925e64307cd01388e465fbbdc70df72248d"
+    }
+  ],
+  "real_integration": {
+    "run_id": 47931178957,
+    "job_id": 147019791420,
+    "source_main_sha": "4f56e3202eb0f8614f7d09ac852b38df3ec1458f",
+    "conclusion": "success",
+    "boundary_mode": "REAL",
+    "scope": "PostgreSQL/NATS Twin persistence, Core outbox projection, JetStream broker recovery and stale-state browser acceptance",
+    "source_stability_check": "No Twin source, Twin test, Core-to-Twin integration test, broker-recovery test, or browser-acceptance file changed between this run's source main and validation main 17c8092."
+  }
+}

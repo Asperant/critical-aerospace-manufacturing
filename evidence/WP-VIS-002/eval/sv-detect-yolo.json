@@ -1,0 +1,132 @@
+{
+ "schema": "vision.model-evaluation/v1",
+ "task": "sv-detect",
+ "model_onnx_sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+ "split": "vision-synthetic-sv-split@1",
+ "dataset_version": "vision-synthetic-sv@1",
+ "final_test_digest": "fae0abd1f85a78d3ce7014b017594f87d3ddc02aa9c20b4eb9ad6421a9979be6",
+ "classes": [
+  "spot",
+  "scratch",
+  "ring"
+ ],
+ "threshold_selection": "max F1 on CALIBRATION, applied unchanged to FINAL_TEST",
+ "bootstrap": {
+  "resamples": 1000,
+  "seed": 20261207,
+  "unit": "image"
+ },
+ "metrics": {
+  "per_class": {
+   "spot": {
+    "support_boxes": 60,
+    "ap50": 0.9281628947795343,
+    "ap50_ci95": [
+     0.8524636358300745,
+     0.9891503201413037
+    ],
+    "ap50_95": 0.6588010346757487,
+    "ap10_supplementary": 0.9517539378598007,
+    "calibrated_conf": 0.4201,
+    "at_calibrated_conf": {
+     "precision": 0.6436781609195402,
+     "recall": 0.9333333333333333,
+     "f1": 0.761904761904762,
+     "tp": 56,
+     "fp": 31,
+     "fn": 4
+    }
+   },
+   "scratch": {
+    "support_boxes": 8,
+    "ap50": 0.9310227272727274,
+    "ap50_ci95": [
+     0.7462500000000002,
+     0.995
+    ],
+    "ap50_95": 0.7963984612619898,
+    "ap10_supplementary": 0.9538888888888888,
+    "calibrated_conf": 0.0687,
+    "at_calibrated_conf": {
+     "precision": 0.42105263157894735,
+     "recall": 1.0,
+     "f1": 0.5925925925925926,
+     "tp": 8,
+     "fp": 11,
+     "fn": 0
+    }
+   },
+   "ring": {
+    "support_boxes": 3,
+    "ap50": 0.995,
+    "ap50_ci95": [
+     0.995,
+     0.995
+    ],
+    "ap50_95": 0.9949999999999999,
+    "ap10_supplementary": 0.995,
+    "calibrated_conf": 0.25,
+    "at_calibrated_conf": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0
+    }
+   }
+  },
+  "image_level": {
+   "defect": {
+    "precision": 0.7878787878787878,
+    "recall": 1.0,
+    "f1": 0.8813559322033898,
+    "support": 26
+   },
+   "no_defect": {
+    "precision": 1.0,
+    "recall": 0.7741935483870968,
+    "f1": 0.8727272727272727,
+    "support": 31
+   },
+   "confusion": {
+    "true_defect": {
+     "pred_defect": 26,
+     "pred_no_defect": 0
+    },
+    "true_no_defect": {
+     "pred_defect": 7,
+     "pred_no_defect": 24
+    }
+   },
+   "auroc": 1.0,
+   "ap_defect": 0.995,
+   "calibrated_threshold": 0.45045971870422363,
+   "auroc_ci95": [
+    1.0,
+    1.0
+   ]
+  },
+  "final_images": 57,
+  "calibration_images": 47,
+  "class_agnostic": {
+   "support_boxes": 71,
+   "ap50": 0.9291616763621127,
+   "ap50_ci95": [
+    0.8628257747549753,
+    0.982759988048086
+   ],
+   "ap50_95": 0.6878447343387611,
+   "ap10_supplementary": 0.9529283102381195,
+   "calibrated_conf": 0.4201,
+   "at_calibrated_conf": {
+    "precision": 0.66,
+    "recall": 0.9295774647887324,
+    "f1": 0.7719298245614035,
+    "tp": 66,
+    "fp": 34,
+    "fn": 5
+   }
+  }
+ }
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TWIN-001",
+  "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-F50D851-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-F50D851-20261208",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48024181677,
+      "conclusion": "success",
+      "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48024181834,
+      "conclusion": "success",
+      "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4"
+    },
+    {
+      "name": "release",
+      "run_id": 48024181790,
+      "conclusion": "success",
+      "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-F50D851-2026-12-08.md",
+    "source_sha256": "bb4bf34b341baafc7e6a91e71a785580a21eeb3ebd5593d033f7490fc07b5c18",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-05": "PASS",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4",
+    "validation_scope": "Trace registry validation and strict drift passed after updating WP-TWIN-001 evidence bindings; no evidence state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ]
+  },
+  "acceptance_boundary": {
+    "FR-TWIN-001": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-002": "CURRENT; only the scoped operational projection slice is evidenced.",
+    "FR-TWIN-009": "EVIDENCE_PENDING where broader scenario or integration acceptance remains open."
+  },
+  "current_main_t1_integration": "t1-integration skipped at exact main f50d8516bc97567ca8828addce11543f73b3a4f4 by path-scope gate; REAL integration passed at ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a. Scoped Twin implementation and integration test files are byte-identical from ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a through f50d8516bc97567ca8828addce11543f73b3a4f4; no exact-f50d8516bc97567ca8828addce11543f73b3a4f4 integration run is claimed."
+}

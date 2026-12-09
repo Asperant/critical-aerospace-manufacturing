@@ -1,0 +1,74 @@
+{
+  "schema_version": "cap-wp-rag-001-component-run/v1",
+  "run_id": "RUN-RAG-001-COMPONENT-READY-20261208",
+  "work_package": "WP-RAG-001",
+  "status": "PASS_LOCAL_REAL_COMPONENT_INGESTION",
+  "ci_validation": "PENDING",
+  "source_revision": "cfe60cd1b5e32ed512a51a40a9aa40919bf5ff1d",
+  "component_readiness": {
+    "node_id": "DN-RAG-CORPUS",
+    "level": "COMPONENT_READY",
+    "result": "PASS",
+    "basis": [
+      "official public-use source rights and exact source bytes verified",
+      "rights-reviewed DocumentVersion persisted in PostgreSQL",
+      "page-level chunks persisted and read back with provenance",
+      "exact CorpusVersion membership and content identity read back",
+      "runtime database role has no DDL privileges"
+    ],
+    "pending": [
+      "formal RAG retrieval and Qdrant acceptance",
+      "formal RetrievalProfile/ExperimentDefinition evaluation",
+      "the full eight-family documentary corpus"
+    ]
+  },
+  "environment": {
+    "postgres_server_version": "18.6",
+    "artifact_store_endpoint": "http://127.0.0.1:56433",
+    "registry_migration": "0001_corpus_registry",
+    "migration_role_separate_from_runtime": true,
+    "runtime_role_has_no_ddl": true
+  },
+  "source": {
+    "source_id": "NASA-NTRS-19740010017",
+    "family": "PROCESS_DOCUMENTATION",
+    "origin": "PUBLIC_REFERENCE",
+    "authority_class": "INFORMATIVE_REFERENCE",
+    "title": "An Investigation of Chatter and Tool Wear When Machining Titanium (NASA-TM-X-64830, 1974)",
+    "publication_date": "1974-01-01",
+    "source_url": "https://ntrs.nasa.gov/search.jsp?R=19740010017",
+    "raw_artifact_url": "https://ntrs.nasa.gov/api/citations/19740010017/downloads/19740010017.pdf",
+    "rights_terms": "NASA NTRS: Work of the US Gov. Public Use Permitted.",
+    "rights_reviewed_by": "codex-campaign-02",
+    "rights_reviewed_at": "2026-12-08T02:18:50.773695+00:00",
+    "rights_review_id": "sr_d04a8ce434fde779fe7269aacb175f2be3e49fe6f3840404a1f3c8f627c87c84",
+    "sha256": "45802e731a08e096420e320ebee00e15c082a2960664b2f499ec1295860c9b9d",
+    "size_bytes": 2188401,
+    "artifact_id": "cc099e8e-6850-4434-b47b-501eef19a8ca",
+    "artifact_class": "SOURCE_CANONICAL",
+    "retention_class": "RC-B"
+  },
+  "ingestion": {
+    "document_version_id": "dv_93bfe343e92f475bbbe02fa7b00db7ad2f6c99281d0fefc4e0abb544103f7143",
+    "document_version": "ntrs-19740010017-v1",
+    "lifecycle": "REVIEWED",
+    "parser_version": "pypdf/7.3.0:layout-page/1",
+    "normalizer_version": "page-text-whitespace/1",
+    "chunk_policy_version": "pdf-page-preserving/1",
+    "chunk_count": 75,
+    "source_pages_extracted": 75,
+    "content_sha256": "45802e731a08e096420e320ebee00e15c082a2960664b2f499ec1295860c9b9d",
+    "readback_verified": true
+  },
+  "corpus": {
+    "corpus_version_id": "cv_bbe22ead92779f24b0b5caaad632b33eecae8af597035470101ba312d60d48a9",
+    "content_sha256": "bbe22ead92779f24b0b5caaad632b33eecae8af597035470101ba312d60d48a9",
+    "document_version_ids": [
+      "dv_93bfe343e92f475bbbe02fa7b00db7ad2f6c99281d0fefc4e0abb544103f7143"
+    ],
+    "postgres_membership_readback": [
+      "dv_93bfe343e92f475bbbe02fa7b00db7ad2f6c99281d0fefc4e0abb544103f7143"
+    ]
+  },
+  "claim_boundary": "One NASA public-use technical report is an informative Lane B process-documentation reference. It is not factory data or an authoritative current process procedure. The run proves one rights-reviewed versioned corpus can be ingested and persisted; the eight-family final corpus, retrieval/Qdrant acceptance, and formal ExperimentDefinition/RetrievalProfile evaluation remain pending."
+}

@@ -1,0 +1,28 @@
+{
+  "work_package": "WP-CORE-004",
+  "source_main_sha": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "owner": "Asrın Dündar",
+  "requirements": [
+    "FR-CORE-009",
+    "FR-CORE-010",
+    "FR-CORE-011",
+    "FR-CORE-012"
+  ],
+  "selected_dod": [
+    "DOD-WP-01",
+    "DOD-WP-02",
+    "DOD-WP-03",
+    "DOD-WP-04",
+    "DOD-WP-06",
+    "DOD-WP-07",
+    "DOD-WP-12"
+  ],
+  "startability": "STARTABLE",
+  "dependency": {
+    "id": "DEP-029",
+    "strength": "HARD",
+    "blocking_stage": "INTEGRATION",
+    "required_readiness": "COMPONENT_READY",
+    "status": "NOT_READY"
+  }
+}

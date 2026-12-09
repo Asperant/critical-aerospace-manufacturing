@@ -1,0 +1,12 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-02594-20261207",
+  "work_package": "WP-TWIN-002",
+  "source_main_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions hosted Ubuntu. CI started disposable PostgreSQL 18 and NATS JetStream services for integration tests, then ran an isolated Core/Twin demo scenario with stale-integration injection. No shared demo or Plane service was used.",
+  "command": "CI run 47843208200 at exact main 02594bda79ba2714f5729ecaddfe08821e520336: uv run --project ci --locked python -m pytest ci/integration -m integration -p pytest_quarantine; uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine; uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine; CAP_DEMO_STALE_INTEGRATION=1 tools/demo-runtime/demo.sh scenario. The workflow's canonical integration PYTHONPATH includes Core, Twin, event-consumer, contracts and demo-runtime sources.",
+  "result": "PASS: integration smoke 5 passed in 4.09 seconds, including the actual JetStream process interruption/backlog recovery test; Core outbox to durable Twin projection 2 passed; Twin persistent PostgreSQL projection 6 passed; real stale-state demo acceptance reported OVERALL PASS. The recovery test records DEGRADED while the broker/backlog prevents convergence and FRESH after the durable backlog drains. Exact current-main ci, projectctl-full-regression and release runs also succeeded at 66272f5c5474afd9bf809a1606bc2e9d43ad2997; the 66272f5 CI integration job was skipped because its change scope was an unrelated WP-CICD-003 evidence refresh.",
+  "cleanup": "The GitHub Actions integration workflow stopped its uniquely named disposable PostgreSQL/NATS services and isolated compose profile after the run. It did not target shared demo or Plane services."
+}

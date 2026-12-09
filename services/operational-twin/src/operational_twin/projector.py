@@ -141,7 +141,6 @@ def _production(state: ProjectionState, event: ProjectionEvent) -> None:
         _set_entity(
             state,
             event,
-            lifecycle="HELD",
             hold_id=event.payload.get("material_hold_id"),
             hold_reason=event.payload.get("reason"),
         )

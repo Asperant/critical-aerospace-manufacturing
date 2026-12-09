@@ -1,0 +1,83 @@
+{
+  "schema_version": "cap-stream-definitions-v1",
+  "streams": [
+    {
+      "stream_id": "core.lot-dispatch-authorized.v1",
+      "version": 1,
+      "stream_class": "DOMAIN_EVENT",
+      "semantic_owner": "Asrın Dündar",
+      "allowed_publishers": ["manufacturing-core"],
+      "known_consumers": ["Simulator"],
+      "schema_family": "core.lot-dispatch-authorized",
+      "partition_key_policy": "lot_id",
+      "ordering_scope": "per lot_id aggregate",
+      "retention_class": "DOMAIN_CRITICAL",
+      "replay_policy": "Simulator intake is replay-protected; replay never triggers a live dispatch",
+      "data_classification": "INTERNAL",
+      "message_size_class": "SMALL",
+      "dlq_policy": "per-consumer quarantine with controlled replay preserving the original event identity",
+      "bindings": [
+        {
+          "binding_id": "core.lot-dispatch-authorized.v1",
+          "version": 1,
+          "contract_id": "core.lot-dispatch-authorized.v1",
+          "schema_family": "core.lot-dispatch-authorized",
+          "subject": "cap.production.lot-dispatch-authorized.v1",
+          "canonical_producer": "manufacturing-core"
+        }
+      ]
+    },
+    {
+      "stream_id": "core.lot-held.v1",
+      "version": 1,
+      "stream_class": "DOMAIN_EVENT",
+      "semantic_owner": "Asrın Dündar",
+      "allowed_publishers": ["manufacturing-core"],
+      "known_consumers": ["Automation verification", "Digital Twin", "Simulator"],
+      "schema_family": "core.lot-held",
+      "partition_key_policy": "lot_id",
+      "ordering_scope": "per lot_id aggregate",
+      "retention_class": "DOMAIN_CRITICAL",
+      "replay_policy": "Projection and verification consumers may replay; replay never executes a live action",
+      "data_classification": "INTERNAL",
+      "message_size_class": "SMALL",
+      "dlq_policy": "per-consumer quarantine with controlled replay preserving the original event identity",
+      "bindings": [
+        {
+          "binding_id": "core.lot-held.v1",
+          "version": 1,
+          "contract_id": "core.lot-held.v1",
+          "schema_family": "core.lot-held",
+          "subject": "cap.production.lot-held.v1",
+          "canonical_producer": "manufacturing-core"
+        }
+      ]
+    },
+    {
+      "stream_id": "core.lot-held.v2",
+      "version": 2,
+      "stream_class": "DOMAIN_EVENT",
+      "semantic_owner": "Asrın Dündar",
+      "allowed_publishers": ["manufacturing-core"],
+      "known_consumers": ["Automation verification", "Digital Twin", "Simulator"],
+      "schema_family": "core.lot-held",
+      "partition_key_policy": "lot_id",
+      "ordering_scope": "per lot_id aggregate",
+      "retention_class": "DOMAIN_CRITICAL",
+      "replay_policy": "Projection and verification consumers may replay; replay never executes a live action",
+      "data_classification": "INTERNAL",
+      "message_size_class": "SMALL",
+      "dlq_policy": "per-consumer quarantine with controlled replay preserving the original event identity",
+      "bindings": [
+        {
+          "binding_id": "core.lot-held.v2",
+          "version": 2,
+          "contract_id": "core.lot-held.v2",
+          "schema_family": "core.lot-held",
+          "subject": "cap.production.lot-held.v2",
+          "canonical_producer": "manufacturing-core"
+        }
+      ]
+    }
+  ]
+}

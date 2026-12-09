@@ -1,0 +1,81 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-F8D0B6A-20261207",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-07",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc",
+  "technical_closure_sha": "eb1319f8753ea4ff829557d7f4e9df4abd3892ba",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at f8d0b6a; the supporting ccd5096 integration used disposable real PostgreSQL and NATS JetStream services.",
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests",
+      "workflow_run": 47877290115,
+      "job_id": 146832288292,
+      "step": "Twin local projection tests and typing",
+      "result": "PASS"
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_run_id": "RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+      "step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "result": "PASS; relevant source paths are byte-identical at f8d0b6a."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_run_id": "RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+      "step": "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)",
+      "source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "result": "PASS; relevant source paths are byte-identical at f8d0b6a."
+    }
+  ],
+  "supporting_existing_run": {
+    "run_id": "RUN-TWIN-001-CURRENT-MAIN-CCD5096-20261207",
+    "source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+    "result": "The real Core outbox to durable Twin PostgreSQL/JetStream integration passed in exact-main CI at ccd5096. The Twin/Core implementation, contracts and integration-test paths have no source delta at f8d0b6a.",
+    "current_main_t1_integration": "SKIPPED on f8d0b6a; not represented as a run.",
+    "relevant_source_paths_unchanged": true,
+    "relevant_source_paths": [
+      "ci/integration/test_core_outbox_twin.py",
+      "services/operational-twin",
+      "services/manufacturing-core",
+      "packages/contracts/registry/core.lot-held.v1.json",
+      "packages/contracts/registry/core.lot-held.v2.json"
+    ]
+  },
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47877290115,
+      "conclusion": "success",
+      "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47877290072,
+      "conclusion": "success",
+      "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc"
+    },
+    {
+      "name": "release",
+      "run_id": 47877289940,
+      "conclusion": "success",
+      "main_sha": "f8d0b6a364b327c01d06e86c82c8adb584447fdc"
+    }
+  ],
+  "trace": {
+    "result": "PASS",
+    "validation_scope": "Evidence-only refresh based on exact current main f8d0b6a; WP-TWIN-001 scope and product code did not change.",
+    "strict_drift": "PASS"
+  },
+  "result": "PASS for exact-main Twin local tests and required CI at f8d0b6a, plus the byte-identical reused real PostgreSQL/JetStream integration from ccd5096. No f8d0b6a integration execution is claimed; formal AV-SCEN-01/E2E-01 and EV-L5 remain pending."
+}

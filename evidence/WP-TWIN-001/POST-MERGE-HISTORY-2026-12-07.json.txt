@@ -1,0 +1,59 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TWIN-001",
+  "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-9A4A234-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-9A4A234-TRACE-SCOPED-20261208",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 47923151930,
+      "conclusion": "success",
+      "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47923152206,
+      "conclusion": "success",
+      "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679"
+    },
+    {
+      "name": "release",
+      "run_id": 47923151932,
+      "conclusion": "success",
+      "main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TWIN-001/ACCEPTANCE-ASSESSMENT-9A4A234-2026-12-08.md",
+    "source_sha256": "67b77e42439913bbcef52f092538954f18d2a3176cbad769f615cd1fefe7ef24",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-05": "PASS",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
+    "validation_scope": "PR evidence refresh based on exact main 9a4a234; canonical §17 rows, seeded registry and generated views passed cap_trace validate and drift, with the PR CI repeating validation.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ]
+  },
+  "acceptance_boundary": {
+    "FR-TWIN-001": "EVIDENCE_PENDING: formal F0 EV-L5 evaluation, AV-SCEN-01 and E2E-01 remain open.",
+    "FR-TWIN-002": "CURRENT: event-derived projection and no-mutation boundary verified at EV-L2.",
+    "FR-TWIN-009": "CURRENT: source EventID/revision persistence verified at EV-L2.",
+    "core_to_twin_integration": "PASS at exact main 464cd13; relevant source/test paths are unchanged at current main 9a4a234.",
+    "current_main_t1_integration": "SKIPPED at exact main 9a4a234 because the main delta was documentation/evidence only; the real integration passed at exact main 464cd13 and selected source/test paths are unchanged."
+  }
+}

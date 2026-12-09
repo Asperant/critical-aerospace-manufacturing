@@ -1,0 +1,285 @@
+{
+  "cycle_ids": [
+    "S5",
+    "S6"
+  ],
+  "dependency_edges": [
+    {
+      "fallback": "F1",
+      "id": "DEP-064",
+      "need_by": "S2–S3",
+      "precise_requirement": "The AI typed tool interface v1 shall publish versioned typed tools with explicit READ, SIMULATE and PROPOSE authority tags, explicit WorldID/tool identity, compatibility/example fixtures, and green producer/consumer contract validation; no execution or direct Core mutation surface is included.",
+      "predecessor": {
+        "node": "DN-AI-TOOLCON",
+        "owner": "Asrın"
+      },
+      "provenance": {
+        "heading": "DEP-064",
+        "line_end": 2058,
+        "line_start": 2048,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-064:\n  predecessor: {node: DN-AI-TOOLCON, owner: \"Asrın\"}\n  successor: {node: DN-AI-ORCH, owner: \"Asrın\"}\n  semantics: {kind: CONTRACT, strength: HARD, blocking_stage: START, required_readiness: CONTRACT_READY}\n  need_by: \"S2–S3\"   # sprint 3\n  fallback: F1\n  unblock_evidence: \"contract merged + contract tests green + example fixture published\"\n  precise_requirement: \"The AI typed tool interface v1 shall publish versioned typed tools with explicit READ, SIMULATE and PROPOSE authority tags, explicit WorldID/tool identity, compatibility/example fixtures, and green producer/consumer contract validation; no execution or direct Core mutation surface is included.\"\n  risk_class: DR-1\n  source: \"Item 66 #62\"\n  status: READY"
+      },
+      "risk_class": "DR-1",
+      "semantics": {
+        "blocking_stage": "START",
+        "kind": "CONTRACT",
+        "required_readiness": "CONTRACT_READY",
+        "strength": "HARD"
+      },
+      "source": "Item 66 #62",
+      "status": "READY",
+      "successor": {
+        "node": "DN-AI-ORCH",
+        "owner": "Asrın"
+      },
+      "unblock_evidence": "contract merged + contract tests green + example fixture published"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "NEED_BY_AMBIGUOUS",
+      "message": "Unresolved need-by expression retained: S2–S3",
+      "record_id": "DEP-064",
+      "severity": "WARNING",
+      "source": {
+        "heading": "DEP-064",
+        "line_end": 2058,
+        "line_start": 2048,
+        "path": "docs/05_Dependency_Graph.md",
+        "raw_context": "DEP-064:\n  predecessor: {node: DN-AI-TOOLCON, owner: \"Asrın\"}\n  successor: {node: DN-AI-ORCH, owner: \"Asrın\"}\n  semantics: {kind: CONTRACT, strength: HARD, blocking_stage: START, required_readiness: CONTRACT_READY}\n  need_by: \"S2–S3\"   # sprint 3\n  fallback: F1\n  unblock_evidence: \"contract merged + contract tests green + example fixture published\"\n  precise_requirement: \"The AI typed tool interface v1 shall publish versioned typed tools with explicit READ, SIMULATE and PROPOSE authority tags, explicit WorldID/tool identity, compatibility/example fixtures, and green producer/consumer contract validation; no execution or direct Core mutation surface is included.\"\n  risk_class: DR-1\n  source: \"Item 66 #62\"\n  status: READY"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-001",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-001",
+        "line_end": 169982,
+        "line_start": 169982,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-001 | F0    | Asrın | The system SHALL provide operational-intelligence/RCA capability that reasons over structured operational evidence rather than operating as an unconstrained chatbot. | E/B    | EE/BE    |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-012",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-012",
+        "line_end": 169993,
+        "line_start": 169993,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-012 | F1    | Asrın | The AI orchestrator SHALL enforce declared execution/tool budgets and terminate rather than loop without bound.                                                       | T/N    | TE       |"
+      }
+    },
+    {
+      "code": "REQUIREMENT_FIELDS_MISSING",
+      "message": "Canonical per-record revision/status absent; no defaults assigned",
+      "record_id": "FR-AI-013",
+      "severity": "WARNING",
+      "source": {
+        "heading": "Item 81 / FR-AI-013",
+        "line_end": 169994,
+        "line_start": 169994,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-013 | F1    | Asrın | AI structured outputs SHALL be schema-validated before downstream consumption.                                                                                        | T/E    | TE/EE    |"
+      }
+    }
+  ],
+  "execution_status": "UNAVAILABLE (documentation only)",
+  "milestone_id": "M3",
+  "requirements": [
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "EE",
+        "BE"
+      ],
+      "id": "FR-AI-001",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-001",
+        "line_end": 169982,
+        "line_start": 169982,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-001 | F0    | Asrın | The system SHALL provide operational-intelligence/RCA capability that reasons over structured operational evidence rather than operating as an unconstrained chatbot. | E/B    | EE/BE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F0",
+      "statement": "The system SHALL provide operational-intelligence/RCA capability that reasons over structured operational evidence rather than operating as an unconstrained chatbot.",
+      "title": null,
+      "verification_codes": [
+        "E",
+        "B"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE"
+      ],
+      "id": "FR-AI-012",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-012",
+        "line_end": 169993,
+        "line_start": 169993,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-012 | F1    | Asrın | The AI orchestrator SHALL enforce declared execution/tool budgets and terminate rather than loop without bound.                                                       | T/N    | TE       |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "The AI orchestrator SHALL enforce declared execution/tool budgets and terminate rather than loop without bound.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "N"
+      ]
+    },
+    {
+      "catalog_status": null,
+      "evidence_codes": [
+        "TE",
+        "EE"
+      ],
+      "id": "FR-AI-013",
+      "kind": "FR",
+      "measurement_context": null,
+      "primary_owner": {
+        "canonical_name": "Asrın Dündar",
+        "source_spelling": "Asrın"
+      },
+      "provenance": {
+        "heading": "Item 81 / FR-AI-013",
+        "line_end": 169994,
+        "line_start": 169994,
+        "path": "docs/01_Master_Project_Specification.md",
+        "raw_context": "| FR-AI-013 | F1    | Asrın | AI structured outputs SHALL be schema-validated before downstream consumption.                                                                                        | T/E    | TE/EE    |"
+      },
+      "quality_class": null,
+      "revision": null,
+      "scope_class": "F1",
+      "statement": "AI structured outputs SHALL be schema-validated before downstream consumption.",
+      "title": null,
+      "verification_codes": [
+        "T",
+        "E"
+      ]
+    }
+  ],
+  "source_manifest": {
+    "09_change/development_review_policy.json": "f5f09ec64e9a63ae12a093e86286fb05a5bc8d1912906e7f95604b38c71c01bf",
+    "docs/01_Master_Project_Specification.md": "1554cb7cbe74092eee7149d8e6dc505b3b71fbe6093a9a5b6f69614dd9f2b3f0",
+    "docs/03_Requirements_Traceability_Matrix.md": "e22e42571c71e59b1c32d4981fd1e5f4c2d4e4110ce866cc4e1179b29f6d64a8",
+    "docs/04_Work_Breakdown_Structure.md": "8f6e8c9ba16160bc324bf6c80998e2b8c4fd8a205d777a8a2fca1438c5e1494d",
+    "docs/05_Dependency_Graph.md": "5c214876e6091e57494a02f8a2e1d7587527b9a5c52f3b5ccef1296fa0dc6a5f",
+    "docs/06A_Asrin_Engineering_Roadmap.md": "0dea788dc98adf738b87267c62e6aa4c31f999a3d09ca5854ad1204aeca61b4a",
+    "docs/06B_Selman_Engineering_Roadmap.md": "8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160",
+    "docs/06C_Batu_Engineering_Roadmap.md": "01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17",
+    "docs/06D_Yavuz_Engineering_Roadmap.md": "cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a",
+    "docs/07_Milestone_and_Release_Plan.md": "f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692",
+    "docs/08_Definition_of_Ready_and_Done.md": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e",
+    "docs/09_Change_Control_Process.md": "0b08d327d81da72415049c6b92df8f95fc376ac4586c7edcf6d2770cdf77c73c",
+    "project_control/execution_preferences.yaml": "703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7"
+  },
+  "work_package": {
+    "architecture_refs": [
+      "ARCH-AI-ORCH",
+      "ARCH-AI-TOOLS",
+      "ARCH-CTR-EVTSCHEMA"
+    ],
+    "capability_area": "WP-AI",
+    "cut_fallback": "No cut (F0). Multi-agent persona architecture stays out of the mandatory path.",
+    "deliverables": [
+      "orchestrator state machine",
+      "AgentBudgetProfile enforcement",
+      "structured-output validation gate"
+    ],
+    "dependency_refs": [
+      "DEP-064"
+    ],
+    "dod_refs": [
+      "DOD-WP-01",
+      "DOD-WP-02",
+      "DOD-WP-03",
+      "DOD-WP-05",
+      "DOD-WP-06",
+      "DOD-WP-12"
+    ],
+    "dor_refs": [
+      "DOR-WP-01",
+      "DOR-WP-02",
+      "DOR-WP-03",
+      "DOR-WP-04",
+      "DOR-WP-05",
+      "DOR-WP-06",
+      "DOR-WP-07",
+      "DOR-WP-08"
+    ],
+    "evidence_expectations": "CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.",
+    "id": "WP-AI-001",
+    "inputs_required_contracts": "gated by DEP-064 (DN-AI-TOOLCON → DN-AI-ORCH, HARD/START@CONTRACT_READY, need-by S2–S3)",
+    "integration_checkpoint": null,
+    "major_tasks": [
+      "define phases (evidence gathering → hypothesis → assessment)",
+      "implement budget accounting (tool calls, tokens, wall clock)",
+      "implement schema validation before publication",
+      "bounded-termination tests"
+    ],
+    "milestone": "M3",
+    "nfr_class": null,
+    "primary_owner": {
+      "canonical_name": "Asrın Dündar",
+      "source_spelling": "Asrın"
+    },
+    "provenance": {
+      "heading": "WP-AI-001 — Deterministic orchestrator and execution budgets",
+      "line_end": 3156,
+      "line_start": 3114,
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "raw_context": "#### WP-AI-001 — Deterministic orchestrator and execution budgets\n\n| Field | Value |\n|---|---|\n| PrimaryOwner | Asrın |\n| Supporting owner (most frequent reviewer) | Yavuz |\n| ScopeClass | F0 |\n| Target milestone / sprint window | M3 / S5–S6 |\n| Readiness node (05) | DN-AI-ORCH |\n| Size band (indicative, no hour estimates) | M (≈4–7 focused days) |\n| Status | NOT_STARTED |\n| Repository reference | `services/ai-intelligence/src/ai_intelligence/orchestrator.py`; `services/ai-intelligence/tests/test_orchestrator.py`; `services/ai-intelligence/README.md`; `evidence/WP-AI-001/` |\n\n**Purpose.** Build the explicit orchestrator state machine (not an open-ended agent loop) with enforced budgets and bounded termination.\n\n**Source requirements (03).** FR-AI-001, FR-AI-012, FR-AI-013\n\n**Architecture components (02).** ARCH-AI-ORCH, ARCH-AI-TOOLS, ARCH-CTR-EVTSCHEMA\n\n**Inputs / required contracts.** gated by DEP-064 (DN-AI-TOOLCON → DN-AI-ORCH, HARD/START@CONTRACT_READY, need-by S2–S3)\n\n**Deliverables.**\n- orchestrator state machine\n- AgentBudgetProfile enforcement\n- structured-output validation gate\n\n**Major tasks.**\n- define phases (evidence gathering → hypothesis → assessment)\n- implement budget accounting (tool calls, tokens, wall clock)\n- implement schema validation before publication\n- bounded-termination tests\n\n**Verification work (03 planned families).** AV-SCEN-01, BENCH-E2E-001, BENCH-RQ1-001, E2E-01, TEST-AI-BUDGET, TEST-AI-OUTPUT\n\n**Expected evidence artifact.** CI/integration test evidence; for F0 also integrated scenario evidence — `NOT_YET_EXECUTED`.\n\n**Risk hooks (Item 69).** AI-R09\n\n**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…03, 05, 06, 12.\n\n**Cut / fallback semantics.** No cut (F0). Multi-agent persona architecture stays out of the mandatory path.\n\n"
+    },
+    "purpose": "Build the explicit orchestrator state machine (not an open-ended agent loop) with enforced budgets and bounded termination.",
+    "raw_dor_dod": "DOR-WP-01…08 apply; DoD: DOD-WP-01…03, 05, 06, 12.",
+    "raw_planning_status": "NOT_STARTED",
+    "raw_planning_window": "M3 / S5–S6",
+    "raw_scope": "F0",
+    "readiness_refs": [
+      "DN-AI-ORCH"
+    ],
+    "repository_reference": "`services/ai-intelligence/src/ai_intelligence/orchestrator.py`; `services/ai-intelligence/tests/test_orchestrator.py`; `services/ai-intelligence/README.md`; `evidence/WP-AI-001/`",
+    "requirement_refs": [
+      "FR-AI-001",
+      "FR-AI-012",
+      "FR-AI-013"
+    ],
+    "risk_hooks": "AI-R09",
+    "scope_class": "F0",
+    "size_band": "M (≈4–7 focused days)",
+    "sprint_window": "S5–S6",
+    "supporting_reviewers": [
+      {
+        "canonical_name": "Yavuz Gümüş",
+        "source_spelling": "Yavuz"
+      }
+    ],
+    "title": "Deterministic orchestrator and execution budgets",
+    "verification_expectations": "AV-SCEN-01, BENCH-E2E-001, BENCH-RQ1-001, E2E-01, TEST-AI-BUDGET, TEST-AI-OUTPUT"
+  }
+}

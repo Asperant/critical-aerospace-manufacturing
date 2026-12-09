@@ -1,0 +1,6 @@
+Source main: aa9d138bd633513f78edf52383814e0136603ef3
+Workflow run: 47992208214
+Conclusion: FAILURE
+Failed test: tools/projectctl/tests/test_dependencies.py::test_dependency_baseline_and_findings
+Observed assertion: expected 162 PRECISION_MISSING diagnostics; current graph produced 161.
+This regression is outside WP-CORE-004 and was not changed in this WP branch.

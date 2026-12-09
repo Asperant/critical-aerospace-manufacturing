@@ -41,6 +41,28 @@ registry does not hold), both FAILED at preflight with nothing rolled out. Host 
 the host name are redacted. This is a DEV run on the shared host: it is not the INTEGRATION
 acceptance (TEST-PLAT-CD / INSP-DEP-HOST) of the requirements.
 
+## INTEGRATION runs (EV-L3, shared host, 2026-12-07)
+
+`collect_run.py <release-run-id> INT-NNN` deploys release `REL-66272f5c5474-47844558405`
+(main `66272f5`, schema target `manufacturing-core:0007_lot_lineage`) into the host's
+`cap-platform` environment, with the operator's `CAP_MIGRATION_DSN` (role `cap_migrator`) and
+`CAP_RUNTIME_ROLE=cap_core_runtime`, and records `migration-status` before and after. Secrets
+are redacted; the records stay in the host's release state as well.
+
+| Run | Result | What happened |
+|---|---|---|
+| RUN-CICD-002-INT-001 | **SUCCEEDED** | refusals correct; all five stages PASSED; migrate was a checksum-verified replay (database already at 0007) |
+| RUN-CICD-002-INT-002 | FAILED at rollout | fresh database: migrate **applied 0001…0007** (status EMPTY → CURRENT); `full` did not become healthy while the host disk was saturated (PostgreSQL checkpoint sync 445 s); rollback to INT-001's release also FAILED |
+| RUN-CICD-002-INT-003 | **SUCCEEDED** | same release on the database INT-002 migrated: refusals correct, all five stages PASSED (migrate verified 0007, nothing to apply); running images are the manifest digests |
+
+Environment preparation, all operator steps on the environment, none on the source tree:
+the Compose volumes predated the current `credentials.env`, so the PostgreSQL `cap` password
+and the realm's `cap-platform-smoke` client secret were aligned to it (the two direct attempts
+before INT-001, kept in [INTEGRATION-PREP/](INTEGRATION-PREP/), failed on exactly these);
+before INT-002 the `cap-platform_postgres-data` volume was removed and the roles
+`cap_migrator` (with `CREATE` on the database), `cap_core_runtime` and `cap_twin_runtime` were
+created as `demo-migrate` creates them.
+
 ## What the deploy command decides
 
 `python -m cap_release deploy` writes a DeploymentRecord for every outcome:

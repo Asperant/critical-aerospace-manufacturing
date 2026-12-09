@@ -1,0 +1,124 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208",
+  "work_package": "WP-CORE-001",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208",
+  "source_main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da",
+  "technical_closure_pr": 264,
+  "technical_closure_merge_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
+  "current_main_sha_at_refresh": "e8ce42972ba54dfa7731f81b25b55adf396ef9da",
+  "boundary_mode": "REAL",
+  "environment": "Locked CI Python 3.11.16; isolated disposable PostgreSQL 18.6 on loopback; current-main GitHub CI/projectctl/release runs; offline trace validation.",
+  "status": "CORE_LOCAL_ACCEPTANCE_RECORDED_WITH_DOD_WP_05_PENDING",
+  "claim_boundary": "Current-main Core context and query contract tests, real PostgreSQL query acceptance, exact-main CI and trace evidence only. No BFF-to-Core transport exchange, WP-EVT-002 integrated propagation, no-fixture F0 scenario/EV-L5 acceptance, deployed service identity acceptance or factory behavior is claimed. DOD-WP-05 remains pending.",
+  "artifacts": [
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "995da6ab2d3957ff9354b19fb2715227c2a00b6a9d3438105f39a2b922cca8e6"
+    },
+    {
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "sha256": "977862373622a8f4425726814c90ed3e0daf4217fa611c17d4718908d6ae5cdb"
+    },
+    {
+      "path": "docs/08_Definition_of_Ready_and_Done.md",
+      "sha256": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e"
+    },
+    {
+      "path": "project_control/merged_external_bindings.yaml",
+      "sha256": "02f8e36da21a26ce7c0e677cb2c5af8f0bd594f8625ee90fe3e1068c9599c464"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "39b92e002a8eb4184332d04dd1d624f31bbebb08e3d49ce03eb7db3ba2fba750"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "f10713432fe933cd0ad5acdf4e107bbbee1942094619171aacd040d29e492cbb"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "cdad04c4560e7cbb17f96293e9f9d9cd2f4e69d9d5a539b3245fb604de4c3ca1"
+    },
+    {
+      "path": "evidence/WP-CORE-001/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
+      "sha256": "3bb70360c4ac97d414706dcf63850f7297a930b5cb011ad93cc6487c69fa2b22"
+    },
+    {
+      "path": "evidence/WP-CORE-001/POST-MERGE-E8CE429-2026-12-08.json",
+      "sha256": "e288456356208894b667ddfb26829e529885a2ba1227f0acbb8a9bd85f156798"
+    },
+    {
+      "path": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208.json",
+      "sha256": "092e06dd533dc9e0c9b21e7a569a2ce2dd58ccea558691c2db507a657a42b480"
+    },
+    {
+      "path": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-B2A-20261207.json",
+      "sha256": "e4524cd1e4af0993fc58e2390178b388ae5cf3bb75df00e4f60bf0b4d18ea9b6"
+    },
+    {
+      "path": "evidence/WP-CORE-001/EVID-WP-CORE-001-CURRENT-MAIN-B2A-20261207/manifest.json",
+      "sha256": "28ab3d702ba72b1df2f1986960fb70f0324f34995e2a3bdacd20786d21141518"
+    },
+    {
+      "path": "evidence/WP-CORE-001/HTTP-CONTEXT-LOCAL-VERIFICATION-2026-12-07.md",
+      "sha256": "b5fc18713c24f82a00d0bab13a8b63202ae83bdd0753714947c9119504b5c21c"
+    },
+    {
+      "path": "evidence/WP-CORE-001/CURRENT-MAIN-VERIFICATION-B2A-2026-12-07.md",
+      "sha256": "dcef68ff6e0f3bb989e5d1c2c6863c040d98879b4f12cc3dc4a3a363a82b3328"
+    },
+    {
+      "path": "evidence/WP-CORE-001/SLICE3.md",
+      "sha256": "70a85ab06cfcdd47ba06346704ba0167f2e4461c70e3118eff5feb10e27715cb"
+    },
+    {
+      "path": "evidence/WP-CORE-001/EVID-WP-CORE-001-CURRENT-MAIN-E8CE429-20261208/README.md",
+      "sha256": "793f81931b0253e8f168adf57557d4ffc520e2444f3b2bc142fc1a0bbf6a4e04"
+    },
+    {
+      "path": "services/manufacturing-core/README.md",
+      "sha256": "6c22c1d8e5440a8889556b72f61f7c89df73a2a92890ec7b6772f3fa3a7c5c86"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/domain.py",
+      "sha256": "3f05738ba0e877e1f3148fbe38bc748b9a48a13168f54bb9a3006f3497b78bff"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/http_context.py",
+      "sha256": "094551e4340a1b560e5ad05e7854bd0959cc3c6a211d9a3c0f7869300821a503"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/observability.py",
+      "sha256": "7ea160d7603b05d07d082376886a194d8f8408ef30d1a44c2c711bd5b03a8d73"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/query_v1.py",
+      "sha256": "8957c2f78b7a0a45c04e3f409f86aceab6c893d3bd0f40c06a70e44cf5a5c733"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql",
+      "sha256": "86e824ba1ead5ddcb83837e7c5b26dd3d61bb15f54d918689cef72db0da3eedd"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query-request.schema.json",
+      "sha256": "274c8d621f4f35ab525eb79aea52d59c65ebff2c1ad17ab89d7ab2a8f19de593"
+    },
+    {
+      "path": "services/manufacturing-core/contracts/v1/order-query.schema.json",
+      "sha256": "bb2e576c48196cadc3aecae84ba9cbab51e4d127e7bb0c1fe4767044b03723f0"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_http_context.py",
+      "sha256": "caf65cfb5801121849964ee2d1830ac1c9077ccdc8e1468b2ca881590e8c7bcf"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_query_contract.py",
+      "sha256": "02d51fa797eb0e1e9d2dcdecad6258a4a6770a13829028c7c07d261a433f43d9"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_query_round_trip.py",
+      "sha256": "72ad6241296336c3fbc4a9e37300e255c23045966d1e363bf67246d437fa3c16"
+    }
+  ]
+}

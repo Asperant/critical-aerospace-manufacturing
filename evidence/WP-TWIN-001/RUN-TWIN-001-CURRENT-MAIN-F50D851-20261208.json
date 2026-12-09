@@ -1,0 +1,79 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-F50D851-20261208",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at f50d851; current-main t1-integration was skipped by its changed-scope gate. REAL PostgreSQL 18/NATS JetStream integration passed at ff736d0; all scoped Twin implementation and integration test paths are byte-identical through f50d851.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48024181677,
+      "conclusion": "success",
+      "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48024181834,
+      "conclusion": "success",
+      "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4"
+    },
+    {
+      "name": "release",
+      "run_id": 48024181790,
+      "conclusion": "success",
+      "main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; two Core outbox-to-Twin tests passed on real PostgreSQL and JetStream. Twin implementation and test paths are byte-identical at current main f50d851."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; eight Twin PostgreSQL projection tests passed on real PostgreSQL 18. Twin implementation/test paths are byte-identical at current main f50d851."
+    },
+    {
+      "test_id": "TEST-TWIN-READONLY",
+      "asset": "ci/integration",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS at ff736d0; five integration smoke tests including Twin broker recovery passed. No f50d851 integration execution is claimed."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests",
+      "workflow_run_id": 48024181677,
+      "job_id": 147332536644,
+      "source_main_sha": "f50d8516bc97567ca8828addce11543f73b3a4f4",
+      "result": "PASS at exact main f50d851; shared Twin local projection suite 27 passed, 9 deselected; Pyright zero findings."
+    }
+  ],
+  "trace": {
+    "validate": "PASS; TL-01..12, zero findings after WP-owned trace binding update",
+    "strict_drift": "PASS; no drift",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ],
+    "evidence_states_preserved": true
+  },
+  "result": "PASS for selected WP-TWIN-001 technical DoD: current-main CI passed at exact f50d851; REAL Twin integration passed at ff736d0, with relevant implementation and integration test paths byte-identical at f50d851.",
+  "limitations": "The t1-integration job did not rerun at f50d851 because only evidence/RTM/trace paths changed; the last REAL integration run is ff736d0 and all scoped Twin implementation/test paths are byte-identical. EV-L5, formal AV-SCEN-01/E2E-01, deployed service identity acceptance and broader integration readiness remain open.",
+  "claim_boundary": "Selected WP DoD only. Integration provenance remains ff736d0; current-main CI is f50d851. No factory, production-performance, certification, Plane lifecycle or final project readiness claim.",
+  "local_attempts": "Local failed/misconfigured attempts, if any, are separately documented and not part of the pass basis."
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208",
+  "work_package": "WP-EVT-002",
+  "run_id": "RUN-EVT-002-CURRENT-MAIN-2984906-20261208",
+  "source_main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+  "technical_closure_pr": 238,
+  "technical_closure_merge_sha": "bb6337519b76828a8b3b1621470ae0a6b4b3c955",
+  "current_main_sha_at_refresh": "474f5a5a155810359734892158faa44c21617cec",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions plus locked Python envelope tests and isolated disposable PostgreSQL 18.6 + NATS JetStream 2.10.22 integration.",
+  "status": "EXACT_MAIN_PARTIAL_EVENT_ENVELOPE_AND_REAL_NATS_TWIN_VALIDATION",
+  "claim_boundary": "Selected WP-EVT-002 evidence only. HTTP binding, Temporal propagation, TEST-OBS-TRACEPROP, persisted formal time, broader adoption and AV-SCEN-01/09/10 remain open. Requirement evidence states remain EVIDENCE_PENDING. No factory claim or DONE claim.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-EVT-002/CURRENT-MAIN-VALIDATION-2026-12-08.md",
+      "sha256": "54cc9e52d09d89c22739cbe095d40036a1c3a0b7902d916c30fd6581cfac5216"
+    },
+    {
+      "path": "evidence/WP-EVT-002/ACCEPTANCE-ASSESSMENT-2026-12-08.md",
+      "sha256": "36efb5d47eee9bc2103978f07003adedbf60ed1ded3bb9537b1685e6d9f31531"
+    },
+    {
+      "path": "evidence/WP-EVT-002/DOD-ASSESSMENT-2984906-2026-12-08.md",
+      "sha256": "7bc064dce6c8412b33958a00fdc511c8370455ef947eabb71b79e6573dbf661a"
+    },
+    {
+      "path": "evidence/WP-EVT-002/RUN-EVT-002-CURRENT-MAIN-2984906-20261208.json",
+      "sha256": "69285b93900016620856161b7f7790308f59e044b3f35f214c2cc0ae9d1a1d9c"
+    },
+    {
+      "path": "evidence/WP-EVT-002/POST-MERGE-2026-12-08.json",
+      "sha256": "4df2ac47eabc292d80f59c77a3dfcb00b83e7f141b7441a38f57d5f02c5aa572"
+    },
+    {
+      "path": "evidence/WP-EVT-002/TRACE-RECONCILIATION.md",
+      "sha256": "427ec2bbadcb4588a30668cb0c2aff7bc86f586c7e21a95cb32c93011c423def"
+    },
+    {
+      "path": "evidence/WP-EVT-002/EVID-WP-EVT-002-CURRENT-MAIN-2984906-20261208/README.md",
+      "sha256": "ea58fe3f2aefd19ebc63c8319bc756a3bab808b54d059fbf1325b0493b8f8ee7"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "cc30dd09ffd7f2c3c7aa4ef49eaea186a40a05212c1ed63b955696b354bf190c"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "d942f0e9822390bab9d2444594d94eeeb1c74296bfc168ac95f6ae025e287be0"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "79a5ee36d14653b478b0dbe74fba07aa6728794c391cd540fd24e332e4bb0259"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "6bbbcc247bbf5c01225a7d4e8e91c4e30d9834d983ad513de278dc8b2a9257e2"
+    },
+    {
+      "path": "traceability/generated/verification_coverage.csv",
+      "sha256": "b5b7f5f53a185135140acec6908507d51c7c117ebdeeb315895f625e64e57f10"
+    },
+    {
+      "path": "packages/contracts/src/cap_contracts/envelope.py",
+      "sha256": "4187e0e7bd79bfc3617b356892927fe7c72c22c9085006385fb782242ad19e2c"
+    },
+    {
+      "path": "packages/contracts/schemas/event-envelope.v1.schema.json",
+      "sha256": "d80dcf9c53c1ceb35696f309171b08e15bb03ad7d0ebfd407120561db6c21e6b"
+    },
+    {
+      "path": "ci/tests/test_event_envelope.py",
+      "sha256": "366ab58bb477f499a950bd586dca41097f9fae2766292db8bc0f25a695499ea1"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/outbox.py",
+      "sha256": "66ea99dcbe96e9de3f84ee68ac1559bfd38072993e7e7e746c2b6d464cc02730"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operations-bff/src/operations_bff/backend_context.py",
+      "sha256": "4e34c9a5d98c2161a2efcd3fa482d8e4265072a48f75f89b13b6ae17538bfbde"
+    },
+    {
+      "path": "evidence/WP-EVT-002/MANIFEST-REFRESH-474F5A5-2026-12-08.md",
+      "sha256": "620dc5338efb3ae95b04900bd321269c274bc8dd96bba5a77b83c53a066ff8ad"
+    }
+  ]
+}

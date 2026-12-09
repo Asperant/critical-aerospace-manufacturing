@@ -1,0 +1,92 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-TWIN-002-CURRENT-MAIN-17C8092-20261208",
+  "work_package": "WP-TWIN-002",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-17C8092-20261208",
+  "source_main_sha": "17c80925e64307cd01388e465fbbdc70df72248d",
+  "technical_closure_pr": 295,
+  "technical_closure_merge_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "current_main_sha_at_refresh": "17c80925e64307cd01388e465fbbdc70df72248d",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions exact-main workflows at 17c8092; supporting isolated REAL PostgreSQL/NATS integration and authenticated browser acceptance at 4f56e32, with relevant Twin source/test paths unchanged.",
+  "status": "EXACT_MAIN_CI_AND_TRACE_PASS_REAL_INTEGRATION_BOUND_TO_UNCHANGED_SOURCES",
+  "claim_boundary": "Selected WP DoD only. The 17c8092 T1 integration job was skipped by scope; the latest relevant REAL integration passed at 4f56e32, and scoped Twin source/test paths are unchanged. Does not claim AV-SCEN-07 five-minute outage/drain target, AV-SCEN-01/09, BENCH-PERF-CORE, final evaluation, or DEP-035 milestone readiness.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-17C8092-20261208.json",
+      "sha256": "a4ba96a7a608bb676c5fc450632ec312faaa74ad58f55fcdd058b34bd192b29d"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CI-RUNS-17C8092-20261208.json",
+      "sha256": "2b719b2d7802173b677b14eb3befad6be8c20bd46c1b44ea47c74bd34520b386"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/CURRENT-MAIN-VALIDATION-17C8092-2026-12-08.md",
+      "sha256": "d46df4381e9b1359261821633fc9ac0c547d1225cc077b462fcef37689674c8d"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/DOD-ASSESSMENT-17C8092-2026-12-08.md",
+      "sha256": "0885829153f3577bd5b5e49be98bdcbf534c3b13a120d451233657c5ea58e158"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/POST-MERGE-2026-12-07.json",
+      "sha256": "52ba6a7b32830d51e286af098319b341df2b1319bb790d04d76b78fede151313"
+    },
+    {
+      "path": "evidence/WP-TWIN-002/RUN-TWIN-002-CURRENT-MAIN-4F56E32-20261208.json",
+      "sha256": "2e85f57c0993836b0c163573b4f8dd318f11036e74db5da5982f9d01f5f1c1b1"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/projector.py",
+      "sha256": "b8206fb53b29b6a57b744cf354aa92c5e464d44a6a3109c213c5c88d67ff3c07"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/freshness.py",
+      "sha256": "3aa9005898bb3d43eb51c0255bec82facb94197cec2e636d8ace28d926f2e94d"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/postgres_projection.py",
+      "sha256": "c4781edd9806453ee83deb6d14e03c474f11ec66cec086af323db28da69835a8"
+    },
+    {
+      "path": "services/operational-twin/src/operational_twin/nats_consumer.py",
+      "sha256": "ead2c50561086ff776cbf28f1ea11f441ff51b28425b30fc514f0cd4e25fb727"
+    },
+    {
+      "path": "services/operational-twin/tests/test_projector.py",
+      "sha256": "2ae5261bd87210fa9c56b7e75b6619995a7ff7c6d04d80fd7722e36cd61f37c8"
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "sha256": "deee0be229b41201f42fc642b1e46797d1bac05954629ac8cb8d8b3340674275"
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "sha256": "2d97938837b352a01d607df5c8b44abb8057c2cbc8802d28240939d4a2e6a1e8"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "107bbf106180da5aec9b24d977f8f68de6d0567c32b0d4889b866d0f7188bb32"
+    },
+    {
+      "path": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "sha256": "08c348ce9d57911d4498ae22cebb7b3e4f70bbb1a2cd5c88ef491bd9d45dfb81"
+    },
+    {
+      "path": "services/operational-twin/README.md",
+      "sha256": "3ced82ade5e694fa98e02d31bd1f186312aaa2313bc47f82179924e57bf7c433"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "3b0363ade4ac061832de0a60a754a056a9a40615765ce3590eacf98c1d13f79c"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "91692f14affc5f063c07466f201ec1a9f69e55fd8594b3465f6d920f4e62754e"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "2c75180186e3f5c48a7421bbf9e5591bf175552930afeb777a0d7a8ec4a7833d"
+    }
+  ]
+}

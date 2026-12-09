@@ -1,0 +1,27 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-DOC-002-CURRENT-MAIN-0DE38FD-20261208",
+  "work_package": "WP-DOC-002",
+  "source_main_sha": "0de38fdd2a45a63240e00e4e327807b235d5601d",
+  "technical_closure_sha": "db86f8137637bcb4029edf8e9f3ed86332caab78",
+  "boundary_mode": "REAL",
+  "environment": "Current source checkout at main 0de38fdd2a45a63240e00e4e327807b235d5601d; documentation scaffold checks and repository trace validators; no factory data or live product services.",
+  "boundary_mode": "REAL",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_adr_scaffold.py -q",
+    "PYTHONPATH=tools/trace/src python -m cap_trace validate --json",
+    "PYTHONPATH=tools/trace/src python -m cap_trace drift --strict"
+  ],
+  "results": {
+    "adr_scaffold": "51 passed in 0.53s",
+    "adr_inventory": "13 records, 13 index rows, no missing IDs, no broken index links",
+    "trace_validate": "PASS; 12 checks; zero findings",
+    "trace_drift_strict": "PASS",
+    "exact_main_ci": "ci 47999483205, projectctl-full-regression 47999483254 and release 47999483245 all passed"
+  },
+  "result": "PASS: all 13 ADR files and index links are present; scaffold suite passed 51 tests; exact-main trace validation and strict drift passed; required current-main CI all succeeded.",
+  "limitations": [
+    "All ADR validation states remain PENDING; this run validates scaffold and trace registration, not decision correctness.",
+    "FR-GOV-004 remains EVIDENCE_PENDING for the separately allocated WP-GOV-002 acceptance."
+  ]
+}

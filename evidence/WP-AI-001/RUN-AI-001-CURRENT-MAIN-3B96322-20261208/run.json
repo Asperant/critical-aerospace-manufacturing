@@ -1,0 +1,130 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-AI-001-CURRENT-MAIN-3B96322-20261208",
+  "work_package": "WP-AI-001",
+  "source_revision": "badfbc9e7f92e5f2354f4085cb6ee690435edb57",
+  "base_revision_included": "3b963221a85c652cb5f34100b35e4e54fb07b9b7",
+  "environment": "Campaign 02 isolated WP-AI-001 worktree; repository-locked CI virtual environment.",
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "commands": [
+    {
+      "name": "focused_orchestrator_tests",
+      "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "................ [100%] ----------------- flaky-test quarantine (ci/flaky_tests.yaml) ------------------ 0 registry entr(y/ies); 0 applied in this run 16 passed in 1.87s"
+    },
+    {
+      "name": "ai_tool_and_service_tests",
+      "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_ai_tool_contract.py services/ai-intelligence/tests -q -p pytest_quarantine",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "....................................................... [100%] ----------------- flaky-test quarantine (ci/flaky_tests.yaml) ------------------ 0 registry entr(y/ies); 0 applied in this run 55 passed in 4.56s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "uv run --project ci --locked ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "All checks passed!"
+    },
+    {
+      "name": "ruff_format",
+      "command": "uv run --project ci --locked ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "11 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "0 errors, 0 warnings, 0 informations WARNING: there is a new pyright version available (v1.1.389 -> v1.1.414). Please install the new version or set PYRIGHT_PYTHON_FORCE_VERSION to `latest`"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "uv run --project ci --locked python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "Current: ruff=277 pyright=181 unformatted=52 ({'ruff': 'ruff 0.7.4', 'pyright': 'pyright 1.1.389'}) PASS: no new static findings; baseline is tight."
+    },
+    {
+      "name": "architecture_boundaries",
+      "command": "uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: architecture boundary rules (producer ownership, private imports, literal credentials, exceptions)"
+    },
+    {
+      "name": "contracts",
+      "command": "uv run --project ci --locked python ci/scripts/check_contracts.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "OK ci/test-strategy.schema.json (+instance) OK infra/observability/coverage.schema.json (+instance) OK packages/artifacts/src/cap_artifacts/schemas/artifact-reference.schema.json (+instance) OK packages/contracts/schemas/event-envelope.v1.schema.json OK packages/observability/src/cap_observability/schemas/health.schema.json (+instance) OK packages/observability/src/cap_observability/schemas/log-record.schema.json (+instance) OK packages/observability/src/cap_observability/schemas/resource.schema.json (+instance) OK requirements/catalog.schema.json (+instance) OK services/ai-intelligence/contracts/v1/ai-tool-interface.v1.schema.json OK services/ai-intelligence/contracts/v1/ai-tool-output.counterfactual-ref.v1.schema.json OK services/ai-intelligence/contracts/v1/ai-tool-output.proposal-ref.v1.schema.json OK services/ai-intelligence/contracts/v1/ai-tool-result.v1.schema.json OK services/manufacturing-core/contracts/v1/lot-dispatch-authorized.v1.schema.json OK services/manufacturing-core/contracts/v1/lot-held.v1.schema.json OK services/manufacturing-core/contracts/v1/lot-held.v2.schema.json OK services/manufacturing-core/contracts/v1/lot-operational-semantics.v1.schema.json OK services"
+    },
+    {
+      "name": "test_strategy",
+      "command": "uv run --project ci --locked python ci/scripts/check_test_strategy.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: test strategy covers 219 test files in 78 suites; 0 violation(s)"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "uv run --project ci --locked projectctl validate --json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "{ \"capability_count\": 29, \"cycle_count\": 13, \"dependency_edge_count\": 217, \"dependency_node_count\": 100, \"diagnostics\": [ { \"code\": \"NEED_BY_AMBIGUOUS\", \"message\": \"Unresolved need-by expression retained: M0\u2192M1\", \"record_id\": \"DEP-002\", \"severity\": \"WARNING\", \"source\": { \"heading\": \"DEP-002\", \"line_end\": 1235, \"line_start\": 1225, \"path\": \"docs/05_Dependency_Graph.md\", \"raw_context\": \"DEP-002:\\n predecessor: {node: DN-PLAT-REPO, owner: \\\"Yavuz\\\"}\\n successor: {node: DN-PLAT-CD, owner: \\\"Yavuz\\\"}\\n semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: START, required_readiness: INTEGRATION_READY}\\n need_by: \\\"M0\u2192M1\\\" # sprint 1\\n fallback: null\\n unblock_evidence: \\\"protected main + required CI checks + tiered CI pipeline active (CHG-076)\\\"\\n precise_requirement: \\\"main protected with required status checks ci-gate and projectctl (strict, enforced for everyone) and the tiered CI pipeline (static, unit, contract and integration tiers aggregated by ci-gate)\\\"\\n risk_class: DR-3\\n source: \\\"Item 66 #94, #96\\\"\\n status: READY\" } }, { \"code\": \"NEED_BY_AMBIGUOUS\", \"message\": \"Unresolved need-by expression retained: M4/M5\", \"record_id\": \"DEP-014\", \"severity\": \"WARNING\", \"source\": { "
+    },
+    {
+      "name": "projectctl_context",
+      "command": "uv run --project ci --locked projectctl context WP-AI-001",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "{ \"cycle_ids\": [ \"S5\", \"S6\" ], \"dependency_edges\": [ { \"fallback\": \"F1\", \"id\": \"DEP-064\", \"need_by\": \"S2\u2013S3\", \"precise_requirement\": \"The AI typed tool interface v1 shall publish versioned typed tools with explicit READ, SIMULATE and PROPOSE authority tags, explicit WorldID/tool identity, compatibility/example fixtures, and green producer/consumer contract validation; no execution or direct Core mutation surface is included.\", \"predecessor\": { \"node\": \"DN-AI-TOOLCON\", \"owner\": \"Asr\u0131n\" }, \"provenance\": { \"heading\": \"DEP-064\", \"line_end\": 2058, \"line_start\": 2048, \"path\": \"docs/05_Dependency_Graph.md\", \"raw_context\": \"DEP-064:\\n predecessor: {node: DN-AI-TOOLCON, owner: \\\"Asr\u0131n\\\"}\\n successor: {node: DN-AI-ORCH, owner: \\\"Asr\u0131n\\\"}\\n semantics: {kind: CONTRACT, strength: HARD, blocking_stage: START, required_readiness: CONTRACT_READY}\\n need_by: \\\"S2\u2013S3\\\" # sprint 3\\n fallback: F1\\n unblock_evidence: \\\"contract merged + contract tests green + example fixture published\\\"\\n precise_requirement: \\\"The AI typed tool interface v1 shall publish versioned typed tools with explicit READ, SIMULATE and PROPOSE authority tags, explicit WorldID/tool identity, compatibility/example fixtures, and gr"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "uv run --project ci --locked projectctl startability WP-AI-001",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "{ \"advisories\": [], \"blockers\": [], \"result\": \"STARTABLE\", \"schema_version\": \"cap-startability-v1\", \"wp_id\": \"WP-AI-001\" }"
+    },
+    {
+      "name": "trace_validate",
+      "command": "uv run --project ci --locked mfgctl trace validate --base origin/main",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "123 edges: artifact type (no identity registry) 96 edges: descriptive interface surface 2811 edges: resolved against a registry 174 edges: run/evidence (TL-06) trace lint (TL-01, TL-02, TL-03, TL-04, TL-05, TL-06, TL-07, TL-08, TL-09, TL-10, TL-11, TL-12): PASS; 306 requirements, 3204 edges (ALLOCATED_TO 582, DECIDED_BY 5, DERIVED_FROM 1006, EVIDENCED_BY 45, EXECUTED_AS 129, EXERCISED_IN 148, EXPOSED_BY 102, GOVERNED_BY 57, MITIGATES 150, REALIZED_BY 365, USES_DATA 53, USES_MODEL 13, VERIFIED_BY 549)"
+    },
+    {
+      "name": "trace_drift",
+      "command": "uv run --project ci --locked mfgctl trace drift --strict",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "no drift between traceability/trace_edges.yaml and docs/03_Requirements_Traceability_Matrix.md \u00a717"
+    },
+    {
+      "name": "fast_scope_tests",
+      "command": "timeout --signal=TERM 180s python ci/scripts/fast_scope_tests.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "FAST_SCOPE ci-policy: uv run --project ci --locked python -m pytest ci/tests/test_test_strategy.py ci/tests/test_contract_ci_gate.py -q ................................................ [100%] 48 passed in 1.13s FAST_SCOPE selected=1 changed_files=134"
+    },
+    {
+      "name": "diff_check",
+      "command": "git diff --check origin/main",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": ""
+    }
+  ],
+  "github_ci": "NOT_RUN",
+  "integration_acceptance": "NOT_RUN",
+  "completion_claim": false,
+  "remaining": [
+    "The unit provider and tool boundaries are scripted fixtures.",
+    "Real service integration, AV-SCEN-01/E2E-01 participation and EV-L5 acceptance remain pending."
+  ]
+}
