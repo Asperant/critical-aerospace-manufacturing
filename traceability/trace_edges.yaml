@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f75382369dbd1fb3c17e383db175b2cd438990d4bd67e5cdeee7f2b6f06168ca
+  sha256: 66cbef1edc7b7529f193e372ae4995b4f1c6ad3822ff0845ecbd27499baec64f
 requirements:
   FR-GOV-001:
     meta:
@@ -3101,13 +3101,13 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: OIDC login/session for formal environments (backfill ADR 9)
-      deployable: Keycloak + operations-bff
-      ref: TBD_BY_IMPLEMENTATION
+      surface: 'OIDC login/session for formal environments (backfill ADR 9): platform realm as code, browser client reconciled to it, login through the TLS ingress'
+      deployable: Keycloak + operations-bff + ingress
+      ref: infra/compose/compose.yaml; infra/compose/keycloak_clients.py; services/operations-bff/src/operations_bff/oidc.py
   FR-SEC-002:
     meta:
       class: F1
@@ -4617,7 +4617,7 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -4626,6 +4626,10 @@ requirements:
       workload: formal environments
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: 'Caddy browser ingress: TLS only (HTTP/1.1, HTTP/2, HSTS), routes the UI and the platform realm, never the master realm or admin console'
+      deployable: ingress (Compose demo profiles)
+      ref: infra/compose/compose.yaml
   NFR-SEC-004:
     meta:
       class: H0
@@ -8036,7 +8040,9 @@ edges:
 - {"from": "FR-SEC-001", "relation": "DERIVED_FROM", "to": "SEC-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-SEC-001", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-IDP", "applicability": "PLANNED"}
 - {"from": "FR-SEC-001", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-AUTH", "applicability": "PLANNED"}
-- {"from": "FR-SEC-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-001", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "FR-SEC-001", "relation": "REALIZED_BY", "to": "repo:infra/compose/keycloak_clients.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-001", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/oidc.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-001", "relation": "GOVERNED_BY", "to": "Keycloak realm configuration", "applicability": "PLANNED"}
 - {"from": "FR-SEC-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-SEC-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -8685,6 +8691,7 @@ edges:
 - {"from": "NFR-SEC-003", "relation": "DERIVED_FROM", "to": "INTEG-INV-07", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-003", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-BFF", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-003", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-003", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-003", "relation": "VERIFIED_BY", "to": "TEST-SEC-TLS", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}

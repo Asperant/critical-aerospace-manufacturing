@@ -584,10 +584,11 @@ services:
       CAP_CORE_URL: http://demo-core:8081
       OPERATIONS_BFF_OIDC_ISSUER: http://keycloak:8080/realms/cap-platform
       OPERATIONS_BFF_OIDC_BROWSER_ISSUER: ${CAP_DEMO_OIDC_BROWSER_ISSUER:-http://localhost:${CAP_KEYCLOAK_PORT:-28080}/realms/cap-platform}
-      OPERATIONS_BFF_OIDC_BROWSER_ISSUERS: ${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}
+      # WP-SEC-001: the TLS ingress pair comes first; an exposure (Tailscale) appends its own.
+      OPERATIONS_BFF_OIDC_BROWSER_ISSUERS: https://localhost:${CAP_INGRESS_PORT:-29443}/realms/cap-platform ${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}
       OPERATIONS_BFF_OIDC_CLIENT_ID: command-center-web
       OPERATIONS_BFF_OIDC_REDIRECT_URI: http://localhost:${CAP_UI_PORT:-29080}/v1/session/callback
-      OPERATIONS_BFF_OIDC_REDIRECT_URIS: ${CAP_DEMO_OIDC_REDIRECT_URIS:-}
+      OPERATIONS_BFF_OIDC_REDIRECT_URIS: https://localhost:${CAP_INGRESS_PORT:-29443}/v1/session/callback ${CAP_DEMO_OIDC_REDIRECT_URIS:-}
       OPERATIONS_BFF_OIDC_DYNAMIC_REDIRECT: ${CAP_DEMO_OIDC_DYNAMIC_REDIRECT:-1}
       OPERATIONS_BFF_OIDC_ALLOW_INSECURE_HTTP: "1"
       OPERATIONS_BFF_COOKIE_SECURE: "0"
@@ -630,14 +631,80 @@ services:
           memory: 128m
     restart: unless-stopped
 
+  # WP-SEC-001 — browser ingress (02: Caddy terminates TLS; NFR-SEC-003). The browser
+  # reaches the UI (and through it the BFF) and the Keycloak login pages only here.
+  # `tls internal` issues the certificate from Caddy's own CA, kept in ingress-data so
+  # it survives restarts; a trusted exposure (Tailscale) brings its own certificate.
+  # Only the platform realm and its static resources are routed: never the master
+  # realm or the Keycloak admin console.
+  ingress:
+    image: caddy:2.11.1-alpine
+    profiles: *demo-profiles
+    configs:
+      - source: ingress-caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - ingress-data:/data
+    ports:
+      - "127.0.0.1:${CAP_INGRESS_PORT:-29443}:8443"
+    depends_on:
+      demo-ui:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      # Plain-HTTP probe on a port that is never published.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   nats-data:
   seaweedfs-data:
   keycloak-data:
   qdrant-data:
+  ingress-data:
 
 configs:
+  # WP-SEC-001 — the only browser-facing listener is TLS (HTTP/1.1 and HTTP/2).
+  ingress-caddyfile:
+    content: |
+      {
+        admin off
+        auto_https disable_redirects
+        skip_install_trust
+        servers {
+          protocols h1 h2
+        }
+      }
+
+      https://localhost:8443 {
+        tls internal
+        log {
+          output stdout
+          format json
+        }
+        header Strict-Transport-Security "max-age=31536000"
+        @identity path /realms/cap-platform/* /resources/*
+        handle @identity {
+          reverse_proxy keycloak:8080
+        }
+        handle {
+          reverse_proxy demo-ui:8080
+        }
+      }
+
+      http://:8081 {
+        respond /healthz "ok" 200
+      }
+
   # Temporal dynamic configuration: server defaults; overrides are added here and
   # reviewed like any other runtime setting, never changed inside a container.
   temporal-dynamicconfig:
@@ -679,8 +746,11 @@ configs:
             "publicClient": true,
             "standardFlowEnabled": true,
             "directAccessGrantsEnabled": false,
-            "redirectUris": ["http://localhost:${CAP_UI_PORT:-29080}/v1/session/callback"],
-            "webOrigins": ["http://localhost:${CAP_UI_PORT:-29080}"]
+            "redirectUris": [
+              "http://localhost:${CAP_UI_PORT:-29080}/v1/session/callback",
+              "https://localhost:${CAP_INGRESS_PORT:-29443}/v1/session/callback"
+            ],
+            "webOrigins": ["http://localhost:${CAP_UI_PORT:-29080}", "https://localhost:${CAP_INGRESS_PORT:-29443}"]
           }
         ],
         "roles": {
