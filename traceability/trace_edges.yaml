@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b4327ce15eb36e250941fd6f121d1d5a61a7a4d9448eec3894a3d735289b79c1
+  sha256: bdf1cda0c90b9bc34f9b6f6980674e37a673052bec0b420427e31f0d77fad0b8
 requirements:
   FR-GOV-001:
     meta:
@@ -2095,13 +2095,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-002): a derived, fail-closed eligibility decision at the Automation boundary (no plan, producer or caller can set it); INCOMPLETE, INVALID, untrusted, unbound, stale or missing validation is never eligible, and without a supported plan-content integrity check (none exists) nothing is eligible. Development test doubles; no run evidence and no EvidenceID. Whether the RecoveryPlan contract should also carry an eligibility field is an open change-control question: the published contract says eligibility is not payload-carried. Realization is not verification.'
     realization:
       surface: execution-eligibility flag gated by validator result; Automation rejects ineligible
       deployable: scheduler-service + automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; an eligibility field in the RecoveryPlan contract (the published contract carries none and derives eligibility at the execution boundary), a supported plan-content integrity check (the producer digest rule is unpublished, so nothing is eligible yet), the real independent-validator provider and its attestation, and the Core snapshot fields that make VALID reachable remain TBD_BY_IMPLEMENTATION
   FR-SCH-007:
     meta:
       class: F1
@@ -2244,13 +2245,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-002): the gate has no origin input and no waiver, so a plan from the Scheduler, an AI proposal, a human edit or a fallback takes the same path, and nothing is eligible without a supported content-integrity check (none exists); tests use doubles. The Scheduler to ai-intelligence request routing and a real validator provider are not implemented. Realization is not verification.'
     realization:
       surface: AI-originated plan requests routed through validator (no bypass path)
       deployable: scheduler-service ↔ ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; the Scheduler to ai-intelligence request routing, a supported plan-content integrity check and a real validator provider remain TBD_BY_IMPLEMENTATION
   FR-SCH-015:
     meta:
       class: F1
@@ -7409,6 +7411,8 @@ edges:
 - {"from": "FR-SCH-006", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-WORKFLOW", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "EXPOSED_BY", "to": "IC-SCH-004 RecoveryPlan (eligibility)", "applicability": "PLANNED"}
+- {"from": "FR-SCH-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/eligibility.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-006", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_eligibility.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "VERIFIED_BY", "to": "TEST-SCH-VALIDATOR", "applicability": "PLANNED"}
@@ -7498,6 +7502,8 @@ edges:
 - {"from": "FR-SCH-014", "relation": "DERIVED_FROM", "to": "INT-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROPOSAL", "applicability": "PLANNED"}
+- {"from": "FR-SCH-014", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/eligibility.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-014", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_eligibility.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-014", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}

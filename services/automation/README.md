@@ -67,3 +67,26 @@ adapter, a canonical reconciliation lookup and the action-to-command mapping (WP
 The tests use test doubles and are development evidence only, not AV-SCEN-04 acceptance.
 
 Run: `python -m pytest -c services/automation/pyproject.toml services/automation/tests`.
+
+## Execution eligibility (WP-VALID-002, FR-SCH-006 / FR-SCH-014)
+
+`decide_eligibility(plan, schema, integrity, validations, now=utc)` says whether a recovery plan may be
+treated as execution-eligible right now. Eligibility is a derived decision, never a field: the
+published `scheduler.recovery-plan.v1` carries none and says a payload cannot activate itself, so
+no wire field is added. The plan is checked against the published schema, must be
+`GENERATOR_OUTPUT` and current, an injected `PlanIntegrityPort` must prove that this exact content matches its
+`content_digest`, and a `PlanValidationPort` must return a fact whose origin is
+`INDEPENDENT_VALIDATOR`, from a validator that is not the plan's generator, `VALID` with nothing
+unverified, and bound to the exact world, plan id, content digest, snapshot revision and
+recommended candidate. `INCOMPLETE` (the best verdict of the current validator), `INVALID`, an absent,
+unavailable, malformed or mismatched fact, a fixture, expired or unknown-field plan and a bad clock
+are never eligible. There is no origin parameter or waiver, so an AI-originated plan, a human edit
+and a fallback take the same path. `EligibilityDecision.permits(binding, now=...)` checks that a decision
+is eligible, current and for exactly that action's plan; it is not a token, so ask again at each use.
+A declared digest proves nothing about the content in front of the gate, and the producer's digest rule is not
+published, so **no integrity check ships and, until one is supported, nothing is ever eligible**
+(`PLAN_INTEGRITY_UNVERIFIED`). The decision also records its own fingerprint of the content it judged
+(distinct from the producer digest) so `decision.covers(plan)` tells a consumer whether the plan it holds is the
+one that was judged. A faulty or raising schema, integrity or validation port is a stable NOT_ELIGIBLE reason.
+Which provider is trustworthy is a deployment fact: none ships here and no attestation is invented.
+It is not wired into `GuardedSubmitter`, which still revalidates every action itself.

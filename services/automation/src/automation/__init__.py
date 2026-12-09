@@ -4,6 +4,17 @@ An importable activity boundary, not a running service, workflow or endpoint.
 """
 
 from automation.diagnostics import Capability, capabilities
+from automation.eligibility import (
+    Eligibility,
+    EligibilityDecision,
+    EligibilityReason,
+    PlanIntegrityPort,
+    PlanSchema,
+    PlanValidationFact,
+    PlanValidationPort,
+    RecoveryPlanSchema,
+    decide_eligibility,
+)
 from automation.model import (
     ActionBinding,
     ApprovalFact,
@@ -25,12 +36,20 @@ __all__ = [
     "ApprovalFact",
     "Capability",
     "Decision",
+    "Eligibility",
+    "EligibilityDecision",
+    "EligibilityReason",
     "GuardedSubmitter",
+    "PlanIntegrityPort",
+    "PlanSchema",
+    "PlanValidationFact",
+    "PlanValidationPort",
     "PolicyFact",
     "Ports",
     "Reason",
     "ReconciliationFact",
     "ReconciliationPort",
+    "RecoveryPlanSchema",
     "StateFact",
     "Status",
     "Submission",
@@ -38,6 +57,7 @@ __all__ = [
     "SubmitStatus",
     "ValidationFact",
     "capabilities",
+    "decide_eligibility",
     "revalidate",
     "revalidation_activity",
 ]
