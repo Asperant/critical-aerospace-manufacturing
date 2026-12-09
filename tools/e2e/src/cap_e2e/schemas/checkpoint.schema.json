@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.e2e-checkpoint-spec/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "checkpoint_id",
+    "version",
+    "freeze_status",
+    "scenario",
+    "required_services",
+    "required_contracts",
+    "initial_invariants",
+    "expected_invariants",
+    "prohibited_bypasses",
+    "stage_timeout_policy",
+    "acceptance_gates",
+    "negative_tests",
+    "evidence_requirements"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.e2e-checkpoint-spec/v1"
+    },
+    "checkpoint_id": {
+      "const": "E2E-01"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "freeze_status": {
+      "enum": [
+        "NOT_FROZEN",
+        "FROZEN"
+      ]
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_id",
+        "version"
+      ],
+      "properties": {
+        "scenario_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      }
+    },
+    "required_services": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_contracts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "initial_invariants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "expected_invariants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evaluator_only",
+        "file",
+        "note"
+      ],
+      "properties": {
+        "evaluator_only": {
+          "const": true
+        },
+        "file": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "prohibited_bypasses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "stage_timeout_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "every_async_stage_bounded",
+        "engineering_guardrail_seconds",
+        "guardrail_excludes",
+        "guardrail_is_final_slo",
+        "approval_measured_separately"
+      ],
+      "properties": {
+        "every_async_stage_bounded": {
+          "const": true
+        },
+        "engineering_guardrail_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "guardrail_excludes": {
+          "type": "string"
+        },
+        "guardrail_is_final_slo": {
+          "const": false
+        },
+        "approval_measured_separately": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "acceptance_gates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "negative_tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence_requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
