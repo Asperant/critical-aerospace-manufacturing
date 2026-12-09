@@ -3,7 +3,7 @@
 # The same script runs in GitHub Actions (t1-integration) and on a developer or
 # shared host with Docker, so both use identical images and settings.
 #
-# Usage: infra/compose/stack.sh up [PROFILE...]|down|reset|env|status|readiness|logs|config [PROFILE]|smoke
+# Usage: infra/compose/stack.sh up [PROFILE...]|down|reset|env|status|readiness|posture|logs|config [PROFILE]|smoke
 #   up      create credentials if needed, start the profiles (default: infra) and
 #           wait until every service is healthy; prints startup-to-healthy seconds
 #   down    stop all services, keep data and credentials
@@ -11,6 +11,7 @@
 #   env     print connection settings and credentials as KEY=VALUE lines
 #   status  docker compose ps
 #   readiness  live health per 05 edge out of DN-PLAT-INTEG (readiness.json, WP-PLAT-003)
+#   posture    container posture of every created container (posture.py, WP-SEC-002)
 #   logs    recent logs of all services
 #   config  render the definition for a profile (validation, no containers)
 #   smoke   REAL checks of the running infra layer (mfgctl smoke platform-infra)
@@ -238,6 +239,16 @@ case "${1:-}" in
     load_credentials
     mapfile -t args < <(profile_args "${PROFILES_ALL[@]}")
     "${COMPOSE[@]}" "${args[@]}" ps
+    ;;
+  posture)
+    load_credentials
+    mapfile -t args < <(profile_args "${PROFILES_ALL[@]}")
+    mapfile -t ids < <("${COMPOSE[@]}" "${args[@]}" ps -aq)
+    if [[ ${#ids[@]} -eq 0 ]]; then
+      echo "posture: no containers in this project" >&2
+      exit 1
+    fi
+    docker inspect "${ids[@]}" | python3 "${HERE}/posture.py"
     ;;
   readiness)
     load_credentials

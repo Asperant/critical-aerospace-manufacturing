@@ -74,6 +74,15 @@ from `keycloak.env`, generated per host by `stack.sh`. Roles, users, the BFF/UI 
 clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
 
+## Container posture (WP-SEC-002)
+
+Every service merges `x-hardened` (`cap_drop: [ALL]`, `no-new-privileges`) and runs as
+a named non-root user. The exceptions live in `posture.py`: nats, qdrant and
+seaweedfs stay root because their images run as root and existing hosts hold
+root-owned volumes, and seaweedfs adds back `DAC_READ_SEARCH` only to read the
+host-owned 0600 `s3.json`. `stack.sh posture` checks the created containers with
+`docker inspect` (CI runs it after `up full`).
+
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
 `readiness.json` lists every runtime edge out of DN-PLAT-INTEG in 05 (DEP-005,

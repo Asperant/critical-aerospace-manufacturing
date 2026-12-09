@@ -377,6 +377,8 @@ jobs:
         run: |
           infra/compose/stack.sh up full
           infra/compose/stack.sh env >> "$GITHUB_ENV"
+      - name: Container runtime posture (REAL containers, WP-SEC-002)
+        run: infra/compose/stack.sh posture
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
       - name: Migration stage tests (REAL PostgreSQL, WP-CICD-003)

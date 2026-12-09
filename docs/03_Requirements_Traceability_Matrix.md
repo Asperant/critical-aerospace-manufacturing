@@ -6640,22 +6640,24 @@ NFR-SEC-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-007 L171833"}
   DERIVED_FROM: [ITEM-48, ITEM-39]
   ALLOCATED_TO: [ARCH-PLAT-COMPOSE, ARCH-SEC-SUPPLYCHAIN]
+  REALIZED_BY: {surface: "every Compose container: not privileged, cap_drop ALL, no-new-privileges; the one added capability is listed with its reason", deployable: "Compose platform composition", ref: "infra/compose/compose.yaml; infra/compose/posture.py"}
   MEASUREMENT: {metric: "team-owned mandatory containers running privileged", threshold: "= 0 (infra exceptions reviewed)", workload: "mandatory runtime", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-CONTAINER]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 NFR-SEC-008:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-008 L171846"}
   DERIVED_FROM: [ITEM-48, ITEM-39]
   ALLOCATED_TO: [ARCH-PLAT-COMPOSE]
+  REALIZED_BY: {surface: "team-owned images and Compose users are non-root; the infra images that stay root (nats, qdrant, seaweedfs) are an explicit, reasoned exception table checked by the same posture test", deployable: "Compose platform composition", ref: "infra/compose/compose.yaml; infra/compose/posture.py; infra/compose/demo-runtime/Dockerfile; services/command-center-web/Dockerfile"}
   MEASUREMENT: {metric: "team-owned application containers running as root without approved exception", threshold: "= 0", workload: "mandatory runtime", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-CONTAINER]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 NFR-SEC-009:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-009 L171859"}
   DERIVED_FROM: [ITEM-48, ITEM-55, NFR-INV-30, SEC-INV-27]

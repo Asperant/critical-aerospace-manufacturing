@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f75382369dbd1fb3c17e383db175b2cd438990d4bd67e5cdeee7f2b6f06168ca
+  sha256: 72c849cd7975d376c5a3fe35be1dc440ff9180584b16c5a4f236c9b48ddd41f6
 requirements:
   FR-GOV-001:
     meta:
@@ -4697,7 +4697,7 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -4706,6 +4706,10 @@ requirements:
       workload: mandatory runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: 'every Compose container: not privileged, cap_drop ALL, no-new-privileges; the one added capability is listed with its reason'
+      deployable: Compose platform composition
+      ref: infra/compose/compose.yaml; infra/compose/posture.py
   NFR-SEC-008:
     meta:
       class: A1
@@ -4717,7 +4721,7 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -4726,6 +4730,10 @@ requirements:
       workload: mandatory runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: team-owned images and Compose users are non-root; the infra images that stay root (nats, qdrant, seaweedfs) are an explicit, reasoned exception table checked by the same posture test
+      deployable: Compose platform composition
+      ref: infra/compose/compose.yaml; infra/compose/posture.py; infra/compose/demo-runtime/Dockerfile; services/command-center-web/Dockerfile
   NFR-SEC-009:
     meta:
       class: H0
@@ -8715,10 +8723,16 @@ edges:
 - {"from": "NFR-SEC-007", "relation": "DERIVED_FROM", "to": "ITEM-39", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-COMPOSE", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-007", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-007", "relation": "REALIZED_BY", "to": "repo:infra/compose/posture.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-007", "relation": "VERIFIED_BY", "to": "TEST-SEC-CONTAINER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-008", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-008", "relation": "DERIVED_FROM", "to": "ITEM-39", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-008", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-COMPOSE", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:infra/compose/posture.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:infra/compose/demo-runtime/Dockerfile", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/Dockerfile", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-008", "relation": "VERIFIED_BY", "to": "TEST-SEC-CONTAINER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "ITEM-55", "applicability": "PLANNED"}
