@@ -120,7 +120,7 @@ def test_telemetry_network_is_shared_and_never_owned_by_one_stack() -> None:
     network = COMPOSE["networks"]["telemetry"]
     assert network == {"name": "cap-telemetry"}  # not external: mfgctl up works too
     script = (HERE / "stack.sh").read_text("utf-8")
-    assert "docker network create cap-telemetry" in script
+    assert "docker network create" not in script  # compose labels it in both projects
 
 
 def test_infra_memory_budget() -> None:

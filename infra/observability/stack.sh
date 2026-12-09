@@ -155,7 +155,6 @@ case "${1:-}" in
     load_credentials
     mask_in_ci
     ensure_images
-    docker network inspect cap-telemetry >/dev/null 2>&1 || docker network create cap-telemetry >/dev/null
     "${COMPOSE[@]}" up --detach --pull never
     resolve_ports
     wait_for openobserve "http://127.0.0.1:${O2_HTTP_PORT}/healthz"

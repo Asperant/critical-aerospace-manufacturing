@@ -53,8 +53,9 @@ services:
 networks:
   default: {}
   # Platform services send OTLP to otel-collector:4318 on this shared network
-  # (infra/compose/compose.yaml); stack.sh creates it outside any
-  # project so no `down` removes it while the other stack still uses it.
+  # (infra/compose/compose.yaml); whichever stack starts first
+  # creates it (same labels in both); Docker refuses to remove it while the other
+  # stack's containers are still attached.
   telemetry:
     name: cap-telemetry
 

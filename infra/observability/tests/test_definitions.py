@@ -176,4 +176,4 @@ def test_collector_joins_the_shared_telemetry_network() -> None:
     assert set(SERVICES["otel-collector"]["networks"]) == {"default", "telemetry"}
     assert "telemetry" not in SERVICES["openobserve"].get("networks", [])
     script = (HERE / "stack.sh").read_text("utf-8")
-    assert "docker network create cap-telemetry" in script
+    assert "docker network create" not in script  # compose labels it in both projects

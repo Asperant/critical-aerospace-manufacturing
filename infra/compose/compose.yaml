@@ -639,8 +639,9 @@ services:
 networks:
   default: {}
   # WP-OBS-001: shared with infra/observability so the services reach the Collector
-  # as otel-collector:4318; stack.sh creates it outside any
-  # project so no `down` removes it while the other stack still uses it.
+  # as otel-collector:4318; whichever stack starts first
+  # creates it (same labels in both); Docker refuses to remove it while the other
+  # stack's containers are still attached.
   telemetry:
     name: cap-telemetry
 
