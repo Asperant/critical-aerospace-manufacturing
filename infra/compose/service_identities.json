@@ -9,7 +9,8 @@
       "CAP_S3_ADMIN_SECRET",
       "CAP_S3_WRITER_SECRET",
       "CAP_S3_READER_SECRET",
-      "CAP_S3_MLFLOW_SECRET"
+      "CAP_S3_MLFLOW_SECRET",
+      "CAP_S3_ORACLE_SECRET"
     ],
     "keycloak": [
       "CAP_KEYCLOAK_ADMIN_PASSWORD",
@@ -23,7 +24,8 @@
       "CAP_NATS_RELAY_PASSWORD",
       "CAP_NATS_TWIN_PASSWORD",
       "CAP_NATS_BFF_PASSWORD",
-      "CAP_NATS_MONITOR_PASSWORD"
+      "CAP_NATS_MONITOR_PASSWORD",
+      "CAP_NATS_EVALUATOR_PASSWORD"
     ]
   },
   "super_credentials": [
@@ -31,6 +33,15 @@
     "CAP_S3_ADMIN_SECRET",
     "CAP_KEYCLOAK_ADMIN_PASSWORD"
   ],
+  "evaluator_plane": {
+    "note": "WP-SEC-007 / FR-SEC-010: the Oracle store's own identities (PostgreSQL role cap_oracle on database oracle, S3 identity cap-oracle-evaluator on bucket cap-oracle-eval, NATS user cap-evaluator on cap.oracle.>). Only the data planes validating them and the one-shot provisioning job hold them; host evaluation tooling reads them from host_file, which no Compose service is given.",
+    "secrets": [
+      "CAP_ORACLE_DB_PASSWORD",
+      "CAP_S3_ORACLE_SECRET",
+      "CAP_NATS_EVALUATOR_PASSWORD"
+    ],
+    "host_file": "evaluator.env"
+  },
   "services": {
     "postgres": {
       "secrets": [
@@ -44,10 +55,11 @@
       "secrets": [
         "CAP_POSTGRES_PASSWORD",
         "CAP_TEMPORAL_DB_PASSWORD",
-        "CAP_MLFLOW_DB_PASSWORD"
+        "CAP_MLFLOW_DB_PASSWORD",
+        "CAP_ORACLE_DB_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases)"
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow, the evaluator plane's cap_oracle and their databases)"
       ]
     },
     "nats": {
@@ -55,10 +67,11 @@
         "CAP_NATS_RELAY_PASSWORD",
         "CAP_NATS_TWIN_PASSWORD",
         "CAP_NATS_BFF_PASSWORD",
-        "CAP_NATS_MONITOR_PASSWORD"
+        "CAP_NATS_MONITOR_PASSWORD",
+        "CAP_NATS_EVALUATOR_PASSWORD"
       ],
       "identities": [
-        "broker validating cap-relay, cap-twin, cap-bff and the host's read-only cap-monitor, each limited to its subjects and JetStream API calls"
+        "broker validating cap-relay, cap-twin, cap-bff and the host's read-only cap-monitor, each limited to its subjects and JetStream API calls; and the evaluator plane's cap-evaluator, limited to cap.oracle.>"
       ]
     },
     "valkey": {
@@ -70,10 +83,11 @@
         "CAP_S3_ADMIN_SECRET",
         "CAP_S3_WRITER_SECRET",
         "CAP_S3_READER_SECRET",
-        "CAP_S3_MLFLOW_SECRET"
+        "CAP_S3_MLFLOW_SECRET",
+        "CAP_S3_ORACLE_SECRET"
       ],
       "identities": [
-        "S3 gateway validating cap-artifacts-admin, cap-artifacts-writer, cap-artifacts-reader, cap-mlflow"
+        "S3 gateway validating cap-artifacts-admin, cap-artifacts-writer, cap-artifacts-reader, cap-mlflow and the evaluator plane's cap-oracle-evaluator (only bucket cap-oracle-eval)"
       ]
     },
     "keycloak": {

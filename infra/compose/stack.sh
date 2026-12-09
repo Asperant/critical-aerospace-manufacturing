@@ -66,7 +66,8 @@ SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECR
   CAP_S3_MLFLOW_SECRET CAP_QDRANT_API_KEY CAP_KEYCLOAK_SMOKE_CLIENT_SECRET
   CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD
   CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD
-  CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD)
+  CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD
+  CAP_ORACLE_DB_PASSWORD CAP_S3_ORACLE_SECRET CAP_NATS_EVALUATOR_PASSWORD)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -75,6 +76,10 @@ S3_READER_KEY=cap-artifacts-reader
 S3_MLFLOW_KEY=cap-mlflow
 MLFLOW_BUCKET=cap-mlflow-artifacts
 ARTIFACT_BUCKETS=(cap-artifacts-rc-b cap-artifacts-rc-c cap-artifacts-rc-d)
+# WP-SEC-007 / FR-SEC-010: evaluator plane (Oracle store). Its identities are written
+# only to the host's evaluator.env, never to a file Compose hands to a service.
+S3_ORACLE_KEY=cap-oracle-evaluator
+ORACLE_BUCKET=cap-oracle-eval
 
 s3_actions() {  # s3_actions Read List Write -> "Read:b1","List:b1",... for every artifact bucket
   local out="" b a
@@ -109,12 +114,18 @@ load_credentials() {
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
     # WP-SEC-002: the NATS server validates one user per client deployable; host
     # tooling (stack.sh env, AV scenarios) gets the read-only cap-monitor user.
-    printf 'CAP_NATS_RELAY_PASSWORD=%s\nCAP_NATS_TWIN_PASSWORD=%s\nCAP_NATS_BFF_PASSWORD=%s\nCAP_NATS_MONITOR_PASSWORD=%s\n' \
-      "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats.env"
+    printf 'CAP_NATS_RELAY_PASSWORD=%s\nCAP_NATS_TWIN_PASSWORD=%s\nCAP_NATS_BFF_PASSWORD=%s\nCAP_NATS_MONITOR_PASSWORD=%s\nCAP_NATS_EVALUATOR_PASSWORD=%s\n' \
+      "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" \
+      "${CAP_NATS_EVALUATOR_PASSWORD}" > "${STATE_DIR}/nats.env"
     printf 'CAP_NATS_USER=cap-monitor\nCAP_NATS_PASSWORD=%s\n' "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats-host.env"
     # WP-SEC-002: the one-shot job that creates the per-service PostgreSQL roles.
-    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\n' \
-      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
+    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\nCAP_ORACLE_DB_PASSWORD=%s\n' \
+      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" "${CAP_ORACLE_DB_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
+    # WP-SEC-007: the evaluator plane's own identities, for host-side evaluation tooling
+    # only. No Compose service reads this file.
+    printf 'CAP_ORACLE_PG_DSN=postgresql://cap_oracle:%s@127.0.0.1:%s/oracle\nCAP_ORACLE_S3_ENDPOINT=http://127.0.0.1:%s\nCAP_ORACLE_S3_ACCESS_KEY=%s\nCAP_ORACLE_S3_SECRET_KEY=%s\nCAP_ORACLE_S3_BUCKET=%s\nCAP_ORACLE_NATS_URL=nats://cap-evaluator:%s@127.0.0.1:%s\nCAP_ORACLE_SUBJECT_PREFIX=cap.oracle.\n' \
+      "${CAP_ORACLE_DB_PASSWORD}" "${CAP_PG_PORT}" "${CAP_S3_PORT}" "${S3_ORACLE_KEY}" "${CAP_S3_ORACLE_SECRET}" "${ORACLE_BUCKET}" \
+      "${CAP_NATS_EVALUATOR_PASSWORD}" "${CAP_NATS_PORT}" > "${STATE_DIR}/evaluator.env"
     printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\n' \
       "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_CORE_PERMISSIONS=core.lot.place_hold\n' \
@@ -143,11 +154,12 @@ load_credentials() {
     # SeaweedFS S3 identities: with any identity defined, anonymous access is denied.
     # admin creates buckets; writer reads, lists and writes artifacts; reader only reads
     # (it signs the short-lived read capabilities). Mounted read-only into the container.
-    printf '{"identities": [%s, %s, %s, %s]}\n' \
+    printf '{"identities": [%s, %s, %s, %s, %s]}\n' \
       "{\"name\": \"${S3_ADMIN_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_ADMIN_KEY}\", \"secretKey\": \"${CAP_S3_ADMIN_SECRET}\"}], \"actions\": [\"Admin\", \"Read\", \"List\", \"Write\"]}" \
       "{\"name\": \"${S3_WRITER_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_WRITER_KEY}\", \"secretKey\": \"${CAP_S3_WRITER_SECRET}\"}], \"actions\": [$(s3_actions Read List Write)]}" \
       "{\"name\": \"${S3_READER_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_READER_KEY}\", \"secretKey\": \"${CAP_S3_READER_SECRET}\"}], \"actions\": [$(s3_actions Read)]}" \
       "{\"name\": \"${S3_MLFLOW_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_MLFLOW_KEY}\", \"secretKey\": \"${CAP_S3_MLFLOW_SECRET}\"}], \"actions\": [\"Read:${MLFLOW_BUCKET}\", \"List:${MLFLOW_BUCKET}\", \"Write:${MLFLOW_BUCKET}\"]}" \
+      "{\"name\": \"${S3_ORACLE_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_ORACLE_KEY}\", \"secretKey\": \"${CAP_S3_ORACLE_SECRET}\"}], \"actions\": [\"Admin:${ORACLE_BUCKET}\", \"Read:${ORACLE_BUCKET}\", \"List:${ORACLE_BUCKET}\", \"Write:${ORACLE_BUCKET}\"]}" \
       > "${STATE_DIR}/s3.json" )
   # SeaweedFS reads s3.json only when it starts: an identity added here (WP-PLAT-003:
   # cap-mlflow) would stay unknown to a running gateway until it restarts.

@@ -6,11 +6,11 @@
     "ALLOCATED_TO": [],
     "VERIFIED_BY": []
   },
-  "without_recorded_realization": 210,
+  "without_recorded_realization": 209,
   "without_run": 218,
   "coverage_states": {
-    "ALLOCATED": 210,
+    "ALLOCATED": 209,
     "EVIDENCE_PENDING": 67,
-    "IMPLEMENTED": 29
+    "IMPLEMENTED": 30
   }
 }

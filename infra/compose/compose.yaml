@@ -757,6 +757,12 @@ configs:
             permissions: {
               publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
               subscribe: { allow: ["_INBOX.>"] } } }
+          # WP-SEC-007 / FR-SEC-010: the evaluator plane's Oracle channel. Only this
+          # identity may use cap.oracle.>; no operational user above is allowed it.
+          { user: "cap-evaluator", password: $$CAP_NATS_EVALUATOR_PASSWORD,
+            permissions: {
+              publish: { allow: ["cap.oracle.>"] },
+              subscribe: { allow: ["cap.oracle.>", "_INBOX.>"] } } }
         ]
       }
   # WP-SEC-002: PostgreSQL service roles (run by postgres-identities).
@@ -770,28 +776,32 @@ configs:
       \set ON_ERROR_STOP on
       \getenv temporal_pw CAP_TEMPORAL_DB_PASSWORD
       \getenv mlflow_pw CAP_MLFLOW_DB_PASSWORD
+      \getenv oracle_pw CAP_ORACLE_DB_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_oracle']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
       SELECT format(
         'ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
         r, pw)
-      FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw')) AS v(r, pw)
+      FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw'),
+                   ('cap_oracle', :'oracle_pw')) AS v(r, pw)
       \gexec
 
       SELECT format('CREATE DATABASE %I OWNER %I', d, o)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
-                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+                   ('mlflow', 'cap_mlflow'),
+                   -- WP-SEC-007: the evaluator plane's Oracle store; only cap_oracle connects.
+                   ('oracle', 'cap_oracle')) AS v(d, o)
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = d)
       \gexec
 
       SELECT format('ALTER DATABASE %I OWNER TO %I', d, o),
              format('REVOKE ALL ON DATABASE %I FROM PUBLIC', d)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
-                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+                   ('mlflow', 'cap_mlflow'), ('oracle', 'cap_oracle')) AS v(d, o)
       \gexec
   postgres-handover-sql:
     content: |
