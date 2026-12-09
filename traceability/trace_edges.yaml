@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f75382369dbd1fb3c17e383db175b2cd438990d4bd67e5cdeee7f2b6f06168ca
+  sha256: cadf15c2a9e37e5fa86f6b8b7b3308d475015d4f734925111f55fde4b9b896d4
 requirements:
   FR-GOV-001:
     meta:
@@ -3033,9 +3033,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: trace-context propagation adapters
+      surface: 'trace-context propagation adapters: W3C traceparent for HTTP and NATS headers, event trace_id from the active trace, relay rejoin by trace_id'
       deployable: OTel propagation across HTTP/NATS/Temporal
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/observability/src/cap_observability/propagation.py; services/manufacturing-core/src/manufacturing_core/outbox_publisher.py; packages/event-consumer/src/cap_event_consumer/jetstream.py
   FR-PLAT-008:
     meta:
       class: F1
@@ -7990,7 +7990,9 @@ edges:
 - {"from": "FR-PLAT-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-TRACE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-TELEMETRY", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "EXPOSED_BY", "to": "event envelope (trace context)", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:packages/observability/src/cap_observability/propagation.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/outbox_publisher.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/jetstream.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "VERIFIED_BY", "to": "TEST-OBS-TRACEPROP", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}

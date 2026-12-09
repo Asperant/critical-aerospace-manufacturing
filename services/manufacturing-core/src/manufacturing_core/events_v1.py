@@ -11,6 +11,7 @@ from datetime import UTC
 from typing import Annotated, Literal, TypeAlias
 from uuid import uuid4
 
+from cap_observability.propagation import event_trace_id
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -147,4 +148,6 @@ def new_event_id() -> str:
 
 
 def new_trace_id() -> str:
-    return str(uuid4())
+    """The processing trace of a new event (WP-OBS-002): the active W3C trace when
+    the command runs inside one, else a fresh root trace id. Never a correlation."""
+    return event_trace_id()

@@ -5676,7 +5676,7 @@ FR-PLAT-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-007 L170085"}
   DERIVED_FROM: [ITEM-47, OBS-INV-05, OBS-INV-06, E2E-INV-23]
   ALLOCATED_TO: [ARCH-OBS-TRACE, ARCH-OBS-TELEMETRY]
-  REALIZED_BY: {surface: "trace-context propagation adapters", deployable: "OTel propagation across HTTP/NATS/Temporal", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "trace-context propagation adapters: W3C traceparent for HTTP and NATS headers, event trace_id from the active trace, relay rejoin by trace_id", deployable: "OTel propagation across HTTP/NATS/Temporal", ref: "packages/observability/src/cap_observability/propagation.py; services/manufacturing-core/src/manufacturing_core/outbox_publisher.py; packages/event-consumer/src/cap_event_consumer/jetstream.py"}  # wired Core event -> outbox publish -> JetStream consumer; HTTP ingress (BFF -> Core) and Temporal not yet: coverage stays ALLOCATED
   EXPOSED_BY: ["event envelope (trace context)"]
   VERIFIED_BY: [TEST-OBS-TRACEPROP, BENCH-E2E-001]
   EXERCISED_IN: [AV-SCEN-01]
