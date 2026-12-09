@@ -3,7 +3,8 @@
 `--import-realm` creates the realm only when it does not exist yet, so a host whose
 realm predates a new browser origin (the TLS ingress) would keep refusing that
 callback. This adds the redirect URIs and web origins the realm definition in
-compose.yaml declares for `command-center-web` and are missing on the live client.
+compose.yaml declares for `command-center-web` and are missing on the live client,
+and creates declared realm roles (the 02 personas) the live realm lacks.
 It only adds: entries another exposure added (Tailscale) are kept, nothing is
 removed, and no other client or realm setting is touched. The result is read back.
 
@@ -88,9 +89,7 @@ def _call(
     return json.loads(raw) if raw else None
 
 
-def reconcile(
-    base: str, password: str, redirects: list[str], origins: list[str]
-) -> str:
+def _auth(base: str, password: str) -> dict[str, str]:
     token = _call(
         f"{base}/realms/master/protocol/openid-connect/token",
         method="POST",
@@ -104,7 +103,13 @@ def reconcile(
         ).encode(),
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )["access_token"]
-    auth = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+
+def reconcile(
+    base: str, password: str, redirects: list[str], origins: list[str]
+) -> str:
+    auth = _auth(base, password)
     found = _call(
         f"{base}/admin/realms/{REALM}/clients?clientId={CLIENT_ID}", headers=auth
     )
@@ -127,17 +132,50 @@ def reconcile(
     return "updated"
 
 
+def declared_roles(compose: dict[str, Any]) -> list[dict[str, str]]:
+    """Realm roles of the realm definition (name and description only)."""
+    realm = json.loads(compose["configs"]["keycloak-platform-realm"]["content"])
+    roles = [
+        {"name": role["name"], "description": role.get("description", "")}
+        for role in realm["roles"]["realm"]
+    ]
+    if len({role["name"] for role in roles}) != len(roles):
+        raise ReconcileError("realm definition declares a role twice")
+    return roles
+
+
+def reconcile_roles(base: str, password: str, roles: list[dict[str, str]]) -> str:
+    """Create declared realm roles the live realm lacks; existing roles are untouched."""
+    auth = _auth(base, password)
+    url = f"{base}/admin/realms/{REALM}/roles"
+
+    def live() -> set[str]:
+        found = _call(url, headers=auth)
+        if not isinstance(found, list):
+            raise ReconcileError("live realm roles are unreadable")
+        return {str(r["name"]) for r in found if isinstance(r, dict) and r.get("name")}
+
+    absent = [role for role in roles if role["name"] not in live()]
+    for role in absent:
+        _call(url, method="POST", body=json.dumps(role).encode(), headers=auth)
+    if absent and any(role["name"] not in live() for role in roles):
+        raise ReconcileError("read-back does not contain the declared roles")
+    return f"{len(absent)} added" if absent else "unchanged"
+
+
 def main() -> int:
     try:
-        redirects, origins = declared(json.load(sys.stdin))
+        compose = json.load(sys.stdin)
+        redirects, origins = declared(compose)
+        roles = declared_roles(compose)
         base = f"http://127.0.0.1:{os.environ['CAP_KEYCLOAK_PORT']}"
-        result = reconcile(
-            base, os.environ["CAP_KEYCLOAK_ADMIN_PASSWORD"], redirects, origins
-        )
+        password = os.environ["CAP_KEYCLOAK_ADMIN_PASSWORD"]
+        result = reconcile(base, password, redirects, origins)
+        role_result = reconcile_roles(base, password, roles)
     except (ReconcileError, KeyError, ValueError) as error:
-        print(f"ERROR: {CLIENT_ID} client not reconciled: {error}", file=sys.stderr)
+        print(f"ERROR: {REALM} realm not reconciled: {error}", file=sys.stderr)
         return 1
-    print(f"keycloak client {CLIENT_ID}: {result}")
+    print(f"keycloak client {CLIENT_ID}: {result}; realm roles: {role_result}")
     return 0
 
 

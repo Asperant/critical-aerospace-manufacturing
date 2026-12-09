@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 66cbef1edc7b7529f193e372ae4995b4f1c6ad3822ff0845ecbd27499baec64f
+  sha256: 66f1ba98d73eaf9838918497d2c265d06fb9cf595893cf0c668f9ef68e8c136f
 requirements:
   FR-GOV-001:
     meta:
@@ -3105,7 +3105,7 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: 'OIDC login/session for formal environments (backfill ADR 9): platform realm as code, browser client reconciled to it, login through the TLS ingress'
+      surface: 'OIDC login/session for formal environments (backfill ADR 9): platform realm as code with one realm role per 02 persona, browser client and roles reconciled to it, login through the TLS ingress'
       deployable: Keycloak + operations-bff + ingress
       ref: infra/compose/compose.yaml; infra/compose/keycloak_clients.py; services/operations-bff/src/operations_bff/oidc.py
   FR-SEC-002:

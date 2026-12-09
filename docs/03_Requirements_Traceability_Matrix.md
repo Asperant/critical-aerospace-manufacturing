@@ -5729,7 +5729,7 @@ FR-SEC-001:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-001 L170096"}
   DERIVED_FROM: [ITEM-48, ITEM-61, DX-INV-14, SEC-INV-01]
   ALLOCATED_TO: [ARCH-SEC-IDP, ARCH-EDGE-AUTH]
-  REALIZED_BY: {surface: "OIDC login/session for formal environments (backfill ADR 9): platform realm as code, browser client reconciled to it, login through the TLS ingress", deployable: "Keycloak + operations-bff + ingress", ref: "infra/compose/compose.yaml; infra/compose/keycloak_clients.py; services/operations-bff/src/operations_bff/oidc.py"}
+  REALIZED_BY: {surface: "OIDC login/session for formal environments (backfill ADR 9): platform realm as code with one realm role per 02 persona, browser client and roles reconciled to it, login through the TLS ingress", deployable: "Keycloak + operations-bff + ingress", ref: "infra/compose/compose.yaml; infra/compose/keycloak_clients.py; services/operations-bff/src/operations_bff/oidc.py"}
   GOVERNED_BY: ["Keycloak realm configuration"]
   VERIFIED_BY: [TEST-SEC-AUTHN]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]

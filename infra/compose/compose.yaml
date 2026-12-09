@@ -711,6 +711,8 @@ configs:
     content: |
       {}
 
+  # WP-SEC-001: one realm role per 02 persona; the BFF and backends authorize from
+  # them (default deny) — a role here is identity, never a permission by itself.
   # WP-PLAT-003 — minimal platform realm as code: proves that the identity provider
   # issues real tokens (DEP-010). Roles, users, BFF/UI OIDC clients and TLS belong to
   # WP-SEC-001. The client secret is resolved by Keycloak from its environment
@@ -755,7 +757,15 @@ configs:
         ],
         "roles": {
           "realm": [
-            {"name": "demo-operator", "description": "Demo operator"}
+            {"name": "demo-operator", "description": "Demo operator"},
+            {"name": "ops-controller", "description": "Persona: Manufacturing Ops Controller (02 Persona-Aware Navigation)"},
+            {"name": "scheduling-engineer", "description": "Persona: Manufacturing/Scheduling Engineer"},
+            {"name": "quality-engineer", "description": "Persona: Quality / Inspection / NDT Engineer"},
+            {"name": "maintenance-engineer", "description": "Persona: Equipment/Maintenance Engineer"},
+            {"name": "process-engineer", "description": "Persona: Process/Integration Engineer"},
+            {"name": "ops-manager", "description": "Persona: Manufacturing Ops Manager"},
+            {"name": "platform-admin", "description": "Persona: Platform Admin/SRE; infrastructure access grants no business authority"},
+            {"name": "auditor", "description": "Persona: Auditor/Read-Only Viewer"}
           ]
         },
         "users": [

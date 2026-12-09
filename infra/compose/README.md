@@ -83,7 +83,10 @@ the master realm and the Keycloak admin console are not routed. Open
 (`docker compose ... cp ingress:/data/caddy/pki/authorities/local/root.crt .`).
 Because an existing realm is never re-imported, `stack.sh up` then adds the
 browser-client redirect URIs and web origins the realm definition declares
-(`keycloak_clients.py`; add-only, read back, exit 1 on failure).
+and creates the declared realm roles it lacks — one per 02 persona (`ops-controller`,
+`scheduling-engineer`, `quality-engineer`, `maintenance-engineer`, `process-engineer`,
+`ops-manager`, `platform-admin`, `auditor`) — (`keycloak_clients.py`; add-only, read
+back, exit 1 on failure). A role is identity only: the BFF and backends authorize.
 
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 

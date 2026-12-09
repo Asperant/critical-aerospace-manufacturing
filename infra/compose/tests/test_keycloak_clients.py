@@ -47,7 +47,9 @@ def test_a_malformed_live_client_is_refused() -> None:
 
 class FakeKeycloak(BaseHTTPRequestHandler):
     clients: list[dict[str, Any]] = []
+    roles: list[dict[str, Any]] = []
     puts: list[dict[str, Any]] = []
+    posted_roles: list[dict[str, Any]] = []
     drop_on_put = False
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -61,12 +63,20 @@ class FakeKeycloak(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self) -> None:
-        self.rfile.read(int(self.headers["Content-Length"]))
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path.endswith("/roles"):
+            role = json.loads(raw)
+            type(self).posted_roles.append(role)
+            if not self.drop_on_put:
+                self.roles.append(role)
+            return self._send(201)
         self._send(200, {"access_token": "t"})
 
     def do_GET(self) -> None:
         if self.headers.get("Authorization") != "Bearer t":
             return self._send(401)
+        if self.path.endswith("/roles"):
+            return self._send(200, self.roles)
         if "?clientId=" in self.path:
             return self._send(200, self.clients)
         return self._send(200, self.clients[0])
@@ -90,7 +100,9 @@ def keycloak() -> Iterator[str]:
             "publicClient": True,
         }
     ]
+    FakeKeycloak.roles = [{"name": "demo-operator", "description": "kept as is"}]
     FakeKeycloak.puts = []
+    FakeKeycloak.posted_roles = []
     FakeKeycloak.drop_on_put = False
     server = HTTPServer(("127.0.0.1", 0), FakeKeycloak)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -129,3 +141,40 @@ def test_an_unreachable_keycloak_is_an_error_without_secrets() -> None:
     with pytest.raises(kc.ReconcileError) as error:
         kc.reconcile("http://127.0.0.1:9", "secret-pw", ["new"], [])
     assert "secret-pw" not in str(error.value)
+
+
+PERSONAS = {
+    "ops-controller",
+    "scheduling-engineer",
+    "quality-engineer",
+    "maintenance-engineer",
+    "process-engineer",
+    "ops-manager",
+    "platform-admin",
+    "auditor",
+}
+
+
+def test_the_realm_declares_one_role_per_02_persona() -> None:
+    names = {role["name"] for role in kc.declared_roles(COMPOSE)}
+    assert names == PERSONAS | {"demo-operator"}
+
+
+def test_missing_roles_are_created_and_existing_ones_untouched(keycloak: str) -> None:
+    roles = [
+        {"name": "demo-operator", "description": "new text"},
+        {"name": "auditor", "description": "a"},
+    ]
+    assert kc.reconcile_roles(keycloak, "pw", roles) == "1 added"
+    assert FakeKeycloak.posted_roles == [{"name": "auditor", "description": "a"}]
+    assert FakeKeycloak.roles[0] == {
+        "name": "demo-operator",
+        "description": "kept as is",
+    }
+    assert kc.reconcile_roles(keycloak, "pw", roles) == "unchanged"
+
+
+def test_a_role_that_does_not_read_back_fails(keycloak: str) -> None:
+    FakeKeycloak.drop_on_put = True
+    with pytest.raises(kc.ReconcileError, match="read-back"):
+        kc.reconcile_roles(keycloak, "pw", [{"name": "auditor", "description": "a"}])
