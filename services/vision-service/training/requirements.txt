@@ -1,0 +1,16 @@
+# WP-VIS-002 training environment (separate from the CI lock; not a service dependency).
+# Python 3.11, NVIDIA driver with CUDA 13.2 runtime (torch wheel cu132).
+torch==2.15.0
+torchvision==0.29.2
+ultralytics==8.4.230  # AGPL-3.0
+onnx==1.23.2
+onnxruntime==1.32.0
+onnxslim==0.1.99
+opencv-python==5.1.0.95
+numpy==2.4.6
+cmake==4.5.1
+# vision-service runtime imports used by prepare.py
+jsonschema==4.26.0
+pyyaml==6.0.4
+psycopg[binary]==3.3.9
+nats-py==2.17.0

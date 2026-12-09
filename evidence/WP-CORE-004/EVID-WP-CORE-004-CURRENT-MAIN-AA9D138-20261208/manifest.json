@@ -1,0 +1,113 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-004-CURRENT-MAIN-AA9D138-20261208",
+  "work_package": "WP-CORE-004",
+  "run_id": "RUN-CORE-004-CURRENT-MAIN-AA9D138-20261208",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-004/CONTEXT-AA9D138-20261208.json",
+      "sha256": "45ee89c171350a70e24c721e5f2d53a79bace073fb7063de253177091c44e7d2",
+      "role": "canonical_context"
+    },
+    {
+      "path": "evidence/WP-CORE-004/PROJECTCTL-FULL-REGRESSION-AA9D138-20261208.txt",
+      "sha256": "c0f3e56ad9af454c098a7cff9ef7a6bb6494698ec599302480c8b193d851b191",
+      "role": "ci_failure"
+    },
+    {
+      "path": "evidence/WP-CORE-004/CI-RUNS-AA9D138-20261208.json",
+      "sha256": "788336ddfc7a9619f08951f312249b656ec1b82e24939308c3f83f3f8456d725",
+      "role": "ci_results"
+    },
+    {
+      "path": "evidence/WP-CORE-004/TRACE-VALIDATE-AA9D138-20261208.json",
+      "sha256": "484158a68ad8ff72f0a3abc807322176d61cdda88eb4cfb737626aa70dd91be1",
+      "role": "trace_validation"
+    },
+    {
+      "path": "evidence/WP-CORE-004/TRACE-DRIFT-AA9D138-20261208.txt",
+      "sha256": "9eccfdeb8473d2f091728f89fb57304855a343859a7f8e34b0b5fdba93f9cca5",
+      "role": "trace_drift"
+    },
+    {
+      "path": "evidence/WP-CORE-004/CURRENT-MAIN-VERIFICATION-AA9D138-2026-12-08.md",
+      "sha256": "c062fee218c2827d4661ff91669eee8880dcf8c8e3ac3cc8bee7c4f263b8f246",
+      "role": "run_report"
+    },
+    {
+      "path": "evidence/WP-CORE-004/ACCEPTANCE-ASSESSMENT-AA9D138-2026-12-08.md",
+      "sha256": "0dbe1cc4e984ad07088bee3a5166de2252ce0d01a85a6d014d3051671f9cb8ea",
+      "role": "dod_assessment"
+    },
+    {
+      "path": "evidence/WP-CORE-004/RUN-CORE-004-CURRENT-MAIN-AA9D138-20261208.json",
+      "sha256": "ee40761bcc6d1e18b208dcf0bdf630aa8f04f01e388ec59d762cb89cbde5ec89",
+      "role": "run_record"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/genealogy_queries.py",
+      "sha256": "d2e0488385b04c9813c15e8d723d3dbb532f0b0af7ea8cb2fabd822f9b89817f",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lineage.py",
+      "sha256": "5959c1b84bfb22070773c0c53c931571db8a21779a39f7efff3308d2848ea53a",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lineage_repository.py",
+      "sha256": "bf6a25a18d0846c1f080c14f87431a714fde68d90e9a4f265c0580303b8efd6b",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/rework.py",
+      "sha256": "08ada7a2495b465ce6cd33c5da2c5822b5b8ed6eb971aff55b308bc8d7b831d6",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/rework_repository.py",
+      "sha256": "cae00924de0816ea1907d6cb1a92f327b3b1fe7fcd6fd2b4f7146c5b14114b53",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lineage.py",
+      "sha256": "3aff3737f44cf44adb1cf864cd5aa1e9437f1bdb0787f1701a7b79ece69e0ac5",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_rework.py",
+      "sha256": "11326f979e9a862a32dd58a8632d3f45206bf53eab26ffa96fba33b99274036d",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_genealogy_queries.py",
+      "sha256": "b046138a49e2a0f099b841707b9816f7563e4dd4bf2d90152cbb8b17fb736b0f",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_lineage_persistence.py",
+      "sha256": "814a031708c2ada351c43590a7bdc1c2bb08dc4bd1478c05e74ba03c3ef734f6",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_rework_persistence.py",
+      "sha256": "829648cc9b314869f64bb22608b9d5f5328e682d247252d670fe5c2e50c422a3",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "8a589b6d8479ddb703504dc8e901bc43e69e221a1c3b46d123455554c99872b0",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "b8996f8bbfb1764a8d027f5133adabdacc2274649ea21d23d12d1d8fafe559d0",
+      "role": "implementation_or_test_or_trace_source"
+    },
+    {
+      "path": "evidence/WP-CORE-004/EVID-WP-CORE-004-CURRENT-MAIN-AA9D138-20261208/README.md",
+      "sha256": "336510b5dac015e25c717b907bdfbcb46af6c57cdcfbc269f69de4ca5a5739e9",
+      "role": "bundle_readme"
+    }
+  ]
+}

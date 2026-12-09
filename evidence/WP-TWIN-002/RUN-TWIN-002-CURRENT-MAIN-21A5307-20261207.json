@@ -1,0 +1,94 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-21A5307-20261207",
+  "work_package": "WP-TWIN-002",
+  "date": "2026-12-07",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI at 21A5307; supporting REAL PostgreSQL/NATS integration and browser acceptance at ccd5096, plus unchanged broker recovery test at 02594.",
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-EPISTEMIC TEST-TWIN-FRESHNESS",
+      "asset": "services/operational-twin/tests",
+      "workflow_run": 47889941288,
+      "job_id": 146877149435,
+      "step": "Twin local projection tests and typing (WP-TWIN-001)",
+      "source_main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e",
+      "result": "PASS; exact-main Twin local projection CI step succeeded."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "step": "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)",
+      "result": "PASS; Twin persistence implementation and test path unchanged at current main. Relevant Twin source/test paths remain unchanged at 21A5307."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)",
+      "result": "PASS; this is the post-change run for the revised Core outbox integration test. Relevant Twin source/test paths remain unchanged at 21A5307."
+    },
+    {
+      "test_id": "TEST-TWIN-FRESHNESS",
+      "asset": "ci/integration/test_twin_broker_recovery.py",
+      "workflow_run": 47843208200,
+      "job_id": 146712111466,
+      "supporting_source_main_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+      "step": "Integration smoke (boundary mode REAL)",
+      "result": "PASS; actual JetStream interruption/backlog recovery test passed; test file unchanged at current main."
+    },
+    {
+      "test_id": "TEST-UI-SEMANTICS",
+      "asset": "services/command-center-web/e2e/demo-runtime.spec.ts",
+      "workflow_run": 47872083512,
+      "job_id": 146814076878,
+      "supporting_source_main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "step": "Core/Twin stale-state browser acceptance (WP-TWIN-002, NFR-UX-002)",
+      "result": "PASS; relevant BFF, UI and acceptance test paths unchanged at current main. Relevant Twin source/test paths remain unchanged at 21A5307."
+    }
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 47889941288,
+      "conclusion": "success",
+      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47889941223,
+      "conclusion": "success",
+      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
+    },
+    {
+      "name": "release",
+      "run_id": 47889941340,
+      "conclusion": "success",
+      "main_sha": "21a53071186c3830060c99bbf1b182eaa4ae311e"
+    }
+  ],
+  "supporting_exact_main_runs": [
+    {
+      "main_sha": "ccd5096e290cd5bc30b076691c51d45ed5552ba7",
+      "ci_run": 47872083512,
+      "integration_job": 146814076878,
+      "conclusion": "success"
+    },
+    {
+      "main_sha": "02594bda79ba2714f5729ecaddfe08821e520336",
+      "ci_run": 47843208200,
+      "integration_job": 146712111466,
+      "conclusion": "success"
+    }
+  ],
+  "current_main_t1_integration": "SKIPPED on 21A5307; not claimed as executed.",
+  "result": "PASS for exact-main CI/unit and supporting real integration, persistence, broker recovery and stale-state presentation evidence. AV-SCEN-07 target, broader AV-SCEN-01/09, performance/final evaluation and DEP-035 remain pending."
+}

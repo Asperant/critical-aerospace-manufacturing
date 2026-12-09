@@ -1,0 +1,53 @@
+Traceback (most recent call last):
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 858, in import_plugin
+    __import__(importspec)
+ModuleNotFoundError: No module named 'pytest_quarantine'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/pytest/__main__.py", line 9, in <module>
+    raise SystemExit(pytest.console_main())
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 201, in console_main
+    code = main()
+           ^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 156, in main
+    config = _prepareconfig(args, plugins)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 341, in _prepareconfig
+    config = pluginmanager.hook.pytest_cmdline_parse(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           ^^^^^^^^^^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/pluggy/_execution.py", line 195, in _multicall
+    raise exception
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/pluggy/_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/helpconfig.py", line 105, in pytest_cmdline_parse
+    config = yield
+             ^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 1140, in pytest_cmdline_parse
+    self.parse(args)
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 1494, in parse
+    self._preparse(args, addopts=addopts)
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 1377, in _preparse
+    self.pluginmanager.consider_preparse(args, exclude_only=False)
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 787, in consider_preparse
+    self.consider_pluginarg(parg)
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 810, in consider_pluginarg
+    self.import_plugin(arg, consider_entry_points=True)
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 860, in import_plugin
+    raise ImportError(
+  File "/srv/ailab/workspaces/asrin/campaign-02/venvs/wp-hitl-001/lib/python3.11/site-packages/_pytest/config/__init__.py", line 858, in import_plugin
+    __import__(importspec)
+ImportError: Error importing plugin "pytest_quarantine": No module named 'pytest_quarantine'

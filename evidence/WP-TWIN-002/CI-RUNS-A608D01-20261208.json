@@ -1,0 +1,47 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-TWIN-002",
+  "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 48027573813,
+      "conclusion": "success",
+      "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48027573430,
+      "conclusion": "success",
+      "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84"
+    },
+    {
+      "name": "release",
+      "run_id": 48027573974,
+      "conclusion": "success",
+      "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84"
+    }
+  ],
+  "focused_jobs": [
+    {
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "job": "t1-integration",
+      "result": "success",
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "details": "At ff736d0, five integration smoke tests including broker recovery, two Core outbox-to-Twin tests, eight Twin PostgreSQL projection tests, and the WP-TWIN-002 authenticated stale-state browser acceptance passed on real PostgreSQL 18/NATS JetStream. At exact current main a608d01, t1-integration was skipped by changed-scope gating; scoped Twin service, integration-test and browser-test paths are byte-identical from ff736d0 through a608d01."
+    },
+    {
+      "workflow_run_id": 48027573813,
+      "job_id": 147343996238,
+      "job": "t1-unit",
+      "result": "success",
+      "source_main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84",
+      "details": "At exact main a608d01, Twin local projection suite passed 27 tests with 9 deselected; Pyright reported zero errors, warnings or informations."
+    }
+  ],
+  "trace_validation": {
+    "validate": "PASS; TL-01..12, zero findings after WP-TWIN-002 evidence binding refresh",
+    "strict_drift": "PASS; no drift"
+  }
+}

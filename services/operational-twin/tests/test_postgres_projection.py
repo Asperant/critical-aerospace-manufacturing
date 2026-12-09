@@ -15,6 +15,7 @@ import pytest
 from cap_event_consumer.consumer import DeliveryContext
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from operational_twin import (
+    AdmissionError,
     PostgresProjectionStore,
     ProjectionEvent,
     ProjectionState,
@@ -75,7 +76,19 @@ def event(
     world_id: str = "PRIMARY",
     branch_id: str = "PRIMARY",
     aggregate_id: str = "LOT-1",
+    epistemic_class: str | None = None,
 ) -> ProjectionEvent:
+    payload = {
+        "event_type": "production.lot-held",
+        "aggregate_type": "Lot",
+        "aggregate_id": aggregate_id,
+        "aggregate_version": version,
+        "material_hold_id": f"H-{version}",
+        "reason": "quality",
+        "source_revision": f"CORE-{version}",
+    }
+    if epistemic_class is not None:
+        payload["epistemic_class"] = epistemic_class
     return ProjectionEvent(
         event_id=event_id,
         event_type="production.lot-held",
@@ -83,15 +96,7 @@ def event(
         aggregate_type="Lot",
         aggregate_id=aggregate_id,
         aggregate_version=version,
-        payload={
-            "event_type": "production.lot-held",
-            "aggregate_type": "Lot",
-            "aggregate_id": aggregate_id,
-            "aggregate_version": version,
-            "material_hold_id": f"H-{version}",
-            "reason": "quality",
-            "source_revision": f"CORE-{version}",
-        },
+        payload=payload,
         branch_id=branch_id,
     )
 
@@ -323,6 +328,111 @@ def test_world_and_branch_projections_restore_independently(
     assert alternate_state.health()["source_revision"] == "E-S"
     assert primary_state.state.applied_events == {"E-P": 1}
     assert alternate_state.state.applied_events == {"E-S": 1}
+
+
+def test_av_scen_09_twin_projection_isolated_across_five_worlds(
+    twin_database_dsn: str,
+) -> None:
+    """Exercise Twin's projection boundary, not the full Simulator/UI/HITL scenario."""
+    store = PostgresProjectionStore("twin-test-five-worlds")
+    worlds = (
+        ("SHOP-2", "PRIMARY", (("E-LIVE", 1, "OBSERVED"),)),
+        (
+            "WHAT_IF-1",
+            "FORK-1",
+            (
+                ("E-FORK-1-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-1-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+        (
+            "WHAT_IF-2",
+            "FORK-2",
+            (
+                ("E-FORK-2-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-2-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+        (
+            "WHAT_IF-3",
+            "FORK-3",
+            (
+                ("E-FORK-3-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-3-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+        (
+            "WHAT_IF-4",
+            "FORK-4",
+            (
+                ("E-FORK-4-BASE", 1, "COUNTERFACTUAL"),
+                ("E-FORK-4-ALT", 2, "COUNTERFACTUAL"),
+            ),
+        ),
+    )
+
+    for world_id, branch_id, world_events in worlds:
+        projector = Projector(ProjectionState(world_id, branch_id))
+        for event_id, version, epistemic_class in world_events:
+            assert (
+                apply_event(
+                    twin_database_dsn,
+                    store,
+                    projector,
+                    event(
+                        event_id,
+                        version,
+                        world_id=world_id,
+                        branch_id=branch_id,
+                        aggregate_id="LOT-SHARED",
+                        epistemic_class=epistemic_class,
+                    ),
+                )
+                == "PROCESSED"
+            )
+
+    for world_id, branch_id, world_events in worlds:
+        latest_event_id, latest_version, epistemic_class = world_events[-1]
+        restored = restore(twin_database_dsn, store, world_id, branch_id)
+        entity = restored.query("Lot", "LOT-SHARED")
+        assert restored.state.world_id == world_id
+        assert restored.state.branch_id == branch_id
+        assert restored.state.applied_events == {
+            event_id: version for event_id, version, _ in world_events
+        }
+        assert entity is not None
+        assert entity["source_event_id"] == latest_event_id
+        assert entity["hold_id"] == f"H-{latest_version}"
+        assert entity["epistemic_class"] == epistemic_class
+
+
+def test_av_scen_10_twin_rejects_cross_world_write_before_persisting(
+    twin_database_dsn: str,
+) -> None:
+    """Exercise Twin admission only; protected approval and execution are out of scope."""
+    store = PostgresProjectionStore("twin-test-cross-world-write")
+    primary = Projector(ProjectionState("SHOP-2", "PRIMARY"))
+    fork_event = event(
+        "E-CROSS-WORLD",
+        1,
+        world_id="WHAT_IF-1",
+        branch_id="FORK-1",
+        aggregate_id="LOT-SHARED",
+        epistemic_class="COUNTERFACTUAL",
+    )
+
+    with pytest.raises(AdmissionError, match="event scope does not match projection"):
+        apply_event(twin_database_dsn, store, primary, fork_event)
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        row = connection.execute(
+            """
+            SELECT count(*) AS event_count FROM twin.applied_event
+            WHERE consumer_scope = %s AND event_id = %s
+            """,
+            (store.consumer_scope, fork_event.event_id),
+        ).fetchone()
+    assert row is not None and row["event_count"] == 0
 
 
 def _wire_event(

@@ -1,0 +1,48 @@
+{
+ "schema": "vision.training-record/v1",
+ "task": "ksdd2-classify",
+ "recipe": {
+  "weights": "yolo11n-cls.pt",
+  "imgsz": 320,
+  "epochs": 60,
+  "batch": 32,
+  "patience": 30,
+  "seed": 20261207,
+  "deterministic": true
+ },
+ "prepare_manifest_sha256": "ac8a181854121c823f5570ca552fc107c6ba3d97c47c87124cd0018addfb9a0e",
+ "prepare": {
+  "counts": {
+   "final": {
+    "boxes": 0,
+    "images": 1004
+   },
+   "train": {
+    "boxes": 0,
+    "images": 2011
+   },
+   "val": {
+    "boxes": 0,
+    "images": 320
+   }
+  },
+  "dataset_version": "kolektorsdd2@1",
+  "final_test_digest": "b2dbb6bb1e2cf0abcab0e8b893cfe4141fd06ea7b62daf003e7f635e59af3dcd",
+  "split": "kolektorsdd2-official@1",
+  "task": "ksdd2-classify"
+ },
+ "pretrained_weights": {
+  "name": "yolo11n-cls.pt",
+  "sha256": "c62d41bf9625777760018bf914d2e6cd472420ccd01706d97a61cb6c82502bd7"
+ },
+ "best_weights_sha256": "32f7046652bb09281768655662803dde9c7e3db736d4b8aa308ba088f6bd6a69",
+ "environment": {
+  "python": "3.11.16",
+  "torch": "2.15.0+cu132",
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 2060 SUPER",
+  "ultralytics": "8.4.230",
+  "ultralytics_licence": "AGPL-3.0"
+ },
+ "run_dir": "/srv/ailab/workspaces/selman/data/work/runs/ksdd2-classify"
+}

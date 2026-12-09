@@ -1,0 +1,97 @@
+{
+  "schema": "vision.model-package/v1",
+  "package_id": "vision-ksdd2-defect-detector",
+  "version": "1.0.0",
+  "task": "localization",
+  "model_family": "Ultralytics YOLO11n detect",
+  "classes": [
+    "defect"
+  ],
+  "artifact": {
+    "format": "onnx",
+    "opset": 17,
+    "sha256": "d6453ca93bab3b3976b95d3386ac325bbe8b591e123ab975007678e018608cd5",
+    "bytes": 10663442,
+    "input": {
+      "shape": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "dtype": "float32"
+    },
+    "location": "not in the repository; local artifact store of the training host (object-store/MLflow publication is WP-VDATA-004)"
+  },
+  "preprocessing": "letterbox to 640x640 (keep ratio, bilinear, pad 114), BGR->RGB, /255, NCHW float32 (training/evaluate.py letterbox)",
+  "postprocessing": "per anchor: max class score; keep score >= threshold; per-class NMS IoU 0.7; boxes cx,cy,w,h -> x0,y0,x1,y1 and undo letterbox (evaluate.decode_detect == cpp/ort_infer postprocess)",
+  "operating_threshold": {
+    "value": {
+      "defect": 0.4514
+    },
+    "score": "box confidence",
+    "selected_on": "CALIBRATION",
+    "rule": "max F1 per class at IoU 0.5"
+  },
+  "lineage": {
+    "dataset_versions": [
+      "kolektorsdd2@1"
+    ],
+    "split_manifest": "kolektorsdd2-official@1",
+    "final_test_digest": "b2dbb6bb1e2cf0abcab0e8b893cfe4141fd06ea7b62daf003e7f635e59af3dcd",
+    "training_partitions": "TRAIN (fit) and CALIBRATION (early stopping, threshold); FINAL_TEST only for the evaluation report",
+    "base_commit": "6395929c83176b13513ba99369ba730507227d05",
+    "training_code_sha256": {
+      "services/vision-service/training/prepare.py": "224e8996d5c91fda88d82575fd5aab6afbc9e7484672825a3e5a2284069a4b3f",
+      "services/vision-service/training/train.py": "069b78586c8c8b9d2f1056b0a2e7574f1e21bbfc4caf051f294432e38a809001",
+      "services/vision-service/training/evaluate.py": "f1804b9291f32843877b54fa2d4585fbdd08c27c5fb46c8ef4398abc84835365",
+      "services/vision-service/training/parity.py": "43bf2fa113edb8fe1baaac3ac7a28d17369144357d3cbb0014dd4c81dfd77dc5",
+      "services/vision-service/cpp/ort_infer/main.cpp": "26fbc06142d83751e2c1f38bdb0ec7fcb3b67b9d168fb46cc069d2afc1cf3f74"
+    },
+    "recipe": {
+      "weights": "yolo11n.pt",
+      "imgsz": 640,
+      "epochs": 120,
+      "batch": 16,
+      "patience": 30,
+      "seed": 20261207,
+      "deterministic": true
+    },
+    "pretrained_weights": {
+      "name": "yolo11n.pt",
+      "sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+      "licence": "AGPL-3.0 (Ultralytics)"
+    },
+    "best_weights_sha256": "e63b00175735570f8fb65de8ed207613fc95e7720b0cf4d372b4057ac5ec2b00",
+    "training_record": {
+      "path": "evidence/WP-VIS-002/training/ksdd2-detect.json",
+      "sha256": "5fa506d0d4735e52b1b99cc2b1230d00f6220b3c1710787aee754c90325500cf"
+    },
+    "environment": {
+      "python": "3.11.16",
+      "torch": "2.15.0+cu132",
+      "cuda": "13.2",
+      "gpu": "NVIDIA GeForce RTX 2060 SUPER",
+      "ultralytics": "8.4.230",
+      "ultralytics_licence": "AGPL-3.0"
+    },
+    "training_code_note": "Hashes are of the committed scripts. The runs used the same code before ruff formatting and one isinstance(X | Y) rewrite in parity.py; no behavioural change."
+  },
+  "licences": {
+    "training_dataset_license_refs": [
+      "CC-BY-NC-SA-4.0"
+    ],
+    "model_code_licence": "AGPL-3.0 (Ultralytics YOLO)",
+    "use_restriction": "non-commercial: CC BY-NC-SA 4.0 training data"
+  },
+  "evaluation": {
+    "path": "evidence/WP-VIS-002/eval/ksdd2-detect-yolo.json",
+    "sha256": "1f18bd99e987d66d7f65270480f749c3a65b2da68faf550bf967e70b65423e8b"
+  },
+  "parity": {
+    "path": "evidence/WP-VIS-002/parity/ksdd2-detect.json",
+    "sha256": "7395510b95ffe54afc56c4a0eb88464e820c2ab3bd5c4f40798d0efc124c3950",
+    "runtimes": "PyTorch fp32 / ONNX Runtime 1.32.0 Python / ONNX Runtime 1.32.0 C++ (cpp/ort_infer)"
+  },
+  "promoted": false
+}

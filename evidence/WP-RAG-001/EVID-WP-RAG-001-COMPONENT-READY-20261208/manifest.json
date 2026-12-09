@@ -1,0 +1,123 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-RAG-001-COMPONENT-READY-20261208",
+  "work_package": "WP-RAG-001",
+  "run_id": "RUN-RAG-001-COMPONENT-READY-20261208",
+  "verification_run_id": "RUN-RAG-001-LOCAL-VERIFICATION-20261208",
+  "source_main_sha": "17c80925e64307cd01388e465fbbdc70df72248d",
+  "source_revision": "cfe60cd1b5e32ed512a51a40a9aa40919bf5ff1d",
+  "technical_closure_pr": null,
+  "technical_closure_merge_sha": null,
+  "current_main_sha_at_refresh": "17c80925e64307cd01388e465fbbdc70df72248d",
+  "boundary_mode": "REAL",
+  "environment": "Isolated disposable PostgreSQL 18.6 and SeaweedFS; locked CI toolchain. Required PR CI and post-merge validation are pending.",
+  "status": "COMPONENT_READY_LOCAL_CI_PENDING",
+  "claim_boundary": "One rights-reviewed NASA public-use 1974 technical report was ingested as an informative Lane B reference. Real PostgreSQL persisted the DocumentVersion, 75 page chunks, and exact CorpusVersion membership; the isolated SeaweedFS artifact was read back by reference. This is not factory data or an authoritative current process procedure. Formal retrieval/Qdrant acceptance, AV-SCEN-01, the full eight-family corpus, formal RetrievalProfile/ExperimentDefinition evaluation, and final EV-L5 evidence remain pending.",
+  "local_verification_result": "PASS",
+  "artifacts": [
+    {
+      "path": "evidence/WP-RAG-001/RUN-RAG-001-COMPONENT-READY-20261208.json",
+      "sha256": "2e954f34eb07cfeecf9b809c8b971a29d135d21f7bdbede85499a7f9526d9252"
+    },
+    {
+      "path": "evidence/WP-RAG-001/RUN-RAG-001-LOCAL-VERIFICATION-20261208.json",
+      "sha256": "18955d62999a39458acf87447be483bad37f0da374a9871d5c6744b36e1f490a"
+    },
+    {
+      "path": "evidence/WP-RAG-001/run_component_acceptance.py",
+      "sha256": "f646bc8e152df815fcf1482d44c931ce03fc53b1c23525dec01896fbb3c6438c"
+    },
+    {
+      "path": "packages/rag-corpus-registry/README.md",
+      "sha256": "37e3bd8b2ab4746685196a8a48eb160ab30022b6737db68961cf932cb84f38cb"
+    },
+    {
+      "path": "packages/rag-corpus-registry/pyproject.toml",
+      "sha256": "ba9293e3b34a6e7d9e8044ffe1d6e0544e6b58266d2f7f75eea22758b6381b32"
+    },
+    {
+      "path": "packages/rag-corpus-registry/src/cap_rag_corpus_registry/records.py",
+      "sha256": "853875e16418d0f29489c60aa4d11895ff2a7530eac81ad39583809f085496cb"
+    },
+    {
+      "path": "packages/rag-corpus-registry/src/cap_rag_corpus_registry/registry.py",
+      "sha256": "e71b351b2332b1d8e692139bc8ba84c2e4cecbd994471a778f30ef393c4c3680"
+    },
+    {
+      "path": "packages/rag-corpus-registry/src/cap_rag_corpus_registry/migrations/0001_corpus_registry.sql",
+      "sha256": "894cd69bc2731057851997aecc17375bc3b58e6a299907132130c87bcfedcbeb"
+    },
+    {
+      "path": "packages/rag-corpus-registry/tests/test_records.py",
+      "sha256": "20bbb69372d23d5395e2ba6297c3cbc8a4f101aca2ad8bccdc713cac618b1f8d"
+    },
+    {
+      "path": "packages/rag-corpus-registry/tests/test_registry_integration.py",
+      "sha256": "33ffc16749403ecfd4d16eb6ab466ff49204d580b5be201e3d7fa01f351b0a3d"
+    },
+    {
+      "path": "services/ai-intelligence/rag/README.md",
+      "sha256": "2b1795115dc9668fb3cd428941d167613ac3047c357fa5ee2b958750ec992c81"
+    },
+    {
+      "path": "services/ai-intelligence/pyproject.toml",
+      "sha256": "ffbc4ab9ef630fc199fc65b0422df347e64bd5692665031db85ef008b7816c57"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/rag/models.py",
+      "sha256": "b7139fd6d2a684f878d0712abf3bdd1fbb9387bacaae08a9624706b6fb2b0bbc"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/rag/ingestion.py",
+      "sha256": "a84485c2f3333486112543ffb8433e44447b1dec6bdbc5ff8343db20922a4e01"
+    },
+    {
+      "path": "services/ai-intelligence/src/ai_intelligence/rag/repository.py",
+      "sha256": "77c2f7a0e1f26a7b4a0e94815794cceca6e513e8536a501dec07b4294142838a"
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_ingestion.py",
+      "sha256": "f914b59bc8c43e9e5c61d17852276f22f2a5d12b86ab702b41bbf4129256dbb3"
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_repository.py",
+      "sha256": "260e3f9a59589c001f8f54687d469a024500e40e780e450391f4467fa0b7b1b1"
+    },
+    {
+      "path": "ci/pyproject.toml",
+      "sha256": "95014643f069a6274a1634edafe5f8b86095ee31ede66287efa5f0ffd9462244"
+    },
+    {
+      "path": "ci/test-strategy.json",
+      "sha256": "a664c8ce9982062bd80bf3af4f9ad802113e1cbe4fe3d0b98dab3c29822a58d2"
+    },
+    {
+      "path": "ci/uv.lock",
+      "sha256": "5838792a840c4183ef57bde5883d8bedfb151c9f6598424856d0782f159f5e82"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "17048337464a478887cee2ef577c097d84f0ff118588c2c6f51e51e2c91c4ab9"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "28af6af7e135f43a74bb2192f2b652d6477594d289d1affdd6c5fd88699a7795"
+    },
+    {
+      "path": "docs/04_Work_Breakdown_Structure.md",
+      "sha256": "b694c45f3ffe4b6e5ea0596293482519e17297f32056a8dea1d3a1a3884d0bfa"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "8d770ea94575abad7d5943b22a0c93bb5ed1e1220fe3f6223eeecdb103b7bc6d"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "6e6933333d024c8aa756d1209690d5330c59eb75c50cf9180f395bd77072f35f"
+    },
+    {
+      "path": "traceability/generated/orphan_report.json",
+      "sha256": "755190e5fc6ec3149ec453ad38cad11243e17269121976d54d16b6a32cba2acc"
+    }
+  ]
+}

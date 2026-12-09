@@ -474,7 +474,7 @@ All 217 edges. Columns follow Item 66 "Dependency Registry" fields. *Pred owner*
 | DEP-073 | DN-AI-PROVIDER → DN-AI-RCA | CAPABILITY | SOFT | INTEGRATION | COMPONENT_READY | M4 | Asrın | Asrın | F2 | deterministic non-LLM baseline path green without paid provider | DR-5 |
 | DEP-074 | DN-SIM-SYNTH → DN-ML | DATA | HARD | MILESTONE_EXIT | EVALUATION_READY | M4 (S8) | Batu | Asrın | F4 | sufficient historical data/features/labels generated | DR-4 |
 | DEP-075 | DN-RT-MLFLOW → DN-ML | RUNTIME | HARD | MILESTONE_EXIT | INTEGRATION_READY | M4/M5 | Yavuz | Asrın | — | ML ModelPackage governance in MLflow | DR-3 |
-| DEP-076 | DN-HITL-POLICY → DN-AI-ACTCON | CAPABILITY | HARD | START | COMPONENT_READY | S3–S4 | Asrın | Asrın | — | risk class/approval requirement defined per action | DR-1 |
+| DEP-076 | DN-HITL-POLICY → DN-AI-ACTCON | CAPABILITY | HARD | START | COMPONENT_READY | S3–S4 | Asrın | Asrın | — | risk class/approval requirement defined per action; component evidence: evidence/readiness/DN-HITL-POLICY.json | DR-1 |
 | DEP-077 | DN-AI-ACTCON → DN-AI-RCA | CONTRACT | HARD | INTEGRATION | CONTRACT_READY | E2E-01 readiness (end S4) | Asrın | Asrın | F1 | contract merged + contract tests green + example fixture published | DR-1 |
 
 ### 6.6 Scheduler (12)
@@ -1907,7 +1907,7 @@ DEP-051:
   precise_requirement: null
   risk_class: DR-4
   source: "Item 66 #55; Item 68 #59"
-  status: NOT_READY
+  status: READY
 DEP-052:
   predecessor: {node: DN-VIS-SPLIT, owner: "Selman"}
   successor: {node: DN-VIS-BASELINES, owner: "Selman"}
@@ -2183,11 +2183,11 @@ DEP-076:
   semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: START, required_readiness: COMPONENT_READY}
   need_by: "S3–S4"   # sprint 4
   fallback: null
-  unblock_evidence: "risk class/approval requirement defined per action"
-  precise_requirement: null
+  unblock_evidence: "risk class/approval requirement defined per action; component evidence: evidence/readiness/DN-HITL-POLICY.json"
+  precise_requirement: "HITL-AUTHORITY@1.0.0 defines L0–L4 and per-action approval requirements; deterministic evaluation returns authority level, decision, hard-human-required and dual-approval-required flags, rejects unsupported action/version/world/context, and has no model-output authority input. Identity authentication, approval persistence and command execution remain downstream."
   risk_class: DR-1
   source: "Item 66 #69, #78"
-  status: NOT_READY
+  status: READY
 DEP-077:
   predecessor: {node: DN-AI-ACTCON, owner: "Asrın"}
   successor: {node: DN-AI-RCA, owner: "Asrın"}
@@ -3741,7 +3741,7 @@ Planned CLI surface (syntax may evolve): `mfgctl deps check <node> --stage <X>` 
 ### 27.1 Residual limitations
 
 - Need-by points are milestone/checkpoint anchors; intra-sprint ordering belongs to 04/06.
-- Precise requirements are filled for CP-1 contract edges and Item 66/67 examples; owners must complete the remainder at WorkItem READY (DEP-RULE-15).
+- Precise requirements are filled for CP-1 contract edges, Item 66/67 examples and DEP-076; owners must complete the remainder at WorkItem READY (DEP-RULE-15).
 - The graph reflects 01/02/03 as uploaded; regenerate on any change and diff `dependency_edges.csv`.
 
 ---
@@ -3852,7 +3852,6 @@ For original window labels Sx–Sy, Mx/My and Mx→My, the already-published §1
 | DEP-070 | DN-RAG at START | DN-RAG-CORPUS: Documentary corpus (DocumentVersion/CorpusVersion); COMPONENT_READY; versioned CorpusVersion ingested | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-074 | DN-ML at MILESTONE_EXIT | DN-SIM-SYNTH: Synthetic operational data / generated history (ScenarioInstances); EVALUATION_READY; sufficient historical data/features/labels generated | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-075 | DN-ML at MILESTONE_EXIT | DN-RT-MLFLOW: MLflow tracking/registry support tooling; INTEGRATION_READY; ML ModelPackage governance in MLflow | Existing RUNTIME planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
-| DEP-076 | DN-AI-ACTCON at START | DN-HITL-POLICY: Authority policy semantics (L0–L4, deterministic evaluation); COMPONENT_READY; risk class/approval requirement defined per action | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-079 | DN-SCH-DYN at INTEGRATION | DN-CORE-SNAPCON: ManufacturingStateSnapshot / SchedulingSnapshot contract; CONTRACT_READY; contract merged + contract tests green + example fixture published | Existing CONTRACT planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-080 | DN-SCH-DYN at INTEGRATION | DN-TWIN-PROJ: Meaningful Twin projection (revision/freshness/epistemic/STALE); INTEGRATION_READY; SchedulingSnapshot exported from real Twin | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-081 | DN-SCH-DYN at MILESTONE_EXIT | DN-EVT-SPINE: Operational event spine (outbox → NATS → idempotent consumers); INTEGRATION_READY; event-triggered replanning on failures/holds/excursions | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |

@@ -1,0 +1,40 @@
+{
+  "criteria_refs": [
+    "DOD-WP-01",
+    "DOD-WP-02",
+    "DOD-WP-03",
+    "DOD-WP-05",
+    "DOD-WP-06",
+    "DOD-WP-12"
+  ],
+  "criteria_scope": "canonical WP references and that WP's owned acceptance",
+  "execution_status": "EVIDENCE_ASSESSED",
+  "gate": "done",
+  "governance_source": {
+    "path": "docs/08_Definition_of_Ready_and_Done.md",
+    "sha256": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e"
+  },
+  "missing_evidence": [
+    "Post-merge evidence is missing"
+  ],
+  "reason": "Post-merge evidence is missing",
+  "result": "UNKNOWN",
+  "schema_version": "projectctl-gate-v1",
+  "source_manifest": {
+    "09_change/development_review_policy.json": "f5f09ec64e9a63ae12a093e86286fb05a5bc8d1912906e7f95604b38c71c01bf",
+    "docs/01_Master_Project_Specification.md": "1554cb7cbe74092eee7149d8e6dc505b3b71fbe6093a9a5b6f69614dd9f2b3f0",
+    "docs/03_Requirements_Traceability_Matrix.md": "1772f4e6493e7a5665b524f7dc114ed8f1c0ddd7fb3e79e48299ca9e13b31efe",
+    "docs/04_Work_Breakdown_Structure.md": "8f6e8c9ba16160bc324bf6c80998e2b8c4fd8a205d777a8a2fca1438c5e1494d",
+    "docs/05_Dependency_Graph.md": "f0f7d11b09b701ac2c13d00a520278138cf4ded59f53318242630d913296a9a2",
+    "docs/06A_Asrin_Engineering_Roadmap.md": "0dea788dc98adf738b87267c62e6aa4c31f999a3d09ca5854ad1204aeca61b4a",
+    "docs/06B_Selman_Engineering_Roadmap.md": "8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160",
+    "docs/06C_Batu_Engineering_Roadmap.md": "01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17",
+    "docs/06D_Yavuz_Engineering_Roadmap.md": "cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a",
+    "docs/07_Milestone_and_Release_Plan.md": "f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692",
+    "docs/08_Definition_of_Ready_and_Done.md": "432fb829b939316166520f11c1f231818025424e0919d42d55f0bff13bbfa27e",
+    "docs/09_Change_Control_Process.md": "0b08d327d81da72415049c6b92df8f95fc376ac4586c7edcf6d2770cdf77c73c",
+    "project_control/execution_preferences.yaml": "703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7"
+  },
+  "transition_authorized": false,
+  "wp_id": "WP-HITL-001"
+}

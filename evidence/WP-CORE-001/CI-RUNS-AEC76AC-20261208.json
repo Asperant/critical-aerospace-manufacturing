@@ -1,0 +1,41 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-CORE-001",
+  "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 47984978259,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 47984978232,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    },
+    {
+      "name": "release",
+      "run_id": 47984978247,
+      "conclusion": "success",
+      "main_sha": "aec76ac036412bcd2062616ddcbcae5248bc514f"
+    }
+  ],
+  "t1_integration": {
+    "status": "SKIPPED_BY_SCOPE",
+    "run_id": 47984978259,
+    "job_id": null,
+    "reason": "The current-main change scope was evidence-only for this WP. Exact-main CI, unit, static and contract gates passed; the T1 integration job was skipped by scope. Core-specific real PostgreSQL query acceptance is reused from the focused run at e8ce429 because the entire services/manufacturing-core tree is unchanged through aec76ac."
+  },
+  "supporting_real_integration": {
+    "run_record": "evidence/WP-CORE-001/RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208.json",
+    "source_main_sha": "e8ce42972ba54dfa7731f81b25b55adf396ef9da",
+    "conclusion": "success",
+    "focused_contract_tests_passed": 48,
+    "real_postgres_tests_passed": 3,
+    "unchanged_paths": [
+      "services/manufacturing-core/**"
+    ]
+  }
+}

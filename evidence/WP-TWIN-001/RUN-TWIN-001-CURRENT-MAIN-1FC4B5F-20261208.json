@@ -1,0 +1,68 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-1FC4B5F-20261208",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e",
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions at 1fc4b5f: ci, projectctl-full-regression, release and t1-unit passed. t1-integration was skipped by changed-scope gating. The last REAL PostgreSQL 18/NATS JetStream integration passed at ff736d0; scoped Twin source and integration-test paths are byte-identical through 1fc4b5f.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48030340729,
+      "conclusion": "success",
+      "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48030340702,
+      "conclusion": "success",
+      "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    },
+    {
+      "name": "release",
+      "run_id": 48030340705,
+      "conclusion": "success",
+      "main_sha": "1fc4b5f5ca568b57cc3f1ae4b08f660da8b87f9e"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS on REAL PostgreSQL 18 and NATS JetStream; relevant source and test paths are byte-identical at 1fc4b5f."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS on REAL PostgreSQL 18; relevant source and test paths are byte-identical at 1fc4b5f."
+    },
+    {
+      "test_id": "TEST-TWIN-READONLY",
+      "asset": "ci/integration/test_twin_broker_recovery.py",
+      "workflow_run_id": 48018765665,
+      "job_id": 147314374109,
+      "source_main_sha": "ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a",
+      "result": "PASS; real broker recovery smoke acceptance; relevant source and test paths are byte-identical at 1fc4b5f."
+    }
+  ],
+  "trace": {
+    "validation_source": "Exact-main projectctl-full-regression run 48030340702",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ],
+    "evidence_state_promotion": false
+  },
+  "result": "PASS for selected WP-TWIN-001 technical DoD at assessed main 1fc4b5f, with REAL integration provenance retained at ff736d0.",
+  "claim_boundary": "No integration-at-1fc4b5f, factory, production-performance, certification, formal AV-SCEN-01/E2E-01, broader readiness, or lifecycle completion claim."
+}

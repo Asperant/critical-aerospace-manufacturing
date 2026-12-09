@@ -1,0 +1,61 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TWIN-002",
+  "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554",
+  "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-712A605-20261208",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-712A605-20261208",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48021478882,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48021478672,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    },
+    {
+      "name": "release",
+      "run_id": 48021478676,
+      "conclusion": "success",
+      "main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-712A605-2026-12-08.md",
+    "source_sha256": "9b5a70133425d749980bbbf9c5c2283235114fae6c9be121d09ead1b49708692",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "712a60582b0ef6acef4c7303d5034dfc0c800554",
+    "validation_scope": "Trace registry validation and strict drift passed after updating only WP-TWIN-002 evidence bindings; no evidence state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-TWIN-003",
+      "FR-TWIN-004",
+      "FR-TWIN-005",
+      "NFR-UX-002"
+    ]
+  },
+  "acceptance_boundary": {
+    "FR-TWIN-003": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-004": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "FR-TWIN-005": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
+    "NFR-UX-002": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open."
+  },
+  "current_main_t1_integration": "t1-integration was skipped by the exact-main 712a605 path-scope gate; REAL Twin integration/browser acceptance passed at ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a. Twin implementation and scoped test/browser paths are byte-identical between ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a and 712a60582b0ef6acef4c7303d5034dfc0c800554; no 712a605 integration execution is claimed."
+}

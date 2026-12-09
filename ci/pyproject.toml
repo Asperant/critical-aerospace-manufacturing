@@ -11,10 +11,14 @@ dependencies = [
     "mfgctl[dev]",
     "cap-observability[dev]",
     "cap-contracts",
+    "cap-approval-binding",
+    "cap-approval-freshness",
     "cap-artifacts",
+    "cap-rag-corpus-registry",
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
     "vision-service",
+    "ai-intelligence",
     "ruff==0.7.4",
     "pyright==1.1.389",
     "pytest==8.3.3",
@@ -42,10 +46,14 @@ projectctl = { path = "../tools/projectctl", editable = true }
 mfgctl = { path = "../tools/mfgctl", editable = true }
 cap-observability = { path = "../packages/observability", editable = true }
 cap-contracts = { path = "../packages/contracts", editable = true }
+cap-approval-binding = { path = "../packages/approval-binding", editable = true }
+cap-approval-freshness = { path = "../packages/approval-freshness", editable = true }
 cap-artifacts = { path = "../packages/artifacts", editable = true }
+cap-rag-corpus-registry = { path = "../packages/rag-corpus-registry", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }
 manufacturing-scheduler = { path = "../services/scheduler-service", editable = true }
 vision-service = { path = "../services/vision-service", editable = true }
+ai-intelligence = { path = "../services/ai-intelligence", editable = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

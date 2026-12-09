@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -19,6 +19,7 @@ from operations_bff.config import CookieSettings, LoginConfig, SessionConfig
 from operations_bff.facility_state import (
     TWIN_SOURCE,
     EquipmentState,
+    FacilityStateQuery,
     FacilityStateReader,
     FacilityStateService,
     FacilityStateSnapshot,
@@ -31,6 +32,7 @@ from operations_bff.overview import (
     OverviewQuery,
     OverviewService,
     SourceSnapshot,
+    SourceUnavailable,
 )
 from psycopg.rows import DictRow, dict_row
 
@@ -267,82 +269,156 @@ class TwinReader(FacilityStateReader):
     def name(self) -> str:
         return TWIN_SOURCE
 
-    def _rows(self) -> tuple[dict[str, Any], ...]:
+    def _projection(
+        self, world_id: str, branch_id: str
+    ) -> tuple[str, str, datetime, tuple[dict[str, Any], ...]]:
         with _connection(self.settings) as connection:
-            return tuple(
+            connection.execute(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+            )
+            row = connection.execute(
+                "SELECT source_event_id, status, updated_at "
+                "FROM twin.projection_revision "
+                "WHERE world_id=%s AND branch_id=%s",
+                (world_id, branch_id),
+            ).fetchone()
+            rows = tuple(
                 connection.execute(
-                    "SELECT state, aggregate_id, aggregate_version, source_revision "
+                    "SELECT aggregate_type, state, aggregate_id, aggregate_version "
                     "FROM twin.projection_entity WHERE world_id=%s AND branch_id=%s "
                     "ORDER BY aggregate_type, aggregate_id",
-                    (self.settings.world_id, self.settings.branch_id),
+                    (world_id, branch_id),
                 ).fetchall()
             )
+        if (
+            row is None
+            or not isinstance(row.get("source_event_id"), str)
+            or not row["source_event_id"].strip()
+            or row.get("status") not in {"FRESH", "DEGRADED", "STALE"}
+            or not isinstance(row.get("updated_at"), datetime)
+            or row["updated_at"].tzinfo is None
+        ):
+            raise SourceUnavailable
+        return row["source_event_id"], row["status"], row["updated_at"], rows
 
-    def _revision(self) -> tuple[str, str]:
-        with _connection(self.settings) as connection:
-            row = connection.execute(
-                "SELECT source_event_id, status FROM twin.projection_revision "
-                "WHERE world_id=%s AND branch_id=%s",
-                (self.settings.world_id, self.settings.branch_id),
-            ).fetchone()
-        if row is None:
-            raise RuntimeError("Twin projection has no revision")
-        return row["source_event_id"], row["status"]
+    def _scope(self, query: FacilityStateQuery | OverviewQuery) -> tuple[str, str]:
+        if (
+            not isinstance(query.world_id, str)
+            or not query.world_id.strip()
+            or query.actor.world_id != query.world_id
+            or query.simulation_run_id is not None
+            or query.as_of is not None
+        ):
+            # The persisted Twin projection has world/branch scope only. It has
+            # no simulation-run partition or historical snapshot query.
+            raise SourceUnavailable
+        branch_id = (
+            self.settings.branch_id if query.branch_id is None else query.branch_id
+        )
+        if not isinstance(branch_id, str) or not branch_id.strip():
+            raise SourceUnavailable
+        return query.world_id, branch_id
 
-    def read(self, query: Any) -> FacilityStateSnapshot:
-        revision, freshness = self._revision()
+    def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
+        world_id, branch_id = self._scope(query)
+        revision, freshness, as_of, rows = self._projection(world_id, branch_id)
         lots: list[LotState] = []
         equipment: list[EquipmentState] = []
-        for row in self._rows():
+        for row in rows:
             state = row["state"]
-            if state.get("aggregate_type") != "Lot":
-                continue
-            lots.append(
-                LotState(
-                    lot_id=row["aggregate_id"],
-                    revision=str(row["aggregate_version"]),
-                    lifecycle_state=str(state.get("lifecycle", "OBSERVED")),
-                    execution_state="READY",
-                    hold_state="ACTIVE" if state.get("hold_id") else "NONE",
-                    route_position=RoutePosition(
-                        route_id="DEMO-ROUTE",
-                        visit_id="DEMO-VISIT-1",
-                        position=0,
-                        operation_class_id="ROUGH-MACHINING",
-                    ),
-                    epistemic_class=str(state.get("epistemic_class", "OBSERVED")),
-                    freshness=freshness,
+            if not isinstance(state, dict):
+                raise SourceUnavailable
+            if row["aggregate_type"] == "Lot":
+                route = state.get("route_position")
+                required = (
+                    "lifecycle_state",
+                    "execution_state",
+                    "hold_state",
+                    "epistemic_class",
                 )
-            )
+                if any(key not in state or state[key] is None for key in required):
+                    # Some current events project only partial lot facts; do not
+                    # fill the facility contract with demo defaults.
+                    raise SourceUnavailable
+                if not isinstance(route, dict) or any(
+                    key not in route
+                    for key in (
+                        "route_id",
+                        "visit_id",
+                        "position",
+                        "operation_class_id",
+                    )
+                ):
+                    raise SourceUnavailable
+                lots.append(
+                    LotState(
+                        lot_id=row["aggregate_id"],
+                        revision=str(row["aggregate_version"]),
+                        lifecycle_state=state["lifecycle_state"],
+                        execution_state=state["execution_state"],
+                        hold_state=state["hold_state"],
+                        route_position=RoutePosition(
+                            route_id=route["route_id"],
+                            visit_id=route["visit_id"],
+                            position=route["position"],
+                            operation_class_id=route["operation_class_id"],
+                        ),
+                        epistemic_class=state["epistemic_class"],
+                        freshness=freshness,
+                    )
+                )
+            elif row["aggregate_type"] == "Equipment":
+                required = (
+                    "equipment_state",
+                    "maintenance_state",
+                    "epistemic_class",
+                )
+                if any(key not in state or state[key] is None for key in required):
+                    raise SourceUnavailable
+                equipment.append(
+                    EquipmentState(
+                        equipment_id=row["aggregate_id"],
+                        revision=str(row["aggregate_version"]),
+                        equipment_state=state["equipment_state"],
+                        maintenance_state=state["maintenance_state"],
+                        epistemic_class=state["epistemic_class"],
+                        freshness=freshness,
+                    )
+                )
         return FacilityStateSnapshot(
             source=TWIN_SOURCE,
             revision=revision,
-            as_of=datetime.now(UTC),
+            as_of=as_of,
             freshness=freshness,
             equipment=tuple(equipment),
             lots=tuple(lots),
         )
 
     def read_overview(self, query: OverviewQuery) -> SourceSnapshot:
-        revision, freshness = self._revision()
-        facts = tuple(
-            AttentionFact(
-                item_id=f"hold/{row['aggregate_id']}",
-                kind="QUALITY_EXCURSION",
-                epistemic_class=str(row["state"].get("epistemic_class", "OBSERVED")),
-                subject_type="Lot",
-                subject_id=row["aggregate_id"],
-                summary=str(row["state"].get("hold_reason", "Material hold active")),
-            )
-            for row in self._rows()
-            if row["state"].get("hold_id")
-        )
+        world_id, branch_id = self._scope(query)
+        revision, freshness, as_of, rows = self._projection(world_id, branch_id)
+        facts: list[AttentionFact] = []
+        for row in rows:
+            state = row["state"]
+            if not isinstance(state, dict):
+                raise SourceUnavailable
+            if row["aggregate_type"] == "Lot" and state.get("hold_id"):
+                facts.append(
+                    AttentionFact(
+                        item_id=f"hold/{row['aggregate_id']}",
+                        kind="QUALITY_EXCURSION",
+                        epistemic_class=str(state.get("epistemic_class", "OBSERVED")),
+                        subject_type="Lot",
+                        subject_id=row["aggregate_id"],
+                        summary=str(state.get("hold_reason", "Material hold active")),
+                    )
+                )
         return SourceSnapshot(
             source=TWIN_SOURCE,
             revision=revision,
-            as_of=datetime.now(UTC),
+            as_of=as_of,
             freshness=freshness,
-            items=facts,
+            items=tuple(facts),
         )
 
 

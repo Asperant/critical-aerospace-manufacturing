@@ -1,0 +1,14 @@
+{
+  "schema_version": "wp-local-run-manifest-v1",
+  "wp_id": "WP-HITL-001",
+  "source_commit": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "base_main": "aa9d138bd633513f78edf52383814e0136603ef3",
+  "files": {
+    "tools/projectctl/tests/test_dependencies.py": "58703e067bdddec3dfdb601d73e550a652fd78949f9f9bc049e0f5f66ea146e7"
+  },
+  "outputs": {
+    "README.md": "8ec8fe0ce5930090ebac9da8f615e208b0b2a30d3f64d0691a2866021c6fc6b7",
+    "pytest.log": "ac0988b070cfb8585ee6cce3a7e8654f43da14bf7e316bc0b9277c6ad43db855",
+    "ruff-check.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  }
+}
