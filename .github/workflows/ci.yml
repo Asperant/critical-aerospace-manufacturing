@@ -151,8 +151,13 @@ jobs:
         run: uv run --project ci --locked python -m pytest ci/tests -p pytest_quarantine
       - name: AI deterministic orchestrator tests (WP-AI-001)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
+
+      - name: AI proposal binding tests (WP-AI-004)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
+
       - name: M1 predictive model contract tests (WP-ML-002)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py -q -p pytest_quarantine
+
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
       - name: Projectctl changed-scope regressions (PR)
@@ -272,7 +277,7 @@ jobs:
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
       - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
         run: |
-          uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests/test_rag_ingestion.py services/ai-intelligence/tests/test_rag_repository.py -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/rag-corpus-registry/pyrightconfig.json
           uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: M3 predictive model contract and leakage tests (WP-ML-004)

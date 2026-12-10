@@ -11,8 +11,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .proposals import ProposalContext
 from .tool_registry import (
     ToolContext,
+    ToolFailure,
     ToolHandler,
     ToolHandlerResult,
     ToolInvocation,
@@ -39,8 +41,16 @@ class CounterfactualRecoveryRequest:
 @dataclass(frozen=True)
 class RecoveryProposalRequest:
     action_kind: str
-    base_revision: str
-    evidence_refs: tuple[str, ...]
+    proposal_context: ProposalContext
+    initiated_by: str
+
+    def __post_init__(self) -> None:
+        if not self.action_kind.strip() or not self.initiated_by.strip():
+            raise ValueError("proposal action and initiating actor are required")
+        if not isinstance(self.proposal_context, ProposalContext):
+            raise ValueError("proposal context must be trusted")
+        if self.action_kind != self.proposal_context.action_kind:
+            raise ValueError("proposal action must match trusted proposal context")
 
 
 class CoreOrderQueryClient(Protocol):
@@ -139,12 +149,18 @@ class _RecoveryProposalHandler:
     async def __call__(
         self, invocation: ToolInvocation, context: ToolContext
     ) -> ToolHandlerResult:
+        proposal_context = context.proposal_context
+        actor_context = context.actor_context
+        if proposal_context is None:
+            raise ToolFailure(
+                ToolResultStatus.INVALID_ARGUMENT, "PROPOSAL_CONTEXT_REQUIRED"
+            )
+        if actor_context is None:
+            raise ToolFailure(ToolResultStatus.UNAUTHORIZED, "ACTOR_CONTEXT_REQUIRED")
         request = RecoveryProposalRequest(
             action_kind=str(invocation.input["action_kind"]),
-            base_revision=str(invocation.input["base_revision"]),
-            evidence_refs=tuple(
-                str(item) for item in invocation.input["evidence_refs"]
-            ),
+            proposal_context=proposal_context,
+            initiated_by=actor_context.initiated_by,
         )
         payload = await self._client.create_proposal(request, context)
         return ToolHandlerResult(ToolResultStatus.SUCCESS, payload)
