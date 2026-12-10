@@ -2074,10 +2074,10 @@ DEP-066:
   need_by: "S4"   # sprint 4
   fallback: null
   unblock_evidence: "orchestrator state machine tests green"
-  precise_requirement: null
+  precise_requirement: "Component-ready when the current producer source has a green deterministic orchestrator state-machine suite; evidence is evidence/WP-AI-001/DEP-066-COMPONENT-READY-2026-12-10.md, with local 37-test pass and the exact-main WP-AI-001 CI step passing at b0d65ba1a5a9f61ae667c91f16e3ca5d08c4c146. This opens only COMPONENT_READY; it does not establish RCA integration or DONE."
   risk_class: DR-1
   source: "Item 66 #62"
-  status: NOT_READY
+  status: READY
 DEP-067:
   predecessor: {node: DN-TWIN-PROJ, owner: "Asrın"}
   successor: {node: DN-AI-RCA, owner: "Asrın"}
@@ -2121,7 +2121,7 @@ DEP-070:
   precise_requirement: null
   risk_class: DR-4
   source: "Item 66 #65"
-  status: NOT_READY
+  status: READY
 DEP-071:
   predecessor: {node: DN-RT-QDRANT, owner: "Yavuz"}
   successor: {node: DN-RAG, owner: "Asrın"}
@@ -2540,10 +2540,10 @@ DEP-107:
   need_by: "S4"   # sprint 4
   fallback: null
   unblock_evidence: "shell routing + auth session in place"
-  precise_requirement: null
+  precise_requirement: "Component-ready when the current producer source has shell routing and the browser session handshake wired through the BFF; evidence is evidence/WP-UI-001/DEP-107-COMPONENT-READY-2026-12-10.md, with frontend component, static and BFF contract checks passing in exact-main CI run 48597579876 at b0d65ba1a5a9f61ae667c91f16e3ca5d08c4c146. Real Keycloak login remains the later DEP-108 INTEGRATION gate. This opens only COMPONENT_READY and does not establish WP DONE."
   risk_class: DR-1
   source: "Item 67 #143"
-  status: NOT_READY
+  status: READY
 DEP-108:
   predecessor: {node: DN-RT-IDP, owner: "Yavuz"}
   successor: {node: DN-UI-APPROVAL, owner: "Asrın"}
@@ -3848,8 +3848,8 @@ For original window labels Sx–Sy, Mx/My and Mx→My, the already-published §1
 | DEP-062 | DN-VIS-EPISODES at MILESTONE_EXIT | DN-SIM-COREINT: Simulator/Core integration (Core-validated physical commands, events); INTEGRATION_READY; ScenarioEpisodes with genealogy/state generated | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-063 | DN-VIS-EPISODES at MILESTONE_EXIT | DN-CORE-GENEALOGY: Temporal genealogy / exposure queries; INTEGRATION_READY; genealogy linked to episodes | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-064 | DN-AI-ORCH at START | DN-AI-TOOLCON: AI typed tool schemas + fixtures; CONTRACT_READY; contract merged + contract tests green + example fixture published | Bound by CTRL-HOST-043 to the merged `ai.tool-interface.v1` registry/schema and four fixtures; producer/consumer contract and authority validation are green. This opens only DN-AI-TOOLCON; WP-AI-002 runtime clients/enforcement and WP-AI-001 orchestration remain separate. |
-| DEP-066 | DN-AI-RCA at START | DN-AI-ORCH: Deterministic AI orchestrator; COMPONENT_READY; orchestrator state machine tests green | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
-| DEP-070 | DN-RAG at START | DN-RAG-CORPUS: Documentary corpus (DocumentVersion/CorpusVersion); COMPONENT_READY; versioned CorpusVersion ingested | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
+| DEP-066 | DN-AI-RCA at START | DN-AI-ORCH: Deterministic AI orchestrator; COMPONENT_READY; orchestrator state machine tests green | Bound to `evidence/WP-AI-001/DEP-066-COMPONENT-READY-2026-12-10.md`; local typed-tool/orchestrator suite 37 passed and exact-main CI run 48597579876 passed the WP-AI-001 orchestrator step at `b0d65ba1a5a9f61ae667c91f16e3ca5d08c4c146`. This satisfies only COMPONENT_READY; later RCA integration and WP DONE remain separate. |
+| DEP-070 | DN-RAG at START | DN-RAG-CORPUS: Documentary corpus (DocumentVersion/CorpusVersion); COMPONENT_READY; versioned CorpusVersion ingested | Bound to `RUN-RAG-001-COMPONENT-READY-20261208` / `EVID-WP-RAG-001-COMPONENT-READY-20261208`: `CorpusVersion=cv_bbe22ead92779f24b0b5caaad632b33eecae8af597035470101ba312d60d48a9` contains reviewed `DocumentVersion=dv_93bfe343e92f475bbbe02fa7b00db7ad2f6c99281d0fefc4e0abb544103f7143`; exact PostgreSQL membership read-back. This satisfies only COMPONENT_READY; retrieval/Qdrant and evaluation remain later gates. |
 | DEP-074 | DN-ML at MILESTONE_EXIT | DN-SIM-SYNTH: Synthetic operational data / generated history (ScenarioInstances); EVALUATION_READY; sufficient historical data/features/labels generated | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-075 | DN-ML at MILESTONE_EXIT | DN-RT-MLFLOW: MLflow tracking/registry support tooling; INTEGRATION_READY; ML ModelPackage governance in MLflow | Existing RUNTIME planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-079 | DN-SCH-DYN at INTEGRATION | DN-CORE-SNAPCON: ManufacturingStateSnapshot / SchedulingSnapshot contract; CONTRACT_READY; contract merged + contract tests green + example fixture published | Existing CONTRACT planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
@@ -3875,7 +3875,7 @@ For original window labels Sx–Sy, Mx/My and Mx→My, the already-published §1
 | DEP-103 | DN-AUTO-VERIFY at INTEGRATION | DN-TWIN-VERIFY: Twin verification view for effect verification; INTEGRATION_READY; verified Core/Twin effect (HTTP success insufficient) | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-105 | DN-UI-SHELL at START | DN-UI-BFFCON: BFF/OpenAPI contracts + UI fixtures; CONTRACT_READY; current-main operations-bff OpenAPI/fixtures are merged and BFF contract tests are green | Edge-specific predicate bound by CHG-065; real Core/Twin integration, Keycloak and DEP-106 remain separate. |
 | DEP-106 | DN-UI-SHELL at MILESTONE_EXIT | DN-TWIN-SKELETON: Twin skeleton (projector + query API); INTEGRATION_READY; UI shows real Twin state via BFF | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
-| DEP-107 | DN-UI-APPROVAL at START | DN-UI-SHELL: Command Center shell via BFF; COMPONENT_READY; shell routing + auth session in place | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
+| DEP-107 | DN-UI-APPROVAL at START | DN-UI-SHELL: Command Center shell via BFF; COMPONENT_READY; shell routing + auth session in place | Bound to `evidence/WP-UI-001/DEP-107-COMPONENT-READY-2026-12-10.md`; exact-main CI run 48597579876 passed UI component, frontend static and BFF contract checks at `b0d65ba1a5a9f61ae667c91f16e3ca5d08c4c146`. This satisfies only COMPONENT_READY; real Keycloak login remains DEP-108 INTEGRATION. |
 | DEP-108 | DN-UI-APPROVAL at INTEGRATION | DN-RT-IDP: Keycloak identity runtime; INTEGRATION_READY; real login in Approval Center | Existing RUNTIME planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-109 | DN-RT-OBS at MILESTONE_EXIT | DN-PLAT-CD: CD to INTEGRATION (immutable GHCR artifacts, DeploymentRecord); INTEGRATION_READY; distributed traceability across closed-loop boundaries | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-110 | DN-PLAT-FAILVAL at MILESTONE_EXIT | DN-RT-OBS: OTel SDK + Collector + OpenObserve; EVALUATION_READY; reliability/evaluation telemetry HARD | Existing RUNTIME planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
