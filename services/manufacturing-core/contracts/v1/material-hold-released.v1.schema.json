@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:material-hold-released:v1",
+  "title": "MaterialHoldReleased.v1 payload",
+  "description": "Committed Core fact that one active lot-scoped material hold was released. Envelope metadata is validated by WP-EVT-002.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_type", "schema_version", "aggregate_type", "aggregate_id",
+    "aggregate_version", "lot_id", "lot_revision", "hold_id",
+    "target_material_scope", "release_reason", "released_by_command_id", "actor_id"
+  ],
+  "properties": {
+    "event_type": {"const": "production.material-hold-released"},
+    "schema_version": {"const": 1},
+    "aggregate_type": {"const": "Lot"},
+    "aggregate_id": {"type": "string", "pattern": "^\\S+$"},
+    "aggregate_version": {"type": "integer", "minimum": 1},
+    "lot_id": {"type": "string", "pattern": "^\\S+$"},
+    "lot_revision": {"type": "string", "pattern": "^\\S+$"},
+    "hold_id": {"type": "string", "pattern": "^\\S+$"},
+    "target_material_scope": {"const": "LOT"},
+    "release_reason": {"type": "string", "minLength": 1},
+    "released_by_command_id": {"type": "string", "pattern": "^\\S+$"},
+    "actor_id": {"type": ["string", "null"], "pattern": "^\\S+$"}
+  }
+}

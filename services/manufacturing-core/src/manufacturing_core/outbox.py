@@ -13,13 +13,19 @@ from psycopg.rows import DictRow
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from manufacturing_core.events_hold_release_v1 import MaterialHoldReleasedEventV1
 from manufacturing_core.events_v1 import (
     LotDispatchAuthorizedEvent,
     LotHeldEvent,
 )
 from manufacturing_core.events_v2 import LotHeldEventV2
 
-DomainEvent: TypeAlias = LotHeldEvent | LotHeldEventV2 | LotDispatchAuthorizedEvent
+DomainEvent: TypeAlias = (
+    LotHeldEvent
+    | LotHeldEventV2
+    | LotDispatchAuthorizedEvent
+    | MaterialHoldReleasedEventV1
+)
 
 T = TypeVar("T")
 
