@@ -157,6 +157,91 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/Error"
+  /v1/approvals:
+    get:
+      operationId: listApprovals
+      summary: List pending or completed HITL approvals (Query)
+      description: >-
+        Read-only approval request records. The BFF forwards authenticated
+        session identity to the approval authority and returns exact binding,
+        policy and freshness facts. Missing or incomplete context fails closed.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: {type: string, enum: [PENDING, COMPLETED, ALL], default: PENDING}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: cursor
+          in: query
+          required: false
+          schema: {type: string, pattern: "\\S"}
+      responses:
+        "200":
+          description: Bounded approval list with complete exact bindings.
+          content:
+            application/json:
+              schema: {$ref: "approvals-query.schema.json"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/approvals/{approval_request_id}:
+    get:
+      operationId: getApproval
+      summary: Read a full approval binding and audit history (Query)
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: approval_request_id
+          in: path
+          required: true
+          schema: {$ref: "common.schema.json#/$defs/OpaqueId"}
+      responses:
+        "200":
+          description: Exact proposal/plan binding, policy, freshness, consequence and audit facts.
+          content:
+            application/json:
+              schema: {$ref: "approval-detail.schema.json"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/approvals/{approval_request_id}/decision:
+    post:
+      operationId: decideApproval
+      summary: Record an authenticated human approval decision (Command)
+      description: >-
+        Records approval intent only. The owning authority rechecks exact
+        binding, expected revision and submitted policy version, freshness, expiry, role,
+        quorum and non-self-approval. It does not execute protected actions.
+      x-bff-class: COMMAND
+      security:
+        - browserSession: []
+          csrfToken: []
+      parameters:
+        - name: approval_request_id
+          in: path
+          required: true
+          schema: {$ref: "common.schema.json#/$defs/OpaqueId"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "approval-decision.schema.json"}
+      responses:
+        "200":
+          description: Approval record outcome; never protected action execution.
+          content:
+            application/json:
+              schema: {$ref: "approval-decision-receipt.schema.json"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v1/commands:
     post:
       operationId: submitCommand

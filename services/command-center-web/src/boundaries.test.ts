@@ -11,6 +11,7 @@ const forbiddenPackages =
 const forbiddenSource =
   /XMLHttpRequest|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|access_token|refresh_token|id_token|Authorization|Bearer/;
 const networkModules = [
+  "src/approvals/approvalsClient.ts",
   "src/demoLab/demoLabClient.ts",
   "src/facilityState/facilityStateClient.ts",
   "src/overview/overviewClient.ts",
@@ -23,6 +24,7 @@ const bffPaths = {
   LOGOUT_URL: "/v1/session/logout",
   OVERVIEW_URL: "/v1/overview",
   SHOWCASE_URL: "/v1/showcase",
+  APPROVALS_URL: "/v1/approvals",
 };
 
 interface Manifest {
@@ -127,6 +129,13 @@ describe("browser boundaries", () => {
       ["/v1/session/logout", "post", "logout"],
       ["/v1/overview", "get", "getManufacturingOverview"],
       ["/v1/facility-state", "get", "getFacilityState"],
+      ["/v1/approvals", "get", "listApprovals"],
+      ["/v1/approvals/{approval_request_id}", "get", "getApproval"],
+      [
+        "/v1/approvals/{approval_request_id}/decision",
+        "post",
+        "decideApproval",
+      ],
     ];
     for (const [path, method, id] of operations) {
       expect(openapi).toMatch(

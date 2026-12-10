@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://contracts.cap.invalid/operations-bff/v1/approval-detail.schema.json", "title": "Approval Center detail response", "type": "object", "additionalProperties": false,
+  "required": ["contract_version", "item", "audit_records", "consequence_summary"],
+  "properties": {"contract_version": {"const": "bff.approval-detail.v1"}, "item": {"$ref": "approval.schema.json#/$defs/Summary"}, "audit_records": {"type": "array", "items": {"$ref": "approval.schema.json#/$defs/AuditRecord"}}, "consequence_summary": {"type": "string", "minLength": 1}}
+}

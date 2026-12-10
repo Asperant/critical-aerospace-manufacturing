@@ -70,6 +70,103 @@ describe("routes and shell", () => {
       screen.getByRole("link", { name: "Go to the overview" }),
     ).toHaveAttribute("href", "/overview");
   });
+
+  it("shows exact approval context and sends a session-bound decision intent", async () => {
+    const bff = new FakeBff();
+    const item = {
+      approval_request_id: "APR-1",
+      revision: "REV-2",
+      status: "PENDING",
+      requester_actor_id: "other-human",
+      created_at: "2026-12-11T08:00:00Z",
+      expires_at: "2026-12-12T08:00:00Z",
+      freshness: "CURRENT",
+      binding: {
+        action_proposal_id: "PROP-1",
+        proposal_revision: "PROP-REV-4",
+        recovery_plan_id: "PLAN-1",
+        recovery_plan_content_digest: "sha256-plan-1",
+        schedule_candidate_id: null,
+        target: "LOT-1",
+        world_id: "WORLD-1",
+        base_revision: "CORE-REV-8",
+        decision_context_version: "CTX-1",
+        authority: {
+          risk_class: "L3",
+          policy_id: "POLICY-1",
+          policy_version: "POLICY-V2",
+          action_id: "PlaceLotOnHold",
+          action_version: 1,
+          variant: null,
+          authority_level: "L3",
+          decision: "DUAL_APPROVAL_REQUIRED",
+          reason_code: "QUALITY_EXCURSION",
+          hard_human_required: true,
+          dual_approval_required: true,
+          required_approver_roles: ["quality", "lead"],
+          required_approval_count: 2,
+        },
+      },
+    };
+    bff.approvals = () =>
+      jsonResponse(200, {
+        contract_version: "bff.approvals-query.v1",
+        status_filter: "PENDING",
+        items: [item],
+        page: { limit: 50, next_cursor: null },
+        generated_at: "2026-12-11T09:00:00Z",
+        correlation_id: "corr-1",
+      });
+    bff.approvalDetail = () =>
+      jsonResponse(200, {
+        contract_version: "bff.approval-detail.v1",
+        item,
+        consequence_summary: "The owning authority may place the lot on hold.",
+        audit_records: [
+          {
+            record_id: "AUD-1",
+            decision: "PENDING",
+            actor_id: "other-human",
+            actor_type: "HUMAN",
+            role: "quality",
+            recorded_at: "2026-12-11T08:00:00Z",
+            binding_sha256: "a".repeat(64),
+          },
+        ],
+      });
+    bff.approvalDecision = (id) =>
+      jsonResponse(200, {
+        contract_version: "bff.approval-decision-receipt.v1",
+        approval_request_id: id,
+        outcome: "RECORDED",
+        revision: "REV-3",
+        acted_as: {
+          actor_id: contractSession().actor.actor_id,
+          derived_from: "SESSION",
+        },
+        policy_version: "POLICY-V2",
+        recorded_at: "2026-12-11T09:00:00Z",
+        correlation_id: "corr-2",
+      });
+    await renderAt("/approvals", bff.install());
+    await click(await screen.findByRole("button", { name: /PlaceLotOnHold/ }));
+    expect(
+      await screen.findByText(/PROP-1 revision PROP-REV-4/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/PLAN-1.*sha256-plan-1/)).toBeInTheDocument();
+    expect(screen.getByText(/Risk L3.*POLICY-V2/)).toBeInTheDocument();
+    await click(screen.getByRole("button", { name: "Approve bound proposal" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("RECORDED"),
+    );
+    const decision = bff.calls.find(
+      (call) => call.path === "/v1/approvals/APR-1/decision",
+    );
+    expect(decision?.headers["X-CSRF-Token"]).toBe(
+      contractSession().csrf_token,
+    );
+    expect(decision?.credentials).toBe("include");
+  });
 });
 
 describe("sign in", () => {

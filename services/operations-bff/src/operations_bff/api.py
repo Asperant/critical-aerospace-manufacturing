@@ -13,12 +13,18 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Query, Request, Response
+from fastapi import Depends, FastAPI, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.types import Lifespan
 
-from .actor import Authenticated, authenticate_request, derive_actor_context
+from .actor import (
+    Authenticated,
+    authenticate_request,
+    derive_actor_context,
+    reject_browser_authority,
+)
+from .approval_center import ApprovalCenterService, ApprovalDecision, ApprovalQuery
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
 from .errors import BadRequest, BffError
 from .facility_state import FacilityStateQuery, FacilityStateService
@@ -45,6 +51,7 @@ AsOf = Annotated[
 ]
 Limit = Annotated[int, Query(ge=1, le=100)]
 CursorParam = Annotated[str | None, Query(min_length=1, max_length=512, pattern=r"\S")]
+ApprovalId = Annotated[str, Path(min_length=1, max_length=256, pattern=r"\S")]
 
 
 def require_session(request: Request) -> Authenticated:
@@ -119,6 +126,7 @@ def create_app(
     lifespan: Lifespan[FastAPI] | None = None,
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
+    approval_center: ApprovalCenterService | None = None,
     health_environment_id: str | None = None,
 ) -> FastAPI:
     if not post_login_redirect.startswith("/") or post_login_redirect.startswith("//"):
@@ -177,6 +185,7 @@ def create_app(
                 login=login is not None,
                 overview=overview is not None,
                 facility_state=facility_state is not None,
+                approval_center=approval_center is not None,
                 correlation_id=correlation_id_of(request),
             ),
             headers={"Cache-Control": "no-store"},
@@ -212,7 +221,107 @@ def create_app(
         _add_overview_route(app, overview, clock)
     if facility_state is not None:
         _add_facility_state_route(app, facility_state, clock)
+    if approval_center is not None:
+        _add_approval_center_routes(app, approval_center, clock)
     return app
+
+
+def _add_approval_center_routes(
+    app: FastAPI, approvals: ApprovalCenterService, clock: Callable[[], datetime]
+) -> None:
+    @app.get("/v1/approvals", operation_id="listApprovals")
+    def list_approvals(
+        request: Request,
+        auth: Session,
+        status: Annotated[str, Query(pattern="^(PENDING|COMPLETED|ALL)$")] = "PENDING",
+        limit: Limit = 50,
+        cursor: CursorParam = None,
+    ) -> JSONResponse:
+        query = ApprovalQuery(
+            status=status,
+            limit=limit,
+            cursor=cursor,
+            actor=derive_actor_context(auth.session, None),
+            correlation_id=correlation_id_of(request),
+        )
+        return JSONResponse(
+            approvals.list(query), headers={"Cache-Control": "no-store"}
+        )
+
+    @app.get("/v1/approvals/{approval_request_id}", operation_id="getApproval")
+    def get_approval(
+        approval_request_id: ApprovalId,
+        request: Request,
+        auth: Session,
+    ) -> JSONResponse:
+        query = ApprovalQuery(
+            status="ALL",
+            limit=1,
+            cursor=None,
+            actor=derive_actor_context(auth.session, None),
+            correlation_id=correlation_id_of(request),
+        )
+        return JSONResponse(
+            approvals.detail(approval_request_id, query),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post(
+        "/v1/approvals/{approval_request_id}/decision", operation_id="decideApproval"
+    )
+    async def decide_approval(
+        approval_request_id: ApprovalId,
+        request: Request,
+        auth: Session,
+    ) -> JSONResponse:
+        try:
+            payload = await request.json()
+        except Exception:
+            raise BadRequest("Request body must be JSON") from None
+        if not isinstance(payload, dict):
+            raise BadRequest("Request body must be an object")
+        reject_browser_authority(payload)
+        if set(payload) != {
+            "contract_version",
+            "decision",
+            "expected_revision",
+            "policy_version",
+            "idempotency_key",
+            "rejection_reason",
+        }:
+            raise BadRequest("Decision request fields are missing or unknown")
+        if payload["contract_version"] != "bff.approval-decision.v1":
+            raise BadRequest("Unsupported decision contract version")
+        if not all(
+            isinstance(payload[k], str) and payload[k].strip()
+            for k in (
+                "decision",
+                "expected_revision",
+                "policy_version",
+                "idempotency_key",
+            )
+        ):
+            raise BadRequest(
+                "Decision, expected_revision, policy_version and idempotency_key are required"
+            )
+        if payload["decision"] not in {"APPROVE", "REJECT"}:
+            raise BadRequest("decision must be APPROVE or REJECT")
+        reason = payload["rejection_reason"]
+        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+            raise BadRequest("rejection_reason must be null or nonblank text")
+        decision = ApprovalDecision(
+            approval_request_id=approval_request_id,
+            decision=payload["decision"],
+            expected_revision=payload["expected_revision"],
+            policy_version=payload["policy_version"],
+            idempotency_key=payload["idempotency_key"],
+            rejection_reason=reason,
+            actor=derive_actor_context(auth.session, None),
+            correlation_id=correlation_id_of(request),
+            decided_at=clock(),
+        )
+        body = approvals.decide(decision)
+        return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
 
 def _add_overview_route(

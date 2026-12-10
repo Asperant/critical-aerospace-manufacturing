@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cap.invalid/operations-bff/v1/approval.schema.json",
+  "$defs": {
+    "Binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_proposal_id", "proposal_revision", "recovery_plan_id", "recovery_plan_content_digest", "schedule_candidate_id", "target", "world_id", "base_revision", "decision_context_version", "authority"],
+      "properties": {
+        "action_proposal_id": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+        "proposal_revision": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+        "recovery_plan_id": {"anyOf": [{"$ref": "common.schema.json#/$defs/OpaqueId"}, {"type": "null"}]},
+        "recovery_plan_content_digest": {"anyOf": [{"$ref": "common.schema.json#/$defs/OpaqueId"}, {"type": "null"}]},
+        "schedule_candidate_id": {"anyOf": [{"$ref": "common.schema.json#/$defs/OpaqueId"}, {"type": "null"}]},
+        "target": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+        "world_id": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+        "base_revision": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+        "decision_context_version": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+        "authority": {"$ref": "#/$defs/AuthorityBinding"}
+      }
+    },
+    "AuthorityBinding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["risk_class", "policy_id", "policy_version", "action_id", "action_version", "variant", "authority_level", "decision", "reason_code", "hard_human_required", "dual_approval_required", "required_approver_roles", "required_approval_count"],
+      "properties": {
+        "risk_class": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "policy_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "policy_version": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "action_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "action_version": {"type": "integer", "minimum": 1}, "variant": {"type": ["string", "null"]}, "authority_level": {"enum": ["L0", "L1", "L2", "L3", "L4"]}, "decision": {"enum": ["HUMAN_REQUIRED", "DUAL_APPROVAL_REQUIRED", "BREAK_GLASS_ONLY"]}, "reason_code": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "hard_human_required": {"type": "boolean"}, "dual_approval_required": {"type": "boolean"}, "required_approver_roles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/OpaqueId"}}, "required_approval_count": {"type": "integer", "minimum": 1}
+      }
+    },
+    "AuditRecord": {
+      "type": "object", "additionalProperties": false,
+      "required": ["record_id", "decision", "actor_id", "actor_type", "role", "recorded_at", "binding_sha256"],
+      "properties": {"record_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "decision": {"enum": ["PENDING", "APPROVED", "REJECTED"]}, "actor_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "actor_type": {"enum": ["HUMAN", "SERVICE"]}, "role": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "recorded_at": {"$ref": "common.schema.json#/$defs/Timestamp"}, "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "rejection_reason": {"type": "string", "minLength": 1}}
+    },
+    "Summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["approval_request_id", "revision", "status", "requester_actor_id", "created_at", "expires_at", "freshness", "binding"],
+      "properties": {"approval_request_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "revision": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "status": {"enum": ["PENDING", "APPROVED", "REJECTED", "EXPIRED", "SUPERSEDED"]}, "requester_actor_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "created_at": {"$ref": "common.schema.json#/$defs/Timestamp"}, "expires_at": {"$ref": "common.schema.json#/$defs/Timestamp"}, "freshness": {"enum": ["CURRENT", "STALE", "EXPIRED", "UNKNOWN"]}, "binding": {"$ref": "#/$defs/Binding"}}
+    }
+  }
+}
