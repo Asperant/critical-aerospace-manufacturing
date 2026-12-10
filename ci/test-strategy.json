@@ -164,6 +164,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"}]},
     {"path": "services/automation/tests", "owner": "Batu", "work_package": "WP-AUTO-003", "families": ["TEST-AUTO-FRESHNESS"], "test_ids": ["TEST-AUTO-003-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
+    {"path": "services/scheduler-service/tests/test_cpsat.py", "owner": "Batu", "work_package": "WP-SCH-003", "families": ["TEST-SCH-CONSTRAINTS"], "test_ids": ["TEST-SCH-003-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
     {"path": "services/scheduler-service/tests/test_schedule_validator.py", "owner": "Batu", "work_package": "WP-VALID-001", "families": ["TEST-SCH-VALIDATOR"], "test_ids": ["TEST-VALID-001-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
     {"path": "services/scheduler-service/tests", "owner": "Batu", "work_package": "WP-SCH-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
@@ -180,8 +182,13 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
     {"path": "services/ai-intelligence/tests/test_orchestrator.py", "owner": "Asrın", "work_package": "WP-AI-001", "families": ["TEST-AI-BUDGET", "TEST-AI-OUTPUT"], "test_ids": ["TEST-AI-001-001"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic orchestrator tests (WP-AI-001)"}]},
+
     {"path": "services/ai-intelligence/tests/test_action_proposals.py", "owner": "Asrın", "work_package": "WP-AI-004", "families": ["TEST-AI-BINDING", "TEST-AUTH-NEG"], "test_ids": ["TEST-AI-004-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI proposal binding tests (WP-AI-004)"}]},
+
+    {"path": "services/ai-intelligence/tests/test_m1_predictive.py", "owner": "Asrın", "work_package": "WP-ML-002", "families": ["TEST-ML-CONTRACT"], "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M1 predictive model contract tests (WP-ML-002)"}]},
+
     {"path": "services/command-center-web/src", "owner": "Asrın", "work_package": "WP-UI-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Frontend component tests (WP-UI-001)"}]},
     {"path": "services/command-center-web/e2e", "owner": "Asrın", "work_package": "WP-UI-001", "families": ["TEST-UI-BROWSER"], "test_ids": [],
@@ -194,6 +201,14 @@
     {"path": "services/ai-intelligence/tests/test_rag_ingestion.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_repository.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_retrieval.py", "owner": "Asrın", "work_package": "WP-RAG-002", "families": ["TEST-RAG-RETRIEVAL"], "test_ids": ["TEST-RAG-002-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_provenance.py", "owner": "Asrın", "work_package": "WP-RAG-003", "families": ["TEST-RAG-PROVENANCE"], "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_access.py", "owner": "Asrın", "work_package": "WP-RAG-004", "families": ["TEST-RAG-RIGHTS", "TEST-RAG-INJECTION"], "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_evidence.py", "owner": "Asrın", "work_package": "WP-RAG-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]}
