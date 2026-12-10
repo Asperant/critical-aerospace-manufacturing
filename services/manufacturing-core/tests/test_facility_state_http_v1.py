@@ -19,7 +19,7 @@ AS_OF = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 
 def request(**overrides: object) -> FacilityStateQueryRequestV1:
     values: dict[str, object] = {
-        "contract_version": "core.facility-state-snapshot.v1",
+        "contract_version": "core.facility-state-query.v1",
         "world_id": "W-1",
         "simulation_run_id": "RUN-1",
         "branch_id": "PRIMARY",

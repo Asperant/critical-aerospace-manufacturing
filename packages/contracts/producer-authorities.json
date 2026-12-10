@@ -17,6 +17,11 @@
           "authority_level": "Core/Twin read-only planning snapshot; no command, approval or execution authority"
         },
         {
+          "family": "core.facility-state-query",
+          "contract_type": "QUERY",
+          "authority_level": "Authenticated Core domain read; no command, approval or execution authority"
+        },
+        {
           "family": "core.facility-state-snapshot",
           "contract_type": "SNAPSHOT",
           "authority_level": "Core canonical manufacturing state plus attributed Simulator physical observations; read-only projection input"

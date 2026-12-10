@@ -32,6 +32,9 @@ CHG-083:
     - ARCH-EDGE-BFF
     - ARCH-WORLD
   affected_contracts:
+    - id: core.facility-state-query.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [manufacturing-core, digital-twin-service]
     - id: core.facility-state-snapshot.v1
       compatibility: NON_BREAKING
       consumers_reviewed: [manufacturing-core, digital-twin-service, operations-bff]
@@ -72,7 +75,8 @@ CHG-083:
     - Real PostgreSQL/NATS/Twin/BFF/browser positive and negative acceptance
   documentation_updates:
     - packages/contracts/registry/core.facility-state-snapshot.v1.json
-    - services/manufacturing-core/contracts/v1/facility-state-snapshot-request.v1.schema.json
+    - packages/contracts/registry/core.facility-state-query.v1.json
+    - services/manufacturing-core/contracts/v1/facility-state-query-request.v1.schema.json
     - services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json
     - docs/09_Change_Control_Process.md
     - 09_change/CHG-083.yaml

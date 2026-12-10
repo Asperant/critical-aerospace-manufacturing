@@ -14,7 +14,7 @@ from typing import Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-CONTRACT_VERSION: Final = "core.facility-state-snapshot.v1"
+CONTRACT_VERSION: Final = "core.facility-state-query.v1"
 OPERATION_ID: Final = "getCoreFacilityStateSnapshotV1"
 OPERATION_VERSION: Final = 1
 HTTP_METHOD: Final = "GET"
@@ -33,7 +33,7 @@ class FacilityStateQueryError(ValueError):
 class FacilityStateQueryRequestV1(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    contract_version: Literal["core.facility-state-snapshot.v1"]
+    contract_version: Literal["core.facility-state-query.v1"]
     world_id: str
     simulation_run_id: str | None
     branch_id: str | None
