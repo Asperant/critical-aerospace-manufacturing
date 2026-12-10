@@ -19,6 +19,19 @@ class FacilitySnapshotError(ValueError):
         super().__init__(code)
 
 
+def _default_schema_path() -> Path:
+    candidates = (
+        Path(__file__).resolve().parents[4]
+        / "services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json",
+        Path(
+            "/app/services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json"
+        ),
+    )
+    return next(
+        (candidate for candidate in candidates if candidate.is_file()), candidates[0]
+    )
+
+
 class FacilitySnapshotStore:
     """Persist one rebuildable, world/branch-scoped Core snapshot projection.
 
@@ -28,10 +41,7 @@ class FacilitySnapshotStore:
     """
 
     def __init__(self, schema_path: Path | None = None) -> None:
-        path = schema_path or (
-            Path(__file__).resolve().parents[4]
-            / "services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json"
-        )
+        path = schema_path or _default_schema_path()
         try:
             schema = json.loads(path.read_text(encoding="utf-8"))
             self._validator = Draft202012Validator(

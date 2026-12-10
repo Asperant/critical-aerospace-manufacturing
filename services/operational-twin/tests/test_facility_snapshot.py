@@ -12,6 +12,7 @@ import pytest
 from operational_twin.facility_snapshot import (
     FacilitySnapshotError,
     FacilitySnapshotStore,
+    _default_schema_path,
 )
 
 FIXTURE = (
@@ -26,6 +27,17 @@ def _document() -> dict[str, Any]:
         datetime.now(UTC) + timedelta(minutes=5)
     ).isoformat()
     return document
+
+
+def test_installed_image_schema_resolution_uses_copied_core_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_schema = Path(
+        "/app/services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json"
+    )
+    monkeypatch.setattr(Path, "is_file", lambda path: path == image_schema)
+
+    assert _default_schema_path() == image_schema
 
 
 class _Connection:
