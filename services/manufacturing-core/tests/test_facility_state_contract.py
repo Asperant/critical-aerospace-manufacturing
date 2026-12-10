@@ -6,17 +6,12 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
-
 CONTRACTS = Path(__file__).parents[1] / "contracts" / "v1"
 SCHEMA = json.loads(
-    (CONTRACTS / "facility-state-snapshot.v1.schema.json").read_text(
-        encoding="utf-8"
-    )
+    (CONTRACTS / "facility-state-snapshot.v1.schema.json").read_text(encoding="utf-8")
 )
 FIXTURE = json.loads(
-    (CONTRACTS / "facility-state-snapshot.complete.json").read_text(
-        encoding="utf-8"
-    )
+    (CONTRACTS / "facility-state-snapshot.complete.json").read_text(encoding="utf-8")
 )
 VALIDATOR = Draft202012Validator(SCHEMA)
 
