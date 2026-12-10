@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 785ffdecdfbb1434f0386e798db9f0a2c1f9e8bde0b2157fa320211ba52391ee
+  sha256: cf5a473942477745b04befc38c8ae03b70c59e5179d2983cf64e081368802907
 requirements:
   FR-GOV-001:
     meta:
@@ -2076,13 +2076,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-001): an independent checker over the published snapshot and plan shapes that never reads the producer report and cannot return VALID while any canonical constraint is unverifiable; today the best outcome is INCOMPLETE. Development fixtures only; no run evidence and no EvidenceID. Realization is not verification and not a feasibility certification.'
     realization:
       surface: deterministic validator module independent of generator
       deployable: scheduler-service (independent ScheduleValidator)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/schedule_validator/; services/scheduler-service/tests/test_schedule_validator.py; constraints the published snapshot cannot carry (active holds, capacity, capability, batch rules, rework validity, later route steps, maintenance windows) and the plan digest check remain TBD_BY_IMPLEMENTATION
   FR-SCH-006:
     meta:
       class: F1
@@ -7393,6 +7394,8 @@ edges:
 - {"from": "FR-SCH-005", "relation": "DERIVED_FROM", "to": "BENCH-INV-21", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXPOSED_BY", "to": "IC-SCH-004 RecoveryPlan (validation result)", "applicability": "PLANNED"}
+- {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/schedule_validator/", "applicability": "RECORDED"}
+- {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_schedule_validator.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
