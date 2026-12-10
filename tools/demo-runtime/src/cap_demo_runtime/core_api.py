@@ -132,8 +132,8 @@ def create_app() -> FastAPI:
     def facility_state_snapshot(  # pyright: ignore[reportUnusedFunction]
         world_id: str,
         request: Request,
-        simulation_run_id: str | None = Query(...),
-        branch_id: str | None = Query(...),
+        simulation_run_id: str | None = None,
+        branch_id: str | None = None,
         as_of_mode: Literal["CURRENT", "AS_OF"] = Query(...),
         as_of: datetime | None = None,
     ) -> dict[str, object]:

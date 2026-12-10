@@ -156,6 +156,10 @@ def query_core_facility_state_v1(
     lots: list[FacilityLotV1] = []
     sources: list[FacilitySourceV1] = []
     missing: set[str] = set()
+    if request.simulation_run_id is None:
+        missing.add("simulation_context.run_id")
+    if request.branch_id is None:
+        missing.add("simulation_context.branch_id")
     for row in lot_rows:
         lot_id = str(row["lot_id"])
         lot_source = f"core:lot/{lot_id}"
