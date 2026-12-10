@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: c5ea00ceb37d96cb473f3a606e1d064bf05075f366407351c650b34d0098a12b
+  sha256: 21451452c5f2bb359812b6d4c60f6d02425616ebe9bab3227324c0ada585b9de
 requirements:
   FR-GOV-001:
     meta:
@@ -1952,9 +1952,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: AIBehaviorBundle (provider/model/prompt/tool versions) on AgentRun
-      deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      surface: AIBehaviorBundle and ProviderInvocation bind configured provider/model, prompt/tool and runtime behavior versions to each bounded invocation; caller-owned AgentRun persistence remains unintegrated
+      deployable: ai-intelligence-service provider boundary
+      ref: services/ai-intelligence/src/ai_intelligence/behavior.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py
   FR-AI-012:
     meta:
       class: F1
@@ -2076,13 +2076,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-001): an independent checker over the published snapshot and plan shapes that never reads the producer report and cannot return VALID while any canonical constraint is unverifiable; today the best outcome is INCOMPLETE. Development fixtures only; no run evidence and no EvidenceID. Realization is not verification and not a feasibility certification.'
     realization:
       surface: deterministic validator module independent of generator
       deployable: scheduler-service (independent ScheduleValidator)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/schedule_validator/; services/scheduler-service/tests/test_schedule_validator.py; constraints the published snapshot cannot carry (active holds, capacity, capability, batch rules, rework validity, later route steps, maintenance windows) and the plan digest check remain TBD_BY_IMPLEMENTATION
   FR-SCH-006:
     meta:
       class: F1
@@ -4746,6 +4747,10 @@ requirements:
       workload: formal AI runs
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: Field-level EgressAuditor blocks provider calls unless every payload leaf has explicit source, secret, Oracle and rights-policy attestations; trusted attestation production and approved adapters remain application integration work
+      deployable: ai-intelligence-service provider boundary
+      ref: services/ai-intelligence/src/ai_intelligence/egress.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py
   NFR-SEC-010:
     meta:
       class: H0
@@ -7316,7 +7321,9 @@ edges:
 - {"from": "FR-AI-011", "relation": "DERIVED_FROM", "to": "MLOPS-INV-19", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROVIDER", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
-- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/behavior.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/provider.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_provider_baseline.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-011", "relation": "USES_MODEL", "to": "AIBehaviorBundle", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "GOVERNED_BY", "to": "provider binding", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "VERIFIED_BY", "to": "INSP-AI-BEHAVIOR", "applicability": "PLANNED"}
@@ -7394,6 +7401,8 @@ edges:
 - {"from": "FR-SCH-005", "relation": "DERIVED_FROM", "to": "BENCH-INV-21", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXPOSED_BY", "to": "IC-SCH-004 RecoveryPlan (validation result)", "applicability": "PLANNED"}
+- {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/schedule_validator/", "applicability": "RECORDED"}
+- {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_schedule_validator.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -8729,6 +8738,9 @@ edges:
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "SEC-INV-27", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROVIDER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-EVALZONE", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/egress.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/provider.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_provider_baseline.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "VERIFIED_BY", "to": "TEST-SEC-EGRESS", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "MITIGATES", "to": "AI-R10", "applicability": "PLANNED"}
@@ -9063,6 +9075,7 @@ edges:
 - {"from": "NFR-DATA-001", "relation": "DERIVED_FROM", "to": "ART-INV-03", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
+- {"from": "NFR-DATA-001", "relation": "DECIDED_BY", "to": "ADR-0014", "applicability": "PLANNED"}
 - {"from": "NFR-DATA-001", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-001", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/migrations/0001_registry.sql", "applicability": "RECORDED"}
 - {"from": "NFR-DATA-001", "relation": "VERIFIED_BY", "to": "TEST-DATA-CHECKSUM", "applicability": "PLANNED"}
