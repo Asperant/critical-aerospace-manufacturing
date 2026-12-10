@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: aa93ef54d384eedd2b0f225960230f790c2194f4ef4148b471f1dcbb761456a0
+  sha256: fed88869ea18a003b1742251be0e9ebf9f30e9c6e9c8d25e09d7400fa02f9a1d
 requirements:
   FR-GOV-001:
     meta:
@@ -1438,9 +1438,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M1 equipment-risk model training/inference
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M1 target/horizon-specific equipment-risk baselines, validation calibration, sealed test evaluation mechanics, and lineage-bound ModelPackage; source-data evaluation and runtime/MLflow integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; services/ai-intelligence/src/ai_intelligence/predictive/m1.py; services/ai-intelligence/src/ai_intelligence/predictive/model_package.py; services/ai-intelligence/tests/test_m1_predictive.py
   FR-ML-002:
     meta:
       class: F1
@@ -1457,9 +1457,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M2 cycle-time/tardiness model
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M2 point-in-time remaining-cycle-time and due-date risk baselines with validation-fitted interval calibration and lineage-bound ModelPackage; simulator-data evaluation and scheduler/runtime integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/m2.py; services/ai-intelligence/tests/test_m2_predictive.py
   FR-ML-003:
     meta:
       class: F1
@@ -1476,9 +1476,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M3 pre-inspection quality model
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M3 pre-inspection defect-risk baselines, point-in-time feature and label guards, representative-prevalence calibration, sealed test evaluation, and lineage-bound ModelPackage; simulator-data benchmark and runtime/MLflow integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/m3.py; services/ai-intelligence/tests/test_m3_predictive.py; TBD_BY_IMPLEMENTATION
   FR-ML-004:
     meta:
       class: F1
@@ -1677,9 +1677,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: chunk provenance (DocumentVersion, chunk span) in retrieval results
+      surface: canonical chunk citation (DocumentVersion, chunk span) resolved against registry records
       deployable: ai-intelligence-service (RAG)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/provenance.py
   FR-RAG-007:
     meta:
       class: F1
@@ -1750,9 +1750,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: citation-bearing EvidenceRef in RootCauseAssessment
+      surface: citation-bearing documentary evidence reference; RootCauseAssessment contract integration pending
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/provenance.py
   FR-AI-001:
     meta:
       class: F0
@@ -6973,7 +6973,10 @@ edges:
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
-- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/model_package.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m1_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-001", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "USES_MODEL", "to": "M1 ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "VERIFIED_BY", "to": "TEST-ML-CONTRACT", "applicability": "PLANNED"}
@@ -6985,7 +6988,8 @@ edges:
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
-- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m2_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-002", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "USES_MODEL", "to": "M2 ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "VERIFIED_BY", "to": "TEST-ML-CONTRACT", "applicability": "PLANNED"}
@@ -6999,6 +7003,8 @@ edges:
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
+- {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m3_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "USES_MODEL", "to": "M3 ModelPackage", "applicability": "PLANNED"}
@@ -7136,7 +7142,7 @@ edges:
 - {"from": "FR-RAG-006", "relation": "DERIVED_FROM", "to": "AIEVAL-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "EXPOSED_BY", "to": "IC-AI-001 Evidence (documentary ref)", "applicability": "PLANNED"}
-- {"from": "FR-RAG-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-006", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/provenance.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-006", "relation": "VERIFIED_BY", "to": "TEST-RAG-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "MITIGATES", "to": "AI-R02", "applicability": "PLANNED"}
@@ -7185,7 +7191,7 @@ edges:
 - {"from": "FR-RAG-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-RAG-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/provenance.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "VERIFIED_BY", "to": "TEST-RAG-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
