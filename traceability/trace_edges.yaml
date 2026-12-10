@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e7a662bfb3e1dfbae6c3e2f1fd35af19dbf00f187fda7d648e419c44d6d7837a
+  sha256: a4f9a31490a4cdd7e1c55235cde9a3bd50cb9a4bc74eb16b9034b80868562c5a
 requirements:
   FR-GOV-001:
     meta:
@@ -5115,9 +5115,9 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: unlocked/unpinned mandatory dependencies; unbounded latest in formal identity
       threshold: = 0

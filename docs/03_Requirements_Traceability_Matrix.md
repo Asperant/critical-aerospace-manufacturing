@@ -6876,7 +6876,7 @@ NFR-REP-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_supply_chain.py enforces pinned base/compose images (no floating tags), hashed-lock pip installs and npm ci; runtime image locks (demo-runtime, MLflow) re-resolved in t1-static, and every GitHub Actions uses: pinned to a commit SHA; the formal TEST-REP-LOCKS release run pending
 NFR-REP-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-007 L172112"}
   DERIVED_FROM: [ITEM-42, SC-INV-09, PLAT-INV-02]

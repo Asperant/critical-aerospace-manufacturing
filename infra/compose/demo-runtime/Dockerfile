@@ -14,7 +14,12 @@ COPY services/operational-twin /app/services/operational-twin
 COPY services/operations-bff /app/services/operations-bff
 COPY tools/demo-runtime /app/tools/demo-runtime
 
-RUN pip install --no-cache-dir \
+# WP-CICD-004 (NFR-REP-006): third-party dependencies come only from the hashed
+# lock; the in-repo packages add none of their own (--no-deps) and build with the
+# locked setuptools (--no-build-isolation), so nothing unpinned is fetched.
+COPY infra/compose/demo-runtime/requirements.lock /app/requirements.lock
+RUN pip install --no-cache-dir --require-hashes -r /app/requirements.lock \
+    && pip install --no-cache-dir --no-deps --no-build-isolation \
     /app/packages/contracts \
     /app/packages/event-consumer \
     /app/packages/artifacts \
@@ -25,6 +30,7 @@ RUN pip install --no-cache-dir \
     /app/services/vision-service \
     /app/services/operational-twin \
     /app/services/operations-bff \
-    /app/tools/demo-runtime
+    /app/tools/demo-runtime \
+    && pip check
 
 ENV PYTHONUNBUFFERED=1

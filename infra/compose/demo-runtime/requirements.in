@@ -1,0 +1,20 @@
+# WP-CICD-004 — inputs of the demo-runtime image lock (NFR-REP-006).
+# The in-repo packages are installed --no-deps from the build context; every
+# third-party dependency comes from requirements.lock, pinned and hashed.
+# Regenerate (from the repository root) and verify with:
+#   python3 ci/scripts/check_supply_chain.py locks --write
+#   python3 ci/scripts/check_supply_chain.py locks --check
+./packages/contracts
+./packages/event-consumer
+./packages/artifacts
+./packages/observability[otel]
+./services/manufacturing-core
+./services/manufacturing-simulator
+./services/scheduler-service
+./services/vision-service
+./services/operational-twin
+./services/operations-bff
+./tools/demo-runtime
+# Build backend of the in-repo packages, installed from the lock so that
+# `pip install --no-build-isolation` never fetches an unpinned one.
+setuptools>=68
