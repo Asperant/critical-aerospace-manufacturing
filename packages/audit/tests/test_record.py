@@ -1,4 +1,4 @@
-"""AUD-N2 completeness and governance rules of the audit record (WP-OBS-004)."""
+"""AUD-N2 completeness and governance rules of the audit record (WP-OBS-004, TEST-OBS-004-001)."""
 
 from __future__ import annotations
 

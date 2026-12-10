@@ -1,4 +1,4 @@
-"""Audit store against REAL PostgreSQL (WP-OBS-004: TEST-OBS-AUDITSEP, TEST-SEC-AUDIT).
+"""Audit store against REAL PostgreSQL (WP-OBS-004, TEST-OBS-004-002: TEST-OBS-AUDITSEP, TEST-SEC-AUDIT).
 
 A disposable database with two independent login roles (migration owner and
 runtime) is created on the admin DSN of the infra profile and dropped
