@@ -1,0 +1,32 @@
+{
+  "contract_id": "core.facility-state-snapshot.v1",
+  "name": "Core canonical facility-state snapshot",
+  "contract_type": "SNAPSHOT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": ["Digital Twin", "Operations BFF through Digital Twin"],
+  "purpose": "Authenticated read-only, world-scoped and provenance-bound operational cut for facility state projection.",
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json",
+    "sha256": "392a9163a59bf3a54587171e7d4ec08604e8c3af79ce631c3fcd817e1b07bdb0"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot.complete.json",
+      "sha256": "051ffb7e557e6bcc0884183a1bfa4ee9774f39d5c7f362d1454e151964026176"
+    }
+  ],
+  "authority_level": "Core canonical manufacturing state plus attributed Simulator physical observations; read-only projection input",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal manufacturing operational metadata; no credentials or hidden Simulator Oracle state",
+  "semantics": {
+    "world": "World, simulation run, branch and as-of scope are explicit and cannot be inferred from request headers or ambient state.",
+    "consistency": "A snapshot is COMPLETE only when every required fact is present, fresh and bound to compatible source revisions. Otherwise completeness is PARTIAL or UNKNOWN and missing values remain null/unknown.",
+    "revisions": "Core aggregate revisions and Simulator-local revisions are distinct opaque values. A source binding must identify both and their correspondence; equality is not presumed.",
+    "provenance": "Every materialized state dimension carries an attributable source identity, source revision, and observed/effective time.",
+    "epistemic_class": "Uses the existing Twin vocabulary ACTUAL, OBSERVED, INFERRED, PREDICTED, PLANNED or COUNTERFACTUAL; hidden Oracle values are excluded.",
+    "authority": "Core owns canonical business state. Simulator retains physical simulation and equipment observation authority. Twin is rebuildable and has no command authority."
+  },
+  "deprecation": {"status": "ACTIVE", "replacement": null}
+}

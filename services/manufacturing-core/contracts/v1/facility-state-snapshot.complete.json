@@ -1,0 +1,21 @@
+{
+  "contract_version": "core.facility-state-snapshot.v1",
+  "world_id": "fixture-world",
+  "simulation_context": {"run_id": "fixture-run", "branch_id": "PRIMARY"},
+  "snapshot_revision": "fixture-snapshot-r1",
+  "snapshot_time": "2026-12-10T12:00:00Z",
+  "as_of": "2026-12-10T12:00:00Z",
+  "freshness": {"status": "FRESH", "valid_until": "2026-12-10T12:05:00Z"},
+  "completeness": {"status": "COMPLETE", "missing_facts": []},
+  "sources": [
+    {"source_id": "core:lot/LOT-1", "authority": "CORE_CANONICAL", "revision": "core-rev-1", "effective_at": "2026-12-10T11:59:00Z", "epistemic_class": "ACTUAL", "correspondence_id": "binding-1"},
+    {"source_id": "simulator:equipment/M1", "authority": "SIMULATOR_PHYSICAL", "revision": "sim-rev-9", "effective_at": "2026-12-10T11:59:30Z", "epistemic_class": "OBSERVED", "correspondence_id": "binding-1"},
+    {"source_id": "simulator:lot/LOT-1", "authority": "SIMULATOR_PHYSICAL", "revision": "sim-lot-rev-4", "effective_at": "2026-12-10T11:59:30Z", "epistemic_class": "OBSERVED", "correspondence_id": "binding-1"}
+  ],
+  "equipment": [
+    {"equipment_id": "M1", "core_revision": null, "simulator_revision": "sim-rev-9", "equipment_state": "AVAILABLE", "maintenance_state": "AVAILABLE", "provenance": ["simulator:equipment/M1"]}
+  ],
+  "lots": [
+    {"lot_id": "LOT-1", "core_revision": "core-rev-1", "simulator_revision": "sim-lot-rev-4", "lifecycle_state": "IN_PRODUCTION", "execution_state": "READY", "active_hold_ids": [], "route_position": {"route_id": "ROUTE-1", "visit_id": "VISIT-1", "position": 0, "operation_class_id": "CNC"}, "provenance": ["core:lot/LOT-1", "simulator:lot/LOT-1"]}
+  ]
+}

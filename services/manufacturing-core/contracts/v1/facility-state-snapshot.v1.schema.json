@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:facility-state-snapshot:v1",
+  "title": "Core facility-state snapshot v1",
+  "description": "Read-only, provenance-bound, world-scoped operational cut. Unknown values remain null; hidden Simulator Oracle state is excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "world_id", "simulation_context", "snapshot_revision", "snapshot_time", "as_of", "freshness", "completeness", "sources", "equipment", "lots"],
+  "properties": {
+    "contract_version": {"const": "core.facility-state-snapshot.v1"},
+    "world_id": {"type": "string", "minLength": 1},
+    "simulation_context": {
+      "type": "object", "additionalProperties": false,
+      "required": ["run_id", "branch_id"],
+      "properties": {"run_id": {"type": ["string", "null"]}, "branch_id": {"type": ["string", "null"]}}
+    },
+    "snapshot_revision": {"type": "string", "minLength": 1},
+    "snapshot_time": {"type": "string", "format": "date-time"},
+    "as_of": {"type": "string", "format": "date-time"},
+    "freshness": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "valid_until"],
+      "properties": {"status": {"enum": ["FRESH", "DEGRADED", "STALE", "UNKNOWN"]}, "valid_until": {"type": ["string", "null"], "format": "date-time"}}
+    },
+    "completeness": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "missing_facts"],
+      "properties": {"status": {"enum": ["COMPLETE", "PARTIAL", "UNKNOWN"]}, "missing_facts": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}}
+    },
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+    "equipment": {"type": "array", "items": {"$ref": "#/$defs/equipment"}},
+    "lots": {"type": "array", "items": {"$ref": "#/$defs/lot"}}
+  },
+  "$defs": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_id", "authority", "revision", "effective_at", "epistemic_class"],
+      "properties": {
+        "source_id": {"type": "string", "minLength": 1},
+        "authority": {"enum": ["CORE_CANONICAL", "SIMULATOR_PHYSICAL"]},
+        "revision": {"type": "string", "minLength": 1},
+        "effective_at": {"type": "string", "format": "date-time"},
+        "epistemic_class": {"enum": ["ACTUAL", "OBSERVED", "INFERRED", "PREDICTED", "PLANNED", "COUNTERFACTUAL"]},
+        "correspondence_id": {"type": ["string", "null"]}
+      }
+    },
+    "equipment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["equipment_id", "core_revision", "simulator_revision", "equipment_state", "maintenance_state", "provenance"],
+      "properties": {
+        "equipment_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": ["string", "null"]},
+        "simulator_revision": {"type": ["string", "null"]},
+        "equipment_state": {"enum": ["AVAILABLE", "BUSY", "DOWN", "MAINTENANCE", "QUALIFICATION", null]},
+        "maintenance_state": {"enum": ["AVAILABLE", "PLANNED_MAINTENANCE", "IN_MAINTENANCE", "UNAVAILABLE", null]},
+        "provenance": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "lot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lot_id", "core_revision", "simulator_revision", "lifecycle_state", "execution_state", "active_hold_ids", "route_position", "provenance"],
+      "properties": {
+        "lot_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": ["string", "null"]},
+        "simulator_revision": {"type": ["string", "null"]},
+        "lifecycle_state": {"enum": ["CREATED", "RELEASED", "IN_PRODUCTION", "COMPLETED", "SCRAPPED", "CANCELLED", null]},
+        "execution_state": {"enum": ["READY", "QUEUED", "RESERVED", "DISPATCHED", "PROCESSING", "STEP_COMPLETED", null]},
+        "active_hold_ids": {"type": ["array", "null"], "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "route_position": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["route_id", "visit_id", "position", "operation_class_id"],
+          "properties": {
+            "route_id": {"type": "string", "minLength": 1},
+            "visit_id": {"type": "string", "minLength": 1},
+            "position": {"type": "integer", "minimum": 0},
+            "operation_class_id": {"type": "string", "minLength": 1}
+          }
+        },
+        "provenance": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}
