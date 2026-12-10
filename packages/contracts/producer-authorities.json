@@ -19,7 +19,7 @@
         {
           "family": "core.facility-state-query",
           "contract_type": "QUERY",
-          "authority_level": "Authenticated Core domain read; no command, approval or execution authority"
+          "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
           "family": "core.facility-state-snapshot",
