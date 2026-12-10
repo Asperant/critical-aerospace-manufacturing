@@ -1,0 +1,22 @@
+{
+  "schema": "cap-component-test-evidence/v1",
+  "work_package": "WP-RAG-003",
+  "verification_family": "TEST-RAG-PROVENANCE",
+  "test_id": "TEST-RAG-003-001",
+  "executed_at": "2026-12-10",
+  "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_provenance.py -q -p no:cacheprovider",
+  "result": "PASS",
+  "summary": {"passed": 3, "failed": 0, "skipped": 0, "duration_seconds": 1.78},
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "canonical_record_source": "in-memory KnowledgeChunkRecord and CorpusVersionRecord fixtures matching registry schemas",
+  "covered": [
+    "retrieved payload resolves to exact CorpusVersion and canonical chunk",
+    "citation preserves document version, section path, source location and content hash",
+    "fabricated chunk IDs, foreign corpus IDs, changed text/spans and fabricated citations are rejected"
+  ],
+  "limitations": [
+    "does not connect to PostgreSQL in this test",
+    "does not integrate EvidenceRef into a RootCauseAssessment contract, which remains gated by separate AI work",
+    "does not establish BENCH-RAG-001, BENCH-RQ1-001, AV-SCEN-01 or WP DONE"
+  ]
+}
