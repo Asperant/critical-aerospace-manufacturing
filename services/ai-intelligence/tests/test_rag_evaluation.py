@@ -46,7 +46,9 @@ class _FixtureEncoder:
 def _chunk(document_id: str, ordinal: int, content: str) -> KnowledgeChunkRecord:
     section = ("evaluation-fixture", str(ordinal))
     digest = hashlib.sha256(content.encode()).hexdigest()
-    identity = json.dumps([document_id, section, digest, 0], separators=(",", ":")).encode()
+    identity = json.dumps(
+        [document_id, section, digest, 0], separators=(",", ":")
+    ).encode()
     return KnowledgeChunkRecord(
         chunk_id=f"kc_{hashlib.sha256(identity).hexdigest()}",
         document_version_id=document_id,
@@ -62,7 +64,9 @@ def _chunk(document_id: str, ordinal: int, content: str) -> KnowledgeChunkRecord
 
 def test_ablation_is_corpus_bound_reproducible_and_reports_unresolved_arms() -> None:
     members = ("dv_a", "dv_b")
-    corpus_digest = hashlib.sha256(json.dumps(members, separators=(",", ":")).encode()).hexdigest()
+    corpus_digest = hashlib.sha256(
+        json.dumps(members, separators=(",", ":")).encode()
+    ).hexdigest()
     corpus = CorpusVersionRecord(
         corpus_version_id=f"cv_{corpus_digest}",
         document_version_ids=members,
@@ -99,17 +103,25 @@ def test_ablation_is_corpus_bound_reproducible_and_reports_unresolved_arms() -> 
                     {
                         "rights_status": "APPROVED",
                         "document_lifecycle": "ACTIVE",
-                        "effective_from_epoch_ms": int((NOW - timedelta(days=1)).timestamp() * 1000),
+                        "effective_from_epoch_ms": int(
+                            (NOW - timedelta(days=1)).timestamp() * 1000
+                        ),
                         "effective_to_epoch_ms": None,
                     },
                 )
                 for chunk in chunks
             ),
             vocabulary=vocabulary,
-            encoder=type("Encoder", (), {
-                "model_id": "fixture", "model_version": "v1", "dimensions": 3,
-                "embed": lambda self, texts: [[1.0, 0.0, 0.0] for _ in texts],
-            })(),
+            encoder=type(
+                "Encoder",
+                (),
+                {
+                    "model_id": "fixture",
+                    "model_version": "v1",
+                    "dimensions": 3,
+                    "embed": lambda self, texts: [[1.0, 0.0, 0.0] for _ in texts],
+                },
+            )(),
         )
         query_set = RetrievalQuerySet(
             corpus_version_id=corpus.corpus_version_id,
@@ -117,22 +129,47 @@ def test_ablation_is_corpus_bound_reproducible_and_reports_unresolved_arms() -> 
         )
         arms = (
             AblationArm(AblationArmId.NO_RETRIEVAL, None, ArmAvailability.AVAILABLE),
-            AblationArm(AblationArmId.SPARSE, RetrievalMode.SPARSE, ArmAvailability.AVAILABLE),
-            AblationArm(AblationArmId.DENSE, RetrievalMode.DENSE, ArmAvailability.WAITING_DECISION, ("OD-RAG-02 embedding identity",)),
-            AblationArm(AblationArmId.HYBRID, RetrievalMode.HYBRID, ArmAvailability.WAITING_DECISION, ("OD-RAG-02 embedding identity",)),
-            AblationArm(AblationArmId.PROPOSED, RetrievalMode.HYBRID, ArmAvailability.WAITING_DECISION, ("OD-RAG-02 production profile",)),
+            AblationArm(
+                AblationArmId.SPARSE, RetrievalMode.SPARSE, ArmAvailability.AVAILABLE
+            ),
+            AblationArm(
+                AblationArmId.DENSE,
+                RetrievalMode.DENSE,
+                ArmAvailability.WAITING_DECISION,
+                ("OD-RAG-02 embedding identity",),
+            ),
+            AblationArm(
+                AblationArmId.HYBRID,
+                RetrievalMode.HYBRID,
+                ArmAvailability.WAITING_DECISION,
+                ("OD-RAG-02 embedding identity",),
+            ),
+            AblationArm(
+                AblationArmId.PROPOSED,
+                RetrievalMode.HYBRID,
+                ArmAvailability.WAITING_DECISION,
+                ("OD-RAG-02 production profile",),
+            ),
         )
         plan = RetrievalAblationPlan(corpus.corpus_version_id, 2, arms)
-        encoder = type("Encoder", (), {
-            "model_id": "fixture", "model_version": "v1", "dimensions": 3,
-            "embed": lambda self, texts: [[1.0, 0.0, 0.0] for _ in texts],
-        })()
+        encoder = type(
+            "Encoder",
+            (),
+            {
+                "model_id": "fixture",
+                "model_version": "v1",
+                "dimensions": 3,
+                "embed": lambda self, texts: [[1.0, 0.0, 0.0] for _ in texts],
+            },
+        )()
         bound = PolicyBoundRetriever(indexer)
         eligibility = RetrievalEligibilityPolicy(NOW)
         first = run_retrieval_ablation(
             plan=plan,
             query_set=query_set,
-            bindings={AblationArmId.SPARSE: RetrievalBinding(profile, vocabulary, encoder)},
+            bindings={
+                AblationArmId.SPARSE: RetrievalBinding(profile, vocabulary, encoder)
+            },
             retriever=bound,
             eligibility=eligibility,
             source_revision="a" * 40,
@@ -140,7 +177,9 @@ def test_ablation_is_corpus_bound_reproducible_and_reports_unresolved_arms() -> 
         second = run_retrieval_ablation(
             plan=plan,
             query_set=query_set,
-            bindings={AblationArmId.SPARSE: RetrievalBinding(profile, vocabulary, encoder)},
+            bindings={
+                AblationArmId.SPARSE: RetrievalBinding(profile, vocabulary, encoder)
+            },
             retriever=bound,
             eligibility=eligibility,
             source_revision="a" * 40,
@@ -158,10 +197,30 @@ def test_ablation_rejects_profiles_outside_plan_corpus() -> None:
     query = RetrievalQuerySet("cv_a", (RetrievalQuery("q1", "x", ("kc_x",)),))
     arms = (
         AblationArm(AblationArmId.NO_RETRIEVAL, None, ArmAvailability.AVAILABLE),
-        AblationArm(AblationArmId.SPARSE, RetrievalMode.SPARSE, ArmAvailability.WAITING_DECISION, ("fixture",)),
-        AblationArm(AblationArmId.DENSE, RetrievalMode.DENSE, ArmAvailability.WAITING_DECISION, ("fixture",)),
-        AblationArm(AblationArmId.HYBRID, RetrievalMode.HYBRID, ArmAvailability.WAITING_DECISION, ("fixture",)),
-        AblationArm(AblationArmId.PROPOSED, RetrievalMode.HYBRID, ArmAvailability.WAITING_DECISION, ("fixture",)),
+        AblationArm(
+            AblationArmId.SPARSE,
+            RetrievalMode.SPARSE,
+            ArmAvailability.WAITING_DECISION,
+            ("fixture",),
+        ),
+        AblationArm(
+            AblationArmId.DENSE,
+            RetrievalMode.DENSE,
+            ArmAvailability.WAITING_DECISION,
+            ("fixture",),
+        ),
+        AblationArm(
+            AblationArmId.HYBRID,
+            RetrievalMode.HYBRID,
+            ArmAvailability.WAITING_DECISION,
+            ("fixture",),
+        ),
+        AblationArm(
+            AblationArmId.PROPOSED,
+            RetrievalMode.HYBRID,
+            ArmAvailability.WAITING_DECISION,
+            ("fixture",),
+        ),
     )
     with pytest.raises(AblationError, match="different CorpusVersions"):
         run_retrieval_ablation(
@@ -182,7 +241,9 @@ def test_live_qdrant_index_and_policy_bound_retrieval() -> None:
         pytest.skip("CAP_QDRANT_URL and CAP_QDRANT_API_KEY are required")
     client = QdrantClient(url=url, api_key=api_key, timeout=5)
     members = ("dv_live_fixture",)
-    corpus_digest = hashlib.sha256(json.dumps(members, separators=(",", ":")).encode()).hexdigest()
+    corpus_digest = hashlib.sha256(
+        json.dumps(members, separators=(",", ":")).encode()
+    ).hexdigest()
     corpus = CorpusVersionRecord(
         corpus_version_id=f"cv_{corpus_digest}",
         document_version_ids=members,
@@ -221,7 +282,9 @@ def test_live_qdrant_index_and_policy_bound_retrieval() -> None:
                     {
                         "rights_status": "APPROVED",
                         "document_lifecycle": "ACTIVE",
-                        "effective_from_epoch_ms": int((NOW - timedelta(days=1)).timestamp() * 1000),
+                        "effective_from_epoch_ms": int(
+                            (NOW - timedelta(days=1)).timestamp() * 1000
+                        ),
                         "effective_to_epoch_ms": None,
                     },
                 ),

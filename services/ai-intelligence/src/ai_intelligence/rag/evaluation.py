@@ -92,7 +92,10 @@ class RetrievalQuerySet:
     @property
     def sha256(self) -> str:
         encoded = json.dumps(
-            self.canonical_data(), ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            self.canonical_data(),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
         ).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()
 
@@ -116,7 +119,10 @@ class AblationArm:
             raise AblationError("retrieval arms require a retrieval mode")
         if self.availability is ArmAvailability.AVAILABLE and self.waiting_for:
             raise AblationError("available arms cannot have unresolved decisions")
-        if self.availability is ArmAvailability.WAITING_DECISION and not self.waiting_for:
+        if (
+            self.availability is ArmAvailability.WAITING_DECISION
+            and not self.waiting_for
+        ):
             raise AblationError("decision-blocked arms require explicit missing inputs")
 
 
@@ -134,7 +140,9 @@ class RetrievalAblationPlan:
             raise AblationError("experiment requires a corpus and positive top_k")
         ids = tuple(arm.arm_id for arm in self.arms)
         if ids != tuple(AblationArmId):
-            raise AblationError("plan must list RAG-B0..B3 and RAG-PROPOSED exactly once")
+            raise AblationError(
+                "plan must list RAG-B0..B3 and RAG-PROPOSED exactly once"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,10 +164,18 @@ def _metrics(ranked: Sequence[str], relevant: frozenset[str], k: int) -> QueryMe
     found = set(top) & relevant
     recall = len(found) / len(relevant)
     reciprocal_rank = next(
-        (1.0 / index for index, chunk_id in enumerate(top, start=1) if chunk_id in relevant),
+        (
+            1.0 / index
+            for index, chunk_id in enumerate(top, start=1)
+            if chunk_id in relevant
+        ),
         0.0,
     )
-    dcg = sum(1.0 / math.log2(index + 1) for index, chunk_id in enumerate(top, 1) if chunk_id in relevant)
+    dcg = sum(
+        1.0 / math.log2(index + 1)
+        for index, chunk_id in enumerate(top, 1)
+        if chunk_id in relevant
+    )
     ideal_count = min(len(relevant), k)
     ideal_dcg = sum(1.0 / math.log2(index + 1) for index in range(1, ideal_count + 1))
     return QueryMetrics(recall, reciprocal_rank, dcg / ideal_dcg if ideal_dcg else 0.0)
@@ -199,13 +215,17 @@ def run_retrieval_ablation(
         raise AblationError("bindings must match exactly the available retrieval arms")
     for arm_id, binding in bindings.items():
         if binding.profile.corpus_version_id != plan.corpus_version_id:
-            raise AblationError(f"{arm_id.value} profile uses a different CorpusVersion")
+            raise AblationError(
+                f"{arm_id.value} profile uses a different CorpusVersion"
+            )
         if binding.profile.mode is not specs[arm_id].retrieval_mode:
             raise AblationError(f"{arm_id.value} profile has the wrong retrieval mode")
         if binding.profile.top_k != plan.top_k:
             raise AblationError("all retrieval profiles must use the plan's top_k")
         if binding.vocabulary.corpus_version_id != plan.corpus_version_id:
-            raise AblationError(f"{arm_id.value} vocabulary uses a different CorpusVersion")
+            raise AblationError(
+                f"{arm_id.value} vocabulary uses a different CorpusVersion"
+            )
 
     per_arm: dict[str, dict[str, Any]] = {}
     profile_ids = _profile_ids(bindings)
@@ -270,9 +290,9 @@ def run_retrieval_ablation(
         "arms": per_arm,
     }
     digest = hashlib.sha256(
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
+        json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
     ).hexdigest()
     payload["run_id"] = f"rr_{digest}"
     return payload
