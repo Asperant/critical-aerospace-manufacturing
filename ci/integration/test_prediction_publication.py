@@ -29,7 +29,8 @@ from cap_contracts import (
     TraceID,
 )
 from nats.errors import TimeoutError as NatsTimeoutError
-from nats.js.api import StreamConfig
+from nats.js.api import ConsumerConfig, DeliverPolicy, StreamConfig
+from nats.js.errors import NotFoundError
 
 pytestmark = pytest.mark.integration
 
@@ -68,19 +69,32 @@ def _envelope(payload: dict[str, Any], event_id: str) -> EventEnvelope:
 
 async def _exercise_publication(nats_url: str) -> None:
     connection = await nats.connect(nats_url, connect_timeout=10)  # pyright: ignore[reportUnknownMemberType]
-    stream_name = f"WPML005_{uuid.uuid4().hex[:12].upper()}"
     durable_name = f"wp_ml005_{uuid.uuid4().hex[:12]}"
+    stream_name: str | None = None
+    stream_created = False
     try:
         jetstream = connection.jetstream()  # pyright: ignore[reportUnknownMemberType]
-        await jetstream.add_stream(  # pyright: ignore[reportUnknownMemberType]
-            config=StreamConfig(
-                name=stream_name,
-                subjects=[PREDICTION_SUBJECT],
-                duplicate_window=30,
+        try:
+            stream_name = await jetstream.find_stream_name_by_subject(
+                PREDICTION_SUBJECT
             )
-        )
+        except NotFoundError:
+            stream_name = f"WPML005_{uuid.uuid4().hex[:12].upper()}"
+            await jetstream.add_stream(  # pyright: ignore[reportUnknownMemberType]
+                config=StreamConfig(
+                    name=stream_name,
+                    subjects=[PREDICTION_SUBJECT],
+                    duplicate_window=30,
+                )
+            )
+            stream_created = True
+        initial_info = await jetstream.stream_info(stream_name)
+        initial_messages = initial_info.state.messages
         subscription = await jetstream.pull_subscribe(
-            PREDICTION_SUBJECT, durable=durable_name, stream=stream_name
+            PREDICTION_SUBJECT,
+            durable=durable_name,
+            stream=stream_name,
+            config=ConsumerConfig(deliver_policy=DeliverPolicy.NEW),
         )
         payload = _prediction()
         event_id = f"prediction-{uuid.uuid4()}"
@@ -94,7 +108,7 @@ async def _exercise_publication(nats_url: str) -> None:
         await publisher.publish(envelope, payload)
 
         info = await jetstream.stream_info(stream_name)
-        assert info.state.messages == 1
+        assert info.state.messages == initial_messages + 1
         messages = await subscription.fetch(1, timeout=5)
         assert len(messages) == 1
         message = messages[0]
@@ -107,6 +121,8 @@ async def _exercise_publication(nats_url: str) -> None:
         with pytest.raises(NatsTimeoutError):
             await subscription.fetch(1, timeout=0.2)
     finally:
+        if stream_created and stream_name is not None:
+            await connection.jetstream().delete_stream(stream_name)  # pyright: ignore[reportUnknownMemberType]
         await connection.close()
 
 

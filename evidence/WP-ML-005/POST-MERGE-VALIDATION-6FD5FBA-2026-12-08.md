@@ -1,9 +1,13 @@
 # WP-ML-005 post-merge validation — 2026-12-08
 
-**Work package:** WP-ML-005 — Common prediction contract and publication  
-**Merged PR:** [#374](https://github.com/Asperant/critical-aerospace-manufacturing/pull/374)  
-**Merge commit:** `474f5a5a155810359734892158faa44c21617cec`  
-**Validated current main:** `6fd5fba3980de856eeadb8fedadc8d248f1661c8`  
+**Work package:** WP-ML-005 — Common prediction contract and publication
+
+**Merged PR:** [#374](https://github.com/Asperant/critical-aerospace-manufacturing/pull/374)
+
+**Merge commit:** `474f5a5a155810359734892158faa44c21617cec`
+
+**Validated current main:** `6fd5fba3980de856eeadb8fedadc8d248f1661c8`
+
 **Focused local verification tree:** `f3a3e506f01303443875fb7c233c2eaa7404ea0d` (same ML-005 source as current main)
 
 ## Post-merge checks
