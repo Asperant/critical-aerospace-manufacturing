@@ -1,0 +1,51 @@
+CHG-085:
+  title: Apply NFR measurement DoD and define UI state-visibility measurement
+  trigger: Explicit project-owner decision on 2026-12-10 to clarify WP-UI-002 performance acceptance and authorize a reproducible measurement harness.
+  reason: WP-UI-002 allocates NFR-PERF-005 but omits DOD-WP-08, and its state-visibility measurement boundary is not explicit in the WP card.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S4
+  raised_on: 2026-12-10
+  owner: Asrın
+  application_control_item: WP-UI-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  human_decision_basis: The project owner authorized the scoped WP-UI-002 DoD clarification, threshold binding and benchmark implementation; this approval does not accept a measurement or profile.
+  decision_basis: "Project owner instruction, 2026-12-10: DOD-WP-08 applies because NFR-PERF-005 is allocated to WP-UI-002; preserve p95 <= 3 seconds from Twin current state to primary-view reflection; coordinate the accepted profile with WP-PLAT-005; implement reproducible measurement now; do not claim accepted latency before an accepted profile is used."
+  scope:
+    - Add DOD-WP-08 to the WP-UI-002 canonical DoD references.
+    - Define the measurement interval as Twin snapshot current to updated state visible in the primary Command Center view, retaining the NFR-PERF-005 p95 <= 3 seconds threshold.
+    - Add fixture-backed browser instrumentation that emits sample distributions and environment metadata while labeling results as non-acceptance until an accepted WP-PLAT-005 profile is available and used.
+  invariants_preserved:
+    - No accepted environment, network, hardware or workload profile is invented.
+    - Fixture-backed results are not represented as real integrated acceptance.
+    - No WP lifecycle or status is changed by this record.
+  precise_requirement: For WP-UI-002, execute BENCH-PERF-UI on the environment and network profile accepted by WP-PLAT-005 and demonstrate p95 <= 3000 ms from Twin snapshot current to the corresponding updated state rendered in the primary overview; bind the result to release, environment, hardware and workload identities required by DOD-WP-11.
+  affected_requirements: [NFR-PERF-005]
+  affected_architecture: [ARCH-EDGE-BFF, ARCH-EDGE-WEB, ARCH-TWIN-FRESHNESS]
+  affected_contracts: []
+  affected_work_packages: [WP-UI-002, WP-PLAT-005]
+  affected_dependencies: []
+  affected_evidence:
+    - services/command-center-web/e2e/bench-state-visibility.spec.ts
+    - services/operations-bff/e2e/harness.py
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected:
+      - Existing NFR-PERF-005 threshold and all unrelated performance measurements.
+      - Existing WP-UI-002 runtime behavior and lifecycle state.
+    rerun_required:
+      - Focused browser benchmark harness tests.
+      - Accepted-profile measurement after WP-PLAT-005 publishes the profile.
+  security_authority_impact: NONE
+  conditions:
+    - Fixture-backed measurement must remain explicitly non-acceptance evidence.
+    - DOD-WP-08 cannot pass until the WP-PLAT-005 owner-approved environment/profile is used and the measurement is evidence-bound.
+  rollout: Merge the WP-scoped DoD clarification and harness. Re-run BENCH-PERF-UI against the accepted WP-PLAT-005 profile when available.
+  rollback: Revert the WP card, CHG record and fixture-only benchmark instrumentation together; do not alter NFR-PERF-005.
+  required_rerun: [focused command-center-web browser benchmark]
+  documentation_updates: [docs/04_Work_Breakdown_Structure.md, docs/09_Change_Control_Process.md, 09_change/change_requests.csv]
+  freeze_context: PRE_M6

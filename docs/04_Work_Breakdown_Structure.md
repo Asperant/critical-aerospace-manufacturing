@@ -237,7 +237,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 
 **Risk hooks (Item 69).** —
 
-**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.
+**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 08, 12. DOD-WP-08 applies because NFR-PERF-005 is allocated to this WP. Its measurement is the p95 interval from the Twin snapshot becoming current to that updated state appearing in the primary Command Center view; the threshold is ≤3 seconds on the environment and network profile accepted by WP-PLAT-005. A local or fixture-backed run is engineering evidence only and does not satisfy acceptance without that accepted profile.
 
 **Cut / fallback semantics.** No cut. Without it no downstream generation is trustworthy; manual spreadsheets are explicitly rejected.
 

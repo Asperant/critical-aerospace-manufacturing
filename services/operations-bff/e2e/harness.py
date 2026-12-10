@@ -170,6 +170,17 @@ class FacilityFixtureReader:
         )
         self.down = False
         self.freshness: str | None = None
+        self._advance_count = 0
+
+    def mark_current(self) -> str:
+        """Advance the test-only Twin snapshot and return its source as-of time."""
+        self._advance_count += 1
+        self._base = replace(
+            self._base,
+            revision=f"fixture-twin-{self._advance_count}",
+            as_of=datetime.now(UTC),
+        )
+        return self._base.as_of.isoformat()
 
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
         del query
@@ -305,6 +316,10 @@ def build(origin: str, dist: Path) -> Any:
         else:
             raise HTTPException(status_code=404)
         return {"status": mode}
+
+    @app.post("/__control/twin/mark-current", include_in_schema=False)
+    def twin_mark_current() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+        return {"as_of": facility_reader.mark_current()}
 
     @app.post("/__control/expire-sessions", include_in_schema=False)
     def expire() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
