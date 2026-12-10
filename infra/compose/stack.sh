@@ -3,7 +3,7 @@
 # The same script runs in GitHub Actions (t1-integration) and on a developer or
 # shared host with Docker, so both use identical images and settings.
 #
-# Usage: infra/compose/stack.sh up [PROFILE...]|down|reset|env|status|readiness|logs|config [PROFILE]|smoke
+# Usage: infra/compose/stack.sh up [PROFILE...]|down|reset|env|status|readiness|posture|logs|config [PROFILE]|smoke
 #   up      create credentials if needed, start the profiles (default: infra) and
 #           wait until every service is healthy; prints startup-to-healthy seconds
 #   down    stop all services, keep data and credentials
@@ -11,6 +11,7 @@
 #   env     print connection settings and credentials as KEY=VALUE lines
 #   status  docker compose ps
 #   readiness  live health per 05 edge out of DN-PLAT-INTEG (readiness.json, WP-PLAT-003)
+#   posture    container posture of every created container (posture.py, WP-SEC-002)
 #   logs    recent logs of all services
 #   config  render the definition for a profile (validation, no containers)
 #   smoke   REAL checks of the running infra layer (mfgctl smoke platform-infra)
@@ -63,7 +64,9 @@ secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
 SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECRET CAP_S3_WRITER_SECRET CAP_S3_READER_SECRET
   CAP_S3_MLFLOW_SECRET CAP_QDRANT_API_KEY CAP_KEYCLOAK_SMOKE_CLIENT_SECRET
-  CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD)
+  CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD
+  CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD
+  CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -104,30 +107,39 @@ load_credentials() {
   [[ -f "${STATE_DIR}/s3.json" ]] && s3_before="$(cat "${STATE_DIR}/s3.json")"
   ( umask 077
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
+    # WP-SEC-002: the NATS server validates one user per client deployable; host
+    # tooling (stack.sh env, AV scenarios) gets the read-only cap-monitor user.
+    printf 'CAP_NATS_RELAY_PASSWORD=%s\nCAP_NATS_TWIN_PASSWORD=%s\nCAP_NATS_BFF_PASSWORD=%s\nCAP_NATS_MONITOR_PASSWORD=%s\n' \
+      "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats.env"
+    printf 'CAP_NATS_USER=cap-monitor\nCAP_NATS_PASSWORD=%s\n' "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats-host.env"
+    # WP-SEC-002: the one-shot job that creates the per-service PostgreSQL roles.
+    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\n' \
+      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
     printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\n' \
       "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_CORE_PERMISSIONS=core.lot.place_hold\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-core.env"
     printf 'CAP_CORE_DSN=postgresql://cap_core_runtime:%s@postgres:5432/cap\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-seed.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
-      "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n' \
-      "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-twin.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\n' \
-      "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-relay:%s@nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
+      "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_NATS_RELAY_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-twin:%s@nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n' \
+      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" > "${STATE_DIR}/demo-twin.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_NATS_URL=nats://cap-bff:%s@nats:4222\n' \
+      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
     # WP-PLAT-003: the platform realm's smoke-client secret, resolved by Keycloak on import.
     printf 'KC_BOOTSTRAP_ADMIN_PASSWORD=%s\nCAP_KEYCLOAK_SMOKE_CLIENT_SECRET=%s\nCAP_DEMO_USER_PASSWORD=%s\n' \
       "${CAP_KEYCLOAK_ADMIN_PASSWORD}" "${CAP_KEYCLOAK_SMOKE_CLIENT_SECRET}" "${CAP_DEMO_USER_PASSWORD}" > "${STATE_DIR}/keycloak.env"
-    # WP-PLAT-003: Temporal server (POSTGRES_PWD) and its schema job (SQL_PASSWORD).
-    printf 'POSTGRES_PWD=%s\nSQL_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/temporal.env"
+    # WP-PLAT-003: Temporal server (POSTGRES_PWD) and its schema job (SQL_PASSWORD),
+    # both as the cap_temporal role (WP-SEC-002).
+    printf 'POSTGRES_PWD=%s\nSQL_PASSWORD=%s\n' "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" > "${STATE_DIR}/temporal.env"
     printf 'QDRANT__SERVICE__API_KEY=%s\n' "${CAP_QDRANT_API_KEY}" > "${STATE_DIR}/qdrant.env"
     # MLflow: only the one-shot init job sees the S3 admin identity (bucket creation);
-    # the server gets the backend URI and its bucket-scoped identity.
-    printf 'CAP_POSTGRES_PASSWORD=%s\nCAP_S3_ADMIN_ACCESS_KEY=%s\nCAP_S3_ADMIN_SECRET_KEY=%s\n' \
-      "${CAP_POSTGRES_PASSWORD}" "${S3_ADMIN_KEY}" "${CAP_S3_ADMIN_SECRET}" > "${STATE_DIR}/mlflow-init.env"
-    printf 'MLFLOW_BACKEND_STORE_URI=postgresql://cap:%s@postgres:5432/mlflow\nAWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' \
-      "${CAP_POSTGRES_PASSWORD}" "${S3_MLFLOW_KEY}" "${CAP_S3_MLFLOW_SECRET}" > "${STATE_DIR}/mlflow.env"
+    # the server gets its own database role (WP-SEC-002) and its bucket-scoped identity.
+    printf 'CAP_S3_ADMIN_ACCESS_KEY=%s\nCAP_S3_ADMIN_SECRET_KEY=%s\n' \
+      "${S3_ADMIN_KEY}" "${CAP_S3_ADMIN_SECRET}" > "${STATE_DIR}/mlflow-init.env"
+    printf 'MLFLOW_BACKEND_STORE_URI=postgresql://cap_mlflow:%s@postgres:5432/mlflow\nAWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' \
+      "${CAP_MLFLOW_DB_PASSWORD}" "${S3_MLFLOW_KEY}" "${CAP_S3_MLFLOW_SECRET}" > "${STATE_DIR}/mlflow.env"
     # SeaweedFS S3 identities: with any identity defined, anonymous access is denied.
     # admin creates buckets; writer reads, lists and writes artifacts; reader only reads
     # (it signs the short-lived read capabilities). Mounted read-only into the container.
@@ -210,7 +222,7 @@ case "${1:-}" in
   env)
     load_credentials
     echo "CAP_PG_DSN=postgresql://cap:${CAP_POSTGRES_PASSWORD}@127.0.0.1:${CAP_PG_PORT}/cap"
-    echo "CAP_NATS_URL=nats://127.0.0.1:${CAP_NATS_PORT}"
+    echo "CAP_NATS_URL=nats://cap-monitor:${CAP_NATS_MONITOR_PASSWORD}@127.0.0.1:${CAP_NATS_PORT}"  # read-only
     echo "CAP_NATS_MONITOR_URL=http://127.0.0.1:${CAP_NATS_MON_PORT}"
     echo "CAP_VALKEY_URL=redis://127.0.0.1:${CAP_VALKEY_PORT}/0"
     echo "CAP_S3_ENDPOINT=http://127.0.0.1:${CAP_S3_PORT}"
@@ -238,6 +250,16 @@ case "${1:-}" in
     load_credentials
     mapfile -t args < <(profile_args "${PROFILES_ALL[@]}")
     "${COMPOSE[@]}" "${args[@]}" ps
+    ;;
+  posture)
+    load_credentials
+    mapfile -t args < <(profile_args "${PROFILES_ALL[@]}")
+    mapfile -t ids < <("${COMPOSE[@]}" "${args[@]}" ps -aq)
+    if [[ ${#ids[@]} -eq 0 ]]; then
+      echo "posture: no containers in this project" >&2
+      exit 1
+    fi
+    docker inspect "${ids[@]}" | python3 "${HERE}/posture.py"
     ;;
   readiness)
     load_credentials

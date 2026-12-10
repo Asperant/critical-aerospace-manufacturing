@@ -65,10 +65,19 @@ x-temporal-sql: &temporal-sql
   SQL_PLUGIN: postgres12
   SQL_HOST: postgres
   SQL_PORT: "5432"
-  SQL_USER: cap
+  SQL_USER: cap_temporal
+
+# WP-SEC-002 / NFR-SEC-008: every container starts without Linux capabilities
+# and cannot gain privileges through setuid binaries. A service that really
+# needs a capability adds exactly that one next to its definition.
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
 
 services:
   postgres:
+    <<: *hardened
+    user: "70:70"  # the image's postgres account; it owns the data volume
     image: postgres:18.6-alpine
     profiles: *infra-profiles
     environment:
@@ -98,10 +107,60 @@ services:
           memory: 1g
     restart: unless-stopped
 
+  # WP-SEC-002 / FR-SEC-002: the only client that holds the PostgreSQL superuser
+  # password. This one-shot job gives Temporal and MLflow their own login role and
+  # databases (handing over what earlier runs created as the superuser), so no
+  # long-running service connects as the superuser.
+  postgres-identities:
+    <<: *hardened
+    user: "70:70"
+    image: postgres:18.6-alpine
+    profiles: *infra-profiles
+    environment:
+      PGHOST: postgres
+      PGUSER: cap
+      PGDATABASE: cap
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/postgres-identities.env
+        required: false
+    configs:
+      - source: postgres-identities-sql
+        target: /etc/cap/identities.sql
+      - source: postgres-handover-sql
+        target: /etc/cap/handover.sql
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        set -eu;
+        psql -X -q -f /etc/cap/identities.sql;
+        for db in temporal temporal_visibility; do
+        psql -X -q -d "$$db" -v owner=cap_temporal -f /etc/cap/handover.sql;
+        done;
+        psql -X -q -d mlflow -v owner=cap_mlflow -f /etc/cap/handover.sql;
+        echo "postgres service identities current"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    restart: "no"
+
   nats:
+    <<: *hardened
     image: nats:2.10.22-alpine
     profiles: *infra-profiles
-    command: ["-js", "-sd", "/data", "-m", "8222"]
+    # WP-SEC-002 / FR-SEC-002: no anonymous client. Each deployable has its own
+    # user, scoped to the subjects and JetStream API calls it actually makes;
+    # passwords come from nats.env (stack.sh), never from this file.
+    command: ["-c", "/etc/nats/cap.conf"]
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/nats.env
+        required: false  # a missing password stops NATS with a clear error
+    configs:
+      - source: nats-server-conf
+        target: /etc/nats/cap.conf
     volumes:
       - nats-data:/data
     ports:
@@ -119,6 +178,8 @@ services:
     restart: unless-stopped
 
   valkey:
+    <<: *hardened
+    user: "999:1000"  # the image's valkey account; nothing is persisted
     image: valkey/valkey:8.0.1-alpine
     profiles: *infra-profiles
     command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
@@ -136,6 +197,10 @@ services:
     restart: unless-stopped
 
   seaweedfs:
+    <<: *hardened
+    # Root inside the container, without write or ownership override: it only needs
+    # to read the host-owned 0600 s3.json identity file that is bind-mounted below.
+    cap_add: ["DAC_READ_SEARCH"]
     image: chrislusf/seaweedfs:3.80
     profiles: *infra-profiles
     # Every bucket is a SeaweedFS collection that grows 7 volumes on its first
@@ -175,6 +240,8 @@ services:
     restart: unless-stopped
 
   keycloak:
+    <<: *hardened
+    user: "1000:0"
     image: quay.io/keycloak/keycloak:26.0.5
     profiles: *infra-profiles
     # --import-realm creates the platform realm from the definition below when it
@@ -221,6 +288,8 @@ services:
   # server starts only after it succeeded, and a second job creates the platform
   # namespace. Both jobs are idempotent, so every `up` re-applies them safely.
   temporal-schema:
+    <<: *hardened
+    user: "1000:1000"
     image: temporalio/admin-tools:1.32.1
     profiles: *temporal-profiles
     environment: *temporal-sql
@@ -240,8 +309,8 @@ services:
         temporal-sql-tool --db temporal_visibility update-schema -d /etc/temporal/schema/postgresql/v12/visibility/versioned;
         echo "temporal schemas current"
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
     deploy:
       resources:
         limits:
@@ -249,13 +318,15 @@ services:
     restart: "no"
 
   temporal:
+    <<: *hardened
+    user: "1000:1000"
     image: temporalio/server:1.32.1
     profiles: *temporal-profiles
     environment:
       DB: postgres12
       POSTGRES_SEEDS: postgres
       DB_PORT: "5432"
-      POSTGRES_USER: cap
+      POSTGRES_USER: cap_temporal
       BIND_ON_IP: 0.0.0.0
       DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamicconfig.yaml
     env_file:
@@ -289,6 +360,8 @@ services:
   # only while the namespace is registered. A job that exits would make
   # `up --wait` (stack.sh and mfgctl) fail even with status 0, as nothing awaits it.
   temporal-namespace:
+    <<: *hardened
+    user: "1000:1000"
     image: temporalio/admin-tools:1.32.1
     profiles: *temporal-profiles
     environment:
@@ -325,6 +398,7 @@ services:
   # WP-PLAT-003 — Qdrant: rebuildable vector/retrieval projection for RAG (02), never
   # a canonical store. Requests need the per-host API key; health probes do not.
   qdrant:
+    <<: *hardened
     image: qdrant/qdrant:v1.19.2
     profiles: *qdrant-profiles
     env_file:
@@ -361,6 +435,8 @@ services:
   # WP-PLAT-003 — MLflow: tracking support, never the model-governance authority (02).
   # Metadata in PostgreSQL, artifacts in SeaweedFS through the server (--serve-artifacts).
   mlflow-init:
+    <<: *hardened
+    user: "10001:999"
     build: ./mlflow
     image: cap-platform/mlflow:3.16.1-cap1
     profiles: *mlflow-profiles
@@ -370,8 +446,6 @@ services:
         required: false
     command: ["python", "/opt/cap/mlflow_init.py"]
     depends_on:
-      postgres:
-        condition: service_healthy
       seaweedfs:
         condition: service_healthy
     deploy:
@@ -381,6 +455,8 @@ services:
     restart: "no"
 
   mlflow:
+    <<: *hardened
+    user: "10001:999"
     build: ./mlflow
     image: cap-platform/mlflow:3.16.1-cap1
     profiles: *mlflow-profiles
@@ -414,6 +490,8 @@ services:
         condition: service_healthy
       seaweedfs:
         condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
       mlflow-init:
         condition: service_completed_successfully
     deploy:
@@ -423,6 +501,8 @@ services:
     restart: unless-stopped
 
   demo-migrate:
+    <<: *hardened
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -451,6 +531,8 @@ services:
     restart: "no"
 
   demo-seed:
+    <<: *hardened
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -475,6 +557,8 @@ services:
     restart: "no"
 
   demo-core:
+    <<: *hardened
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -505,6 +589,8 @@ services:
     restart: unless-stopped
 
   demo-relay:
+    <<: *hardened
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -536,6 +622,8 @@ services:
     restart: unless-stopped
 
   demo-twin:
+    <<: *hardened
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -569,6 +657,8 @@ services:
     restart: unless-stopped
 
   demo-bff:
+    <<: *hardened
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -609,6 +699,8 @@ services:
     restart: unless-stopped
 
   demo-ui:
+    <<: *hardened
+    user: "101:101"
     image: cap-platform/command-center-web:0.1.0
     build:
       context: ../..
@@ -638,6 +730,115 @@ volumes:
   qdrant-data:
 
 configs:
+  # WP-SEC-002: NATS server with per-service users (see the nats service).
+  nats-server-conf:
+    content: |
+      listen: "0.0.0.0:4222"
+      http: "0.0.0.0:8222"
+      jetstream { store_dir: "/data" }
+      authorization {
+        users = [
+          # Outbox relay: publishes Core events and provisions their stream.
+          { user: "cap-relay", password: $$CAP_NATS_RELAY_PASSWORD,
+            permissions: {
+              publish: { allow: ["cap.core.events", "$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.STREAM.CREATE.CAP_EVENTS"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          # Twin worker: reads the stream only through its durable consumer.
+          { user: "cap-twin", password: $$CAP_NATS_TWIN_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary.>", "$$JS.API.CONSUMER.DURABLE.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.MSG.NEXT.CAP_EVENTS.twin-primary", "$$JS.ACK.CAP_EVENTS.twin-primary.>"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          # BFF health and the host's read-only tooling: stream and consumer state.
+          { user: "cap-bff", password: $$CAP_NATS_BFF_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          { user: "cap-monitor", password: $$CAP_NATS_MONITOR_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+        ]
+      }
+  # WP-SEC-002: PostgreSQL service roles (run by postgres-identities).
+  postgres-identities-sql:
+    content: |
+      -- WP-SEC-002 / FR-SEC-002: one login role per PostgreSQL client service, each the
+      -- owner of only its own databases. Run by the one-shot postgres-identities job,
+      -- the only holder of the superuser password besides the server itself.
+      -- Idempotent: existing roles get their current password, existing databases
+      -- their owner. Passwords come from the environment, never from this file.
+      \set ON_ERROR_STOP on
+      \getenv temporal_pw CAP_TEMPORAL_DB_PASSWORD
+      \getenv mlflow_pw CAP_MLFLOW_DB_PASSWORD
+
+      SELECT format('CREATE ROLE %I LOGIN', r)
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow']) AS r
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
+      \gexec
+
+      SELECT format(
+        'ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
+        r, pw)
+      FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw')) AS v(r, pw)
+      \gexec
+
+      SELECT format('CREATE DATABASE %I OWNER %I', d, o)
+      FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
+                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = d)
+      \gexec
+
+      SELECT format('ALTER DATABASE %I OWNER TO %I', d, o),
+             format('REVOKE ALL ON DATABASE %I FROM PUBLIC', d)
+      FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
+                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+      \gexec
+  postgres-handover-sql:
+    content: |
+      -- WP-SEC-002: hand every object the superuser `cap` created in this database (hosts
+      -- that ran before service roles existed) to the database's service role :'owner'.
+      -- Sequences owned by a column move with their table.
+      \set ON_ERROR_STOP on
+
+      SELECT format('ALTER SCHEMA %I OWNER TO %I', n.nspname, :'owner')
+      FROM pg_namespace n
+      WHERE n.nspowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+      \gexec
+
+      SELECT format('ALTER TABLE %I.%I OWNER TO %I', n.nspname, c.relname, :'owner')
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+        AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+        AND NOT (c.relkind = 'S' AND EXISTS (
+          SELECT 1 FROM pg_depend d
+          WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype IN ('a', 'i')))
+      \gexec
+
+      SELECT format('ALTER ROUTINE %s OWNER TO %I', p.oid::regprocedure, :'owner')
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.proowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+      \gexec
+
+      SELECT format('ALTER TYPE %s OWNER TO %I', t.oid::regtype, :'owner')
+      FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+      WHERE t.typowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+        AND t.typtype IN ('e', 'd', 'r', 'm')
+      \gexec
+
+      SELECT count(*) > 0 AS left_with_superuser
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+        AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+      \gset
+      \if :left_with_superuser
+        -- fails the job: a relation is still owned by the superuser
+        SELECT 'relations still owned by the superuser'::regclass;
+      \endif
   # Temporal dynamic configuration: server defaults; overrides are added here and
   # reviewed like any other runtime setting, never changed inside a container.
   temporal-dynamicconfig:

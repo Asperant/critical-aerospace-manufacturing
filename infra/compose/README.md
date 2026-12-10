@@ -74,6 +74,29 @@ from `keycloak.env`, generated per host by `stack.sh`. Roles, users, the BFF/UI 
 clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
 
+## Container posture (WP-SEC-002)
+
+Every service merges `x-hardened` (`cap_drop: [ALL]`, `no-new-privileges`) and runs as
+a named non-root user. The exceptions live in `posture.py`: nats, qdrant and
+seaweedfs stay root because their images run as root and existing hosts hold
+root-owned volumes, and seaweedfs adds back `DAC_READ_SEARCH` only to read the
+host-owned 0600 `s3.json`. `stack.sh posture` checks the created containers with
+`docker inspect` (CI runs it after `up full`).
+
+## Service identities (WP-SEC-002)
+
+`service_identities.json` is the matrix of which generated credential each service
+receives; a test regenerates the state files and compares them exactly, and fails
+if a long-running client holds a super-credential (PostgreSQL superuser, S3 admin,
+Keycloak admin). Temporal (`cap_temporal`) and MLflow (`cap_mlflow`) log in with
+their own unprivileged roles that own only their databases; the one-shot
+`postgres-identities` job creates them and hands over objects an earlier run
+created as the superuser. NATS accepts no anonymous client: `cap-relay`,
+`cap-twin` and `cap-bff` may each use only the subjects and JetStream API calls
+they make, and host tooling (`stack.sh env` `CAP_NATS_URL`, the AV scenarios) uses
+the read-only `cap-monitor` user from `nats-host.env`. Valkey and the Temporal
+frontend still accept unauthenticated clients; the matrix lists them as open gaps.
+
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
 `readiness.json` lists every runtime edge out of DN-PLAT-INTEG in 05 (DEP-005,

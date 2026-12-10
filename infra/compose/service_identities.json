@@ -1,0 +1,208 @@
+{
+  "schema": "cap.service-identities/v1",
+  "note": "WP-SEC-002 / FR-SEC-002 service identity matrix of the Compose platform. `secrets` is the exact set of generated credentials a service receives through its state files (stack.sh); the test regenerates them and compares. Server-held secrets are the credentials a data plane validates; every other holder is a client of exactly the identities listed. `anonymous` lists the data planes that still accept unauthenticated clients: an open gap, never an approval.",
+  "server_secrets": {
+    "postgres": [
+      "CAP_POSTGRES_PASSWORD"
+    ],
+    "seaweedfs": [
+      "CAP_S3_ADMIN_SECRET",
+      "CAP_S3_WRITER_SECRET",
+      "CAP_S3_READER_SECRET",
+      "CAP_S3_MLFLOW_SECRET"
+    ],
+    "keycloak": [
+      "CAP_KEYCLOAK_ADMIN_PASSWORD",
+      "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET",
+      "CAP_DEMO_USER_PASSWORD"
+    ],
+    "qdrant": [
+      "CAP_QDRANT_API_KEY"
+    ],
+    "nats": [
+      "CAP_NATS_RELAY_PASSWORD",
+      "CAP_NATS_TWIN_PASSWORD",
+      "CAP_NATS_BFF_PASSWORD",
+      "CAP_NATS_MONITOR_PASSWORD"
+    ]
+  },
+  "super_credentials": [
+    "CAP_POSTGRES_PASSWORD",
+    "CAP_S3_ADMIN_SECRET",
+    "CAP_KEYCLOAK_ADMIN_PASSWORD"
+  ],
+  "services": {
+    "postgres": {
+      "secrets": [
+        "CAP_POSTGRES_PASSWORD"
+      ],
+      "identities": [
+        "postgres superuser cap (server bootstrap)"
+      ]
+    },
+    "postgres-identities": {
+      "secrets": [
+        "CAP_POSTGRES_PASSWORD",
+        "CAP_TEMPORAL_DB_PASSWORD",
+        "CAP_MLFLOW_DB_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases)"
+      ]
+    },
+    "nats": {
+      "secrets": [
+        "CAP_NATS_RELAY_PASSWORD",
+        "CAP_NATS_TWIN_PASSWORD",
+        "CAP_NATS_BFF_PASSWORD",
+        "CAP_NATS_MONITOR_PASSWORD"
+      ],
+      "identities": [
+        "broker validating cap-relay, cap-twin, cap-bff and the host's read-only cap-monitor, each limited to its subjects and JetStream API calls"
+      ]
+    },
+    "valkey": {
+      "secrets": [],
+      "identities": []
+    },
+    "seaweedfs": {
+      "secrets": [
+        "CAP_S3_ADMIN_SECRET",
+        "CAP_S3_WRITER_SECRET",
+        "CAP_S3_READER_SECRET",
+        "CAP_S3_MLFLOW_SECRET"
+      ],
+      "identities": [
+        "S3 gateway validating cap-artifacts-admin, cap-artifacts-writer, cap-artifacts-reader, cap-mlflow"
+      ]
+    },
+    "keycloak": {
+      "secrets": [
+        "CAP_KEYCLOAK_ADMIN_PASSWORD",
+        "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET",
+        "CAP_DEMO_USER_PASSWORD"
+      ],
+      "identities": [
+        "identity provider (bootstrap admin, smoke client, demo user)"
+      ]
+    },
+    "temporal-schema": {
+      "secrets": [
+        "CAP_TEMPORAL_DB_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_temporal"
+      ]
+    },
+    "temporal": {
+      "secrets": [
+        "CAP_TEMPORAL_DB_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_temporal"
+      ]
+    },
+    "temporal-namespace": {
+      "secrets": [],
+      "identities": [
+        "temporal frontend (no client authentication configured)"
+      ]
+    },
+    "qdrant": {
+      "secrets": [
+        "CAP_QDRANT_API_KEY"
+      ],
+      "identities": [
+        "vector store validating its API key"
+      ]
+    },
+    "mlflow-init": {
+      "secrets": [
+        "CAP_S3_ADMIN_SECRET"
+      ],
+      "identities": [
+        "S3 cap-artifacts-admin (one-shot: creates the MLflow bucket)"
+      ]
+    },
+    "mlflow": {
+      "secrets": [
+        "CAP_MLFLOW_DB_PASSWORD",
+        "CAP_S3_MLFLOW_SECRET"
+      ],
+      "identities": [
+        "postgres cap_mlflow",
+        "S3 cap-mlflow (its bucket only)"
+      ]
+    },
+    "demo-migrate": {
+      "secrets": [
+        "CAP_POSTGRES_PASSWORD",
+        "CAP_MIGRATION_PASSWORD",
+        "CAP_CORE_RUNTIME_PASSWORD",
+        "CAP_TWIN_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap (one-shot: creates the migration and runtime roles)",
+        "postgres cap_migrator"
+      ]
+    },
+    "demo-seed": {
+      "secrets": [
+        "CAP_CORE_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_core_runtime"
+      ]
+    },
+    "demo-core": {
+      "secrets": [
+        "CAP_CORE_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_core_runtime"
+      ]
+    },
+    "demo-relay": {
+      "secrets": [
+        "CAP_CORE_RUNTIME_PASSWORD",
+        "CAP_NATS_RELAY_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_core_runtime",
+        "nats cap-relay (publish cap.core.events, provision CAP_EVENTS)"
+      ]
+    },
+    "demo-twin": {
+      "secrets": [
+        "CAP_TWIN_RUNTIME_PASSWORD",
+        "CAP_NATS_TWIN_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_twin_runtime",
+        "nats cap-twin (its twin-primary durable only)"
+      ]
+    },
+    "demo-bff": {
+      "secrets": [
+        "CAP_TWIN_RUNTIME_PASSWORD",
+        "CAP_NATS_BFF_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_twin_runtime",
+        "nats cap-bff (stream and consumer state, read-only)",
+        "keycloak public OIDC client command-center-web"
+      ]
+    },
+    "demo-ui": {
+      "secrets": [],
+      "identities": []
+    }
+  },
+  "anonymous": {
+    "valkey": "no ACL users; no platform service uses it yet",
+    "temporal": "frontend has no client authentication; only temporal-namespace talks to it on the platform network"
+  },
+  "host_identities": {
+    "cap-monitor": "read-only NATS user for host tooling (stack.sh env CAP_NATS_URL, AV scenarios), from nats-host.env"
+  }
+}
