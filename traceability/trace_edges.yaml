@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5ab69ed3d43edcdd5bf033a36006341d2fa48237d41cfe369768ef5747bf85f8
+  sha256: 7af3a65749ca59afced09421df61a3ba6f76777d7b635cf6c41deb3627aea296
 requirements:
   FR-GOV-001:
     meta:
@@ -3216,13 +3216,13 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: protected-action audit record with authn/authz identity
       deployable: audit log (separate from OpenObserve)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/audit/src/cap_audit/record.py; packages/audit/src/cap_audit/store.py; packages/audit/src/cap_audit/migrations/0001_audit.sql
   FR-SEC-008:
     meta:
       class: F1
@@ -4954,9 +4954,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: protected-action audit records lost after telemetry loss/rotation
       threshold: = 0; distinct stores/lifecycles
@@ -8166,7 +8166,9 @@ edges:
 - {"from": "FR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "FR-SEC-007", "relation": "EXPOSED_BY", "to": "AuditRecord", "applicability": "PLANNED"}
-- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "repo:packages/audit/src/cap_audit/record.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "repo:packages/audit/src/cap_audit/store.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "repo:packages/audit/src/cap_audit/migrations/0001_audit.sql", "applicability": "RECORDED"}
 - {"from": "FR-SEC-007", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-SEC-007", "relation": "VERIFIED_BY", "to": "TEST-OBS-AUDITSEP", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}

@@ -1,0 +1,27 @@
+# WP-OBS-004 — protected-action audit store, separated from observability
+# telemetry (02 "Audit Architecture"; FR-SEC-007, NFR-OBS-007).
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cap-audit"
+version = "0.1.0"
+description = "Append-only protected-action audit store (WP-OBS-004)"
+requires-python = ">=3.11"
+dependencies = ["psycopg[binary]>=3.2,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cap_audit = ["migrations/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "../observability/src"]
+addopts = "-p no:cacheprovider"
+markers = ["integration: needs a real PostgreSQL"]

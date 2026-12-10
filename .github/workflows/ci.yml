@@ -67,6 +67,7 @@ jobs:
               "ci/scripts/integration_services.sh",
               "infra/",
               "packages/artifacts/",
+              "packages/audit/",
               "packages/event-consumer/",
               "packages/observability/",
               "packages/rag-corpus-registry/",
@@ -236,6 +237,10 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/artifacts/pyrightconfig.json
+      - name: Protected-action audit record tests and typing (WP-OBS-004)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/audit/pyproject.toml packages/audit/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project packages/audit/pyrightconfig.json
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -421,6 +426,10 @@ jobs:
         env:
           CAP_ARTIFACT_TEST_DISPOSABLE: "1"
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
+      - name: Audit store separation tests (REAL PostgreSQL, WP-OBS-004)
+        env:
+          CAP_AUDIT_TEST_DISPOSABLE: "1"
+        run: uv run --project ci --locked python -m pytest -c packages/audit/pyproject.toml packages/audit/tests -m integration -q -p pytest_quarantine
       - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
         env:
           CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"
