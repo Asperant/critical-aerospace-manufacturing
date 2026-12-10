@@ -1,4 +1,4 @@
-# Approval request binding semantics — WP-HITL-002
+# Approval request binding semantics — WP-HITL-002 / WP-HITL-006
 
 This package defines an immutable binding value for the exact proposal, optional
 recovery plan and schedule candidate, target, world, base operational revision,
@@ -33,7 +33,13 @@ Any changed proposal, plan, target, world, base revision, decision-context
 version, risk class or authority outcome returns `SUPERSEDED`. The caller must
 persist that lifecycle transition and create a replacement request; this pure
 package changes no stored state. Dual approval requires at least two approval
-slots. Identity separation and authenticated approval remain runtime obligations.
+slots with exact cross-role requirements. The pure quorum evaluator checks
+persisted approval views against the exact request ID and binding digest, rejects
+self-approval, non-human actors, unauthorized roles and repeated principal IDs,
+and reports `PENDING`, `APPROVED` or `INVALID`. The caller must supply records
+from a trusted durable store and authenticated identity context. The evaluator
+does not persist approvals, authenticate actors, check expiry, or authorize
+execution; those remain runtime obligations.
 
 `ApprovalRequestBinding.to_mapping()` returns the binding slice for embedding in
 `IC-AUTO-002 ApprovalRequest`. The full `ApprovalRequest` schema is still an

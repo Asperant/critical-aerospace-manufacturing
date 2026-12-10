@@ -54,7 +54,8 @@ BENCH-SCH-001 or BENCH-RQ2-001 evidence.
 Offline Python library (`manufacturing_scheduler`) with two jobs: consume the published
 `core.scheduling-snapshot.v1` strictly, and decode, validate and serialize the
 `scheduler.recovery-plan.v1` proposal (IC-SCH-004, see `contracts/v1/README.md`). It has no
-server, store, broker or Core access, no solver, no independent validator, and it activates,
+server, store, broker or Core access, no independent validator in this module (see the validator and CP-SAT
+sections below), and it activates,
 approves and executes nothing. The dynamic generator (DEP-083) and the production validator
 (DEP-084) are later work and are neither implemented nor certified here.
 
@@ -110,3 +111,41 @@ historical plan with `from_wire` is a separate act and needs no clock.
 The tests use the published snapshot fixture, the real `TwinQueryAPI` over a fixture provider
 (`FIXTURE_ALLOWED`; not a live authenticated service) and hand-written development plans. They
 are not TEST-UI-PLAN, AV-SCEN-01/02, E2E-01, BENCH-E2E-001 or BENCH-SCH-001 evidence.
+
+## Independent schedule validator — WP-VALID-001 (FR-SCH-005)
+
+`schedule_validator.validate(plan, snapshot, now=utc)` is a separate package in this
+project with its own wire readers. It imports only the standard library, never
+`manufacturing_scheduler`, Core or Automation (a test enforces this both ways), never
+reads the producer's `validation_result`, and never raises on data: a malformed or
+unknown input or a bad clock is an `INVALID` report with a stable code and a JSON path.
+
+It checks what the published `core.scheduling-snapshot.v1` and `scheduler.recovery-plan.v1`
+carry: world, snapshot revision, time and schedule-version binding; snapshot and plan
+freshness; lot and equipment revisions; the lot's current route step; equipment
+eligibility and maintenance state; interval, horizon, duplicate and overlap rules for every
+candidate; and that the planner is not the validator. `VALID` is returned only if every
+canonical constraint is checked and satisfied. Today active holds, capacity, capability,
+batch rules, rework validity, later route steps, maintenance windows and the plan digest
+algorithm are not published, so the best result is `INCOMPLETE` and the report lists what is
+`unverified`. It judges only: nothing is activated, approved or executed.
+
+## CP-SAT hard-constraint model — WP-SCH-003 (FR-SCH-004, FR-SCH-009)
+
+`manufacturing_scheduler.cpsat.solve(problem, profile)` encodes a stated `SchedulingProblem`
+(`cpsat_problem`) in OR-Tools CP-SAT. Hard: machine eligibility, machine capacity, route precedence
+(re-entrant routes allowed), fixed maintenance/outage windows, release ticks and the horizon. Held lots are
+left out and reported (SCH-INV-05). Due ticks are not hard (SCH-INV-03); they enter only the objective, total
+tardiness in ticks, which is a development objective and not a canonical `ObjectiveProfile`. Statuses are the
+canonical ones: `OPTIMAL` only when CP-SAT proved it (SCH-INV-08), `TIME_LIMIT_WITH_SOLUTION`, `INFEASIBLE`
+with one of the canonical reason codes (never bare), and `FAILED` with a diagnostic. A `SolverProfile`
+(mode, time budget, workers, seed) is explicit and never defaulted; one worker and a fixed seed make a run
+repeatable. The module is imported on demand, not from the package init, and it neither imports nor feeds the
+independent validator: the model's own feasibility is not a validation.
+
+**What it does not do.** Every number is an explicit input, because the published snapshot carries no
+processing times, capacity, maintenance windows, holds or later route steps; no snapshot adapter exists and
+nothing is invented to obtain a solution. It does not produce a `RecoveryPlan` candidate (the contract's solve
+status vocabulary differs from the canonical one), choose an operational budget, or measure anything: the
+tests use synthetic problems and are not BENCH-SCH-001 or BENCH-PERF-SCH. OR-Tools is a pinned dependency of the
+locked CI toolchain (`ortools==9.15.6755`).
