@@ -48,8 +48,12 @@ test("Twin current snapshot becomes visible in the primary overview", async ({
 
     const page = await context.newPage();
     await page.goto(`/overview?world_id=${WORLD}`);
-    await expect(page.getByRole("heading", { name: "Facility state" })).toBeVisible();
-    await expect(page.getByText(initialBody.meta.as_of, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Facility state" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(initialBody.meta.as_of, { exact: true }),
+    ).toBeVisible();
 
     const trigger = await context.request.post("/__control/twin/mark-current");
     expect(trigger.ok()).toBe(true);
@@ -67,15 +71,21 @@ test("Twin current snapshot becomes visible in the primary overview", async ({
   const p95 = nearestRank(sorted, 95);
   const result = {
     requirement:
-      "NFR-PERF-005: p95 <= 3 s from Twin snapshot current to updated state visible in primary overview",
+      "NFR-PERF-005: p95 <= 3 s from Twin snapshot current to updated state " +
+      "visible in primary overview",
     benchmark: "BENCH-PERF-UI",
-    measurementBoundary:
-      "test Twin fixture marks a new snapshot current and returns its as_of timestamp; start is the completed current-snapshot response; end is that exact as_of timestamp rendered in the authenticated /overview facility-state panel",
-    dataSource: "fixture-backed Twin reader in the Operations BFF browser harness",
+    measurementBoundary: [
+      "test Twin fixture marks a new snapshot current and returns its as_of timestamp;",
+      "start is the completed current-snapshot response; end is that exact as_of",
+      "timestamp rendered in the authenticated /overview facility-state panel",
+    ].join(" "),
+    dataSource:
+      "fixture-backed Twin reader in the Operations BFF browser harness",
     acceptanceStatus: "NOT_ASSESSED_ACCEPTED_PROFILE_REQUIRED",
     acceptedProfile: null,
     browser: `${browserName} ${browser.version()}`,
-    transport: "loopback HTTPS; one process serves built frontend and Operations BFF",
+    transport:
+      "loopback HTTPS; one process serves built frontend and Operations BFF",
     pollIntervalMs: 3000,
     warmupDiscarded: WARMUP,
     samples: durations.length,
