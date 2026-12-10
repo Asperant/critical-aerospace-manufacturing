@@ -13,6 +13,7 @@ import psycopg
 from fastapi import Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from operational_twin import FacilitySnapshotError, FacilitySnapshotStore
 from operations_bff.api import Session, correlation_id_of
 from operations_bff.composition import RuntimeSettings, build_app
 from operations_bff.config import CookieSettings, LoginConfig, SessionConfig
@@ -25,6 +26,7 @@ from operations_bff.facility_state import (
     FacilityStateSnapshot,
     LotState,
     RoutePosition,
+    facility_state_from_core_snapshot,
 )
 from operations_bff.oidc import OidcSettings
 from operations_bff.overview import (
@@ -264,6 +266,7 @@ def _system_observability(
 class TwinReader(FacilityStateReader):
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self._facility_snapshots = FacilitySnapshotStore()
 
     @property
     def name(self) -> str:
@@ -301,16 +304,21 @@ class TwinReader(FacilityStateReader):
             raise SourceUnavailable
         return row["source_event_id"], row["status"], row["updated_at"], rows
 
-    def _scope(self, query: FacilityStateQuery | OverviewQuery) -> tuple[str, str]:
+    def _scope(
+        self,
+        query: FacilityStateQuery | OverviewQuery,
+        *,
+        allow_run_scope: bool = False,
+    ) -> tuple[str, str]:
         if (
             not isinstance(query.world_id, str)
             or not query.world_id.strip()
             or query.actor.world_id != query.world_id
-            or query.simulation_run_id is not None
+            or (query.simulation_run_id is not None and not allow_run_scope)
             or query.as_of is not None
         ):
             # The persisted Twin projection has world/branch scope only. It has
-            # no simulation-run partition or historical snapshot query.
+            # no historical snapshot query.
             raise SourceUnavailable
         branch_id = (
             self.settings.branch_id if query.branch_id is None else query.branch_id
@@ -319,8 +327,40 @@ class TwinReader(FacilityStateReader):
             raise SourceUnavailable
         return query.world_id, branch_id
 
+    def _current_facility_snapshot(
+        self, world_id: str, branch_id: str
+    ) -> dict[str, Any] | None:
+        try:
+            with _connection(self.settings) as connection, connection.transaction():
+                connection.execute(
+                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                )
+                return self._facility_snapshots.read_current(
+                    connection, world_id=world_id, branch_id=branch_id
+                )
+        except FacilitySnapshotError as exc:
+            if exc.code == "SNAPSHOT_NOT_FOUND":
+                return None
+            raise SourceUnavailable from exc
+
+    @staticmethod
+    def _snapshot_to_facility_state(
+        snapshot: dict[str, Any],
+    ) -> FacilityStateSnapshot:
+        return facility_state_from_core_snapshot(snapshot)
+
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
-        world_id, branch_id = self._scope(query)
+        world_id, branch_id = self._scope(query, allow_run_scope=True)
+        snapshot = self._current_facility_snapshot(world_id, branch_id)
+        if snapshot is not None:
+            if (
+                query.simulation_run_id is not None
+                and query.simulation_run_id != snapshot["simulation_context"]["run_id"]
+            ):
+                raise SourceUnavailable
+            return self._snapshot_to_facility_state(snapshot)
+        if query.simulation_run_id is not None:
+            raise SourceUnavailable
         revision, freshness, as_of, rows = self._projection(world_id, branch_id)
         lots: list[LotState] = []
         equipment: list[EquipmentState] = []
