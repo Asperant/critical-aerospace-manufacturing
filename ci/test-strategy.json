@@ -195,6 +195,8 @@
               {"tier": "integration", "boundary_mode": "REAL", "ci_step": "RAG corpus PostgreSQL registry tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_ingestion.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_m2_predictive.py", "owner": "Asrın", "work_package": "WP-ML-003", "families": ["TEST-ML-CONTRACT", "TEST-ML-LEAKAGE"], "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M2 predictive model contract and leakage tests (WP-ML-003)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_repository.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_retrieval.py", "owner": "Asrın", "work_package": "WP-RAG-002", "families": ["TEST-RAG-RETRIEVAL"], "test_ids": ["TEST-RAG-002-001"],
