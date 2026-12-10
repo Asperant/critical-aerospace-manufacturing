@@ -6,8 +6,17 @@ from datetime import UTC, datetime
 
 import pytest
 from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
-from ai_intelligence.rag.retrieval import RetrievalError, SearchHit
+from ai_intelligence.rag.retrieval import (
+    QdrantRetriever,
+    RetrievalEntry,
+    RetrievalError,
+    RetrievalMode,
+    RetrievalProfile,
+    SearchHit,
+    SparseVocabulary,
+)
 from cap_rag_corpus_registry.records import CorpusVersionRecord, KnowledgeChunkRecord
+from qdrant_client import QdrantClient
 
 
 def fixtures():
@@ -103,3 +112,55 @@ def test_resolver_rejects_tampered_text_or_span_and_fabricated_reference() -> No
     )
     with pytest.raises(RetrievalError, match="differs from registry"):
         resolver.resolve_reference(invented)
+
+
+def test_qdrant_retrieval_hit_resolves_to_canonical_citation() -> None:
+    class Encoder:
+        model_id = "citation-fixture-encoder"
+        model_version = "test-v1"
+        dimensions = 3
+
+        def embed(self, texts):
+            return [[1.0, 0.0, 1.0] for _ in texts]
+
+    corpus, chunk_record, resolver, _ = fixtures()
+    vocabulary = SparseVocabulary.from_chunks(corpus.corpus_version_id, (chunk_record,))
+    profile = RetrievalProfile(
+        corpus_version_id=corpus.corpus_version_id,
+        collection_name=RetrievalProfile.collection_for(
+            corpus.corpus_version_id,
+            vocabulary.vocabulary_id,
+            Encoder.model_id,
+            Encoder.model_version,
+            Encoder.dimensions,
+        ),
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocabulary.vocabulary_id,
+        dense_model_id=Encoder.model_id,
+        dense_model_version=Encoder.model_version,
+        dense_dimensions=Encoder.dimensions,
+        top_k=1,
+        candidate_k=2,
+    )
+    client = QdrantClient(":memory:")
+    try:
+        retriever = QdrantRetriever(client)
+        retriever.index_corpus(
+            profile=profile,
+            corpus=corpus,
+            entries=(RetrievalEntry(chunk_record, {}),),
+            vocabulary=vocabulary,
+            encoder=Encoder(),
+        )
+        result = retriever.retrieve(
+            query="vibration inspection",
+            profile=profile,
+            vocabulary=vocabulary,
+            encoder=Encoder(),
+        )
+        assert len(result.hits) == 1
+        citation = resolver.resolve_hit(result.hits[0])
+        assert citation.chunk_id == chunk_record.chunk_id
+        assert citation.source_location == "page:4"
+    finally:
+        client.close()
