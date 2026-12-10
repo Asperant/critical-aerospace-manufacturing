@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 753c917913f260658cb74a1da182f86455465d093da571e6299df42b5e699d08
+  sha256: 80219fe8db24223c2ec15f251fea0958de1759d9ab956f0751054dfdce632d5d
 requirements:
   FR-GOV-001:
     meta:
@@ -4338,9 +4338,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: dependency loss → DEGRADED/UNAVAILABLE/MANUAL_REQUIRED visibility time
       threshold: ≤ 60 s where observable
@@ -4894,9 +4894,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: hard failure → observable health/alert telemetry
       threshold: ≤ 60 s

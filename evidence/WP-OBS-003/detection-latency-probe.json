@@ -1,0 +1,107 @@
+{
+  "schema": "cap.health-detection-measurement/v1",
+  "environment": "integration-host",
+  "compose_project": "cap-obs003",
+  "poll_interval_s": 5.0,
+  "probe_timeout_s": 3.0,
+  "host": {
+    "machine": "x86_64",
+    "python": "3.14.4"
+  },
+  "results": [
+    {
+      "scenario": "core-database-loss",
+      "requirement": "NFR-REL-009",
+      "subject": "manufacturing-core",
+      "injection": "stop {p}-postgres-1",
+      "injected_at": "2026-12-10T22:09:35.113Z",
+      "expected": "UNAVAILABLE",
+      "inject_command_s": 53.949,
+      "detection_latency_s": 27.723,
+      "polls_until_detection": 2,
+      "statuses_seen": [
+        "READY",
+        "UNAVAILABLE"
+      ],
+      "threshold_s": 60.0,
+      "result": "PASS",
+      "restore_command_s": 80.138,
+      "recovery_latency_s": 80.138,
+      "recovery_statuses_seen": [
+        "UNAVAILABLE",
+        "READY"
+      ]
+    },
+    {
+      "scenario": "core-process-kill",
+      "requirement": "NFR-OBS-004",
+      "subject": "manufacturing-core",
+      "injection": "kill {p}-demo-core-1",
+      "injected_at": "2026-12-10T22:11:56.326Z",
+      "expected": "UNAVAILABLE",
+      "inject_command_s": 11.131,
+      "detection_latency_s": 5.103,
+      "polls_until_detection": 2,
+      "statuses_seen": [
+        "READY",
+        "UNAVAILABLE"
+      ],
+      "threshold_s": 60.0,
+      "result": "PASS",
+      "restore_command_s": 5.115,
+      "recovery_latency_s": 5.115,
+      "recovery_statuses_seen": [
+        "UNAVAILABLE",
+        "READY"
+      ]
+    },
+    {
+      "scenario": "twin-worker-kill",
+      "requirement": "NFR-OBS-004",
+      "subject": "digital-twin-service",
+      "injection": "kill {p}-demo-twin-1",
+      "injected_at": "2026-12-10T22:12:12.628Z",
+      "expected": "UNAVAILABLE",
+      "inject_command_s": 6.639,
+      "detection_latency_s": 6.639,
+      "polls_until_detection": 2,
+      "statuses_seen": [
+        "READY",
+        "UNAVAILABLE"
+      ],
+      "threshold_s": 60.0,
+      "result": "PASS",
+      "restore_command_s": 5.852,
+      "recovery_latency_s": 5.852,
+      "recovery_statuses_seen": [
+        "DEGRADED",
+        "READY"
+      ]
+    },
+    {
+      "scenario": "relay-worker-kill",
+      "requirement": "NFR-OBS-004",
+      "subject": "manufacturing-core-outbox-relay",
+      "injection": "kill {p}-demo-relay-1",
+      "injected_at": "2026-12-10T22:12:25.174Z",
+      "expected": "UNAVAILABLE",
+      "inject_command_s": 29.292,
+      "detection_latency_s": 29.292,
+      "polls_until_detection": 3,
+      "statuses_seen": [
+        "READY",
+        "NO_DATA",
+        "UNAVAILABLE"
+      ],
+      "threshold_s": 60.0,
+      "result": "PASS",
+      "restore_command_s": 6.433,
+      "recovery_latency_s": 6.433,
+      "recovery_statuses_seen": [
+        "DEGRADED",
+        "READY"
+      ]
+    }
+  ],
+  "result": "PASS"
+}

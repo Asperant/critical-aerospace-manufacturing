@@ -6445,7 +6445,7 @@ NFR-REL-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # SystemHealth aggregator (packages/observability system_health.py, infra/observability/health_targets.json) + dependency-loss injection harness (infra/observability/measure_detection.py); formal RES-DEPFAIL-001 run on the EVALUATION HardwareProfile pending
 NFR-REL-010:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-REL-010 L171613"}
   DERIVED_FROM: [ITEM-11, ITEM-84, DR-INV-19]
@@ -6754,7 +6754,7 @@ NFR-OBS-004:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # SystemHealth aggregator (packages/observability system_health.py, infra/observability/health_targets.json) + hard-failure injection harness (infra/observability/measure_detection.py); formal TEST-OBS-HEALTH/RES-PROCESS-001 runs pending
 NFR-OBS-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-OBS-005 L171963"}
   DERIVED_FROM: [ITEM-47, OBS-INV-04, DX-INV-29]
