@@ -149,6 +149,8 @@ def create_app() -> FastAPI:
             raise HTTPException(
                 status_code=401, detail="authenticated service required"
             )
+        if world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
         try:
             query = FacilityStateQueryRequestV1(
                 contract_version="core.facility-state-query.v1",
