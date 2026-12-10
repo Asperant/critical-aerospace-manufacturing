@@ -23,6 +23,7 @@ CHG-086:
   scope:
     - Add the exact DispatchLot@v1 AuthorityPolicy/ActionCatalog classification with UNCLASSIFIED/DENIED default and a single deterministic L2 routine variant.
     - Preserve and exercise Core's exact core.lot.dispatch authorization enforcement before command acceptance, mutation, or outbox effects.
+    - Require an exact expected lot revision on DispatchLot and compare it atomically; timestamp-only freshness is insufficient for L2 dispatch.
     - Add policy positive and negative tests for default, unsupported variant, world isolation, all L2 gates, exact command permission, and denied-effect behavior.
     - Do not add schedule state or physical execution facts to Core where their canonical authority belongs to Scheduler or Simulator; trusted Automation context must bind these facts.
   invariants_preserved:
@@ -33,7 +34,7 @@ CHG-086:
     - Existing product HITL and exact approval binding semantics are unchanged.
   affected_requirements: [FR-SEC-003, FR-CORE-004]
   affected_architecture: [ARCH-CORE-CMD, ARCH-SEC-AUTHZ, ARCH-AUTO]
-  affected_contracts: [DispatchLot@v1, AuthorityPolicy@1.1.0]
+  affected_contracts: [DispatchLot@v1, AuthorityPolicy@1.2.0]
   affected_work_packages: [WP-SEC-003]
   affected_dependencies: [DEP-016, DEP-017]
   affected_evidence:

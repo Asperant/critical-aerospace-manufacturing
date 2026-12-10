@@ -1,7 +1,7 @@
 {
   "schema_version": "cap-authority-policy/v1",
   "policy_id": "HITL-AUTHORITY",
-  "policy_version": "1.1.0",
+  "policy_version": "1.2.0",
   "source_refs": [
     "docs/01_Master_Project_Specification.md#Varsayilan-Action-Level-Mapping",
     "docs/01_Master_Project_Specification.md#HITL-INV-01",

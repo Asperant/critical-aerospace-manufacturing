@@ -255,6 +255,46 @@ def test_dispatch_outbox_constraint_failure_rolls_back_execution_and_outcome(
     )
 
 
+def test_dispatch_rejects_timestamp_only_freshness_without_expected_revision(
+    connection: psycopg.Connection[DictRow],
+) -> None:
+    setup_lot(connection)
+    connection.execute(
+        "UPDATE core.lot_state SET execution_state = 'QUEUED' WHERE id = 'L-1'"
+    )
+    command = DispatchLot.model_validate(
+        {
+            "idempotency_key": "dispatch-no-revision-1",
+            "world_id": "primary",
+            "correlation_id": "corr-dispatch-no-revision",
+            "target": {"entity_type": "Lot", "entity_id": "L-1"},
+            "expected": {"observed_at": "2026-12-10T00:00:00Z"},
+            "operation_id": "OP-1",
+            "resource_id": "E-1",
+        }
+    )
+
+    outcome = CoreTransitionService(connection).dispatch_lot(
+        {"core.lot.dispatch"}, command, resource_available=True
+    )
+
+    assert outcome.status is OutcomeStatus.REJECTED
+    assert outcome.error_code == "EXPECTED_REVISION_REQUIRED"
+    state = connection.execute(
+        "SELECT revision, execution_state FROM core.lot_state WHERE id = 'L-1'"
+    ).fetchone()
+    assert state is not None
+    assert state["revision"] == "l-r1"
+    assert state["execution_state"] == "QUEUED"
+    assert (
+        connection.execute(
+            "SELECT 1 FROM core.outbox "
+            "WHERE event->>'event_type' = 'production.lot-dispatch-authorized'"
+        ).fetchone()
+        is None
+    )
+
+
 def test_hold_dispatch_and_authorization_negative_paths(
     connection: psycopg.Connection[DictRow],
 ) -> None:
