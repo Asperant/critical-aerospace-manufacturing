@@ -1,5 +1,6 @@
 """The facility query reads a real, read-only repeatable PostgreSQL cut."""
 
+import pytest
 from conftest import Database
 from manufacturing_core.database import connect_runtime
 from manufacturing_core.domain import (
@@ -16,6 +17,8 @@ from manufacturing_core.facility_state_http_v1 import (
 )
 from manufacturing_core.facility_state_v1 import query_core_facility_state_v1
 from manufacturing_core.repository import CoreRepository
+
+pytestmark = pytest.mark.integration
 
 
 def test_facility_query_reads_persisted_core_facts_and_keeps_simulator_unknown(
