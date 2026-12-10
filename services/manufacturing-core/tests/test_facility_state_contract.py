@@ -28,6 +28,7 @@ def test_snapshot_keeps_unknown_facts_explicit() -> None:
     }
     partial["freshness"] = {"status": "DEGRADED", "valid_until": None}
     partial["equipment"][0]["equipment_state"] = None
+    partial["sources"][0]["correspondence_id"] = None
 
     VALIDATOR.validate(partial)
 
