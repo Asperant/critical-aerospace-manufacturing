@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b4327ce15eb36e250941fd6f121d1d5a61a7a4d9448eec3894a3d735289b79c1
+  sha256: cea1a4f2d2cc3321aebaf5e373d4a5d385efe5b5c40dd583ad072b5b8723d0ea
 requirements:
   FR-GOV-001:
     meta:
@@ -2389,13 +2389,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-AUTO-005): an in-process AutomationOutcome model in which ACCEPTED is non-terminal and never VERIFIED_SUCCESS, closed over the ARCH-INV-052 outcomes. IC-AUTO-004 is published as automation.outcome.v1 (schema, fixtures, registry entry), a development contract: registering it is not a CONTRACT_READY declaration and no consumer or adapter is bound. Source tests with test doubles; not AV-SCEN-01. Realization is not verification.'
     realization:
       surface: outcome state model (ACCEPTED ≠ VERIFIED_SUCCESS)
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/outcome.py; services/automation/tests/test_outcome.py; services/automation/contracts/v1/automation-outcome.v1.schema.json; packages/contracts/registry/automation.outcome.v1.json; services/automation/tests/test_outcome_contract.py; contract readiness, the Command Center consumer and an adapter-produced outcome remain TBD_BY_IMPLEMENTATION
   FR-AUTO-008:
     meta:
       class: F1
@@ -2407,14 +2408,14 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Item 83 example allocation: Automation + Core + Twin.'
+    note: 'Item 83 example allocation: Automation + Core + Twin. Local partial implementation only (WP-AUTO-005): bounded read-only verification over two internal ports, with success only from a Core event bound to the command plus a Twin VERIFIED; supported for PlaceLotOnHold only, other commands stay UNKNOWN_VERIFY_REQUIRED. No real Core or Twin adapter is bound; not RES-WORKER-001 or BENCH-E2E-001. Realization is not verification.'
     realization:
       surface: effect-verification activity against Core events/Twin state
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/outcome.py; services/automation/tests/test_outcome.py; real Core effect-lookup and Twin verification adapters (DEP-102, DEP-103 and DN-CORE-CMDEXEC bindings) and the durable workflow step remain TBD_BY_IMPLEMENTATION
   FR-AUTO-009:
     meta:
       class: F1
@@ -2426,13 +2427,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-AUTO-005): a lost or unresolved ACK, missing, late or contradicting effect evidence yields UNKNOWN_VERIFY_REQUIRED, never success or a failure inferred from silence, and re-verification never re-sends. Test doubles only; not RES-DUP-001. Realization is not verification.'
     realization:
       surface: UNKNOWN_VERIFY_REQUIRED path + reconciliation
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/outcome.py; services/automation/tests/test_outcome.py; a canonical Core lookup, durable restart-safe reconciliation and the manual reconciliation runbook remain TBD_BY_IMPLEMENTATION
   FR-AUTO-010:
     meta:
       class: F1
@@ -7590,6 +7592,11 @@ edges:
 - {"from": "FR-AUTO-007", "relation": "DERIVED_FROM", "to": "UI-INV-10", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-007", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-VERIFY", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-007", "relation": "EXPOSED_BY", "to": "IC-AUTO-004 AutomationOutcome", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-007", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/outcome.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-007", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_outcome.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-007", "relation": "REALIZED_BY", "to": "repo:services/automation/contracts/v1/automation-outcome.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-007", "relation": "REALIZED_BY", "to": "repo:packages/contracts/registry/automation.outcome.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-007", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_outcome_contract.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-007", "relation": "VERIFIED_BY", "to": "TEST-AUTO-OUTCOME", "applicability": "PLANNED"}
@@ -7603,6 +7610,8 @@ edges:
 - {"from": "FR-AUTO-008", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-API", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-008", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-CMD", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-008", "relation": "EXPOSED_BY", "to": "IC-AUTO-004 AutomationOutcome", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-008", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/outcome.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-008", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_outcome.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-008", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-008", "relation": "VERIFIED_BY", "to": "RES-WORKER-001", "applicability": "PLANNED"}
@@ -7613,6 +7622,8 @@ edges:
 - {"from": "FR-AUTO-009", "relation": "DERIVED_FROM", "to": "INT-INV-08", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-009", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-VERIFY", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-009", "relation": "EXPOSED_BY", "to": "IC-AUTO-004 AutomationOutcome", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-009", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/outcome.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-009", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_outcome.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-009", "relation": "VERIFIED_BY", "to": "TEST-AUTO-OUTCOME", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-009", "relation": "VERIFIED_BY", "to": "RES-DUP-001", "applicability": "PLANNED"}
