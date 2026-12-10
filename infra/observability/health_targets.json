@@ -1,0 +1,17 @@
+{
+  "schema": "cap.health-targets/v1",
+  "note": "WP-OBS-003 / ARCH-OBS-HEALTH: how the host-side aggregator observes each deployable of the Compose platform (infra/compose). ${VAR} comes from the environment (stack.sh env ports; CAP_COMPOSE_PROJECT, default cap-platform). Mandatory deployables without a runtime yet are probe 'none' and always report NO_DATA, never healthy.",
+  "environment": "integration-host",
+  "targets": [
+    {"deployable": "manufacturing-core", "criticality": "REQUIRED", "probe": "http", "url": "http://127.0.0.1:${CAP_CORE_PORT}/healthz"},
+    {"deployable": "manufacturing-core-outbox-relay", "criticality": "REQUIRED", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-demo-relay-1"},
+    {"deployable": "digital-twin-service", "criticality": "REQUIRED", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-demo-twin-1"},
+    {"deployable": "operations-bff", "criticality": "REQUIRED", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-demo-bff-1"},
+    {"deployable": "command-center-web", "criticality": "REQUIRED", "probe": "http", "url": "http://127.0.0.1:${CAP_UI_PORT}/healthz"},
+    {"deployable": "manufacturing-simulator", "criticality": "DEGRADABLE", "probe": "none"},
+    {"deployable": "vision-service", "criticality": "DEGRADABLE", "probe": "none"},
+    {"deployable": "ai-intelligence-service", "criticality": "DEGRADABLE", "probe": "none"},
+    {"deployable": "scheduler-service", "criticality": "DEGRADABLE", "probe": "none"},
+    {"deployable": "automation-service", "criticality": "DEGRADABLE", "probe": "none"}
+  ]
+}

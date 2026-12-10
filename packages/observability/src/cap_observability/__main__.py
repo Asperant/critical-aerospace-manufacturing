@@ -2,6 +2,8 @@
 
     python -m cap_observability check-logs FILE...       JSON Lines logs vs cap.log/v1
     python -m cap_observability check-coverage REGISTRY  mandatory deployable adoption
+    python -m cap_observability system-health TARGETS [--watch S [--rounds N]]
+                                                        platform SystemHealth (WP-OBS-003)
 
 Exit 0 when everything conforms, 1 on violations, 2 on usage errors or
 unreadable input. Both run in CI.
@@ -18,7 +20,8 @@ from cap_observability.standard import check_log_lines
 
 USAGE = (
     "usage: python -m cap_observability check-logs FILE...\n"
-    "       python -m cap_observability check-coverage REGISTRY"
+    "       python -m cap_observability check-coverage REGISTRY\n"
+    "       python -m cap_observability system-health TARGETS [--watch S [--rounds N]]"
 )
 
 
@@ -57,6 +60,10 @@ def main(argv: list[str]) -> int:
         return _check_logs(argv[1:])
     if len(argv) == 2 and argv[0] == "check-coverage":
         return _check_coverage(argv[1])
+    if len(argv) >= 2 and argv[0] == "system-health":
+        from cap_observability import system_health
+
+        return system_health.main(argv[1:])
     print(USAGE, file=sys.stderr)
     return 2
 
