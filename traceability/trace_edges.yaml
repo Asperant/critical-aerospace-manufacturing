@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 98fb4664afb0ccd19566e7ed4cb0256d1e1162f7eab666ec4fe9be768b1a0101
+  sha256: 2430d236cbf384188379c168bedfc0b97d18dd78d6d4e32cefefb199d7da8b76
 requirements:
   FR-GOV-001:
     meta:
@@ -2885,13 +2885,13 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: environment/release/world diagnostic panel
       deployable: command-center-web (System Health)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/routes/DiagnosticsPage.tsx; services/operations-bff/src/operations_bff/diagnostics.py; services/operations-bff/contracts/v1/diagnostics.schema.json
   FR-UI-010:
     meta:
       class: F1
@@ -7914,7 +7914,9 @@ edges:
 - {"from": "FR-UI-009", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-HEALTH", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "EXPOSED_BY", "to": "ReleaseManifest/EnvironmentManifest via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/DiagnosticsPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/diagnostics.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/contracts/v1/diagnostics.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-UI-009", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "VERIFIED_BY", "to": "TEST-UI-DIAG", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "MITIGATES", "to": "DEMO-R07", "applicability": "PLANNED"}

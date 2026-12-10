@@ -8,18 +8,20 @@ decision.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal, cast
 
 import httpx
+from cap_observability.system_health import Target
 from cap_observability.telemetry import configure
 from fastapi import FastAPI
 
 from .api import create_app, utc_now
 from .config import CookieSettings, LoginConfig, SessionConfig
+from .diagnostics import DiagnosticsService
 from .facility_state import FacilityStateService
 from .login import InMemoryLoginStore, LoginService
 from .observability import SERVICE, SERVICE_VERSION
@@ -129,13 +131,15 @@ def build_app(
     clock: Callable[[], datetime] = utc_now,
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
+    health_targets: Sequence[Target] | None = None,
 ) -> FastAPI:
     """Wire settings, OIDC adapter, stores, services and the transport adapter.
 
     Building performs no network call; the provider is first contacted by the
     first login. A client passed in is owned by the caller. The overview route is
     mounted only when a service is supplied; no real backend adapter exists yet,
-    so the process entrypoint leaves it off.
+    so the process entrypoint leaves it off. Diagnostics are mounted only with
+    health targets: without them there is nothing to report.
     """
     client = http_client or httpx.Client()
     owned = http_client is None
@@ -169,4 +173,7 @@ def build_app(
         overview=overview,
         facility_state=facility_state,
         health_environment_id=telemetry.resource["deployment.environment.name"],
+        diagnostics=None
+        if health_targets is None
+        else DiagnosticsService(telemetry.resource, health_targets),
     )

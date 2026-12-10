@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type {
+  DiagnosticsResponse,
   FacilityStateResponse,
   ManufacturingOverviewResponse,
   SessionResponse,
@@ -31,4 +32,8 @@ export function contractFacilityState(): FacilityStateResponse {
 
 export function contractOpenApi(): string {
   return readFileSync(join(contracts, "operations-bff.openapi.yaml"), "utf8");
+}
+
+export function contractDiagnostics(): DiagnosticsResponse {
+  return load<DiagnosticsResponse>("diagnostics.normal.json");
 }

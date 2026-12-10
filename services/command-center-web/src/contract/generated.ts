@@ -317,3 +317,51 @@ export interface RoutePosition {
    */
   operation_class_id: string;
 }
+/**
+ * Inspectable deployment identity and capability health (WP-UI-009, FR-UI-009). Read only and diagnostic: it carries no domain facts and no control authority. Identity the server cannot establish is reported UNKNOWN, never guessed; a capability without a health surface is NO_DATA, never healthy. World identity is not implied: worlds stay an explicit per-query binding.
+ *
+ * This interface was referenced by `ContractRoot`'s JSON-Schema
+ * via the `definition` "DiagnosticsResponse".
+ */
+export interface DiagnosticsResponse {
+  contract_version: "bff.diagnostics.v1";
+  /**
+   * UTC RFC 3339 instant with a literal Z suffix.
+   */
+  generated_at: string;
+  environment: {
+    /**
+     * Opaque nonblank identifier or revision token. Compared for equality only.
+     */
+    environment_id: string;
+    environment_class: "LOCAL" | "INTEGRATION" | "EVALUATION" | "DEMO" | "CI_EPHEMERAL";
+  };
+  release: {
+    /**
+     * UNKNOWN when the deployment declares no release identity.
+     */
+    status: "KNOWN" | "UNKNOWN";
+    release_id: string | null;
+    /**
+     * Opaque nonblank identifier or revision token. Compared for equality only.
+     */
+    bff_version: string;
+  };
+  /**
+   * Aggregate over capabilities: a REQUIRED capability UNAVAILABLE makes it UNAVAILABLE, a REQUIRED one NO_DATA makes it NO_DATA, any other non-READY non-OPTIONAL one makes it DEGRADED.
+   */
+  system_status: "READY" | "DEGRADED" | "UNAVAILABLE" | "NO_DATA";
+  capabilities: {
+    /**
+     * Opaque nonblank identifier or revision token. Compared for equality only.
+     */
+    deployable: string;
+    criticality: "REQUIRED" | "DEGRADABLE" | "OPTIONAL";
+    /**
+     * This interface was referenced by `DiagnosticsResponse`'s JSON-Schema
+     * via the `definition` "HealthStatus".
+     */
+    status: "READY" | "DEGRADED" | "UNAVAILABLE" | "NO_DATA";
+    detail: string;
+  }[];
+}

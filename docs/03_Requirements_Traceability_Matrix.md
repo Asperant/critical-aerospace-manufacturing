@@ -5576,7 +5576,7 @@ FR-UI-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-UI-009 L170070"}
   DERIVED_FROM: [ITEM-33, ITEM-47, DX-INV-29]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-PLAT-RELEASE, ARCH-OBS-HEALTH]
-  REALIZED_BY: {surface: "environment/release/world diagnostic panel", deployable: "command-center-web (System Health)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "environment/release/world diagnostic panel", deployable: "command-center-web (System Health)", ref: "services/command-center-web/src/routes/DiagnosticsPage.tsx; services/operations-bff/src/operations_bff/diagnostics.py; services/operations-bff/contracts/v1/diagnostics.schema.json"}
   EXPOSED_BY: ["ReleaseManifest/EnvironmentManifest via BFF"]
   VERIFIED_BY: [TEST-UI-DIAG]
   EXERCISED_IN: [DEMO-GS01-001]
@@ -5584,7 +5584,7 @@ FR-UI-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # /diagnostics view over BFF getDiagnostics (bff.diagnostics.v1): environment, release (UNKNOWN when undeclared), explicit world, per-deployable health via the WP-OBS-003 SystemHealth aggregation; ReleaseManifest binding, diagnostic-bundle link and DEMO-GS01-001 run pending
 FR-UI-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-010 L170071"}
   DERIVED_FROM: [ITEM-33, ITEM-47, UI-INV-14]

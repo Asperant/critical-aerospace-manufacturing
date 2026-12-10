@@ -5,6 +5,7 @@ import { NotFoundPage } from "./routes/NotFoundPage";
 import { OverviewPage } from "./routes/OverviewPage";
 import { DemoLabPage } from "./routes/DemoLabPage";
 import { SystemViewPage } from "./routes/SystemViewPage";
+import { DiagnosticsPage } from "./routes/DiagnosticsPage";
 
 export function App() {
   return (
@@ -14,6 +15,7 @@ export function App() {
         <Route path="overview" element={<OverviewPage />} />
         <Route path="demo-lab" element={<DemoLabPage />} />
         <Route path="system" element={<SystemViewPage />} />
+        <Route path="diagnostics" element={<DiagnosticsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
