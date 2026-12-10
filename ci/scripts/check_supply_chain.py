@@ -9,6 +9,8 @@
 * every ``pip install`` in a Dockerfile installs either from a hashed lock
   (``--require-hashes``) or in-repo paths only with ``--no-deps``;
 * JavaScript dependencies are installed with ``npm ci``, never ``npm install``;
+* every GitHub Actions ``uses:`` names a full 40-hex commit SHA (a tag can be
+  moved), a local ``./`` action, or a ``docker://`` image pinned by digest;
 * the committed lockfiles exist and every runtime image lock line is an exact
   ``==`` pin carrying at least one sha256 hash.
 
@@ -85,6 +87,8 @@ VERSION_TAG = re.compile(r"\d+\.\d+")
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 PIN_LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?==\S+")
 HASH = re.compile(r"--hash=sha256:[0-9a-f]{64}")
+USES = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)")
+ACTION_SHA = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 
 
 @dataclass(frozen=True)
@@ -234,6 +238,26 @@ def compose_violations(path: str, text: str) -> list[Violation]:
     return found
 
 
+def workflow_violations(path: str, text: str) -> list[Violation]:
+    """Every action reference is immutable: a commit SHA, local, or a digest."""
+    found: list[Violation] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        match = USES.match(line)
+        if not match:
+            continue
+        action = match.group(1)
+        if action.startswith("./") or ACTION_SHA.match(action):
+            continue
+        if action.startswith("docker://") and DIGEST.search(action):
+            continue
+        found.append(
+            Violation(
+                path, number, "unpinned-action", f"{action}: not pinned to a commit SHA"
+            )
+        )
+    return found
+
+
 def lock_violations(path: str, text: str) -> list[Violation]:
     """Every requirement in a runtime lock is an exact pin with a sha256 hash."""
     found: list[Violation] = []
@@ -291,6 +315,10 @@ def check_pins(root: Path) -> list[Violation]:
             continue
         if name == "Dockerfile" or name.startswith("Dockerfile."):
             found += dockerfile_violations(relative, path.read_text(encoding="utf-8"))
+        elif relative.startswith(".github/workflows/") and name.endswith(
+            (".yml", ".yaml")
+        ):
+            found += workflow_violations(relative, path.read_text(encoding="utf-8"))
         elif re.fullmatch(r"(docker-)?compose(\.[\w-]+)?\.ya?ml", name):
             found += compose_violations(relative, path.read_text(encoding="utf-8"))
     return found

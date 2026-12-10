@@ -15,6 +15,7 @@ from check_supply_chain import (
     dockerfile_violations,
     image_problem,
     lock_violations,
+    workflow_violations,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -111,6 +112,25 @@ def test_compose_images() -> None:
     assert [(v.line, v.rule) for v in found] == [
         (4, "unpinned-compose-image"),
         (8, "missing-image"),
+    ]
+
+
+def test_workflow_actions_must_be_commit_pinned() -> None:
+    sha = "11d5960a326750d5838078e36cf38b85af677262"
+    text = (
+        f"      - uses: actions/checkout@{sha} # v4\n"
+        "      - uses: actions/setup-node@v4\n"
+        "        uses: ./.github/actions/local\n"
+        f"      - uses: 'docker/login-action@{sha}'\n"
+        "      - uses: docker://alpine:3.20\n"
+        "      - uses: docker://alpine@sha256:" + "0" * 64 + "\n"
+        "      - uses: owner/repo/path@main\n"
+    )
+    found = workflow_violations("ci.yml", text)
+    assert [(v.line, v.rule) for v in found] == [
+        (2, "unpinned-action"),
+        (5, "unpinned-action"),
+        (7, "unpinned-action"),
     ]
 
 
