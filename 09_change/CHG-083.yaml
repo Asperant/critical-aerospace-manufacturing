@@ -1,0 +1,84 @@
+CHG-083:
+  title: Add the world-scoped canonical facility-state snapshot contract
+  trigger: Project-owner decision on 2026-12-10 authorizing the facility-state snapshot and authenticated read-only Core query.
+  reason: Existing SchedulingSnapshot and lot operational-semantics contracts do not provide a consistent, provenance-bound facility state cut for the Twin and Operations BFF.
+  class: C3
+  review_risk_class: CR-2
+  raised_in: M6
+  raised_on: 2026-12-10
+  owner: Asrın
+  application_control_item: WP-CORE-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  human_decision_basis: Project-owner instruction in Campaign 01 — Project Owner Decisions and Implementation Authorization, 2026-12-10.
+  decision_basis: "The project owner explicitly authorized core.facility-state-snapshot.v1, a world/run/branch/as-of scoped authenticated read-only Core query, and a rebuildable Twin projection while retaining Simulator physical-state authority and preserving SchedulingSnapshot v1."
+  scope:
+    - Publish the additive core.facility-state-snapshot.v1 contract with explicit source provenance, revision consistency, freshness, completeness, unknown-state and epistemic semantics.
+    - Implement the Core-owned read query from legitimate canonical Core and Simulator producer paths; keep Core and Simulator revisions distinct and reject incompatible cuts.
+    - Define `GET /internal/v1/facility-state-snapshots/{world_id}`, operation `getCoreFacilityStateSnapshotV1` v1, and trusted authenticated service/delegated actor context without trusting caller-supplied actor or permission headers.
+    - Bind the Twin world-scoped rebuildable projection and BFF FacilityStateReader to the contract in their owner WPs; preserve the existing browser-facing facility-state v1 contract and SchedulingSnapshot v1.
+    - Accept a complete facility view only when authoritative state and provenance are complete and consistent; keep unknown or unavailable state explicit and fail closed.
+  affected_requirements:
+    - FR-CORE-003
+    - FR-TWIN-010
+    - FR-UI-001
+    - FR-UI-002
+  precise_requirement: Additive internal query/projection contract; no change to canonical manufacturing transition semantics or browser-facing v1 payload.
+  affected_architecture:
+    - ARCH-CORE
+    - ARCH-TWIN
+    - ARCH-EDGE-BFF
+    - ARCH-WORLD
+  affected_contracts:
+    - id: core.facility-state-query.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [manufacturing-core, digital-twin-service]
+    - id: core.facility-state-snapshot.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [manufacturing-core, digital-twin-service, operations-bff]
+  affected_work_packages:
+    - WP-CORE-001
+    - WP-TWIN-003
+    - WP-UI-001
+    - WP-UI-002
+    - WP-EVT-002
+  affected_dependencies:
+    - DEP-030
+  affected_evidence:
+    - TEST-CORE-FACILITY-SNAPSHOT
+    - TEST-TWIN-FACILITY-SNAPSHOT
+    - AV-SCEN-01
+    - TEST-UI-BROWSER
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected:
+      - Existing SchedulingSnapshot v1 consumers and evidence remain bound to their existing contract.
+      - Existing browser-facing facility-state v1 shape remains unchanged.
+    rerun_required:
+      - Core contract/query positive and negative tests
+      - PostgreSQL/NATS/Twin/BFF/browser facility-state integration and recovery acceptance
+  security_authority_impact: Internal read-only transport requires authenticated service identity and validated delegated actor context; no authority to mutate Core, no trusted arbitrary identity headers, and no change to Simulator physical execution authority.
+  risks:
+    - Joining incompatible Core and Simulator revisions could present a false current state; provenance and explicit revision correspondence are required, otherwise query completeness is unavailable.
+    - A rebuildable Twin projection can lag or contain gaps; stale/degraded state must remain visible and cannot be returned as complete current state.
+  conditions:
+    - Simulator remains authoritative for physical equipment observations wherever assigned.
+    - Never fabricate missing state or treat Core UUID revisions as Simulator-local revisions.
+    - Do not remove existing fail-closed behavior or claim integrated acceptance from fixtures.
+  rollout: Merge the Core contract/query slice first, then sequence producer integration, Twin projection, BFF binding and real browser acceptance through each canonical owner WP.
+  rollback: Revert the additive contract/query and consumer bindings; preserve existing SchedulingSnapshot v1 and browser-facing v1 behavior.
+  required_rerun:
+    - Focused schema, query, auth-context and projection tests
+    - Real PostgreSQL/NATS/Twin/BFF/browser positive and negative acceptance
+  documentation_updates:
+    - packages/contracts/registry/core.facility-state-snapshot.v1.json
+    - packages/contracts/registry/core.facility-state-query.v1.json
+    - services/manufacturing-core/contracts/v1/facility-state-query-request.v1.schema.json
+    - services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json
+    - docs/09_Change_Control_Process.md
+    - 09_change/CHG-083.yaml
+    - 09_change/change_requests.csv
+  freeze_context: POST_M6_PERMITTED

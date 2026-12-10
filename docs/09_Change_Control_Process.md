@@ -35,6 +35,10 @@ Approved project-owner decision on 2026-11-25, recorded in `09_change/CHG-082.ya
 
 ---
 
+## CHG-083 / WP-CORE-001 — World-scoped facility-state snapshot
+
+Approved project-owner decision on 2026-12-10, recorded in `09_change/CHG-083.yaml`. The additive `core.facility-state-snapshot.v1` contract provides a provenance-bound, world/run/branch/as-of scoped operational cut for authenticated read-only Core query and rebuildable Twin projection. Core remains the canonical authority for manufacturing state; Simulator remains the authoritative producer of simulated physical execution and equipment observations. Core and Simulator revisions remain distinct and can only be combined under an explicit source binding. Unknown, unavailable, stale or incompatible state cannot be presented as complete. Existing `core.scheduling-snapshot.v1` and browser-facing facility-state v1 remain unchanged. Consumer and transport implementation, real PostgreSQL/NATS/Twin/BFF/browser acceptance, and their negative paths remain required under the named owner WPs; this change record does not claim that acceptance.
+
 ## Table of Contents
 
 1. Doctrine and Scope
