@@ -7,6 +7,13 @@ from ai_intelligence.rag.access import (
     UntrustedDocument,
     assemble_untrusted_document_data,
 )
+from ai_intelligence.rag.evidence import (
+    DocumentaryEvidence,
+    EvidenceClass,
+    OperationalEvidence,
+    OperationalSourceType,
+    evidence_payload,
+)
 from ai_intelligence.rag.models import (
     AuthorityClass,
     CorpusVersion,
@@ -42,9 +49,13 @@ __all__ = [
     "DocumentLifecycle",
     "DocumentVersion",
     "DocumentaryCitation",
+    "DocumentaryEvidence",
     "DenseEncoder",
+    "EvidenceClass",
     "KnowledgeChunk",
     "KnowledgeSource",
+    "OperationalEvidence",
+    "OperationalSourceType",
     "PolicyBoundRetriever",
     "QdrantRetriever",
     "RetrievalEntry",
@@ -61,4 +72,5 @@ __all__ = [
     "SourceRights",
     "UntrustedDocument",
     "assemble_untrusted_document_data",
+    "evidence_payload",
 ]
