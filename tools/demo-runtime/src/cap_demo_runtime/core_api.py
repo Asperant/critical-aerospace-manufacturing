@@ -5,7 +5,8 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -16,6 +17,16 @@ from manufacturing_core.commands import (
     PlaceLotOnHold,
 )
 from manufacturing_core.domain import Lot
+from manufacturing_core.facility_state_http_v1 import (
+    FacilityStateQueryError,
+    FacilityStateQueryRequestV1,
+    TrustedFacilityQueryContextV1,
+    bind_core_facility_state_query_v1,
+)
+from manufacturing_core.facility_state_v1 import (
+    FacilitySnapshotQueryError,
+    query_core_facility_state_v1,
+)
 from manufacturing_core.observability import (
     CORRELATION_HEADER,
     CoreHealth,
@@ -113,6 +124,67 @@ def create_app() -> FastAPI:
             status_code=200 if result.status == "READY" else 503,
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get(
+        "/internal/v1/facility-state-snapshots/{world_id}",
+        operation_id="getCoreFacilityStateSnapshotV1",
+    )
+    def facility_state_snapshot(  # pyright: ignore[reportUnusedFunction]
+        world_id: str,
+        request: Request,
+        simulation_run_id: str | None = Query(...),
+        branch_id: str | None = Query(...),
+        as_of_mode: Literal["CURRENT", "AS_OF"] = Query(...),
+        as_of: datetime | None = None,
+    ) -> dict[str, object]:
+        """Authenticated, read-only Core facts for Twin snapshot projection.
+
+        Only trusted auth/trace middleware may attach the context object. The
+        handler does not inspect caller identity, actor, permission or trace
+        headers, and it is deliberately unavailable until that middleware has
+        authenticated the service principal.
+        """
+        trusted_context = getattr(request.state, "trusted_facility_query_context", None)
+        if not isinstance(trusted_context, TrustedFacilityQueryContextV1):
+            raise HTTPException(
+                status_code=401, detail="authenticated service required"
+            )
+        try:
+            query = FacilityStateQueryRequestV1(
+                contract_version="core.facility-state-query.v1",
+                world_id=world_id,
+                simulation_run_id=simulation_run_id,
+                branch_id=branch_id,
+                as_of_mode=as_of_mode,
+                as_of=as_of,
+            )
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="facility query contract rejected"
+            ) from exc
+        try:
+            bound = bind_core_facility_state_query_v1(
+                query,
+                path_world_id=world_id,
+                trusted_context=trusted_context,
+            )
+        except FacilityStateQueryError as exc:
+            raise HTTPException(
+                status_code=403, detail="facility query denied"
+            ) from exc
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                result = query_core_facility_state_v1(bound, connection)
+        except FacilitySnapshotQueryError as exc:
+            status = 409 if exc.code == "HISTORICAL_SNAPSHOT_UNAVAILABLE" else 503
+            raise HTTPException(
+                status_code=status, detail="facility snapshot unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="facility snapshot unavailable"
+            ) from exc
+        return result.as_contract()
 
     @app.post("/v1/commands")
     def command(body: dict[str, object]) -> dict[str, object]:
