@@ -95,6 +95,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Secret scan of all Git history and the tree (WP-SEC-005)
+        run: python3 ci/scripts/secret_scan.py --history --rev HEAD --tree
       - name: Install pinned uv
         run: pipx install "uv==${UV_VERSION}"
       - name: Sync locked CI toolchain
@@ -405,6 +408,13 @@ jobs:
           infra/compose/stack.sh env >> "$GITHUB_ENV"
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
+      - name: Built images hold none of this run's live secrets (WP-SEC-005)
+        run: |
+          python3 ci/scripts/secret_scan.py \
+            --known-values "${HOME}/.local/state/cap-platform/credentials.env" \
+            --image cap-platform/demo-runtime:0.1.0 \
+            --image cap-platform/command-center-web:0.1.0 \
+            --image cap-platform/mlflow:3.16.1-cap1
       - name: Migration stage tests (REAL PostgreSQL, WP-CICD-003)
         run: PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests/test_migrations_real.py -m integration -q -p pytest_quarantine
       - name: Artifact store tests (REAL SeaweedFS, WP-OBJ-001)

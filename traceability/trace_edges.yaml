@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 753c917913f260658cb74a1da182f86455465d093da571e6299df42b5e699d08
+  sha256: 5ab69ed3d43edcdd5bf033a36006341d2fa48237d41cfe369768ef5747bf85f8
 requirements:
   FR-GOV-001:
     meta:
@@ -3198,13 +3198,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: non-Git secret injection for formal runtime
       deployable: runtime secrets/config mechanism
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/compose/stack.sh; tools/release/src/cap_release/deploy.py; tools/release/src/cap_release/manifest.py; ci/scripts/secret_scan.py; ci/secret_scan_allowlist.json; ci/tests/test_secret_scan.py
   FR-SEC-007:
     meta:
       class: F1
@@ -8149,7 +8149,12 @@ edges:
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "PLAT-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "GIT-INV-14", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SECRET", "applicability": "PLANNED"}
-- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/deploy.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/manifest.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:ci/scripts/secret_scan.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:ci/secret_scan_allowlist.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_secret_scan.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-006", "relation": "GOVERNED_BY", "to": "secret sourcing configuration", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "VERIFIED_BY", "to": "TEST-SEC-SECRETS", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "VERIFIED_BY", "to": "INSP-DEP-HOST", "applicability": "PLANNED"}
