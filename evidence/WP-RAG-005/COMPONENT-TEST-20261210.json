@@ -4,9 +4,9 @@
   "requirements": ["FR-RAG-002"],
   "test_id": "TEST-RAG-005-001",
   "executed_at": "2026-12-10",
-  "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_evidence.py -q -p no:cacheprovider",
+  "command": "uv run --project ci --locked python -m pytest services/ai-intelligence/tests/test_rag_evidence.py -q",
   "result": "PASS",
-  "summary": {"passed": 5, "failed": 0, "skipped": 0, "duration_seconds": 1.87},
+  "summary": {"passed": 5, "failed": 0, "skipped": 0, "duration_seconds": 1.84},
   "boundary_mode": "FIXTURE_ALLOWED",
   "covered": [
     "IC-AI-001 documentary and operational evidence payloads are disjoint discriminated shapes",

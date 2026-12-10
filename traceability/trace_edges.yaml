@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 8bd9689627971ebe757e61a1b1232f2e20accedcb9f9062885feb09c398d542f
+  sha256: dc72c2f1d367eba29713596fc42c7933f50b8ea30707f372da40a0d700351f86
 requirements:
   FR-GOV-001:
     meta:
@@ -1625,7 +1625,7 @@ requirements:
     realization:
       surface: sparse retrieval profile
       deployable: ai-intelligence-service (RAG) + Qdrant
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/retrieval.py
   FR-RAG-004:
     meta:
       class: F1
@@ -1643,7 +1643,7 @@ requirements:
     realization:
       surface: 'dense retrieval profile (embedding model: OD-RAG-02)'
       deployable: ai-intelligence-service (RAG) + Qdrant
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/retrieval.py
   FR-RAG-005:
     meta:
       class: F1
@@ -1661,7 +1661,7 @@ requirements:
     realization:
       surface: hybrid retrieval via Qdrant native fusion
       deployable: ai-intelligence-service (RAG) + Qdrant
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/retrieval.py
   FR-RAG-006:
     meta:
       class: F1
@@ -7106,7 +7106,7 @@ edges:
 - {"from": "FR-RAG-003", "relation": "DERIVED_FROM", "to": "RAG-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-RAG-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/retrieval.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-003", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
@@ -7114,7 +7114,7 @@ edges:
 - {"from": "FR-RAG-004", "relation": "DERIVED_FROM", "to": "ITEM-61", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-RAG-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/retrieval.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-004", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
@@ -7123,7 +7123,7 @@ edges:
 - {"from": "FR-RAG-005", "relation": "DERIVED_FROM", "to": "TECH-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-RAG-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/retrieval.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-005", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
