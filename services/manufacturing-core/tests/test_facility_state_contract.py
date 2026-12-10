@@ -69,6 +69,12 @@ def test_complete_snapshot_cannot_claim_unknown_or_missing_facts() -> None:
         VALIDATOR.validate(invalid)
 
     invalid = json.loads(json.dumps(FIXTURE))
+    invalid["sources"][0]["correspondence_id"] = None
+
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(invalid)
+
+    invalid = json.loads(json.dumps(FIXTURE))
     invalid["completeness"]["missing_facts"] = ["lot.route_position"]
 
     with pytest.raises(ValidationError):

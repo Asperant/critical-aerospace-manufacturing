@@ -86,6 +86,7 @@
       "then": {
         "properties": {
           "completeness": {"properties": {"missing_facts": {"maxItems": 0}}},
+          "sources": {"items": {"properties": {"correspondence_id": {"type": "string"}}}},
           "equipment": {"items": {"properties": {"equipment_state": {"type": "string"}, "maintenance_state": {"type": "string"}}}},
           "lots": {"items": {"properties": {"core_revision": {"type": "string"}, "lifecycle_state": {"type": "string"}, "execution_state": {"type": "string"}, "active_hold_ids": {"type": "array"}, "route_position": {"type": "object"}}}}
         }
