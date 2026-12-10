@@ -20,6 +20,10 @@ const root = {
     ErrorEnvelope: { $ref: "common.schema.json#/$defs/ErrorEnvelope" },
     ManufacturingOverviewResponse: { $ref: "overview-query.schema.json" },
     FacilityStateResponse: { $ref: "facility-state.schema.json" },
+    ApprovalsQueryResponse: { $ref: "approvals-query.schema.json" },
+    ApprovalDetailResponse: { $ref: "approval-detail.schema.json" },
+    ApprovalDecisionRequest: { $ref: "approval-decision.schema.json" },
+    ApprovalDecisionReceipt: { $ref: "approval-decision-receipt.schema.json" },
   },
 };
 

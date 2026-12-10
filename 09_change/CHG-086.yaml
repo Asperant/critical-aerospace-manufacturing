@@ -1,0 +1,47 @@
+CHG-086:
+  title: Define the Approval Center browser query and decision contracts
+  trigger: WP-UI-006 is STARTABLE after DEP-107 COMPONENT_READY; its canonical deliverables require pending/completed approval views, binding and risk context, and authenticated approval/rejection, while the existing BFF contract has no approval query or decision surface.
+  reason: The browser needs a minimal versioned BFF contract to inspect persisted HITL approval facts and record a decision intent. The BFF must not acquire approval, policy, persistence, or protected-action execution authority.
+  class: C3
+  review_risk_class: CR-4
+  raised_in: S5
+  owner: Asrın
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: "Explicit owner authorization in the Campaign 02 instruction dated 2026-12-11: define and implement the minimum canonical BFF approval query and decision contracts for WP-UI-006, preserving exact proposal/plan binding, expected revision, expiry, authenticated human identity, rejection reason, policy version and non-self-approval. DEP-108 remains an integration gate."
+  scope:
+    - Add authenticated, no-store pending/completed/list and approval-detail BFF queries carrying exact persisted action/plan/revision/risk/policy/freshness/expiry and audit facts.
+    - Add a CSRF-protected decision-intent route with exact request revision, idempotency key, approve/reject and required rejection reason; actor identity is attached from the validated server session only.
+    - Delegate decisions to the approval authority, which must recheck exact binding, freshness, expiry, policy, approver role/quorum, dual approval and non-self-approval. A receipt records approval intent only and never means protected execution.
+    - Keep unavailable, malformed, ambiguous, stale, expired and unknown authority responses fail-closed.
+  invariants_preserved:
+    - The BFF owns no approval policy, durable approval state, canonical manufacturing state or protected-action execution authority.
+    - Browser actor, role, principal, session or identity values are rejected and never forwarded as authority.
+    - Approval records bind the exact proposal revision and, when present, the exact recovery-plan ID and content digest.
+    - The owning authority reauthorizes each decision; backend acceptance is not execution or verified effect.
+    - DEP-108 real Keycloak integration remains an INTEGRATION gate; no WP DONE or integration acceptance is established.
+  affected_requirements: [FR-UI-006, NFR-UX-003]
+  affected_architecture: [ARCH-EDGE-WEB, ARCH-HITL-UI]
+  affected_contracts:
+    - id: bff.operations-bff.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [command-center-web, operations-bff]
+  affected_work_packages: [WP-UI-006]
+  affected_dependencies: [DEP-107, DEP-108]
+  affected_evidence:
+    - services/operations-bff/contracts/v1/approval*.schema.json
+    - services/operations-bff/tests/test_approval_center.py
+    - services/command-center-web/src/routes/ApprovalsPage.tsx
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing session, login, command and facility-state contracts retain their current meaning.]
+    rerun_required: [BFF contract validation, BFF approval query/decision tests, frontend tests/typecheck, current-head PR CI.]
+  security_authority_impact: Bounded protected-authority browser surface. Approval policy and every decision remain with the owning backend authority; no self-approval, identity spoofing, execution, or canonical-state mutation is introduced.
+  rollout: Merge only after canonical contract validation, focused negative-path tests and required CI pass. Approval routes remain unavailable until a real approval-authority adapter is wired; no in-memory production approval source is permitted.
+  rollback: Revert this additive contract and implementation together; no approval records or canonical state are migrated or replayed.
+  required_rerun: [projectctl validate, operations-bff approval contract and focused tests, command-center-web tests and typecheck]
+  documentation_updates: [09_change/CHG-086.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

@@ -1351,6 +1351,20 @@ readiness or lifecycle state is changed.
 
 ## CHG-078 — publish the Core lot operational-semantics contract and bind it to DEP-038
 
+## CHG-086 — define the Approval Center BFF query and decision contracts
+
+The approved WP-UI-006 contract adds authenticated, no-store approval list and
+detail queries plus a CSRF-protected decision-intent route. Query responses
+preserve the exact proposal and optional recovery-plan binding, expected
+revision, risk, policy version, freshness, expiry, consequence context and audit
+records. The BFF derives actor identity from its validated session and delegates
+decisions to the owning authority. That authority must recheck exact binding,
+revision, expiry, freshness, policy, role/quorum, dual approval and
+non-self-approval. A decision receipt records approval intent only; it cannot
+claim protected execution or canonical state change. Missing or invalid
+authority data fails closed. DEP-108 real Keycloak integration remains a later
+integration gate, and this change does not establish WP DONE.
+
 CHG-078 / CTRL-HOST-050 is a C1 additive Core contract and edge reconciliation
 for DEP-038. The merged WP-CORE-002/004 hold, re-entrant execution and rework
 semantics had no versioned consumer-facing schema or fixture, and PR existence

@@ -1,6 +1,46 @@
 /* GENERATED from services/operations-bff/contracts/v1 by scripts/generate-contract-types.mjs.
  * Do not edit; run `npm run contract:generate`. */
 
+/**
+ * This interface was referenced by `ContractRoot`'s JSON-Schema
+ * via the `definition` "ApprovalDecisionRequest".
+ */
+export type ApprovalCenterDecisionIntent =
+  | {
+      contract_version: "bff.approval-decision.v1";
+      decision: "APPROVE";
+      /**
+       * Opaque nonblank identifier or revision token. Compared for equality only.
+       */
+      expected_revision: string;
+      /**
+       * Opaque nonblank identifier or revision token. Compared for equality only.
+       */
+      policy_version: string;
+      /**
+       * Opaque nonblank identifier or revision token. Compared for equality only.
+       */
+      idempotency_key: string;
+      rejection_reason: null;
+    }
+  | {
+      contract_version: "bff.approval-decision.v1";
+      decision: "REJECT";
+      /**
+       * Opaque nonblank identifier or revision token. Compared for equality only.
+       */
+      expected_revision: string;
+      /**
+       * Opaque nonblank identifier or revision token. Compared for equality only.
+       */
+      policy_version: string;
+      /**
+       * Opaque nonblank identifier or revision token. Compared for equality only.
+       */
+      idempotency_key: string;
+      rejection_reason: string;
+    };
+
 export interface ContractRoot {}
 /**
  * Current authenticated BFF session. Session management belongs to the BFF only; it carries no domain facts and no access, refresh or ID tokens. The browser holds only an HttpOnly session cookie.
@@ -316,4 +356,192 @@ export interface RoutePosition {
    * Opaque nonblank identifier or revision token. Compared for equality only.
    */
   operation_class_id: string;
+}
+/**
+ * This interface was referenced by `ContractRoot`'s JSON-Schema
+ * via the `definition` "ApprovalsQueryResponse".
+ */
+export interface ApprovalCenterQueryResponse {
+  contract_version: "bff.approvals-query.v1";
+  status_filter: "PENDING" | "COMPLETED" | "ALL";
+  /**
+   * @maxItems 100
+   */
+  items: Summary[];
+  page: {
+    limit: number;
+    next_cursor: string | null;
+  };
+  /**
+   * UTC RFC 3339 instant with a literal Z suffix.
+   */
+  generated_at: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  correlation_id: string;
+}
+export interface Summary {
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  approval_request_id: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  revision: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "SUPERSEDED";
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  requester_actor_id: string;
+  /**
+   * UTC RFC 3339 instant with a literal Z suffix.
+   */
+  created_at: string;
+  /**
+   * UTC RFC 3339 instant with a literal Z suffix.
+   */
+  expires_at: string;
+  freshness: "CURRENT" | "STALE" | "EXPIRED" | "UNKNOWN";
+  binding: Binding;
+}
+export interface Binding {
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  action_proposal_id: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  proposal_revision: string;
+  recovery_plan_id: string | null;
+  recovery_plan_content_digest: string | null;
+  schedule_candidate_id: string | null;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  target: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  world_id: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  base_revision: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  decision_context_version: string;
+  authority: AuthorityBinding;
+}
+export interface AuthorityBinding {
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  risk_class: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  policy_id: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  policy_version: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  action_id: string;
+  action_version: number;
+  variant: string | null;
+  authority_level: "L0" | "L1" | "L2" | "L3" | "L4";
+  decision: "HUMAN_REQUIRED" | "DUAL_APPROVAL_REQUIRED" | "BREAK_GLASS_ONLY";
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  reason_code: string;
+  hard_human_required: boolean;
+  dual_approval_required: boolean;
+  /**
+   * @minItems 1
+   *
+   * Items: Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  required_approver_roles: [string, ...string[]];
+  required_approval_count: number;
+}
+/**
+ * This interface was referenced by `ContractRoot`'s JSON-Schema
+ * via the `definition` "ApprovalDetailResponse".
+ */
+export interface ApprovalCenterDetailResponse {
+  contract_version: "bff.approval-detail.v1";
+  item: Summary;
+  audit_records: AuditRecord[];
+  consequence_summary: string;
+}
+export interface AuditRecord {
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  record_id: string;
+  decision: "PENDING" | "APPROVED" | "REJECTED";
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  actor_id: string;
+  actor_type: "HUMAN" | "SERVICE";
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  role: string;
+  /**
+   * UTC RFC 3339 instant with a literal Z suffix.
+   */
+  recorded_at: string;
+  binding_sha256: string;
+  rejection_reason?: string;
+}
+/**
+ * This interface was referenced by `ContractRoot`'s JSON-Schema
+ * via the `definition` "ApprovalDecisionReceipt".
+ */
+export interface ApprovalDecisionRecordReceipt {
+  contract_version: "bff.approval-decision-receipt.v1";
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  approval_request_id: string;
+  outcome: "RECORDED" | "REJECTED" | "STALE" | "EXPIRED" | "FORBIDDEN" | "CONFLICT";
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  revision: string;
+  acted_as: ActorRef;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  policy_version: string;
+  /**
+   * UTC RFC 3339 instant with a literal Z suffix.
+   */
+  recorded_at: string;
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  correlation_id: string;
+}
+/**
+ * Who the BFF acted as. Presentation echo of the session-derived ActorContext actor.
+ */
+export interface ActorRef {
+  /**
+   * Opaque nonblank identifier or revision token. Compared for equality only.
+   */
+  actor_id: string;
+  /**
+   * Always SESSION: actor identity is never supplied by the browser.
+   */
+  derived_from: "SESSION";
 }
