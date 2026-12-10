@@ -13,6 +13,17 @@ from ai_intelligence.rag.models import (
     SourceOrigin,
     SourceRights,
 )
+from ai_intelligence.rag.retrieval import (
+    DenseEncoder,
+    QdrantRetriever,
+    RetrievalEntry,
+    RetrievalError,
+    RetrievalMode,
+    RetrievalProfile,
+    RetrievalResult,
+    SearchHit,
+    SparseVocabulary,
+)
 
 __all__ = [
     "AuthorityClass",
@@ -20,9 +31,18 @@ __all__ = [
     "Document",
     "DocumentLifecycle",
     "DocumentVersion",
+    "DenseEncoder",
     "KnowledgeChunk",
     "KnowledgeSource",
+    "QdrantRetriever",
+    "RetrievalEntry",
+    "RetrievalError",
+    "RetrievalMode",
+    "RetrievalProfile",
+    "RetrievalResult",
     "RightsReviewStatus",
+    "SearchHit",
+    "SparseVocabulary",
     "SourceFamily",
     "SourceOrigin",
     "SourceRights",
