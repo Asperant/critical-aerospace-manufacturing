@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: fed88869ea18a003b1742251be0e9ebf9f30e9c6e9c8d25e09d7400fa02f9a1d
+  sha256: 192cfc2efbd10d54340b23b7ad5ade15e638ab8868b65e8b3da51eb2dc1d1c61
 requirements:
   FR-GOV-001:
     meta:
@@ -1916,9 +1916,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: ActionProposal/Recommendation object (no command semantics)
+      surface: Schema-validated Recommendation and ActionProposal object (proposal only; no command semantics)
       deployable: ai-intelligence-service → automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py
   FR-AI-010:
     meta:
       class: F1
@@ -1934,9 +1934,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: proposal base-revision/world/evidence-set binding
+      surface: Trusted WorldID/base-revision/evidence/policy binding with content revision, expiry and freshness rejection
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py
   FR-AI-011:
     meta:
       class: F1
@@ -7308,8 +7308,11 @@ edges:
 - {"from": "FR-AI-009", "relation": "DERIVED_FROM", "to": "INT-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROPOSAL", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "EXPOSED_BY", "to": "IC-AI-004 Recommendation", "applicability": "PLANNED"}
-- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/recommendation.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/proposals.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_action_proposals.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
+- {"from": "FR-AI-009", "relation": "VERIFIED_BY", "to": "TEST-AI-BINDING", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "VERIFIED_BY", "to": "BENCH-RQ3-001", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}
@@ -7319,7 +7322,9 @@ edges:
 - {"from": "FR-AI-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROPOSAL", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-FRESHNESS", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "EXPOSED_BY", "to": "IC-AI-004 Recommendation (binding fields)", "applicability": "PLANNED"}
-- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/recommendation.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/proposals.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_action_proposals.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "VERIFIED_BY", "to": "TEST-AI-BINDING", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "DERIVED_FROM", "to": "ITEM-28", "applicability": "PLANNED"}

@@ -1944,7 +1944,7 @@ For FRs the **declared verification codes** come from the Item 81 catalog (T/E/N
 | FR-AI-006 | F1 | T/B | TEST-AI-OUTPUT, BENCH-RQ1-001 | — | REAL | Y |
 | FR-AI-007 | F1 | T/B | TEST-AI-OUTPUT, BENCH-RQ1-001 | — | REAL | Y |
 | FR-AI-008 | F1 | T/B | TEST-AI-OUTPUT, BENCH-RQ1-001 | AV-SCEN-03 | REAL | Y |
-| FR-AI-009 | F1 | T/N/E | TEST-AUTH-NEG, BENCH-RQ3-001 | AV-SCEN-01 | REAL | Y |
+| FR-AI-009 | F1 | T/N/E | TEST-AI-BINDING, TEST-AUTH-NEG, BENCH-RQ3-001 | AV-SCEN-01 | REAL | Y |
 | FR-AI-010 | F1 | T/N | TEST-AI-BINDING | AV-SCEN-04 | FIXTURE_ALLOWED | — |
 | FR-AI-011 | F1 | I/B | INSP-AI-BEHAVIOR, BENCH-RQ1-001, INSP-REP-LLM | — | REAL | Y |
 | FR-AI-012 | F1 | T/N | TEST-AI-BUDGET | — | FIXTURE_ALLOWED | — |
@@ -2294,7 +2294,7 @@ Backward trace (Item 83 #44): every acceptance-relevant family maps to ≥1 requ
 | TEST-RAG-INJECTION | Asrın | Prompt-injection / retrieved-content cannot change authorization or policy (negative) | ENG-C | CI | EV-L2 | ITEM-26, ITEM-48 | — | 2 | FR-RAG-008, FR-SEC-009 |
 | TEST-AI-TOOLS | Asrın | Versioned typed tool interfaces; tool allowlist exposes only READ/SIMULATE/PROPOSE | ENG-C | CI | EV-L2 | ITEM-28, ITEM-23 | — | 2 | FR-AI-002, FR-AI-003 |
 | TEST-AI-OUTPUT | Asrın | RCA structured output: hypothesis vs evidence separation, evidence refs, conflict/missing, abstention, schema validation | ENG-B | CI | EV-L2 | ITEM-28, ITEM-29 | — | 8 | FR-RAG-002, FR-RAG-010, FR-AI-001, FR-AI-005, FR-AI-006, FR-AI-007, FR-AI-008, FR-AI-013 |
-| TEST-AI-BINDING | Asrın | Proposal ↔ evidence/revision/world context binding | ENG-C | CI | EV-L2 | ITEM-23, ITEM-28 | — | 1 | FR-AI-010 |
+| TEST-AI-BINDING | Asrın | Proposal ↔ evidence/revision/world and authority context binding; freshness invalidation on material changes | ENG-C | CI | EV-L2 | ITEM-23, ITEM-28 | — | 2 | FR-AI-009, FR-AI-010 |
 | TEST-AI-BUDGET | Asrın | AgentBudgetProfile enforcement and bounded termination (no unbounded loop) | ENG-D | CI | EV-L2 | ITEM-28, ITEM-54 | — | 1 | FR-AI-012 |
 | TEST-AUTH-NEG | Asrın | Cross-cutting authority negative suite: AI mutation/self-approval/credential/bypass attempts (AUTH-INV family) | ENG-C | CI | EV-L2 | ITEM-23, ITEM-48, ITEM-50 | — | 15 | FR-CORE-008, FR-CORE-013, FR-TWIN-008, FR-AI-003, FR-AI-004, FR-AI-009, FR-SCH-014, FR-AUTO-012, FR-AUTO-013, FR-HITL-001, FR-SEC-002, FR-SEC-004, FR-SEC-005, FR-SEC-009, NFR-SEC-004 |
 | TEST-SCH-CONSTRAINTS | Batu | Property-based hard-constraint feasibility (not golden snapshots only, TEST-INV-17) | ENG-B | CI | EV-L2 | ITEM-19, ITEM-50 | — | 3 | FR-SCH-001, FR-SCH-004, FR-SCH-009 |
@@ -4907,9 +4907,9 @@ FR-AI-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-009 L169990"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-02, AUTO-INV-01, INT-INV-11]
   ALLOCATED_TO: [ARCH-AI-PROPOSAL]
-  REALIZED_BY: {surface: "ActionProposal/Recommendation object (no command semantics)", deployable: "ai-intelligence-service → automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Schema-validated Recommendation and ActionProposal object (proposal only; no command semantics)", deployable: "ai-intelligence-service → automation-service", ref: "services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py"}
   EXPOSED_BY: ["IC-AI-004 Recommendation"]
-  VERIFIED_BY: [TEST-AUTH-NEG, BENCH-RQ3-001]
+  VERIFIED_BY: [TEST-AI-BINDING, TEST-AUTH-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
@@ -4919,7 +4919,7 @@ FR-AI-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-010 L169991"}
   DERIVED_FROM: [ITEM-23, ITEM-24, DT-INV-07, INT-INV-07]
   ALLOCATED_TO: [ARCH-AI-PROPOSAL, ARCH-TWIN-FRESHNESS]
-  REALIZED_BY: {surface: "proposal base-revision/world/evidence-set binding", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Trusted WorldID/base-revision/evidence/policy binding with content revision, expiry and freshness rejection", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py"}
   EXPOSED_BY: ["IC-AI-004 Recommendation (binding fields)"]
   VERIFIED_BY: [TEST-AI-BINDING]
   EXERCISED_IN: [AV-SCEN-04]
@@ -7697,6 +7697,18 @@ with FIXTURE_ALLOWED boundaries. The JetStream adapter check uses a test double
 and does not establish live NATS delivery, durable outbox behavior, model-serving
 integration, or M4/M5 dependency acceptance. EvidenceState remains
 EVIDENCE_PENDING.
+
+### 19.21 WP-AI-004 concrete Recommendation and binding assets
+
+| TestID | Concrete asset | Family | Source requirements |
+|---|---|---|---|
+| TEST-AI-004-001 | `services/ai-intelligence/tests/test_action_proposals.py`: IC-AI-004 schema and cross-field validation, trusted WorldID/base-revision/evidence/authority binding, content-revision and expiry checks, stale-context rejection, and proposal-only tool boundary | TEST-AI-BINDING, TEST-AUTH-NEG | FR-AI-009, FR-AI-010 |
+
+CI runs the focused suite in `t1-unit` with fixture-backed trusted contexts; this
+does not prove Automation persistence, authenticated approval or execution-time
+receiver integration. No AV-SCEN-01/04 or BENCH-RQ3-001 acceptance is claimed.
+Those integration/evaluation obligations remain open and EvidenceState stays
+`EVIDENCE_PENDING`.
 
 ## 20. Rejected Alternatives
 
