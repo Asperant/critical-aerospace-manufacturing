@@ -12,8 +12,8 @@ from operations_bff.facility_state import facility_state_from_core_snapshot
 from operations_bff.overview import SourceUnavailable
 
 FIXTURE = (
-    Path(__file__).parents[3]
-    / "services/manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
+    Path(__file__).parents[2]
+    / "manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
 )
 
 
