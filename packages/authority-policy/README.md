@@ -37,6 +37,16 @@ machine return-to-service retain human approval requirements; schedule
 activation, production-impacting maintenance commitment, major priority change,
 and rework execution require human approval.
 
+`DispatchLot@v1` is an exact versioned ActionCatalog entry. Its default
+`UNCLASSIFIED` variant is denied. Only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` can
+be L2 when all deterministic gates pass. The Core permission check remains the
+separate exact `core.lot.dispatch` boundary; this package does not authenticate
+permission inputs or treat caller-supplied permission strings as credentials.
+Trusted Automation context must establish active schedule and revision binding,
+fresh lot revision and WorldID, lifecycle/execution/hold state, route operation,
+resource eligibility, deterministic policy and idempotency. Missing or
+untrusted facts remain denied.
+
 Numeric risk thresholds and RBAC are not introduced here because the canonical
 specification defers them. Contextual classification uses the canonical factor
 list and only the explicit default categories.

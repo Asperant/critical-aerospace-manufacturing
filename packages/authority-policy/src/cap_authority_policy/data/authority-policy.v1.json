@@ -41,6 +41,16 @@
       "decision": "AUTO_ALLOWED",
       "description": "Routine dispatch under an already active validated schedule."
     },
+    "UNCLASSIFIED": {
+      "authority_levels": ["L0"],
+      "decision": "DENIED",
+      "description": "An unclassified action context has no execution authority."
+    },
+    "ROUTINE_ACTIVE_VALIDATED_SCHEDULE": {
+      "authority_levels": ["L2"],
+      "decision": "AUTO_ALLOWED",
+      "description": "Routine dispatch only after every deterministic eligibility check passes."
+    },
     "BOUNDED_ROUTINE_RESCHEDULING": {
       "authority_levels": ["L2"],
       "decision": "AUTO_ALLOWED",
@@ -283,6 +293,30 @@
           "hard_human_required": false,
           "dual_approval_required": false,
           "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        }
+      }
+    },
+    {
+      "action_id": "DispatchLot",
+      "action_version": 1,
+      "default_variant": "UNCLASSIFIED",
+      "allowed_world_types": ["PRIMARY"],
+      "variants": {
+        "UNCLASSIFIED": {
+          "authority_level": "L0",
+          "decision": "DENIED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": false,
+          "requires_verified_trigger_fact": false
+        },
+        "ROUTINE_ACTIVE_VALIDATED_SCHEDULE": {
+          "authority_level": "L2",
+          "decision": "AUTO_ALLOWED",
+          "hard_human_required": false,
+          "dual_approval_required": false,
+          "requires_level2_eligibility": true,
           "requires_verified_trigger_fact": false
         }
       }

@@ -1,0 +1,75 @@
+CHG-086:
+  title: Classify DispatchLot v1 with exact guarded-automation conditions
+  trigger: The project owner approved a versioned DispatchLot@v1 ActionCatalog entry after the existing Core command permission check exposed that AuthorityPolicy had no classification for this protected action.
+  reason: Routine dispatch under a currently active validated schedule may use bounded L2 automation only when authenticated authority and every deterministic canonical eligibility condition is satisfied. Unclassified, incident, stale, mismatched, or otherwise unsupported contexts remain denied.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S5
+  raised_on: 2026-12-10
+  owner: Asrın
+  application_control_item: WP-SEC-003
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project owner authorization in Campaign 01 — Project Owner Decisions and Implementation Authorization, received 2026-12-10. No historical approval or timestamp is inferred. CHG-018 requires zero human approvals for repository development.
+  conditions:
+    - Action identifier and version are exactly DispatchLot@v1 and the permission remains exactly core.lot.dispatch.
+    - Default classification is UNCLASSIFIED with DENIED outcome; only ROUTINE_ACTIVE_VALIDATED_SCHEDULE may be L2 AUTO_ALLOWED.
+    - Every schedule, revision, WorldID, lifecycle, execution, hold, route-operation, resource, deterministic-policy and idempotency condition is derived from authenticated and canonical sources and fails closed when unknown.
+    - Permission strings supplied by an untrusted caller, wildcard permissions, AI execution, and widened demo permissions never grant authority.
+    - Concurrent AuthorityPolicy version/binding work in Campaign 02 is preserved and the final policy version follows the merged policy lineage.
+    - No WP is DONE until its own required authenticated authorization integration and AV-SCEN-03/04 acceptance are complete.
+  scope:
+    - Add the exact DispatchLot@v1 AuthorityPolicy/ActionCatalog classification with UNCLASSIFIED/DENIED default and a single deterministic L2 routine variant.
+    - Preserve and exercise Core's exact core.lot.dispatch authorization enforcement before command acceptance, mutation, or outbox effects.
+    - Add policy positive and negative tests for default, unsupported variant, world isolation, all L2 gates, exact command permission, and denied-effect behavior.
+    - Do not add schedule state or physical execution facts to Core where their canonical authority belongs to Scheduler or Simulator; trusted Automation context must bind these facts.
+  invariants_preserved:
+    - Core remains the only owner of authoritative manufacturing command transitions.
+    - Simulator remains authoritative for simulated physical execution; schedule candidates are not active schedules.
+    - Authorization is exact, fail-closed, world-scoped, fresh, auditable and idempotent.
+    - AI may propose but cannot execute protected manufacturing commands.
+    - Existing product HITL and exact approval binding semantics are unchanged.
+  affected_requirements: [FR-SEC-003, FR-CORE-004]
+  affected_architecture: [ARCH-CORE-CMD, ARCH-SEC-AUTHZ, ARCH-AUTO]
+  affected_contracts: [DispatchLot@v1, AuthorityPolicy@1.1.0]
+  affected_work_packages: [WP-SEC-003]
+  affected_dependencies: [DEP-016, DEP-017]
+  affected_evidence:
+    - services/manufacturing-core/src/manufacturing_core/authz.py
+    - services/manufacturing-core/src/manufacturing_core/transitions.py
+    - packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json
+    - packages/authority-policy/tests/test_policy.py
+    - services/manufacturing-core/tests/test_authz.py
+    - services/manufacturing-core/tests/persistence/test_transitions_persistence.py
+    - evidence/WP-SEC-003/DISPATCH-AUTHORIZATION-2026-12-08.md
+  evidence_staleness:
+    question_answered: true
+    stale:
+      - Existing Command RBAC tests do not establish the newly approved AuthorityPolicy variant.
+      - Existing local dispatch tests do not establish authenticated service-to-permission mapping or AV-SCEN-03/04 acceptance.
+    unaffected:
+      - Existing exact-permission, idempotency, hold rejection, and no-effect authorization-negative evidence remains specific to those predicates.
+    rerun_required:
+      - AuthorityPolicy and Core command authorization unit suites.
+      - PostgreSQL 18 denied-dispatch no-ledger/no-mutation/no-outbox integration.
+      - Authenticated runtime authorization and AV-SCEN-03/04 positive and negative acceptance when the canonical identity binding is available.
+      - Current-head required CI and projectctl validation.
+    limitation: The current runtime does not provide an authenticated Core ActorContext or complete validated-schedule identity binding. The classification and Core guard remain fail-closed; no authenticated API acceptance is claimed until those producer bindings exist.
+  security_authority_impact: Adds one exact, versioned L2 policy variant behind complete deterministic gates; no permission is widened and the default remains denied.
+  rollout: Merge only after required CI and policy compatibility checks pass. Automation must supply trusted facts from authenticated identity and canonical schedule, lot, route, resource and hold sources before selecting the L2 variant.
+  rollback: Revert the additive DispatchLot policy mapping and its tests. Keep the Core exact-permission check and all denial paths; do not remove or relax command authorization.
+  required_rerun:
+    - packages/authority-policy/tests/test_policy.py
+    - services/manufacturing-core/tests/test_authz.py
+    - services/manufacturing-core/tests/persistence/test_transitions_persistence.py
+    - authenticated AV-SCEN-03/04 integration when identity bindings are implemented
+  documentation_updates:
+    - 09_change/CHG-086.yaml
+    - 09_change/change_requests.csv
+    - docs/02_System_Architecture_Specification.md
+    - docs/04_Work_Breakdown_Structure.md
+    - docs/09_Change_Control_Process.md
+    - packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json
+  freeze_context: PRE_M6
