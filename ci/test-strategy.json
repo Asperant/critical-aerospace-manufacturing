@@ -192,6 +192,8 @@
     {"path": "services/ai-intelligence/tests/test_rag_ingestion.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_repository.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]}
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]}
   ]
 }

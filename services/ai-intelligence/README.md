@@ -70,6 +70,37 @@ These checks exercise the local boundary and fixture-backed adapters. They do
 not claim runtime integration with deployed Core, Twin, Simulator or proposal
 services, nor AV-SCEN-01 acceptance.
 
+## Provider identity and deterministic path
+
+`ai_intelligence.behavior.AIBehaviorBundle` binds provider/model identity to
+versioned prompt, toolset, retrieval, agent, runtime and guardrail configuration.
+Its content-addressed version changes when any constituent changes. The identity
+records a configured model alias separately from an optional provider-reported
+revision; it does not claim that an alias identifies immutable weights.
+
+`ai_intelligence.provider.ProviderGateway` is the provider-neutral call boundary.
+Remote and local adapters are injected through `LLMProvider`; this package adds
+no provider SDK, endpoint, credential source or default provider. Before a call,
+`EgressAuditor` requires a source and explicit secret, Oracle and rights-policy
+attestation for every JSON leaf. The audit sink receives a payload digest and
+stable finding codes, never payload values. Denied payloads do not reach an
+adapter. The attestation must come from trusted source/rights metadata; this
+module does not classify arbitrary source text or decide data rights. Until a
+trusted classifier and approved provider adapter are wired by application
+composition, remote provider use is not production-ready.
+
+`DeterministicTriageBaseline` provides a no-LLM path over already classified
+`ANOMALOUS`, `NORMAL` or `UNKNOWN` evidence signals. It can request review, report
+that supplied signals are normal, or abstain for insufficient evidence. It does
+not infer root causes, create proposals or represent simulated signals as factory
+truth.
+
+The gateway returns provider/model identity, behavior-bundle version, timestamps,
+request digest and raw response for a caller-owned evaluation recorder. This
+package does not persist raw outputs or claim the repeated-trial and aggregate
+uncertainty evidence required by `NFR-REP-009`; those formal evaluation records
+remain an integration/evidence obligation.
+
 ## Deterministic orchestration core
 
 `ai_intelligence.orchestrator.DeterministicOrchestrator` runs a trusted
