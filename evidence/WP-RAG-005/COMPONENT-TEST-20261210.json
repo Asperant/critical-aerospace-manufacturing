@@ -1,0 +1,24 @@
+{
+  "schema": "cap-component-test-evidence/v1",
+  "work_package": "WP-RAG-005",
+  "requirements": ["FR-RAG-002"],
+  "test_id": "TEST-RAG-005-001",
+  "executed_at": "2026-12-10",
+  "command": "uv run --project ci --locked python -m pytest services/ai-intelligence/tests/test_rag_evidence.py -q",
+  "result": "PASS",
+  "summary": {"passed": 5, "failed": 0, "skipped": 0, "duration_seconds": 1.84},
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "covered": [
+    "IC-AI-001 documentary and operational evidence payloads are disjoint discriminated shapes",
+    "documentary evidence binds exact DocumentVersion, citation, excerpt hash, retrieval method, rank and profile",
+    "relevance scores cannot be labeled as truth probabilities",
+    "operational evidence requires source type/reference, revision, world and observation time",
+    "cross-class fields, mismatched citations and unbound operational references are rejected"
+  ],
+  "limitations": [
+    "does not validate references against live operational producers or PostgreSQL",
+    "does not integrate the Evidence union into RootCauseAssessment or UI consumers",
+    "shared contract-registry registration is pending resolution of an active Campaign 01 edit to the same registry artifact",
+    "does not establish AV-SCEN-01, BENCH-RQ1-001 or WP DONE"
+  ]
+}

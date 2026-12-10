@@ -1,0 +1,32 @@
+{
+  "schema": "cap-component-test-evidence/v1",
+  "work_package": "WP-RAG-004",
+  "requirements": [
+    "FR-RAG-007",
+    "FR-RAG-008",
+    "FR-SEC-009"
+  ],
+  "verification_families": [
+    "TEST-RAG-RIGHTS",
+    "TEST-RAG-INJECTION"
+  ],
+  "test_id": "TEST-RAG-004-001",
+  "executed_at": "2026-12-10",
+  "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_access.py -q -p no:cacheprovider",
+  "result": "PASS",
+  "summary": {"passed": 5, "failed": 0, "skipped": 0, "duration_seconds": 1.83},
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "runtime": "Qdrant in-memory local mode",
+  "covered": [
+    "mandatory query-time exact CorpusVersion, approved-rights, ACTIVE-lifecycle and effective-time filters",
+    "stale/misrouted pending, expired, future-effective and retired points are excluded",
+    "eligibility payload is derived from a canonical DocumentVersionRecord",
+    "unapproved and Oracle-origin documents are refused",
+    "instruction-shaped source text remains a separate structured untrusted-data value with content hash binding"
+  ],
+  "limitations": [
+    "does not establish per-actor ACL or security-label policy; canonical label mapping remains unresolved",
+    "no live provider/orchestrator prompt assembly exists to integrate with this data wrapper",
+    "does not establish shared Qdrant integration, BENCH-RQ3-001, AV-SCEN-01 or WP DONE"
+  ]
+}

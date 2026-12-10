@@ -151,6 +151,13 @@ jobs:
         run: uv run --project ci --locked python -m pytest ci/tests -p pytest_quarantine
       - name: AI deterministic orchestrator tests (WP-AI-001)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
+
+      - name: AI proposal binding tests (WP-AI-004)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
+
+      - name: M1 predictive model contract tests (WP-ML-002)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py -q -p pytest_quarantine
+
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
       - name: Projectctl changed-scope regressions (PR)
@@ -166,6 +173,8 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
+      - name: AI provider and deterministic baseline tests (WP-AI-005)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q -p pytest_quarantine
       - name: Authority policy tests and typing (WP-HITL-001)
         run: |
           uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
@@ -202,6 +211,12 @@ jobs:
           uv run --project ci --locked python -m pytest -c services/scheduler-service/pyproject.toml services/scheduler-service/tests -q -p pytest_quarantine
           uv run --project ci --locked python -m pytest evidence/WP-SCH-001/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/scheduler-service/pyrightconfig.json
+      - name: M2 predictive model contract and leakage tests (WP-ML-003)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m2_predictive.py -q -p pytest_quarantine
+      - name: Automation pre-execution revalidation tests and typing (WP-AUTO-003)
+        run: |
+          uv run --project ci --locked python -m pytest -c services/automation/pyproject.toml services/automation/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project services/automation/pyrightconfig.json
       - name: mfgctl tests (quarantine-aware)
         run: uv run --project ci --locked python -m pytest tools/mfgctl/tests -q -p pytest_quarantine
       - name: Observability standard tests and typing (WP-OBS-001)
@@ -218,6 +233,10 @@ jobs:
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
           PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project tools/release/pyrightconfig.json
+      - name: E2E checkpoint harness tests and typing (WP-TEST-006)
+        run: |
+          PYTHONPATH="tools/e2e/src:tools/e2e/tests:tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/e2e/pyproject.toml tools/e2e/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project tools/e2e/pyrightconfig.json
       - name: Vision inspection pipeline tests and typing (WP-VIS-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests -m 'not integration' -q -p pytest_quarantine
@@ -258,9 +277,11 @@ jobs:
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
       - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
         run: |
-          uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests/test_rag_ingestion.py services/ai-intelligence/tests/test_rag_repository.py -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/rag-corpus-registry/pyrightconfig.json
           uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
+      - name: M3 predictive model contract and leakage tests (WP-ML-004)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m3_predictive.py -q -p pytest_quarantine
       - name: Host Plane queue tests (offline)
         run: uv run --project ci --locked python -m unittest discover -s tools/host/plane-queue -p 'test_*.py'
       - name: Host Plane transition tests (offline)

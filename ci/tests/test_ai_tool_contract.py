@@ -14,7 +14,9 @@ from ai_intelligence.clients import (
     ToolClientPorts,
     TwinSnapshotReadRequest,
 )
+from ai_intelligence.proposals import AuthorityAssessment, ProposalContext, RiskContext
 from ai_intelligence.tool_registry import (
+    ActorContext,
     ToolContext,
     ToolDispatchError,
     ToolFailure,
@@ -96,11 +98,44 @@ def test_schema_declares_all_four_authority_surfaces() -> None:
 
 
 def tool_context(invocation: dict[str, Any], world_kind: WorldKind) -> ToolContext:
+    proposal: ProposalContext | None = None
+    actor: ActorContext | None = None
+    if invocation["tool_id"] == "ai.recovery.propose":
+        request = invocation["input"]
+        proposal = ProposalContext(
+            world_id=str(invocation["world_id"]),
+            base_revision=str(request["base_revision"]),
+            evidence_refs=tuple(str(item) for item in request["evidence_refs"]),
+            action_kind=str(request["action_kind"]),
+            risk_context=RiskContext(
+                action_id="PlaceLotOnHold",
+                action_version=1,
+                variant="BROAD_OR_UNCLASSIFIED",
+            ),
+            authority_assessment=AuthorityAssessment(
+                policy_id="HITL-AUTHORITY",
+                policy_version="1.0.0",
+                authority_level="L3",
+                decision="HUMAN_REQUIRED",
+                reason_code="POLICY_CLASSIFIED",
+                hard_human_required=True,
+                dual_approval_required=False,
+            ),
+        )
+        actor = ActorContext(
+            initiated_by="operator:asrin",
+            service_identity="ai-intelligence-service",
+            delegated_actor=None,
+            correlation_id="correlation:tool-test",
+            agent_run_id="44444444-4444-4444-8444-444444444444",
+        )
     return ToolContext(
         world_id=str(invocation["world_id"]),
         world_kind=world_kind,
         task_type="ROOT_CAUSE_ANALYSIS",
         allowed_tool_ids=frozenset({str(invocation["tool_id"])}),
+        actor_context=actor,
+        proposal_context=proposal,
     )
 
 
@@ -474,10 +509,14 @@ def test_typed_client_ports_bind_twin_simulator_and_proposal_inputs() -> None:
         )
     )
     assert proposal_result.status is ToolResultStatus.SUCCESS
+    trusted_context = tool_context(
+        proposal_invocation, WorldKind.PRIMARY
+    ).proposal_context
+    assert trusted_context is not None
     assert seen_proposal == [
         RecoveryProposalRequest(
             action_kind="HOLD",
-            base_revision="lot-r3",
-            evidence_refs=("inspection:OBS-001", "telemetry:TEL-001"),
+            proposal_context=trusted_context,
+            initiated_by="operator:asrin",
         )
     ]
