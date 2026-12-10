@@ -1,0 +1,58 @@
+CHG-084:
+  title: Publish the committed MaterialHoldReleased.v1 fact through Core outbox
+  trigger: The approved Campaign 01 owner decision requires the authoritative ReleaseMaterialHold effect to have a versioned event, while the current Core handler commits the hold release without an outbox fact and the canonical event catalog has no equivalent release event.
+  reason: Release must be observable as a committed canonical fact with its hold, lot, revision, world and command provenance. The event is additive and clears only its named hold dimension in rebuildable consumers; lifecycle and execution remain independent.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S4
+  owner: Asrın
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  application_control_item: WP-CORE-005
+  decision_basis: Project owner authorization in Campaign 01 — Project Owner Decisions and Implementation Authorization, received 2026-12-10. No historical approval or timestamp is inferred. CHG-018 development review policy requires zero human approvals.
+  conditions:
+    - Event records a committed hold release, never a command request or approval.
+    - actor_id remains null because the current command entrypoint has no trusted actor context; caller-supplied identity is never inferred. Trusted actor propagation remains an acceptance dependency.
+    - The Core hold mutation and event intent commit atomically in the existing command transaction.
+    - Twin removes only the matching hold dimension and retains lifecycle, execution and all unrelated projection fields.
+    - Consumers reject a nonmatching projected hold and require reconciliation.
+    - No WP is DONE until its remaining canonical acceptance and evidence obligations are met.
+  scope:
+    - Add the additive `production.material-hold-released` v1 event schema, registry declaration and fixture using the Core event envelope.
+    - Bind hold identity, lot aggregate identity and revision, lot material scope, WorldID, command causality, correlation, trace and event time.
+    - Persist the release event in the same PostgreSQL transaction as the authoritative hold release.
+    - Extend the durable outbox schema and Twin projection semantics for the event.
+    - Add producer and consumer tests for positive, duplicate and mismatched-hold paths, plus real PostgreSQL 18/NATS/Twin acceptance for committed release, duplicate delivery and projection acceptance.
+  invariants_preserved:
+    - Hold release does not mutate lifecycle or execution state.
+    - Event delivery remains at-least-once and idempotent; Core per-lot event ordering remains monotonic.
+    - Existing LotHeld and LotDispatchAuthorized v1/v2 contracts remain unchanged.
+    - Twin remains a read-only rebuildable projection; no UI or BFF direct Core read is introduced.
+  affected_requirements: [FR-CORE-014, FR-CORE-015, FR-EVT-002, FR-EVT-003, FR-EVT-004]
+  affected_architecture: [ARCH-CORE-DB, ARCH-EVT-SPINE, ARCH-TWIN-PROJECTION]
+  affected_contracts: [core.material-hold-released.v1, cap.event-envelope.v1]
+  affected_work_packages: [WP-CORE-005, WP-EVT-002]
+  affected_dependencies: []
+  affected_evidence:
+    - evidence/WP-CORE-005/MATERIAL-HOLD-RELEASE-LOCAL-2026-12-10.md
+    - services/manufacturing-core/tests/test_events.py
+    - services/manufacturing-core/tests/persistence/test_transitions_persistence.py
+    - services/operational-twin/tests/test_projector.py
+    - ci/integration/test_core_outbox_twin.py
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing hold-placement, dispatch, and LotHeld event evidence remains specific to those event types.]
+    rerun_required:
+      - Current-head Core and Twin focused tests.
+      - PostgreSQL 18/NATS/Twin committed-release, duplicate-delivery and projection acceptance integration test.
+      - Full required CI and projectctl validation.
+    limitation: The current Core command boundary has no trusted actor identity, so actor_id is explicitly null. No production or full AV-scenario acceptance is claimed by the contract or local tests.
+  security_authority_impact: NONE
+  rollout: Apply the additive Core migration, publish the existing outbox through the existing relay, and consume the new event through Twin's existing durable projection path after required CI passes.
+  rollback: Revert consumer/schema producer code and the additive migration only where no release events have been persisted. If events have been persisted, retain the event contract and use a forward-compatible consumer rollback; do not rewrite or delete outbox history.
+  required_rerun: [Core PostgreSQL hold-release atomicity, Core outbox to NATS to durable Twin projection]
+  documentation_updates: [09_change/CHG-084.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md, docs/04_Work_Breakdown_Structure.md, packages/contracts/registry/core.material-hold-released.v1.json, packages/contracts/producer-authorities.json]
+  freeze_context: PRE_M6

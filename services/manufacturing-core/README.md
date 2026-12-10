@@ -140,7 +140,12 @@ transaction. Hold placement emits `LotHeld.v2`; `LotHeld.v1` remains unchanged
 for compatibility, and v2's reason field follows the existing
 `PlaceLotOnHold.hold_reason` text semantics, including human-readable whitespace
 such as `NDT anomaly`. A failed event insert rolls back the mutation and durable
-acceptance together.
+acceptance together. Releasing a hold emits the additive
+`MaterialHoldReleased.v1` committed fact with the hold, lot revision, world and
+command causality bound into the same outbox transaction. Its `actor_id` remains
+null until a trusted actor context is available; caller-supplied identity is not
+accepted. Twin clears only the matching hold projection and leaves lifecycle
+and execution state untouched.
 
 `OutboxRelay` is transport-neutral: it publishes committed event envelopes
 through a caller-supplied publisher and marks an entry `PUBLISHED` only after

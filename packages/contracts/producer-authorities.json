@@ -22,6 +22,11 @@
           "authority_level": "Core canonical manufacturing fact; consumers are read-only or verification-only"
         },
         {
+          "family": "core.material-hold-released",
+          "contract_type": "EVENT",
+          "authority_level": "Core canonical hold-release fact; consumers are read-only or verification-only"
+        },
+        {
           "family": "core.lot-operational-semantics",
           "contract_type": "SNAPSHOT",
           "authority_level": "Core domain read; no command, approval, rework execution or physical execution authority"

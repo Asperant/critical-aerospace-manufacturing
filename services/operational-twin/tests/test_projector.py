@@ -137,6 +137,48 @@ def test_duplicate_is_idempotent() -> None:
     assert len(projector.state.entities) == 1
 
 
+def test_release_clears_only_the_matching_hold_dimension() -> None:
+    projector = Projector(ProjectionState("PRIMARY"))
+    projector.apply(event("E-1", 1))
+    current = projector.state.entities[("Lot", "LOT-1")]
+    current.update(lifecycle_state="IN_PRODUCTION", execution_state="PROCESSING")
+
+    release = ProjectionEvent(
+        "E-2",
+        "production.material-hold-released",
+        "PRIMARY",
+        "Lot",
+        "LOT-1",
+        2,
+        {"event_type": "production.material-hold-released", "hold_id": "H-1"},
+    )
+    projector.apply(release)
+    assert projector.apply(release).outcome == "DUPLICATE"
+    projection = projector.state.entities[("Lot", "LOT-1")]
+    assert projection["hold_id"] is None
+    assert projection["hold_reason"] is None
+    assert projection["lifecycle_state"] == "IN_PRODUCTION"
+    assert projection["execution_state"] == "PROCESSING"
+
+
+def test_release_for_a_different_hold_fails_closed() -> None:
+    projector = Projector(ProjectionState("PRIMARY"))
+    projector.apply(event("E-1", 1))
+    wrong_hold_release = ProjectionEvent(
+        "E-2",
+        "production.material-hold-released",
+        "PRIMARY",
+        "Lot",
+        "LOT-1",
+        2,
+        {"event_type": "production.material-hold-released", "hold_id": "H-OTHER"},
+    )
+    with pytest.raises(ProjectionGap, match="does not match projected hold"):
+        projector.apply(wrong_hold_release)
+    assert projector.state.status == "STALE"
+    assert projector.state.entities[("Lot", "LOT-1")]["hold_id"] == "H-1"
+
+
 def test_old_and_gap_events_fail_closed_and_gap_marks_stale() -> None:
     projector = Projector(ProjectionState("PRIMARY"))
     projector.apply(event("E-1", 1))

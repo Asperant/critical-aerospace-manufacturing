@@ -1360,3 +1360,14 @@ fixtures and producer tests bound to the merged Core guards, and records DEP-038
 READY at CONTRACT_READY. It does not claim rework execution, transition
 commands, route position, persistence, Simulator-side fixture review,
 DEP-037/DEP-039 or any work-package DONE state.
+
+## CHG-084 — publish the committed MaterialHoldReleased.v1 fact through Core outbox
+
+CHG-084 records the owner-authorized additive release event. Core emits
+`production.material-hold-released` only after the named active lot-scoped hold
+has been committed as RELEASED, in the same transaction as the hold mutation.
+The event carries its hold/lot/revision/world identity and command, correlation,
+trace and event-time provenance. Twin clears only the matching hold projection;
+a mismatch requires reconciliation, and lifecycle/execution remain untouched.
+This does not claim full WP-CORE-005/WP-EVT-002 acceptance until the required
+PostgreSQL 18, NATS, duplicate-delivery and durable Twin integration tests pass.
