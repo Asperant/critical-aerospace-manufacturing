@@ -1,4 +1,6 @@
-"""Automation pre-execution revalidation and command identity (WP-AUTO-003).
+"""Automation pre-execution revalidation, command identity and outcomes.
+
+WP-AUTO-003 (revalidation, identity) and WP-AUTO-005 (outcomes, effect verification).
 
 An importable activity boundary, not a running service, workflow or endpoint.
 """
@@ -17,15 +19,33 @@ from automation.model import (
     SubmitStatus,
     ValidationFact,
 )
+from automation.outcome import (
+    AutomationOutcome,
+    CoreEffectFact,
+    EffectPorts,
+    EffectRequest,
+    OutcomeReason,
+    OutcomeState,
+    TwinEffectFact,
+    VerificationPolicy,
+    classify,
+    verify_effect,
+)
 from automation.revalidation import Ports, revalidate, revalidation_activity
 from automation.submission import GuardedSubmitter, ReconciliationPort, Submission
 
 __all__ = [
     "ActionBinding",
+    "AutomationOutcome",
     "ApprovalFact",
     "Capability",
+    "CoreEffectFact",
     "Decision",
+    "EffectPorts",
+    "EffectRequest",
     "GuardedSubmitter",
+    "OutcomeReason",
+    "OutcomeState",
     "PolicyFact",
     "Ports",
     "Reason",
@@ -36,8 +56,12 @@ __all__ = [
     "Submission",
     "SubmitOutcome",
     "SubmitStatus",
+    "TwinEffectFact",
     "ValidationFact",
+    "VerificationPolicy",
     "capabilities",
+    "classify",
     "revalidate",
     "revalidation_activity",
+    "verify_effect",
 ]

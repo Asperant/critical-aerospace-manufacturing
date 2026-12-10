@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:automation:outcome:v1",
+  "title": "AutomationOutcome.v1 (IC-AUTO-004)",
+  "description": "One protected action's outcome, bound to its exact Core command identity. ACCEPTED is Core's durable acceptance only and is never a verified effect; VERIFIED_SUCCESS needs a Core event and a Twin VERIFIED; an uncertain effect is UNKNOWN_VERIFY_REQUIRED, never success.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "state",
+    "terminal",
+    "effect_verified",
+    "reasons",
+    "action_id",
+    "world_id",
+    "command_id",
+    "idempotency_key",
+    "command_digest",
+    "core_outcome",
+    "core_event_id",
+    "twin_status",
+    "attempts"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "automation.outcome.v1"
+    },
+    "state": {
+      "enum": [
+        "ACCEPTED",
+        "VERIFIED_SUCCESS",
+        "REJECTED",
+        "FAILED_KNOWN",
+        "UNKNOWN_VERIFY_REQUIRED",
+        "CANCELED_BEFORE_EFFECT"
+      ]
+    },
+    "terminal": {
+      "type": "boolean"
+    },
+    "effect_verified": {
+      "type": "boolean"
+    },
+    "reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$"
+      }
+    },
+    "action_id": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "world_id": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "command_id": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "command_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "core_outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "ACCEPTED",
+            "REJECTED",
+            "CONFLICT",
+            "UNRESOLVED"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "core_event_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "twin_status": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "VERIFIED_SUCCESS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effect_verified": {
+            "const": true
+          },
+          "terminal": {
+            "const": true
+          },
+          "reasons": {
+            "maxItems": 0
+          },
+          "core_event_id": {
+            "type": "string",
+            "pattern": "^\\S+$"
+          },
+          "twin_status": {
+            "const": "VERIFIED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "not": {
+              "const": "VERIFIED_SUCCESS"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effect_verified": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "ACCEPTED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "terminal": {
+            "const": false
+          },
+          "reasons": {
+            "maxItems": 0
+          },
+          "core_outcome": {
+            "const": "ACCEPTED"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "not": {
+              "enum": [
+                "ACCEPTED",
+                "VERIFIED_SUCCESS"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "terminal": {
+            "const": true
+          },
+          "reasons": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "REJECTED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "core_outcome": {
+            "const": "REJECTED"
+          }
+        }
+      }
+    }
+  ]
+}

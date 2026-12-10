@@ -68,6 +68,18 @@
       ]
     },
     {
+      "producer": "automation-service",
+      "semantic_owner": "Batuhan Kaya",
+      "source_roots": ["services/automation/contracts/"],
+      "contracts": [
+        {
+          "family": "automation.outcome",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry"
+        }
+      ]
+    },
+    {
       "producer": "manufacturing-simulator",
       "semantic_owner": "Batuhan Kaya",
       "source_roots": ["services/manufacturing-simulator/contracts/"],

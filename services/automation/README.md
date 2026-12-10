@@ -1,4 +1,4 @@
-# Automation: pre-execution revalidation (WP-AUTO-003)
+# Automation: pre-execution revalidation (WP-AUTO-003) and outcomes (WP-AUTO-005)
 
 An importable activity boundary: `automation.revalidation_activity(payload, ports, now=...)`
 and `automation.GuardedSubmitter`. It is **not** a service, endpoint, Temporal workflow or
@@ -51,7 +51,7 @@ as a historical duplicate (`duplicate=True`, `sent=False`, decision `ALREADY_SUB
 never allowed); nothing is re-sent. No port, an unavailable, malformed, mismatched or
 `UNKNOWN` answer leaves the action blocked. Re-sending needs a new action identity from
 the workflow. `ACCEPTED` is Core's durable acceptance; effect verification stays
-`NOT_VERIFIED` (a later WP). Cancelling a caller does not undo an accepted effect.
+`NOT_VERIFIED` here and is `automation.outcome` (below). Cancelling a caller does not undo an accepted effect.
 
 ## Not bound yet (`automation.capabilities()`)
 
@@ -67,3 +67,55 @@ adapter, a canonical reconciliation lookup and the action-to-command mapping (WP
 The tests use test doubles and are development evidence only, not AV-SCEN-04 acceptance.
 
 Run: `python -m pytest -c services/automation/pyproject.toml services/automation/tests`.
+
+## Outcomes and effect verification (WP-AUTO-005)
+
+`automation.outcome` is read-only and never sends. `classify(request, submission.outcome)`
+gives an `AutomationOutcome`: Core `ACCEPTED` is the non-terminal `ACCEPTED` (never success),
+`REJECTED` is final, an idempotency `CONFLICT` is `FAILED_KNOWN`, and `UNRESOLVED` or no answer
+(a lost ACK) is `UNKNOWN_VERIFY_REQUIRED`. `verify_effect(prior, request, EffectPorts(core, twin),
+VerificationPolicy(attempts, delays), sleep)` then advances `ACCEPTED` or
+`UNKNOWN_VERIFY_REQUIRED`: `VERIFIED_SUCCESS` needs a Core event bound to this command (type
+`production.lot-held` v1/v2, same world, `causation_id` equal to `command_id`, same lot, hold id and
+reason) **and** a Twin `VERIFIED` for that same event. Everything else stays
+`UNKNOWN_VERIFY_REQUIRED` with a reason: no event yet, a port that fails or answers malformed
+data, an event that is not this command's, Twin `PENDING`, `MISMATCH`, `SUPERSEDED` or
+`UNSUPPORTED`. Silence is never a failure and never a reason to re-send. Retries only re-read,
+are bounded (at most 10 attempts, delays 0..300 s) and use an injected `sleep`; a durable workflow
+should call `verify_attempt` from a timer-driven activity instead. A final outcome is returned
+unchanged: re-running `verify_effect` on `VERIFIED_SUCCESS`, `REJECTED` or `FAILED_KNOWN` touches no
+port, and an outcome of another request raises `OutcomeBindingError`.
+
+Only `PlaceLotOnHold` has a published Core event Automation may rely on (`core.lot-held`,
+declared consumer "Automation verification"). `DispatchLot`, `ReleaseMaterialHold` and
+`CreateMaintenanceWorkOrder` have none, so they end `UNKNOWN_VERIFY_REQUIRED /
+EFFECT_CONTRACT_UNAVAILABLE` without reading a port.
+
+Not done and not claimed: contract readiness (see below); a real Core effect lookup (DN-CORE-CMDEXEC) and Twin verification adapter (DEP-103,
+DN-TWIN-VERIFY); the durable workflow step (DEP-102, DN-AUTO-EXEC); `CANCELED_BEFORE_EFFECT`
+is a valid state but nothing here produces it (orchestration, WP-AUTO-001); manual
+reconciliation runbook; AV-SCEN-01, RES-DUP-001, RES-WORKER-001, BENCH-E2E-001. The ARCH-INV-052
+vocabulary is used; WBS prose says `FAILED`, which this reads as `FAILED_KNOWN`. Tests use test
+doubles and are development evidence only.
+
+### Published contract: IC-AUTO-004 `automation.outcome.v1`
+
+`contracts/v1/automation-outcome.v1.schema.json` with three example fixtures, registered in
+`packages/contracts/registry/automation.outcome.v1.json` (ARTIFACT, producer
+`automation-service`, owner Batuhan Kaya, declared consumer Command Center; the producer is
+added to `producer-authorities.json` with source root `services/automation/contracts/`).
+`AutomationOutcome.record()` is the payload. docs/02 fixes only the name and ownership and says
+exact schemas are produced during implementation, so this first version needs no change request;
+the fields are the identity the model already carries (the Core command identity and Automation's
+`action_id`), the ARCH-INV-052 states, open Automation-owned reason codes, Core's answer, the Core
+event id and the Twin status as received. The schema enforces the model's invariants (a verified
+effect needs a Core event, Twin `VERIFIED` and no reason; `ACCEPTED` is non-terminal and never a
+verified effect) and a test checks that it accepts exactly what the model can build. Registering it
+is not a CONTRACT_READY declaration, no consumer is bound, and a fixture is an example, not evidence
+of an executed effect. Not defined: the Twin's own status vocabulary (Twin-owned, kept as received),
+any field the Command Center might want beyond this record, and a durable outcome history.
+
+The supported effect check compares the Core `production.lot-held` event with the command's lot,
+hold id and hold reason (Core copies `hold_reason` into the event `reason`), the world and
+`causation_id == command_id`. It does not claim full payload equivalence: the new lot revision and
+aggregate version are not predictable from the command and are not compared.
