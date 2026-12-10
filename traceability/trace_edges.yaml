@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 66f1ba98d73eaf9838918497d2c265d06fb9cf595893cf0c668f9ef68e8c136f
+  sha256: af87e5c5082c1a5eb4c3bf2d8e8e281f7fd6668438ba328b186cd1e9aee70980
 requirements:
   FR-GOV-001:
     meta:
@@ -1438,9 +1438,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M1 equipment-risk model training/inference
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M1 target/horizon-specific equipment-risk baselines, validation calibration, sealed test evaluation mechanics, and lineage-bound ModelPackage; source-data evaluation and runtime/MLflow integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; services/ai-intelligence/src/ai_intelligence/predictive/m1.py; services/ai-intelligence/src/ai_intelligence/predictive/model_package.py; services/ai-intelligence/tests/test_m1_predictive.py
   FR-ML-002:
     meta:
       class: F1
@@ -1457,9 +1457,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M2 cycle-time/tardiness model
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M2 point-in-time remaining-cycle-time and due-date risk baselines with validation-fitted interval calibration and lineage-bound ModelPackage; simulator-data evaluation and scheduler/runtime integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/m2.py; services/ai-intelligence/tests/test_m2_predictive.py
   FR-ML-003:
     meta:
       class: F1
@@ -1476,9 +1476,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M3 pre-inspection quality model
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M3 pre-inspection defect-risk baselines, point-in-time feature and label guards, representative-prevalence calibration, sealed test evaluation, and lineage-bound ModelPackage; simulator-data benchmark and runtime/MLflow integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/m3.py; services/ai-intelligence/tests/test_m3_predictive.py; TBD_BY_IMPLEMENTATION
   FR-ML-004:
     meta:
       class: F1
@@ -1625,7 +1625,7 @@ requirements:
     realization:
       surface: sparse retrieval profile
       deployable: ai-intelligence-service (RAG) + Qdrant
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/retrieval.py
   FR-RAG-004:
     meta:
       class: F1
@@ -1643,7 +1643,7 @@ requirements:
     realization:
       surface: 'dense retrieval profile (embedding model: OD-RAG-02)'
       deployable: ai-intelligence-service (RAG) + Qdrant
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/retrieval.py
   FR-RAG-005:
     meta:
       class: F1
@@ -1661,7 +1661,7 @@ requirements:
     realization:
       surface: hybrid retrieval via Qdrant native fusion
       deployable: ai-intelligence-service (RAG) + Qdrant
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/retrieval.py
   FR-RAG-006:
     meta:
       class: F1
@@ -1677,9 +1677,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: chunk provenance (DocumentVersion, chunk span) in retrieval results
+      surface: canonical chunk citation (DocumentVersion, chunk span) resolved against registry records
       deployable: ai-intelligence-service (RAG)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/provenance.py
   FR-RAG-007:
     meta:
       class: F1
@@ -1750,9 +1750,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: citation-bearing EvidenceRef in RootCauseAssessment
+      surface: citation-bearing documentary evidence reference; RootCauseAssessment contract integration pending
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/provenance.py
   FR-AI-001:
     meta:
       class: F0
@@ -1916,9 +1916,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: ActionProposal/Recommendation object (no command semantics)
+      surface: Schema-validated Recommendation and ActionProposal object (proposal only; no command semantics)
       deployable: ai-intelligence-service → automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py
   FR-AI-010:
     meta:
       class: F1
@@ -1934,9 +1934,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: proposal base-revision/world/evidence-set binding
+      surface: Trusted WorldID/base-revision/evidence/policy binding with content revision, expiry and freshness rejection
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py
   FR-AI-011:
     meta:
       class: F1
@@ -1952,9 +1952,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: AIBehaviorBundle (provider/model/prompt/tool versions) on AgentRun
-      deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      surface: AIBehaviorBundle and ProviderInvocation bind configured provider/model, prompt/tool and runtime behavior versions to each bounded invocation; caller-owned AgentRun persistence remains unintegrated
+      deployable: ai-intelligence-service provider boundary
+      ref: services/ai-intelligence/src/ai_intelligence/behavior.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py
   FR-AI-012:
     meta:
       class: F1
@@ -2058,13 +2058,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-003): a CP-SAT model over an explicit, caller-stated problem (eligibility, capacity, precedence, maintenance windows, release and horizon are hard; held lots excluded; due dates are not hard). Tested against an independent checker and an exhaustive oracle on synthetic problems; not BENCH-SCH-001 and not an independent validation. The published snapshot lacks most inputs, so no snapshot adapter exists. Realization is not verification.'
     realization:
       surface: CP-SAT hard-constraint model
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/cpsat_problem.py; services/scheduler-service/tests/test_cpsat.py; an adapter from the published snapshot and the inputs it does not carry (processing times, capacity, maintenance windows, holds, later route steps, capability, batch and rework rules) remain TBD_BY_IMPLEMENTATION
   FR-SCH-005:
     meta:
       class: F0
@@ -2076,13 +2077,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-001): an independent checker over the published snapshot and plan shapes that never reads the producer report and cannot return VALID while any canonical constraint is unverifiable; today the best outcome is INCOMPLETE. Development fixtures only; no run evidence and no EvidenceID. Realization is not verification and not a feasibility certification.'
     realization:
       surface: deterministic validator module independent of generator
       deployable: scheduler-service (independent ScheduleValidator)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/schedule_validator/; services/scheduler-service/tests/test_schedule_validator.py; constraints the published snapshot cannot carry (active holds, capacity, capability, batch rules, rework validity, later route steps, maintenance windows) and the plan digest check remain TBD_BY_IMPLEMENTATION
   FR-SCH-006:
     meta:
       class: F1
@@ -2150,13 +2152,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-003): canonical solver statuses with OPTIMAL only when proven (SCH-INV-08), canonical infeasibility reasons and an explicit deterministic profile; the objective is a development objective (total tardiness), not a canonical ObjectiveProfile, and no operational budget value is chosen. No benchmark measurement exists. Realization is not verification.'
     realization:
       surface: OR-Tools CP-SAT candidate strategy (backfill ADR 8)
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/tests/test_cpsat.py; the ScheduleCandidate and RecoveryPlan mapping, canonical ObjectiveProfile values, the operational solve budget value and the BENCH-SCH-001 and BENCH-PERF-SCH measurements remain TBD_BY_IMPLEMENTATION
   FR-SCH-010:
     meta:
       class: F1
@@ -2479,13 +2482,14 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification.'
     realization:
       surface: ActionCatalog registry (risk level, preconditions, idempotency, valid world types)
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; permission, timeout, retry, compensation and expected-event metadata remain TBD_BY_IMPLEMENTATION
   FR-AUTO-013:
     meta:
       class: F1
@@ -2497,13 +2501,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification.'
     realization:
       surface: external-approval gate (no self-authorization)
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION
   FR-AUTO-014:
     meta:
       class: F0
@@ -2754,13 +2759,13 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: manufacturing facility/Twin state views scoped to active WorldID
-      deployable: command-center-web
-      ref: TBD_BY_IMPLEMENTATION
+      deployable: command-center-web + operations-bff + demo-runtime
+      ref: services/command-center-web/src/routes/OverviewPage.tsx; services/command-center-web/src/facilityState/; services/operations-bff/src/operations_bff/facility_state.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/bff.py
   FR-UI-003:
     meta:
       class: F1
@@ -4750,6 +4755,10 @@ requirements:
       workload: formal AI runs
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: Field-level EgressAuditor blocks provider calls unless every payload leaf has explicit source, secret, Oracle and rights-policy attestations; trusted attestation production and approved adapters remain application integration work
+      deployable: ai-intelligence-service provider boundary
+      ref: services/ai-intelligence/src/ai_intelligence/egress.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py
   NFR-SEC-010:
     meta:
       class: H0
@@ -6968,7 +6977,10 @@ edges:
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
-- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/model_package.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m1_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-001", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "USES_MODEL", "to": "M1 ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "VERIFIED_BY", "to": "TEST-ML-CONTRACT", "applicability": "PLANNED"}
@@ -6980,7 +6992,8 @@ edges:
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
-- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-002", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m2_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-002", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "USES_MODEL", "to": "M2 ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-ML-002", "relation": "VERIFIED_BY", "to": "TEST-ML-CONTRACT", "applicability": "PLANNED"}
@@ -6994,6 +7007,8 @@ edges:
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
+- {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m3_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-003", "relation": "USES_MODEL", "to": "M3 ModelPackage", "applicability": "PLANNED"}
@@ -7103,7 +7118,7 @@ edges:
 - {"from": "FR-RAG-003", "relation": "DERIVED_FROM", "to": "RAG-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-RAG-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-003", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/retrieval.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-003", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
 - {"from": "FR-RAG-003", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
@@ -7111,7 +7126,7 @@ edges:
 - {"from": "FR-RAG-004", "relation": "DERIVED_FROM", "to": "ITEM-61", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-RAG-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/retrieval.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-004", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
 - {"from": "FR-RAG-004", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
@@ -7120,7 +7135,7 @@ edges:
 - {"from": "FR-RAG-005", "relation": "DERIVED_FROM", "to": "TECH-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-RAG-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/retrieval.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-005", "relation": "GOVERNED_BY", "to": "RetrievalProfile", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "VERIFIED_BY", "to": "TEST-RAG-RETRIEVAL", "applicability": "PLANNED"}
 - {"from": "FR-RAG-005", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
@@ -7131,7 +7146,7 @@ edges:
 - {"from": "FR-RAG-006", "relation": "DERIVED_FROM", "to": "AIEVAL-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "EXPOSED_BY", "to": "IC-AI-001 Evidence (documentary ref)", "applicability": "PLANNED"}
-- {"from": "FR-RAG-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-006", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/provenance.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-006", "relation": "VERIFIED_BY", "to": "TEST-RAG-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "MITIGATES", "to": "AI-R02", "applicability": "PLANNED"}
@@ -7180,7 +7195,7 @@ edges:
 - {"from": "FR-RAG-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-RAG-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/provenance.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "VERIFIED_BY", "to": "TEST-RAG-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
@@ -7297,8 +7312,11 @@ edges:
 - {"from": "FR-AI-009", "relation": "DERIVED_FROM", "to": "INT-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROPOSAL", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "EXPOSED_BY", "to": "IC-AI-004 Recommendation", "applicability": "PLANNED"}
-- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/recommendation.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/proposals.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_action_proposals.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
+- {"from": "FR-AI-009", "relation": "VERIFIED_BY", "to": "TEST-AI-BINDING", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-AI-009", "relation": "VERIFIED_BY", "to": "BENCH-RQ3-001", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "DERIVED_FROM", "to": "ITEM-23", "applicability": "PLANNED"}
@@ -7308,7 +7326,9 @@ edges:
 - {"from": "FR-AI-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROPOSAL", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-FRESHNESS", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "EXPOSED_BY", "to": "IC-AI-004 Recommendation (binding fields)", "applicability": "PLANNED"}
-- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/recommendation.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/proposals.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_action_proposals.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-AI-010", "relation": "VERIFIED_BY", "to": "TEST-AI-BINDING", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "DERIVED_FROM", "to": "ITEM-28", "applicability": "PLANNED"}
@@ -7317,7 +7337,9 @@ edges:
 - {"from": "FR-AI-011", "relation": "DERIVED_FROM", "to": "MLOPS-INV-19", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROVIDER", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
-- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/behavior.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/provider.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_provider_baseline.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-011", "relation": "USES_MODEL", "to": "AIBehaviorBundle", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "GOVERNED_BY", "to": "provider binding", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "VERIFIED_BY", "to": "INSP-AI-BEHAVIOR", "applicability": "PLANNED"}
@@ -7382,6 +7404,9 @@ edges:
 - {"from": "FR-SCH-004", "relation": "DERIVED_FROM", "to": "SCH-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "DERIVED_FROM", "to": "SCH-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
+- {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat_problem.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_cpsat.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "GOVERNED_BY", "to": "SchedulerPolicy (hard constraints)", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "VERIFIED_BY", "to": "TEST-SCH-CONSTRAINTS", "applicability": "PLANNED"}
@@ -7395,6 +7420,8 @@ edges:
 - {"from": "FR-SCH-005", "relation": "DERIVED_FROM", "to": "BENCH-INV-21", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXPOSED_BY", "to": "IC-SCH-004 RecoveryPlan (validation result)", "applicability": "PLANNED"}
+- {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/schedule_validator/", "applicability": "RECORDED"}
+- {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_schedule_validator.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-SCH-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -7443,6 +7470,8 @@ edges:
 - {"from": "FR-SCH-009", "relation": "DERIVED_FROM", "to": "SCH-INV-08", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "DECIDED_BY", "to": "ADR-0008", "applicability": "PLANNED"}
+- {"from": "FR-SCH-009", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-009", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_cpsat.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "GOVERNED_BY", "to": "SchedulerPolicy", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "VERIFIED_BY", "to": "TEST-SCH-CONSTRAINTS", "applicability": "PLANNED"}
@@ -7642,6 +7671,8 @@ edges:
 - {"from": "FR-AUTO-012", "relation": "DERIVED_FROM", "to": "AUTO-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "DERIVED_FROM", "to": "AUTH-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-ACTIONCAT", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-012", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/catalog.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-012", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/gate.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-012", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "GOVERNED_BY", "to": "ActionCatalog", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "VERIFIED_BY", "to": "TEST-AUTO-ACTIONCAT", "applicability": "PLANNED"}
@@ -7652,6 +7683,8 @@ edges:
 - {"from": "FR-AUTO-013", "relation": "DERIVED_FROM", "to": "HITL-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-ACTIONCAT", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-POLICY", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-013", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/catalog.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-013", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/gate.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-013", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-013", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
@@ -7812,10 +7845,15 @@ edges:
 - {"from": "FR-UI-002", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-NOTIFY", "applicability": "PLANNED"}
 - {"from": "FR-UI-002", "relation": "EXPOSED_BY", "to": "BFF UI-facing API", "applicability": "PLANNED"}
 - {"from": "FR-UI-002", "relation": "EXPOSED_BY", "to": "realtime channel (OD-EDGE-01)", "applicability": "PLANNED"}
-- {"from": "FR-UI-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-002", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/OverviewPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-002", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/facilityState/", "applicability": "RECORDED"}
+- {"from": "FR-UI-002", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/facility_state.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-002", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/api.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-002", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/bff.py", "applicability": "RECORDED"}
 - {"from": "FR-UI-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-002", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-002", "relation": "VERIFIED_BY", "to": "TEST-UI-BROWSER", "applicability": "PLANNED"}
+- {"from": "FR-UI-002", "relation": "EXECUTED_AS", "to": "RUN-UI-002-CURRENT-MAIN-INTEGRATION-E1F1D86-20261208", "applicability": "RECORDED"}
 - {"from": "FR-UI-003", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
 - {"from": "FR-UI-003", "relation": "DERIVED_FROM", "to": "ITEM-16", "applicability": "PLANNED"}
 - {"from": "FR-UI-003", "relation": "DERIVED_FROM", "to": "VMLOPS-INV-06", "applicability": "PLANNED"}
@@ -8733,6 +8771,9 @@ edges:
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "SEC-INV-27", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROVIDER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-EVALZONE", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/egress.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/provider.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_provider_baseline.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "VERIFIED_BY", "to": "TEST-SEC-EGRESS", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "MITIGATES", "to": "AI-R10", "applicability": "PLANNED"}
