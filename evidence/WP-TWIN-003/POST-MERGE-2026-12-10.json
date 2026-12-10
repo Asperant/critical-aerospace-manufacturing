@@ -1,0 +1,57 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TWIN-003",
+  "main_sha": "a9bf3db4e7eaa05e8cac7037c0d95ad00c5ae07c",
+  "technical_closure_sha": "c2dec06acea67e09440ebe45a890044aa4b65089",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48551119957,
+      "conclusion": "success",
+      "main_sha": "a9bf3db4e7eaa05e8cac7037c0d95ad00c5ae07c"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48551120261,
+      "conclusion": "success",
+      "main_sha": "a9bf3db4e7eaa05e8cac7037c0d95ad00c5ae07c"
+    },
+    {
+      "name": "release",
+      "run_id": 48551120181,
+      "conclusion": "success",
+      "main_sha": "a9bf3db4e7eaa05e8cac7037c0d95ad00c5ae07c"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TWIN-003/ACCEPTANCE-ASSESSMENT-A9BF3DB-2026-12-10.md",
+    "source_sha256": "2fa70b0e889dfa737a67b063f1a270a86879afc52612ecb88e57bfcd92436d2b",
+    "assessments": {
+      "DOD-WP-01": "PENDING",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": "PENDING",
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "a9bf3db4e7eaa05e8cac7037c0d95ad00c5ae07c",
+    "validation_scope": "Exact-main trace validation TL-01 through TL-12 and strict drift; no coverage-state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-TWIN-008",
+      "NFR-PERF-001",
+      "NFR-PERF-004"
+    ]
+  },
+  "acceptance_boundary": {
+    "production_projection_provider": "PENDING: projection mapping and query transport are not specified or implemented.",
+    "performance": "NOT_YET_EXECUTED: NFR-PERF-001 and NFR-PERF-004 measurements.",
+    "integration": "NOT_YET_EXECUTED: AV-SCEN-01 production-consumable acceptance.",
+    "claim": "No DONE or lifecycle claim."
+  }
+}

@@ -1,8 +1,10 @@
-"""Automation pre-execution revalidation and command identity (WP-AUTO-003).
+"""Automation pre-execution revalidation, command identity and action gate.
 
-An importable activity boundary, not a running service, workflow or endpoint.
+WP-AUTO-003 (revalidation, identity) and WP-AUTO-004 (ActionCatalog, authorization
+gate). An importable activity boundary, not a running service, workflow or endpoint.
 """
 
+from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
 from automation.diagnostics import Capability, capabilities
 from automation.eligibility import (
     Eligibility,
@@ -14,6 +16,15 @@ from automation.eligibility import (
     PlanValidationPort,
     RecoveryPlanSchema,
     decide_eligibility,
+)
+from automation.gate import (
+    ActionGate,
+    GateDecision,
+    GatePolicyPort,
+    GateReason,
+    GateStatus,
+    PolicyContext,
+    PolicyContextPort,
 )
 from automation.model import (
     ActionBinding,
@@ -32,18 +43,28 @@ from automation.revalidation import Ports, revalidate, revalidation_activity
 from automation.submission import GuardedSubmitter, ReconciliationPort, Submission
 
 __all__ = [
+    "DEFAULT_CATALOG",
     "ActionBinding",
+    "ActionCatalog",
+    "ActionGate",
     "ApprovalFact",
     "Capability",
+    "CatalogEntry",
     "Decision",
     "Eligibility",
     "EligibilityDecision",
     "EligibilityReason",
+    "GateDecision",
+    "GatePolicyPort",
+    "GateReason",
+    "GateStatus",
     "GuardedSubmitter",
     "PlanIntegrityPort",
     "PlanSchema",
     "PlanValidationFact",
     "PlanValidationPort",
+    "PolicyContext",
+    "PolicyContextPort",
     "PolicyFact",
     "Ports",
     "Reason",
