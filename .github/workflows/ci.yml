@@ -357,7 +357,9 @@ jobs:
           ci/scripts/integration_services.sh up
           ci/scripts/integration_services.sh env >> "$GITHUB_ENV"
       - name: Create isolated approval audit PostgreSQL database
-        run: docker exec cap-ci-postgres createdb -U ci cap_wp_hitl005
+        run: >-
+          uv run --project ci --locked python -c
+          'import os, psycopg; conn = psycopg.connect(os.environ["CI_PG_DSN"], autocommit=True); conn.execute("CREATE DATABASE cap_wp_hitl005"); conn.close()'
       - name: Integration smoke (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest ci/integration -m integration -p pytest_quarantine
       - name: Core initial migration and persistence (real PostgreSQL 18)
