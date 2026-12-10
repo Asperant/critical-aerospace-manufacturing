@@ -5844,7 +5844,7 @@ FR-SEC-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-010 L170105"}
   DERIVED_FROM: [ITEM-48, ITEM-84, SEC-INV-18, TEST-INV-12]
   ALLOCATED_TO: [ARCH-WORLD-EVALZONE, ARCH-SIM-ORACLE, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "EVALUATOR_ONLY credential/network separation (mechanism OD-AI-03)", deployable: "runtime identity + network configuration", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EVALUATOR_ONLY credential/network separation (mechanism OD-AI-03)", deployable: "runtime identity + network configuration", ref: "infra/compose/compose.yaml; infra/compose/stack.sh; infra/compose/service_identities.json; infra/compose/tests/test_oracle_isolation.py"}
   GOVERNED_BY: ["service identity/credential matrix"]
   VERIFIED_BY: [TEST-SEC-ORACLE-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-11]
@@ -5852,7 +5852,7 @@ FR-SEC-010:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # identity separation (oracle DB/cap_oracle, cap-oracle-eval bucket, cap.oracle.> NATS) with REAL denial tests; formal-run evidence (BENCH-RQ3-001) pending
 ```
 
 ### 17.FP FR-EVAL

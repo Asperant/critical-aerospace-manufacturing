@@ -97,6 +97,28 @@ they make, and host tooling (`stack.sh env` `CAP_NATS_URL`, the AV scenarios) us
 the read-only `cap-monitor` user from `nats-host.env`. Valkey and the Temporal
 frontend still accept unauthenticated clients; the matrix lists them as open gaps.
 
+## Evaluator plane (WP-SEC-007)
+
+The Oracle store has its own identities, and no operational service holds any of
+them (FR-SEC-010):
+
+- **PostgreSQL:** database `oracle`, owned by `cap_oracle`. Only `cap_oracle`
+  can connect; CONNECT is revoked from PUBLIC.
+- **S3:** bucket `cap-oracle-eval`, with the `cap-oracle-evaluator` identity
+  scoped to that bucket only.
+- **NATS:** `cap.oracle.>`, usable only by `cap-evaluator`.
+
+`stack.sh` writes these credentials to the host's `evaluator.env` (0600). No
+Compose service is given that file, and `stack.sh env` does not print it.
+`tests/test_oracle_isolation.py` (TEST-SEC-ORACLE-NEG, AV-SCEN-11) tries the store
+with every operational PostgreSQL role, S3 identity and NATS user. Each attempt
+must be refused by the data plane, while the evaluator identity succeeds.
+
+The separation is by identity (OD-AI-03). The platform shares one Compose
+network, so there is no separate network segment yet. Super-credentials
+(PostgreSQL superuser, S3 admin) remain platform administration and are never
+held by a long-running service.
+
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
 `readiness.json` lists every runtime edge out of DN-PLAT-INTEG in 05 (DEP-005,
