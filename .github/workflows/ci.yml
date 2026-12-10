@@ -202,6 +202,10 @@ jobs:
           uv run --project ci --locked python -m pytest -c services/scheduler-service/pyproject.toml services/scheduler-service/tests -q -p pytest_quarantine
           uv run --project ci --locked python -m pytest evidence/WP-SCH-001/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/scheduler-service/pyrightconfig.json
+      - name: Automation pre-execution revalidation tests and typing (WP-AUTO-003)
+        run: |
+          uv run --project ci --locked python -m pytest -c services/automation/pyproject.toml services/automation/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project services/automation/pyrightconfig.json
       - name: mfgctl tests (quarantine-aware)
         run: uv run --project ci --locked python -m pytest tools/mfgctl/tests -q -p pytest_quarantine
       - name: Observability standard tests and typing (WP-OBS-001)
@@ -218,6 +222,10 @@ jobs:
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
           PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project tools/release/pyrightconfig.json
+      - name: E2E checkpoint harness tests and typing (WP-TEST-006)
+        run: |
+          PYTHONPATH="tools/e2e/src:tools/e2e/tests:tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/e2e/pyproject.toml tools/e2e/tests -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project tools/e2e/pyrightconfig.json
       - name: Vision inspection pipeline tests and typing (WP-VIS-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests -m 'not integration' -q -p pytest_quarantine
