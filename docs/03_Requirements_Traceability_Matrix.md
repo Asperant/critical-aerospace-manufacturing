@@ -5809,13 +5809,13 @@ FR-SEC-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-007 L170102"}
   DERIVED_FROM: [ITEM-48, ITEM-47, SRE-INV-03, OBS-INV-02]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "protected-action audit record with authn/authz identity", deployable: "audit log (separate from OpenObserve)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "protected-action audit record with authn/authz identity", deployable: "audit log (separate from OpenObserve)", ref: "packages/audit/src/cap_audit/record.py; packages/audit/src/cap_audit/store.py; packages/audit/src/cap_audit/migrations/0001_audit.sql"}
   EXPOSED_BY: ["AuditRecord"]
   VERIFIED_BY: [TEST-SEC-AUDIT, TEST-OBS-AUDITSEP]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # append-only PostgreSQL audit schema with actor identity/type/role, approvers and policy result (packages/audit); protected-action write paths in Automation/HITL and TEST-SEC-AUDIT coverage pending
 FR-SEC-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-008 L170103"}
   DERIVED_FROM: [ITEM-48, ITEM-74, DX-INV-15, SEC-INV-21, TEST-INV-21]
@@ -6785,7 +6785,7 @@ NFR-OBS-007:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # audit store in the canonical relational store with a fixed AUDIT_PROTECTED retention class; REAL PostgreSQL telemetry-rotation separation test in packages/audit/tests; formal TEST-OBS-AUDITSEP run pending
 NFR-OBS-008:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-OBS-008 L171999"}
   DERIVED_FROM: [ITEM-47, ITEM-51, NFR-INV-34, OBS-INV-19]
