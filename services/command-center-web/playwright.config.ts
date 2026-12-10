@@ -10,13 +10,13 @@ const python =
 export default defineConfig({
   testDir: "e2e",
   testMatch: bench
-    ? /bench\.spec\.ts$/
+    ? /bench.*\.spec\.ts$/
     : /^(?!.*bench)(?!.*demo-runtime)(?!.*demo-lab).*\.spec\.ts$/,
   fullyParallel: false,
   workers: 1,
   retries: 0,
   reporter: [["list"]],
-  timeout: bench ? 120_000 : 30_000,
+  timeout: bench ? 600_000 : 30_000,
   use: { baseURL, ignoreHTTPSErrors: true, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
