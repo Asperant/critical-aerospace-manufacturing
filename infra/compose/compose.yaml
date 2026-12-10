@@ -487,6 +487,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["uvicorn", "cap_demo_runtime.core_api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8081"]
     ports:
       - "127.0.0.1:${CAP_CORE_PORT:-28081}:8081"
@@ -502,6 +503,7 @@ services:
       resources:
         limits:
           memory: 384m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-relay:
@@ -517,7 +519,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["python", "-m", "cap_demo_runtime.relay"]
     depends_on:
       demo-seed:
@@ -533,6 +535,7 @@ services:
       resources:
         limits:
           memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-twin:
@@ -548,7 +551,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["python", "-m", "cap_demo_runtime.twin_worker"]
     depends_on:
       demo-migrate:
@@ -566,6 +569,7 @@ services:
       resources:
         limits:
           memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-bff:
@@ -581,6 +585,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       CAP_CORE_URL: http://demo-core:8081
       OPERATIONS_BFF_OIDC_ISSUER: http://keycloak:8080/realms/cap-platform
       OPERATIONS_BFF_OIDC_BROWSER_ISSUER: ${CAP_DEMO_OIDC_BROWSER_ISSUER:-http://localhost:${CAP_KEYCLOAK_PORT:-28080}/realms/cap-platform}
@@ -606,6 +611,7 @@ services:
       resources:
         limits:
           memory: 384m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-ui:
@@ -629,6 +635,15 @@ services:
         limits:
           memory: 128m
     restart: unless-stopped
+
+networks:
+  default: {}
+  # WP-OBS-001: shared with infra/observability so the services reach the Collector
+  # as otel-collector:4318; whichever stack starts first
+  # creates it (same labels in both); Docker refuses to remove it while the other
+  # stack's containers are still attached.
+  telemetry:
+    name: cap-telemetry
 
 volumes:
   postgres-data:
