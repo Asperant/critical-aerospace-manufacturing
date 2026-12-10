@@ -216,6 +216,10 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_evidence.py", "owner": "Asrın", "work_package": "WP-RAG-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_evaluation.py", "owner": "Asrın", "work_package": "WP-RAG-007", "families": ["TEST-RAG-RETRIEVAL"], "test_ids": ["TEST-RAG-007-001"],
+     "family_note": "Deterministic ablation runner mechanics and live Qdrant projection smoke; fixture output is not research evaluation evidence", "runs": [
+       {"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG retrieval ablation unit tests (WP-RAG-007)"},
+       {"tier": "integration", "boundary_mode": "REAL", "ci_step": "RAG live Qdrant integration tests (WP-RAG-007)"}]},
     {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]}
   ]
