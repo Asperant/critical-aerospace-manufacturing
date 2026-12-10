@@ -5,7 +5,9 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0008_material_hold_released_outbox"
+# Alembic stores this identifier in its standard VARCHAR(32) version column.
+revision = "0008_hold_release_event"
+ledger_version = "0008_material_hold_released_outbox"
 down_revision = "0007_lot_lineage"
 branch_labels = None
 depends_on = None
@@ -31,7 +33,11 @@ def upgrade() -> None:
             "INSERT INTO core.schema_migration(version, sha256, runtime_role) "
             "VALUES (:version, :sha256, :runtime_role)"
         ),
-        {"version": revision, "sha256": digest, "runtime_role": runtime_role},
+        {
+            "version": ledger_version,
+            "sha256": digest,
+            "runtime_role": runtime_role,
+        },
     )
 
 
