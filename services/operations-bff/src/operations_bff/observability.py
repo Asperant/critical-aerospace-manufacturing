@@ -14,6 +14,8 @@ from typing import Any
 from cap_observability.health import Check, health_report
 from cap_observability.telemetry import resource_from_env
 
+from .bounded_auth import BoundedTestAuth
+
 ACCESS_LOGGER = "operations_bff.access"
 CORRELATION_HEADER = "X-Correlation-Id"
 SERVICE = "operations-bff"
@@ -83,6 +85,7 @@ def health_body(
     overview: bool,
     facility_state: bool = False,
     correlation_id: str | None = None,
+    test_auth: BoundedTestAuth | None = None,
 ) -> dict[str, Any]:
     """Standard process and capability health; makes no backend/provider call."""
     checks = [Check("session", "readiness", "REQUIRED", "READY")]
@@ -98,6 +101,19 @@ def health_body(
             ("login", login),
             ("overview", overview),
             ("facility_state", facility_state),
+        )
+    )
+    # FR-SEC-008 / NFR-SEC-006: test-auth is always visible, and counted.
+    checks.append(
+        Check(
+            "test_auth",
+            "capability",
+            "OPTIONAL",
+            "READY" if test_auth is None else "DEGRADED",
+            detail="disabled; uses=0"
+            if test_auth is None
+            else f"ENABLED bounded test mode ({test_auth.environment_class}); "
+            f"uses={test_auth.uses}",
         )
     )
     return health_report(
