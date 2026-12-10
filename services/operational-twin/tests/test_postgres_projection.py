@@ -121,7 +121,7 @@ def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
     store = FacilitySnapshotStore()
     projection_store = PostgresProjectionStore("facility-state-test")
 
-    with psycopg.connect(twin_database_dsn, row_factory=dict_row) as connection:
+    with connect_dict(twin_database_dsn) as connection:
         with connection.transaction():
             assert (
                 store.replace(
