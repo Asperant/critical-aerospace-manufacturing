@@ -18,6 +18,15 @@ from manufacturing_core.commands import (
 )
 from manufacturing_core.domain import Lot
 from manufacturing_core.facility_state_http_v1 import (
+    OPERATION_ID as FACILITY_STATE_OPERATION_ID,
+)
+from manufacturing_core.facility_state_http_v1 import (
+    OPERATION_VERSION as FACILITY_STATE_OPERATION_VERSION,
+)
+from manufacturing_core.facility_state_http_v1 import (
+    ROUTE_PATH as FACILITY_STATE_ROUTE_PATH,
+)
+from manufacturing_core.facility_state_http_v1 import (
     FacilityStateQueryError,
     FacilityStateQueryRequestV1,
     TrustedFacilityQueryContextV1,
@@ -126,8 +135,8 @@ def create_app() -> FastAPI:
         )
 
     @app.get(
-        "/internal/v1/facility-state-snapshots/{world_id}",
-        operation_id="getCoreFacilityStateSnapshotV1",
+        FACILITY_STATE_ROUTE_PATH,
+        operation_id=FACILITY_STATE_OPERATION_ID,
     )
     def facility_state_snapshot(  # pyright: ignore[reportUnusedFunction]
         world_id: str,
@@ -167,6 +176,8 @@ def create_app() -> FastAPI:
         try:
             bound = bind_core_facility_state_query_v1(
                 query,
+                operation_id=FACILITY_STATE_OPERATION_ID,
+                operation_version=FACILITY_STATE_OPERATION_VERSION,
                 path_world_id=world_id,
                 trusted_context=trusted_context,
             )
