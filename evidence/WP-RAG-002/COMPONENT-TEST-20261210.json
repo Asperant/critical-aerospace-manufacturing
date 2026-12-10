@@ -1,0 +1,36 @@
+{
+  "schema": "cap-component-test-evidence/v1",
+  "work_package": "WP-RAG-002",
+  "requirements": [
+    "FR-RAG-003",
+    "FR-RAG-004",
+    "FR-RAG-005",
+    "NFR-PERF-006"
+  ],
+  "verification_family": "TEST-RAG-RETRIEVAL",
+  "test_id": "TEST-RAG-002-001",
+  "executed_at": "2026-12-10",
+  "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_retrieval.py -q -p no:cacheprovider",
+  "result": "PASS",
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 2.08
+  },
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "runtime": "Qdrant in-memory local mode",
+  "covered": [
+    "deterministic corpus and retrieval profile identity",
+    "sparse token vocabulary and identifier preservation",
+    "sparse, dense and Qdrant-native RRF query paths",
+    "mandatory CorpusVersion query scoping and caller filter composition",
+    "corpus, encoder and canonical provenance rejection cases"
+  ],
+  "limitations": [
+    "does not establish shared Qdrant runtime integration readiness",
+    "uses a test-only embedding encoder; OD-RAG-02 embedding selection remains unresolved",
+    "does not establish final corpus evaluation, BENCH-RAG-001, BENCH-RQ1-001 or BENCH-PERF-AI acceptance",
+    "local Qdrant warns that payload indexes have no effect in local mode"
+  ]
+}

@@ -4706,7 +4706,7 @@ FR-RAG-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-003 L169967"}
   DERIVED_FROM: [ITEM-26, ITEM-61, RAG-INV-05]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "sparse retrieval profile", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "sparse retrieval profile", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/retrieval.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL, BENCH-RAG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4717,7 +4717,7 @@ FR-RAG-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-004 L169968"}
   DERIVED_FROM: [ITEM-26, ITEM-61]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "dense retrieval profile (embedding model: OD-RAG-02)", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "dense retrieval profile (embedding model: OD-RAG-02)", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/retrieval.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL, BENCH-RAG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4728,7 +4728,7 @@ FR-RAG-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-005 L169969"}
   DERIVED_FROM: [ITEM-26, ITEM-61, TECH-INV-06]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "hybrid retrieval via Qdrant native fusion", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "hybrid retrieval via Qdrant native fusion", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/retrieval.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL, BENCH-RAG-001, BENCH-RQ1-001]
   MITIGATES: [AI-R03]
