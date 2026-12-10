@@ -21,7 +21,7 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 FORMAL_CLASSES = frozenset({"INTEGRATION", "EVALUATION", "DEMO"})
 TEST_AUTH_KEY = re.compile(r"TEST[_-]?AUTH", re.IGNORECASE)
@@ -46,15 +46,20 @@ def compose_violations(text: str) -> list[str]:
     return found
 
 
-def health_result(report: Any) -> tuple[dict[str, Any], list[str]]:
-    if not isinstance(report, dict) or report.get("schema") != "cap.health/v1":
+def health_result(report: object) -> tuple[dict[str, Any], list[str]]:
+    if not isinstance(report, dict):
         raise Unreadable("not a cap.health/v1 report")
-    checks = [c for c in report.get("checks", []) if isinstance(c, dict)]
+    document = cast(dict[str, Any], report)
+    if document.get("schema") != "cap.health/v1":
+        raise Unreadable("not a cap.health/v1 report")
+    raw_checks = document.get("checks")
+    items = cast(list[object], raw_checks) if isinstance(raw_checks, list) else []
+    checks = [cast(dict[str, Any], c) for c in items if isinstance(c, dict)]
     matching = [c for c in checks if c.get("name") == "test_auth"]
     record: dict[str, Any] = {
         "schema": "cap.test-auth-usage/v1",
-        "service": report.get("service"),
-        "environment": report.get("environment"),
+        "service": document.get("service"),
+        "environment": document.get("environment"),
         "observed_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "test_auth_uses": None,
         "result": "FAIL",
@@ -77,7 +82,7 @@ def health_result(report: Any) -> tuple[dict[str, Any], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description="Zero test-auth uses in formal runs")
     parser.add_argument("--compose", type=Path)
     parser.add_argument("--health", help="health report JSON file, or - for stdin")
     parser.add_argument("--evidence", type=Path)
@@ -105,8 +110,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"test-auth runtime check: {record['service']} in {record['environment']}: "
                 f"uses={record['test_auth_uses']} {record['result']}"
             )
-            if args.evidence is not None:
-                args.evidence.write_text(json.dumps(record, indent=2) + "\n", "utf-8")
+            evidence = cast(Path | None, args.evidence)
+            if evidence is not None:
+                evidence.write_text(json.dumps(record, indent=2) + "\n", "utf-8")
     except (OSError, Unreadable) as exc:
         print(f"test-auth check UNREADABLE: {exc}", file=sys.stderr)
         return 2
