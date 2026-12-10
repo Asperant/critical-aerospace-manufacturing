@@ -522,7 +522,7 @@ def test_real_core_outbox_to_durable_twin_projection(
     asyncio.run(_publish_and_project(outbox_twin_dsn, nats_url))
 
 
-async def _publish_dispatch_and_verify_durable_message(
+async def _publish_dispatch_and_project_to_twin(
     database: OutboxTwinDatabase, nats_url: str
 ) -> None:
     run_id = uuid.uuid4().hex[:10]
@@ -534,7 +534,7 @@ async def _publish_dispatch_and_verify_durable_message(
     subject = f"cap.test.core.dispatch.{run_id}"
     durable = f"core-dispatch-test-{run_id}"
     stream_created = False
-    subscription = None
+    subscription: JetStreamConsumer | None = None
     try:
         await js.add_stream(name=stream, subjects=[subject])
         stream_created = True
@@ -573,11 +573,43 @@ async def _publish_dispatch_and_verify_durable_message(
 
         info = await js.stream_info(stream)
         assert info.state.last_seq == failed_attempt.ack_seq
-        subscription = await js.pull_subscribe(subject, durable=durable, stream=stream)
-        messages = await subscription.fetch(batch=1, timeout=10)
-        assert len(messages) == 1
-        message = messages[0]
-        wire = json.loads(message.data)
+        scope = f"twin-dispatch-test-{run_id}"
+        store = PostgresProjectionStore(scope)
+        projector = Projector(ProjectionState("OUTBOX-TEST-WORLD"))
+        consumer = build_consumer(
+            ledger=ProcessedMessageLedger("twin_consumer"),
+            scope=scope,
+            connect=lambda: connect_dict(database.twin_runtime_dsn),
+            projector=projector,
+            projection_store=store,
+            expected_world_id="OUTBOX-TEST-WORLD",
+        )
+        delivered: list[Event] = []
+        identify = consumer.identify
+
+        def capture_delivery(data: bytes) -> Event:
+            event = identify(data)
+            delivered.append(event)
+            return event
+
+        consumer.identify = capture_delivery
+        subscription = await JetStreamConsumer.bind(
+            js,
+            Binding(
+                stream=stream,
+                subject=subject,
+                durable=durable,
+                ack_wait=30,
+                max_deliver=10,
+                deliver_policy=DeliverPolicy.ALL,
+            ),
+            consumer,
+            DeliveryContext(),
+            ack_timeout=5,
+        )
+        assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
+        assert len(delivered) == 1
+        wire = delivered[0].body
         assert isinstance(wire, dict)
         envelope_value = wire.get("envelope")
         payload_value = wire.get("payload")
@@ -600,7 +632,6 @@ async def _publish_dispatch_and_verify_durable_message(
         assert payload.lot_id == record.event.entity_refs[0].id
         assert payload.lot_revision == record.event.entity_refs[0].revision
         assert payload.dispatch_id == record.event.causation_id
-        await message.ack()
         consumer_info = await js.consumer_info(stream, durable)
         for _ in range(20):
             if consumer_info.num_pending == 0 and consumer_info.num_ack_pending == 0:
@@ -609,9 +640,41 @@ async def _publish_dispatch_and_verify_durable_message(
             consumer_info = await js.consumer_info(stream, durable)
         assert consumer_info.num_pending == 0
         assert consumer_info.num_ack_pending == 0
+
+        with connect_dict(database.admin_dsn) as connection:
+            applied = connection.execute(
+                "SELECT event_id, world_id, aggregate_version "
+                "FROM twin.applied_event WHERE consumer_scope=%s",
+                (scope,),
+            ).fetchall()
+            entity = connection.execute(
+                "SELECT aggregate_id, state->>'dispatch_id' AS dispatch_id, "
+                "state->>'dispatchable' AS dispatchable, source_event_id "
+                "FROM twin.projection_entity WHERE world_id=%s AND branch_id='PRIMARY'",
+                ("OUTBOX-TEST-WORLD",),
+            ).fetchone()
+            revision = connection.execute(
+                "SELECT source_event_id, status FROM twin.projection_revision "
+                "WHERE world_id=%s AND branch_id='PRIMARY'",
+                ("OUTBOX-TEST-WORLD",),
+            ).fetchone()
+            published = OutboxRepository(connection).get(record.outbox_id)
+        assert len(applied) == 1
+        assert applied[0]["event_id"] == record.event.event_id
+        assert applied[0]["world_id"] == "OUTBOX-TEST-WORLD"
+        assert applied[0]["aggregate_version"] == payload.aggregate_version
+        assert entity is not None
+        assert entity["aggregate_id"] == payload.lot_id
+        assert entity["dispatch_id"] == payload.dispatch_id
+        assert entity["dispatchable"] == "true"
+        assert entity["source_event_id"] == record.event.event_id
+        assert revision is not None
+        assert revision["source_event_id"] == record.event.event_id
+        assert revision["status"] == "FRESH"
+        assert published is not None and published.publication_status == "PUBLISHED"
     finally:
         if subscription is not None:
-            await subscription.unsubscribe()
+            await subscription.close()
         with suppress(NotFoundError):
             await js.delete_consumer(stream, durable)
         if stream_created:
@@ -619,10 +682,10 @@ async def _publish_dispatch_and_verify_durable_message(
         await nc.drain()
 
 
-def test_real_core_dispatch_outbox_to_durable_jetstream(
+def test_real_core_dispatch_outbox_to_durable_twin_projection(
     outbox_twin_dsn: OutboxTwinDatabase,
 ) -> None:
     nats_url = os.environ.get("CI_NATS_URL")
     if not nats_url:
         pytest.fail("CI_NATS_URL is required for real JetStream acceptance")
-    asyncio.run(_publish_dispatch_and_verify_durable_message(outbox_twin_dsn, nats_url))
+    asyncio.run(_publish_dispatch_and_project_to_twin(outbox_twin_dsn, nats_url))
