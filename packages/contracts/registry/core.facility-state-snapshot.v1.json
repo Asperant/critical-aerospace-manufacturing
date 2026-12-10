@@ -7,6 +7,10 @@
   "canonical_producer": "manufacturing-core",
   "declared_consumers": ["Digital Twin", "Operations BFF through Digital Twin"],
   "purpose": "Authenticated read-only, world-scoped and provenance-bound operational cut for facility state projection.",
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot-request.v1.schema.json",
+    "sha256": "fc9b96eb4f060001586928c0f2c13ac6e224e0661062a82d1134a6ca9ef5e6d1"
+  },
   "output_schema": {
     "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json",
     "sha256": "c0a1baa086220b0e4e959a41af4d71f530326157a349bc39cf1226646ea27e0c"
@@ -22,6 +26,8 @@
   "security_classification": "Internal manufacturing operational metadata; no credentials or hidden Simulator Oracle state",
   "semantics": {
     "world": "World, simulation run, branch and as-of scope are explicit and cannot be inferred from request headers or ambient state.",
+    "http_operation": "GET /internal/v1/facility-state-snapshots/{world_id}; operationId getCoreFacilityStateSnapshotV1; operation version 1. The request contract version is explicit.",
+    "trusted_context": "Authenticated service identity and core:facility-state:read scope come from verified middleware. A delegated actor, when present, is session-derived. Correlation, causation and trace identity are trusted middleware context; arbitrary caller identity or permission headers are ignored.",
     "consistency": "A snapshot is COMPLETE only when every required fact is present, fresh and bound to compatible source revisions. Otherwise completeness is PARTIAL or UNKNOWN and missing values remain null/unknown.",
     "revisions": "Core aggregate revisions and Simulator-local revisions are distinct opaque values. A source binding must identify both and their correspondence; equality is not presumed.",
     "provenance": "Every materialized state dimension carries an attributable source identity, source revision, and observed/effective time.",

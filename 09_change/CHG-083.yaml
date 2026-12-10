@@ -17,7 +17,7 @@ CHG-083:
   scope:
     - Publish the additive core.facility-state-snapshot.v1 contract with explicit source provenance, revision consistency, freshness, completeness, unknown-state and epistemic semantics.
     - Implement the Core-owned read query from legitimate canonical Core and Simulator producer paths; keep Core and Simulator revisions distinct and reject incompatible cuts.
-    - Define trusted authenticated service/delegated actor context and exact versioned query binding without trusting caller-supplied actor or permission headers.
+    - Define `GET /internal/v1/facility-state-snapshots/{world_id}`, operation `getCoreFacilityStateSnapshotV1` v1, and trusted authenticated service/delegated actor context without trusting caller-supplied actor or permission headers.
     - Bind the Twin world-scoped rebuildable projection and BFF FacilityStateReader to the contract in their owner WPs; preserve the existing browser-facing facility-state v1 contract and SchedulingSnapshot v1.
     - Accept a complete facility view only when authoritative state and provenance are complete and consistent; keep unknown or unavailable state explicit and fail closed.
   affected_requirements:
@@ -72,6 +72,7 @@ CHG-083:
     - Real PostgreSQL/NATS/Twin/BFF/browser positive and negative acceptance
   documentation_updates:
     - packages/contracts/registry/core.facility-state-snapshot.v1.json
+    - services/manufacturing-core/contracts/v1/facility-state-snapshot-request.v1.schema.json
     - services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json
     - docs/09_Change_Control_Process.md
     - 09_change/CHG-083.yaml

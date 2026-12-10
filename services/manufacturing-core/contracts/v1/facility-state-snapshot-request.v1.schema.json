@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:facility-state-snapshot-request:v1",
+  "title": "Core facility-state snapshot request v1",
+  "description": "Versioned selectors only. Service identity, delegated actor, permission, correlation, causation and trace context are derived by trusted middleware, never copied from identity headers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "world_id", "simulation_run_id", "branch_id", "as_of_mode", "as_of"],
+  "properties": {
+    "contract_version": {"const": "core.facility-state-snapshot.v1"},
+    "world_id": {"type": "string", "minLength": 1},
+    "simulation_run_id": {"type": ["string", "null"]},
+    "branch_id": {"type": ["string", "null"]},
+    "as_of_mode": {"enum": ["CURRENT", "AS_OF"]},
+    "as_of": {"type": ["string", "null"], "format": "date-time"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"as_of_mode": {"const": "CURRENT"}}},
+      "then": {"properties": {"as_of": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"as_of_mode": {"const": "AS_OF"}}},
+      "then": {"properties": {"as_of": {"type": "string", "format": "date-time"}}}
+    }
+  ]
+}
