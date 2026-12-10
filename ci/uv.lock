@@ -208,12 +208,14 @@ name = "cap-event-consumer"
 version = "0.1.0"
 source = { editable = "../packages/event-consumer" }
 dependencies = [
+    { name = "cap-observability", extra = ["otel"] },
     { name = "nats-py" },
     { name = "psycopg", extra = ["binary"] },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
     { name = "nats-py", specifier = ">=2.9,<3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
 ]
@@ -229,6 +231,10 @@ dev = [
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
     { name = "pytest" },
+]
+otel = [
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
 ]
 
 [package.metadata]

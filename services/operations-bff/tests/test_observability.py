@@ -281,3 +281,35 @@ def test_access_logs_use_the_shared_cap_log_standard() -> None:
         "outcome": "success",
         "duration_ms": 1.5,
     }
+
+
+def test_the_browser_edge_never_adopts_a_browser_supplied_trace() -> None:
+    """WP-OBS-002: every BFF request starts its own trace; backend calls carry it."""
+    from opentelemetry import trace
+    from opentelemetry.sdk.trace import TracerProvider
+
+    if not isinstance(trace.get_tracer_provider(), TracerProvider):
+        trace.set_tracer_provider(TracerProvider())  # a recording SDK, as in a service
+    from cap_observability.propagation import current_trace_id
+
+    seen: list[str | None] = []
+
+    class TraceCapture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            seen.append(current_trace_id())
+
+    handler = TraceCapture(logging.INFO)
+    logger = logging.getLogger(ACCESS_LOGGER)
+    logger.addHandler(handler)
+    try:
+        rig = Rig()
+        forged = "0af7651916cd43dd8448eb211c80319c"
+        rig.client.get(
+            "/healthz", headers={"traceparent": f"00-{forged}-b7ad6b7169203331-01"}
+        )
+        rig.client.get("/healthz")
+    finally:
+        logger.removeHandler(handler)
+    assert len(seen) == 2
+    assert all(seen) and forged not in seen
+    assert seen[0] != seen[1]

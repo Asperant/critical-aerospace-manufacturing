@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 192cfc2efbd10d54340b23b7ad5ade15e638ab8868b65e8b3da51eb2dc1d1c61
+  sha256: 68af7920b0ff3c9f6c57d056dcf22cf515d19baa66fb44a6a8aec0a7ae20833a
 requirements:
   FR-GOV-001:
     meta:
@@ -3038,9 +3038,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: trace-context propagation adapters
+      surface: 'trace-context propagation adapters: W3C traceparent for HTTP and NATS headers, event trace_id from the active trace, relay rejoin by trace_id'
       deployable: OTel propagation across HTTP/NATS/Temporal
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/observability/src/cap_observability/propagation.py; services/manufacturing-core/src/manufacturing_core/outbox_publisher.py; packages/event-consumer/src/cap_event_consumer/jetstream.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/core_api.py
   FR-PLAT-008:
     meta:
       class: F1
@@ -8028,7 +8028,11 @@ edges:
 - {"from": "FR-PLAT-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-TRACE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-TELEMETRY", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "EXPOSED_BY", "to": "event envelope (trace context)", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:packages/observability/src/cap_observability/propagation.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/outbox_publisher.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/jetstream.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/api.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/core_api.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "VERIFIED_BY", "to": "TEST-OBS-TRACEPROP", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
