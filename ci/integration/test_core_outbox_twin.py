@@ -26,9 +26,16 @@ from cap_event_consumer.consumer import DeliveryContext, Event
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from jsonschema import Draft202012Validator
-from manufacturing_core.commands import DispatchLot, OutcomeStatus, PlaceLotOnHold
+from manufacturing_core.commands import (
+    DispatchLot,
+    OutcomeStatus,
+    PlaceLotOnHold,
+    ReleaseMaterialHold,
+)
 from manufacturing_core.database import connect_runtime
+from manufacturing_core.events_hold_release_v1 import MaterialHoldReleasedEventV1
 from manufacturing_core.events_v1 import LotDispatchAuthorizedPayloadV1
+from manufacturing_core.events_v2 import LotHeldEventV2
 from manufacturing_core.migrate import migrate
 from manufacturing_core.outbox import OutboxRecord, OutboxRelay, OutboxRepository
 from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
@@ -258,6 +265,53 @@ def core_dispatch_outbox_record(dsn: str, suffix: str) -> OutboxRecord:
         return record
 
 
+def core_release_outbox_record(
+    dsn: str, held_record: OutboxRecord, suffix: str = "1"
+) -> OutboxRecord:
+    event = held_record.event
+    assert isinstance(event, LotHeldEventV2)
+    payload = event.payload
+    lot_id = event.entity_refs[0].id
+    revision = payload.lot_revision
+    hold_id = payload.material_hold_id
+    occurred = datetime(2026, 11, 23, 15, tzinfo=UTC)
+    command = ReleaseMaterialHold.model_validate(
+        {
+            "idempotency_key": f"release-outbox-{suffix}",
+            "world_id": event.world_id,
+            "correlation_id": f"CORR-RELEASE-OUTBOX-{suffix}",
+            "target": {"entity_type": "Lot", "entity_id": lot_id},
+            "expected": {"expected_revision": revision},
+            "hold_id": hold_id,
+            "release_reason": "reinspection accepted",
+        }
+    )
+    with connect_runtime(dsn) as connection, connection.transaction():
+        outcome = CoreTransitionService(connection).release_material_hold(
+            {"core.material.release_hold"}, command, now=occurred
+        )
+        assert outcome.status is OutcomeStatus.ACCEPTED
+        matches = [
+            record
+            for record in OutboxRepository(connection).pending()
+            if record.event.causation_id == str(command.command_id)
+        ]
+        assert len(matches) == 1
+        record = matches[0]
+        released = connection.execute(
+            "SELECT status, released_command_id FROM core.material_hold WHERE id = %s",
+            (hold_id,),
+        ).fetchone()
+        assert released is not None and released["status"] == "RELEASED"
+        assert str(released["released_command_id"]) == str(command.command_id)
+        assert record.event.event_type == "production.material-hold-released"
+        assert isinstance(record.event, MaterialHoldReleasedEventV1)
+        assert record.event.causation_id == str(command.command_id)
+        assert record.event.world_id == event.world_id
+        assert record.event.payload.actor_id is None
+        return record
+
+
 async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> None:
     first_record = core_hold_outbox_record(database.core_runtime_dsn, "1")
     nc = await nats.connect(nats_url, connect_timeout=10)
@@ -305,11 +359,14 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         assert failed_attempt.ack_seq is not None
 
         second_record = core_hold_outbox_record(database.core_runtime_dsn, "2")
-        records = (first_record, second_record)
+        release_record = core_release_outbox_record(
+            database.core_runtime_dsn, first_record
+        )
+        records = (first_record, second_record, release_record)
         with connect_dict(database.core_runtime_dsn) as connection:
             assert (
                 await OutboxRelay(connection).publish_pending_async(publisher, limit=25)
-                == 2
+                == 3
             )
         with connect_dict(database.admin_dsn) as connection, connection.transaction():
             published = [
@@ -322,7 +379,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         assert published[1] is not None
         assert published[1].publication_status == "PUBLISHED"
         info = await js.stream_info(stream)
-        assert info.state.last_seq == failed_attempt.ack_seq + 1
+        assert info.state.last_seq == failed_attempt.ack_seq + 2
 
         store = PostgresProjectionStore(scope)
         projector = Projector(ProjectionState("OUTBOX-TEST-WORLD"))
@@ -382,7 +439,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             ack_timeout=5,
         )
         info = await js.consumer_info(stream, durable)
-        assert info.num_pending == 2
+        assert info.num_pending == 3
         freshness.observe(
             connected=nc.is_connected,
             pending=info.num_pending,
@@ -390,7 +447,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         )
         assert freshness.is_degraded()
 
-        for pending_after_receive in (1, 0):
+        for pending_after_receive in (2, 1, 0):
             assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
             info = await js.consumer_info(stream, durable)
             assert info.num_pending == pending_after_receive
@@ -426,6 +483,27 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
 
         with pytest.raises(NatsTimeoutError):
             await subscription.receive_once(timeout=0.25)
+
+        # A distinct JetStream message carrying the original release EventID is
+        # ACKed as a duplicate without applying the hold removal twice.
+        release_wire_record = release_record.event.model_dump(mode="json")
+        release_payload = release_wire_record.pop("payload")
+        release_envelope = EventEnvelope.from_mapping(release_wire_record)
+        duplicate_wire = json.dumps(
+            {
+                "envelope": release_envelope.to_mapping(),
+                "payload": release_payload,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        await js.publish(
+            subject,
+            duplicate_wire,
+            headers={"Nats-Msg-Id": f"duplicate-{release_record.event.event_id}"},
+        )
+        assert await subscription.receive_once(timeout=10) is Outcome.DUPLICATE
 
         # Exercise admission with a real broker delivery whose envelope is
         # internally valid but scoped to another world. It must NAK and leave
@@ -480,24 +558,30 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             outbox_rows = [
                 OutboxRepository(connection).get(record.outbox_id) for record in records
             ]
-        assert len(applied) == 2
         assert (
             rejected_delivery is not None and rejected_delivery["rejected_count"] == 0
         )
+        assert len(applied) == 3
         assert {row["event_id"] for row in applied} == {
             record.event.event_id for record in records
         }
-        assert {row["aggregate_version"] for row in applied} == {1}
+        assert {row["aggregate_version"] for row in applied} == {1, 2}
         assert len(entities) == 2
-        assert {row["hold_id"] for row in entities} == {
-            "HOLD-OUTBOX-1",
-            "HOLD-OUTBOX-2",
+        projected_holds = {row["aggregate_id"]: row["hold_id"] for row in entities}
+        assert projected_holds == {
+            "LOT-OUTBOX-1": None,
+            "LOT-OUTBOX-2": "HOLD-OUTBOX-2",
         }
-        assert all(row["hold_reason"] == "inspection anomaly" for row in entities)
+        reasons = {row["aggregate_id"]: row["hold_reason"] for row in entities}
+        assert reasons == {"LOT-OUTBOX-1": None, "LOT-OUTBOX-2": "inspection anomaly"}
         assert all(row["lifecycle"] is None for row in entities)
         assert all(row["execution_state"] is None for row in entities)
-        assert {row["source_event_id"] for row in entities} == {
-            record.event.event_id for record in records
+        source_by_lot = {
+            row["aggregate_id"]: row["source_event_id"] for row in entities
+        }
+        assert source_by_lot == {
+            "LOT-OUTBOX-1": release_record.event.event_id,
+            "LOT-OUTBOX-2": second_record.event.event_id,
         }
         assert revision is not None and revision["status"] == "FRESH"
         assert revision["source_event_id"] == records[-1].event.event_id
