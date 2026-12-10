@@ -18,11 +18,15 @@ def test_dependency_baseline_and_findings(graph):
     findings = validate_dependencies(graph)
     assert not [d for d in findings if d.severity == Severity.ERROR]
     assert {d.record_id for d in findings if d.code == "READINESS_INCOMPATIBLE"} == set()
-    # CHG-055 and approved precision bindings changed the warning set without
-    # changing graph shape. DEP-076 now has exact COMPONENT_READY precision.
+    # Approved component-readiness bindings change the warning set without
+    # changing graph shape. DEP-066, DEP-076 and DEP-107 now have exact
+    # COMPONENT_READY precision.
     precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
-    assert len(precision_missing) == 161
-    assert "DEP-076" not in precision_missing
+    assert len(precision_missing) == 159, (
+        "expected 159 PRECISION_MISSING records after DEP-066 and DEP-107 "
+        f"readiness bindings; found {sorted(precision_missing)}"
+    )
+    assert not {"DEP-066", "DEP-076", "DEP-107"} & precision_missing
     assert {d.record_id for d in findings if d.code == "FIXTURE_SEMANTICS"} == set()
 
 
