@@ -5489,14 +5489,14 @@ FR-UI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-002 L170063"}
   DERIVED_FROM: [ITEM-33, UI-INV-02, UI-INV-12]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-EDGE-BFF, ARCH-EDGE-NOTIFY]
-  REALIZED_BY: {surface: "manufacturing facility/Twin state views scoped to active WorldID", deployable: "command-center-web", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "manufacturing facility/Twin state views scoped to active WorldID", deployable: "command-center-web + operations-bff + demo-runtime", ref: "services/command-center-web/src/routes/OverviewPage.tsx; services/command-center-web/src/facilityState/; services/operations-bff/src/operations_bff/facility_state.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/bff.py"}
   EXPOSED_BY: ["BFF UI-facing API", "realtime channel (OD-EDGE-01)"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-UI-002-CURRENT-MAIN-INTEGRATION-E1F1D86-20261208]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-UI-003:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-UI-003 L170064"}
   DERIVED_FROM: [ITEM-33, ITEM-16, VMLOPS-INV-06]
