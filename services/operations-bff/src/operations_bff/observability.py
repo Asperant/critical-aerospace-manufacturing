@@ -82,6 +82,7 @@ def health_body(
     login: bool,
     overview: bool,
     facility_state: bool = False,
+    diagnostics: bool = False,
     correlation_id: str | None = None,
 ) -> dict[str, Any]:
     """Standard process and capability health; makes no backend/provider call."""
@@ -98,6 +99,7 @@ def health_body(
             ("login", login),
             ("overview", overview),
             ("facility_state", facility_state),
+            ("diagnostics", diagnostics),
         )
     )
     return health_report(

@@ -157,6 +157,29 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/Error"
+  /v1/diagnostics:
+    get:
+      operationId: getDiagnostics
+      summary: Environment, release and capability health diagnostics (Query)
+      description: >-
+        Read only. Shows which environment and release the browser is talking
+        to and the health of each platform capability. Unknown identity is
+        reported UNKNOWN and missing health is NO_DATA; nothing is inferred.
+        Carries no domain facts and grants no control.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      responses:
+        "200":
+          description: Diagnostics snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "diagnostics.schema.json"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Error"
   /v1/commands:
     post:
       operationId: submitCommand

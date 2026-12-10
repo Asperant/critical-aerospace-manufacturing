@@ -20,6 +20,7 @@ from starlette.types import Lifespan
 
 from .actor import Authenticated, authenticate_request, derive_actor_context
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
+from .diagnostics import DiagnosticsService
 from .errors import BadRequest, BffError
 from .facility_state import FacilityStateQuery, FacilityStateService
 from .login import LoginService
@@ -120,6 +121,7 @@ def create_app(
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
     health_environment_id: str | None = None,
+    diagnostics: DiagnosticsService | None = None,
 ) -> FastAPI:
     if not post_login_redirect.startswith("/") or post_login_redirect.startswith("//"):
         raise ValueError("post_login_redirect must be a same-origin absolute path")
@@ -177,6 +179,7 @@ def create_app(
                 login=login is not None,
                 overview=overview is not None,
                 facility_state=facility_state is not None,
+                diagnostics=diagnostics is not None,
                 correlation_id=correlation_id_of(request),
             ),
             headers={"Cache-Control": "no-store"},
@@ -212,7 +215,16 @@ def create_app(
         _add_overview_route(app, overview, clock)
     if facility_state is not None:
         _add_facility_state_route(app, facility_state, clock)
+    if diagnostics is not None:
+        _add_diagnostics_route(app, diagnostics)
     return app
+
+
+def _add_diagnostics_route(app: FastAPI, diagnostics: DiagnosticsService) -> None:
+    @app.get("/v1/diagnostics", operation_id="getDiagnostics")
+    def get_diagnostics(auth: Session) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
+        del auth  # any authenticated session may inspect diagnostics
+        return JSONResponse(diagnostics.view(), headers={"Cache-Control": "no-store"})
 
 
 def _add_overview_route(

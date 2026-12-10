@@ -12,12 +12,14 @@ const forbiddenSource =
   /XMLHttpRequest|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|access_token|refresh_token|id_token|Authorization|Bearer/;
 const networkModules = [
   "src/demoLab/demoLabClient.ts",
+  "src/diagnostics/diagnosticsClient.ts",
   "src/facilityState/facilityStateClient.ts",
   "src/overview/overviewClient.ts",
   "src/session/sessionClient.ts",
   "src/showcase/showcaseClient.ts",
 ];
 const bffPaths = {
+  DIAGNOSTICS_URL: "/v1/diagnostics",
   STATE_URL: "/v1/facility-state",
   SESSION_URL: "/v1/session",
   LOGOUT_URL: "/v1/session/logout",
@@ -109,9 +111,13 @@ describe("browser boundaries", () => {
         (body.match(/^\s+credentials:\s*"include",$/gm) ?? []).length,
       ).toBe(requests);
       for (const call of calls)
-        expect(["SESSION_URL", "LOGOUT_URL", "STATE_URL", "url"]).toContain(
-          call,
-        );
+        expect([
+          "SESSION_URL",
+          "LOGOUT_URL",
+          "STATE_URL",
+          "DIAGNOSTICS_URL",
+          "url",
+        ]).toContain(call);
     }
     expect(constants).toEqual(bffPaths);
     expect(text("src/overview/overviewClient.ts")).toContain(
@@ -126,6 +132,7 @@ describe("browser boundaries", () => {
       ["/v1/session/login", "get", "startLogin"],
       ["/v1/session/logout", "post", "logout"],
       ["/v1/overview", "get", "getManufacturingOverview"],
+      ["/v1/diagnostics", "get", "getDiagnostics"],
       ["/v1/facility-state", "get", "getFacilityState"],
     ];
     for (const [path, method, id] of operations) {

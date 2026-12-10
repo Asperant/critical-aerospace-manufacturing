@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cap.invalid/operations-bff/v1/diagnostics.schema.json",
+  "title": "DiagnosticsResponse",
+  "description": "Inspectable deployment identity and capability health (WP-UI-009, FR-UI-009). Read only and diagnostic: it carries no domain facts and no control authority. Identity the server cannot establish is reported UNKNOWN, never guessed; a capability without a health surface is NO_DATA, never healthy. World identity is not implied: worlds stay an explicit per-query binding.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "generated_at",
+    "environment",
+    "release",
+    "system_status",
+    "capabilities"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "bff.diagnostics.v1"
+    },
+    "generated_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment_id", "environment_class"],
+      "properties": {
+        "environment_id": {
+          "$ref": "common.schema.json#/$defs/OpaqueId"
+        },
+        "environment_class": {
+          "enum": ["LOCAL", "INTEGRATION", "EVALUATION", "DEMO", "CI_EPHEMERAL"]
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "release_id", "bff_version"],
+      "properties": {
+        "status": {
+          "enum": ["KNOWN", "UNKNOWN"],
+          "description": "UNKNOWN when the deployment declares no release identity."
+        },
+        "release_id": {
+          "oneOf": [{ "$ref": "common.schema.json#/$defs/OpaqueId" }, { "type": "null" }]
+        },
+        "bff_version": {
+          "$ref": "common.schema.json#/$defs/OpaqueId"
+        }
+      }
+    },
+    "system_status": {
+      "$ref": "#/$defs/HealthStatus",
+      "description": "Aggregate over capabilities: a REQUIRED capability UNAVAILABLE makes it UNAVAILABLE, a REQUIRED one NO_DATA makes it NO_DATA, any other non-READY non-OPTIONAL one makes it DEGRADED."
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deployable", "criticality", "status", "detail"],
+        "properties": {
+          "deployable": {
+            "$ref": "common.schema.json#/$defs/OpaqueId"
+          },
+          "criticality": {
+            "enum": ["REQUIRED", "DEGRADABLE", "OPTIONAL"]
+          },
+          "status": {
+            "$ref": "#/$defs/HealthStatus"
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "HealthStatus": {
+      "enum": ["READY", "DEGRADED", "UNAVAILABLE", "NO_DATA"]
+    }
+  }
+}

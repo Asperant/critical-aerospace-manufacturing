@@ -7,6 +7,7 @@ import type {
 } from "../contract/generated";
 import type { ShowcaseResponse } from "../showcase/showcaseClient";
 import {
+  contractDiagnostics,
   contractFacilityState,
   contractOverview,
   contractSession,
@@ -165,6 +166,7 @@ export class FakeBff {
   facilityState: (query: URLSearchParams) => Response = () =>
     jsonResponse(200, contractFacilityState());
   showcase: (query: URLSearchParams) => Response = () => jsonResponse(404);
+  diagnostics: () => Response = () => jsonResponse(200, contractDiagnostics());
 
   install(): this {
     vi.stubGlobal("fetch", this.handle);
@@ -240,6 +242,14 @@ export class FakeBff {
           envelope("UNAUTHORIZED", "Authentication required"),
         );
       return this.facilityState(url.searchParams);
+    }
+    if (url.pathname === "/v1/diagnostics" && method === "GET") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      return this.diagnostics();
     }
     if (url.pathname === "/v1/showcase" && method === "GET") {
       if (!this.session)

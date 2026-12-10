@@ -1,0 +1,34 @@
+{
+  "contract_version": "bff.diagnostics.v1",
+  "generated_at": "2026-12-11T08:00:00.000Z",
+  "environment": {
+    "environment_id": "ENV-SYNTHETIC-TEST",
+    "environment_class": "INTEGRATION"
+  },
+  "release": {
+    "status": "KNOWN",
+    "release_id": "0.1.0",
+    "bff_version": "0.1.0"
+  },
+  "system_status": "DEGRADED",
+  "capabilities": [
+    {
+      "deployable": "operations-bff",
+      "criticality": "REQUIRED",
+      "status": "READY",
+      "detail": "serving this response"
+    },
+    {
+      "deployable": "manufacturing-core",
+      "criticality": "REQUIRED",
+      "status": "READY",
+      "detail": "HTTP 200"
+    },
+    {
+      "deployable": "scheduler-service",
+      "criticality": "DEGRADABLE",
+      "status": "NO_DATA",
+      "detail": "no health surface yet"
+    }
+  ]
+}

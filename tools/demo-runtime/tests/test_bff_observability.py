@@ -102,3 +102,34 @@ def test_system_observability_exposes_runtime_facts_and_unknowns(
     assert result["world_id"] == "DEMO-WORLD"
     assert result["selected_lot"] == "DEMO-LOT-001"
     assert all(item["status"] == "UP" for item in result["health"])
+
+
+def test_demo_diagnostics_targets_never_claim_unobservable_health() -> None:
+    """WP-UI-009: the demo BFF probes HTTP surfaces only; workers stay NO_DATA."""
+    from operations_bff.diagnostics import DiagnosticsService
+
+    settings = Settings(pg_dsn="unused", core_url="http://demo-core:8081/")
+    targets = bff.demo_health_targets(settings)
+    by_name = {t.deployable: t for t in targets}
+    assert by_name["manufacturing-core"].url == "http://demo-core:8081/healthz"
+    assert "operations-bff" not in by_name
+    probed: list[str] = []
+
+    def fetch(url: str, timeout: float) -> tuple[int, bytes]:
+        probed.append(url)
+        raise ConnectionRefusedError
+
+    view = DiagnosticsService(
+        {"deployment.environment.name": "demo", "cap.environment.class": "DEMO"},
+        targets,
+        fetch=fetch,
+    ).view()
+    assert sorted(probed) == [
+        "http://demo-core:8081/healthz",
+        "http://demo-ui:8080/healthz",
+    ]
+    states = {c["deployable"]: c["status"] for c in view["capabilities"]}
+    assert states["digital-twin-service"] == "NO_DATA"
+    assert states["manufacturing-core"] == "UNAVAILABLE"
+    assert view["system_status"] == "UNAVAILABLE"
+    assert view["release"]["status"] == "UNKNOWN"

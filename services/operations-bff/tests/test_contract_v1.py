@@ -24,6 +24,7 @@ SCHEMA_FILES = (
     "command.schema.json",
     "stream-message.schema.json",
     "session.schema.json",
+    "diagnostics.schema.json",
 )
 FRESHNESS_ORDER = {"FRESH": 0, "DEGRADED": 1, "STALE": 2}
 FORBIDDEN_NAME_PARTS = {
@@ -153,6 +154,7 @@ def test_openapi_structure() -> None:
     assert set(doc["paths"]) == {
         "/v1/overview",
         "/v1/facility-state",
+        "/v1/diagnostics",
         "/v1/commands",
         "/v1/session",
         "/v1/session/login",
@@ -163,6 +165,7 @@ def test_openapi_structure() -> None:
     assert set(ops) == {
         "getManufacturingOverview",
         "getFacilityState",
+        "getDiagnostics",
         "submitCommand",
         "getSession",
         "startLogin",
@@ -468,3 +471,21 @@ def test_command_receipt_echoes_session_actor() -> None:
     del receipt["acted_as"]
     with pytest.raises(ValidationError):
         validator.validate(receipt)
+
+
+def test_diagnostics_fixture_validates_and_never_infers() -> None:
+    fixture = load_json("diagnostics.normal.json")
+    validator_for("diagnostics.schema.json").validate(fixture)
+    ok = operations()["getDiagnostics"][2]
+    assert ok["x-bff-class"] == "QUERY" and ok["security"] == [{"browserSession": []}]
+    for mutate in (
+        lambda d: d["release"].update(status="GUESSED"),
+        lambda d: d["capabilities"][0].update(status="OK"),
+        lambda d: d["environment"].update(environment_class="PROD"),
+        lambda d: d.update(world_id="W-1"),
+        lambda d: d["capabilities"][0].update(detail="x" * 257),
+    ):
+        broken = copy.deepcopy(fixture)
+        mutate(broken)
+        with pytest.raises(ValidationError):
+            validator_for("diagnostics.schema.json").validate(broken)
