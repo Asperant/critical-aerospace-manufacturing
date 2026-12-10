@@ -9,7 +9,7 @@
   "purpose": "Authenticated read-only, world-scoped and provenance-bound operational cut for facility state projection.",
   "output_schema": {
     "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json",
-    "sha256": "392a9163a59bf3a54587171e7d4ec08604e8c3af79ce631c3fcd817e1b07bdb0"
+    "sha256": "a4b23c9b0e4f9d1f27851e690e15d2352eee89a1b782d5363f65bc07d1b08b4e"
   },
   "fixtures": [
     {

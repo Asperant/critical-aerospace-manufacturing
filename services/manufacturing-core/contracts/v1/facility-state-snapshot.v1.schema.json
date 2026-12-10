@@ -34,14 +34,14 @@
   "$defs": {
     "source": {
       "type": "object", "additionalProperties": false,
-      "required": ["source_id", "authority", "revision", "effective_at", "epistemic_class"],
+      "required": ["source_id", "authority", "revision", "effective_at", "epistemic_class", "correspondence_id"],
       "properties": {
         "source_id": {"type": "string", "minLength": 1},
         "authority": {"enum": ["CORE_CANONICAL", "SIMULATOR_PHYSICAL"]},
         "revision": {"type": "string", "minLength": 1},
         "effective_at": {"type": "string", "format": "date-time"},
         "epistemic_class": {"enum": ["ACTUAL", "OBSERVED", "INFERRED", "PREDICTED", "PLANNED", "COUNTERFACTUAL"]},
-        "correspondence_id": {"type": ["string", "null"]}
+        "correspondence_id": {"type": ["string", "null"], "description": "Identifier of the authoritative source-revision correspondence record; null means no correspondence is established and the combined cut cannot be COMPLETE."}
       }
     },
     "equipment": {
@@ -79,5 +79,17 @@
         "provenance": {"type": "array", "items": {"type": "string", "minLength": 1}}
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"completeness": {"properties": {"status": {"const": "COMPLETE"}}}}},
+      "then": {
+        "properties": {
+          "completeness": {"properties": {"missing_facts": {"maxItems": 0}}},
+          "equipment": {"items": {"properties": {"equipment_state": {"type": "string"}, "maintenance_state": {"type": "string"}}}},
+          "lots": {"items": {"properties": {"core_revision": {"type": "string"}, "lifecycle_state": {"type": "string"}, "execution_state": {"type": "string"}, "active_hold_ids": {"type": "array"}, "route_position": {"type": "object"}}}}
+        }
+      }
+    }
+  ]
 }

@@ -59,3 +59,17 @@ def test_snapshot_does_not_collapse_core_and_simulator_revisions() -> None:
     assert lot["simulator_revision"] == "sim-lot-rev-4"
     assert equipment["core_revision"] is None
     assert equipment["simulator_revision"] == "sim-rev-9"
+
+
+def test_complete_snapshot_cannot_claim_unknown_or_missing_facts() -> None:
+    invalid = json.loads(json.dumps(FIXTURE))
+    invalid["equipment"][0]["equipment_state"] = None
+
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(invalid)
+
+    invalid = json.loads(json.dumps(FIXTURE))
+    invalid["completeness"]["missing_facts"] = ["lot.route_position"]
+
+    with pytest.raises(ValidationError):
+        VALIDATOR.validate(invalid)
