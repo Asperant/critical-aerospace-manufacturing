@@ -1,0 +1,59 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-005-PROVIDER-BOUNDARY-20261207T2018Z",
+  "work_package": "WP-AI-005",
+  "source_revision": "09c631e6077106ae82b9c3e3916497804fbe4a26",
+  "base_revision_included": "20ea574cbcd104ad34f8808dcc8d4766b4c2a3a4",
+  "commands": [
+    {
+      "name": "provider_unit_suite",
+      "command": "ci/.venv/bin/python -m pytest -c services/ai-intelligence/pyproject.toml services/ai-intelligence/tests -q",
+      "result": "PASS",
+      "summary": "32 passed"
+    },
+    {
+      "name": "ruff_check",
+      "command": "ci/.venv/bin/ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests/test_provider_baseline.py",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "ci/.venv/bin/ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests/test_provider_baseline.py",
+      "result": "PASS"
+    },
+    {
+      "name": "pyright",
+      "command": "ci/.venv/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "test_strategy",
+      "command": "ci/.venv/bin/python ci/scripts/check_test_strategy.py",
+      "result": "BLOCKED",
+      "summary": "Exit 1: test_provider_baseline.py is not registered; open PR #332 edits ci/test-strategy.json."
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "CAP_PROFILE=asrin ci/.venv/bin/projectctl startability WP-AI-005",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "CAP_PROFILE=asrin ci/.venv/bin/projectctl validate",
+      "result": "PASS_WITH_ADVISORIES",
+      "summary": "Exit 0; existing REQUIREMENT_FIELDS_MISSING advisories."
+    }
+  ],
+  "ci": "NOT_RUN_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "integration_acceptance": "NOT_RUN",
+  "external_provider_call": "NOT_RUN",
+  "completion_claim": false,
+  "remaining": [
+    "Register the test file after the active ci/test-strategy.json overlap resolves, then run required CI.",
+    "Run AV-SCEN-11 and integration/E2E verification.",
+    "Characterize 30 cases across five generations and report aggregate uncertainty for NFR-REP-009.",
+    "Integrate a trusted source/rights classifier and durable audit sink through approved composition."
+  ]
+}

@@ -4931,7 +4931,7 @@ FR-AI-011:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-011 L169992"}
   DERIVED_FROM: [ITEM-28, ITEM-45, MLOPS-INV-18, MLOPS-INV-19]
   ALLOCATED_TO: [ARCH-AI-PROVIDER, ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "AIBehaviorBundle (provider/model/prompt/tool versions) on AgentRun", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "AIBehaviorBundle and ProviderInvocation bind configured provider/model, prompt/tool and runtime behavior versions to each bounded invocation; caller-owned AgentRun persistence remains unintegrated", deployable: "ai-intelligence-service provider boundary", ref: "services/ai-intelligence/src/ai_intelligence/behavior.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py"}
   GOVERNED_BY: ["provider binding"]
   USES_MODEL: ["AIBehaviorBundle"]
   VERIFIED_BY: [INSP-AI-BEHAVIOR, BENCH-RQ1-001, INSP-REP-LLM]
@@ -5011,14 +5011,15 @@ FR-SCH-004:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-004 L170005"}
   DERIVED_FROM: [ITEM-19, SCH-INV-03, SCH-INV-05, SCH-INV-07]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "CP-SAT hard-constraint model", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "CP-SAT hard-constraint model", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/cpsat_problem.py; services/scheduler-service/tests/test_cpsat.py; an adapter from the published snapshot and the inputs it does not carry (processing times, capacity, maintenance windows, holds, later route steps, capability, batch and rework rules) remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["SchedulerPolicy (hard constraints)"]
   VERIFIED_BY: [TEST-SCH-CONSTRAINTS, BENCH-SCH-001]
   MITIGATES: [SCH-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-SCH-003): a CP-SAT model over an explicit, caller-stated problem (eligibility, capacity, precedence, maintenance windows, release and horizon are hard; held lots excluded; due dates are not hard). Tested against an independent checker and an exhaustive oracle on synthetic problems; not BENCH-SCH-001 and not an independent validation. The published snapshot lacks most inputs, so no snapshot adapter exists. Realization is not verification."
 FR-SCH-005:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-SCH-005 L170006"}
   DERIVED_FROM: [ITEM-19, ITEM-23, ITEM-68, SCH-INV-09, E2E-INV-10, BENCH-INV-21]
@@ -5075,14 +5076,15 @@ FR-SCH-009:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-009 L170010"}
   DERIVED_FROM: [ITEM-19, ITEM-61, SCH-INV-08]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "OR-Tools CP-SAT candidate strategy (backfill ADR 8)", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "OR-Tools CP-SAT candidate strategy (backfill ADR 8)", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/tests/test_cpsat.py; the ScheduleCandidate and RecoveryPlan mapping, canonical ObjectiveProfile values, the operational solve budget value and the BENCH-SCH-001 and BENCH-PERF-SCH measurements remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["SchedulerPolicy"]
   DECIDED_BY: ["ADR-0008"]
   VERIFIED_BY: [TEST-SCH-CONSTRAINTS, BENCH-SCH-001, BENCH-PERF-SCH]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-SCH-003): canonical solver statuses with OPTIMAL only when proven (SCH-INV-08), canonical infeasibility reasons and an explicit deterministic profile; the objective is a development objective (total tardiness), not a canonical ObjectiveProfile, and no operational budget value is chosen. No benchmark measurement exists. Realization is not verification."
 FR-SCH-010:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-010 L170011"}
   DERIVED_FROM: [ITEM-59, ITEM-31, BASE-INV-13]
@@ -5489,14 +5491,14 @@ FR-UI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-002 L170063"}
   DERIVED_FROM: [ITEM-33, UI-INV-02, UI-INV-12]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-EDGE-BFF, ARCH-EDGE-NOTIFY]
-  REALIZED_BY: {surface: "manufacturing facility/Twin state views scoped to active WorldID", deployable: "command-center-web", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "manufacturing facility/Twin state views scoped to active WorldID", deployable: "command-center-web + operations-bff + demo-runtime", ref: "services/command-center-web/src/routes/OverviewPage.tsx; services/command-center-web/src/facilityState/; services/operations-bff/src/operations_bff/facility_state.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/bff.py"}
   EXPOSED_BY: ["BFF UI-facing API", "realtime channel (OD-EDGE-01)"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-UI-002-CURRENT-MAIN-INTEGRATION-E1F1D86-20261208]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-UI-003:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-UI-003 L170064"}
   DERIVED_FROM: [ITEM-33, ITEM-16, VMLOPS-INV-06]
@@ -6663,6 +6665,7 @@ NFR-SEC-009:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-009 L171859"}
   DERIVED_FROM: [ITEM-48, ITEM-55, NFR-INV-30, SEC-INV-27]
   ALLOCATED_TO: [ARCH-AI-PROVIDER, ARCH-WORLD-EVALZONE]
+  REALIZED_BY: {surface: "Field-level EgressAuditor blocks provider calls unless every payload leaf has explicit source, secret, Oracle and rights-policy attestations; trusted attestation production and approved adapters remain application integration work", deployable: "ai-intelligence-service provider boundary", ref: "services/ai-intelligence/src/ai_intelligence/egress.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py"}
   MEASUREMENT: {metric: "external LLM requests containing secrets / Oracle truth / rights-prohibited data", threshold: "= 0", workload: "formal AI runs", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-EGRESS]
   EXERCISED_IN: [AV-SCEN-11]
