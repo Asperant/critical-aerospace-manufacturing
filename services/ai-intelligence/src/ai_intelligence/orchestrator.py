@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 
+from .baseline import DeterministicTriageBaseline, TriageRequest
 from .tool_registry import (
     ToolContext,
     ToolDispatchError,
@@ -701,6 +702,92 @@ class DeterministicOrchestrator:
             machine.terminate(AgentState.CANCELLED)
             outcome = TerminalOutcome.CANCELLED
             failure_code = "RUN_CANCELLED"
+            output = None
+        except OrchestrationError as error:
+            terminal_state = (
+                AgentState.AUTHORIZATION_BLOCKED
+                if error.code.startswith("AUTHORIZATION_")
+                else AgentState.FAILED
+            )
+            machine.terminate(terminal_state)
+            outcome = (
+                TerminalOutcome.AUTHORIZATION_BLOCKED
+                if terminal_state == AgentState.AUTHORIZATION_BLOCKED
+                else TerminalOutcome.FAILED
+            )
+            failure_code = error.code
+            output = None
+        except Exception:
+            machine.terminate(AgentState.FAILED)
+            outcome = TerminalOutcome.FAILED
+            failure_code = "ORCHESTRATION_FAILED"
+            output = None
+        return self._result(
+            request, outcome, machine, trace, ledger, output, failure_code
+        )
+
+    async def execute_deterministic_triage(
+        self,
+        request: AgentRunRequest,
+        task_policy: AgentTaskPolicy,
+        budget_profile: AgentBudgetProfile,
+        triage_request: TriageRequest,
+    ) -> AgentRunResult:
+        """Execute the no-LLM triage fallback through trusted run/output gates.
+
+        This is deliberately limited to one evidence-normalization phase. It is
+        not an RCA task, cannot satisfy required-tool/counter-evidence policies,
+        and never dispatches a tool or calls the configured model provider.
+        """
+        ledger = BudgetLedger(budget_profile, clock=self._clock)
+        machine = _RunStateMachine(task_policy.phases, ledger)
+        trace: list[ToolCallTrace] = []
+        output: Mapping[str, Any] | None = None
+        outcome = TerminalOutcome.FAILED
+        failure_code: str | None = None
+        try:
+            if request.tool_context.task_type != task_policy.task_type:
+                raise OrchestrationError("TASK_POLICY_MISMATCH")
+            if (
+                task_policy.phases != (AgentState.EVIDENCE_NORMALIZATION,)
+                or task_policy.required_tool_phases
+                or task_policy.require_counter_evidence
+            ):
+                raise OrchestrationError("BASELINE_TASK_POLICY_UNSUPPORTED")
+            if request.input_context.get("case_id") != triage_request.case_id:
+                raise OrchestrationError("BASELINE_CASE_CONTEXT_MISMATCH")
+            try:
+                authorized = self._run_authorizer(request)
+            except Exception:
+                authorized = False
+            if authorized is not True:
+                machine.terminate(AgentState.AUTHORIZATION_BLOCKED)
+                outcome = TerminalOutcome.AUTHORIZATION_BLOCKED
+                failure_code = "RUN_AUTHORIZATION_DENIED"
+                return self._result(
+                    request, outcome, machine, trace, ledger, output, failure_code
+                )
+            machine.advance(AgentState.AUTHORIZED)
+            if not request.tool_context.world_id.strip():
+                raise OrchestrationError("WORLD_CONTEXT_MISSING")
+            machine.advance(AgentState.CONTEXT_BOUND)
+            machine.advance(AgentState.PLAN_READY)
+            machine.advance(AgentState.EVIDENCE_NORMALIZATION)
+            output = DeterministicTriageBaseline().evaluate(triage_request).as_dict()
+            ledger.check_wall_time()
+            machine.advance(AgentState.OUTPUT_VALIDATION)
+            StructuredOutputGate.validate(
+                output,
+                task_policy.output_schema,
+                task_policy.reference_constraints,
+            )
+            ledger.check_wall_time()
+            outcome = TerminalOutcome.COMPLETED
+            machine.advance(AgentState.COMPLETED)
+        except BudgetExceeded as error:
+            machine.terminate(AgentState.BUDGET_EXCEEDED)
+            outcome = TerminalOutcome.BUDGET_EXCEEDED
+            failure_code = error.code
             output = None
         except OrchestrationError as error:
             terminal_state = (
