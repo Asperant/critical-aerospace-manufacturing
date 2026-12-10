@@ -53,6 +53,7 @@ class _Connection:
                 "projection_status": "FRESH",
                 "freshness_status": params[-3],
                 "completeness_status": params[-2],
+                "simulation_run_id": params[2],
                 "snapshot_revision": params[3],
                 "snapshot_time": params[4],
             }
@@ -133,6 +134,15 @@ def test_snapshot_bootstrap_is_idempotent_and_events_invalidate_the_cut() -> Non
         )
         == "UNCHANGED"
     )
+    contradictory = copy.deepcopy(document)
+    contradictory["equipment"][0]["equipment_state"] = "DOWN"
+    with pytest.raises(FacilitySnapshotError, match="SNAPSHOT_REVISION_CONFLICT"):
+        store.replace(
+            connection,
+            contradictory,
+            expected_world_id="fixture-world",
+            expected_branch_id="PRIMARY",
+        )
     assert (
         store.read_current(connection, world_id="fixture-world", branch_id="PRIMARY")
         == document

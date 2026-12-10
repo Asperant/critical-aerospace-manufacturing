@@ -156,12 +156,17 @@ class FacilitySnapshotStore:
         if latest_event is not None and snapshot_time <= latest_event["updated_at"]:
             raise FacilitySnapshotError("SNAPSHOT_PREDATES_TWIN_EVENT_CUT")
         current = connection.execute(
-            "SELECT snapshot_revision, snapshot_time, projection_status "
+            "SELECT snapshot_revision, snapshot_time, projection_status, document "
             "FROM twin.facility_snapshot WHERE world_id=%s AND branch_id=%s FOR UPDATE",
             (expected_world_id, expected_branch_id),
         ).fetchone()
         if current is not None:
             if current["snapshot_revision"] == snapshot["snapshot_revision"]:
+                current_document = current["document"]
+                if isinstance(current_document, str):
+                    current_document = json.loads(current_document)
+                if current_document != snapshot:
+                    raise FacilitySnapshotError("SNAPSHOT_REVISION_CONFLICT")
                 if current["projection_status"] == "FRESH":
                     return "UNCHANGED"
                 raise FacilitySnapshotError("SNAPSHOT_REQUIRES_NEWER_RECONCILIATION")
@@ -215,7 +220,7 @@ class FacilitySnapshotStore:
     ) -> dict[str, Any]:
         row = connection.execute(
             "SELECT document, projection_status, freshness_status, completeness_status, "
-            "snapshot_revision "
+            "snapshot_revision, simulation_run_id "
             "FROM twin.facility_snapshot WHERE world_id=%s AND branch_id=%s",
             (world_id, branch_id),
         ).fetchone()
@@ -239,6 +244,8 @@ class FacilitySnapshotStore:
         )
         if snapshot["snapshot_revision"] != row["snapshot_revision"]:
             raise FacilitySnapshotError("SNAPSHOT_REVISION_MISMATCH")
+        if snapshot["simulation_context"]["run_id"] != row["simulation_run_id"]:
+            raise FacilitySnapshotError("SNAPSHOT_RUN_BINDING_MISMATCH")
         if snapshot["freshness"]["valid_until"] is None:
             raise FacilitySnapshotError("SNAPSHOT_FRESHNESS_BOUND_REQUIRED")
         return snapshot

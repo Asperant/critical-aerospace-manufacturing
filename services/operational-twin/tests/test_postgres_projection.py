@@ -136,6 +136,17 @@ def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
                 store.read_current(connection, world_id="PRIMARY", branch_id="PRIMARY")
                 == document
             )
+            contradictory = json.loads(json.dumps(document))
+            contradictory["equipment"][0]["equipment_state"] = "DOWN"
+            with pytest.raises(
+                FacilitySnapshotError, match="SNAPSHOT_REVISION_CONFLICT"
+            ):
+                store.replace(
+                    connection,
+                    contradictory,
+                    expected_world_id="PRIMARY",
+                    expected_branch_id="PRIMARY",
+                )
 
         with connection.transaction():
             projector = projection_store.restore_projector(
