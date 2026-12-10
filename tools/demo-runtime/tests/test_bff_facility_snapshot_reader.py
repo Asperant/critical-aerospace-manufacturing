@@ -53,9 +53,7 @@ def test_bff_mapping_fails_closed_without_simulator_provenance() -> None:
     ("dimension", "value"),
     [("completeness", "PARTIAL"), ("freshness", "STALE")],
 )
-def test_bff_mapping_rejects_non_current_snapshots(
-    dimension: str, value: str
-) -> None:
+def test_bff_mapping_rejects_non_current_snapshots(dimension: str, value: str) -> None:
     document = copy.deepcopy(_snapshot())
     document[dimension]["status"] = value
 
