@@ -6,7 +6,9 @@
     "services/manufacturing-simulator/src",
     "services/manufacturing-simulator/tests",
     "services/scheduler-service/src",
-    "services/scheduler-service/tests"
+    "services/scheduler-service/tests",
+    "services/automation/src",
+    "services/automation/tests"
   ],
   "exclude": ["**/.venv", "**/__pycache__"],
   "pythonVersion": "3.11",
@@ -17,6 +19,7 @@
     {"root": "ci", "extraPaths": ["ci", "ci/scripts", "ci/tests", "packages/contracts/src"]},
     {"root": "tools/trace", "extraPaths": ["tools/trace/src"]},
     {"root": "tools/release", "extraPaths": ["tools/release/src", "tools/release/tests"]},
+    {"root": "tools/e2e", "extraPaths": ["tools/e2e/src", "tools/e2e/tests", "tools/release/src"]},
     {
       "root": "services/manufacturing-simulator",
       "extraPaths": [
@@ -32,6 +35,15 @@
         "packages/contracts/src",
         "ci/scripts",
         "services/operational-twin/src"
+      ]
+    },
+    {
+      "root": "services/automation",
+      "extraPaths": [
+        "services/automation/src",
+        "services/automation/tests",
+        "packages/contracts/src",
+        "packages/authority-policy/src"
       ]
     },
     {

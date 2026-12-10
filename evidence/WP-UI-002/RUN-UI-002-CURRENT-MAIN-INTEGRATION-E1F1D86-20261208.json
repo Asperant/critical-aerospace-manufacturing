@@ -1,0 +1,28 @@
+{
+  "run_id": "RUN-UI-002-CURRENT-MAIN-INTEGRATION-E1F1D86-20261208",
+  "work_package": "WP-UI-002",
+  "source_main_sha": "e1f1d86e7d4641e091889d1fc09d4200bde2c1ec",
+  "executed_head_sha": "f13b706c7df45e00745855fd2f10eb3885333798",
+  "verification_scope": "Demo-runtime integration and browser facility-state acceptance. The UI, Operations BFF, and demo-runtime source directories at the executed head were verified byte-for-byte identical to source main.",
+  "github_actions": {
+    "run_id": 48081664562,
+    "workflow": "ci",
+    "head_branch": "wp/WP-CORE-005-dispatch-twin-consumer",
+    "head_sha": "f13b706c7df45e00745855fd2f10eb3885333798",
+    "conclusion": "failure",
+    "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/48081664562"
+  },
+  "observations": [
+    "Deterministic Core hold command, outbox publication, and Twin projection checks passed.",
+    "Browser request GET /v1/facility-state?world_id=DEMO-WORLD expected HTTP 200 and received HTTP 503.",
+    "The BFF rejected a partial Twin projection; no missing values were filled with demo defaults."
+  ],
+  "result": "FAILED_ACCEPTANCE",
+  "limitations": [
+    "This is an integration failure observation, not facility-state acceptance.",
+    "AV-SCEN-01 and DEMO-GS01-001 remain unexecuted.",
+    "NFR-PERF-005 accepted-profile latency measurement remains unexecuted.",
+    "The run does not identify the individual missing projection field that caused this request to fail.",
+    "No EvidenceID or EVIDENCED_BY edge is claimed."
+  ]
+}
