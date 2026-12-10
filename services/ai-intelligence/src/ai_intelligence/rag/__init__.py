@@ -1,5 +1,12 @@
 """Governed documentary corpus primitives for the AI intelligence service."""
 
+from ai_intelligence.rag.access import (
+    DocumentEligibility,
+    PolicyBoundRetriever,
+    RetrievalEligibilityPolicy,
+    UntrustedDocument,
+    assemble_untrusted_document_data,
+)
 from ai_intelligence.rag.models import (
     AuthorityClass,
     CorpusVersion,
@@ -32,6 +39,7 @@ __all__ = [
     "DocumentLifecycle",
     "DocumentVersion",
     "DenseEncoder",
+    "DocumentEligibility",
     "KnowledgeChunk",
     "KnowledgeSource",
     "QdrantRetriever",
@@ -40,10 +48,14 @@ __all__ = [
     "RetrievalMode",
     "RetrievalProfile",
     "RetrievalResult",
+    "RetrievalEligibilityPolicy",
     "RightsReviewStatus",
     "SearchHit",
     "SparseVocabulary",
     "SourceFamily",
     "SourceOrigin",
     "SourceRights",
+    "PolicyBoundRetriever",
+    "UntrustedDocument",
+    "assemble_untrusted_document_data",
 ]
