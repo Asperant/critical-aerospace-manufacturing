@@ -13,6 +13,7 @@ from ai_intelligence.rag.models import (
     SourceOrigin,
     SourceRights,
 )
+from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
 from ai_intelligence.rag.retrieval import (
     DenseEncoder,
     QdrantRetriever,
@@ -27,10 +28,12 @@ from ai_intelligence.rag.retrieval import (
 
 __all__ = [
     "AuthorityClass",
+    "CitationResolver",
     "CorpusVersion",
     "Document",
     "DocumentLifecycle",
     "DocumentVersion",
+    "DocumentaryCitation",
     "DenseEncoder",
     "KnowledgeChunk",
     "KnowledgeSource",
