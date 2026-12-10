@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 
 from jsonschema import Draft202012Validator
 from manufacturing_core.facility_state_http_v1 import (
@@ -75,7 +76,7 @@ def _bound():
 
 def test_core_query_preserves_canonical_dimensions_and_unknown_physical_facts() -> None:
     result = query_core_facility_state_v1(_bound(), _Connection())
-    payload = result.as_contract()
+    payload = cast(dict[str, Any], result.as_contract())
     schema = json.loads(
         (
             Path(__file__).parents[1]
