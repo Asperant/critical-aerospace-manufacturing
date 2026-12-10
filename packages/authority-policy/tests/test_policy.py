@@ -90,9 +90,7 @@ def test_action_mapping_tracks_current_core_protected_action_identifiers(
 def test_dispatch_defaults_to_unclassified_and_denied(
     policy: AuthorityPolicy, context: EvaluationContext
 ) -> None:
-    result = policy.evaluate(
-        replace(context, action_id="DispatchLot", variant=None)
-    )
+    result = policy.evaluate(replace(context, action_id="DispatchLot", variant=None))
 
     assert result.action_id == "DispatchLot"
     assert result.variant == "UNCLASSIFIED"
