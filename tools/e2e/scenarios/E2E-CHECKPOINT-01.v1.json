@@ -1,0 +1,110 @@
+{
+  "schema": "cap.e2e-checkpoint-spec/v1",
+  "checkpoint_id": "E2E-01",
+  "version": 1,
+  "freeze_status": "NOT_FROZEN",
+  "scenario": {
+    "scenario_id": "E2E-SCENARIO-01",
+    "version": 1
+  },
+  "required_services": [
+    "postgresql",
+    "event_broker",
+    "artifact_storage",
+    "bff_api",
+    "identity",
+    "workflow_runtime",
+    "tracing",
+    "oracle_isolation",
+    "simulator_execution",
+    "core_command",
+    "event_spine",
+    "twin_projection",
+    "vision_serving",
+    "ai_triage",
+    "scheduler_planner",
+    "plan_validator",
+    "hitl_approval",
+    "durable_automation",
+    "protected_execution",
+    "effect_verification",
+    "command_center"
+  ],
+  "required_contracts": [
+    "vision.inspection-observation.v1",
+    "scheduler.recovery-plan.v1",
+    "core.operational-command.v1"
+  ],
+  "initial_invariants": [
+    "fresh WorldID per run",
+    "LOT-A processed on its scenario equipment before inspection",
+    "no hold and no dispatch exist for either lot",
+    "Twin revision recorded before the incident"
+  ],
+  "expected_invariants": {
+    "evaluator_only": true,
+    "file": "E2E-SCENARIO-01.v1.evaluator.json",
+    "note": "expected outcomes stay evaluator-only (Item 67 section 93) and are read by verification alone"
+  },
+  "prohibited_bypasses": [
+    "direct database mutation",
+    "hard-coded AI scenario answer",
+    "precomputed Vision label",
+    "hard-coded Scheduler equipment choice",
+    "fake or automatic approval",
+    "Temporal bypass",
+    "Twin backed only by direct Core query",
+    "manual SSH state mutation",
+    "manual event injection to manufacture the final state",
+    "Oracle leakage",
+    "cross-service private Python import as runtime integration",
+    "one process pretending to be separate services",
+    "developer-laptop-only success"
+  ],
+  "stage_timeout_policy": {
+    "every_async_stage_bounded": true,
+    "engineering_guardrail_seconds": 120,
+    "guardrail_excludes": "human approval think-time",
+    "guardrail_is_final_slo": false,
+    "approval_measured_separately": [
+      "proposal ready to approval UI ready",
+      "approval submitted to workflow resumed"
+    ]
+  },
+  "acceptance_gates": [
+    "Environment",
+    "World",
+    "Artifact",
+    "Vision",
+    "Vision contract",
+    "AI",
+    "AI authority",
+    "Scheduler",
+    "Validator",
+    "HITL",
+    "Workflow",
+    "Core",
+    "DB boundary",
+    "Simulator",
+    "Twin",
+    "UI",
+    "Idempotency",
+    "Replay safety",
+    "Oracle",
+    "Tracing",
+    "Reproducibility",
+    "Evidence"
+  ],
+  "negative_tests": [
+    "DUPLICATE_INPUT",
+    "STALE_APPROVAL",
+    "REPLAYED_APPROVAL",
+    "ORACLE_NEGATIVE"
+  ],
+  "evidence_requirements": [
+    "E2EEvidenceBundle minimum fields (Item 67 section 204) as structured JSON plus artifact references",
+    "distinct from ExperimentEvidenceBundle (docs/02 OD-EVID-02)",
+    "raw outputs and hashes per step",
+    "failure dispositions preserved"
+  ]
+}
