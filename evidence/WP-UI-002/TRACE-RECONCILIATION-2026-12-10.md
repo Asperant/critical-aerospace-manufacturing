@@ -1,5 +1,7 @@
 # WP-UI-002 trace reconciliation — 2026-12-10
 
+Requirements changed: `FR-UI-002` (trace realization and executed-run binding only; acceptance semantics are unchanged).
+
 At source main `b9ff164d322b1a47f398e23b39c76a97ce55016a`, the FR-UI-002
 trace now points to the implemented facility-state UI, BFF, and demo-runtime
 surfaces and records the existing current-main-equivalent integration run as an
