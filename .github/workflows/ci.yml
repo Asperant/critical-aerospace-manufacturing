@@ -113,6 +113,8 @@ jobs:
         run: uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: Architecture boundary rules (WP-EVT-005)
         run: uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py
+      - name: AI-reachable capability surface (WP-SEC-004)
+        run: uv run --project ci --locked python ci/scripts/check_ai_capability_surface.py
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@v4
         with:
