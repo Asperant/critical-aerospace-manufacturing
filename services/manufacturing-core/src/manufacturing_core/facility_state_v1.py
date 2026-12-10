@@ -130,6 +130,9 @@ def query_core_facility_state_v1(
 
     sampled_at = datetime.now(UTC)
     try:
+        connection.execute(  # type: ignore[attr-defined]
+            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+        )
         lot_rows = connection.execute(  # type: ignore[attr-defined]
             "SELECT l.id AS lot_id, l.revision AS core_revision, "
             "s.revision AS state_revision, s.lifecycle_state, s.execution_state, "
