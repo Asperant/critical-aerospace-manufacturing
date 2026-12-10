@@ -35,7 +35,7 @@
 
 - These checks use controlled in-memory fixtures. No simulator-generated or real/public M2 dataset was evaluated, so no benchmark metrics or model-performance claims are made. `BENCH-ML-M2-001` remains unexecuted.
 - DEP-074 simulator-data evaluation and DEP-075 MLflow governance remain later-stage gates. This branch does not claim scheduler, online inference, or MLflow integration acceptance.
-- The PR is expected to remain Draft until actual benchmark and applicable integration evidence are available. This record is local code verification only and does not certify WP-ML-003 DONE.
+- Historical note: this record originally recommended keeping the PR Draft until benchmark and applicable integration evidence were available. Current canonical policy separates component PR merge checks from benchmark and WP DONE acceptance. This record remains local code verification only and does not certify either benchmark completion or WP-ML-003 DONE.
 
 ## Current-main refresh
 
