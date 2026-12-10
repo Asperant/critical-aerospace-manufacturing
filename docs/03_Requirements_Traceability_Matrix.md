@@ -4580,7 +4580,7 @@ FR-ML-001:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-001 L169950"}
   DERIVED_FROM: [ITEM-27, ML-INV-02, ML-INV-12]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "M1 equipment-risk model training/inference", deployable: "ai-intelligence-service (predictive intelligence) — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "M1 target/horizon-specific equipment-risk baselines, validation calibration, sealed test evaluation mechanics, and lineage-bound ModelPackage; source-data evaluation and runtime/MLflow integration remain pending", deployable: "ai-intelligence-service predictive component", ref: "services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; services/ai-intelligence/src/ai_intelligence/predictive/m1.py; services/ai-intelligence/src/ai_intelligence/predictive/model_package.py; services/ai-intelligence/tests/test_m1_predictive.py"}
   USES_DATA: ["DatasetVersion/SplitManifest"]
   USES_MODEL: ["M1 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, BENCH-ML-M1-001]

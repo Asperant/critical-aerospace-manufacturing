@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 78d078e698736a19b99d79a7965ca3b39c7c5b4f3b1a180e6f35d506b87c5755
+  sha256: 14fe1f3168c3c1233a15badfaea74283cbbae445a7ce90c4e04a84b68ab706c1
 requirements:
   FR-GOV-001:
     meta:
@@ -1438,9 +1438,9 @@ requirements:
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
-      surface: M1 equipment-risk model training/inference
-      deployable: ai-intelligence-service (predictive intelligence) — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: M1 target/horizon-specific equipment-risk baselines, validation calibration, sealed test evaluation mechanics, and lineage-bound ModelPackage; source-data evaluation and runtime/MLflow integration remain pending
+      deployable: ai-intelligence-service predictive component
+      ref: services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; services/ai-intelligence/src/ai_intelligence/predictive/m1.py; services/ai-intelligence/src/ai_intelligence/predictive/model_package.py; services/ai-intelligence/tests/test_m1_predictive.py
   FR-ML-002:
     meta:
       class: F1
@@ -6971,7 +6971,10 @@ edges:
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-LINEAGE", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ML", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "ALLOCATED_TO", "to": "ARCH-AI-MLOPS", "applicability": "PLANNED"}
-- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/predictive/model_package.py", "applicability": "RECORDED"}
+- {"from": "FR-ML-001", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_m1_predictive.py", "applicability": "RECORDED"}
 - {"from": "FR-ML-001", "relation": "USES_DATA", "to": "DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "USES_MODEL", "to": "M1 ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-ML-001", "relation": "VERIFIED_BY", "to": "TEST-ML-CONTRACT", "applicability": "PLANNED"}
