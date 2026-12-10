@@ -5771,8 +5771,8 @@ FR-SEC-004:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-004 L170099"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, AGENT-INV-04]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5784,8 +5784,8 @@ FR-SEC-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-005 L170100"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, KG-INV-08, AGENT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5797,14 +5797,14 @@ FR-SEC-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-006 L170101"}
   DERIVED_FROM: [ITEM-48, ITEM-49, SEC-INV-12, PLAT-INV-04, GIT-INV-14]
   ALLOCATED_TO: [ARCH-SEC-SECRET]
-  REALIZED_BY: {surface: "non-Git secret injection for formal runtime", deployable: "runtime secrets/config mechanism", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "non-Git secret injection for formal runtime", deployable: "runtime secrets/config mechanism", ref: "infra/compose/stack.sh; tools/release/src/cap_release/deploy.py; tools/release/src/cap_release/manifest.py; ci/scripts/secret_scan.py; ci/secret_scan_allowlist.json; ci/tests/test_secret_scan.py"}
   GOVERNED_BY: ["secret sourcing configuration"]
   VERIFIED_BY: [TEST-SEC-SECRETS, INSP-DEP-HOST]
   MITIGATES: [SEC-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # secrets generated into the 0600 host state dir by stack.sh (also the CD deploy path), never in Git or manifests; CI scans history/tree/images; rotation procedure still open
 FR-SEC-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-007 L170102"}
   DERIVED_FROM: [ITEM-48, ITEM-47, SRE-INV-03, OBS-INV-02]
