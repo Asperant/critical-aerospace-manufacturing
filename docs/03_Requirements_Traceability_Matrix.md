@@ -5523,7 +5523,7 @@ FR-UI-005:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-UI-005 L170066"}
   DERIVED_FROM: [ITEM-33, UI-INV-08]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-SCH-PLAN]
-  REALIZED_BY: {surface: "plan comparison + validation status view", deployable: "command-center-web (Planning views)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "plan comparison + validation status view", deployable: "command-center-web (Planning views)", ref: "services/command-center-web/src/planning/PlanningPage.tsx; services/command-center-web/src/planning/PlanReviewView.tsx; services/command-center-web/src/planning/planReviewViewModel.ts"}
   EXPOSED_BY: ["IC-SCH-003/004 via BFF view model"]
   VERIFIED_BY: [TEST-UI-PLAN]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
@@ -5531,6 +5531,7 @@ FR-UI-005:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Presentation of IC-SCH-004 plans, producer claims kept apart from an independent verdict, and unavailable/failure states are implemented and tested on producer fixtures. The Operations BFF publishes no plan or validation query and the validator report has no published contract, so no live plan reaches the page; live binding, TEST-UI-PLAN acceptance, AV-SCEN-01 and DEMO-GS01-001 remain open."
 FR-UI-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-006 L170067"}
   DERIVED_FROM: [ITEM-33, ITEM-24, UI-INV-07, NFR-INV-53]

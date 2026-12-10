@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b4327ce15eb36e250941fd6f121d1d5a61a7a4d9448eec3894a3d735289b79c1
+  sha256: 801be866af1f57127abc364d1f8090d3b67f42f1046c9ca769b939c205792dca
 requirements:
   FR-GOV-001:
     meta:
@@ -2812,10 +2812,11 @@ requirements:
       coverage: ALLOCATED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: Presentation of IC-SCH-004 plans, producer claims kept apart from an independent verdict, and unavailable/failure states are implemented and tested on producer fixtures. The Operations BFF publishes no plan or validation query and the validator report has no published contract, so no live plan reaches the page; live binding, TEST-UI-PLAN acceptance, AV-SCEN-01 and DEMO-GS01-001 remain open.
     realization:
       surface: plan comparison + validation status view
       deployable: command-center-web (Planning views)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/planning/PlanningPage.tsx; services/command-center-web/src/planning/PlanReviewView.tsx; services/command-center-web/src/planning/planReviewViewModel.ts
   FR-UI-006:
     meta:
       class: F1
@@ -7838,7 +7839,9 @@ edges:
 - {"from": "FR-UI-005", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-PLAN", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "EXPOSED_BY", "to": "IC-SCH-003/004 via BFF view model", "applicability": "PLANNED"}
-- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/planning/PlanningPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/planning/PlanReviewView.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/planning/planReviewViewModel.ts", "applicability": "RECORDED"}
 - {"from": "FR-UI-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "VERIFIED_BY", "to": "TEST-UI-PLAN", "applicability": "PLANNED"}
