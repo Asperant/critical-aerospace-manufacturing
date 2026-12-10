@@ -220,6 +220,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]},
+    {"path": "services/ai-intelligence/tests/test_egress_inspection.py", "owner": "Yavuz", "work_package": "WP-SEC-008", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-SEC-008-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI egress content inspection tests (WP-SEC-008)"}]},
     {"path": "services/ai-intelligence/tests/test_orchestrator_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-AI-005-002"],
      "family_note": "No-LLM triage executes within trusted orchestrator context and structured-output gates; no RCA task policy is inferred", "runs": [
        {"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic baseline composition tests (WP-AI-005)"}]}

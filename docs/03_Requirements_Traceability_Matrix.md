@@ -6673,7 +6673,7 @@ NFR-SEC-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # EgressAuditor adds attestation-independent content inspection (Oracle field markers, configured project secret values raw/URL-encoded, credential shapes) before any provider call; known-secret wiring in the AI runtime composition and the formal TEST-SEC-EGRESS run pending
 NFR-SEC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-010 L171872"}
   DERIVED_FROM: [ITEM-48, ITEM-24, NFR-INV-31]

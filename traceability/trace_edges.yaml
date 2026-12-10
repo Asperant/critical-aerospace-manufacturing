@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5ab69ed3d43edcdd5bf033a36006341d2fa48237d41cfe369768ef5747bf85f8
+  sha256: e7a662bfb3e1dfbae6c3e2f1fd35af19dbf00f187fda7d648e419c44d6d7837a
 requirements:
   FR-GOV-001:
     meta:
@@ -4742,9 +4742,9 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: external LLM requests containing secrets / Oracle truth / rights-prohibited data
       threshold: = 0
