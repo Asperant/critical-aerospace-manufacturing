@@ -9,7 +9,7 @@ import { performance } from "node:perf_hooks";
 
 import { expect, test } from "@playwright/test";
 
-const WORLD = "BENCH-WORLD";
+const WORLD = "W-SYNTHETIC-TEST";
 const WARMUP = Number(process.env["BENCH_WARMUP"] ?? 10);
 const SAMPLES = Number(process.env["BENCH_SAMPLES"] ?? 100);
 const BUDGET_MS = 3000;
@@ -29,13 +29,19 @@ function round(value: number): number {
 test("Twin current snapshot becomes visible in the primary overview", async ({
   browser,
   browserName,
+  baseURL,
 }) => {
   expect(Number.isInteger(WARMUP) && WARMUP >= 0).toBe(true);
   expect(Number.isInteger(SAMPLES) && SAMPLES >= 20).toBe(true);
   const durations: number[] = [];
 
   for (let i = 0; i < WARMUP + SAMPLES; i += 1) {
-    const context = await browser.newContext({ ignoreHTTPSErrors: true });
+    const context = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      baseURL: baseURL ?? "",
+    });
+    const reset = await context.request.post("/__control/twin/reset");
+    expect(reset.ok()).toBe(true);
     const login = await context.request.get("/v1/session/login");
     expect(login.ok()).toBe(true);
     const initial = await context.request.get(
@@ -43,25 +49,43 @@ test("Twin current snapshot becomes visible in the primary overview", async ({
     );
     expect(initial.ok()).toBe(true);
     const initialBody = (await initial.json()) as {
-      meta: { as_of: string };
+      facility: {
+        lots: Array<{ lot_id: string; execution_state: string }>;
+      };
     };
+    const initialLot = initialBody.facility.lots[0];
+    expect(initialLot).toBeDefined();
 
     const page = await context.newPage();
     await page.goto(`/overview?world_id=${WORLD}`);
     await expect(
       page.getByRole("heading", { name: "Facility state" }),
     ).toBeVisible();
+    const lotCard = page
+      .locator(".lot-card")
+      .filter({ hasText: initialLot?.lot_id ?? "" });
     await expect(
-      page.getByText(initialBody.meta.as_of, { exact: true }),
+      lotCard.getByText(initialLot?.execution_state ?? "", { exact: true }),
     ).toBeVisible();
 
     const trigger = await context.request.post("/__control/twin/mark-current");
     expect(trigger.ok()).toBe(true);
-    const current = (await trigger.json()) as { as_of: string };
+    const current = (await trigger.json()) as {
+      as_of: string;
+      lot_id: string;
+      execution_state: string;
+      hold_state: string;
+    };
     const started = performance.now();
-    await expect(page.getByText(current.as_of, { exact: true })).toBeVisible({
-      timeout: 15_000,
-    });
+    const currentLot = page
+      .locator(".lot-card")
+      .filter({ hasText: current.lot_id });
+    await expect(
+      currentLot.getByText(current.execution_state, { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      currentLot.getByText(current.hold_state, { exact: true }),
+    ).toBeVisible();
     const elapsed = performance.now() - started;
     if (i >= WARMUP) durations.push(elapsed);
     await context.close();
@@ -75,9 +99,9 @@ test("Twin current snapshot becomes visible in the primary overview", async ({
       "visible in primary overview",
     benchmark: "BENCH-PERF-UI",
     measurementBoundary: [
-      "test Twin fixture marks a new snapshot current and returns its as_of timestamp;",
-      "start is the completed current-snapshot response; end is that exact as_of",
-      "timestamp rendered in the authenticated /overview facility-state panel",
+      "test Twin fixture changes its first lot to WAITING with a bench material hold and",
+      "returns after the new snapshot is current; start is that response, end is the",
+      "updated execution and hold states visible on that lot in authenticated /overview",
     ].join(" "),
     dataSource:
       "fixture-backed Twin reader in the Operations BFF browser harness",

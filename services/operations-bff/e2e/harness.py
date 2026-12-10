@@ -168,19 +168,43 @@ class FacilityFixtureReader:
                 for item in facility["lots"]
             ),
         )
+        self._initial = self._base
         self.down = False
         self.freshness: str | None = None
         self._advance_count = 0
 
+    def reset(self) -> None:
+        self._base = self._initial
+        self.down = False
+        self.freshness = None
+        self._advance_count = 0
+
     def mark_current(self) -> str:
-        """Advance the test-only Twin snapshot and return its source as-of time."""
+        """Advance the test-only Twin lot state and return its source as-of time."""
         self._advance_count += 1
+        target = self._base.lots[0] if self._base.lots else None
+        lots = tuple(
+            replace(
+                lot,
+                revision=f"{lot.revision}-current-{self._advance_count}",
+                execution_state="WAITING",
+                hold_state="MATERIAL_HOLD-BENCH",
+            )
+            if target is not None and lot.lot_id == target.lot_id
+            else lot
+            for lot in self._base.lots
+        )
         self._base = replace(
             self._base,
             revision=f"fixture-twin-{self._advance_count}",
             as_of=datetime.now(UTC),
+            lots=lots,
         )
         return self._base.as_of.isoformat()
+
+    @property
+    def bench_lot(self) -> LotState | None:
+        return self._base.lots[0] if self._base.lots else None
 
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
         del query
@@ -319,7 +343,21 @@ def build(origin: str, dist: Path) -> Any:
 
     @app.post("/__control/twin/mark-current", include_in_schema=False)
     def twin_mark_current() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
-        return {"as_of": facility_reader.mark_current()}
+        as_of = facility_reader.mark_current()
+        lot = facility_reader.bench_lot
+        if lot is None:
+            raise HTTPException(status_code=503, detail="Twin fixture has no lot")
+        return {
+            "as_of": as_of,
+            "lot_id": lot.lot_id,
+            "execution_state": lot.execution_state,
+            "hold_state": lot.hold_state,
+        }
+
+    @app.post("/__control/twin/reset", include_in_schema=False)
+    def twin_reset() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+        facility_reader.reset()
+        return {"status": "reset"}
 
     @app.post("/__control/expire-sessions", include_in_schema=False)
     def expire() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
