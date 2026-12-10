@@ -155,6 +155,9 @@ jobs:
       - name: AI proposal binding tests (WP-AI-004)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
 
+      - name: RAG index rebuild tests (WP-RAG-006)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_rebuild.py -q -p pytest_quarantine
+
       - name: M1 predictive model contract tests (WP-ML-002)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py -q -p pytest_quarantine
 
