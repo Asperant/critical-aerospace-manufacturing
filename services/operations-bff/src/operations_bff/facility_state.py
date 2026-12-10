@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from .actor import ActorContext
 from .errors import Unavailable
@@ -90,6 +91,78 @@ class FacilityStateReader(Protocol):
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
         """Read one explicitly scoped Twin snapshot."""
         ...
+
+
+def facility_state_from_core_snapshot(
+    snapshot: Mapping[str, Any],
+) -> FacilityStateSnapshot:
+    """Map a validated, COMPLETE Core snapshot from the Twin read boundary.
+
+    The caller must validate contract, freshness, scope and revision binding
+    before using this adapter. Physical state takes epistemic provenance from
+    the Simulator source while lifecycle/execution and hold dimensions remain
+    independent Core facts.
+    """
+    if (
+        snapshot["completeness"]["status"] != "COMPLETE"
+        or snapshot["freshness"]["status"] != "FRESH"
+    ):
+        raise SourceUnavailable
+    sources = {source["source_id"]: source for source in snapshot["sources"]}
+
+    def physical_source(provenance: list[str]) -> dict[str, Any]:
+        for source_id in provenance:
+            source = sources.get(source_id)
+            if source is not None and source["authority"] == "SIMULATOR_PHYSICAL":
+                return source
+        raise SourceUnavailable
+
+    equipment = tuple(
+        EquipmentState(
+            equipment_id=item["equipment_id"],
+            revision=item["simulator_revision"] or item["core_revision"],
+            equipment_state=item["equipment_state"],
+            maintenance_state=item["maintenance_state"],
+            epistemic_class=physical_source(item["provenance"])["epistemic_class"],
+            freshness="FRESH",
+        )
+        for item in snapshot["equipment"]
+    )
+    lots = []
+    for item in snapshot["lots"]:
+        physical = physical_source(item["provenance"])
+        hold_ids = item["active_hold_ids"]
+        hold_state = (
+            "NOT_HELD" if not hold_ids else "MATERIAL_HOLD:" + ",".join(hold_ids)
+        )
+        route = item["route_position"]
+        if route is None:
+            raise SourceUnavailable
+        lots.append(
+            LotState(
+                lot_id=item["lot_id"],
+                revision=item["core_revision"],
+                lifecycle_state=item["lifecycle_state"],
+                execution_state=item["execution_state"],
+                hold_state=hold_state,
+                route_position=RoutePosition(
+                    route_id=route["route_id"],
+                    visit_id=route["visit_id"],
+                    position=route["position"],
+                    operation_class_id=route["operation_class_id"],
+                ),
+                epistemic_class=physical["epistemic_class"],
+                freshness="FRESH",
+            )
+        )
+    return FacilityStateSnapshot(
+        source=TWIN_SOURCE,
+        revision=snapshot["snapshot_revision"],
+        as_of=datetime.fromisoformat(snapshot["as_of"].replace("Z", "+00:00")),
+        freshness="FRESH",
+        equipment=equipment,
+        lots=tuple(lots),
+    )
 
 
 def _text(value: str, field: str) -> bool:
