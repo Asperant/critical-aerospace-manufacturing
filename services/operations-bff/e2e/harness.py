@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import os
 import secrets
 import tempfile
 from dataclasses import replace
@@ -29,6 +30,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from operations_bff.api import create_app
+from operations_bff.bounded_auth import BoundedTestAuth
 from operations_bff.config import CookieSettings, LoginConfig, SessionConfig
 from operations_bff.facility_state import (
     EquipmentState,
@@ -68,8 +70,9 @@ PROVIDER_SECRETS = ("E2E-ACCESS-TOKEN", "E2E-REFRESH-TOKEN", "E2E-ID-TOKEN")
 class ScriptedIdentityProvider:
     """Deterministic stand-in for the provider port; checks PKCE and nonce."""
 
-    def __init__(self, origin: str) -> None:
+    def __init__(self, origin: str, test_auth: BoundedTestAuth) -> None:
         self._origin = origin
+        self._test_auth = test_auth
         self._requests: dict[str, AuthorizationRequest] = {}
         self._codes: dict[str, AuthorizationRequest] = {}
 
@@ -101,6 +104,7 @@ class ScriptedIdentityProvider:
             or nonce != request.nonce
         ):
             raise IdentityProviderError
+        self._test_auth.record_use()
         return IDENTITY
 
 
@@ -256,7 +260,11 @@ def build(origin: str, dist: Path) -> Any:
             rotate_after=timedelta(minutes=15),
         ),
     )
-    provider = ScriptedIdentityProvider(origin)
+    # Bounded test-auth (WP-SEC-006): refused outside LOCAL/CI_EPHEMERAL.
+    test_auth = BoundedTestAuth(
+        os.environ.get("CAP_ENVIRONMENT_CLASS", "LOCAL"), "browser component tests"
+    )
+    provider = ScriptedIdentityProvider(origin, test_auth)
     readers = fixture_readers()
     core, twin = readers["manufacturing-core"], readers["digital-twin-service"]
     facility_reader = FacilityFixtureReader()
@@ -266,6 +274,7 @@ def build(origin: str, dist: Path) -> Any:
         login=LoginService(provider, logins_store, manager, LoginConfig()),
         overview=OverviewService(core, [twin]),
         facility_state=FacilityStateService(facility_reader),
+        test_auth=test_auth,
     )
 
     @app.get("/__fake-idp/authorize", include_in_schema=False)

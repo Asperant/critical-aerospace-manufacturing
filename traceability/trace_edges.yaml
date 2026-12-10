@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5ab69ed3d43edcdd5bf033a36006341d2fa48237d41cfe369768ef5747bf85f8
+  sha256: 2f3eedb7126e9a8f9703855ff4cf000ed31b4874da73b24a9a5b4fc99772430f
 requirements:
   FR-GOV-001:
     meta:
@@ -3234,13 +3234,13 @@ requirements:
       env: INTEGRATION + EVALUATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: test-auth mode flag rejected by formal runtime profile
       deployable: formal environment configuration
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/operations-bff/src/operations_bff/bounded_auth.py; services/operations-bff/src/operations_bff/main.py; ci/scripts/check_test_auth.py
   FR-SEC-009:
     meta:
       class: F1
@@ -4682,9 +4682,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: uses of bounded test-auth bypass in accepted formal runs
       threshold: = 0
@@ -8176,7 +8176,9 @@ edges:
 - {"from": "FR-SEC-008", "relation": "DERIVED_FROM", "to": "TEST-INV-21", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-IDP", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
-- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/bounded_auth.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/main.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_test_auth.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-008", "relation": "GOVERNED_BY", "to": "EnvironmentManifest (auth mode)", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}

@@ -98,6 +98,8 @@ jobs:
           fetch-depth: 0
       - name: Secret scan of all Git history and the tree (WP-SEC-005)
         run: python3 ci/scripts/secret_scan.py --history --rev HEAD --tree
+      - name: No test-auth in the formal composition (WP-SEC-006)
+        run: python3 ci/scripts/check_test_auth.py --compose infra/compose/compose.yaml
       - name: Install pinned uv
         run: pipx install "uv==${UV_VERSION}"
       - name: Sync locked CI toolchain
@@ -408,6 +410,11 @@ jobs:
           infra/compose/stack.sh env >> "$GITHUB_ENV"
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
+      - name: Formal run has zero test-auth uses (WP-SEC-006, NFR-SEC-006)
+        run: |
+          docker compose -f infra/compose/compose.yaml exec -T demo-bff \
+            python -c "import sys, urllib.request; sys.stdout.write(urllib.request.urlopen('http://127.0.0.1:8082/healthz', timeout=5).read().decode())" \
+            | python3 ci/scripts/check_test_auth.py --health - --evidence "${RUNNER_TEMP}/test-auth-usage.json"
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
           python3 ci/scripts/secret_scan.py \
