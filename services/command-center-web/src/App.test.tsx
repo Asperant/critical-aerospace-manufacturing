@@ -517,3 +517,17 @@ describe("browser to BFF only", () => {
     );
   });
 });
+
+describe("planning route", () => {
+  it("is reachable from the navigation and asks the BFF for no plan", async () => {
+    const bff = new FakeBff().install();
+    await renderAt("/overview", bff);
+    fireEvent.click(screen.getByRole("link", { name: "PLANNING" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "No recovery plan available",
+      }),
+    ).toBeInTheDocument();
+    expect(bff.paths().filter((path) => /plan|valid/i.test(path))).toEqual([]);
+  });
+});
