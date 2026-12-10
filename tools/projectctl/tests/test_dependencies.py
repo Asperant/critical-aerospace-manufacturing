@@ -22,7 +22,10 @@ def test_dependency_baseline_and_findings(graph):
     # changing graph shape. DEP-066, DEP-076 and DEP-107 now have exact
     # COMPONENT_READY precision.
     precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
-    assert len(precision_missing) == 159, sorted(precision_missing)
+    assert len(precision_missing) == 159, (
+        "expected 159 PRECISION_MISSING records after DEP-066 and DEP-107 "
+        f"readiness bindings; found {sorted(precision_missing)}"
+    )
     assert not {"DEP-066", "DEP-076", "DEP-107"} & precision_missing
     assert {d.record_id for d in findings if d.code == "FIXTURE_SEMANTICS"} == set()
 
