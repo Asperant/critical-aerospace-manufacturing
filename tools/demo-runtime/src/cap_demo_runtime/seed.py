@@ -84,8 +84,10 @@ def main() -> None:
                     operation_id="DEMO-VISIT-1",
                     resource_id="DEMO-CNC-01",
                 )
+                # This bootstrap fixture exercises the exact dispatch
+                # permission. It does not define a runtime user or role grant.
                 CoreTransitionService(connection).dispatch_lot(
-                    (),
+                    {"core.lot.dispatch"},
                     dispatch,
                     resource_available=True,
                     expected_world_id="DEMO-WORLD",

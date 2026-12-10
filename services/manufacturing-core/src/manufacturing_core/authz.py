@@ -78,6 +78,13 @@ PROTECTED_ACTIONS: Mapping[str, ProtectedAction] = _build_catalog(
 )
 
 
+# This Core command permission is a separate RBAC check, not an expansion of
+# the governed ActionPolicy catalog. The exact scope already exists at callers.
+CORE_COMMAND_PERMISSIONS: Mapping[str, str] = MappingProxyType(
+    {"DispatchLot": "core.lot.dispatch"}
+)
+
+
 def evaluate(principal_permissions: Collection[str] | None, action: str) -> Decision:
     """Return ALLOW only for a catalogued action whose exact permission is held.
 
@@ -101,3 +108,26 @@ def evaluate(principal_permissions: Collection[str] | None, action: str) -> Deci
     ):
         return Decision.ALLOW
     return Decision.DENY
+
+
+def evaluate_core_command(
+    principal_permissions: Collection[str] | None, command: str
+) -> Decision:
+    """Return ALLOW only for a known Core command and its exact permission."""
+    if not isinstance(command, str):
+        return Decision.DENY
+    required_permission = CORE_COMMAND_PERMISSIONS.get(command)
+    if required_permission is None:
+        return Decision.DENY
+    if not isinstance(principal_permissions, Collection) or isinstance(
+        principal_permissions, str | bytes | bytearray
+    ):
+        return Decision.DENY
+    try:
+        allowed = any(
+            isinstance(permission, str) and permission == required_permission
+            for permission in principal_permissions
+        )
+    except Exception:
+        return Decision.DENY
+    return Decision.ALLOW if allowed else Decision.DENY
