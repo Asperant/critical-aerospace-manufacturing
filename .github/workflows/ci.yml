@@ -152,6 +152,9 @@ jobs:
       - name: AI deterministic orchestrator tests (WP-AI-001)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
 
+      - name: AI deterministic baseline composition tests (WP-AI-005)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
+
       - name: AI proposal binding tests (WP-AI-004)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
 
