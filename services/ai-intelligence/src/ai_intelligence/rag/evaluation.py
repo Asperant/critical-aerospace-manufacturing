@@ -286,6 +286,7 @@ def run_retrieval_ablation(
         "query_set_id": query_set.query_set_id,
         "query_set_sha256": query_set.sha256,
         "top_k": plan.top_k,
+        "eligibility_as_of": eligibility.as_of.isoformat(),
         "profile_ids": dict(sorted(profile_ids.items())),
         "arms": per_arm,
     }

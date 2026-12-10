@@ -188,6 +188,7 @@ def test_ablation_is_corpus_bound_reproducible_and_reports_unresolved_arms() -> 
         assert first["arms"]["RAG-B1"]["recall_at_k"] == 1.0
         assert first["arms"]["RAG-B0"]["recall_at_k"] == 0.0
         assert first["arms"]["RAG-B2"]["status"] == "WAITING_DECISION"
+        assert first["eligibility_as_of"] == NOW.isoformat()
         assert "titanium chatter" not in json.dumps(first)
     finally:
         client.close()
