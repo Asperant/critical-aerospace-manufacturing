@@ -3734,7 +3734,7 @@ FR-ML-004:
   work_packages: [WP-ML-005]
   target_milestone: M4
   architecture: [ARCH-CTR-EVTSCHEMA, ARCH-AI-ORCH]
-  planned_surface: "common Prediction contract + PredictionCreated event"
+  planned_surface: "common Prediction contract + PredictionGenerated event"
   boundary_mode_final: FIXTURE_ALLOWED
   verification: [TEST-ML-CONTRACT, TEST-EVT-SCHEMA]
   evidence_env: "CI"

@@ -7686,6 +7686,7 @@ unverified; FR-EVT-005 remains `EVIDENCE_PENDING`.
 | TestID | Concrete asset | Family | Source requirement |
 |---|---|---|---|
 | TEST-ML-005-001 | `ci/tests/test_ml_prediction_contract.py`: synthetic M1/M2/M3 schema fixtures, producer/consumer validation, model package and input revision identity, abstention/malformed uncertainty rejection, envelope binding, and JetStream message-ID adapter test double | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
+| TEST-ML-005-002 | `ci/integration/test_prediction_publication.py`: publish a schema-valid `PredictionGenerated` event through real NATS JetStream and verify message-ID deduplication persists one event | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
 
 The three registry fixtures are synthetic contract examples, not model inference
 or evaluation outputs. CI runs this asset in the "CI tooling tests" unit step
@@ -7693,6 +7694,10 @@ with FIXTURE_ALLOWED boundaries. The JetStream adapter check uses a test double
 and does not establish live NATS delivery, durable outbox behavior, model-serving
 integration, or M4/M5 dependency acceptance. EvidenceState remains
 EVIDENCE_PENDING.
+
+The real-JetStream integration test verifies the event publisher transport
+boundary and message-ID deduplication only. It does not establish durable outbox
+behavior, model inference, serving integration, or M4/M5 dependency acceptance.
 
 ## 20. Rejected Alternatives
 

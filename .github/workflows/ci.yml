@@ -357,6 +357,8 @@ jobs:
           ci/scripts/integration_services.sh env >> "$GITHUB_ENV"
       - name: Integration smoke (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest ci/integration -m integration -p pytest_quarantine
+      - name: AI PredictionGenerated real JetStream publication (WP-ML-005)
+        run: uv run --project ci --locked python -m pytest ci/integration/test_prediction_publication.py -m integration -q -p pytest_quarantine
       - name: Core initial migration and persistence (real PostgreSQL 18)
         run: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence -m integration -q -p pytest_quarantine
       - name: Core outbox to durable Twin projection (real PostgreSQL and JetStream)
