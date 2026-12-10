@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.e2e-bindings/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "environment_id", "release_manifest", "deployment_record", "environment_manifest", "stage_timeout_s", "approval_timeout_s", "producers", "oracle_denied_credential_refs"],
+  "properties": {
+    "schema": {"const": "cap.e2e-bindings/v1"},
+    "environment_id": {"type": "string", "minLength": 1},
+    "release_manifest": {"type": ["string", "null"]},
+    "deployment_record": {"type": ["string", "null"]},
+    "environment_manifest": {"type": ["string", "null"]},
+    "stage_timeout_s": {"type": "integer", "minimum": 1, "maximum": 3600},
+    "approval_timeout_s": {"type": "integer", "minimum": 1, "maximum": 86400},
+    "producers": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["endpoint", "identity", "credential_ref"], "properties": {"endpoint": {"type": "string", "minLength": 1, "pattern": "^[^@]*$"}, "identity": {"type": "string", "minLength": 1}, "credential_ref": {"type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9_]*$"}}}},
+    "oracle_denied_credential_refs": {"type": "object", "additionalProperties": false, "required": ["vision", "ai", "scheduler"], "properties": {"vision": {"type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9_]*$"}, "ai": {"type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9_]*$"}, "scheduler": {"type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9_]*$"}}}
+  }
+}
