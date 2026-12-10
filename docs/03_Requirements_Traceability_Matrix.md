@@ -1472,11 +1472,11 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-RAG-003 | sparse retrieval profile | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-004 | dense retrieval profile (embedding model: OD-RAG-02) | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-005 | hybrid retrieval via Qdrant native fusion | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-RAG-006 | chunk provenance (DocumentVersion, chunk span) in retrieval results | CONTRACT:IC-AI-001 Evidence (documentary ref) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-006 | chunk provenance (DocumentVersion, chunk span) in retrieval results | CONTRACT:IC-AI-001 Evidence (documentary ref) | `services/ai-intelligence/src/ai_intelligence/rag/provenance.py` | M4 (F0/F1) |
 | FR-RAG-007 | eligibility/rights payload filter at query time | POLICY:corpus rights/eligibility policy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-008 | retrieved-content-as-data isolation in prompt assembly | POLICY:AuthorityPolicy (non-overridable) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-009 | CorpusVersion/RetrievalProfile binding in ExperimentDefinition | DATA:CorpusVersion · POLICY:RetrievalProfile | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
-| FR-RAG-010 | citation-bearing EvidenceRef in RootCauseAssessment | CONTRACT:IC-AI-003 RootCauseAssessment | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-010 | citation-bearing EvidenceRef in RootCauseAssessment | CONTRACT:IC-AI-003 RootCauseAssessment | `services/ai-intelligence/src/ai_intelligence/rag/provenance.py` (RCA contract integration pending) | M4 (F0/F1) |
 
 ### 8.FI FR-AI — Operational AI / RCA
 
@@ -4740,7 +4740,7 @@ FR-RAG-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-006 L169970"}
   DERIVED_FROM: [ITEM-26, RAG-INV-07, AIEVAL-INV-05]
   ALLOCATED_TO: [ARCH-AI-RAG]
-  REALIZED_BY: {surface: "chunk provenance (DocumentVersion, chunk span) in retrieval results", deployable: "ai-intelligence-service (RAG)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "canonical chunk citation (DocumentVersion, chunk span) resolved against registry records", deployable: "ai-intelligence-service (RAG)", ref: "services/ai-intelligence/src/ai_intelligence/rag/provenance.py"}
   EXPOSED_BY: ["IC-AI-001 Evidence (documentary ref)"]
   VERIFIED_BY: [TEST-RAG-PROVENANCE, BENCH-RAG-001]
   MITIGATES: [AI-R02]
@@ -4788,7 +4788,7 @@ FR-RAG-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-010 L169974"}
   DERIVED_FROM: [ITEM-26, ITEM-28, AGENT-INV-13, AI-INV-03]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "citation-bearing EvidenceRef in RootCauseAssessment", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "citation-bearing documentary evidence reference; RootCauseAssessment contract integration pending", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/rag/provenance.py"}
   EXPOSED_BY: ["IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-RAG-PROVENANCE, TEST-AI-OUTPUT, BENCH-RQ1-001]
   EXERCISED_IN: [AV-SCEN-01]

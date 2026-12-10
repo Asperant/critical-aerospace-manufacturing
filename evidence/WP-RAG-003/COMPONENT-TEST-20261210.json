@@ -6,11 +6,12 @@
   "executed_at": "2026-12-10",
   "command": "uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_provenance.py -q -p no:cacheprovider",
   "result": "PASS",
-  "summary": {"passed": 3, "failed": 0, "skipped": 0, "duration_seconds": 1.78},
+  "summary": {"passed": 4, "failed": 0, "skipped": 0, "duration_seconds": 2.11},
   "boundary_mode": "FIXTURE_ALLOWED",
   "canonical_record_source": "in-memory KnowledgeChunkRecord and CorpusVersionRecord fixtures matching registry schemas",
   "covered": [
     "retrieved payload resolves to exact CorpusVersion and canonical chunk",
+    "real in-memory Qdrant hybrid hit resolves through the citation resolver",
     "citation preserves document version, section path, source location and content hash",
     "fabricated chunk IDs, foreign corpus IDs, changed text/spans and fabricated citations are rejected"
   ],

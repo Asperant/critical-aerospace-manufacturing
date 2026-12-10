@@ -1,6 +1,12 @@
 {
   "schema": "cap-component-test-evidence/v1",
   "work_package": "WP-RAG-002",
+  "requirements": [
+    "FR-RAG-003",
+    "FR-RAG-004",
+    "FR-RAG-005",
+    "NFR-PERF-006"
+  ],
   "verification_family": "TEST-RAG-RETRIEVAL",
   "test_id": "TEST-RAG-002-001",
   "executed_at": "2026-12-10",

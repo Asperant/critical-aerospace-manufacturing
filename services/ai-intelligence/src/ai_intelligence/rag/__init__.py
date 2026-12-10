@@ -20,6 +20,7 @@ from ai_intelligence.rag.models import (
     SourceOrigin,
     SourceRights,
 )
+from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
 from ai_intelligence.rag.retrieval import (
     DenseEncoder,
     QdrantRetriever,
@@ -34,28 +35,30 @@ from ai_intelligence.rag.retrieval import (
 
 __all__ = [
     "AuthorityClass",
+    "CitationResolver",
     "CorpusVersion",
     "Document",
+    "DocumentEligibility",
     "DocumentLifecycle",
     "DocumentVersion",
+    "DocumentaryCitation",
     "DenseEncoder",
-    "DocumentEligibility",
     "KnowledgeChunk",
     "KnowledgeSource",
+    "PolicyBoundRetriever",
     "QdrantRetriever",
     "RetrievalEntry",
     "RetrievalError",
+    "RetrievalEligibilityPolicy",
     "RetrievalMode",
     "RetrievalProfile",
     "RetrievalResult",
-    "RetrievalEligibilityPolicy",
     "RightsReviewStatus",
     "SearchHit",
     "SparseVocabulary",
     "SourceFamily",
     "SourceOrigin",
     "SourceRights",
-    "PolicyBoundRetriever",
     "UntrustedDocument",
     "assemble_untrusted_document_data",
 ]
