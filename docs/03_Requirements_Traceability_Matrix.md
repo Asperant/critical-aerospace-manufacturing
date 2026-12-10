@@ -5734,14 +5734,14 @@ FR-SEC-001:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-001 L170096"}
   DERIVED_FROM: [ITEM-48, ITEM-61, DX-INV-14, SEC-INV-01]
   ALLOCATED_TO: [ARCH-SEC-IDP, ARCH-EDGE-AUTH]
-  REALIZED_BY: {surface: "OIDC login/session for formal environments (backfill ADR 9)", deployable: "Keycloak + operations-bff", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "OIDC login/session for formal environments (backfill ADR 9): platform realm as code with one realm role per 02 persona, browser client and roles reconciled to it, login through the TLS ingress", deployable: "Keycloak + operations-bff + ingress", ref: "infra/compose/compose.yaml; infra/compose/keycloak_clients.py; services/operations-bff/src/operations_bff/oidc.py"}
   GOVERNED_BY: ["Keycloak realm configuration"]
   VERIFIED_BY: [TEST-SEC-AUTHN]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-SEC-002:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-002 L170097"}
   DERIVED_FROM: [ITEM-48, SEC-INV-10, SEC-INV-09]
@@ -6603,12 +6603,13 @@ NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]
   ALLOCATED_TO: [ARCH-EDGE-BFF, ARCH-SEC-AUTHZ]
+  REALIZED_BY: {surface: "Caddy browser ingress: TLS only (HTTP/1.1, HTTP/2, HSTS), routes the UI and the platform realm, never the master realm or admin console", deployable: "ingress (Compose demo profiles)", ref: "infra/compose/compose.yaml"}  # the loopback-only plain UI port still exists; the TLS count is measured at INTEGRATION
   MEASUREMENT: {metric: "browser ingress without TLS in INTEGRATION/EVALUATION/DEMO", threshold: "= 0 endpoints", workload: "formal environments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-TLS]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 NFR-SEC-004:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-004 L171800"}
   DERIVED_FROM: [ITEM-48, ITEM-23, BENCH-INV-35, SEC-INV-04]

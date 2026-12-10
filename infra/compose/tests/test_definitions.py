@@ -235,6 +235,7 @@ STARTUP_LAYERS = {
     "demo-core": 4,
     "demo-bff": 4,
     "demo-ui": 4,
+    "ingress": 5,
 }
 
 
@@ -417,3 +418,73 @@ def test_readiness_view_never_reports_a_missing_service_healthy() -> None:
     spec.loader.exec_module(module)
     assert module.service_health("cap-no-such-project") == {}
     assert module.probe("http://127.0.0.1:1/") == "unreachable"
+
+
+# ------------------------------------------- WP-SEC-001: TLS browser ingress ---
+
+CADDYFILE: str = COMPOSE["configs"]["ingress-caddyfile"]["content"]
+
+
+def caddy_sites(text: str) -> dict[str, str]:
+    """Top-level blocks of a Caddyfile, without their braces: address -> body."""
+    sites: dict[str, str] = {}
+    address: str | None = None
+    body: list[str] = []
+    depth = 0
+    for line in text.splitlines():
+        opening = depth == 0 and line.strip().endswith("{")
+        depth += line.count("{") - line.count("}")
+        if opening:
+            address, body = line.strip()[:-1].strip(), []
+        elif address is not None and depth == 0:
+            sites[address] = "\n".join(body)
+            address = None
+        elif address is not None:
+            body.append(line)
+    return sites
+
+
+def test_the_only_published_browser_listener_is_tls() -> None:
+    """NFR-SEC-003: the published ingress port reaches the HTTPS site and nothing else."""
+    sites = caddy_sites(CADDYFILE)
+    assert set(sites) == {"", "https://localhost:8443", "http://:8081"}
+    assert SERVICES["ingress"]["ports"] == ["127.0.0.1:${CAP_INGRESS_PORT:-29443}:8443"]
+    tls_site = sites["https://localhost:8443"]
+    assert "tls internal" in tls_site
+    assert 'Strict-Transport-Security "max-age=31536000"' in tls_site
+    # The plain-HTTP site serves the container health probe only and is never published.
+    assert sites["http://:8081"].strip() == 'respond /healthz "ok" 200'
+    assert "auto_https disable_redirects" in sites[""] and "admin off" in sites[""]
+
+
+def test_ingress_routes_only_the_platform_realm_and_the_ui() -> None:
+    tls_site = caddy_sites(CADDYFILE)["https://localhost:8443"]
+    assert "@identity path /realms/cap-platform/* /resources/*" in tls_site
+    assert re.findall(r"reverse_proxy (\S+)", tls_site) == [
+        "keycloak:8080",
+        "demo-ui:8080",
+    ]
+    assert "/admin" not in tls_site and "/realms/master" not in tls_site
+    assert "ingress" not in SERVICES["keycloak"].get("depends_on", {})
+
+
+def test_bff_accepts_the_ingress_callback_paired_with_its_issuer() -> None:
+    """The ingress pair leads both lists, so an exposure's appended pair stays aligned."""
+    env = SERVICES["demo-bff"]["environment"]
+    origin = "https://localhost:${CAP_INGRESS_PORT:-29443}"
+    redirects = env["OPERATIONS_BFF_OIDC_REDIRECT_URIS"].split()
+    issuers = env["OPERATIONS_BFF_OIDC_BROWSER_ISSUERS"].split()
+    assert redirects == [
+        f"{origin}/v1/session/callback",
+        "${CAP_DEMO_OIDC_REDIRECT_URIS:-}",
+    ]
+    assert issuers == [
+        f"{origin}/realms/cap-platform",
+        "${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}",
+    ]
+    import json
+
+    realm = json.loads(COMPOSE["configs"]["keycloak-platform-realm"]["content"])
+    (browser,) = (c for c in realm["clients"] if c["clientId"] == "command-center-web")
+    assert f"{origin}/v1/session/callback" in browser["redirectUris"]
+    assert origin in browser["webOrigins"]

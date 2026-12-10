@@ -53,10 +53,11 @@ CAP_QDRANT_GRPC_PORT="${CAP_QDRANT_GRPC_PORT:-26334}"
 CAP_MLFLOW_PORT="${CAP_MLFLOW_PORT:-25000}"
 CAP_CORE_PORT="${CAP_CORE_PORT:-28081}"
 CAP_UI_PORT="${CAP_UI_PORT:-29080}"
+CAP_INGRESS_PORT="${CAP_INGRESS_PORT:-29443}"
 export CAP_PG_PORT CAP_NATS_PORT CAP_NATS_MON_PORT CAP_VALKEY_PORT CAP_S3_PORT \
   CAP_SEAWEED_MASTER_PORT CAP_KEYCLOAK_PORT CAP_TEMPORAL_PORT CAP_TEMPORAL_HTTP_PORT \
   CAP_TEMPORAL_NAMESPACE CAP_QDRANT_PORT CAP_QDRANT_GRPC_PORT CAP_MLFLOW_PORT \
-  CAP_CORE_PORT CAP_UI_PORT
+  CAP_CORE_PORT CAP_UI_PORT CAP_INGRESS_PORT
 PROFILES_ALL=(infra core vision ai planning platform full e2e)
 
 secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
@@ -193,6 +194,11 @@ case "${1:-}" in
       exit 1
     fi
     echo "profiles ${profiles[*]} healthy in $(( $(date +%s) - started )) s (images pre-pulled)"
+    # WP-SEC-001: an existing realm is never re-imported; add the browser origins
+    # the definition declares (TLS ingress) to its live client.
+    if "${COMPOSE[@]}" "${args[@]}" config --services | grep -qx ingress; then
+      "${COMPOSE[@]}" "${args[@]}" config --format json | python3 "${HERE}/keycloak_clients.py"
+    fi
     "${COMPOSE[@]}" "${args[@]}" images
     ;;
   down)
