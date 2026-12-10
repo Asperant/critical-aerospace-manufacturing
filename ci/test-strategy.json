@@ -197,6 +197,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_retrieval.py", "owner": "Asrın", "work_package": "WP-RAG-002", "families": ["TEST-RAG-RETRIEVAL"], "test_ids": ["TEST-RAG-002-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_provenance.py", "owner": "Asrın", "work_package": "WP-RAG-003", "families": ["TEST-RAG-PROVENANCE"], "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]}
   ]
