@@ -164,6 +164,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"}]},
     {"path": "services/automation/tests", "owner": "Batu", "work_package": "WP-AUTO-003", "families": ["TEST-AUTO-FRESHNESS"], "test_ids": ["TEST-AUTO-003-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
+    {"path": "services/scheduler-service/tests/test_cpsat.py", "owner": "Batu", "work_package": "WP-SCH-003", "families": ["TEST-SCH-CONSTRAINTS"], "test_ids": ["TEST-SCH-003-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
     {"path": "services/scheduler-service/tests/test_schedule_validator.py", "owner": "Batu", "work_package": "WP-VALID-001", "families": ["TEST-SCH-VALIDATOR"], "test_ids": ["TEST-VALID-001-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
     {"path": "services/scheduler-service/tests", "owner": "Batu", "work_package": "WP-SCH-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],

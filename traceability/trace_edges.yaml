@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5dd4ec093be7112039563f9da01d5f2a0c85fe7adaf528771bbec3eab06f0712
+  sha256: 8bd9689627971ebe757e61a1b1232f2e20accedcb9f9062885feb09c398d542f
 requirements:
   FR-GOV-001:
     meta:
@@ -2058,13 +2058,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-003): a CP-SAT model over an explicit, caller-stated problem (eligibility, capacity, precedence, maintenance windows, release and horizon are hard; held lots excluded; due dates are not hard). Tested against an independent checker and an exhaustive oracle on synthetic problems; not BENCH-SCH-001 and not an independent validation. The published snapshot lacks most inputs, so no snapshot adapter exists. Realization is not verification.'
     realization:
       surface: CP-SAT hard-constraint model
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/cpsat_problem.py; services/scheduler-service/tests/test_cpsat.py; an adapter from the published snapshot and the inputs it does not carry (processing times, capacity, maintenance windows, holds, later route steps, capability, batch and rework rules) remain TBD_BY_IMPLEMENTATION
   FR-SCH-005:
     meta:
       class: F0
@@ -2151,13 +2152,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-003): canonical solver statuses with OPTIMAL only when proven (SCH-INV-08), canonical infeasibility reasons and an explicit deterministic profile; the objective is a development objective (total tardiness), not a canonical ObjectiveProfile, and no operational budget value is chosen. No benchmark measurement exists. Realization is not verification.'
     realization:
       surface: OR-Tools CP-SAT candidate strategy (backfill ADR 8)
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/tests/test_cpsat.py; the ScheduleCandidate and RecoveryPlan mapping, canonical ObjectiveProfile values, the operational solve budget value and the BENCH-SCH-001 and BENCH-PERF-SCH measurements remain TBD_BY_IMPLEMENTATION
   FR-SCH-010:
     meta:
       class: F1
@@ -7385,6 +7387,9 @@ edges:
 - {"from": "FR-SCH-004", "relation": "DERIVED_FROM", "to": "SCH-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "DERIVED_FROM", "to": "SCH-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
+- {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat_problem.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_cpsat.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "GOVERNED_BY", "to": "SchedulerPolicy (hard constraints)", "applicability": "PLANNED"}
 - {"from": "FR-SCH-004", "relation": "VERIFIED_BY", "to": "TEST-SCH-CONSTRAINTS", "applicability": "PLANNED"}
@@ -7448,6 +7453,8 @@ edges:
 - {"from": "FR-SCH-009", "relation": "DERIVED_FROM", "to": "SCH-INV-08", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "DECIDED_BY", "to": "ADR-0008", "applicability": "PLANNED"}
+- {"from": "FR-SCH-009", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-009", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_cpsat.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "GOVERNED_BY", "to": "SchedulerPolicy", "applicability": "PLANNED"}
 - {"from": "FR-SCH-009", "relation": "VERIFIED_BY", "to": "TEST-SCH-CONSTRAINTS", "applicability": "PLANNED"}
