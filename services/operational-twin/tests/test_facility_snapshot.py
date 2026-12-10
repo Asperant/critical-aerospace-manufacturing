@@ -100,6 +100,38 @@ def test_core_http_source_rejects_non_https_endpoint() -> None:
         )
 
 
+def test_core_http_source_does_not_follow_redirects_or_accept_auth_failure() -> None:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(302, headers={"Location": "https://other.internal/"})
+
+    client = httpx.Client(
+        base_url="https://core.internal",
+        transport=httpx.MockTransport(handle),
+        follow_redirects=True,
+    )
+    source = CoreFacilitySnapshotHttpSource(
+        client=client,
+        credentials=_CredentialProvider(),
+        core_audience="core-api",
+    )
+
+    with pytest.raises(FacilitySnapshotError, match="CORE_QUERY_NOT_ACCEPTED"):
+        source.read_current(
+            world_id="fixture-world",
+            branch_id="PRIMARY",
+            simulation_run_id="RUN-1",
+            correlation_id="CORR-1",
+            causation_id=None,
+            trace_id="TRACE-1",
+        )
+
+    assert len(requests) == 1
+    client.close()
+
+
 def test_installed_image_schema_resolution_uses_copied_core_contract(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

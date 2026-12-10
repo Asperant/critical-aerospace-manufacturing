@@ -37,10 +37,8 @@ class CoreFacilitySnapshotHttpSource:
     ) -> None:
         if not isinstance(core_audience, str) or not core_audience.strip():
             raise FacilitySnapshotError("CORE_AUDIENCE_REQUIRED")
-        if self_url := client.base_url:
-            if self_url.scheme != "https" or not self_url.host:
-                raise FacilitySnapshotError("CORE_HTTPS_ENDPOINT_REQUIRED")
-        else:
+        endpoint = client.base_url
+        if endpoint.scheme != "https" or not endpoint.host:
             raise FacilitySnapshotError("CORE_HTTPS_ENDPOINT_REQUIRED")
         self._client = client
         self._credentials = credentials
@@ -86,6 +84,7 @@ class CoreFacilitySnapshotHttpSource:
                     "as_of_mode": "CURRENT",
                 },
                 headers=headers,
+                follow_redirects=False,
             )
         except httpx.HTTPError as exc:
             raise FacilitySnapshotError("CORE_QUERY_TRANSPORT_FAILED") from exc
