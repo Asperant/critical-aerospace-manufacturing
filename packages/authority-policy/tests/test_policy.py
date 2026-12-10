@@ -249,10 +249,10 @@ def test_critical_return_to_service_requires_cross_role_dual_approval(
     assert result.required_approval_count == 2
 
 
-def test_policy_version_changes_with_dual_approval_semantics(
+def test_policy_version_includes_dispatch_catalog_binding(
     policy: AuthorityPolicy,
 ) -> None:
-    assert policy.policy_version == "1.1.0"
+    assert policy.policy_version == "1.2.0"
 
 
 def test_realized_machine_failure_path_requires_verified_fact_and_all_l2_gates(
