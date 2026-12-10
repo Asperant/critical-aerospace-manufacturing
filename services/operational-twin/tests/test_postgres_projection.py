@@ -142,7 +142,11 @@ def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
                 connection, world_id="PRIMARY", branch_id="PRIMARY"
             )
         with connection.transaction():
-            projection_store.apply(connection, projector, event("E-FAC-1", 1))
+            projection_store.apply(
+                connection,
+                projector,
+                event("E-FAC-1", 1, aggregate_id="LOT-FACILITY-SNAPSHOT"),
+            )
 
         with (
             connection.transaction(),
