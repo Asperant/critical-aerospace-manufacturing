@@ -42,6 +42,7 @@ from ai_intelligence.rag.retrieval import (
 
 __all__ = [
     "AuthorityClass",
+    "CitationResolver",
     "CorpusVersion",
     "Document",
     "DocumentEligibility",
@@ -70,7 +71,6 @@ __all__ = [
     "SourceOrigin",
     "SourceRights",
     "UntrustedDocument",
-    "CitationResolver",
     "assemble_untrusted_document_data",
     "evidence_payload",
 ]

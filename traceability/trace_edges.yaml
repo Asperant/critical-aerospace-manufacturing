@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: dc72c2f1d367eba29713596fc42c7933f50b8ea30707f372da40a0d700351f86
+  sha256: 78d078e698736a19b99d79a7965ca3b39c7c5b4f3b1a180e6f35d506b87c5755
 requirements:
   FR-GOV-001:
     meta:
@@ -1677,9 +1677,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: chunk provenance (DocumentVersion, chunk span) in retrieval results
+      surface: canonical chunk citation (DocumentVersion, chunk span) resolved against registry records
       deployable: ai-intelligence-service (RAG)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/provenance.py
   FR-RAG-007:
     meta:
       class: F1
@@ -1750,9 +1750,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: citation-bearing EvidenceRef in RootCauseAssessment
+      surface: citation-bearing documentary evidence reference; RootCauseAssessment contract integration pending
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/rag/provenance.py
   FR-AI-001:
     meta:
       class: F0
@@ -7134,7 +7134,7 @@ edges:
 - {"from": "FR-RAG-006", "relation": "DERIVED_FROM", "to": "AIEVAL-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "EXPOSED_BY", "to": "IC-AI-001 Evidence (documentary ref)", "applicability": "PLANNED"}
-- {"from": "FR-RAG-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-006", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/provenance.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-006", "relation": "VERIFIED_BY", "to": "TEST-RAG-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "VERIFIED_BY", "to": "BENCH-RAG-001", "applicability": "PLANNED"}
 - {"from": "FR-RAG-006", "relation": "MITIGATES", "to": "AI-R02", "applicability": "PLANNED"}
@@ -7183,7 +7183,7 @@ edges:
 - {"from": "FR-RAG-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-RAG-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-RAG-010", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/provenance.py", "applicability": "RECORDED"}
 - {"from": "FR-RAG-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "VERIFIED_BY", "to": "TEST-RAG-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-RAG-010", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
