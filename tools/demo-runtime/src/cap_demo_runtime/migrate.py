@@ -55,21 +55,20 @@ def _retry_database_startup(
 
 
 def _twin_sql() -> str:
-    candidates = (
-        Path("/app/services/operational-twin/migrations/0001_twin.sql"),
-        Path(__file__).resolve().parents[4]
-        / "services/operational-twin/migrations/0001_twin.sql",
+    roots = (
+        Path("/app/services/operational-twin/migrations"),
+        Path(__file__).resolve().parents[4] / "services/operational-twin/migrations",
     )
-    for path in candidates:
-        if path.is_file():
-            return path.read_text()
+    for root in roots:
+        migrations = sorted(root.glob("*.sql")) if root.is_dir() else []
+        if migrations:
+            return "\n".join(path.read_text(encoding="utf-8") for path in migrations)
     raise FileNotFoundError("operational-twin migration SQL is not packaged")
 
 
 def _dsn(prefix: str, *, host: str, database: str, password: str) -> str:
     return (
-        f"postgresql://{os.environ[prefix + '_USER']}:{password}"
-        f"@{host}:5432/{database}"
+        f"postgresql://{os.environ[prefix + '_USER']}:{password}@{host}:5432/{database}"
     )
 
 
@@ -88,7 +87,12 @@ def migrate_twin_state(
     connection.execute(
         sql.SQL("GRANT USAGE ON SCHEMA twin TO {}").format(sql.Identifier(runtime_role))
     )
-    for table in ("projection_entity", "applied_event", "projection_revision"):
+    for table in (
+        "projection_entity",
+        "applied_event",
+        "projection_revision",
+        "facility_snapshot",
+    ):
         connection.execute(
             sql.SQL("GRANT SELECT, INSERT, UPDATE ON TABLE twin.{} TO {}").format(
                 sql.Identifier(table), sql.Identifier(runtime_role)
