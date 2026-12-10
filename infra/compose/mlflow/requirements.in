@@ -1,0 +1,7 @@
+# WP-CICD-004 — the two drivers the MLflow image adds (NFR-REP-006), resolved
+# with their transitive dependencies into requirements.lock, pinned and hashed.
+# Regenerate (from the repository root) and verify with:
+#   python3 ci/scripts/check_supply_chain.py locks --write
+#   python3 ci/scripts/check_supply_chain.py locks --check
+psycopg2-binary==2.9.13
+boto3==1.43.108

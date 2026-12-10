@@ -19,6 +19,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_architecture_boundaries.py", "owner": "Asrın", "work_package": "WP-EVT-005", "families": ["TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-EVT-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
+    {"path": "ci/tests/test_check_supply_chain.py", "owner": "Yavuz", "work_package": "WP-CICD-004", "families": ["TEST-REP-LOCKS"], "test_ids": ["TEST-CICD-004-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_architecture_rules.py", "owner": "Yavuz", "work_package": "WP-TEST-007", "families": ["TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-TEST-007-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_required_gates.py", "owner": "Yavuz", "work_package": "WP-TEST-007", "families": ["TEST-ARCH-BOUNDARY", "TEST-GOV-TRACELINT"], "test_ids": ["TEST-TEST-007-002"],

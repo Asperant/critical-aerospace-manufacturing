@@ -115,6 +115,10 @@ jobs:
         run: uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py
       - name: AI-reachable capability surface (WP-SEC-004)
         run: uv run --project ci --locked python ci/scripts/check_ai_capability_surface.py
+      - name: Supply-chain pins and runtime image locks (WP-CICD-004, NFR-REP-006)
+        run: |
+          uv run --project ci --locked python ci/scripts/check_supply_chain.py pins
+          uv run --project ci --locked python ci/scripts/check_supply_chain.py locks --check
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@v4
         with:
