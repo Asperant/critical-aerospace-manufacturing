@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b4327ce15eb36e250941fd6f121d1d5a61a7a4d9448eec3894a3d735289b79c1
+  sha256: 159bcdcd9f79278e5d4035613bed00bfae5d5a25016c6afc9b87d47b79f715ea
 requirements:
   FR-GOV-001:
     meta:
@@ -1952,9 +1952,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: AIBehaviorBundle (provider/model/prompt/tool versions) on AgentRun
-      deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      surface: AIBehaviorBundle and ProviderInvocation bind configured provider/model, prompt/tool and runtime behavior versions to each bounded invocation; caller-owned AgentRun persistence remains unintegrated
+      deployable: ai-intelligence-service provider boundary
+      ref: services/ai-intelligence/src/ai_intelligence/behavior.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py
   FR-AI-012:
     meta:
       class: F1
@@ -4747,6 +4747,10 @@ requirements:
       workload: formal AI runs
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: Field-level EgressAuditor blocks provider calls unless every payload leaf has explicit source, secret, Oracle and rights-policy attestations; trusted attestation production and approved adapters remain application integration work
+      deployable: ai-intelligence-service provider boundary
+      ref: services/ai-intelligence/src/ai_intelligence/egress.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py
   NFR-SEC-010:
     meta:
       class: H0
@@ -7314,7 +7318,9 @@ edges:
 - {"from": "FR-AI-011", "relation": "DERIVED_FROM", "to": "MLOPS-INV-19", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROVIDER", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
-- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/behavior.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/provider.py", "applicability": "RECORDED"}
+- {"from": "FR-AI-011", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_provider_baseline.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-011", "relation": "USES_MODEL", "to": "AIBehaviorBundle", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "GOVERNED_BY", "to": "provider binding", "applicability": "PLANNED"}
 - {"from": "FR-AI-011", "relation": "VERIFIED_BY", "to": "INSP-AI-BEHAVIOR", "applicability": "PLANNED"}
@@ -8729,6 +8735,9 @@ edges:
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "SEC-INV-27", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROVIDER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-EVALZONE", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/egress.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/provider.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/tests/test_provider_baseline.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "VERIFIED_BY", "to": "TEST-SEC-EGRESS", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "MITIGATES", "to": "AI-R10", "applicability": "PLANNED"}

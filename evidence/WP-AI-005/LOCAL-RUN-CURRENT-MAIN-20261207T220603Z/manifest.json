@@ -1,0 +1,139 @@
+{
+  "schema_version": "cap-evidence-manifest/v1",
+  "evidence_id": "EVID-WP-AI-005-LOCAL-20261207T220603Z",
+  "work_package": "WP-AI-005",
+  "source_revision": "17639597d3c56e4fdb4bb56536b1ddbc5f0e0797",
+  "classification": "LOCAL_COMPONENT_TESTS_ONLY",
+  "artifacts": [
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/README.md",
+      "sha256": "dbf2f42e3e4fe5a8cd69ccb41e379a725d3b0adcfe5e8ff6f537f78d337e0226",
+      "size_bytes": 607
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/architecture_boundaries.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/architecture_boundaries.log.gz",
+      "sha256": "894b75c345074d764e44a8a9342755951a8cf7b9d6651227c6d1ea45d6cb30d9",
+      "size_bytes": 112
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/contracts.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/contracts.log.gz",
+      "sha256": "ffbfb4469d8c1928e13e1f45aa0b1c82444e9c17c772daa2440fe8e6e1ccf6f1",
+      "size_bytes": 577
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/focused_pytest.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/focused_pytest.log.gz",
+      "sha256": "fa9cb1d621ee85d654ffffec7433e09061cefd7bb38da4e5f5739002621bada0",
+      "size_bytes": 52
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/projectctl_startability.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/projectctl_startability.log.gz",
+      "sha256": "e17bac16dbd3736e936b26747275b32d11f288b8adaa286819ec411ec979124c",
+      "size_bytes": 128
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/projectctl_validate.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/projectctl_validate.log.gz",
+      "sha256": "21641b094f915db9cf533137ebfa1bf6350db3f5c2c4f7e3100b019a5d406a5a",
+      "size_bytes": 48551
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/pyright.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/pyright.log.gz",
+      "sha256": "5925af85b74459f758ceb498a8657b7488574f3bc610c18abf085b1b02d85dc7",
+      "size_bytes": 177
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/ruff_check.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/ruff_check.log.gz",
+      "sha256": "f3af4d142827f5aad2eb0c72d556d325488a57fb6219aac10afeb51085667d53",
+      "size_bytes": 39
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/ruff_format.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/ruff_format.log.gz",
+      "sha256": "837154397e0c114f710fe0366b52c5369639a194f97a63e7faa0921639b6f76a",
+      "size_bytes": 46
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/run.json",
+      "sha256": "98414ccf32bc84c8c5b16af56a25319351c792864842059f2638893f4fee46a1",
+      "size_bytes": 4128
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/static_ratchet.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/static_ratchet.log.gz",
+      "sha256": "52002264b6112ca4a62a0561e6e5296adc13b60195c9e7118686899aea83eb05",
+      "size_bytes": 144
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/test_strategy.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/test_strategy.log.gz",
+      "sha256": "cc4122c270a13eceb17415cc8f0c5b132e10512bcc7d14eaf948e830284d9889",
+      "size_bytes": 159
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/trace_drift.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/trace_drift.log.gz",
+      "sha256": "29cd766e6cefd3d24c40a368f902e4a65fe3780a0239724882baea27aeb6a9bb",
+      "size_bytes": 108
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/trace_validate.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "size_bytes": 2
+    },
+    {
+      "path": "evidence/WP-AI-005/LOCAL-RUN-CURRENT-MAIN-20261207T220603Z/trace_validate.log.gz",
+      "sha256": "0a826c245e73d5cfa97ddf3ed62719b6fc2cc368631afb3c4aea5fd1e20b4b8c",
+      "size_bytes": 341
+    }
+  ]
+}
