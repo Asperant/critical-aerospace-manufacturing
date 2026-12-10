@@ -2121,7 +2121,7 @@ DEP-070:
   precise_requirement: null
   risk_class: DR-4
   source: "Item 66 #65"
-  status: NOT_READY
+  status: READY
 DEP-071:
   predecessor: {node: DN-RT-QDRANT, owner: "Yavuz"}
   successor: {node: DN-RAG, owner: "Asrın"}
@@ -3849,7 +3849,7 @@ For original window labels Sx–Sy, Mx/My and Mx→My, the already-published §1
 | DEP-063 | DN-VIS-EPISODES at MILESTONE_EXIT | DN-CORE-GENEALOGY: Temporal genealogy / exposure queries; INTEGRATION_READY; genealogy linked to episodes | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-064 | DN-AI-ORCH at START | DN-AI-TOOLCON: AI typed tool schemas + fixtures; CONTRACT_READY; contract merged + contract tests green + example fixture published | Bound by CTRL-HOST-043 to the merged `ai.tool-interface.v1` registry/schema and four fixtures; producer/consumer contract and authority validation are green. This opens only DN-AI-TOOLCON; WP-AI-002 runtime clients/enforcement and WP-AI-001 orchestration remain separate. |
 | DEP-066 | DN-AI-RCA at START | DN-AI-ORCH: Deterministic AI orchestrator; COMPONENT_READY; orchestrator state machine tests green | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
-| DEP-070 | DN-RAG at START | DN-RAG-CORPUS: Documentary corpus (DocumentVersion/CorpusVersion); COMPONENT_READY; versioned CorpusVersion ingested | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
+| DEP-070 | DN-RAG at START | DN-RAG-CORPUS: Documentary corpus (DocumentVersion/CorpusVersion); COMPONENT_READY; versioned CorpusVersion ingested | Bound to `RUN-RAG-001-COMPONENT-READY-20261208` / `EVID-WP-RAG-001-COMPONENT-READY-20261208`: `CorpusVersion=cv_bbe22ead92779f24b0b5caaad632b33eecae8af597035470101ba312d60d48a9` contains reviewed `DocumentVersion=dv_93bfe343e92f475bbbe02fa7b00db7ad2f6c99281d0fefc4e0abb544103f7143`; exact PostgreSQL membership read-back. This satisfies only COMPONENT_READY; retrieval/Qdrant and evaluation remain later gates. |
 | DEP-074 | DN-ML at MILESTONE_EXIT | DN-SIM-SYNTH: Synthetic operational data / generated history (ScenarioInstances); EVALUATION_READY; sufficient historical data/features/labels generated | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-075 | DN-ML at MILESTONE_EXIT | DN-RT-MLFLOW: MLflow tracking/registry support tooling; INTEGRATION_READY; ML ModelPackage governance in MLflow | Existing RUNTIME planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-079 | DN-SCH-DYN at INTEGRATION | DN-CORE-SNAPCON: ManufacturingStateSnapshot / SchedulingSnapshot contract; CONTRACT_READY; contract merged + contract tests green + example fixture published | Existing CONTRACT planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
