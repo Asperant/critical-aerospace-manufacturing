@@ -240,7 +240,9 @@ def test_live_qdrant_index_and_policy_bound_retrieval() -> None:
     api_key = os.environ.get("CAP_QDRANT_API_KEY")
     if not url or not api_key:
         pytest.skip("CAP_QDRANT_URL and CAP_QDRANT_API_KEY are required")
-    client = QdrantClient(url=url, api_key=api_key, timeout=5)
+    # Cold Qdrant startup can take longer than the fast unit-test budget while
+    # creating payload indexes; this is a smoke test, not a latency benchmark.
+    client = QdrantClient(url=url, api_key=api_key, timeout=30)
     members = ("dv_live_fixture",)
     corpus_digest = hashlib.sha256(
         json.dumps(members, separators=(",", ":")).encode()
