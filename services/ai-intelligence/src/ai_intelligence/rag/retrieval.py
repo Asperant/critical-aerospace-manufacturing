@@ -380,6 +380,15 @@ class QdrantRetriever:
         )
         return len(points)
 
+    def count_corpus(self, profile: RetrievalProfile) -> int:
+        """Count points for the exact CorpusVersion bound to this collection."""
+        query_filter = self._query_filter(profile.corpus_version_id, None)
+        return self._client.count(
+            collection_name=profile.collection_name,
+            count_filter=query_filter,
+            exact=True,
+        ).count
+
     @staticmethod
     def _validate_dense(vector: Sequence[float], dimensions: int) -> None:
         if len(vector) != dimensions:
