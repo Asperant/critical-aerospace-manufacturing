@@ -25,18 +25,34 @@ from manufacturing_core.transitions import TransitionRejected, validate_rework
 
 
 class _ApprovedTargetScope(Protocol):
-    component_id: str | None
-    lot_id: str | None
+    @property
+    def component_id(self) -> str | None: ...
+
+    @property
+    def lot_id(self) -> str | None: ...
 
 
 class _ApprovedReworkBinding(Protocol):
-    target_scope: _ApprovedTargetScope
-    expected_revision: str
-    world_id: str
-    directive_id: str
-    directive_revision: str
-    route_visit_id: str
-    operation_id: str
+    @property
+    def target_scope(self) -> _ApprovedTargetScope: ...
+
+    @property
+    def expected_revision(self) -> str: ...
+
+    @property
+    def world_id(self) -> str: ...
+
+    @property
+    def directive_id(self) -> str: ...
+
+    @property
+    def directive_revision(self) -> str: ...
+
+    @property
+    def route_visit_id(self) -> str: ...
+
+    @property
+    def operation_id(self) -> str: ...
 
 
 class ReworkHistoryRepository:

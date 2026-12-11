@@ -433,7 +433,7 @@ class CoreReworkCommandService:
             )
 
         genealogy = ReworkCommandRecord(
-            command_id=str(command.command_id),
+            command_id=command.command_id,
             idempotency_key=command.idempotency_key,
             approval_request_id=command.approval_request_id,
             approval_binding=command.binding.model_dump(mode="json"),
