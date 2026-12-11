@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e7a662bfb3e1dfbae6c3e2f1fd35af19dbf00f187fda7d648e419c44d6d7837a
+  sha256: 35177abd933138a4944cce6898d91640cbd65e925ba945e21c6d3c1a54c2c9e0
 requirements:
   FR-GOV-001:
     meta:
@@ -2687,9 +2687,9 @@ requirements:
       flags:
       - RUNTIME-BOUNDARY-NOTE
     realization:
-      surface: ApprovalRecord schema (decision, subject, binding, actor, timestamp)
-      deployable: approval binding service + audit log
-      ref: TBD_BY_IMPLEMENTATION
+      surface: Typed ApprovalRecord and append-only PostgreSQL storage component; records proposal/plan/command/effect references without claiming those workflow hops are integrated
+      deployable: approval audit component; application integration pending
+      ref: packages/approval-audit/src/cap_approval_audit/records.py; packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql
   FR-HITL-009:
     meta:
       class: F1
@@ -4775,6 +4775,10 @@ requirements:
       workload: formal protected actions
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: Append-only ApprovalRecord storage primitive; does not establish formal protected-action audit coverage
+      deployable: approval audit component; application integration pending
+      ref: packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql
   NFR-SEC-011:
     meta:
       class: H0
@@ -7799,7 +7803,9 @@ edges:
 - {"from": "FR-HITL-008", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
 - {"from": "FR-HITL-008", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-HITL-008", "relation": "EXPOSED_BY", "to": "ApprovalRecord", "applicability": "PLANNED"}
-- {"from": "FR-HITL-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-008", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/records.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-008", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/store.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-008", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql", "applicability": "RECORDED"}
 - {"from": "FR-HITL-008", "relation": "VERIFIED_BY", "to": "TEST-HITL-RECORD", "applicability": "PLANNED"}
 - {"from": "FR-HITL-008", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-HITL-009", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
@@ -8789,6 +8795,8 @@ edges:
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-VERIFY", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/store.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "DERIVED_FROM", "to": "ITEM-41", "applicability": "PLANNED"}

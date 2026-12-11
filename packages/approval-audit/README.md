@@ -1,0 +1,61 @@
+# Approval audit record component
+
+This package implements the WP-HITL-005 record boundary for FR-HITL-008 and
+NFR-SEC-010. It captures decision, subject, exact revision-binding content,
+actor and authority metadata, policy result, world/environment, and references
+from proposal through plan, command, observed effect and effect verification.
+Each approval decision is a separate immutable row so distinct approvers remain
+individually attributable.
+
+PostgresApprovalRecordStore targets PostgreSQL's canonical audit schema. The
+migration makes rows append-only for ordinary database roles. Identical record
+retries are idempotent; reuse of a record ID with different content fails.
+Database errors propagate so the protected-action caller can fail closed. An
+append result is within the caller's transaction; the protected effect must wait
+until that transaction commits. The store does not replace observability logs
+and stores no secret credentials.
+
+This is a component contract and storage adapter. The repository has no
+integrated approval service or complete producer/command/effect verifier wiring
+on the current main revision. Authentication, authorization, policy evaluation,
+protected-action catalog coverage, service migration registration, and the
+AV-SCEN-01 / TEST-SEC-AUDIT real-runtime checks remain integration obligations.
+The migration is not applied to a shared database here, and this component does
+not claim 100% system-wide protected-action coverage.
+The owning deployment must grant the designated service role only the required
+read/insert permissions; the service role name and migration runner are not
+defined by this component.
+
+The adapter expects a psycopg AsyncConnection-compatible connection supplied by the owning
+application; transaction lifecycle and connection-pool ownership stay with
+that application. No new service, database, or telemetry dependency is added.
+
+## Trusted execution approval lookup
+
+`PostgresApprovalVerifier.verify` is the HITL-owned, read-only lookup contract for
+`ExecuteApprovedReworkDirective.v1`. Callers provide `approval_request_id`, the
+exact immutable binding, and a service identity already authenticated by the
+trusted transport. The binding includes action type, directive/proposal IDs and
+revisions, lot/component target scope, expected Core revision, WorldID, policy
+version, expiry, command idempotency key, approved route visit and operation,
+and the authenticated requester identity. It also carries the existing
+`ApprovalRequestBinding`, including its exact recovery plan and decision
+context, policy authority, permitted approver roles, and required approval
+count. The canonical `base_revision` field must equal `expected_revision`.
+The lookup requires matching approved human records that satisfy the policy's
+distinct-person quorum, matching policy version, non-self-approval, current
+expiry, and a not-yet-executed audit outcome. Missing, stale, mismatched,
+denied, or incomplete-quorum decisions fail closed.
+
+Verification is read-only. `consume` re-verifies and records one consumption
+per approval request in the HITL database. A retry with the same binding,
+authenticated consumer, and idempotency key returns the same receipt, including
+after expiry; a different consumer or key conflicts. The receipt proves only
+that HITL recorded consumption. It does not prove that a Core command was
+accepted, committed, or had its effect verified. Core must revalidate the
+current target revision and approved route visit/operation, then owns durable
+command idempotency and execution. Core must reject a first execution after the
+receipt's expiry; a retry after expiry may only return an already-persisted
+Core outcome under the same idempotency key. No distributed transaction or
+cross-service atomicity is implied. The owning service must commit the database
+transaction before it transmits the consumption receipt to its caller.

@@ -2312,7 +2312,7 @@ Backward trace (Item 83 #44): every acceptance-relevant family maps to ≥1 requ
 | TEST-HITL-BINDING | Asrın | Exact Proposal/Plan revision + WorldID + freshness binding; material plan change invalidates approval | ENG-C | CI | EV-L2 | ITEM-24 | — | 3 | FR-HITL-003, FR-HITL-004, FR-HITL-005 |
 | TEST-HITL-REPLAY-NEG | Asrın | Stale/expired/replayed/cross-world approval rejection (negative) | ENG-C | CI | EV-L2 | ITEM-24, ITEM-48 | — | 3 | FR-CORE-004, FR-HITL-006, NFR-REL-002 |
 | TEST-HITL-DUAL | Asrın | Dual approval requires two distinct authorized identities | ENG-C | CI | EV-L2 | ITEM-24 | — | 1 | FR-HITL-009 |
-| TEST-HITL-RECORD | Asrın | Approval record fields: decision, subject, revision binding, actor, timestamp | ENG-C | CI | EV-L2 | ITEM-24, ITEM-47 | — | 2 | FR-HITL-008, NFR-SEC-005 |
+| TEST-HITL-RECORD | Asrın | Approval record fields and durable append semantics: decision, subject, exact revision binding, actor, timestamp, idempotent retry, immutable record conflict and append-only PostgreSQL storage | ENG-C | CI | EV-L2 | ITEM-24, ITEM-47 | — | 2 | FR-HITL-008, NFR-SEC-005 |
 | TEST-SEC-BREAKGLASS | Yavuz | Break-glass path distinction, audit emission, no hard-invariant bypass | ENG-C | INTEGRATION | EV-L3 | ITEM-24, ITEM-48 | — | 2 | FR-HITL-010, NFR-SEC-012 |
 | TEST-UI-BROWSER | Asrın | Browser E2E against real BFF/API (DX-INV-40): primary flows, Chromium-family + Firefox | ENG-A | INTEGRATION | EV-L3 | ITEM-33, ITEM-50 | — | 6 | FR-UI-001, FR-UI-002, FR-UI-004, FR-UI-006, FR-UI-010, NFR-UX-005 |
 | TEST-UI-VISION | Selman | Inspection viewer: artifacts, localization/segmentation overlays | ENG-A | INTEGRATION | EV-L3 | ITEM-33 | — | 1 | FR-UI-003 |
@@ -5440,7 +5440,7 @@ FR-HITL-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-008 L170052"}
   DERIVED_FROM: [ITEM-24, ITEM-47, SEC-INV-25]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL, ARCH-OBS-AUDIT]
-  REALIZED_BY: {surface: "ApprovalRecord schema (decision, subject, binding, actor, timestamp)", deployable: "approval binding service + audit log", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Typed ApprovalRecord and append-only PostgreSQL storage component; records proposal/plan/command/effect references without claiming those workflow hops are integrated", deployable: "approval audit component; application integration pending", ref: "packages/approval-audit/src/cap_approval_audit/records.py; packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql"}
   EXPOSED_BY: ["ApprovalRecord"]
   VERIFIED_BY: [TEST-HITL-RECORD, TEST-SEC-AUDIT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -6678,6 +6678,7 @@ NFR-SEC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-010 L171872"}
   DERIVED_FROM: [ITEM-48, ITEM-24, NFR-INV-31]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-HITL-APPROVAL, ARCH-AUTO-VERIFY]
+  REALIZED_BY: {surface: "Append-only ApprovalRecord storage primitive; does not establish formal protected-action audit coverage", deployable: "approval audit component; application integration pending", ref: "packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql"}
   MEASUREMENT: {metric: "audit coverage of proposal/plan binding, actor, approval, command, effect verification", threshold: "100%", workload: "formal protected actions", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-AUDIT]
   EXERCISED_IN: [AV-SCEN-01]
