@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from functools import wraps
@@ -84,7 +86,26 @@ class FakeDatabase:
         self.executed.append(query)
         if "INSERT INTO audit.approval_consumptions" in query:
             return Result([(params[0], params[-1])])
-        return Result(self.rows.pop(0) if self.rows else [])
+        rows = self.rows.pop(0) if self.rows else []
+        if "SELECT record_json, record_sha256" in query:
+            rows = [
+                row
+                if len(row) == 2
+                else (
+                    row[0],
+                    hashlib.sha256(
+                        json.dumps(
+                            row[0],
+                            ensure_ascii=False,
+                            allow_nan=False,
+                            sort_keys=True,
+                            separators=(",", ":"),
+                        ).encode("utf-8")
+                    ).hexdigest(),
+                )
+                for row in rows
+            ]
+        return Result(rows)
 
 
 def approval(
@@ -184,6 +205,14 @@ async def test_self_approval_expiry_and_wrong_role_fail_closed() -> None:
         await PostgresApprovalVerifier(FakeDatabase([[], [(wrong_role,)], []])).verify(
             request(), now=NOW
         )
+
+
+@run_async
+async def test_tampered_audit_record_digest_fails_closed() -> None:
+    with pytest.raises(ApprovalVerificationError, match="digest"):
+        await PostgresApprovalVerifier(
+            FakeDatabase([[], [(approval(), "0" * 64)], []])
+        ).verify(request(), now=NOW)
 
 
 @run_async

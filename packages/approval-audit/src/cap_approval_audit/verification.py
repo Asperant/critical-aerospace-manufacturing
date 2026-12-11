@@ -7,6 +7,7 @@ separate HITL database fact and does not imply command execution.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -172,7 +173,7 @@ class ApprovalConsumptionReceipt:
     consumed_at: datetime
 
 
-_LOOKUP = """SELECT record_json FROM audit.approval_records
+_LOOKUP = """SELECT record_json, record_sha256 FROM audit.approval_records
 WHERE approval_request_id = %s ORDER BY recorded_at, approval_record_id"""
 _CONSUME = """INSERT INTO audit.approval_consumptions
 (consumption_id, approval_request_id, approval_record_ids, idempotency_key,
@@ -216,11 +217,12 @@ class PostgresApprovalVerifier:
         approvals: list[tuple[str, str, str]] = []
         denied = False
         while (row := await cursor.fetchone()) is not None:
-            if len(row) != 1:
+            if len(row) != 2:
                 raise ApprovalVerificationError(
                     "approval lookup returned malformed row"
                 )
             record: object = row[0]
+            record_digest: object = row[1]
             if isinstance(record, str):
                 try:
                     record = json.loads(record)
@@ -231,6 +233,25 @@ class PostgresApprovalVerifier:
             if not isinstance(record, Mapping):
                 raise ApprovalVerificationError("stored approval record is malformed")
             item = cast(Mapping[str, object], record)
+            try:
+                canonical_record = json.dumps(
+                    item,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            except (TypeError, ValueError) as exc:
+                raise ApprovalVerificationError(
+                    "stored approval record is not canonical JSON"
+                ) from exc
+            if (
+                not isinstance(record_digest, str)
+                or hashlib.sha256(canonical_record).hexdigest() != record_digest
+            ):
+                raise ApprovalVerificationError(
+                    "stored approval record digest is invalid"
+                )
             if item.get("approval_request_id") != request.approval_request_id:
                 raise ApprovalVerificationError(
                     "lookup returned another approval request"
