@@ -91,8 +91,8 @@ PR #377 head `792264f388b5c6b7758337c9dbfecf13ae42278b` and comment
 `7606320018`; it does not import or assume that unmerged producer is on main.
 
 The isolated implementation branch is
-`wp/WP-CORE-004-approved-rework-execution-20261210`, commit
-`b5f49148104eef3daf6dc50601125fd9b63b0625`, based on current main
+`wp/WP-CORE-004-approved-rework-execution-20261210`; implementation commit
+`70cce76b81760662bfdba5eff66167d967197e22`, based on current main
 `fb0e94e6cf5434db232f61b457923f1a73f65d30`. It adds the Core v1 command
 contract/handler, exact approval-binding and receipt validation, Core durable
 idempotency, lifecycle/target/route revalidation, and one append-only command
