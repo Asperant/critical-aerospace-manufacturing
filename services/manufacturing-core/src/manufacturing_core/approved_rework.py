@@ -15,6 +15,8 @@ from collections.abc import Collection, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Literal, Protocol, Self, cast
 
+import psycopg
+from psycopg.rows import DictRow
 from pydantic import (
     AwareDatetime,
     BaseModel,
@@ -61,13 +63,9 @@ class ReworkAuthorityBindingV1(BaseModel):
 
     @model_validator(mode="after")
     def valid_quorum(self) -> Self:
-        if len(set(self.required_approver_roles)) != len(
-            self.required_approver_roles
-        ):
+        if len(set(self.required_approver_roles)) != len(self.required_approver_roles):
             raise ValueError("required approver roles must be unique")
-        if (self.decision == "DUAL_APPROVAL_REQUIRED") != (
-            self.dual_approval_required
-        ):
+        if (self.decision == "DUAL_APPROVAL_REQUIRED") != (self.dual_approval_required):
             raise ValueError("dual approval decision and flag must agree")
         if self.dual_approval_required and (
             self.required_approval_count < 2
@@ -123,7 +121,9 @@ class ReworkApprovalBindingV1(BaseModel):
         if self.target != self.target_scope.target_id:
             raise ValueError("target differs from target_scope.target_id")
         if self.target_scope.component_id is None or self.target_scope.lot_id is None:
-            raise ValueError("rework command requires both lot and serialized component scope")
+            raise ValueError(
+                "rework command requires both lot and serialized component scope"
+            )
         if (self.recovery_plan_id is None) != (
             self.recovery_plan_content_digest is None
         ):
@@ -161,7 +161,7 @@ class ExecuteApprovedReworkDirectiveRequestV1(TypedOperationalCommand):
             raise ValueError("command target differs from approved component scope")
         return self
 
-    def trusted_command(self, authenticated_consumer_id: str) -> "CoreReworkCommandV1":
+    def trusted_command(self, authenticated_consumer_id: str) -> CoreReworkCommandV1:
         component_id = self.binding.target_scope.component_id
         if component_id is None:  # guarded by exact_core_binding
             raise ValueError("rework target scope has no serialized component")
@@ -285,10 +285,6 @@ class CoreReworkCommandService:
     """Verify/consume remotely; reserve and append genealogy in one Core tx."""
 
     def __init__(self, connection: object) -> None:
-        from psycopg.rows import DictRow
-
-        import psycopg
-
         self.connection = cast(psycopg.Connection[DictRow], connection)
         self.ledger = PostgresCommandLedger(self.connection)
         self.history = ReworkHistoryRepository(self.connection)
@@ -316,7 +312,9 @@ class CoreReworkCommandService:
         if instant.tzinfo is None or instant.utcoffset() is None:
             raise ValueError("now must include a timezone")
         if request.world_id != expected_world_id:
-            raise CommandRejected("WORLD_MISMATCH", "command WorldID is not trusted scope")
+            raise CommandRejected(
+                "WORLD_MISMATCH", "command WorldID is not trusted scope"
+            )
         if authenticated_actor_id != request.binding.requested_by:
             raise CommandRejected(
                 "ACTOR_BINDING_MISMATCH",
@@ -342,9 +340,11 @@ class CoreReworkCommandService:
             )
 
         try:
-            current_revision, route_id, route_revision = self.history.validate_approved_rework(
-                command.binding,
-                expected_world_id=expected_world_id,
+            current_revision, route_id, route_revision = (
+                self.history.validate_approved_rework(
+                    command.binding,
+                    expected_world_id=expected_world_id,
+                )
             )
         except CommandRejected as error:
             return self._record_rejection(command, error, expected_world_id)
@@ -353,7 +353,9 @@ class CoreReworkCommandService:
         if instant >= expiry:
             return self._record_rejection(
                 command,
-                CommandRejected("APPROVAL_EXPIRED", "first execution is past approval expiry"),
+                CommandRejected(
+                    "APPROVAL_EXPIRED", "first execution is past approval expiry"
+                ),
                 expected_world_id,
                 current_revision=current_revision,
                 now=instant,
@@ -422,7 +424,9 @@ class CoreReworkCommandService:
         if receipt_checked_at >= receipt.expires_at:
             return self._record_rejection(
                 command,
-                CommandRejected("APPROVAL_EXPIRED", "first execution is past approval expiry"),
+                CommandRejected(
+                    "APPROVAL_EXPIRED", "first execution is past approval expiry"
+                ),
                 expected_world_id,
                 current_revision=current_revision,
                 now=receipt_checked_at,

@@ -6,9 +6,9 @@ Approval/policy states and counts are provenance, not an authorization decision.
 No numeric policy limits or public command contract are defined here.
 """
 
-from typing import Annotated, Self
 import hashlib
 import json
+from typing import Annotated, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
@@ -137,7 +137,8 @@ class ReworkCommandRecord(BaseModel):
             raise ValueError("approval binding is missing target or authority scope")
         if (
             self.approval_binding.get("directive_id") != self.directive_id
-            or self.approval_binding.get("directive_revision") != self.directive_revision
+            or self.approval_binding.get("directive_revision")
+            != self.directive_revision
             or self.approval_binding.get("action_proposal_id") != self.proposal_id
             or self.approval_binding.get("proposal_revision") != self.proposal_revision
             or self.approval_binding.get("expected_revision") != self.target_revision
@@ -150,7 +151,9 @@ class ReworkCommandRecord(BaseModel):
             or scope.get("lot_id") != self.lot_id
             or authority.get("policy_version") != self.policy_version
         ):
-            raise ValueError("command genealogy differs from its exact approval binding")
+            raise ValueError(
+                "command genealogy differs from its exact approval binding"
+            )
         if len(set(self.approval_record_ids)) != len(self.approval_record_ids):
             raise ValueError("approval record IDs must be unique")
         if len(set(self.approver_ids)) != len(self.approver_ids):
@@ -206,7 +209,11 @@ class ComponentExecutionHistory(BaseModel):
             if command.directive_id in command_directives:
                 raise ValueError("duplicate rework directive command identity")
             executed_directive = next(
-                (segment.directive for segment in self.rework if segment.directive.id == command.directive_id),
+                (
+                    segment.directive
+                    for segment in self.rework
+                    if segment.directive.id == command.directive_id
+                ),
                 None,
             )
             if executed_directive is not None and (

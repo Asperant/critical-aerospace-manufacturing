@@ -5,22 +5,38 @@ Route snapshots preserve historical versions without mutating current routes.
 """
 
 import json
+from typing import Protocol
 
 import psycopg
 from psycopg.rows import DictRow
 
 from manufacturing_core.commands import CommandRejected
 from manufacturing_core.domain import ManufacturingRoute, RouteVisit
+from manufacturing_core.lifecycle import SerializedComponentLifecycle
 from manufacturing_core.rework import (
     ComponentExecutionHistory,
     ExecutionSegment,
     ProcessExecutionRecord,
+    ReworkCommandRecord,
     ReworkDirective,
     ReworkExecutionSegment,
-    ReworkCommandRecord,
 )
-from manufacturing_core.lifecycle import SerializedComponentLifecycle
 from manufacturing_core.transitions import TransitionRejected, validate_rework
+
+
+class _ApprovedTargetScope(Protocol):
+    component_id: str | None
+    lot_id: str | None
+
+
+class _ApprovedReworkBinding(Protocol):
+    target_scope: _ApprovedTargetScope
+    expected_revision: str
+    world_id: str
+    directive_id: str
+    directive_revision: str
+    route_visit_id: str
+    operation_id: str
 
 
 class ReworkHistoryRepository:
@@ -109,32 +125,42 @@ class ReworkHistoryRepository:
         return None if row is None else row["revision"]
 
     def validate_approved_rework(
-        self, binding: object, *, expected_world_id: str
+        self, binding: _ApprovedReworkBinding, *, expected_world_id: str
     ) -> tuple[str, str, str]:
         """Read-only preflight; append path repeats all checks under row locks."""
-        component_id = getattr(getattr(binding, "target_scope"), "component_id")
-        lot_id = getattr(getattr(binding, "target_scope"), "lot_id")
-        expected_revision = getattr(binding, "expected_revision")
-        if getattr(binding, "world_id") != expected_world_id:
-            raise CommandRejected("WORLD_MISMATCH", "approved world is not trusted scope")
+        component_id = binding.target_scope.component_id
+        lot_id = binding.target_scope.lot_id
+        expected_revision = binding.expected_revision
+        if component_id is None or lot_id is None:
+            raise CommandRejected(
+                "TARGET_SCOPE_MISMATCH", "approved scope needs lot and component IDs"
+            )
+        if binding.world_id != expected_world_id:
+            raise CommandRejected(
+                "WORLD_MISMATCH", "approved world is not trusted scope"
+            )
         target = self.connection.execute(
             "SELECT c.id, c.revision, c.lot_id FROM core.serialized_component c "
             "WHERE c.id = %s",
             (component_id,),
         ).fetchone()
         if target is None or target["lot_id"] != lot_id:
-            raise CommandRejected("TARGET_SCOPE_MISMATCH", "component is not in approved lot")
+            raise CommandRejected(
+                "TARGET_SCOPE_MISMATCH", "component is not in approved lot"
+            )
         current_revision = target["revision"]
         if current_revision != expected_revision:
             raise CommandRejected("STALE", "expected component revision is not current")
         self._validate_component_rework_state(
             component_id, expected_revision=current_revision
         )
-        directive = self._directive(getattr(binding, "directive_id"), component_id)
+        directive = self._directive(binding.directive_id, component_id)
         self._validate_binding_directive(binding, directive)
-        self._validate_route_context(binding, directive)
+        self._validate_route_context(directive)
         if self._directive_has_command(directive.id):
-            raise CommandRejected("DIRECTIVE_ALREADY_EXECUTED", "directive already has a Core command")
+            raise CommandRejected(
+                "DIRECTIVE_ALREADY_EXECUTED", "directive already has a Core command"
+            )
         history = self.get(component_id)
         if history is None:
             raise CommandRejected("UNRESOLVED", "component genealogy is unavailable")
@@ -145,17 +171,21 @@ class ReworkHistoryRepository:
             for record in segment.executions
         }
         if directive.origin_execution_id not in execution_ids:
-            raise CommandRejected("DIRECTIVE_ORIGIN_INVALID", "directive origin is not in genealogy")
+            raise CommandRejected(
+                "DIRECTIVE_ORIGIN_INVALID", "directive origin is not in genealogy"
+            )
         if directive.return_visit_id not in {
             visit.id for visit in history.original.route.visits
         }:
-            raise CommandRejected("ROUTE_VISIT_INVALID", "return visit is not on original route")
+            raise CommandRejected(
+                "ROUTE_VISIT_INVALID", "return visit is not on original route"
+            )
         original_visit = next(
             visit
             for visit in history.original.route.visits
             if visit.id == directive.return_visit_id
         )
-        if original_visit.operation_class_id != getattr(binding, "operation_id"):
+        if original_visit.operation_class_id != binding.operation_id:
             raise CommandRejected(
                 "ROUTE_OPERATION_MISMATCH",
                 "approved operation differs from the original route visit",
@@ -168,7 +198,7 @@ class ReworkHistoryRepository:
 
     def append_approved_rework(
         self,
-        binding: object,
+        binding: _ApprovedReworkBinding,
         record: ReworkCommandRecord,
         *,
         expected_world_id: str,
@@ -183,7 +213,9 @@ class ReworkHistoryRepository:
                 (component_id,),
             ).fetchone()
             if target is None or target["lot_id"] != record.lot_id:
-                raise CommandRejected("TARGET_SCOPE_MISMATCH", "component is not in approved lot")
+                raise CommandRejected(
+                    "TARGET_SCOPE_MISMATCH", "component is not in approved lot"
+                )
             self._validate_component_rework_state(
                 component_id,
                 expected_revision=target["revision"],
@@ -196,15 +228,23 @@ class ReworkHistoryRepository:
                 binding, expected_world_id=expected_world_id
             )
             if current_revision != record.target_revision:
-                raise CommandRejected("STALE", "component revision changed during approval")
-            directive = self._directive(record.directive_id, component_id, for_update=True)
+                raise CommandRejected(
+                    "STALE", "component revision changed during approval"
+                )
+            directive = self._directive(
+                record.directive_id, component_id, for_update=True
+            )
             self._validate_binding_directive(binding, directive)
-            self._validate_route_context(binding, directive)
+            self._validate_route_context(directive)
             if self._directive_has_command(directive.id):
-                raise CommandRejected("DIRECTIVE_ALREADY_EXECUTED", "directive already has a Core command")
+                raise CommandRejected(
+                    "DIRECTIVE_ALREADY_EXECUTED", "directive already has a Core command"
+                )
             history = self.get(component_id)
             if history is None:
-                raise CommandRejected("UNRESOLVED", "component genealogy is unavailable")
+                raise CommandRejected(
+                    "UNRESOLVED", "component genealogy is unavailable"
+                )
             enriched = record.model_copy(
                 update={
                     "route_id": directive.rework_route_id,
@@ -306,31 +346,38 @@ class ReworkHistoryRepository:
             (directive_id, component_id),
         ).fetchone()
         if row is None:
-            raise CommandRejected("DIRECTIVE_NOT_FOUND", "approved directive does not exist")
+            raise CommandRejected(
+                "DIRECTIVE_NOT_FOUND", "approved directive does not exist"
+            )
         row["current_rework_count"] = int(row["current_rework_count"])
         return ReworkDirective.model_validate(row)
 
     @staticmethod
-    def _validate_binding_directive(binding: object, directive: ReworkDirective) -> None:
+    def _validate_binding_directive(
+        binding: _ApprovedReworkBinding, directive: ReworkDirective
+    ) -> None:
         if (
-            getattr(binding, "directive_id") != directive.id
-            or getattr(binding, "directive_revision") != directive.revision
-            or getattr(getattr(binding, "target_scope"), "component_id")
-            != directive.component_id
-            or getattr(binding, "route_visit_id") != directive.return_visit_id
+            binding.directive_id != directive.id
+            or binding.directive_revision != directive.revision
+            or binding.target_scope.component_id != directive.component_id
+            or binding.route_visit_id != directive.return_visit_id
         ):
-            raise CommandRejected("DIRECTIVE_BINDING_MISMATCH", "directive differs from approved binding")
+            raise CommandRejected(
+                "DIRECTIVE_BINDING_MISMATCH", "directive differs from approved binding"
+            )
 
-    def _validate_route_context(self, binding: object, directive: ReworkDirective) -> None:
+    def _validate_route_context(self, directive: ReworkDirective) -> None:
         route = self.connection.execute(
             "SELECT revision FROM core.manufacturing_route WHERE id = %s FOR SHARE",
             (directive.rework_route_id,),
         ).fetchone()
         if route is None or route["revision"] != directive.rework_route_revision:
-            raise CommandRejected("STALE_ROUTE", "directive rework route revision is not current")
+            raise CommandRejected(
+                "STALE_ROUTE", "directive rework route revision is not current"
+            )
 
     def _validate_original_route_context(
-        self, binding: object, history: ComponentExecutionHistory
+        self, binding: _ApprovedReworkBinding, history: ComponentExecutionHistory
     ) -> None:
         route = history.original.route
         current = self.connection.execute(
@@ -341,7 +388,7 @@ class ReworkHistoryRepository:
             raise CommandRejected(
                 "STALE_ORIGINAL_ROUTE", "original route snapshot is not current"
             )
-        visit_id = getattr(binding, "route_visit_id")
+        visit_id = binding.route_visit_id
         snapshot_visit = next(
             (visit for visit in route.visits if visit.id == visit_id), None
         )
@@ -355,7 +402,7 @@ class ReworkHistoryRepository:
             or visit is None
             or visit["revision"] != snapshot_visit.revision
             or visit["operation_class_id"] != snapshot_visit.operation_class_id
-            or snapshot_visit.operation_class_id != getattr(binding, "operation_id")
+            or snapshot_visit.operation_class_id != binding.operation_id
         ):
             raise CommandRejected(
                 "ROUTE_OPERATION_MISMATCH",
@@ -380,7 +427,9 @@ class ReworkHistoryRepository:
                 "UNRESOLVED", "component lifecycle state is unavailable"
             )
         if row["revision"] != expected_revision:
-            raise CommandRejected("STALE", "component lifecycle revision is not current")
+            raise CommandRejected(
+                "STALE", "component lifecycle revision is not current"
+            )
         try:
             lifecycle = SerializedComponentLifecycle(row["lifecycle_state"])
             # The published request has no governed-reopen assertion. Completed
@@ -415,7 +464,9 @@ class ReworkHistoryRepository:
                 str(record.command_id),
                 record.idempotency_key,
                 record.approval_request_id,
-                json.dumps(record.approval_binding, ensure_ascii=False, allow_nan=False),
+                json.dumps(
+                    record.approval_binding, ensure_ascii=False, allow_nan=False
+                ),
                 json.dumps(record.approval_record_ids),
                 json.dumps(record.approver_ids),
                 record.authenticated_consumer_id,
