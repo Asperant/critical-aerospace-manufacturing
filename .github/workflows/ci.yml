@@ -178,7 +178,7 @@ jobs:
           uv run --project ci --locked python -m pytest -c packages/approval-freshness/pyproject.toml packages/approval-freshness/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/approval-freshness/pyrightconfig.json
       - name: Approval audit record tests (WP-HITL-005)
-        run: uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py -m 'not integration' -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py -m 'not integration' -q -p pytest_quarantine
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine

@@ -29,3 +29,29 @@ defined by this component.
 The adapter expects a psycopg AsyncConnection-compatible connection supplied by the owning
 application; transaction lifecycle and connection-pool ownership stay with
 that application. No new service, database, or telemetry dependency is added.
+
+## Trusted execution approval lookup
+
+`PostgresApprovalVerifier.verify` is the HITL-owned, read-only lookup contract for
+`ExecuteApprovedReworkDirective.v1`. Callers provide `approval_request_id`, the
+exact immutable binding, and a service identity already authenticated by the
+trusted transport. The binding includes action type, directive/proposal IDs and
+revisions, lot/component target scope, expected Core revision, WorldID, policy
+version, expiry, command idempotency key, approved route visit and operation,
+and the authenticated requester identity. The lookup requires one exact
+APPROVED human decision, matching policy version, non-self-approval, current
+expiry, and a not-yet-executed audit outcome. Missing, stale, mismatched or
+ambiguous decisions fail closed.
+
+Verification is read-only. `consume` re-verifies and records one consumption
+per approval request in the HITL database. A retry with the same binding,
+authenticated consumer, and idempotency key returns the same receipt, including
+after expiry; a different consumer or key conflicts. The receipt proves only
+that HITL recorded consumption. It does not prove that a Core command was
+accepted, committed, or had its effect verified. Core must revalidate the
+current target revision and approved route visit/operation, then owns durable
+command idempotency and execution. Core must reject a first execution after the
+receipt's expiry; a retry after expiry may only return an already-persisted
+Core outcome under the same idempotency key. No distributed transaction or
+cross-service atomicity is implied. The owning service must commit the database
+transaction before it transmits the consumption receipt to its caller.

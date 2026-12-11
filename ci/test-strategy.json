@@ -48,6 +48,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
     {"path": "packages/approval-audit/tests/test_store.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-002"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
+    {"path": "packages/approval-audit/tests/test_verification.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD", "TEST-HITL-REPLAY-NEG"], "test_ids": ["TEST-HITL-005-004"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
     {"path": "packages/approval-audit/tests/test_postgres_store_integration.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-003"],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Approval audit PostgreSQL store tests (WP-HITL-005)"}]},
     {"path": "packages/approval-freshness/tests/test_freshness.py", "owner": "Asrın", "work_package": "WP-HITL-003", "families": ["TEST-HITL-REPLAY-NEG"], "test_ids": ["TEST-HITL-003-001"],

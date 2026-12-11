@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://critical-aerospace-manufacturing/contracts/hitl/approval-consumption-receipt.v1.schema.json",
+  "title": "HITL approval consumption receipt",
+  "description": "Proves only that HITL recorded one-time consumption; it does not prove command acceptance, commit, or effect.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "consumption_id", "approval_request_id", "approval_record_id", "idempotency_key", "binding_sha256", "authenticated_consumer_id", "expires_at", "consumed_at"],
+  "properties": {
+    "schema_version": {"const": "approval-consumption-receipt.v1"},
+    "consumption_id": {"type": "string", "minLength": 1},
+    "approval_request_id": {"type": "string", "minLength": 1},
+    "approval_record_id": {"type": "string", "minLength": 1},
+    "idempotency_key": {"type": "string", "minLength": 1},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "authenticated_consumer_id": {"type": "string", "minLength": 1},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "consumed_at": {"type": "string", "format": "date-time"}
+  }
+}

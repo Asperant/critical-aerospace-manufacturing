@@ -14,7 +14,10 @@ from cap_approval_audit import (
     ActionOutcome,
     AppendResult,
     ApprovalRecordConflict,
+    ApprovalVerificationRequest,
     PostgresApprovalRecordStore,
+    PostgresApprovalVerifier,
+    RevisionBindingSnapshot,
 )
 from cap_approval_audit.store import AsyncPostgresConnection
 from test_records import record
@@ -29,13 +32,11 @@ def test_postgres_migration_and_append_only_store() -> None:
     psycopg = import_module("psycopg")
     async_connection = psycopg.AsyncConnection
 
-    migration = (
-        Path(__file__).parents[1]
-        / "src"
-        / "cap_approval_audit"
-        / "migrations"
-        / "0001_approval_records.sql"
-    ).read_text(encoding="utf-8")
+    migrations = Path(__file__).parents[1] / "src" / "cap_approval_audit" / "migrations"
+    migration_sql = [
+        (migrations / "0001_approval_records.sql").read_text(encoding="utf-8"),
+        (migrations / "0002_approval_consumptions.sql").read_text(encoding="utf-8"),
+    ]
     approval_id = str(uuid4())
     item = record(approval_record_id=approval_id)
 
@@ -45,13 +46,56 @@ def test_postgres_migration_and_append_only_store() -> None:
                 raise AssertionError(
                     "integration test must use cap_wp_hitl005 database"
                 )
-            await connection.execute(migration)
+            for migration in migration_sql:
+                await connection.execute(migration)
             await connection.commit()
 
             store = PostgresApprovalRecordStore(
                 cast(AsyncPostgresConnection, connection)
             )
             assert await store.append(item) is AppendResult.INSERTED
+            await connection.commit()
+
+            request_binding = {
+                "action_type": "ExecuteApprovedReworkDirective.v1",
+                "directive_id": "directive-1",
+                "directive_revision": "directive-r3",
+                "proposal_id": "proposal-41",
+                "proposal_revision": "proposal-r8",
+                "target_scope": {"lot_id": "lot-3", "component_id": "component-9"},
+                "expected_revision": "core-r22",
+                "world_id": "world-primary-1",
+                "policy_version": "policy-4",
+                "expires_at": "2027-01-01T00:00:00+00:00",
+                "idempotency_key": "rework-1",
+                "route_visit_id": "visit-2",
+                "operation_id": "op-rework-1",
+                "requested_by": "keycloak:requester",
+            }
+            approval_request_id = str(uuid4())
+            bound_item = replace(
+                item,
+                approval_record_id=str(uuid4()),
+                approval_request_id=approval_request_id,
+                action_class="ExecuteApprovedReworkDirective.v1",
+                proposal_ref="proposal-41",
+                revision_binding=RevisionBindingSnapshot.capture(request_binding),
+                policy_result="HUMAN_REQUIRED",
+                world_id="world-primary-1",
+            )
+            assert await store.append(bound_item) is AppendResult.INSERTED
+            await connection.commit()
+            verifier = PostgresApprovalVerifier(connection)
+            approval_request = ApprovalVerificationRequest(
+                approval_request_id, request_binding, "core-service"
+            )
+            result = await verifier.verify(approval_request)
+            assert result.approval_record_id == bound_item.approval_record_id
+            consumed = await verifier.consume(approval_request)
+            await connection.commit()
+            assert consumed.approval_request_id == approval_request_id
+            retried = await verifier.consume(approval_request)
+            assert retried == consumed
             await connection.commit()
             assert await store.append(item) is AppendResult.ALREADY_RECORDED
             await connection.commit()
