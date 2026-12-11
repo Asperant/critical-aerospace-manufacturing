@@ -2066,7 +2066,7 @@ DEP-065:
   precise_requirement: "AI must not wait for final Vision accuracy"
   risk_class: DR-1
   source: "Item 66 #58, #59, #117; Item 67 table"
-  status: NOT_READY
+  status: READY
 DEP-066:
   predecessor: {node: DN-AI-ORCH, owner: "Asrın"}
   successor: {node: DN-AI-RCA, owner: "Asrın"}
