@@ -23,6 +23,12 @@ from ultralytics import YOLO
 
 RECIPES = {
     "ksdd2-detect": {"weights": "yolo11n.pt", "imgsz": 640, "epochs": 120, "batch": 16},
+    "ksdd2-segment": {
+        "weights": "yolo11n-seg.pt",
+        "imgsz": 640,
+        "epochs": 120,
+        "batch": 16,
+    },
     "sv-detect": {"weights": "yolo11n.pt", "imgsz": 256, "epochs": 120, "batch": 32},
     "ksdd2-classify": {
         "weights": "yolo11n-cls.pt",

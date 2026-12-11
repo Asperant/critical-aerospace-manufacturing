@@ -34,3 +34,26 @@ A new training run, export or threshold is a new package version. A published
 package is never edited.
 
 Image sizes: `ksdd2-detect` 640, `ksdd2-classify` 320, `sv-detect` 256.
+
+## Segmentation and anomaly detection (WP-VIS-003)
+
+Both use the `ksdd2-segment` preparation, which also copies the upstream GT masks.
+
+    python services/vision-service/training/prepare.py ksdd2-segment $WORK/ksdd2-segment --source <extracted KolektorSDD2>
+
+Segmentation (YOLO11n-seg):
+
+    python services/vision-service/training/train.py ksdd2-segment $WORK/ksdd2-segment $WORK/runs
+    python services/vision-service/training/parity.py ksdd2-segment <run>/weights/best.pt $WORK/ksdd2-segment $WORK/packages/ksdd2-segment/model.onnx $BUILD/ort_infer --imgsz 640
+    python services/vision-service/training/segment.py $WORK/ksdd2-segment $WORK/packages/ksdd2-segment/model.onnx <out.json>
+    python services/vision-service/training/segment.py $WORK/ksdd2-segment baseline <out.json>
+
+Anomaly detection, independent of the classifier: the memory bank is built only
+from defect-free TRAIN images.
+
+    python services/vision-service/training/anomaly.py fit $WORK/ksdd2-segment $WORK/packages/ksdd2-anomaly
+    python services/vision-service/training/anomaly.py evaluate $WORK/ksdd2-segment $WORK/packages/ksdd2-anomaly/model.onnx <out.json>
+    python services/vision-service/training/parity.py ksdd2-anomaly $WORK/packages/ksdd2-anomaly/bank.pt $WORK/ksdd2-segment $WORK/packages/ksdd2-anomaly/model.onnx $BUILD/ort_infer
+
+The C++ binary has two more modes: `segment` (instance masks) and `raw` (every model
+output). Mask artifacts at runtime follow `vision_service.masks` (`png-mask/1`).

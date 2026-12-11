@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e7a662bfb3e1dfbae6c3e2f1fd35af19dbf00f187fda7d648e419c44d6d7837a
+  sha256: c587b7d4845897542a939ae68ebd3ca39f6b037fc1c45c772821740482122da2
 requirements:
   FR-GOV-001:
     meta:
@@ -1192,13 +1192,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-003: masks stored as png-mask/1 inspection_mask artifacts referenced by defects[].mask_artifact; YOLO11n-seg on kolektorsdd2@1 evaluated on the sealed upstream test split with pixel IoU/Dice (bootstrap CIs) against the F2 baseline; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending.'
     realization:
       surface: segmentation output (masks as object artifacts)
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/masks.py; services/vision-service/model-packages/vision-ksdd2-defect-segmenter/1.0.0/package.json; services/vision-service/training/segment.py; services/vision-service/cpp/ort_infer/
   FR-VIS-005:
     meta:
       class: F1
@@ -1210,13 +1211,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-003: PatchCore-style patch-memory model fitted only on defect-free TRAIN images of kolektorsdd2@1 (no classifier output or class label as input); image- and pixel-level separability on the sealed upstream test split with bootstrap CIs; ONNX parity PASS. UNKNOWN/OOD emission and ThresholdPolicyVersion are WP-VIS-004; BENCH-VIS-001 remains pending.'
     realization:
       surface: anomaly model path (independent of classifier)
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/model-packages/vision-ksdd2-anomaly-patchcore/1.0.0/package.json; services/vision-service/training/anomaly.py; services/vision-service/src/vision_service/model_packages.py; services/vision-service/cpp/ort_infer/
   FR-VIS-006:
     meta:
       class: F1
@@ -6810,7 +6812,10 @@ edges:
 - {"from": "FR-VIS-004", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/masks.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-ksdd2-defect-segmenter/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/segment.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/cpp/ort_infer/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-004", "relation": "USES_DATA", "to": "Vision DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
@@ -6822,7 +6827,10 @@ edges:
 - {"from": "FR-VIS-005", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-ksdd2-anomaly-patchcore/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/anomaly.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/model_packages.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/cpp/ort_infer/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-005", "relation": "USES_MODEL", "to": "Vision anomaly ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "VERIFIED_BY", "to": "TEST-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
