@@ -1351,7 +1351,7 @@ readiness or lifecycle state is changed.
 
 ## CHG-078 — publish the Core lot operational-semantics contract and bind it to DEP-038
 
-## CHG-086 — define the Approval Center BFF query and decision contracts
+## CHG-088 — define the Approval Center BFF query and decision contracts
 
 The approved WP-UI-006 contract adds authenticated, no-store approval list and
 detail queries plus a CSRF-protected decision-intent route. Query responses

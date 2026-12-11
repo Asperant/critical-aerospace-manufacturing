@@ -1,4 +1,4 @@
-CHG-086:
+CHG-088:
   title: Define the Approval Center browser query and decision contracts
   trigger: WP-UI-006 is STARTABLE after DEP-107 COMPONENT_READY; its canonical deliverables require pending/completed approval views, binding and risk context, and authenticated approval/rejection, while the existing BFF contract has no approval query or decision surface.
   reason: The browser needs a minimal versioned BFF contract to inspect persisted HITL approval facts and record a decision intent. The BFF must not acquire approval, policy, persistence, or protected-action execution authority.
@@ -43,5 +43,5 @@ CHG-086:
   rollout: Merge only after canonical contract validation, focused negative-path tests and required CI pass. Approval routes remain unavailable until a real approval-authority adapter is wired; no in-memory production approval source is permitted.
   rollback: Revert this additive contract and implementation together; no approval records or canonical state are migrated or replayed.
   required_rerun: [projectctl validate, operations-bff approval contract and focused tests, command-center-web tests and typecheck]
-  documentation_updates: [09_change/CHG-086.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  documentation_updates: [09_change/CHG-088.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
   freeze_context: PRE_M6
