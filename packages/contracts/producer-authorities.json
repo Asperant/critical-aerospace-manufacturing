@@ -65,6 +65,11 @@
           "family": "core.schedule-state-event",
           "contract_type": "EVENT",
           "authority_level": "Core canonical active-schedule fact; consumers may project or revalidate, never activate or modify Core state"
+        },
+        {
+          "family": "core.execute-approved-rework-directive",
+          "contract_type": "COMMAND",
+          "authority_level": "Core accepts one approved rework command with append-only command genealogy; Automation coordinates execution and verifies effects; no physical process fact is asserted."
         }
       ]
     },

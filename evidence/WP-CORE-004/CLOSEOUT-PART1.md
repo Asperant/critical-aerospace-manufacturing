@@ -97,7 +97,9 @@ The isolated implementation branch is
 contract/handler, exact approval-binding and receipt validation, Core durable
 idempotency, lifecycle/target/route revalidation, and one append-only command
 genealogy fact committed with the Core outcome. HITL verification and
-consumption remain separate external calls. A receipt is not treated as Core
+consumption remain separate external calls. The new Core command contract is
+registered as its own v1 family; the existing generic operational-command.v1
+schema remains hash-unchanged. A receipt is not treated as Core
 execution; no cross-service atomicity or physical process execution is claimed.
 
 PR #445 is open at

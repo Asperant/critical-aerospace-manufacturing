@@ -315,18 +315,4 @@ class InMemoryCommandLedger:
 
 def command_schema() -> dict[str, object]:
     """Published JSON Schema source for the registry contract."""
-    # Import lazily to keep the protected rework binding's domain models out
-    # of this low-level command module's import cycle.
-    from manufacturing_core.approved_rework import (
-        ExecuteApprovedReworkDirectiveRequestV1,
-    )
-
-    registered_commands = Annotated[
-        PlaceLotOnHold
-        | ReleaseMaterialHold
-        | DispatchLot
-        | CreateMaintenanceWorkOrder
-        | ExecuteApprovedReworkDirectiveRequestV1,
-        Field(discriminator="command_type"),
-    ]
-    return TypeAdapter(registered_commands).json_schema()  # type: ignore[reportArgumentType]
+    return TypeAdapter(OperationalCommandV1).json_schema()  # type: ignore[reportArgumentType]
