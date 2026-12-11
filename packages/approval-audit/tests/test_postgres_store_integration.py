@@ -60,12 +60,36 @@ def test_postgres_migration_and_append_only_store() -> None:
                 "action_type": "ExecuteApprovedReworkDirective.v1",
                 "directive_id": "directive-1",
                 "directive_revision": "directive-r3",
-                "proposal_id": "proposal-41",
+                "action_proposal_id": "proposal-41",
                 "proposal_revision": "proposal-r8",
-                "target_scope": {"lot_id": "lot-3", "component_id": "component-9"},
+                "recovery_plan_id": "plan-12",
+                "recovery_plan_content_digest": "sha256:" + "b" * 64,
+                "schedule_candidate_id": "candidate-2",
+                "target": "lot-3",
+                "decision_context_version": "context-r1",
                 "base_revision": "core-r22",
                 "expected_revision": "core-r22",
                 "world_id": "world-primary-1",
+                "authority": {
+                    "risk_class": "R2",
+                    "policy_id": "authority-policy",
+                    "policy_version": "policy-4",
+                    "action_id": "ExecuteApprovedReworkDirective",
+                    "action_version": 1,
+                    "variant": "REWORK_EXECUTION",
+                    "authority_level": "L3",
+                    "decision": "HUMAN_REQUIRED",
+                    "reason_code": "HITL_REQUIRED",
+                    "hard_human_required": True,
+                    "dual_approval_required": False,
+                    "required_approver_roles": ["Quality"],
+                    "required_approval_count": 1,
+                },
+                "target_scope": {
+                    "target_id": "lot-3",
+                    "lot_id": "lot-3",
+                    "component_id": "component-9",
+                },
                 "policy_version": "policy-4",
                 "expires_at": "2027-01-01T00:00:00+00:00",
                 "idempotency_key": "rework-1",
@@ -91,7 +115,7 @@ def test_postgres_migration_and_append_only_store() -> None:
                 approval_request_id, request_binding, "core-service"
             )
             result = await verifier.verify(approval_request)
-            assert result.approval_record_id == bound_item.approval_record_id
+            assert result.approval_record_ids == (bound_item.approval_record_id,)
             consumed = await verifier.consume(approval_request)
             await connection.commit()
             assert consumed.approval_request_id == approval_request_id
