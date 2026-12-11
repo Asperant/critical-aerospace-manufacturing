@@ -354,6 +354,14 @@ class PostgresApprovalVerifier:
         if len(selected) < required:
             raise ApprovalVerificationError("approved decision quorum is incomplete")
         selected = selected[:required]
+        if authority.dual_approval_required:
+            selected_roles = tuple(row[2] for row in selected)
+            if len(set(selected_roles)) != required or set(selected_roles) != set(
+                authority.required_approver_roles
+            ):
+                raise ApprovalVerificationError(
+                    "approved decision quorum does not satisfy distinct required roles"
+                )
         return VerifiedApproval(
             request.approval_request_id,
             tuple(row[0] for row in selected),

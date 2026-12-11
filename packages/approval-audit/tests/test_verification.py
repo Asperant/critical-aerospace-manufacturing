@@ -112,6 +112,7 @@ def approval(
     *,
     binding_value: dict[str, object] = BINDING,
     actor_id: str = "keycloak:approver",
+    actor_role: str = "QUALITY_MANAGER",
     **overrides: object,
 ) -> dict[str, object]:
     binding = RevisionBindingSnapshot.capture(binding_value)
@@ -130,7 +131,7 @@ def approval(
         "actor": {
             "principal_id": actor_id,
             "actor_type": "HUMAN",
-            "role": "QUALITY_MANAGER",
+            "role": actor_role,
         },
         "policy": {
             "version": binding_value["policy_version"],
@@ -221,6 +222,7 @@ async def test_distinct_approver_quorum_is_enforced() -> None:
         **AUTHORITY,
         "decision": "DUAL_APPROVAL_REQUIRED",
         "dual_approval_required": True,
+        "required_approver_roles": ["QUALITY_MANAGER", "SAFETY_MANAGER"],
         "required_approval_count": 2,
     }
     binding = {**BINDING, "authority": authority}
@@ -232,11 +234,23 @@ async def test_distinct_approver_quorum_is_enforced() -> None:
     second = approval(
         binding_value=binding,
         actor_id="keycloak:approver-2",
+        actor_role="SAFETY_MANAGER",
         approval_record_id="approval-record-2",
     )
     db = FakeDatabase([[], [(one,), (second,)], []])
     result = await PostgresApprovalVerifier(db).verify(request(binding), now=NOW)
     assert result.approver_ids == ("keycloak:approver", "keycloak:approver-2")
+
+    same_role = approval(
+        binding_value=binding,
+        actor_id="keycloak:approver-2",
+        actor_role="QUALITY_MANAGER",
+        approval_record_id="approval-record-2",
+    )
+    with pytest.raises(ApprovalVerificationError, match="distinct required roles"):
+        await PostgresApprovalVerifier(
+            FakeDatabase([[], [(one,), (same_role,)], []])
+        ).verify(request(binding), now=NOW)
 
 
 @run_async
