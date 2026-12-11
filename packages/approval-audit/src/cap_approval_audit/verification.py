@@ -23,6 +23,7 @@ _REQUIRED = frozenset(
         "proposal_id",
         "proposal_revision",
         "target_scope",
+        "base_revision",
         "expected_revision",
         "world_id",
         "policy_version",
@@ -72,6 +73,8 @@ class ApprovalVerificationRequest:
                 raise ValueError(f"approval binding {key} must be a nonblank string")
         if self.binding["action_type"] != "ExecuteApprovedReworkDirective.v1":
             raise ValueError("approval binding action_type is not supported")
+        if self.binding["base_revision"] != self.binding["expected_revision"]:
+            raise ValueError("base_revision must equal the expected target revision")
         target = self.binding["target_scope"]
         if not isinstance(target, Mapping):
             raise ValueError("target_scope must bind a lot or component")

@@ -22,6 +22,7 @@ BINDING: dict[str, object] = {
     "proposal_id": "proposal-31",
     "proposal_revision": "r8",
     "target_scope": {"lot_id": "lot-3", "component_id": "component-9"},
+    "base_revision": "core-r22",
     "expected_revision": "core-r22",
     "world_id": "world-main",
     "policy_version": "policy-5",
@@ -92,6 +93,11 @@ def request(
     binding: dict[str, object] = BINDING, consumer: str = "core-service"
 ) -> ApprovalVerificationRequest:
     return ApprovalVerificationRequest("approval-req-1", binding, consumer)
+
+
+def test_base_revision_must_match_expected_revision() -> None:
+    with pytest.raises(ValueError, match="base_revision"):
+        request({**BINDING, "base_revision": "core-r21"})
 
 
 @run_async

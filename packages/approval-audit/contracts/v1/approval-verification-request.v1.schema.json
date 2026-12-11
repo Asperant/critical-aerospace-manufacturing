@@ -12,7 +12,7 @@
     "binding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["action_type", "directive_id", "directive_revision", "proposal_id", "proposal_revision", "target_scope", "expected_revision", "world_id", "policy_version", "expires_at", "idempotency_key", "route_visit_id", "operation_id", "requested_by"],
+      "required": ["action_type", "directive_id", "directive_revision", "proposal_id", "proposal_revision", "target_scope", "base_revision", "expected_revision", "world_id", "policy_version", "expires_at", "idempotency_key", "route_visit_id", "operation_id", "requested_by"],
       "properties": {
         "action_type": {"const": "ExecuteApprovedReworkDirective.v1"},
         "directive_id": {"type": "string", "minLength": 1},
@@ -29,6 +29,7 @@
           "anyOf": [{"required": ["lot_id"]}, {"required": ["component_id"]}],
           "additionalProperties": false
         },
+        "base_revision": {"type": "string", "minLength": 1, "description": "Canonical approval record revision; must equal expected_revision."},
         "expected_revision": {"type": "string", "minLength": 1},
         "world_id": {"type": "string", "minLength": 1},
         "policy_version": {"type": "string", "minLength": 1},

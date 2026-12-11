@@ -63,6 +63,7 @@ def test_postgres_migration_and_append_only_store() -> None:
                 "proposal_id": "proposal-41",
                 "proposal_revision": "proposal-r8",
                 "target_scope": {"lot_id": "lot-3", "component_id": "component-9"},
+                "base_revision": "core-r22",
                 "expected_revision": "core-r22",
                 "world_id": "world-primary-1",
                 "policy_version": "policy-4",

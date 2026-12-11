@@ -38,7 +38,8 @@ exact immutable binding, and a service identity already authenticated by the
 trusted transport. The binding includes action type, directive/proposal IDs and
 revisions, lot/component target scope, expected Core revision, WorldID, policy
 version, expiry, command idempotency key, approved route visit and operation,
-and the authenticated requester identity. The lookup requires one exact
+and the authenticated requester identity. The canonical `base_revision` field
+must equal `expected_revision`. The lookup requires one exact
 APPROVED human decision, matching policy version, non-self-approval, current
 expiry, and a not-yet-executed audit outcome. Missing, stale, mismatched or
 ambiguous decisions fail closed.
