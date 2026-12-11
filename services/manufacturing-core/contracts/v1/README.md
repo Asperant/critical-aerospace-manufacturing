@@ -115,6 +115,8 @@ to Campaign 02 PR #377 head
 contract comment. Core uses a transport port for those schemas; no transport
 protocol or cross-service transaction is inferred from them. PR #377 must be
 available on main before this consumer can claim integrated acceptance.
+The registry fixture uses `SYNTHETIC-TEST` identifiers and is not an approval
+record, operational state, or executable test authorization.
 
 The handler checks the exact action permission, target and WorldID, component
 revision, directive revision, original-route return visit and operation, and
