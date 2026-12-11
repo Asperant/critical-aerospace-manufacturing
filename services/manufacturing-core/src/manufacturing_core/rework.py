@@ -179,7 +179,6 @@ class ComponentExecutionHistory(BaseModel):
     component_id: Identity
     original: ExecutionSegment
     rework: tuple[ReworkExecutionSegment, ...] = ()
-    rework_commands: tuple[ReworkCommandRecord, ...] = ()
 
     @model_validator(mode="after")
     def consistent_history(self) -> Self:
@@ -202,28 +201,6 @@ class ComponentExecutionHistory(BaseModel):
                 if record.id in executions:
                     raise ValueError("duplicate execution identity across history")
                 executions.add(record.id)
-        command_directives: set[str] = set()
-        for command in self.rework_commands:
-            if command.component_id != self.component_id:
-                raise ValueError("rework command targets a different component")
-            if command.directive_id in command_directives:
-                raise ValueError("duplicate rework directive command identity")
-            executed_directive = next(
-                (
-                    segment.directive
-                    for segment in self.rework
-                    if segment.directive.id == command.directive_id
-                ),
-                None,
-            )
-            if executed_directive is not None and (
-                executed_directive.revision != command.directive_revision
-                or executed_directive.component_id != command.component_id
-                or executed_directive.rework_route_id != command.route_id
-                or executed_directive.rework_route_revision != command.route_revision
-            ):
-                raise ValueError("command genealogy differs from executed directive")
-            command_directives.add(command.directive_id)
         return self
 
     def append_rework(
@@ -239,16 +216,4 @@ class ComponentExecutionHistory(BaseModel):
             component_id=self.component_id,
             original=self.original,
             rework=(*self.rework, segment),
-            rework_commands=self.rework_commands,
-        )
-
-    def append_rework_command(
-        self, command: ReworkCommandRecord
-    ) -> "ComponentExecutionHistory":
-        """Append approval/route acceptance without inventing process execution."""
-        return ComponentExecutionHistory(
-            component_id=self.component_id,
-            original=self.original,
-            rework=self.rework,
-            rework_commands=(*self.rework_commands, command),
         )

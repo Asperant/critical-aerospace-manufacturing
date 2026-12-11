@@ -202,7 +202,7 @@ class ReworkHistoryRepository:
         record: ReworkCommandRecord,
         *,
         expected_world_id: str,
-    ) -> ComponentExecutionHistory:
+    ) -> None:
         """Append command/genealogy fact inside the caller's command transaction."""
         component_id = record.component_id
         with self.connection.transaction():
@@ -251,9 +251,23 @@ class ReworkHistoryRepository:
                     "route_revision": directive.rework_route_revision,
                 }
             )
-            updated = history.append_rework_command(enriched)
             self._insert_rework_command(enriched)
-            return updated
+
+    def approved_rework_commands(
+        self, component_id: str
+    ) -> tuple[ReworkCommandRecord, ...]:
+        """Read the append-only approval/acceptance facts separately from v1 history."""
+        rows = self.connection.execute(
+            "SELECT * FROM core.rework_command WHERE component_id = %s "
+            "ORDER BY accepted_at, command_id",
+            (component_id,),
+        ).fetchall()
+        records = []
+        for row in rows:
+            row["approval_record_ids"] = tuple(row["approval_record_ids"])
+            row["approver_ids"] = tuple(row["approver_ids"])
+            records.append(ReworkCommandRecord.model_validate(row))
+        return tuple(records)
 
     def _insert_segment(
         self, component_id: str, position: int, segment: ExecutionSegment
@@ -553,19 +567,8 @@ class ReworkHistoryRepository:
                 )
         if original is None:
             raise ValueError("original execution segment is missing")
-        command_rows = self.connection.execute(
-            "SELECT * FROM core.rework_command WHERE component_id = %s "
-            "ORDER BY accepted_at, command_id",
-            (component_id,),
-        ).fetchall()
-        command_records = []
-        for command in command_rows:
-            command["approval_record_ids"] = tuple(command["approval_record_ids"])
-            command["approver_ids"] = tuple(command["approver_ids"])
-            command_records.append(ReworkCommandRecord.model_validate(command))
         return ComponentExecutionHistory(
             component_id=component_id,
             original=original,
             rework=tuple(rework),
-            rework_commands=tuple(command_records),
         )
