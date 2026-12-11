@@ -218,6 +218,9 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
     {"path": "services/ai-intelligence/tests/test_rag_evidence.py", "owner": "Asrın", "work_package": "WP-RAG-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
+    {"path": "services/ai-intelligence/tests/test_rag_rebuild.py", "owner": "Asrın", "work_package": "WP-RAG-006", "families": [], "test_ids": [],
+     "family_note": "Deterministic rebuild and recovery mechanics with fixture corpus; not final-corpus time-bound acceptance", "runs": [
+       {"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG index rebuild tests (WP-RAG-006)"}]},
     {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]},
     {"path": "services/ai-intelligence/tests/test_egress_inspection.py", "owner": "Yavuz", "work_package": "WP-SEC-008", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-SEC-008-001"],
