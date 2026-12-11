@@ -113,3 +113,26 @@ HARD `INTEGRATION@COMPONENT_READY` gate. WP-CORE-004 remains incomplete; no
 DONE or integrated acceptance claim is made. This session ran Python syntax
 compilation, JSON parsing and `git diff --check`; no test suites or external
 integration runs were run.
+
+### 2026-12-11 continuation checkpoint
+
+CI for earlier PR head `487869bf761422ecf1f43a7cba6e48729dabcb28` found two
+implementation-owned issues: the command record had changed the existing
+`lot-operational-semantics.v1` model/schema, and migration integration checks
+did not yet include the new append-only table. Commit
+`b6e403e` removes that v1 wire change and exposes approved-command genealogy
+through a separate Core repository read, while retaining the command record
+inside the same transaction as Core idempotency acceptance. Migration table
+expectations and isolated cleanup now include `rework_command`.
+
+The update also fixed Ruff findings and the exact central registry ID list in
+`d160c7d`. Local Ruff check/format, Python source compilation and
+`git diff --check` passed. PR #445 is now at
+`b6e403e` (branch above); current-head CI is running. The preceding CI showed
+436 unit tests passing with two v1 schema/fixture mismatches, plus migration
+integration failures caused by the omitted new table; those failures were
+addressed without weakening checks. No claim is made about the current run
+until it completes. PR #377 remains unmerged and the implementation remains
+pinned to its published `792264f388b5c6b7758337c9dbfecf13ae42278b`
+interface. Resume integrated acceptance only after that producer is available
+on main; no other Campaign 01 PR was restarted.
