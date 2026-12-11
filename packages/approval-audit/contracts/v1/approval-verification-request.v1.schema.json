@@ -12,26 +12,40 @@
     "binding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["action_type", "directive_id", "directive_revision", "proposal_id", "proposal_revision", "target_scope", "base_revision", "expected_revision", "world_id", "policy_version", "expires_at", "idempotency_key", "route_visit_id", "operation_id", "requested_by"],
+      "required": ["action_type", "directive_id", "directive_revision", "action_proposal_id", "proposal_revision", "recovery_plan_id", "recovery_plan_content_digest", "schedule_candidate_id", "target", "world_id", "base_revision", "decision_context_version", "authority", "target_scope", "expected_revision", "policy_version", "expires_at", "idempotency_key", "route_visit_id", "operation_id", "requested_by"],
       "properties": {
         "action_type": {"const": "ExecuteApprovedReworkDirective.v1"},
         "directive_id": {"type": "string", "minLength": 1},
         "directive_revision": {"type": "string", "minLength": 1},
-        "proposal_id": {"type": "string", "minLength": 1},
+        "action_proposal_id": {"type": "string", "minLength": 1},
         "proposal_revision": {"type": "string", "minLength": 1},
-        "target_scope": {
-          "type": "object",
-          "minProperties": 1,
-          "properties": {
-            "lot_id": {"type": "string", "minLength": 1},
-            "component_id": {"type": "string", "minLength": 1}
-          },
-          "anyOf": [{"required": ["lot_id"]}, {"required": ["component_id"]}],
-          "additionalProperties": false
-        },
-        "base_revision": {"type": "string", "minLength": 1, "description": "Canonical approval record revision; must equal expected_revision."},
-        "expected_revision": {"type": "string", "minLength": 1},
+        "recovery_plan_id": {"type": ["string", "null"]},
+        "recovery_plan_content_digest": {"type": ["string", "null"]},
+        "schedule_candidate_id": {"type": ["string", "null"]},
+        "target": {"type": "string", "minLength": 1},
         "world_id": {"type": "string", "minLength": 1},
+        "base_revision": {"type": "string", "minLength": 1},
+        "decision_context_version": {"type": "string", "minLength": 1},
+        "authority": {
+          "type": "object", "additionalProperties": false,
+          "required": ["risk_class", "policy_id", "policy_version", "action_id", "action_version", "variant", "authority_level", "decision", "reason_code", "hard_human_required", "dual_approval_required", "required_approver_roles", "required_approval_count"],
+          "properties": {
+            "risk_class": {"type": "string"}, "policy_id": {"type": "string"}, "policy_version": {"type": "string"},
+            "action_id": {"const": "ExecuteApprovedReworkDirective"}, "action_version": {"const": 1},
+            "variant": {"type": ["string", "null"]}, "authority_level": {"type": "string"},
+            "decision": {"enum": ["HUMAN_REQUIRED", "DUAL_APPROVAL_REQUIRED"]}, "reason_code": {"type": "string"},
+            "hard_human_required": {"const": true}, "dual_approval_required": {"type": "boolean"},
+            "required_approver_roles": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
+            "required_approval_count": {"type": "integer", "minimum": 1}
+          }
+        },
+        "target_scope": {
+          "type": "object", "additionalProperties": false,
+          "required": ["target_id"],
+          "properties": {"target_id": {"type": "string", "minLength": 1}, "lot_id": {"type": "string", "minLength": 1}, "component_id": {"type": "string", "minLength": 1}},
+          "anyOf": [{"required": ["lot_id"]}, {"required": ["component_id"]}]
+        },
+        "expected_revision": {"type": "string", "minLength": 1},
         "policy_version": {"type": "string", "minLength": 1},
         "expires_at": {"type": "string", "format": "date-time"},
         "idempotency_key": {"type": "string", "minLength": 1},

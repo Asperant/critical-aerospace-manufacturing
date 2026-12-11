@@ -1,7 +1,8 @@
 """Trusted HITL approval lookup and one-time consumption boundary.
 
-Verification is read-only. Consumption is a separate HITL database fact and does
-not imply that a receiving service durably executed its command.
+The canonical WP-HITL-002 ApprovalRequestBinding supplies policy authority,
+role and quorum requirements. Verification is read-only; consumption is a
+separate HITL database fact and does not imply command execution.
 """
 
 from __future__ import annotations
@@ -13,19 +14,29 @@ from datetime import UTC, datetime
 from typing import Protocol, cast
 from uuid import uuid4
 
+from cap_approval_binding.model import ApprovalBindingError, ApprovalRequestBinding
+
 from cap_approval_audit.records import ActorType, RevisionBindingSnapshot
 
-_REQUIRED = frozenset(
+_CANONICAL_FIELDS = (
+    "action_proposal_id",
+    "proposal_revision",
+    "recovery_plan_id",
+    "recovery_plan_content_digest",
+    "schedule_candidate_id",
+    "target",
+    "world_id",
+    "base_revision",
+    "decision_context_version",
+    "authority",
+)
+_ACTION_FIELDS = frozenset(
     {
         "action_type",
         "directive_id",
         "directive_revision",
-        "proposal_id",
-        "proposal_revision",
         "target_scope",
-        "base_revision",
         "expected_revision",
-        "world_id",
         "policy_version",
         "expires_at",
         "idempotency_key",
@@ -34,6 +45,7 @@ _REQUIRED = frozenset(
         "requested_by",
     }
 )
+_REQUIRED = frozenset(_CANONICAL_FIELDS) | _ACTION_FIELDS
 
 
 class ApprovalVerificationError(RuntimeError):
@@ -67,7 +79,13 @@ class ApprovalVerificationRequest:
         missing = _REQUIRED - self.binding.keys()
         if missing:
             raise ValueError(f"approval binding is missing fields: {sorted(missing)}")
-        for key in _REQUIRED - {"target_scope"}:
+        for key in _REQUIRED - {
+            "authority",
+            "target_scope",
+            "recovery_plan_id",
+            "recovery_plan_content_digest",
+            "schedule_candidate_id",
+        }:
             value = self.binding[key]
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"approval binding {key} must be a nonblank string")
@@ -75,27 +93,68 @@ class ApprovalVerificationRequest:
             raise ValueError("approval binding action_type is not supported")
         if self.binding["base_revision"] != self.binding["expected_revision"]:
             raise ValueError("base_revision must equal the expected target revision")
-        target = self.binding["target_scope"]
-        if not isinstance(target, Mapping):
-            raise ValueError("target_scope must bind a lot or component")
-        target_object = cast(Mapping[str, object], target)
-        if not any(target_object.get(k) for k in ("lot_id", "component_id")):
-            raise ValueError("target_scope must bind a lot or component")
-        if set(target_object) - {"lot_id", "component_id"} or any(
-            not isinstance(value, str) or not value.strip()
-            for value in target_object.values()
+        if (
+            self.binding["action_proposal_id"] == ""
+            or self.binding["proposal_revision"] == ""
         ):
-            raise ValueError("target_scope contains an invalid target reference")
+            raise ValueError("canonical proposal identity and revision are required")
+        scope = self.binding["target_scope"]
+        if not isinstance(scope, Mapping):
+            raise ValueError("target_scope must be an object")
+        target_scope = cast(Mapping[str, object], scope)
+        target_id = target_scope.get("target_id")
+        if (
+            not isinstance(target_id, str)
+            or target_id != self.binding["target"]
+            or set(target_scope) - {"target_id", "lot_id", "component_id"}
+            or not any(target_scope.get(k) for k in ("lot_id", "component_id"))
+            or any(
+                not isinstance(v, str) or not v.strip() for v in target_scope.values()
+            )
+        ):
+            raise ValueError(
+                "target_scope must bind its canonical target to a lot or component"
+            )
+        self.canonical_binding()
         RevisionBindingSnapshot.capture(self.binding)
+
+    def canonical_binding(self) -> ApprovalRequestBinding:
+        """Validate the existing WP-HITL-002 approval-authority binding fields."""
+        fields: dict[str, object] = {
+            key: self.binding[key] for key in _CANONICAL_FIELDS
+        }
+        authority = fields["authority"]
+        if not isinstance(authority, Mapping):
+            raise ValueError("authority binding must be an object")
+        authority_fields = dict(cast(Mapping[str, object], authority))
+        roles = authority_fields.get("required_approver_roles")
+        if isinstance(roles, list):
+            authority_fields["required_approver_roles"] = tuple(roles)
+        fields["authority"] = authority_fields
+        try:
+            canonical = ApprovalRequestBinding.from_mapping(fields)
+        except (ApprovalBindingError, TypeError) as exc:
+            raise ValueError("canonical ApprovalRequestBinding is invalid") from exc
+        authority_binding = canonical.authority
+        if (
+            authority_binding.action_id != "ExecuteApprovedReworkDirective"
+            or authority_binding.action_version != 1
+        ):
+            raise ValueError(
+                "canonical policy action differs from ExecuteApprovedReworkDirective.v1"
+            )
+        if authority_binding.policy_version != self.binding["policy_version"]:
+            raise ValueError("canonical policy version differs from execution binding")
+        return canonical
 
 
 @dataclass(frozen=True, slots=True)
 class VerifiedApproval:
     approval_request_id: str
-    approval_record_id: str
+    approval_record_ids: tuple[str, ...]
     binding_sha256: str
     authenticated_consumer_id: str
-    approver_id: str
+    approver_ids: tuple[str, ...]
     policy_version: str
     expires_at: datetime
     verified_at: datetime
@@ -105,7 +164,7 @@ class VerifiedApproval:
 class ApprovalConsumptionReceipt:
     consumption_id: str
     approval_request_id: str
-    approval_record_id: str
+    approval_record_ids: tuple[str, ...]
     idempotency_key: str
     binding_sha256: str
     authenticated_consumer_id: str
@@ -116,12 +175,12 @@ class ApprovalConsumptionReceipt:
 _LOOKUP = """SELECT record_json FROM audit.approval_records
 WHERE approval_request_id = %s ORDER BY recorded_at, approval_record_id"""
 _CONSUME = """INSERT INTO audit.approval_consumptions
-(consumption_id, approval_request_id, approval_record_id, idempotency_key,
+(consumption_id, approval_request_id, approval_record_ids, idempotency_key,
  binding_sha256, authenticated_consumer_id, consumed_at)
-VALUES (%s, %s, %s, %s, %s, %s, %s)
+VALUES (%s, %s, %s::jsonb, %s, %s, %s, %s)
 ON CONFLICT (approval_request_id) DO NOTHING
 RETURNING consumption_id, consumed_at"""
-_EXISTING = """SELECT consumption_id, approval_record_id, idempotency_key,
+_EXISTING = """SELECT consumption_id, approval_record_ids, idempotency_key,
  binding_sha256, authenticated_consumer_id, consumed_at
 FROM audit.approval_consumptions WHERE approval_request_id = %s"""
 
@@ -135,13 +194,27 @@ class PostgresApprovalVerifier:
     async def verify(
         self, request: ApprovalVerificationRequest, *, now: datetime | None = None
     ) -> VerifiedApproval:
-        """Read and verify one exact current approval. This method has no writes."""
+        """Read and verify exact approval facts and policy-bound distinct-human quorum."""
         instant = now or datetime.now(UTC)
         if instant.tzinfo is None or instant.utcoffset() is None:
             raise ValueError("now must include a timezone")
+        if await self._existing_receipt(request) is not None:
+            raise ApprovalVerificationError(
+                "approval request has already been consumed"
+            )
         expected = RevisionBindingSnapshot.capture(request.binding)
+        canonical = request.canonical_binding()
+        authority = canonical.authority
+        try:
+            expires = datetime.fromisoformat(cast(str, request.binding["expires_at"]))
+        except (TypeError, ValueError) as exc:
+            raise ApprovalVerificationError("approval expiry is invalid") from exc
+        if expires.tzinfo is None or instant >= expires:
+            raise ApprovalVerificationError("approval is expired")
+
         cursor = await self._connection.execute(_LOOKUP, (request.approval_request_id,))
-        matches: list[tuple[str, str, datetime]] = []
+        approvals: list[tuple[str, str, str]] = []
+        denied = False
         while (row := await cursor.fetchone()) is not None:
             if len(row) != 1:
                 raise ApprovalVerificationError(
@@ -157,21 +230,33 @@ class PostgresApprovalVerifier:
                     ) from exc
             if not isinstance(record, Mapping):
                 raise ApprovalVerificationError("stored approval record is malformed")
-            record_object = cast(Mapping[str, object], record)
-            if record_object.get("approval_request_id") != request.approval_request_id:
+            item = cast(Mapping[str, object], record)
+            if item.get("approval_request_id") != request.approval_request_id:
                 raise ApprovalVerificationError(
                     "lookup returned another approval request"
                 )
-            if record_object.get("decision") != "APPROVED":
+            if item.get("decision") != "APPROVED":
+                denied = True
                 continue
-            if record_object.get("action_class") != request.binding["action_type"]:
+            if item.get("action_class") != request.binding["action_type"]:
                 continue
-            if record_object.get("proposal_ref") != request.binding["proposal_id"]:
+            if item.get("proposal_ref") != request.binding["action_proposal_id"]:
+                continue
+            if item.get("plan_ref") != request.binding["recovery_plan_id"]:
+                continue
+            stored_plan_digest = item.get("plan_sha256")
+            bound_plan_digest = request.binding["recovery_plan_content_digest"]
+            normalized_plan_digest = (
+                bound_plan_digest.removeprefix("sha256:")
+                if isinstance(bound_plan_digest, str)
+                else None
+            )
+            if stored_plan_digest != normalized_plan_digest:
                 continue
             binding, actor, policy = (
-                record_object.get("revision_binding"),
-                record_object.get("actor"),
-                record_object.get("policy"),
+                item.get("revision_binding"),
+                item.get("actor"),
+                item.get("policy"),
             )
             if (
                 not isinstance(binding, Mapping)
@@ -181,68 +266,80 @@ class PostgresApprovalVerifier:
                 raise ApprovalVerificationError(
                     "stored binding, actor, or policy is malformed"
                 )
-            binding_object = cast(Mapping[str, object], binding)
-            actor_object = cast(Mapping[str, object], actor)
-            policy_object = cast(Mapping[str, object], policy)
-            if binding_object.get("canonical_json") != expected.canonical_json:
+            binding_obj = cast(Mapping[str, object], binding)
+            actor_obj = cast(Mapping[str, object], actor)
+            policy_obj = cast(Mapping[str, object], policy)
+            if binding_obj.get("canonical_json") != expected.canonical_json:
                 continue
-            if binding_object.get("sha256") != expected.sha256:
+            if binding_obj.get("sha256") != expected.sha256:
                 raise ApprovalVerificationError("stored binding digest is invalid")
-            if actor_object.get("actor_type") != ActorType.HUMAN.value:
+            if actor_obj.get("actor_type") != ActorType.HUMAN.value:
                 raise ApprovalVerificationError(
                     "approver is not an authenticated human"
                 )
-            approver = actor_object.get("principal_id")
-            if not isinstance(approver, str) or not approver.strip():
+            approver = actor_obj.get("principal_id")
+            role = actor_obj.get("role")
+            if (
+                not isinstance(approver, str)
+                or not approver.strip()
+                or not isinstance(role, str)
+            ):
                 raise ApprovalVerificationError(
-                    "authenticated approver identity is missing"
+                    "authenticated approver identity or role is missing"
                 )
             if approver == request.binding["requested_by"]:
                 raise ApprovalVerificationError("self-approval is prohibited")
-            if policy_object.get("version") != request.binding["policy_version"]:
+            if role not in authority.required_approver_roles:
                 continue
             if (
-                record_object.get("world_id") != request.binding["world_id"]
-                or record_object.get("action_outcome") != "NOT_EXECUTED"
+                policy_obj.get("version") != authority.policy_version
+                or policy_obj.get("result") != authority.decision
             ):
                 continue
-            timestamps_value = record_object.get("timestamps")
-            if not isinstance(timestamps_value, Mapping):
+            if (
+                item.get("world_id") != request.binding["world_id"]
+                or item.get("action_outcome") != "NOT_EXECUTED"
+            ):
+                continue
+            times = item.get("timestamps")
+            if not isinstance(times, Mapping):
                 raise ApprovalVerificationError("approval timestamps are malformed")
-            timestamps = cast(Mapping[str, object], timestamps_value)
             try:
-                decided = datetime.fromisoformat(cast(str, timestamps["decided_at"]))
-                expires = datetime.fromisoformat(
-                    cast(str, request.binding["expires_at"])
-                )
+                decided = datetime.fromisoformat(cast(str, times["decided_at"]))
             except (KeyError, TypeError, ValueError) as exc:
                 raise ApprovalVerificationError(
-                    "approval freshness timestamps are invalid"
+                    "approval decision timestamp is invalid"
                 ) from exc
-            if decided.tzinfo is None or expires.tzinfo is None:
-                raise ApprovalVerificationError(
-                    "approval timestamps must include timezone"
-                )
-            if decided > instant or instant >= expires:
+            if decided.tzinfo is None or decided > instant or decided >= expires:
                 continue
-            record_id = record_object.get("approval_record_id")
+            record_id = item.get("approval_record_id")
             if not isinstance(record_id, str) or not record_id.strip():
                 raise ApprovalVerificationError("approval record identity is missing")
-            matches.append((record_id, approver, expires))
-        if len(matches) != 1:
+            approvals.append((record_id, approver, role))
+
+        if denied:
             raise ApprovalVerificationError(
-                "no exact current approval"
-                if not matches
-                else "ambiguous approved decisions"
+                "approval request contains a non-approval decision"
             )
-        record_id, approver, expires = matches[0]
+        by_actor: dict[str, tuple[str, str, str]] = {}
+        for approval in approvals:
+            record_id, actor_id, _ = approval
+            previous = by_actor.get(actor_id)
+            if previous is not None and previous[0] != record_id:
+                continue
+            by_actor[actor_id] = approval
+        selected = sorted(by_actor.values(), key=lambda value: (value[1], value[0]))
+        required = authority.required_approval_count
+        if len(selected) < required:
+            raise ApprovalVerificationError("approved decision quorum is incomplete")
+        selected = selected[:required]
         return VerifiedApproval(
             request.approval_request_id,
-            record_id,
+            tuple(row[0] for row in selected),
             expected.sha256,
             request.authenticated_consumer_id,
-            approver,
-            cast(str, request.binding["policy_version"]),
+            tuple(row[1] for row in selected),
+            authority.policy_version,
             expires,
             instant,
         )
@@ -250,21 +347,22 @@ class PostgresApprovalVerifier:
     async def consume(
         self, request: ApprovalVerificationRequest, *, now: datetime | None = None
     ) -> ApprovalConsumptionReceipt:
-        """Verify and persist consumption; the receiving service still owns command execution."""
-        # A retry after an uncertain response recovers the same immutable receipt,
-        # even if the original approval expires before the caller can retry.
+        """Verify and persist consumption; the receiver still owns command execution."""
         existing = await self._existing_receipt(request)
         if existing is not None:
             return existing
         verified = await self.verify(request, now=now)
         consumed_at = now or datetime.now(UTC)
         candidate = str(uuid4())
+        approval_ids_json = json.dumps(
+            list(verified.approval_record_ids), separators=(",", ":")
+        )
         cursor = await self._connection.execute(
             _CONSUME,
             (
                 candidate,
                 verified.approval_request_id,
-                verified.approval_record_id,
+                approval_ids_json,
                 request.binding["idempotency_key"],
                 verified.binding_sha256,
                 verified.authenticated_consumer_id,
@@ -280,7 +378,7 @@ class PostgresApprovalVerifier:
             return ApprovalConsumptionReceipt(
                 candidate,
                 verified.approval_request_id,
-                verified.approval_record_id,
+                verified.approval_record_ids,
                 cast(str, request.binding["idempotency_key"]),
                 verified.binding_sha256,
                 verified.authenticated_consumer_id,
@@ -305,7 +403,18 @@ class PostgresApprovalVerifier:
             return None
         if len(row) != 6:
             raise ApprovalVerificationError("consumption row is malformed")
-        ident, record_id, key, digest, consumer, at = row
+        ident, record_ids_value, key, digest, consumer, at = row
+        if isinstance(record_ids_value, str):
+            try:
+                record_ids_value = json.loads(record_ids_value)
+            except json.JSONDecodeError as exc:
+                raise ApprovalVerificationError(
+                    "consumption approval list is invalid"
+                ) from exc
+        if not isinstance(record_ids_value, list) or any(
+            not isinstance(item, str) for item in record_ids_value
+        ):
+            raise ApprovalVerificationError("consumption approval list is malformed")
         expected_digest = RevisionBindingSnapshot.capture(request.binding).sha256
         if (key, digest, consumer) != (
             request.binding["idempotency_key"],
@@ -315,13 +424,14 @@ class PostgresApprovalVerifier:
             raise ApprovalConsumptionConflict(
                 "approval was consumed by another binding or consumer"
             )
+        expires = datetime.fromisoformat(cast(str, request.binding["expires_at"]))
         return ApprovalConsumptionReceipt(
             cast(str, ident),
             request.approval_request_id,
-            cast(str, record_id),
+            tuple(record_ids_value),
             cast(str, key),
             cast(str, digest),
             cast(str, consumer),
-            datetime.fromisoformat(cast(str, request.binding["expires_at"])),
+            expires,
             cast(datetime, at),
         )
