@@ -100,5 +100,26 @@ One view describes one lot and carries three independent dimensions:
 
 Holds are ordered by placement time then identity; component histories by
 component identity; executions keep append order. Revisions are opaque. Route
-position stays in `core.scheduling-snapshot.v1`; rework execution, transition
-commands, world binding and persistence remain outside this contract.
+position stays in `core.scheduling-snapshot.v1`.
+
+## ExecuteApprovedReworkDirective.v1
+
+`execute-approved-rework-directive.v1.schema.json` defines the Core command
+envelope and preserves the exact approval binding fields. The matching HITL
+request, verification-result and consumption-receipt v1 structures are pinned
+to Campaign 02 PR #377 head
+`792264f388b5c6b7758337c9dbfecf13ae42278b`, published in its integration
+contract comment. Core uses a transport port for those schemas; no transport
+protocol or cross-service transaction is inferred from them. PR #377 must be
+available on main before this consumer can claim integrated acceptance.
+
+The handler checks the exact action permission, target and WorldID, component
+revision, directive revision, original-route return visit and operation, and
+current rework-route revision. It verifies and consumes through HITL, then
+records Core idempotency outcome and an append-only approval-command genealogy
+fact in one Core transaction. A verifier result or consumption receipt alone
+does not prove Core command execution. The genealogy fact is distinct from
+physical process execution; no process event, route-pointer change, or
+cross-service atomicity is inferred. First execution after expiry is rejected;
+an existing Core outcome may be replayed after expiry under the same
+idempotency binding.

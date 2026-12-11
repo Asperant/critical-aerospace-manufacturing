@@ -5,9 +5,8 @@ before the handler can run. A denial raises ``AuthorizationDenied`` and the
 handler is never invoked; any fault while evaluating also denies.
 
 ``EnforcementRegistry`` records which catalogued protected actions have an
-enforcement binding, so an entrypoint without one is detectable. No Core command
-handler exists yet and none is created here; the registry starts empty and the
-real handlers bind themselves when they are written. This module resolves no
+enforcement binding, so an entrypoint without one is detectable. The approved
+rework service enforces its action at the Core handler boundary. This module resolves no
 roles to permissions, reads no identity or configuration, and is not an HTTP,
 IdP or Automation enforcement point.
 """
