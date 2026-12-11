@@ -1360,3 +1360,16 @@ fixtures and producer tests bound to the merged Core guards, and records DEP-038
 READY at CONTRACT_READY. It does not claim rework execution, transition
 commands, route position, persistence, Simulator-side fixture review,
 DEP-037/DEP-039 or any work-package DONE state.
+
+## CHG-087 — approve the initial dense RAG embedding profile
+
+CHG-087 / WP-RAG-002 records the owner-approved BAAI/bge-m3 model at immutable
+revision `694b61558aea4ae2512ed8d0e189d5cf8adc2259`. The MIT model artifact,
+verified checksums, 1024-dimensional L2-normalized CPU inference, a locked
+CPU-only runtime dependency graph, bounded sequence/batch/thread configuration,
+existing lexical sparse encoding and Qdrant-native RRF are bound into a
+versioned RetrievalProfile. Learned sparse retrieval remains
+out of scope until token mapping and profile compatibility are established.
+Resource/indexing/latency measurements and DEV/CAL quality evidence remain
+required; no benchmark, index-promotion or FINAL acceptance is claimed. Other
+OD-RAG-02 parameters remain deferred.

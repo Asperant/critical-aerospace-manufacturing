@@ -5307,25 +5307,27 @@ FR-AUTO-012:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-012 L170035"}
   DERIVED_FROM: [ITEM-18, ITEM-23, AUTO-INV-09, AUTH-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-ACTIONCAT]
-  REALIZED_BY: {surface: "ActionCatalog registry (risk level, preconditions, idempotency, valid world types)", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ActionCatalog registry (risk level, preconditions, idempotency, valid world types)", deployable: "automation-service", ref: "services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; permission, timeout, retry, compensation and expected-event metadata remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["ActionCatalog"]
   VERIFIED_BY: [TEST-AUTO-ACTIONCAT, TEST-AUTH-NEG]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification."
 FR-AUTO-013:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-013 L170036"}
   DERIVED_FROM: [ITEM-18, ITEM-24, SEC-INV-08, HITL-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-ACTIONCAT, ARCH-HITL-POLICY]
-  REALIZED_BY: {surface: "external-approval gate (no self-authorization)", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "external-approval gate (no self-authorization)", deployable: "automation-service", ref: "services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-AUTO-ACTIONCAT, TEST-AUTH-NEG]
   EXERCISED_IN: [AV-SCEN-04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification."
 FR-AUTO-014:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-AUTO-014 L170037"}
   DERIVED_FROM: [ITEM-07, ITEM-67, ITEM-68, E2E-INV-13, E2E-INV-14]
@@ -5769,8 +5771,8 @@ FR-SEC-004:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-004 L170099"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, AGENT-INV-04]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5782,8 +5784,8 @@ FR-SEC-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-005 L170100"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, KG-INV-08, AGENT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5795,14 +5797,14 @@ FR-SEC-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-006 L170101"}
   DERIVED_FROM: [ITEM-48, ITEM-49, SEC-INV-12, PLAT-INV-04, GIT-INV-14]
   ALLOCATED_TO: [ARCH-SEC-SECRET]
-  REALIZED_BY: {surface: "non-Git secret injection for formal runtime", deployable: "runtime secrets/config mechanism", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "non-Git secret injection for formal runtime", deployable: "runtime secrets/config mechanism", ref: "infra/compose/stack.sh; tools/release/src/cap_release/deploy.py; tools/release/src/cap_release/manifest.py; ci/scripts/secret_scan.py; ci/secret_scan_allowlist.json; ci/tests/test_secret_scan.py"}
   GOVERNED_BY: ["secret sourcing configuration"]
   VERIFIED_BY: [TEST-SEC-SECRETS, INSP-DEP-HOST]
   MITIGATES: [SEC-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # secrets generated into the 0600 host state dir by stack.sh (also the CD deploy path), never in Git or manifests; CI scans history/tree/images; rotation procedure still open
 FR-SEC-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-007 L170102"}
   DERIVED_FROM: [ITEM-48, ITEM-47, SRE-INV-03, OBS-INV-02]
@@ -6671,7 +6673,7 @@ NFR-SEC-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # EgressAuditor adds attestation-independent content inspection (Oracle field markers, configured project secret values raw/URL-encoded, credential shapes) before any provider call; known-secret wiring in the AI runtime composition and the formal TEST-SEC-EGRESS run pending
 NFR-SEC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-010 L171872"}
   DERIVED_FROM: [ITEM-48, ITEM-24, NFR-INV-31]

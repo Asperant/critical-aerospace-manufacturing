@@ -95,6 +95,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Secret scan of all Git history and the tree (WP-SEC-005)
+        run: python3 ci/scripts/secret_scan.py --history --rev HEAD --tree
       - name: Install pinned uv
         run: pipx install "uv==${UV_VERSION}"
       - name: Sync locked CI toolchain
@@ -110,6 +113,8 @@ jobs:
         run: uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: Architecture boundary rules (WP-EVT-005)
         run: uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py
+      - name: AI-reachable capability surface (WP-SEC-004)
+        run: uv run --project ci --locked python ci/scripts/check_ai_capability_surface.py
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@v4
         with:
@@ -181,6 +186,8 @@ jobs:
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
       - name: AI provider and deterministic baseline tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q -p pytest_quarantine
+      - name: AI egress content inspection tests (WP-SEC-008)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_egress_inspection.py -q -p pytest_quarantine
       - name: Authority policy tests and typing (WP-HITL-001)
         run: |
           uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
@@ -406,6 +413,13 @@ jobs:
           infra/compose/stack.sh env >> "$GITHUB_ENV"
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
+      - name: Built images hold none of this run's live secrets (WP-SEC-005)
+        run: |
+          python3 ci/scripts/secret_scan.py \
+            --known-values "${HOME}/.local/state/cap-platform/credentials.env" \
+            --image cap-platform/demo-runtime:0.1.0 \
+            --image cap-platform/command-center-web:0.1.0 \
+            --image cap-platform/mlflow:3.16.1-cap1
       - name: Migration stage tests (REAL PostgreSQL, WP-CICD-003)
         run: PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests/test_migrations_real.py -m integration -q -p pytest_quarantine
       - name: Artifact store tests (REAL SeaweedFS, WP-OBJ-001)
