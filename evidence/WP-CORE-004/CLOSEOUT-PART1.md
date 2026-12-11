@@ -80,3 +80,31 @@ not rerun or relabeled. A normal non-draft development PR carries the implemente
 scope and this exact open blocker. Opening it is not MERGE_READY or DONE. CI is
 not awaited. Plane/lifecycle, AUTO_NEXT, protected bindings and the two existing
 untracked Asrın audit files remain untouched.
+
+## Resumable checkpoint update — approved rework command
+
+Updated 2026-12-11 for the authorized WP-CORE-004-only continuation. The
+earlier blocker above is historical: Campaign 02 has now published the
+versioned approval-verification request, verification result, and consumption
+receipt contract in PR #377. This implementation is pinned to the supplied
+PR #377 head `792264f388b5c6b7758337c9dbfecf13ae42278b` and comment
+`7606320018`; it does not import or assume that unmerged producer is on main.
+
+The isolated implementation branch is
+`wp/WP-CORE-004-approved-rework-execution-20261210`, commit
+`b5f49148104eef3daf6dc50601125fd9b63b0625`, based on current main
+`fb0e94e6cf5434db232f61b457923f1a73f65d30`. It adds the Core v1 command
+contract/handler, exact approval-binding and receipt validation, Core durable
+idempotency, lifecycle/target/route revalidation, and one append-only command
+genealogy fact committed with the Core outcome. HITL verification and
+consumption remain separate external calls. A receipt is not treated as Core
+execution; no cross-service atomicity or physical process execution is claimed.
+
+PR: pending creation from this branch. Resume integration acceptance only
+after Campaign 02 PR #377 is merged and its schema/implementation is available
+on main; then bind the real trusted transport and run focused negative-path,
+PostgreSQL transaction/idempotency, and required CI checks. DEP-029 remains a
+HARD `INTEGRATION@COMPONENT_READY` gate. WP-CORE-004 remains incomplete; no
+DONE or integrated acceptance claim is made. This session ran Python syntax
+compilation, JSON parsing and `git diff --check`; no test suites or external
+integration runs were run.
