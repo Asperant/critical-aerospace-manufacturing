@@ -20,6 +20,13 @@ from manufacturing_simulator.operations.facility import (
     StepExecution,
     scenario_config,
 )
+from manufacturing_simulator.operations.physical import (
+    MaintenanceActivity,
+    PhysicalEquipment,
+    PhysicalFacilityView,
+    PhysicalLot,
+    RoutePosition,
+)
 from manufacturing_simulator.operations.states import (
     EQUIPMENT_EDGES,
     EXECUTION_EDGES,
@@ -48,9 +55,14 @@ __all__ = [
     "LotLifecycle",
     "LotReport",
     "LotSpec",
+    "MaintenanceActivity",
     "MaintenanceSpec",
     "OperationalFacility",
+    "PhysicalEquipment",
+    "PhysicalFacilityView",
+    "PhysicalLot",
     "ReworkDirectiveSpec",
+    "RoutePosition",
     "RouteSpec",
     "ScrapSpec",
     "StepExecution",
