@@ -6,6 +6,17 @@ gate). An importable activity boundary, not a running service, workflow or endpo
 
 from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
 from automation.diagnostics import Capability, capabilities
+from automation.eligibility import (
+    Eligibility,
+    EligibilityDecision,
+    EligibilityReason,
+    PlanIntegrityPort,
+    PlanSchema,
+    PlanValidationFact,
+    PlanValidationPort,
+    RecoveryPlanSchema,
+    decide_eligibility,
+)
 from automation.gate import (
     ActionGate,
     GateDecision,
@@ -40,11 +51,18 @@ __all__ = [
     "Capability",
     "CatalogEntry",
     "Decision",
+    "Eligibility",
+    "EligibilityDecision",
+    "EligibilityReason",
     "GateDecision",
     "GatePolicyPort",
     "GateReason",
     "GateStatus",
     "GuardedSubmitter",
+    "PlanIntegrityPort",
+    "PlanSchema",
+    "PlanValidationFact",
+    "PlanValidationPort",
     "PolicyContext",
     "PolicyContextPort",
     "PolicyFact",
@@ -52,6 +70,7 @@ __all__ = [
     "Reason",
     "ReconciliationFact",
     "ReconciliationPort",
+    "RecoveryPlanSchema",
     "StateFact",
     "Status",
     "Submission",
@@ -59,6 +78,7 @@ __all__ = [
     "SubmitStatus",
     "ValidationFact",
     "capabilities",
+    "decide_eligibility",
     "revalidate",
     "revalidation_activity",
 ]
