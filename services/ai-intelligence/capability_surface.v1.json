@@ -1,0 +1,60 @@
+{
+  "schema_version": "cap-ai-capability-surface-v1",
+  "work_package": "WP-SEC-004",
+  "requirements": [
+    "FR-SEC-004",
+    "FR-SEC-005"
+  ],
+  "checked_by": "ci/scripts/check_ai_capability_surface.py",
+  "entry_package": "ai_intelligence",
+  "model_tools": {
+    "core.order.read": {
+      "authority": "READ",
+      "side_effect": "READ_ONLY"
+    },
+    "twin.scheduling_snapshot.read": {
+      "authority": "READ",
+      "side_effect": "READ_ONLY"
+    },
+    "sim.recovery.counterfactual": {
+      "authority": "SIMULATE",
+      "side_effect": "COUNTERFACTUAL_ONLY"
+    },
+    "ai.recovery.propose": {
+      "authority": "PROPOSE",
+      "side_effect": "INTELLIGENCE_WRITE"
+    }
+  },
+  "first_party_packages": [
+    "ai_intelligence",
+    "cap_artifacts",
+    "cap_contracts",
+    "cap_rag_corpus_registry"
+  ],
+  "third_party_modules": [
+    "huggingface_hub",
+    "httpx",
+    "jsonschema",
+    "psycopg",
+    "pypdf",
+    "qdrant_client",
+    "sentence_transformers",
+    "torch"
+  ],
+  "third_party_notes": {
+    "huggingface_hub": "WP-RAG-002: immutable BAAI/bge-m3 revision download only, with an allow-listed artifact set and SHA-256 verification; no model-facing tool or arbitrary code execution.",
+    "qdrant_client": "WP-RAG-002/004 vector retrieval: typed collection, payload-index, upsert and query_points calls; no SQL or shell surface and no model-facing tool.",
+    "sentence_transformers": "WP-RAG-002: pinned BAAI/bge-m3 dense CPU encoding only; no provider call, tool dispatch, or protected action capability.",
+    "torch": "WP-RAG-002: pinned CPU tensor runtime for BAAI/bge-m3 embeddings; bounded threads/batches and no model-facing tool or protected action capability."
+  },
+  "sql_boundaries": {
+    "cap_rag_corpus_registry.registry": {
+      "reason": "RAG corpus metadata persistence. Fixed parameterized statements only; runtime connections refuse administrative roles, require a separately owned schema without CREATE, and get table-level grants. No method accepts SQL text.",
+      "migration_functions": [
+        "migrate"
+      ]
+    }
+  },
+  "shell_capabilities": [],
+  "accepted_exceptions": []
+}
