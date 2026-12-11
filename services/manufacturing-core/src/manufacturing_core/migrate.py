@@ -110,7 +110,10 @@ def migrate(dsn: str, runtime_role: str) -> bool:
             ("0005_outbox", "migrations/0005_outbox.sql"),
             ("0006_rework_history", "migrations/0006_rework_history.sql"),
             ("0007_lot_lineage", "migrations/0007_lot_lineage.sql"),
-            ("0008_approved_rework_command", "migrations/0008_approved_rework_command.sql"),
+            (
+                "0008_approved_rework_command",
+                "migrations/0008_approved_rework_command.sql",
+            ),
         )
     )
     expected = [
