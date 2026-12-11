@@ -153,3 +153,36 @@ snapshot. PR integration is skipped. The separate push integration job failed
 in unrelated WP-TWIN-002 stale-state browser acceptance and is outside this
 WP's owner scope. Release plan/build checks passed. No Core integration,
 transactional PostgreSQL acceptance, or post-merge evidence is claimed.
+
+### 2026-12-11 migration collision and resume checkpoint
+
+PR #445 is currently open at branch
+`wp/WP-CORE-004-approved-rework-execution-20261210`, head
+`a3081e584e48398c3ca46dc60dd17a891be0b69e`. Its Alembic revision is
+`0008_approved_rework_command`, with `down_revision = 0007_lot_lineage`.
+PR #426 is also open at branch `wp/WP-CORE-005-release-hold-event-7621e77`,
+head `947aaec9b47890f4c29e2820c132d02b85d2e442`; its Alembic revision is
+`0008_hold_release_event`, also with `down_revision = 0007_lot_lineage`.
+Neither PR is merged, so neither `0008` is in main's migration history.
+Existing migration history through `0007_lot_lineage` remains unchanged.
+
+Reserve this ordering rule before either PR merges: the first of #426 and #445
+that is actually merged keeps its current `0008` revision and its parent at
+`0007_lot_lineage`. Before the other PR merges, rebase it on the merged first
+PR and rename only its still-unmerged additive migration to `0009`, set its
+`down_revision` to the first PR's exact `0008` revision, and update its paired
+SQL filename, Core migration-runner version/registration, and migration
+expectations consistently. Do not rewrite an applied migration or merge a
+second head. If the merge order changes, apply the same rule to the actual
+first merged revision; do not preselect a winner based on PR number. Verify
+the Alembic graph is a single linear head before merging the second PR.
+
+PR #445 remains explicitly dependent on Campaign 02 PR #377's trusted
+verifier contract, pinned to head
+`792264f388b5c6b7758337c9dbfecf13ae42278b` and comment `7606320018`.
+PR #377 is still open at that head. This migration reservation does not
+resolve that dependency or authorize integrated acceptance/merge of #445.
+Resume its dependent integration only when #377's agreed schemas and producer
+are available on main; apply the migration renumbering dictated by the actual
+merge sequence before either colliding branch is merged. No implementation,
+migration, or test files were changed for this checkpoint.
