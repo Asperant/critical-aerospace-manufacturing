@@ -104,8 +104,11 @@ position stays in `core.scheduling-snapshot.v1`.
 
 ## ExecuteApprovedReworkDirective.v1
 
-`execute-approved-rework-directive.v1.schema.json` defines the Core command
-envelope and preserves the exact approval binding fields. The matching HITL
+`execute-approved-rework-directive.v1.schema.json` defines the separately
+registered `core.execute-approved-rework-directive.v1` Core command envelope
+and preserves the exact approval binding fields. Its independent registry
+declaration leaves the existing `core.operational-command.v1` schema and hash
+unchanged. The matching HITL
 request, verification-result and consumption-receipt v1 structures are pinned
 to Campaign 02 PR #377 head
 `792264f388b5c6b7758337c9dbfecf13ae42278b`, published in its integration

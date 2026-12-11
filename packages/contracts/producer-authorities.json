@@ -35,6 +35,11 @@
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"
+        },
+        {
+          "family": "core.execute-approved-rework-directive",
+          "contract_type": "COMMAND",
+          "authority_level": "Core accepts one approved rework command with append-only command genealogy; Automation coordinates execution and verifies effects; no physical process fact is asserted."
         }
       ]
     },
