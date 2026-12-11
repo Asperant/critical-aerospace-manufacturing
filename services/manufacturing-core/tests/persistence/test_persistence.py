@@ -79,6 +79,7 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "lot_event_sequence",
             "outbox",
             "rework_history",
+            "rework_command",
             "rework_directive",
             "rework_segment",
             "rework_route_visit",

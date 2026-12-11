@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:execute-approved-rework-directive:v1",
+  "title": "Core ExecuteApprovedReworkDirective command v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "approval_request_id",
+    "binding",
+    "command_id",
+    "command_type",
+    "command_version",
+    "correlation_id",
+    "expected",
+    "idempotency_key",
+    "target",
+    "world_id"
+  ],
+  "properties": {
+    "command_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotency_key": {
+      "$ref": "#/$defs/identity"
+    },
+    "world_id": {
+      "$ref": "#/$defs/identity"
+    },
+    "correlation_id": {
+      "$ref": "#/$defs/identity"
+    },
+    "causation_id": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "approval_request_id": {
+      "$ref": "#/$defs/identity"
+    },
+    "binding": {
+      "$ref": "#/$defs/ApprovalRequestBinding"
+    },
+    "command_type": {
+      "const": "ExecuteApprovedReworkDirective"
+    },
+    "command_version": {
+      "const": 1
+    },
+    "target": {
+      "$ref": "#/$defs/Target"
+    },
+    "expected": {
+      "$ref": "#/$defs/Expected"
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$"
+    },
+    "nullableIdentity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ApprovalRequestBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_type",
+        "directive_id",
+        "directive_revision",
+        "action_proposal_id",
+        "proposal_revision",
+        "recovery_plan_id",
+        "recovery_plan_content_digest",
+        "schedule_candidate_id",
+        "target",
+        "world_id",
+        "base_revision",
+        "decision_context_version",
+        "authority",
+        "target_scope",
+        "expected_revision",
+        "policy_version",
+        "expires_at",
+        "idempotency_key",
+        "route_visit_id",
+        "operation_id",
+        "requested_by"
+      ],
+      "properties": {
+        "action_type": {
+          "const": "ExecuteApprovedReworkDirective.v1"
+        },
+        "directive_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "directive_revision": {
+          "$ref": "#/$defs/identity"
+        },
+        "action_proposal_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "proposal_revision": {
+          "$ref": "#/$defs/identity"
+        },
+        "recovery_plan_id": {
+          "$ref": "#/$defs/nullableIdentity"
+        },
+        "recovery_plan_content_digest": {
+          "$ref": "#/$defs/nullableIdentity"
+        },
+        "schedule_candidate_id": {
+          "$ref": "#/$defs/nullableIdentity"
+        },
+        "target": {
+          "$ref": "#/$defs/identity"
+        },
+        "world_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "base_revision": {
+          "$ref": "#/$defs/identity"
+        },
+        "decision_context_version": {
+          "$ref": "#/$defs/identity"
+        },
+        "authority": {
+          "$ref": "#/$defs/AuthorityBinding"
+        },
+        "target_scope": {
+          "$ref": "#/$defs/TargetScope"
+        },
+        "expected_revision": {
+          "$ref": "#/$defs/identity"
+        },
+        "policy_version": {
+          "$ref": "#/$defs/identity"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "$ref": "#/$defs/identity"
+        },
+        "route_visit_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "requested_by": {
+          "$ref": "#/$defs/identity"
+        }
+      }
+    },
+    "AuthorityBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "risk_class",
+        "policy_id",
+        "policy_version",
+        "action_id",
+        "action_version",
+        "variant",
+        "authority_level",
+        "decision",
+        "reason_code",
+        "hard_human_required",
+        "dual_approval_required",
+        "required_approver_roles",
+        "required_approval_count"
+      ],
+      "properties": {
+        "risk_class": {
+          "$ref": "#/$defs/identity"
+        },
+        "policy_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "policy_version": {
+          "$ref": "#/$defs/identity"
+        },
+        "action_id": {
+          "const": "ExecuteApprovedReworkDirective"
+        },
+        "action_version": {
+          "const": 1
+        },
+        "variant": {
+          "$ref": "#/$defs/nullableIdentity"
+        },
+        "authority_level": {
+          "const": "L3"
+        },
+        "decision": {
+          "enum": [
+            "HUMAN_REQUIRED",
+            "DUAL_APPROVAL_REQUIRED"
+          ]
+        },
+        "reason_code": {
+          "$ref": "#/$defs/identity"
+        },
+        "hard_human_required": {
+          "const": true
+        },
+        "dual_approval_required": {
+          "type": "boolean"
+        },
+        "required_approver_roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identity"
+          }
+        },
+        "required_approval_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "TargetScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "lot_id",
+        "component_id"
+      ],
+      "properties": {
+        "target_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "lot_id": {
+          "$ref": "#/$defs/identity"
+        },
+        "component_id": {
+          "$ref": "#/$defs/identity"
+        }
+      }
+    },
+    "Target": {
+      "type": "object",
+      "properties": {
+        "entity_type": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "entity_id": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        }
+      },
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
+      "additionalProperties": false
+    },
+    "Expected": {
+      "type": "object",
+      "properties": {
+        "expected_revision": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "observed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "max_age_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "expected_revision"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

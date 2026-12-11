@@ -94,7 +94,7 @@ def test_the_directory_and_the_cores_own_migration_list_agree(
     source = (
         repo / "services/manufacturing-core/src/manufacturing_core/migrate.py"
     ).read_text("utf-8")
-    listed = re.findall(r'\("(\d{4}_[a-z0-9_]+)", "migrations/', source)
+    listed = re.findall(r'\(\s*"(\d{4}_[a-z0-9_]+)"\s*,\s*"migrations/', source)
     assert listed == [e.version for e in expected]
 
 

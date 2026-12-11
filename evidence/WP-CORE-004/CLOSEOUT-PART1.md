@@ -80,3 +80,109 @@ not rerun or relabeled. A normal non-draft development PR carries the implemente
 scope and this exact open blocker. Opening it is not MERGE_READY or DONE. CI is
 not awaited. Plane/lifecycle, AUTO_NEXT, protected bindings and the two existing
 untracked Asrın audit files remain untouched.
+
+## Resumable checkpoint update — approved rework command
+
+Updated 2026-12-11 for the authorized WP-CORE-004-only continuation. The
+earlier blocker above is historical: Campaign 02 has now published the
+versioned approval-verification request, verification result, and consumption
+receipt contract in PR #377. This implementation is pinned to the supplied
+PR #377 head `792264f388b5c6b7758337c9dbfecf13ae42278b` and comment
+`7606320018`; it does not import or assume that unmerged producer is on main.
+
+The isolated implementation branch is
+`wp/WP-CORE-004-approved-rework-execution-20261210`; implementation commit
+`70cce76b81760662bfdba5eff66167d967197e22`, based on current main
+`fb0e94e6cf5434db232f61b457923f1a73f65d30`. It adds the Core v1 command
+contract/handler, exact approval-binding and receipt validation, Core durable
+idempotency, lifecycle/target/route revalidation, and one append-only command
+genealogy fact committed with the Core outcome. HITL verification and
+consumption remain separate external calls. The new Core command contract is
+registered as its own v1 family; the existing generic operational-command.v1
+schema remains hash-unchanged. A receipt is not treated as Core
+execution; no cross-service atomicity or physical process execution is claimed.
+
+PR #445 is open at
+https://github.com/Asperant/critical-aerospace-manufacturing/pull/445 from this
+branch; implementation commit is `70cce76b81760662bfdba5eff66167d967197e22`.
+Resume integration acceptance only
+after Campaign 02 PR #377 is merged and its schema/implementation is available
+on main; then bind the real trusted transport and run focused negative-path,
+PostgreSQL transaction/idempotency, and required CI checks. DEP-029 remains a
+HARD `INTEGRATION@COMPONENT_READY` gate. WP-CORE-004 remains incomplete; no
+DONE or integrated acceptance claim is made. This session ran Python syntax
+compilation, JSON parsing and `git diff --check`; no test suites or external
+integration runs were run.
+
+### 2026-12-11 continuation checkpoint
+
+CI for earlier PR head `487869bf761422ecf1f43a7cba6e48729dabcb28` found two
+implementation-owned issues: the command record had changed the existing
+`lot-operational-semantics.v1` model/schema, and migration integration checks
+did not yet include the new append-only table. Commit
+`b6e403e` removes that v1 wire change and exposes approved-command genealogy
+through a separate Core repository read, while retaining the command record
+inside the same transaction as Core idempotency acceptance. Migration table
+expectations and isolated cleanup now include `rework_command`.
+
+The update also fixed Ruff findings and the exact central registry ID list in
+`d160c7d`. Local Ruff check/format, Python source compilation and
+`git diff --check` passed. PR #445 is now at
+`b6e403e` (branch above); current-head CI is running. The preceding CI showed
+436 unit tests passing with two v1 schema/fixture mismatches, plus migration
+integration failures caused by the omitted new table; those failures were
+addressed without weakening checks. No claim is made about the current run
+until it completes. PR #377 remains unmerged and the implementation remains
+pinned to its published `792264f388b5c6b7758337c9dbfecf13ae42278b`
+interface. Resume integrated acceptance only after that producer is available
+on main; no other Campaign 01 PR was restarted.
+
+### Current PR and CI checkpoint
+
+Implementation branch head is `ae7f25e2914538b30cd037195c375c95f3a54ed7`;
+PR #445 remains open. The PR description now uses the exact `Requirements
+(stable IDs, or NONE — reason):` field required by TL-13. The CI job that had
+failed on the earlier PR-body snapshot was rerun before this description edit
+reached its workflow event; a fresh head run is needed to validate the current
+body together with the implementation.
+
+At `ae7f25e`, PR static, contract, and projectctl checks passed. The push unit
+suite passed, including the migration inventory parser compatibility; the
+PR unit workflow's only recorded failure was the stale Requirements-field
+snapshot. PR integration is skipped. The separate push integration job failed
+in unrelated WP-TWIN-002 stale-state browser acceptance and is outside this
+WP's owner scope. Release plan/build checks passed. No Core integration,
+transactional PostgreSQL acceptance, or post-merge evidence is claimed.
+
+### 2026-12-11 migration collision and resume checkpoint
+
+PR #445 is currently open at branch
+`wp/WP-CORE-004-approved-rework-execution-20261210`, head
+`a3081e584e48398c3ca46dc60dd17a891be0b69e`. Its Alembic revision is
+`0008_approved_rework_command`, with `down_revision = 0007_lot_lineage`.
+PR #426 is also open at branch `wp/WP-CORE-005-release-hold-event-7621e77`,
+head `947aaec9b47890f4c29e2820c132d02b85d2e442`; its Alembic revision is
+`0008_hold_release_event`, also with `down_revision = 0007_lot_lineage`.
+Neither PR is merged, so neither `0008` is in main's migration history.
+Existing migration history through `0007_lot_lineage` remains unchanged.
+
+Reserve this ordering rule before either PR merges: the first of #426 and #445
+that is actually merged keeps its current `0008` revision and its parent at
+`0007_lot_lineage`. Before the other PR merges, rebase it on the merged first
+PR and rename only its still-unmerged additive migration to `0009`, set its
+`down_revision` to the first PR's exact `0008` revision, and update its paired
+SQL filename, Core migration-runner version/registration, and migration
+expectations consistently. Do not rewrite an applied migration or merge a
+second head. If the merge order changes, apply the same rule to the actual
+first merged revision; do not preselect a winner based on PR number. Verify
+the Alembic graph is a single linear head before merging the second PR.
+
+PR #445 remains explicitly dependent on Campaign 02 PR #377's trusted
+verifier contract, pinned to head
+`792264f388b5c6b7758337c9dbfecf13ae42278b` and comment `7606320018`.
+PR #377 is still open at that head. This migration reservation does not
+resolve that dependency or authorize integrated acceptance/merge of #445.
+Resume its dependent integration only when #377's agreed schemas and producer
+are available on main; apply the migration renumbering dictated by the actual
+merge sequence before either colliding branch is merged. No implementation,
+migration, or test files were changed for this checkpoint.
