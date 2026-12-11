@@ -5,8 +5,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from cap_demo_runtime.core_twin_consistency import check_semantic_convergence
 
 
 def _check(name: str, passed: bool, detail: str) -> dict[str, Any]:
@@ -23,10 +28,17 @@ def check(payload: dict[str, Any]) -> dict[str, Any]:
     projection = twin.get("twin_projection") or twin.get("projection") or {}
     applied = twin.get("twin_applied_event") or twin.get("applied_event") or {}
     twin_revision = twin.get("twin_revision") or {}
+    core_after = payload.get("core_after") or {}
     nats = payload.get("nats") or {}
     surfaces = payload.get("surfaces") or {}
     bff = surfaces.get("bff") or {}
     browser = (surfaces.get("browser_evidence") or {}).get("markers") or {}
+    semantic = check_semantic_convergence(
+        core_state=core_after,
+        event_type=str(event.get("event_type") or ""),
+        event_payload=event.get("payload") or {},
+        twin_projection=projection,
+    )
     command_id = str(command.get("id") or response.get("command_id") or "")
     event_id = str(event.get("event_id") or outbox.get("event_id") or "")
     checks = [
@@ -100,6 +112,11 @@ def check(payload: dict[str, Any]) -> dict[str, Any]:
             twin_revision.get("status") in {"FRESH", None}
             and projection.get("source_event_id") == event_id,
             "Twin projection is fresh for the event",
+        ),
+        _check(
+            "core_twin_semantic_convergence",
+            semantic["passed"],
+            semantic["detail"],
         ),
         _check(
             "keycloak_ui",

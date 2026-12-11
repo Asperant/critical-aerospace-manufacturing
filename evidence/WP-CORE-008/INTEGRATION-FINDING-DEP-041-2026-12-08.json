@@ -1,0 +1,82 @@
+{
+  "acceptance_claim": "NONE",
+  "classification": "BLOCKED_BY_DEP-041",
+  "core_event": {
+    "dispatch_id": "26709f13-0237-4650-aa54-ebacfc010d75",
+    "event_id": "5e847809-3426-46eb-87ca-d312f12a5100",
+    "world_id": "OUTBOX-TEST-WORLD"
+  },
+  "core_state": {
+    "execution_state": "DISPATCHED",
+    "held": false,
+    "lifecycle_state": "CREATED",
+    "revision": "a850e14dbf3e4e4c8db598b345c7cf9b",
+    "state_revision": "a850e14dbf3e4e4c8db598b345c7cf9b"
+  },
+  "dependency_status": {
+    "DEP-040": "NOT_READY",
+    "DEP-041": "NOT_READY",
+    "DEP-042": "NOT_READY"
+  },
+  "implementation_commit_sha": null,
+  "post_commit_rerun": {
+    "implementation_sha": "ddce6713b5283cc35df7944ab5ae259976a340c4",
+    "nats_status": "HEALTHY",
+    "postgres_status": "INITDB_BLOCKED_D_STATE_BEFORE_READINESS",
+    "result": "NOT_EXECUTED",
+    "source_main_sha": "9a7a83f13c584e8c45e9c826f21dd0820ff7e733",
+    "cleanup": "Dedicated cap-c02-wp-core008 containers removed after startup failure"
+  },
+  "recorded_at": "2026-12-08T14:16:30Z",
+  "run": {
+    "command": "uv run --project ci --locked python -m pytest ci/integration/test_core_simulator_twin.py -m integration -q -p pytest_quarantine -rs",
+    "id": "f8f9115a97",
+    "implementation_source_state": "UNCOMMITTED_WORKTREE_BASED_ON_SOURCE_MAIN",
+    "source_main_sha": "2984906c2b84d38690b32fabe5d7ddb3311f1575",
+    "test_result": "SKIPPED_BLOCKED_DEP-041",
+    "reason_code": "LOT_REVISION_MISMATCH",
+    "implementation_commit_sha": null,
+    "source_binding_note": "The real integration run occurred before the implementation commit. Its Core dispatch, JetStream delivery, Twin projection, semantic checks and Simulator admission path matched the committed behavior; report-output metadata was added after this run. This result is diagnostic only and is not exact-commit acceptance."
+  },
+  "runtime": {
+    "boundary_mode": "REAL",
+    "nats_jetstream": true,
+    "nats_image_digest": "sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca",
+    "postgres_major": 18,
+    "postgres_image_digest": "sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5",
+    "data_source": "disposable test fixture",
+    "factory_data_used": false,
+    "test_runtime_only": true
+  },
+  "schema": "cap.wp-core-008.integration-finding/v1",
+  "semantic_convergence": {
+    "detail": "Core dispatch revision and Twin authorized-dispatch projection agree without changing lifecycle or execution semantics",
+    "event_type": "production.lot-dispatch-authorized",
+    "passed": true
+  },
+  "simulator": {
+    "execution_started": false,
+    "lot_revision": "LOT-DISPATCH-OUTBOX-f8f9115a97-r4",
+    "reason_code": "LOT_REVISION_MISMATCH"
+  },
+  "status": "BLOCKED",
+  "twin_projection": {
+    "aggregate_id": "LOT-DISPATCH-OUTBOX-f8f9115a97",
+    "aggregate_version": 1,
+    "branch_id": "PRIMARY",
+    "source_event_id": "5e847809-3426-46eb-87ca-d312f12a5100",
+    "source_revision": "a850e14dbf3e4e4c8db598b345c7cf9b",
+    "state": {
+      "aggregate_id": "LOT-DISPATCH-OUTBOX-f8f9115a97",
+      "aggregate_type": "Lot",
+      "aggregate_version": 1,
+      "dispatch_id": "26709f13-0237-4650-aa54-ebacfc010d75",
+      "dispatchable": true,
+      "epistemic_class": "OBSERVED",
+      "source_event_id": "5e847809-3426-46eb-87ca-d312f12a5100",
+      "source_revision": "a850e14dbf3e4e4c8db598b345c7cf9b"
+    },
+    "world_id": "OUTBOX-TEST-WORLD"
+  },
+  "work_package": "WP-CORE-008"
+}

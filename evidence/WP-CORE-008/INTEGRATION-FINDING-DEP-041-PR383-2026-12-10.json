@@ -1,0 +1,54 @@
+{
+  "classification": "BLOCKED_BY_DEP-041",
+  "core_lot_revision": "8176ae54ca254176a735b0d3211e8d30",
+  "core_state": {
+    "execution_state": "DISPATCHED",
+    "held": false,
+    "lifecycle_state": "CREATED",
+    "revision": "8176ae54ca254176a735b0d3211e8d30",
+    "state_revision": "8176ae54ca254176a735b0d3211e8d30"
+  },
+  "dependency": "DEP-041",
+  "dispatch_id": "ae048b60-8c26-4eb2-b203-a4486dd134ae",
+  "event_id": "0eead526-5258-4541-ae94-60b016bab1e6",
+  "implementation_sha": "c696f64dc706d54bbdc218a0f2df5b540fe1195b",
+  "reason_code": "LOT_REVISION_MISMATCH",
+  "recorded_at": "2026-12-10T12:45:00.608885+00:00",
+  "run_id": "cbc8ad0c60",
+  "runtime": {
+    "nats_jetstream_stream": "CORE_SIM_TWIN_CBC8AD0C60",
+    "nats_test_subject": "cap.test.core.sim-twin.cbc8ad0c60",
+    "postgres_major": 18,
+    "provenance": "TEST_RUNTIME_ONLY",
+    "twin_consumer": "core-sim-twin-cbc8ad0c60"
+  },
+  "schema": "cap.wp-core-008.integration-finding/v1",
+  "semantic_convergence": {
+    "detail": "Core dispatch revision and Twin authorized-dispatch projection agree without changing lifecycle or execution semantics",
+    "event_type": "production.lot-dispatch-authorized",
+    "passed": true
+  },
+  "simulator_lot_revision": "LOT-DISPATCH-OUTBOX-cbc8ad0c60-r4",
+  "source_main_sha": "42a900382c23a63a9502ea2e2b70ebb24cc23b7b",
+  "status": "BLOCKED",
+  "test_command": "uv run --project ci --locked python -m pytest ci/integration/test_core_simulator_twin.py -m integration -q -p pytest_quarantine -rs",
+  "twin_projection": {
+    "aggregate_id": "LOT-DISPATCH-OUTBOX-cbc8ad0c60",
+    "aggregate_version": 1,
+    "branch_id": "PRIMARY",
+    "source_event_id": "0eead526-5258-4541-ae94-60b016bab1e6",
+    "source_revision": "8176ae54ca254176a735b0d3211e8d30",
+    "state": {
+      "aggregate_id": "LOT-DISPATCH-OUTBOX-cbc8ad0c60",
+      "aggregate_type": "Lot",
+      "aggregate_version": 1,
+      "dispatch_id": "ae048b60-8c26-4eb2-b203-a4486dd134ae",
+      "dispatchable": true,
+      "epistemic_class": "OBSERVED",
+      "source_event_id": "0eead526-5258-4541-ae94-60b016bab1e6",
+      "source_revision": "8176ae54ca254176a735b0d3211e8d30"
+    },
+    "world_id": "OUTBOX-TEST-WORLD"
+  },
+  "world_id": "OUTBOX-TEST-WORLD"
+}

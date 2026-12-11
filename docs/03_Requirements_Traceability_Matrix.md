@@ -7669,7 +7669,21 @@ contract is declared for `ReleaseMaterialHold`, and no release event is inferred
 All promised event families, AV-SCEN-07 and NFR-REL-006 under WP-NORMAL remain
 open; FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 
-### 19.19 WP-EVT-003 concrete current-main consumer idempotency assets
+### 19.19 WP-CORE-008 concrete Core/Simulator/Twin verification assets
+
+| TestID | Concrete asset | Family | Source requirements |
+|---|---|---|---|
+| TEST-CORE-008-001 | `ci/integration/test_core_simulator_twin.py`: real Core dispatch outbox event is delivered by JetStream, projected through the real Twin consumer, and offered to the Simulator operational `DispatchGate`; current Core/Simulator revision mismatch is classified `BLOCKED_BY_DEP-041`, never accepted as physical execution | AV-SCEN-01, TEST-CORE-STATEMACHINE | FR-CORE-003, FR-CORE-006, FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-002 | `tools/demo-runtime/tests/test_core_008_consistency.py`: semantic Core/Twin hold and dispatch bindings, revision equality, and independent lifecycle/execution dimensions fail closed on mismatch | AV-SCEN-01 | FR-CORE-003, FR-TWIN-010, NFR-REL-010 |
+
+These assets add a real cross-boundary attempt and a fail-closed semantic
+consistency check. A current `LOT_REVISION_MISMATCH` at Simulator admission is
+classified against DEP-041; it is not integrated dispatch acceptance. AV-SCEN-01,
+AV-SCEN-03, E2E-01 and the full Core/Simulator/Twin acceptance remain pending
+until the canonical revision binding is supplied and the real execution path is
+verified.
+
+### 19.20 WP-EVT-003 concrete current-main consumer idempotency assets
 
 | TestID | Concrete asset | Family | Source requirement |
 |---|---|---|---|
