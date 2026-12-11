@@ -136,3 +136,20 @@ until it completes. PR #377 remains unmerged and the implementation remains
 pinned to its published `792264f388b5c6b7758337c9dbfecf13ae42278b`
 interface. Resume integrated acceptance only after that producer is available
 on main; no other Campaign 01 PR was restarted.
+
+### Current PR and CI checkpoint
+
+Implementation branch head is `ae7f25e2914538b30cd037195c375c95f3a54ed7`;
+PR #445 remains open. The PR description now uses the exact `Requirements
+(stable IDs, or NONE — reason):` field required by TL-13. The CI job that had
+failed on the earlier PR-body snapshot was rerun before this description edit
+reached its workflow event; a fresh head run is needed to validate the current
+body together with the implementation.
+
+At `ae7f25e`, PR static, contract, and projectctl checks passed. The push unit
+suite passed, including the migration inventory parser compatibility; the
+PR unit workflow's only recorded failure was the stale Requirements-field
+snapshot. PR integration is skipped. The separate push integration job failed
+in unrelated WP-TWIN-002 stale-state browser acceptance and is outside this
+WP's owner scope. Release plan/build checks passed. No Core integration,
+transactional PostgreSQL acceptance, or post-merge evidence is claimed.
