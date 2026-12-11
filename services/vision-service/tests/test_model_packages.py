@@ -22,6 +22,8 @@ PACKAGES = {
     "vision-ksdd2-defect-classifier@1.0.0",
     "vision-ksdd2-defect-detector@1.0.0",
     "vision-sv-defect-detector@1.0.0",
+    "vision-ksdd2-defect-segmenter@1.0.0",
+    "vision-ksdd2-anomaly-patchcore@1.0.0",
 }
 
 
@@ -30,7 +32,11 @@ def test_committed_packages_close_their_lineage() -> None:
     assert set(packages) == PACKAGES
     for record in packages.values():
         assert record["promoted"] is False
-        assert record["licences"]["model_code_licence"].startswith("AGPL-3.0")
+        if record["model_family"].startswith("Ultralytics"):
+            assert record["licences"]["model_code_licence"].startswith("AGPL-3.0")
+        if record["task"] == "anomaly_detection":
+            # FR-VIS-005: fitted on defect-free TRAIN images, no classifier input.
+            assert "defect-free" in record["lineage"]["training_partitions"]
 
 
 @pytest.fixture
@@ -39,6 +45,7 @@ def repo(tmp_path: Path) -> Path:
         "services/vision-service/datasets",
         "services/vision-service/model-packages",
         "evidence/WP-VIS-002",
+        "evidence/WP-VIS-003",
     ):
         shutil.copytree(REPO / rel, tmp_path / rel)
     return tmp_path
