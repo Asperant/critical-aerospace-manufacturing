@@ -100,7 +100,10 @@ genealogy fact committed with the Core outcome. HITL verification and
 consumption remain separate external calls. A receipt is not treated as Core
 execution; no cross-service atomicity or physical process execution is claimed.
 
-PR: pending creation from this branch. Resume integration acceptance only
+PR #445 is open at
+https://github.com/Asperant/critical-aerospace-manufacturing/pull/445 from this
+branch; implementation commit is `70cce76b81760662bfdba5eff66167d967197e22`.
+Resume integration acceptance only
 after Campaign 02 PR #377 is merged and its schema/implementation is available
 on main; then bind the real trusted transport and run focused negative-path,
 PostgreSQL transaction/idempotency, and required CI checks. DEP-029 remains a
