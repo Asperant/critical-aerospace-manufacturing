@@ -42,7 +42,8 @@
       "extraPaths": [
         "services/automation/src",
         "services/automation/tests",
-        "packages/contracts/src"
+        "packages/contracts/src",
+        "packages/authority-policy/src"
       ]
     },
     {

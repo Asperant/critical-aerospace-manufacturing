@@ -53,6 +53,23 @@ catalog and permission vocabulary remain governed by the architecture's open
 decisions; the per-run allowlist and authorizer must be supplied from trusted
 AgentPolicy/ActorContext by the application composition layer.
 
+## Recommendation and ActionProposal boundary
+
+`ai_intelligence.proposals` defines the versioned IC-AI-004 Recommendation and
+nested ActionProposal contract. Provider output is limited to recommendation
+content; the application supplies WorldID, base revision, evidence references,
+ActionCatalog risk identity, policy assessment and initiating actor from trusted
+run context. The proposal receives an immutable content digest, a bounded
+validity window and `PROPOSAL_ONLY` authority. Schema and cross-field checks
+reject command-like fields, mismatched binding, changed proposal content and
+invalid validity windows. `assess_freshness` fails closed on changed world,
+revision, evidence, action/policy context, proposal revision or expiry.
+
+This package defines the contract and pure freshness boundary. It does not
+persist proposals, authenticate actors, execute commands, or replace receiver
+side Automation/HITL authorization and freshness checks. Those integrations
+remain downstream acceptance work.
+
 Focused checks from the repository root:
 
 ```bash
@@ -132,3 +149,21 @@ construction of that trusted context, task-policy selection, durable
 checkpointing, task-specific RCA contracts, and AV-SCEN-01 integration remain
 application integration work. This component cannot execute protected
 manufacturing actions; recommendations remain proposals for Automation/HITL.
+
+## BGE-M3 dense retrieval profile
+
+`ai_intelligence.rag.bge_m3.BgeM3DenseEncoder` implements the owner-approved
+OD-RAG-02 initial dense profile. It pins the BAAI/bge-m3 model revision and
+verifies the local weight and tokenizer artifacts before inference. The
+model/profile identity binds that revision, software versions, normalization,
+sequence length, and bounded batch/thread settings. Install its optional
+`rag-bge-m3` dependency set from the locked AI Intelligence project when using
+this encoder; inference runs locally on CPU with batch size 2, two Torch
+threads, and a 512-token maximum.
+
+`QdrantRetriever` combines the existing lexical sparse representation with the
+normalized dense vector using Qdrant-native reciprocal-rank fusion. Retrieval
+still requires the exact `CorpusVersion`, `RetrievalProfile`, and rights/lifecycle
+eligibility policy. The bounded Qdrant smoke is operational evidence only; it
+does not establish relevance quality or acceptance. The approved DEV/CAL
+relevance partition is required for that evaluation, and FINAL remains isolated.

@@ -58,11 +58,8 @@ PENDING_BINDINGS = {
         "DN-SCH-PLANCON", "DEP-101", "CONTRACT_READY"
     ),
     "independent plan validator": PendingBinding("DN-SCH-VALID", None, None),
-    "authorization policy adapter": PendingBinding("policy owner", None, None),
+    "trusted policy-context provider": PendingBinding("DN-HITL-POLICY", None, None),
     "canonical reconciliation lookup": PendingBinding("DN-CORE-CMDEXEC", None, None),
-    "action-to-command mapping (ActionCatalog)": PendingBinding(
-        "WP-AUTO-004", None, None
-    ),
 }
 
 
