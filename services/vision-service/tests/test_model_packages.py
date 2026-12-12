@@ -24,6 +24,7 @@ PACKAGES = {
     "vision-sv-defect-detector@1.0.0",
     "vision-ksdd2-defect-segmenter@1.0.0",
     "vision-ksdd2-anomaly-patchcore@1.0.0",
+    "vision-sv-ood-knn@1.0.0",
 }
 
 
@@ -37,6 +38,9 @@ def test_committed_packages_close_their_lineage() -> None:
         if record["task"] == "anomaly_detection":
             # FR-VIS-005: fitted on defect-free TRAIN images, no classifier input.
             assert "defect-free" in record["lineage"]["training_partitions"]
+        if record["task"] == "ood_detection":
+            # FR-VIS-006: the unknown class is held out of the memory bank.
+            assert "SV-10 excluded" in record["lineage"]["training_partitions"]
 
 
 @pytest.fixture
@@ -46,6 +50,7 @@ def repo(tmp_path: Path) -> Path:
         "services/vision-service/model-packages",
         "evidence/WP-VIS-002",
         "evidence/WP-VIS-003",
+        "evidence/WP-VIS-004",
     ):
         shutil.copytree(REPO / rel, tmp_path / rel)
     return tmp_path
@@ -98,6 +103,7 @@ def test_copy_loads(repo: Path) -> None:
         (lambda r: r["evaluation"].update(sha256="0" * 64), "pinned sha256"),
         (lambda r: r.update(task="tracking"), "task"),
         (lambda r: r.update(task="anomaly_detection"), "anomaly"),
+        (lambda r: r.update(task="ood_detection"), "ood"),
         (lambda r: r.pop("parity"), "fields"),
     ],
 )

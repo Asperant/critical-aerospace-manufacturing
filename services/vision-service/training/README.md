@@ -57,3 +57,13 @@ from defect-free TRAIN images.
 
 The C++ binary has two more modes: `segment` (instance masks) and `raw` (every model
 output). Mask artifacts at runtime follow `vision_service.masks` (`png-mask/1`).
+
+## OOD / UNKNOWN and threshold policy (WP-VIS-004)
+
+Run from the repository root. SV-10 `unknown_pattern` is never in TRAIN. Both
+thresholds are chosen on CALIBRATION and recorded in a ThresholdPolicyVersion under
+`services/vision-service/threshold-policies/` (checked by `python -m vision_service.open_set .`).
+
+    python services/vision-service/training/ood.py fit $WORK/packages/sv-ood
+    python services/vision-service/training/ood.py evaluate $WORK/packages/sv-ood $WORK/packages/sv-detect/model.onnx <out.json>
+    python services/vision-service/training/ood.py parity $WORK/packages/sv-ood $BUILD/ort_infer
