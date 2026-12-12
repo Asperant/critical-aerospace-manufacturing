@@ -1,0 +1,30 @@
+{
+ "schema": "vision.training-record/v1",
+ "task": "sv-ood",
+ "recipe": {
+  "method": "nearest-neighbour distance of frozen crop embeddings to TRAIN known-class elements",
+  "backbone": "torchvision wide_resnet50_2 IMAGENET1K_V1 (frozen)",
+  "backbone_weights_url": "https://download.pytorch.org/models/wide_resnet50_2-95faca4d.pth",
+  "crop": 64,
+  "margin": 0.25,
+  "min_side": 16,
+  "feature_dim": 512,
+  "seed": 20261207,
+  "fit_partition": "TRAIN (SV-10 excluded by the split policy)",
+  "fit_elements": {
+   "spot": 388,
+   "scratch": 62,
+   "ring": 29
+  }
+ },
+ "split": "vision-synthetic-sv-split@1",
+ "dataset_version": "vision-synthetic-sv@1",
+ "final_test_digest": "fae0abd1f85a78d3ce7014b017594f87d3ddc02aa9c20b4eb9ad6421a9979be6",
+ "bank_sha256": "ef58f41d05b81d659f84316c1ba5bf78d03170810c96e547f8c743e0431b3a7f",
+ "onnx_sha256": "464a131f6b18a83f024d1748669771d80cd14a2826c339b80d09de4effc09ead",
+ "environment": {
+  "python": "3.11.16",
+  "torch": "2.15.0+cu132",
+  "torchvision": "0.29.2+cu132"
+ }
+}

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: afc8326c3c472c04a5b457d24a95cfb226ad22bbd70c1b9714a4468d258371b8
+  sha256: a1ebafa2a7d9374ee68cc4965820b500723b4fe222b034a541abbfe51794289e
 requirements:
   FR-GOV-001:
     meta:
@@ -1230,13 +1230,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-004: 02 open-set rule (known-class confidence x OOD score -> KNOWN_CLASS / KNOWN_CLASS_REVIEW_REQUIRED / UNKNOWN_REVIEW_REQUIRED / LOW_CONFIDENCE_REVIEW; only KNOWN_CLASS skips review) with a ThresholdPolicyVersion versioned apart from the models and calibrated on CALIBRATION only; nearest-neighbour OOD ModelPackage evaluated on SYNTHETIC vision-synthetic-sv@1 FINAL_TEST with held-out SV-10 unknown_pattern (not real/public held-out evidence); ONNX parity PASS. Runtime binding is the serving WP; BENCH-VIS-001 and BENCH-RQ4-001 remain pending.'
     realization:
       surface: UNKNOWN/OOD outcome + ThresholdPolicyVersion
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/open_set.py; services/vision-service/threshold-policies/vision-sv-open-set/1.0.0.json; services/vision-service/model-packages/vision-sv-ood-knn/1.0.0/package.json; services/vision-service/training/ood.py
   FR-VIS-007:
     meta:
       class: F1
@@ -6841,7 +6842,10 @@ edges:
 - {"from": "FR-VIS-006", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "DERIVED_FROM", "to": "SYN-INV-28", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-OOD", "applicability": "PLANNED"}
-- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/open_set.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/threshold-policies/vision-sv-open-set/1.0.0.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-sv-ood-knn/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/ood.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-006", "relation": "GOVERNED_BY", "to": "ThresholdPolicyVersion", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "VERIFIED_BY", "to": "TEST-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}

@@ -17,6 +17,8 @@ ONNX artifact -> evaluation and parity reports (02: ModelPackage provenance chai
 WP-VIS-003 adds ``segmentation`` (FR-VIS-004) and ``anomaly_detection`` (FR-VIS-005).
 An anomaly package must be a single ``anomaly`` score whose evaluation report states
 how it is independent of the closed-set classifier (``independence``).
+WP-VIS-004 adds ``ood_detection`` (FR-VIS-006): a single ``unknown`` score whose
+evaluation report measured FINAL_TEST unknown elements held out of training.
 """
 
 from __future__ import annotations
@@ -57,7 +59,13 @@ PACKAGE_FIELDS = frozenset(
     }
 )
 TASKS = frozenset(
-    {"classification", "localization", "segmentation", "anomaly_detection"}
+    {
+        "classification",
+        "localization",
+        "segmentation",
+        "anomaly_detection",
+        "ood_detection",
+    }
 )
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _VERSION = re.compile(r"^\d+\.\d+\.\d+$")
@@ -157,10 +165,25 @@ def load_package(path: Path, repo: Path) -> dict[str, Any]:
         record["classes"] != ["anomaly"] or not evaluation.get("independence")
     ):
         raise _fail("anomaly: one anomaly score with a stated classifier independence")
+    if record["task"] == "ood_detection" and (
+        record["classes"] != ["unknown"] or not _held_out_unknowns(evaluation)
+    ):
+        raise _fail("ood: one unknown score evaluated on held-out unknown classes")
     parity = _report(repo, _obj(record["parity"], "parity"), "parity")
     if parity.get("onnx_sha256") != onnx_sha or parity.get("verdict") != "PASS":
         raise _fail("parity: report must pass for this artifact")
     return record
+
+
+def _held_out_unknowns(evaluation: dict[str, Any]) -> bool:
+    elements = evaluation.get("elements")
+    if not isinstance(elements, dict):
+        return False
+    final = cast(dict[str, Any], elements).get("final")
+    if not isinstance(final, dict):
+        return False
+    count = cast(dict[str, Any], final).get("unknown")
+    return isinstance(count, int) and not isinstance(count, bool) and count > 0
 
 
 def load_packages(repo: Path) -> dict[str, dict[str, Any]]:

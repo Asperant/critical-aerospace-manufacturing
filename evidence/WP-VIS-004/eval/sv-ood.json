@@ -1,0 +1,913 @@
+{
+ "schema": "vision.model-evaluation/v1",
+ "task": "sv-ood",
+ "model_onnx_sha256": "464a131f6b18a83f024d1748669771d80cd14a2826c339b80d09de4effc09ead",
+ "detector_onnx_sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+ "split": "vision-synthetic-sv-split@1",
+ "dataset_version": "vision-synthetic-sv@1",
+ "final_test_digest": "fae0abd1f85a78d3ce7014b017594f87d3ddc02aa9c20b4eb9ad6421a9979be6",
+ "classes": [
+  "unknown"
+ ],
+ "threshold_selection": "Youden J on CALIBRATION elements (known vs SV-10 unknown), per score; applied unchanged to FINAL_TEST",
+ "thresholds": {
+  "anomaly_high": 0.9433070421218872,
+  "confidence_high": 0.42012453079223633
+ },
+ "elements": {
+  "calibration": {
+   "known": 91,
+   "unknown": 26
+  },
+  "final": {
+   "known": 71,
+   "unknown": 14
+  }
+ },
+ "auroc_unknown_vs_known": {
+  "ood_score": 1.0,
+  "ood_score_ci95": [
+   1.0,
+   1.0
+  ],
+  "msp_baseline": 0.96579476861167,
+  "msp_baseline_ci95": [
+   0.910254329004329,
+   1.0
+  ],
+  "combined_normalized": 0.9929577464788732
+ },
+ "decision_table": {
+  "known": {
+   "KNOWN_CLASS": 68,
+   "KNOWN_CLASS_REVIEW_REQUIRED": 0,
+   "UNKNOWN_REVIEW_REQUIRED": 0,
+   "LOW_CONFIDENCE_REVIEW": 3
+  },
+  "unknown": {
+   "KNOWN_CLASS": 0,
+   "KNOWN_CLASS_REVIEW_REQUIRED": 2,
+   "UNKNOWN_REVIEW_REQUIRED": 12,
+   "LOW_CONFIDENCE_REVIEW": 0
+  }
+ },
+ "known_as_unknown_rate": 0.0,
+ "unknown_as_known_rate": 0.0,
+ "unknown_routed_to_review_rate": 1.0,
+ "accepted_known_class_accuracy": 1.0,
+ "accepted_known": 68,
+ "match_iou": 0.1,
+ "element_source": "ground-truth element boxes of the generator (decision rule measured apart from localization)",
+ "rows": [
+  {
+   "image": "sv-00040",
+   "family": "SV-02",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8378845453262329,
+   "ood_score": 0.28204891085624695,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00045",
+   "family": "SV-02",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8730112314224243,
+   "ood_score": 0.3819003403186798,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00047",
+   "family": "SV-02",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.9202017784118652,
+   "ood_score": 0.3074967563152313,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00065",
+   "family": "SV-02",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8365910649299622,
+   "ood_score": 0.4110201597213745,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00070",
+   "family": "SV-02",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.9117641448974609,
+   "ood_score": 0.42462944984436035,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00091",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8647453784942627,
+   "ood_score": 0.42222341895103455,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00091",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.9195296764373779,
+   "ood_score": 0.3599047064781189,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00105",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.9267377853393555,
+   "ood_score": 0.3005056083202362,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00105",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8708793520927429,
+   "ood_score": 0.2826932966709137,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00105",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.6793079376220703,
+   "ood_score": 0.48233532905578613,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00110",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8827105760574341,
+   "ood_score": 0.4809868335723877,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00110",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.9117021560668945,
+   "ood_score": 0.3663334846496582,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00110",
+   "family": "SV-03",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8496121168136597,
+   "ood_score": 0.48200106620788574,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8764407634735107,
+   "ood_score": 0.5011553168296814,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8148372769355774,
+   "ood_score": 0.45736533403396606,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8858460783958435,
+   "ood_score": 0.39302539825439453,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7025244832038879,
+   "ood_score": 0.4583459198474884,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.5238839983940125,
+   "ood_score": 0.4822560250759125,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.6901511549949646,
+   "ood_score": 0.47951915860176086,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.830150842666626,
+   "ood_score": 0.4787341058254242,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.5431990623474121,
+   "ood_score": 0.40940818190574646,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.5399783253669739,
+   "ood_score": 0.40764570236206055,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7661373615264893,
+   "ood_score": 0.4491673707962036,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.4413035809993744,
+   "ood_score": 0.4054929316043854,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8198484182357788,
+   "ood_score": 0.411612868309021,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7859578132629395,
+   "ood_score": 0.4179529547691345,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8817375898361206,
+   "ood_score": 0.42291712760925293,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00132",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.85573410987854,
+   "ood_score": 0.45171836018562317,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00132",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.5638034343719482,
+   "ood_score": 0.5664962530136108,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00132",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8278266191482544,
+   "ood_score": 0.37141865491867065,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00132",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7389896512031555,
+   "ood_score": 0.4888390898704529,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00132",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8825270533561707,
+   "ood_score": 0.40544822812080383,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8900539875030518,
+   "ood_score": 0.3513197898864746,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.664988100528717,
+   "ood_score": 0.4636279344558716,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.841456413269043,
+   "ood_score": 0.46264052391052246,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7711806297302246,
+   "ood_score": 0.4685617983341217,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7544138431549072,
+   "ood_score": 0.490668922662735,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7066563963890076,
+   "ood_score": 0.3919282853603363,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7208653688430786,
+   "ood_score": 0.44796061515808105,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8629220128059387,
+   "ood_score": 0.45853498578071594,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00144",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7031184434890747,
+   "ood_score": 0.6267910003662109,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00144",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8804712891578674,
+   "ood_score": 0.567399263381958,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00144",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.6031500101089478,
+   "ood_score": 0.642439603805542,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00144",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.33581972122192383,
+   "ood_score": 0.6461842060089111,
+   "decision": "LOW_CONFIDENCE_REVIEW"
+  },
+  {
+   "image": "sv-00144",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8342962861061096,
+   "ood_score": 0.6283746361732483,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.5227097272872925,
+   "ood_score": 0.48622792959213257,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.14726686477661133,
+   "ood_score": 0.4239614009857178,
+   "decision": "LOW_CONFIDENCE_REVIEW"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8305346965789795,
+   "ood_score": 0.42125678062438965,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.753150999546051,
+   "ood_score": 0.37475189566612244,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8306941986083984,
+   "ood_score": 0.35840561985969543,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8388926982879639,
+   "ood_score": 0.4137732982635498,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.756702184677124,
+   "ood_score": 0.3589053452014923,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.7670090198516846,
+   "ood_score": 0.44953837990760803,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.37787389755249023,
+   "ood_score": 0.4222307801246643,
+   "decision": "LOW_CONFIDENCE_REVIEW"
+  },
+  {
+   "image": "sv-00164",
+   "family": "SV-05",
+   "true_class": "ring",
+   "unknown": false,
+   "pred_class": "ring",
+   "class_confidence": 0.9721784591674805,
+   "ood_score": 0.5135009288787842,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00165",
+   "family": "SV-05",
+   "true_class": "ring",
+   "unknown": false,
+   "pred_class": "ring",
+   "class_confidence": 0.9680818319320679,
+   "ood_score": 0.3540337383747101,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00168",
+   "family": "SV-05",
+   "true_class": "ring",
+   "unknown": false,
+   "pred_class": "ring",
+   "class_confidence": 0.9704951643943787,
+   "ood_score": 0.27197757363319397,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00218",
+   "family": "SV-06",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.8840316534042358,
+   "ood_score": 0.41579708456993103,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00221",
+   "family": "SV-06",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.8671959638595581,
+   "ood_score": 0.4747515320777893,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00230",
+   "family": "SV-06",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.9316101670265198,
+   "ood_score": 0.45593827962875366,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00240",
+   "family": "SV-07",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.5610638856887817,
+   "ood_score": 0.7061352729797363,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00240",
+   "family": "SV-07",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8854594230651855,
+   "ood_score": 0.5420259833335876,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00261",
+   "family": "SV-07",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.5315262675285339,
+   "ood_score": 0.6842098832130432,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00261",
+   "family": "SV-07",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8117907047271729,
+   "ood_score": 0.3771902024745941,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00266",
+   "family": "SV-07",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.8017397522926331,
+   "ood_score": 0.5665512681007385,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00266",
+   "family": "SV-07",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.911341667175293,
+   "ood_score": 0.575127124786377,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00271",
+   "family": "SV-07",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.5763929486274719,
+   "ood_score": 0.5155799984931946,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00271",
+   "family": "SV-07",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8456460237503052,
+   "ood_score": 0.47215890884399414,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00275",
+   "family": "SV-07",
+   "true_class": "scratch",
+   "unknown": false,
+   "pred_class": "scratch",
+   "class_confidence": 0.9103409051895142,
+   "ood_score": 0.7078042030334473,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00275",
+   "family": "SV-07",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.9182671308517456,
+   "ood_score": 0.28978443145751953,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00282",
+   "family": "SV-08",
+   "true_class": "spot",
+   "unknown": false,
+   "pred_class": "spot",
+   "class_confidence": 0.8670943975448608,
+   "ood_score": 0.4226992428302765,
+   "decision": "KNOWN_CLASS"
+  },
+  {
+   "image": "sv-00363",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.0260804891586304,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00364",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": "scratch",
+   "class_confidence": 0.5226420164108276,
+   "ood_score": 1.2066683769226074,
+   "decision": "KNOWN_CLASS_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00368",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.1551374197006226,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00378",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": "spot",
+   "class_confidence": 0.3250487744808197,
+   "ood_score": 1.0542470216751099,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00381",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.1692911386489868,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00382",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 0.97981196641922,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00383",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": "scratch",
+   "class_confidence": 0.1811373233795166,
+   "ood_score": 1.1676005125045776,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00386",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.0293244123458862,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00387",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.0131479501724243,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00391",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": "scratch",
+   "class_confidence": 0.7688101530075073,
+   "ood_score": 1.061718225479126,
+   "decision": "KNOWN_CLASS_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00393",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.0302854776382446,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00395",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": "spot",
+   "class_confidence": 0.279573917388916,
+   "ood_score": 1.0395179986953735,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00396",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": null,
+   "class_confidence": 0.0,
+   "ood_score": 1.2371217012405396,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  },
+  {
+   "image": "sv-00398",
+   "family": "SV-10",
+   "true_class": "unknown_pattern",
+   "unknown": true,
+   "pred_class": "scratch",
+   "class_confidence": 0.14805996417999268,
+   "ood_score": 1.1680786609649658,
+   "decision": "UNKNOWN_REVIEW_REQUIRED"
+  }
+ ]
+}

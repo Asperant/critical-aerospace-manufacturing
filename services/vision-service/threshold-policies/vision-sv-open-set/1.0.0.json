@@ -1,0 +1,27 @@
+{
+  "schema": "vision.threshold-policy/v1",
+  "policy_id": "vision-sv-open-set",
+  "version": "1.0.0",
+  "rule": "02-open-set/v1",
+  "known_class_model": "vision-sv-defect-detector@1.0.0",
+  "ood_model": "vision-sv-ood-knn@1.0.0",
+  "thresholds": {
+    "known_class_confidence_high": 0.42012453079223633,
+    "anomaly_score_high": 0.9433070421218872
+  },
+  "calibration": {
+    "split": "vision-synthetic-sv-split@1",
+    "partition": "CALIBRATION",
+    "selection": "Youden J on CALIBRATION elements (known vs SV-10 unknown), per score; applied unchanged to FINAL_TEST"
+  },
+  "evaluation": {
+    "path": "evidence/WP-VIS-004/eval/sv-ood.json",
+    "sha256": "0cb43a5585da7dd58acce28154ae3ae461f722d06512c01237f487fa9fb9f4ac"
+  },
+  "review_routing": {
+    "KNOWN_CLASS": false,
+    "KNOWN_CLASS_REVIEW_REQUIRED": true,
+    "UNKNOWN_REVIEW_REQUIRED": true,
+    "LOW_CONFIDENCE_REVIEW": true
+  }
+}
