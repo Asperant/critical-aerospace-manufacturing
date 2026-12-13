@@ -6806,6 +6806,7 @@ NFR-OBS-009:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-OBS-009 L172018"}
   DERIVED_FROM: [ITEM-47, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE]
+  REALIZED_BY: {surface: "OpenObserve telemetry retention (8 days) under the telemetry volume quota", deployable: "cap-observability", ref: "infra/observability/compose.yaml; infra/retention/policy.json; tools/retention/retention.py"}
   MEASUREMENT: {metric: "retained useful Integration logs/metrics/traces under quota", threshold: "≥ 7 days", workload: "Integration storage quota", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
   VERIFIED_BY: [INSP-OBS-RETENTION]
   MITIGATES: [PLAT-R02]
@@ -6977,6 +6978,7 @@ NFR-RES-006:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-006 L172221"}
   DERIVED_FROM: [ITEM-54, NFR-INV-42, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE, ARCH-DATA-CACHE, ARCH-DATA-OBJ]
+  REALIZED_BY: {surface: "retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges", deployable: "platform runtime definition + cap-artifacts", ref: "infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml"}
   MEASUREMENT: {metric: "storage classes without explicit retention/quota limit", threshold: "= 0", workload: "Integration runtime", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-RES-RETENTION]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
