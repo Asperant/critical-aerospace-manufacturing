@@ -245,6 +245,10 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c packages/service-auth/pyproject.toml packages/service-auth/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/service-auth/pyrightconfig.json
+      - name: Accepted hardware and measurement profiles (WP-PLAT-005)
+        run: |
+          uv run --project ci --locked python tools/profiles/profiles.py check
+          uv run --project ci --locked python -m pytest tools/profiles/tests -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
