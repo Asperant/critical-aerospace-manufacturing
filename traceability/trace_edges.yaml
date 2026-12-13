@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f1318a107efe2fbfc59a20c4020313b1fa74521c4377d74e52bbce6e2484d0bf
+  sha256: 489a31879eb126711f03c51dbf0c17ed36ca3eb8406d4b5e8eb7504537160f06
 requirements:
   FR-GOV-001:
     meta:
@@ -4999,15 +4999,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: retained useful Integration logs/metrics/traces under quota
       threshold: ≥ 7 days
       workload: Integration storage quota
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: OpenObserve telemetry retention (8 days) under the telemetry volume quota
+      deployable: cap-observability
+      ref: infra/observability/compose.yaml; infra/retention/policy.json; tools/retention/retention.py
   NFR-REP-001:
     meta:
       class: H0
@@ -5300,15 +5304,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: storage classes without explicit retention/quota limit
       threshold: = 0
       workload: Integration runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges
+      deployable: platform runtime definition + cap-artifacts
+      ref: infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml
   NFR-RES-007:
     meta:
       class: A1
@@ -8886,6 +8894,9 @@ edges:
 - {"from": "NFR-OBS-009", "relation": "DERIVED_FROM", "to": "ITEM-47", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "DERIVED_FROM", "to": "COST-INV-18", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
 - {"from": "NFR-OBS-009", "relation": "VERIFIED_BY", "to": "INSP-OBS-RETENTION", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "MITIGATES", "to": "PLAT-R02", "applicability": "PLANNED"}
 - {"from": "NFR-REP-001", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
@@ -8989,6 +9000,11 @@ edges:
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-CACHE", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "VERIFIED_BY", "to": "INSP-RES-RETENTION", "applicability": "PLANNED"}
 - {"from": "NFR-RES-007", "relation": "DERIVED_FROM", "to": "ITEM-74", "applicability": "PLANNED"}
 - {"from": "NFR-RES-007", "relation": "DERIVED_FROM", "to": "NFR-INV-43", "applicability": "PLANNED"}

@@ -6806,13 +6806,14 @@ NFR-OBS-009:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-OBS-009 L172018"}
   DERIVED_FROM: [ITEM-47, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE]
+  REALIZED_BY: {surface: "OpenObserve telemetry retention (8 days) under the telemetry volume quota", deployable: "cap-observability", ref: "infra/observability/compose.yaml; infra/retention/policy.json; tools/retention/retention.py"}
   MEASUREMENT: {metric: "retained useful Integration logs/metrics/traces under quota", threshold: "≥ 7 days", workload: "Integration storage quota", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
   VERIFIED_BY: [INSP-OBS-RETENTION]
   MITIGATES: [PLAT-R02]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # OpenObserve ZO_COMPACT_DATA_RETENTION_DAYS=8 (>= 7 days; the value is parsed and validated by v1.0.4, a 1-day value is refused at start) under the telemetry volume quota checked by retention.py usage; the 7-day INTEGRATION window inspection pending
 ```
 
 ### 17.NH NFR-REP
@@ -6977,12 +6978,13 @@ NFR-RES-006:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-006 L172221"}
   DERIVED_FROM: [ITEM-54, NFR-INV-42, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE, ARCH-DATA-CACHE, ARCH-DATA-OBJ]
+  REALIZED_BY: {surface: "retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges", deployable: "platform runtime definition + cap-artifacts", ref: "infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml"}
   MEASUREMENT: {metric: "storage classes without explicit retention/quota limit", threshold: "= 0", workload: "Integration runtime", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-RES-RETENTION]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # infra/retention/policy.json classifies every log, telemetry, broker, cache, object-store, database, CI-artifact and build-cache family with an EXPIRE/QUOTA/RETAINED limit; retention.py check enforces it against the Compose definitions and workflows (bounded json-file logs on every container, JetStream max_file_store, Valkey maxmemory, SeaweedFS cap); RC-D artifacts expire via `python -m cap_artifacts expire` (real PostgreSQL/SeaweedFS tests); retention.py usage measures quotas and exports cap.storage.* gauges; the INTEGRATION inspection run pending
 NFR-RES-007:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-007 L172234"}
   DERIVED_FROM: [ITEM-74, NFR-INV-43, DX-INV-35, LOCAL-INV-10]

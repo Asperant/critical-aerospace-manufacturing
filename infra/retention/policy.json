@@ -1,0 +1,247 @@
+{
+  "schema": "cap.retention-policy/v1",
+  "work_package": "WP-OBJ-002",
+  "requirements": [
+    "NFR-RES-006",
+    "NFR-OBS-009",
+    "NFR-RES-004"
+  ],
+  "note": "Every storage family of the platform runtime, the limit that bounds it and where that limit is enforced. `tools/retention/retention.py check` fails when a definition no longer matches this policy or a named volume, service or CI upload is not covered. EXPIRE deletes by age, QUOTA bounds size (refusing writes or failing the usage check, never deleting), RETAINED is canonical or sealed and never expires; it is bounded by the usage quota and the persistent-filesystem headroom.",
+  "headroom": {
+    "min_free_ratio": 0.2,
+    "requirement": "NFR-RES-004"
+  },
+  "classes": [
+    {
+      "id": "container-logs",
+      "families": [
+        "stdout/stderr of every platform and observability container"
+      ],
+      "kind": "QUOTA",
+      "limit": {
+        "max_size": "10m",
+        "max_file": 3
+      },
+      "enforced_by": "Docker json-file rotation (x-logging: &bounded-logging on every service of infra/compose/compose.yaml and infra/observability/compose.yaml)"
+    },
+    {
+      "id": "telemetry",
+      "families": [
+        "OpenTelemetry logs",
+        "metrics",
+        "traces"
+      ],
+      "store": {
+        "compose": "infra/observability/compose.yaml",
+        "service": "openobserve",
+        "volume": "openobserve-data"
+      },
+      "kind": "EXPIRE",
+      "limit": {
+        "days": 8,
+        "min_days": 7,
+        "quota_bytes": 4294967296
+      },
+      "enforced_by": "OpenObserve compactor (ZO_COMPACT_DATA_RETENTION_DAYS); the volume quota is checked by `retention.py usage`"
+    },
+    {
+      "id": "broker",
+      "families": [
+        "NATS JetStream streams (DOMAIN_CRITICAL)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "nats",
+        "volume": "nats-data"
+      },
+      "kind": "QUOTA",
+      "limit": {
+        "max_file_store": "1G",
+        "max_memory_store": "64M"
+      },
+      "enforced_by": "nats-server jetstream limits (configs: nats-config); a full store refuses publishes, published facts never age out (01 Item 72)"
+    },
+    {
+      "id": "cache",
+      "families": [
+        "Valkey cache and short-lived coordination"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "valkey"
+      },
+      "kind": "QUOTA",
+      "limit": {
+        "maxmemory": "192mb",
+        "maxmemory_policy": "allkeys-lru",
+        "persistence": "none"
+      },
+      "enforced_by": "valkey-server --maxmemory with LRU eviction and no persistence"
+    },
+    {
+      "id": "artifacts-ephemeral",
+      "families": [
+        "artifact versions of recovery class RC-D (TEMPORARY_STAGING and other ephemeral artifacts)"
+      ],
+      "store": {
+        "bucket": "cap-artifacts-rc-d"
+      },
+      "kind": "EXPIRE",
+      "limit": {
+        "days": 7
+      },
+      "enforced_by": "`python -m cap_artifacts expire`: registry DELETE_ELIGIBLE -> PENDING_DELETE -> object delete -> DELETED tombstone"
+    },
+    {
+      "id": "artifacts-rebuildable",
+      "families": [
+        "artifact versions of recovery class RC-C (derived, rebuildable)"
+      ],
+      "store": {
+        "bucket": "cap-artifacts-rc-c"
+      },
+      "kind": "QUOTA",
+      "limit": {
+        "quota_bytes": 2147483648
+      },
+      "enforced_by": "`retention.py usage` (registry bytes per class); exceeding it fails the check, rebuildable artifacts are removed only by an explicit operator decision"
+    },
+    {
+      "id": "artifacts-critical",
+      "families": [
+        "artifact versions of recovery class RC-B (critical, backup mandatory)"
+      ],
+      "store": {
+        "bucket": "cap-artifacts-rc-b"
+      },
+      "kind": "RETAINED",
+      "limit": {
+        "quota_bytes": 4294967296
+      },
+      "enforced_by": "never expired; `retention.py usage` quota and the headroom check"
+    },
+    {
+      "id": "object-store",
+      "families": [
+        "SeaweedFS volumes behind every bucket (artifacts, MLflow)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "seaweedfs",
+        "volume": "seaweedfs-data"
+      },
+      "kind": "QUOTA",
+      "limit": {
+        "volume_size_limit_mb": 128,
+        "volume_max": 64
+      },
+      "enforced_by": "seaweedfs -master.volumeSizeLimitMB x -volume.max (hard cap 8 GiB)"
+    },
+    {
+      "id": "experiment-artifacts",
+      "families": [
+        "MLflow run artifacts (cap-mlflow-artifacts)"
+      ],
+      "store": {
+        "bucket": "cap-mlflow-artifacts"
+      },
+      "kind": "RETAINED",
+      "limit": {},
+      "enforced_by": "never expired (research reproducibility); bounded by the object-store hard cap"
+    },
+    {
+      "id": "canonical-databases",
+      "families": [
+        "PostgreSQL (Core, Twin, registries, Temporal, MLflow metadata)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "postgres",
+        "volume": "postgres-data"
+      },
+      "kind": "RETAINED",
+      "limit": {
+        "quota_bytes": 4294967296
+      },
+      "enforced_by": "canonical state never expires; `retention.py usage` quota and the headroom check"
+    },
+    {
+      "id": "workflow-history",
+      "families": [
+        "Temporal closed workflow histories (namespace cap)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "temporal-namespace"
+      },
+      "kind": "EXPIRE",
+      "limit": {
+        "retention": "168h"
+      },
+      "enforced_by": "temporal operator namespace create/update --retention (applied on every start, also to an existing namespace); approval and audit records are not workflow history and are kept by their own stores"
+    },
+    {
+      "id": "identity",
+      "families": [
+        "Keycloak data"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "keycloak",
+        "volume": "keycloak-data"
+      },
+      "kind": "RETAINED",
+      "limit": {
+        "quota_bytes": 268435456
+      },
+      "enforced_by": "`retention.py usage` quota and the headroom check"
+    },
+    {
+      "id": "retrieval-projection",
+      "families": [
+        "Qdrant collections (rebuildable RAG projection)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "qdrant",
+        "volume": "qdrant-data"
+      },
+      "kind": "QUOTA",
+      "limit": {
+        "quota_bytes": 2147483648
+      },
+      "enforced_by": "`retention.py usage`; rebuildable from the corpus registry, never deleted automatically"
+    },
+    {
+      "id": "image-build-cache",
+      "families": [
+        "BuildKit build cache of the shared Docker daemon"
+      ],
+      "kind": "QUOTA",
+      "limit": {
+        "default_keep_storage": "20GB"
+      },
+      "enforced_by": "daemon.json builder.gc (host-level, applied by the host administrator; verified by `retention.py host`)"
+    },
+    {
+      "id": "ci-artifacts",
+      "families": [
+        "GitHub Actions workflow artifacts"
+      ],
+      "kind": "EXPIRE",
+      "limit": {
+        "max_days": 90
+      },
+      "enforced_by": "retention-days on every actions/upload-artifact step"
+    },
+    {
+      "id": "evidence",
+      "families": [
+        "evidence/ records and sealed benchmark evidence"
+      ],
+      "kind": "RETAINED",
+      "limit": {},
+      "enforced_by": "never expired: research integrity (AGENTS.md section 17); text records reviewed in Git"
+    }
+  ]
+}
