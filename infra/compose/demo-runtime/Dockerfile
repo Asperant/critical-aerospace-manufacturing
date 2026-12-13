@@ -6,6 +6,7 @@ COPY packages/contracts /app/packages/contracts
 COPY packages/event-consumer /app/packages/event-consumer
 COPY packages/artifacts /app/packages/artifacts
 COPY packages/observability /app/packages/observability
+COPY packages/service-auth /app/packages/service-auth
 COPY services/manufacturing-core /app/services/manufacturing-core
 COPY services/manufacturing-simulator /app/services/manufacturing-simulator
 COPY services/scheduler-service /app/services/scheduler-service
@@ -19,6 +20,7 @@ RUN pip install --no-cache-dir \
     /app/packages/event-consumer \
     /app/packages/artifacts \
     /app/packages/observability \
+    /app/packages/service-auth \
     /app/services/manufacturing-core \
     /app/services/manufacturing-simulator \
     /app/services/scheduler-service \

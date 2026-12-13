@@ -5751,7 +5751,7 @@ FR-SEC-002:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-002 L170097"}
   DERIVED_FROM: [ITEM-48, SEC-INV-10, SEC-INV-09]
   ALLOCATED_TO: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-SEC-SECRET]
-  REALIZED_BY: {surface: "per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client", deployable: "service identity infrastructure", ref: "infra/compose/service_identities.json; infra/compose/compose.yaml; infra/compose/stack.sh"}  # Valkey ACL and Temporal frontend auth still open: coverage stays ALLOCATED
+  REALIZED_BY: {surface: "per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client; Keycloak client-credentials service principals with audience-bound capability scopes (cap-twin -> manufacturing-core core:facility-state:read) verified by cap_service_auth", deployable: "service identity infrastructure", ref: "infra/compose/service_identities.json; infra/compose/service_clients.json; infra/compose/keycloak_service_clients.py; packages/service-auth; infra/compose/compose.yaml; infra/compose/stack.sh"}  # Valkey ACL and Temporal frontend auth still open: coverage stays ALLOCATED
   GOVERNED_BY: ["service identity/credential matrix"]
   VERIFIED_BY: [TEST-SEC-SVCID, TEST-AUTH-NEG]
   MITIGATES: [SEC-R03]

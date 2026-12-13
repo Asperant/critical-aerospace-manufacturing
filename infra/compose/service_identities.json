@@ -175,11 +175,13 @@
     "demo-twin": {
       "secrets": [
         "CAP_TWIN_RUNTIME_PASSWORD",
-        "CAP_NATS_TWIN_PASSWORD"
+        "CAP_NATS_TWIN_PASSWORD",
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET"
       ],
       "identities": [
         "postgres cap_twin_runtime",
-        "nats cap-twin (its twin-primary durable only)"
+        "nats cap-twin (its twin-primary durable only)",
+        "keycloak cap-twin (client credentials; optional scope core:facility-state:read, audience manufacturing-core)"
       ]
     },
     "demo-bff": {

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b17ffc04026fa690b41bfaaaa3e08e9401a4dfbbf004a152e9265358382f0f7d
+  sha256: 8ca0799e1a8fd02dd0a99f846f936a61b357ac7407d1c910f0d03ab7cd70d47f
 requirements:
   FR-GOV-001:
     meta:
@@ -3133,9 +3133,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client'
+      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client; Keycloak client-credentials service principals with audience-bound capability scopes (cap-twin -> manufacturing-core core:facility-state:read) verified by cap_service_auth'
       deployable: service identity infrastructure
-      ref: infra/compose/service_identities.json; infra/compose/compose.yaml; infra/compose/stack.sh
+      ref: infra/compose/service_identities.json; infra/compose/service_clients.json; infra/compose/keycloak_service_clients.py; packages/service-auth; infra/compose/compose.yaml; infra/compose/stack.sh
   FR-SEC-003:
     meta:
       class: F1
@@ -8112,6 +8112,9 @@ edges:
 - {"from": "FR-SEC-002", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "FR-SEC-002", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SECRET", "applicability": "PLANNED"}
 - {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/service_identities.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/service_clients.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/keycloak_service_clients.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:packages/service-auth", "applicability": "RECORDED"}
 - {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
 - {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
 - {"from": "FR-SEC-002", "relation": "GOVERNED_BY", "to": "service identity/credential matrix", "applicability": "PLANNED"}

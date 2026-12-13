@@ -66,7 +66,8 @@ SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECR
   CAP_S3_MLFLOW_SECRET CAP_QDRANT_API_KEY CAP_KEYCLOAK_SMOKE_CLIENT_SECRET
   CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD
   CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD
-  CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD)
+  CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD
+  CAP_KEYCLOAK_TWIN_CLIENT_SECRET)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -105,6 +106,11 @@ load_credentials() {
   # Service files read by Compose (also by `mfgctl up`), regenerated each time.
   local s3_before=""
   [[ -f "${STATE_DIR}/s3.json" ]] && s3_before="$(cat "${STATE_DIR}/s3.json")"
+  # WP-SEC-002: Twin -> Core facility-state query with a Keycloak client-credentials
+  # token (service_clients.json). Issuer as reached on the platform network.
+  local issuer="http://keycloak:8080/realms/cap-platform"
+  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin\n"
+  local TWIN_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\nCAP_CORE_CLIENT_SCOPE=core:facility-state:read\n"
   ( umask 077
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
     # WP-SEC-002: the NATS server validates one user per client deployable; host
@@ -117,14 +123,14 @@ load_credentials() {
       "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
     printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\n' \
       "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_CORE_PERMISSIONS=core.lot.place_hold\n' \
-      "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-core.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_CORE_PERMISSIONS=core.lot.place_hold\n%b' \
+      "${CAP_CORE_RUNTIME_PASSWORD}" "${SERVICE_AUTH_VERIFIER}" > "${STATE_DIR}/demo-core.env"
     printf 'CAP_CORE_DSN=postgresql://cap_core_runtime:%s@postgres:5432/cap\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-seed.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-relay:%s@nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_NATS_RELAY_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-twin:%s@nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n' \
-      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" > "${STATE_DIR}/demo-twin.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-twin:%s@nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n%bCAP_CORE_CLIENT_SECRET=%s\n' \
+      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${TWIN_CORE_CLIENT}" "${CAP_KEYCLOAK_TWIN_CLIENT_SECRET}" > "${STATE_DIR}/demo-twin.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_NATS_URL=nats://cap-bff:%s@nats:4222\n' \
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
     # WP-PLAT-003: the platform realm's smoke-client secret, resolved by Keycloak on import.
@@ -205,6 +211,9 @@ case "${1:-}" in
       exit 1
     fi
     echo "profiles ${profiles[*]} healthy in $(( $(date +%s) - started )) s (images pre-pulled)"
+    # WP-SEC-002: capability scopes and service-account clients (service_clients.json)
+    # cannot ride the realm import; reconcile them on the live realm and read back.
+    python3 "${HERE}/keycloak_service_clients.py"
     "${COMPOSE[@]}" "${args[@]}" images
     ;;
   down)
@@ -239,6 +248,8 @@ case "${1:-}" in
     echo "CAP_KEYCLOAK_REALM=cap-platform"
     echo "CAP_KEYCLOAK_SMOKE_CLIENT_ID=cap-platform-smoke"
     echo "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET=${CAP_KEYCLOAK_SMOKE_CLIENT_SECRET}"
+    echo "CAP_KEYCLOAK_TWIN_CLIENT_ID=cap-twin"
+    echo "CAP_KEYCLOAK_TWIN_CLIENT_SECRET=${CAP_KEYCLOAK_TWIN_CLIENT_SECRET}"
     echo "CAP_TEMPORAL_ADDRESS=127.0.0.1:${CAP_TEMPORAL_PORT}"
     echo "CAP_TEMPORAL_HTTP_URL=http://127.0.0.1:${CAP_TEMPORAL_HTTP_PORT}"
     echo "CAP_TEMPORAL_NAMESPACE=${CAP_TEMPORAL_NAMESPACE}"
