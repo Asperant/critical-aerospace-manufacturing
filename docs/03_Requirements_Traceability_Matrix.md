@@ -6516,12 +6516,13 @@ NFR-REC-005:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-REC-005 L171683"}
   DERIVED_FROM: [ITEM-42, ITEM-53, CD-INV-16]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE, ARCH-PLAT-CICD]
+  REALIZED_BY: {surface: "operator rollback to a known-good release with rollback-safe migration policy", deployable: "release tooling (cap_release rollback)", ref: "tools/release/src/cap_release/rollback.py; release/migration_compatibility.json"}
   MEASUREMENT: {metric: "rollback decision → known-good compatible release verified", threshold: "≤ 20 min where technically safe", workload: "rollback-safe migration state", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
   VERIFIED_BY: [RESTORE-ROLLBACK-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}  # cap_release rollback: known-good target from the environment's DeploymentRecords, the deploy's supply-chain preflight, schema never reverted (SAME_SCHEMA / declared EXPAND_ONLY allowed, otherwise refused as a restore), digest-pinned rollout + health + smoke, duration recorded; the RESTORE-ROLLBACK-001 INTEGRATION drill pending
 NFR-REC-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-006 L171696"}
   DERIVED_FROM: [ITEM-53, DR-INV-10, DR-INV-30]

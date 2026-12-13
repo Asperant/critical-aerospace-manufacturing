@@ -87,6 +87,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Release tooling lint and tests (WP-CICD-002)"}]},
     {"path": "tools/release/tests/test_migrations.py", "owner": "Yavuz", "work_package": "WP-CICD-003", "families": ["TEST-DEP-MIGRATION"], "test_ids": ["TEST-CICD-003-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Release tooling lint and tests (WP-CICD-002)"}]},
+    {"path": "tools/release/tests/test_rollback.py", "owner": "Yavuz", "work_package": "WP-CICD-005", "families": [], "family_note": "fixture-level decisions of the rollback tool; the 03 family RESTORE-ROLLBACK-001 is the REAL INTEGRATION drill, recorded as evidence", "test_ids": ["TEST-CICD-005-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Release tooling lint and tests (WP-CICD-002)"}]},
     {"path": "tools/release/tests/test_migrations_real.py", "owner": "Yavuz", "work_package": "WP-CICD-003", "families": ["TEST-DEP-MIGRATION"], "test_ids": ["TEST-CICD-003-002"],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Migration stage tests (REAL PostgreSQL, WP-CICD-003)"}]},
     {"path": "tools/mfgctl/tests", "owner": "Yavuz", "work_package": "WP-PLAT-002", "families": ["TEST-PLAT-FABCTL"], "test_ids": ["TEST-PLAT-002-001", "TEST-PLAT-002-002", "TEST-PLAT-002-003", "TEST-PLAT-002-004"],

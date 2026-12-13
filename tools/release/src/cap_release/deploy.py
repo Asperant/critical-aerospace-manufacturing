@@ -24,6 +24,7 @@ from cap_release.manifest import canonical_bytes, fingerprint, validate_manifest
 from cap_release.migrations import (
     MigrationError,
     backend_from_environment,
+    expected_ledger,
     migration_for,
     run_stage,
 )
@@ -96,6 +97,51 @@ def _database_target(manifest: Mapping[str, Any]) -> str | None:
     ):
         return str(cast("dict[str, Any]", target)["identity"])
     return None
+
+
+def run_rollout(host: Host, override: str, stages: list[dict[str, Any]]) -> None:
+    """Rollout, then health, then smoke; each runs only when the one before passed."""
+    r_start = host.now()
+    try:
+        host.rollout(override)
+        stages.append(
+            stage(
+                "rollout",
+                "PASSED",
+                "released services started from their digests",
+                r_start,
+                host.now(),
+            )
+        )
+    except DeployError as exc:
+        stages.append(stage("rollout", "FAILED", str(exc), r_start, host.now()))
+    if stages[-1]["result"] == "PASSED":
+        h_start = host.now()
+        bad = host.unhealthy()
+        stages.append(
+            stage(
+                "health",
+                "FAILED" if bad else "PASSED",
+                f"not healthy: {bad}" if bad else "every service healthy",
+                h_start,
+                host.now(),
+            )
+        )
+    if stages[-1]["result"] == "PASSED":
+        s_start = host.now()
+        try:
+            ok, note = host.smoke(), ""
+        except DeployError as exc:
+            ok, note = False, f": {exc}"
+        stages.append(
+            stage(
+                "smoke",
+                "PASSED" if ok else "FAILED",
+                "REAL smoke checks passed" if ok else f"REAL smoke checks failed{note}",
+                s_start,
+                host.now(),
+            )
+        )
 
 
 def deploy(
@@ -204,50 +250,7 @@ def deploy(
         if stages[-1]["result"] == "FAILED":
             stop("migration failed; nothing was rolled out")
         else:
-            # --- rollout ---------------------------------------------------------
-            r_start = host.now()
-            try:
-                host.rollout(render_override(registry, manifest))
-                stages.append(
-                    stage(
-                        "rollout",
-                        "PASSED",
-                        "released services started from their digests",
-                        r_start,
-                        host.now(),
-                    )
-                )
-            except DeployError as exc:
-                stages.append(stage("rollout", "FAILED", str(exc), r_start, host.now()))
-            if stages[-1]["result"] == "PASSED":
-                h_start = host.now()
-                bad = host.unhealthy()
-                stages.append(
-                    stage(
-                        "health",
-                        "FAILED" if bad else "PASSED",
-                        f"not healthy: {bad}" if bad else "every service healthy",
-                        h_start,
-                        host.now(),
-                    )
-                )
-            if stages[-1]["result"] == "PASSED":
-                s_start = host.now()
-                try:
-                    ok, note = host.smoke(), ""
-                except DeployError as exc:
-                    ok, note = False, f": {exc}"
-                stages.append(
-                    stage(
-                        "smoke",
-                        "PASSED" if ok else "FAILED",
-                        "REAL smoke checks passed"
-                        if ok
-                        else f"REAL smoke checks failed{note}",
-                        s_start,
-                        host.now(),
-                    )
-                )
+            run_rollout(host, render_override(registry, manifest), stages)
             stop("an earlier stage did not pass")
             result = (
                 "SUCCEEDED"
@@ -446,3 +449,62 @@ class SystemHost:
         (self.state / "records" / f"{record['record_id']}.json").write_text(
             json.dumps(record, indent=2, sort_keys=True) + "\n", "utf-8"
         )
+
+    def history(self) -> list[dict[str, Any]]:
+        folder = self.state / "records"
+        paths: list[Path] = sorted(folder.glob("*.json")) if folder.is_dir() else []
+        return [
+            cast("dict[str, Any]", json.loads(path.read_text("utf-8")))
+            for path in paths
+        ]
+
+    def stored_release(self, release_id: str) -> dict[str, Any] | None:
+        path = self.state / "releases" / f"{release_id}.json"
+        if not path.is_file():
+            return None
+        return cast("dict[str, Any]", json.loads(path.read_text("utf-8")))
+
+    def schema_compatibility(
+        self, target: Mapping[str, Any], replaced: Mapping[str, Any] | None
+    ) -> tuple[str, str]:
+        """The rollback migration policy against the live database (see rollback.py)."""
+        from cap_release.rollback import (
+            COMPATIBILITY_FILE,
+            compatible_versions,
+            migration_compatibility,
+        )
+
+        bound = _database_target(target)
+        if bound is None:
+            return "NOT_APPLICABLE", "the target release binds no database schema"
+        declarations: str | None = None
+        if replaced is not None:
+            commit = str(cast("dict[str, Any]", replaced["source"])["commit"])
+            shown = self._run(["git", "show", f"{commit}:{COMPATIBILITY_FILE}"])
+            declarations = shown.stdout if shown.returncode == 0 else None
+        try:
+            declared = compatible_versions(declarations)
+        except ValueError as exc:
+            return "UNKNOWN", str(exc)
+        registry = load_registry(self.root)
+        verdicts: list[tuple[str, str]] = []
+        for part in bound.split(";"):
+            try:
+                migration = migration_for(registry, part)
+                expected = expected_ledger(self.root, migration)
+                if (
+                    not expected
+                    or f"{migration.component}:{expected[-1].version}" != part
+                ):
+                    return "UNKNOWN", f"this checkout does not end at {part}"
+                ledger = backend_from_environment(self.root).ledger()
+            except MigrationError as exc:
+                return "UNKNOWN", str(exc)
+            verdicts.append(
+                migration_compatibility(
+                    expected, ledger, declared.get(migration.component, set())
+                )
+            )
+        order = ["UNSAFE", "UNKNOWN", "EXPAND_ONLY", "SAME_SCHEMA"]
+        verdicts.sort(key=lambda v: order.index(v[0]))
+        return verdicts[0][0], "; ".join(detail for _, detail in verdicts)

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f1318a107efe2fbfc59a20c4020313b1fa74521c4377d74e52bbce6e2484d0bf
+  sha256: 8cc162ea429157a93dd9e30b3da940229be7c293368b07a7113ec5a01f640d22
 requirements:
   FR-GOV-001:
     meta:
@@ -4467,7 +4467,7 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -4476,6 +4476,10 @@ requirements:
       workload: rollback-safe migration state
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: operator rollback to a known-good release with rollback-safe migration policy
+      deployable: release tooling (cap_release rollback)
+      ref: tools/release/src/cap_release/rollback.py; release/migration_compatibility.json
   NFR-REC-006:
     meta:
       class: H0
@@ -8701,6 +8705,8 @@ edges:
 - {"from": "NFR-REC-005", "relation": "DERIVED_FROM", "to": "CD-INV-16", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
+- {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/rollback.py", "applicability": "RECORDED"}
+- {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:release/migration_compatibility.json", "applicability": "RECORDED"}
 - {"from": "NFR-REC-005", "relation": "VERIFIED_BY", "to": "RESTORE-ROLLBACK-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-10", "applicability": "PLANNED"}
