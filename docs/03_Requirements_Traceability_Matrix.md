@@ -4416,7 +4416,7 @@ FR-VIS-004:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-004 L169930"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CVEVAL-INV-05]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "segmentation output (masks as object artifacts)", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "segmentation output (masks as object artifacts)", deployable: "vision-service", ref: "services/vision-service/src/vision_service/masks.py; services/vision-service/model-packages/vision-ksdd2-defect-segmenter/1.0.0/package.json; services/vision-service/training/segment.py; services/vision-service/cpp/ort_infer/"}
   USES_DATA: ["Vision DatasetVersion/SplitManifest"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001]
@@ -4424,30 +4424,33 @@ FR-VIS-004:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-003: masks stored as png-mask/1 inspection_mask artifacts referenced by defects[].mask_artifact; YOLO11n-seg on kolektorsdd2@1 evaluated on the sealed upstream test split with pixel IoU/Dice (bootstrap CIs) against the F2 baseline; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending."
 FR-VIS-005:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-005 L169931"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CVEVAL-INV-06]
   ALLOCATED_TO: [ARCH-VIS-OOD, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "anomaly model path (independent of classifier)", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "anomaly model path (independent of classifier)", deployable: "vision-service", ref: "services/vision-service/model-packages/vision-ksdd2-anomaly-patchcore/1.0.0/package.json; services/vision-service/training/anomaly.py; services/vision-service/src/vision_service/model_packages.py; services/vision-service/cpp/ort_infer/"}
   USES_MODEL: ["Vision anomaly ModelPackage"]
   VERIFIED_BY: [TEST-VIS-OOD, BENCH-VIS-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-003: PatchCore-style patch-memory model fitted only on defect-free TRAIN images of kolektorsdd2@1 (no classifier output or class label as input); image- and pixel-level separability on the sealed upstream test split with bootstrap CIs; ONNX parity PASS. UNKNOWN/OOD emission and ThresholdPolicyVersion are WP-VIS-004; BENCH-VIS-001 remains pending."
 FR-VIS-006:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-006 L169932"}
   DERIVED_FROM: [ITEM-16, CV-INV-06, CVEVAL-INV-07, SYN-INV-28]
   ALLOCATED_TO: [ARCH-VIS-OOD]
-  REALIZED_BY: {surface: "UNKNOWN/OOD outcome + ThresholdPolicyVersion", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "UNKNOWN/OOD outcome + ThresholdPolicyVersion", deployable: "vision-service", ref: "services/vision-service/src/vision_service/open_set.py; services/vision-service/threshold-policies/vision-sv-open-set/1.0.0.json; services/vision-service/model-packages/vision-sv-ood-knn/1.0.0/package.json; services/vision-service/training/ood.py"}
   GOVERNED_BY: ["ThresholdPolicyVersion"]
   VERIFIED_BY: [TEST-VIS-OOD, BENCH-VIS-001, BENCH-RQ4-001]
   MITIGATES: [VIS-R04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-004: 02 open-set rule (known-class confidence x OOD score -> KNOWN_CLASS / KNOWN_CLASS_REVIEW_REQUIRED / UNKNOWN_REVIEW_REQUIRED / LOW_CONFIDENCE_REVIEW; only KNOWN_CLASS skips review) with a ThresholdPolicyVersion versioned apart from the models and calibrated on CALIBRATION only; nearest-neighbour OOD ModelPackage evaluated on SYNTHETIC vision-synthetic-sv@1 FINAL_TEST with held-out SV-10 unknown_pattern (not real/public held-out evidence); ONNX parity PASS. Runtime binding is the serving WP; BENCH-VIS-001 and BENCH-RQ4-001 remain pending."
 FR-VIS-007:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-007 L169933"}
   DERIVED_FROM: [ITEM-16, ITEM-17, CV-INV-05, VMLOPS-INV-02]
@@ -5038,7 +5041,7 @@ FR-SCH-006:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-006 L170007"}
   DERIVED_FROM: [ITEM-19, ITEM-84, SCH-INV-09]
   ALLOCATED_TO: [ARCH-SCH-VALIDATOR, ARCH-AUTO-WORKFLOW]
-  REALIZED_BY: {surface: "execution-eligibility flag gated by validator result; Automation rejects ineligible", deployable: "scheduler-service + automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "execution-eligibility flag gated by validator result; Automation rejects ineligible", deployable: "scheduler-service + automation-service", ref: "services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; an eligibility field in the RecoveryPlan contract (the published contract carries none and derives eligibility at the execution boundary), a supported plan-content integrity check (the producer digest rule is unpublished, so nothing is eligible yet), the real independent-validator provider and its attestation, and the Core snapshot fields that make VALID reachable remain TBD_BY_IMPLEMENTATION"}
   EXPOSED_BY: ["IC-SCH-004 RecoveryPlan (eligibility)"]
   VERIFIED_BY: [TEST-SCH-VALIDATOR]
   EXERCISED_IN: [AV-SCEN-01]
@@ -5046,7 +5049,8 @@ FR-SCH-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-VALID-002): a derived, fail-closed eligibility decision at the Automation boundary (no plan, producer or caller can set it); INCOMPLETE, INVALID, untrusted, unbound, stale or missing validation is never eligible, and without a supported plan-content integrity check (none exists) nothing is eligible. Development test doubles; no run evidence and no EvidenceID. Whether the RecoveryPlan contract should also carry an eligibility field is an open change-control question: the published contract says eligibility is not payload-carried. Realization is not verification."
 FR-SCH-007:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-007 L170008"}
   DERIVED_FROM: [ITEM-19, DT-INV-07, INT-INV-07]
@@ -5139,14 +5143,15 @@ FR-SCH-014:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-014 L170015"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-04, INT-INV-11]
   ALLOCATED_TO: [ARCH-SCH-VALIDATOR, ARCH-AI-PROPOSAL]
-  REALIZED_BY: {surface: "AI-originated plan requests routed through validator (no bypass path)", deployable: "scheduler-service ↔ ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "AI-originated plan requests routed through validator (no bypass path)", deployable: "scheduler-service ↔ ai-intelligence-service", ref: "services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; the Scheduler to ai-intelligence request routing, a supported plan-content integrity check and a real validator provider remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-SCH-VALIDATOR, TEST-AUTH-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-VALID-002): the gate has no origin input and no waiver, so a plan from the Scheduler, an AI proposal, a human edit or a fallback takes the same path, and nothing is eligible without a supported content-integrity check (none exists); tests use doubles. The Scheduler to ai-intelligence request routing and a real validator provider are not implemented. Realization is not verification."
 FR-SCH-015:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-015 L170016"}
   DERIVED_FROM: [ITEM-19, ITEM-33, NFR-INV-53]
@@ -5717,7 +5722,7 @@ FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) and measurement profile MP-UI-STATE-VISIBILITY-01 records with host/envelope checks; runner/demo manifest binding pending
   USES_DATA: ["EnvironmentManifest", "ReleaseManifest", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, INSP-GOV-ACCEPT, BENCH-FBC-001]
   EXERCISED_IN: [DEMO-GS01-001]
