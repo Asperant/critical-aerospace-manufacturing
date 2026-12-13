@@ -6603,7 +6603,7 @@ NFR-SEC-002:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; image OS layers and the formal release run pending
 NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]

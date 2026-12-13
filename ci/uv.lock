@@ -1969,5 +1969,5 @@ requires-dist = [
     { name = "cap-observability", editable = "../packages/observability" },
     { name = "nats-py", specifier = ">=2.9,<3" },
     { name = "numpy", specifier = ">=2,<3" },
-    { name = "pillow", specifier = ">=12,<13" },
+    { name = "pillow", specifier = ">=12,<14" },
 ]
