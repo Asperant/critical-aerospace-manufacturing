@@ -149,3 +149,21 @@ construction of that trusted context, task-policy selection, durable
 checkpointing, task-specific RCA contracts, and AV-SCEN-01 integration remain
 application integration work. This component cannot execute protected
 manufacturing actions; recommendations remain proposals for Automation/HITL.
+
+## BGE-M3 dense retrieval profile
+
+`ai_intelligence.rag.bge_m3.BgeM3DenseEncoder` implements the owner-approved
+OD-RAG-02 initial dense profile. It pins the BAAI/bge-m3 model revision and
+verifies the local weight and tokenizer artifacts before inference. The
+model/profile identity binds that revision, software versions, normalization,
+sequence length, and bounded batch/thread settings. Install its optional
+`rag-bge-m3` dependency set from the locked AI Intelligence project when using
+this encoder; inference runs locally on CPU with batch size 2, two Torch
+threads, and a 512-token maximum.
+
+`QdrantRetriever` combines the existing lexical sparse representation with the
+normalized dense vector using Qdrant-native reciprocal-rank fusion. Retrieval
+still requires the exact `CorpusVersion`, `RetrievalProfile`, and rights/lifecycle
+eligibility policy. The bounded Qdrant smoke is operational evidence only; it
+does not establish relevance quality or acceptance. The approved DEV/CAL
+relevance partition is required for that evaluation, and FINAL remains isolated.
