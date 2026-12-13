@@ -6597,13 +6597,14 @@ NFR-SEC-002:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-002 L171770"}
   DERIVED_FROM: [ITEM-49, NFR-INV-28, SC-INV-13]
   ALLOCATED_TO: [ARCH-SEC-SUPPLYCHAIN]
+  REALIZED_BY: {surface: "lock and image SBOM vulnerability scan with disposition policy", deployable: "CI (t1-static, release)", ref: "ci/scripts/check_vulnerabilities.py; ci/vulnerability_dispositions.json; ci/scripts/check_sbom.py; .github/workflows/release.yml"}
   MEASUREMENT: {metric: "known unmitigated Critical vulnerabilities in mandatory deployed components", threshold: "= 0 (High → documented disposition)", workload: "final accepted release", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-SUPPLYCHAIN]
   MITIGATES: [SEC-R06]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; image OS layers and the formal release run pending
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; check_sbom.py reads every release image SPDX SBOM back (dry-run OCI layout on PRs, published index on main) and requires every locked package in it, and reports (report-only, OSV distribution advisories carry no severity) the OS-layer deb/apk findings per image; third-party runtime images, OS-layer gating and the formal release run pending
 NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]
@@ -6866,16 +6867,18 @@ NFR-REP-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-005 L172084"}
   DERIVED_FROM: [ITEM-74, DX-INV-21, DX-INV-20]
   ALLOCATED_TO: [ARCH-CTR-VERSIONING, ARCH-PLAT-CICD]
+  REALIZED_BY: {surface: "generated client/contract registry and drift check", deployable: "CI (t1-static, release plan)", ref: "ci/scripts/check_generated.py; ci/generated_artifacts.json"}
   MEASUREMENT: {metric: "known stale generated runtime-required clients/contracts in formal release", threshold: "= 0", workload: "formal release", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-REP-CODEGEN]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_generated.py: every tracked file with a generated-file marker must be in ci/generated_artifacts.json with generator, sources and a drift command; t1-static and the release plan run every drift command (web contract types from the BFF contracts) and a stale artifact fails the release; the formal TEST-REP-CODEGEN release run pending
 NFR-REP-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-006 L172095"}
   DERIVED_FROM: [ITEM-49, SC-INV-03, DX-INV-12]
   ALLOCATED_TO: [ARCH-SEC-SUPPLYCHAIN, ARCH-PLAT-CICD]
+  REALIZED_BY: {surface: "dependency lock, image digest and action SHA pinning check", deployable: "CI (t1-static)", ref: "ci/scripts/check_supply_chain.py"}
   MEASUREMENT: {metric: "unlocked/unpinned mandatory dependencies; unbounded latest in formal identity", threshold: "= 0", workload: "formal runtime identity", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-REP-LOCKS]
   EXECUTED_AS: []  # NOT_YET_EXECUTED

@@ -1,4 +1,6 @@
 FROM node:24.15.0-alpine AS build
+# WP-CICD-004: include this build stage in the SBOM so the bundled npm dependencies are listed.
+ARG BUILDKIT_SBOM_SCAN_STAGE=true
 WORKDIR /app
 COPY services/command-center-web/package.json services/command-center-web/package-lock.json ./
 RUN npm ci
