@@ -195,6 +195,17 @@ def definition_problems(root: Path, policy: Mapping[str, Any]) -> list[str]:
             "valkey: persistence must stay disabled (--save '' --appendonly no)"
         )
 
+    namespace = " ".join(_command(services.get("temporal-namespace") or {}))
+    retention_value = by_id["workflow-history"]["limit"]["retention"]
+    for verb in ("create", "update"):
+        if not re.search(
+            rf"namespace {verb} [^;]*--retention {re.escape(retention_value)}",
+            namespace,
+        ):
+            problems.append(
+                f"temporal-namespace: namespace {verb} must set --retention {retention_value}"
+            )
+
     weed = _command(services.get("seaweedfs") or {})
     store = by_id["object-store"]["limit"]
     if _flag(weed, "-master.volumeSizeLimitMB") != str(

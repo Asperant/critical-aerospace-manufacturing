@@ -318,7 +318,8 @@ services:
       - >-
         set -eu;
         temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1 ||
-        temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE";
+        temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h;
+        temporal operator namespace update -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h;
         echo "namespace $$CAP_TEMPORAL_NAMESPACE registered";
         exec sleep infinity
     healthcheck:

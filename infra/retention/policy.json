@@ -166,6 +166,21 @@
       "enforced_by": "canonical state never expires; `retention.py usage` quota and the headroom check"
     },
     {
+      "id": "workflow-history",
+      "families": [
+        "Temporal closed workflow histories (namespace cap)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "temporal-namespace"
+      },
+      "kind": "EXPIRE",
+      "limit": {
+        "retention": "168h"
+      },
+      "enforced_by": "temporal operator namespace create/update --retention (applied on every start, also to an existing namespace); approval and audit records are not workflow history and are kept by their own stores"
+    },
+    {
       "id": "identity",
       "families": [
         "Keycloak data"

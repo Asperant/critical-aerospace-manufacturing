@@ -137,6 +137,13 @@ def _valkey(data: dict[str, Any]) -> None:
     data["services"]["valkey"]["command"] = ["valkey-server", "--appendonly", "yes"]
 
 
+def _temporal(data: dict[str, Any]) -> None:
+    data["services"]["temporal-namespace"]["command"] = [
+        c.replace(" --retention 168h", "")
+        for c in data["services"]["temporal-namespace"]["command"]
+    ]
+
+
 def _seaweed(data: dict[str, Any]) -> None:
     data["services"]["seaweedfs"]["command"] = ["server", "-dir=/data", "-s3"]
 
@@ -173,6 +180,11 @@ def _seaweed(data: dict[str, Any]) -> None:
         ("infra/compose/compose.yaml", _nats_store, "max_file_store must be 1G"),
         ("infra/compose/compose.yaml", _valkey, "valkey:"),
         ("infra/compose/compose.yaml", _seaweed, "seaweedfs:"),
+        (
+            "infra/compose/compose.yaml",
+            _temporal,
+            "temporal-namespace: namespace create must set --retention 168h",
+        ),
     ],
 )
 def test_definition_drift_is_detected(
