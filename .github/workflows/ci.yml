@@ -241,6 +241,10 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/artifacts/pyrightconfig.json
+      - name: Service token verification and client credentials (WP-SEC-002)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/service-auth/pyproject.toml packages/service-auth/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project packages/service-auth/pyrightconfig.json
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
