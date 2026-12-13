@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f1318a107efe2fbfc59a20c4020313b1fa74521c4377d74e52bbce6e2484d0bf
+  sha256: 20c17e7ed77e198ddcc47a884b8891e0aceb697c792eab200b8ffd593ab7756c
 requirements:
   FR-GOV-001:
     meta:
@@ -4999,9 +4999,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: retained useful Integration logs/metrics/traces under quota
       threshold: ≥ 7 days
@@ -5300,9 +5300,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: storage classes without explicit retention/quota limit
       threshold: = 0

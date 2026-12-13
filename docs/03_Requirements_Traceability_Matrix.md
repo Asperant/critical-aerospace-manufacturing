@@ -6812,7 +6812,7 @@ NFR-OBS-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # OpenObserve ZO_COMPACT_DATA_RETENTION_DAYS=8 (>= 7 days; the value is parsed and validated by v1.0.4, a 1-day value is refused at start) under the telemetry volume quota checked by retention.py usage; the 7-day INTEGRATION window inspection pending
 ```
 
 ### 17.NH NFR-REP
@@ -6982,7 +6982,7 @@ NFR-RES-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # infra/retention/policy.json classifies every log, telemetry, broker, cache, object-store, database, CI-artifact and build-cache family with an EXPIRE/QUOTA/RETAINED limit; retention.py check enforces it against the Compose definitions and workflows (bounded json-file logs on every container, JetStream max_file_store, Valkey maxmemory, SeaweedFS cap); RC-D artifacts expire via `python -m cap_artifacts expire` (real PostgreSQL/SeaweedFS tests); retention.py usage measures quotas and exports cap.storage.* gauges; the INTEGRATION inspection run pending
 NFR-RES-007:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-007 L172234"}
   DERIVED_FROM: [ITEM-74, NFR-INV-43, DX-INV-35, LOCAL-INV-10]
