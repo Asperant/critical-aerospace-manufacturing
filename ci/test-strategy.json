@@ -45,6 +45,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Service token verification and client credentials (WP-SEC-002)"}]},
     {"path": "infra/compose/tests/test_keycloak_service_clients.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-004"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Platform composition definition tests (WP-PLAT-001)"}]},
+    {"path": "infra/compose/tests/test_qdrant_roles_integration.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-007"],
+     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
     {"path": "infra/compose/tests/test_service_clients_integration.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID", "TEST-SEC-AUTHN"], "test_ids": ["TEST-SEC-002-006"],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
     {"path": "tools/demo-runtime/tests/test_service_auth_wiring.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-005"],

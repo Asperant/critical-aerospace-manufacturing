@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 8ca0799e1a8fd02dd0a99f846f936a61b357ac7407d1c910f0d03ab7cd70d47f
+  sha256: 08f7bc90a1f1c2aa72edbcb90bfd9ae717bf7d71940ee3a897c525bf2f422500
 requirements:
   FR-GOV-001:
     meta:
@@ -3133,7 +3133,7 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client; Keycloak client-credentials service principals with audience-bound capability scopes (cap-twin -> manufacturing-core core:facility-state:read) verified by cap_service_auth'
+      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client; Keycloak client-credentials service principals with audience-bound capability scopes (cap-twin -> manufacturing-core core:facility-state:read) verified by cap_service_auth; Qdrant API key (RAG projection writer) separated from a read-only retrieval key'
       deployable: service identity infrastructure
       ref: infra/compose/service_identities.json; infra/compose/service_clients.json; infra/compose/keycloak_service_clients.py; packages/service-auth; infra/compose/compose.yaml; infra/compose/stack.sh
   FR-SEC-003:

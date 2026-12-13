@@ -67,7 +67,7 @@ SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECR
   CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD
   CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD
   CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD
-  CAP_KEYCLOAK_TWIN_CLIENT_SECRET)
+  CAP_KEYCLOAK_TWIN_CLIENT_SECRET CAP_QDRANT_READ_API_KEY)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -139,7 +139,10 @@ load_credentials() {
     # WP-PLAT-003: Temporal server (POSTGRES_PWD) and its schema job (SQL_PASSWORD),
     # both as the cap_temporal role (WP-SEC-002).
     printf 'POSTGRES_PWD=%s\nSQL_PASSWORD=%s\n' "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" > "${STATE_DIR}/temporal.env"
-    printf 'QDRANT__SERVICE__API_KEY=%s\n' "${CAP_QDRANT_API_KEY}" > "${STATE_DIR}/qdrant.env"
+    # WP-SEC-002: Qdrant validates two keys. The API key may index and rebuild (RAG
+    # projection writer); the read-only key can only read and search (retrieval).
+    printf 'QDRANT__SERVICE__API_KEY=%s\nQDRANT__SERVICE__READ_ONLY_API_KEY=%s\n' \
+      "${CAP_QDRANT_API_KEY}" "${CAP_QDRANT_READ_API_KEY}" > "${STATE_DIR}/qdrant.env"
     # MLflow: only the one-shot init job sees the S3 admin identity (bucket creation);
     # the server gets its own database role (WP-SEC-002) and its bucket-scoped identity.
     printf 'CAP_S3_ADMIN_ACCESS_KEY=%s\nCAP_S3_ADMIN_SECRET_KEY=%s\n' \
@@ -255,6 +258,7 @@ case "${1:-}" in
     echo "CAP_TEMPORAL_NAMESPACE=${CAP_TEMPORAL_NAMESPACE}"
     echo "CAP_QDRANT_URL=http://127.0.0.1:${CAP_QDRANT_PORT}"
     echo "CAP_QDRANT_API_KEY=${CAP_QDRANT_API_KEY}"
+    echo "CAP_QDRANT_READ_API_KEY=${CAP_QDRANT_READ_API_KEY}"
     echo "CAP_MLFLOW_URL=http://127.0.0.1:${CAP_MLFLOW_PORT}"
     ;;
   status)

@@ -17,7 +17,8 @@
       "CAP_DEMO_USER_PASSWORD"
     ],
     "qdrant": [
-      "CAP_QDRANT_API_KEY"
+      "CAP_QDRANT_API_KEY",
+      "CAP_QDRANT_READ_API_KEY"
     ],
     "nats": [
       "CAP_NATS_RELAY_PASSWORD",
@@ -110,10 +111,11 @@
     },
     "qdrant": {
       "secrets": [
-        "CAP_QDRANT_API_KEY"
+        "CAP_QDRANT_API_KEY",
+        "CAP_QDRANT_READ_API_KEY"
       ],
       "identities": [
-        "vector store validating its API key"
+        "vector store validating its API key (RAG projection writer: index, rebuild) and its read-only key (RAG retrieval: read and search only)"
       ]
     },
     "mlflow-init": {
@@ -205,6 +207,7 @@
     "temporal": "frontend has no client authentication; only temporal-namespace talks to it on the platform network"
   },
   "host_identities": {
-    "cap-monitor": "read-only NATS user for host tooling (stack.sh env CAP_NATS_URL, AV scenarios), from nats-host.env"
+    "cap-monitor": "read-only NATS user for host tooling (stack.sh env CAP_NATS_URL, AV scenarios), from nats-host.env",
+    "qdrant-reader": "read-only Qdrant key for RAG retrieval clients (stack.sh env CAP_QDRANT_READ_API_KEY); CAP_QDRANT_API_KEY stays with index/rebuild tooling"
   }
 }
