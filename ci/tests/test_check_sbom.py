@@ -16,9 +16,12 @@ from check_sbom import (
     documents_from_imagetools,
     documents_from_oci_archive,
     main,
+    os_packages,
+    os_vulnerability_report,
     sbom_packages,
     verify,
 )
+from check_vulnerabilities import Package, ScanUnavailable
 
 ROOT = Path(__file__).resolve().parents[2]
 HASH = "--hash=sha256:" + "ab" * 32
@@ -281,3 +284,64 @@ def test_cli_writes_spdx_and_summary_and_exits_by_verdict(tmp_path: Path) -> Non
         )
         == 2
     )
+
+
+DEB = "pkg:deb/debian/libssl3t64@3.5.1-1?arch=amd64&distro=debian-13.1&upstream=openssl"
+APK = "pkg:apk/alpine/busybox@1.37.0-r18?arch=x86_64&distro=alpine-3.22.1"
+
+
+def test_os_packages_map_to_osv_distribution_ecosystems() -> None:
+    packages, unmapped = os_packages(
+        [
+            spdx(
+                ("libssl3t64", "3.5.1-1", DEB),
+                ("busybox", "1.37.0-r18", APK),
+                ("odd", "1", "pkg:deb/ubuntu/odd@1?distro=ubuntu-24.04"),
+                ("flask", "3.1.0", "pkg:pypi/flask@3.1.0"),
+            )
+        ]
+    )
+    assert packages == {
+        Package("Debian:13", "openssl", "3.5.1-1"),
+        Package("Alpine:v3.22", "busybox", "1.37.0-r18"),
+    }
+    assert unmapped == ["pkg:deb/ubuntu/odd@1?distro=ubuntu-24.04"]
+
+
+def test_os_report_lists_findings_without_gating() -> None:
+    def fetch(url: str, body: dict[str, Any] | None) -> Any:
+        if url.endswith("/querybatch"):
+            assert body is not None
+            return {
+                "results": [
+                    {"vulns": [{"id": "DEBIAN-CVE-2026-0001"}]}
+                    if q["package"]["name"] == "openssl"
+                    else {}
+                    for q in body["queries"]
+                ]
+            }
+        return {
+            "id": "DEBIAN-CVE-2026-0001",
+            "affected": [
+                {
+                    "package": {"ecosystem": "Debian:13", "name": "openssl"},
+                    "ranges": [{"events": [{"introduced": "0"}, {"fixed": "3.5.2-1"}]}],
+                }
+            ],
+        }
+
+    report = os_vulnerability_report(
+        "demo-runtime", [spdx(("a", "1", DEB), ("b", "1", APK))], fetch
+    )
+    assert report["status"] == "SCANNED" and report["policy"] == "REPORT_ONLY"
+    assert report["os_packages"] == 2 and report["fixable"] == 1
+    assert report["severity_counts"]["UNKNOWN"] == 1
+    assert report["findings"][0]["fixed"] == ["3.5.2-1"]
+
+
+def test_unreachable_osv_is_reported_unavailable_not_clean() -> None:
+    def fetch(url: str, body: dict[str, Any] | None) -> Any:
+        raise ScanUnavailable("offline")
+
+    report = os_vulnerability_report("mlflow", [spdx(("a", "1", DEB))], fetch)
+    assert report["status"] == "UNAVAILABLE" and "severity_counts" not in report

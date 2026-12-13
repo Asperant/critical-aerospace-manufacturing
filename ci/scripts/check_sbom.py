@@ -25,6 +25,7 @@ import json
 import re
 import sys
 import tarfile
+import urllib.parse
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -160,6 +161,112 @@ def sbom_packages(documents: Sequence[Mapping[str, Any]]) -> set[tuple[str, str,
     return found
 
 
+def _distro_ecosystem(kind: str, distro: str) -> str | None:
+    """OSV ecosystem of a deb/apk purl ``distro`` qualifier (debian-13.1, alpine-3.22.1)."""
+    match = re.fullmatch(r"(debian|alpine)-(\d+)(?:\.(\d+))?.*", distro)
+    if not match:
+        return None
+    if kind == "deb" and match[1] == "debian":
+        return f"Debian:{match[2]}"
+    if kind == "apk" and match[1] == "alpine" and match[3] is not None:
+        return f"Alpine:v{match[2]}.{match[3]}"
+    return None
+
+
+def os_packages(
+    documents: Sequence[Mapping[str, Any]],
+) -> tuple[set[vulnerabilities.Package], list[str]]:
+    """OS (deb/apk) packages as OSV queries, keyed by their source package name.
+
+    Returns the mapped packages and the purls whose distribution could not be
+    mapped to an OSV ecosystem (reported, never silently dropped).
+    """
+    mapped: set[vulnerabilities.Package] = set()
+    unmapped: set[str] = set()
+    for document in documents:
+        for package in document.get("packages", []):
+            for ref in package.get("externalRefs", []):
+                locator = str(ref.get("referenceLocator", ""))
+                match = PURL.match(locator)
+                if (
+                    ref.get("referenceType") != "purl"
+                    or not match
+                    or match["type"] not in ("deb", "apk")
+                ):
+                    continue
+                qualifiers = dict(
+                    urllib.parse.parse_qsl(locator.partition("?")[2].partition("#")[0])
+                )
+                ecosystem = _distro_ecosystem(
+                    match["type"], qualifiers.get("distro", "")
+                )
+                if ecosystem is None:
+                    unmapped.add(locator)
+                    continue
+                source = qualifiers.get("upstream") or urllib.parse.unquote(
+                    match["name"].rsplit("/", 1)[-1]
+                )
+                mapped.add(
+                    vulnerabilities.Package(
+                        ecosystem,
+                        source.split(" ")[0].split("@")[0],
+                        urllib.parse.unquote(match["version"]),
+                    )
+                )
+    return mapped, sorted(unmapped)
+
+
+def os_vulnerability_report(
+    image: str,
+    documents: Sequence[Mapping[str, Any]],
+    fetch: vulnerabilities.Fetch,
+) -> dict[str, Any]:
+    """Report-only OSV scan of the image's OS layer (NFR-SEC-002).
+
+    Distribution advisories carry no normalised severity in OSV, so findings
+    are reported (severity UNKNOWN unless OSV rates them) and never gate the
+    release; an unreachable OSV is recorded as UNAVAILABLE, not as clean.
+    """
+    packages, unmapped = os_packages(documents)
+    source = vulnerabilities.LockSource(
+        f"sbom:{image}", "sbom", image, vulnerabilities.DEPLOYED
+    )
+    report: dict[str, Any] = {
+        "schema": "cap.os-vulnerability-report/v1",
+        "image": image,
+        "policy": "REPORT_ONLY",
+        "os_packages": len(packages),
+        "unmapped_purls": unmapped,
+    }
+    try:
+        hits = vulnerabilities.query_ids(sorted(packages), fetch)
+        findings = vulnerabilities.resolve({p: [source] for p in packages}, hits, fetch)
+    except vulnerabilities.ScanUnavailable as error:
+        report.update(status="UNAVAILABLE", error=str(error), findings=[])
+        return report
+    report.update(
+        status="SCANNED",
+        affected_packages=len({(f.ecosystem, f.package) for f in findings}),
+        severity_counts={
+            s: sum(1 for f in findings if f.severity == s)
+            for s in vulnerabilities.SEVERITIES
+        },
+        fixable=sum(1 for f in findings if f.fixed),
+        findings=[
+            {
+                "id": f.id,
+                "ecosystem": f.ecosystem,
+                "package": f.package,
+                "version": f.version,
+                "severity": f.severity,
+                "fixed": f.fixed,
+            }
+            for f in findings
+        ],
+    )
+    return report
+
+
 def verify(
     image: str, documents: Sequence[Mapping[str, Any]], root: Path = ROOT
 ) -> tuple[list[str], dict[str, Any]]:
@@ -221,6 +328,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--spdx-out", type=Path, required=True)
     parser.add_argument("--summary-out", type=Path, required=True)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument(
+        "--os-report-out",
+        type=Path,
+        help="also write a report-only OSV scan of the OS (deb/apk) packages",
+    )
     args = parser.parse_args(argv)
     try:
         if args.oci_archive:
@@ -243,6 +355,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"{args.image}: {summary['documents']} SPDX document(s), {summary['packages']} packages, "
         f"lock coverage {summary['locked_packages_in_sbom']}/{summary['locked_packages']}"
     )
+    if args.os_report_out:
+        report = os_vulnerability_report(
+            args.image, documents, vulnerabilities.http_fetch
+        )
+        args.os_report_out.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        counts = report.get("severity_counts", {})
+        print(
+            f"{args.image}: OS layer {report['status']} (report-only): "
+            f"{report['os_packages']} packages, {len(report['findings'])} findings "
+            + ", ".join(f"{s} {n}" for s, n in counts.items())
+            + f", {report.get('fixable', 0)} with a fixed version, "
+            f"{len(report['unmapped_purls'])} unmapped purls"
+        )
     for problem in problems:
         print(f"PROBLEM {problem}", file=sys.stderr)
     return 1 if problems else 0

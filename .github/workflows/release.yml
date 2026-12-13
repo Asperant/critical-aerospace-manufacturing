@@ -131,7 +131,8 @@ jobs:
             source=(--oci-archive "$RUNNER_TEMP/image.oci.tar")
           fi
           python3 ci/scripts/check_sbom.py --image "$NAME" "${source[@]}" \
-            --spdx-out "sbom/sbom-$NAME.spdx.json" --summary-out "sbom/sbom-$NAME.summary.json"
+            --spdx-out "sbom/sbom-$NAME.spdx.json" --summary-out "sbom/sbom-$NAME.summary.json" \
+            --os-report-out "sbom/sbom-$NAME.os-vulnerabilities.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sbom-${{ matrix.image.name }}
