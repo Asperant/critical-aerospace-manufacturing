@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 14a3a80b218b4cec0155c4f2b646403388ffa85975e01c82a14407107674a470
+  sha256: b17ffc04026fa690b41bfaaaa3e08e9401a4dfbbf004a152e9265358382f0f7d
 requirements:
   FR-GOV-001:
     meta:
@@ -1192,13 +1192,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-003: masks stored as png-mask/1 inspection_mask artifacts referenced by defects[].mask_artifact; YOLO11n-seg on kolektorsdd2@1 evaluated on the sealed upstream test split with pixel IoU/Dice (bootstrap CIs) against the F2 baseline; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending.'
     realization:
       surface: segmentation output (masks as object artifacts)
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/masks.py; services/vision-service/model-packages/vision-ksdd2-defect-segmenter/1.0.0/package.json; services/vision-service/training/segment.py; services/vision-service/cpp/ort_infer/
   FR-VIS-005:
     meta:
       class: F1
@@ -1210,13 +1211,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-003: PatchCore-style patch-memory model fitted only on defect-free TRAIN images of kolektorsdd2@1 (no classifier output or class label as input); image- and pixel-level separability on the sealed upstream test split with bootstrap CIs; ONNX parity PASS. UNKNOWN/OOD emission and ThresholdPolicyVersion are WP-VIS-004; BENCH-VIS-001 remains pending.'
     realization:
       surface: anomaly model path (independent of classifier)
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/model-packages/vision-ksdd2-anomaly-patchcore/1.0.0/package.json; services/vision-service/training/anomaly.py; services/vision-service/src/vision_service/model_packages.py; services/vision-service/cpp/ort_infer/
   FR-VIS-006:
     meta:
       class: F1
@@ -1228,13 +1230,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-004: 02 open-set rule (known-class confidence x OOD score -> KNOWN_CLASS / KNOWN_CLASS_REVIEW_REQUIRED / UNKNOWN_REVIEW_REQUIRED / LOW_CONFIDENCE_REVIEW; only KNOWN_CLASS skips review) with a ThresholdPolicyVersion versioned apart from the models and calibrated on CALIBRATION only; nearest-neighbour OOD ModelPackage evaluated on SYNTHETIC vision-synthetic-sv@1 FINAL_TEST with held-out SV-10 unknown_pattern (not real/public held-out evidence); ONNX parity PASS. Runtime binding is the serving WP; BENCH-VIS-001 and BENCH-RQ4-001 remain pending.'
     realization:
       surface: UNKNOWN/OOD outcome + ThresholdPolicyVersion
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/open_set.py; services/vision-service/threshold-policies/vision-sv-open-set/1.0.0.json; services/vision-service/model-packages/vision-sv-ood-knn/1.0.0/package.json; services/vision-service/training/ood.py
   FR-VIS-007:
     meta:
       class: F1
@@ -2096,13 +2099,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-002): a derived, fail-closed eligibility decision at the Automation boundary (no plan, producer or caller can set it); INCOMPLETE, INVALID, untrusted, unbound, stale or missing validation is never eligible, and without a supported plan-content integrity check (none exists) nothing is eligible. Development test doubles; no run evidence and no EvidenceID. Whether the RecoveryPlan contract should also carry an eligibility field is an open change-control question: the published contract says eligibility is not payload-carried. Realization is not verification.'
     realization:
       surface: execution-eligibility flag gated by validator result; Automation rejects ineligible
       deployable: scheduler-service + automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; an eligibility field in the RecoveryPlan contract (the published contract carries none and derives eligibility at the execution boundary), a supported plan-content integrity check (the producer digest rule is unpublished, so nothing is eligible yet), the real independent-validator provider and its attestation, and the Core snapshot fields that make VALID reachable remain TBD_BY_IMPLEMENTATION
   FR-SCH-007:
     meta:
       class: F1
@@ -2246,13 +2250,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-VALID-002): the gate has no origin input and no waiver, so a plan from the Scheduler, an AI proposal, a human edit or a fallback takes the same path, and nothing is eligible without a supported content-integrity check (none exists); tests use doubles. The Scheduler to ai-intelligence request routing and a real validator provider are not implemented. Realization is not verification.'
     realization:
       surface: AI-originated plan requests routed through validator (no bypass path)
       deployable: scheduler-service ↔ ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; the Scheduler to ai-intelligence request routing, a supported plan-content integrity check and a real validator provider remain TBD_BY_IMPLEMENTATION
   FR-SCH-015:
     meta:
       class: F1
@@ -3167,7 +3172,7 @@ requirements:
     realization:
       surface: fixed runtime tool inventory and typed capability ports without shell execution capability
       deployable: ai-intelligence-service runtime
-      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py
   FR-SEC-005:
     meta:
       class: F1
@@ -3186,7 +3191,7 @@ requirements:
     realization:
       surface: fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability
       deployable: ai-intelligence-service runtime
-      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py
+      ref: services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py
   FR-SEC-006:
     meta:
       class: F1
@@ -3198,13 +3203,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: non-Git secret injection for formal runtime
       deployable: runtime secrets/config mechanism
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/compose/stack.sh; tools/release/src/cap_release/deploy.py; tools/release/src/cap_release/manifest.py; ci/scripts/secret_scan.py; ci/secret_scan_allowlist.json; ci/tests/test_secret_scan.py
   FR-SEC-007:
     meta:
       class: F1
@@ -4750,9 +4755,9 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: external LLM requests containing secrets / Oracle truth / rights-prohibited data
       threshold: = 0
@@ -6818,7 +6823,10 @@ edges:
 - {"from": "FR-VIS-004", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/masks.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-ksdd2-defect-segmenter/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/segment.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-004", "relation": "REALIZED_BY", "to": "repo:services/vision-service/cpp/ort_infer/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-004", "relation": "USES_DATA", "to": "Vision DatasetVersion/SplitManifest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-004", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
@@ -6830,7 +6838,10 @@ edges:
 - {"from": "FR-VIS-005", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-ksdd2-anomaly-patchcore/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/anomaly.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/model_packages.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-005", "relation": "REALIZED_BY", "to": "repo:services/vision-service/cpp/ort_infer/", "applicability": "RECORDED"}
 - {"from": "FR-VIS-005", "relation": "USES_MODEL", "to": "Vision anomaly ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "VERIFIED_BY", "to": "TEST-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-005", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
@@ -6839,7 +6850,10 @@ edges:
 - {"from": "FR-VIS-006", "relation": "DERIVED_FROM", "to": "CVEVAL-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "DERIVED_FROM", "to": "SYN-INV-28", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-OOD", "applicability": "PLANNED"}
-- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/open_set.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/threshold-policies/vision-sv-open-set/1.0.0.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/vision-sv-ood-knn/1.0.0/package.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-006", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/ood.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-006", "relation": "GOVERNED_BY", "to": "ThresholdPolicyVersion", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "VERIFIED_BY", "to": "TEST-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-006", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
@@ -7441,6 +7455,8 @@ edges:
 - {"from": "FR-SCH-006", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-WORKFLOW", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "EXPOSED_BY", "to": "IC-SCH-004 RecoveryPlan (eligibility)", "applicability": "PLANNED"}
+- {"from": "FR-SCH-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/eligibility.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-006", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_eligibility.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-SCH-006", "relation": "VERIFIED_BY", "to": "TEST-SCH-VALIDATOR", "applicability": "PLANNED"}
@@ -7532,6 +7548,8 @@ edges:
 - {"from": "FR-SCH-014", "relation": "DERIVED_FROM", "to": "INT-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-VALIDATOR", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "ALLOCATED_TO", "to": "ARCH-AI-PROPOSAL", "applicability": "PLANNED"}
+- {"from": "FR-SCH-014", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/eligibility.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-014", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_eligibility.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-014", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "GOVERNED_BY", "to": "AuthorityPolicy", "applicability": "PLANNED"}
 - {"from": "FR-SCH-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -8120,7 +8138,11 @@ edges:
 - {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/tool_registry.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/capability_surface.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_ai_capability_surface.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_capability_surface.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-004", "relation": "GOVERNED_BY", "to": "tool allowlist", "applicability": "PLANNED"}
+- {"from": "FR-SEC-004", "relation": "GOVERNED_BY", "to": "reviewed AI capability-surface inventory", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-SEC-AISURFACE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-SEC-004", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
@@ -8137,7 +8159,11 @@ edges:
 - {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/tool_registry.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/clients.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_tool_contract.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/capability_surface.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_ai_capability_surface.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-005", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_ai_capability_surface.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-005", "relation": "GOVERNED_BY", "to": "tool allowlist", "applicability": "PLANNED"}
+- {"from": "FR-SEC-005", "relation": "GOVERNED_BY", "to": "reviewed AI capability-surface inventory", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "VERIFIED_BY", "to": "TEST-SEC-AISURFACE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "FR-SEC-005", "relation": "EXECUTED_AS", "to": "RUN-AI-002-LOCAL-20261207", "applicability": "RECORDED"}
@@ -8151,7 +8177,12 @@ edges:
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "PLAT-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "DERIVED_FROM", "to": "GIT-INV-14", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SECRET", "applicability": "PLANNED"}
-- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/deploy.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/manifest.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:ci/scripts/secret_scan.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:ci/secret_scan_allowlist.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-006", "relation": "REALIZED_BY", "to": "repo:ci/tests/test_secret_scan.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-006", "relation": "GOVERNED_BY", "to": "secret sourcing configuration", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "VERIFIED_BY", "to": "TEST-SEC-SECRETS", "applicability": "PLANNED"}
 - {"from": "FR-SEC-006", "relation": "VERIFIED_BY", "to": "INSP-DEP-HOST", "applicability": "PLANNED"}
