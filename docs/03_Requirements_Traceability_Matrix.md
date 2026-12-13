@@ -6603,7 +6603,7 @@ NFR-SEC-002:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; image OS layers and the formal release run pending
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; check_sbom.py reads every release image SPDX SBOM back (dry-run OCI layout on PRs, published index on main) and requires every locked package in it; image OS-layer vulnerabilities and the formal release run pending
 NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]
@@ -6871,7 +6871,7 @@ NFR-REP-005:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_generated.py: every tracked file with a generated-file marker must be in ci/generated_artifacts.json with generator, sources and a drift command; t1-static and the release plan run every drift command (web contract types from the BFF contracts) and a stale artifact fails the release; the formal TEST-REP-CODEGEN release run pending
 NFR-REP-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-006 L172095"}
   DERIVED_FROM: [ITEM-49, SC-INV-03, DX-INV-12]

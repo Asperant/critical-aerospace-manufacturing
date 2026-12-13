@@ -1,0 +1,15 @@
+{
+  "schema": "cap.generated-artifacts/v1",
+  "work_package": "WP-CICD-004",
+  "note": "Every committed generated artifact, its generator, its sources and the command that fails when the committed copy is stale (NFR-REP-005, DX-INV-21). A tracked file that carries a generated-file marker and is not listed here fails `check_generated.py registry`.",
+  "artifacts": [
+    {
+      "path": "services/command-center-web/src/contract/generated.ts",
+      "owner": "Asrın",
+      "runtime_required": true,
+      "generator": "services/command-center-web/scripts/generate-contract-types.mjs",
+      "sources": ["services/operations-bff/contracts/v1"],
+      "check": {"cwd": "services/command-center-web", "command": ["npm", "run", "--silent", "contract:check"]}
+    }
+  ]
+}

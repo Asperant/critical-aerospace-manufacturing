@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 641aeae5a0ae612872b662d2ef6ea4396fa85cd5d9a924169047f2add92447ad
+  sha256: 0f4972426cbab7df858a74ce593f730e66c4761fd964bf4400581091aa844e76
 requirements:
   FR-GOV-001:
     meta:
@@ -5100,9 +5100,9 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known stale generated runtime-required clients/contracts in formal release
       threshold: = 0

@@ -16,6 +16,9 @@ on:
     paths:
       - 'release/**'
       - 'tools/release/**'
+      - 'ci/scripts/check_sbom.py'
+      - 'ci/scripts/check_generated.py'
+      - 'ci/generated_artifacts.json'
       - 'infra/compose/mlflow/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
@@ -49,6 +52,14 @@ jobs:
           uv sync --project ci --locked
       - name: Image registry check
         run: PYTHONPATH=tools/release/src uv run --project ci --locked python -m cap_release registry-check
+      - name: Set up Node (version pinned in .node-version)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: services/command-center-web/.node-version
+      - name: No stale generated client/contract in the release (WP-CICD-004, NFR-REP-005)
+        run: |
+          npm ci --prefix services/command-center-web --ignore-scripts
+          uv run --project ci --locked python ci/scripts/check_generated.py verify
       - name: Matrix from the image registry
         id: matrix
         run: |
@@ -96,12 +107,37 @@ jobs:
           file: ${{ matrix.image.dockerfile }}
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
+          # Pull requests export the dry-run build (with its attestations) as an OCI
+          # layout so the SBOM can be verified without publishing anything.
+          outputs: ${{ env.PUBLISH != 'true' && format('type=oci,dest={0}/image.oci.tar', runner.temp) || '' }}
           # SBOM and SLSA provenance attestations are attached to the image index.
+          # Every stage is scanned, so dependencies bundled from a build stage are listed.
           sbom: true
+          build-args: BUILDKIT_SBOM_SCAN_STAGE=true
           provenance: mode=max
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+      - name: Verify the image SBOM against its dependency lock (WP-CICD-004, NFR-SEC-002)
+        env:
+          NAME: ${{ matrix.image.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p sbom
+          if [ "$PUBLISH" = "true" ]; then
+            docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{ json .SBOM }}' > "$RUNNER_TEMP/sbom-raw.json"
+            source=(--imagetools-json "$RUNNER_TEMP/sbom-raw.json")
+          else
+            source=(--oci-archive "$RUNNER_TEMP/image.oci.tar")
+          fi
+          python3 ci/scripts/check_sbom.py --image "$NAME" "${source[@]}" \
+            --spdx-out "sbom/sbom-$NAME.spdx.json" --summary-out "sbom/sbom-$NAME.summary.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-${{ matrix.image.name }}
+          path: sbom/
+          retention-days: 90
+          if-no-files-found: error
       - name: Sign the build provenance (attestation)
         id: attest
         if: env.PUBLISH == 'true'
@@ -123,10 +159,14 @@ jobs:
           name = os.environ["NAME"]
           digest = os.environ["DIGEST"]
           assert digest.startswith("sha256:") and len(digest) == 71, digest
+          s = json.load(open(f"sbom/sbom-{name}.summary.json"))
           json.dump(
               {
                   "digest": digest,
-                  "sbom": "BuildKit SBOM attestation attached to the image index " + digest,
+                  "sbom": (
+                      f"{os.environ['IMAGE']}@{digest} SPDX attestation (verified: document sha256:{s['sbom_sha256']}, "
+                      f"{s['packages']} packages, lock {s['lock']} {s['locked_packages_in_sbom']}/{s['locked_packages']})"
+                  ),
                   "attestation": os.environ["ATTESTATION"],
               },
               open(f"digests/digest-{name}.json", "w"),
