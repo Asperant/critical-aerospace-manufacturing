@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f1318a107efe2fbfc59a20c4020313b1fa74521c4377d74e52bbce6e2484d0bf
+  sha256: 5126b6cfecb72179cc3a53cd0471c379b0826b87aa39f58a6bae293f9dadb3db
 requirements:
   FR-GOV-001:
     meta:
@@ -1843,13 +1843,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
       surface: assessment schema separating Hypothesis vs ObservedEvidence
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py
   FR-AI-006:
     meta:
       class: F1
@@ -1861,13 +1861,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
       surface: EvidenceRef list validation (no fabricated IDs, AGENT-INV-13)
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py
   FR-AI-007:
     meta:
       class: F1
@@ -1879,13 +1879,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
       surface: conflicting/missing-evidence representation; tool failure ≠ negative evidence
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py
   FR-AI-008:
     meta:
       class: F1
@@ -1897,13 +1897,13 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
       surface: INSUFFICIENT_EVIDENCE / abstention status
       deployable: ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py
   FR-AI-009:
     meta:
       class: F1
@@ -7283,7 +7283,8 @@ edges:
 - {"from": "FR-AI-005", "relation": "DERIVED_FROM", "to": "KG-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-AI-005", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-AI-005", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-AI-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-005", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-005", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
 - {"from": "FR-AI-005", "relation": "VERIFIED_BY", "to": "BENCH-RQ1-001", "applicability": "PLANNED"}
 - {"from": "FR-AI-005", "relation": "MITIGATES", "to": "AI-R01", "applicability": "PLANNED"}
@@ -7292,7 +7293,7 @@ edges:
 - {"from": "FR-AI-006", "relation": "DERIVED_FROM", "to": "AIEVAL-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-AI-006", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-AI-006", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-AI-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-006", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-006", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
 - {"from": "FR-AI-006", "relation": "VERIFIED_BY", "to": "BENCH-RQ1-001", "applicability": "PLANNED"}
 - {"from": "FR-AI-006", "relation": "MITIGATES", "to": "AI-R01", "applicability": "PLANNED"}
@@ -7303,7 +7304,8 @@ edges:
 - {"from": "FR-AI-007", "relation": "DERIVED_FROM", "to": "AIEVAL-INV-08", "applicability": "PLANNED"}
 - {"from": "FR-AI-007", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-AI-007", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-AI-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-007", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-007", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-007", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
 - {"from": "FR-AI-007", "relation": "VERIFIED_BY", "to": "BENCH-RQ1-001", "applicability": "PLANNED"}
 - {"from": "FR-AI-008", "relation": "DERIVED_FROM", "to": "ITEM-28", "applicability": "PLANNED"}
@@ -7311,7 +7313,8 @@ edges:
 - {"from": "FR-AI-008", "relation": "DERIVED_FROM", "to": "RAG-INV-08", "applicability": "PLANNED"}
 - {"from": "FR-AI-008", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-AI-008", "relation": "EXPOSED_BY", "to": "IC-AI-003 RootCauseAssessment", "applicability": "PLANNED"}
-- {"from": "FR-AI-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AI-008", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-AI-008", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py", "applicability": "RECORDED"}
 - {"from": "FR-AI-008", "relation": "EXERCISED_IN", "to": "AV-SCEN-03", "applicability": "PLANNED"}
 - {"from": "FR-AI-008", "relation": "VERIFIED_BY", "to": "TEST-AI-OUTPUT", "applicability": "PLANNED"}
 - {"from": "FR-AI-008", "relation": "VERIFIED_BY", "to": "BENCH-RQ1-001", "applicability": "PLANNED"}
