@@ -49,6 +49,8 @@
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
     {"path": "tools/demo-runtime/tests/test_service_auth_wiring.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-005"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
+    {"path": "tools/profiles/tests", "owner": "Yavuz", "work_package": "WP-PLAT-005", "families": ["INSP-DEP-HOST"], "test_ids": ["TEST-PLAT-005-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"}]},
     {"path": "packages/artifacts/tests", "owner": "Yavuz", "work_package": "WP-OBJ-001", "families": ["TEST-DATA-CHECKSUM"], "test_ids": ["TEST-OBJ-001-001", "TEST-OBJ-001-002", "TEST-OBJ-001-003", "TEST-OBJ-001-004", "TEST-OBJ-001-005", "TEST-OBJ-001-006", "TEST-OBJ-001-007"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Artifact reference contract tests and typing (WP-OBJ-001)"},
               {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Artifact store tests (REAL SeaweedFS, WP-OBJ-001)"}]},
