@@ -258,7 +258,9 @@ def test_core_binding_capture_reads_canonical_identities_and_revisions() -> None
     assert bindings.components[0].lot_id == "L1"
 
 
-def test_publish_captures_core_and_persists_in_one_repeatable_read_transaction() -> None:
+def test_publish_captures_core_and_persists_in_one_repeatable_read_transaction() -> (
+    None
+):
     class ProducerStore(_Store):
         def __init__(self) -> None:
             super().__init__()
@@ -270,29 +272,35 @@ def test_publish_captures_core_and_persists_in_one_repeatable_read_transaction()
                 return _Result(None)
             if "FROM core.lot l" in query:
                 return _Result(
-                    [{
-                        "lot_id": "L1",
-                        "core_revision": "lot-r1",
-                        "order_id": "O1",
-                        "order_revision": "order-r1",
-                        "route_id": "R1",
-                        "active_hold_ids": [],
-                    }]
+                    [
+                        {
+                            "lot_id": "L1",
+                            "core_revision": "lot-r1",
+                            "order_id": "O1",
+                            "order_revision": "order-r1",
+                            "route_id": "R1",
+                            "active_hold_ids": [],
+                        }
+                    ]
                 )
             if "FROM core.manufacturing_route r" in query:
                 return _Result(
-                    [{
-                        "route_id": "R1",
-                        "route_revision": "R1-r1",
-                        "visit_id": "V1",
-                        "visit_revision": "visit-r1",
-                        "position": 0,
-                        "operation_class_id": "MILL",
-                        "equipment_id": "M1",
-                    }]
+                    [
+                        {
+                            "route_id": "R1",
+                            "route_revision": "R1-r1",
+                            "visit_id": "V1",
+                            "visit_revision": "visit-r1",
+                            "position": 0,
+                            "operation_class_id": "MILL",
+                            "equipment_id": "M1",
+                        }
+                    ]
                 )
             if "FROM core.equipment e" in query:
-                return _Result([{"equipment_id": "M1", "core_revision": "equipment-r1"}])
+                return _Result(
+                    [{"equipment_id": "M1", "core_revision": "equipment-r1"}]
+                )
             if "FROM core.serialized_component c" in query:
                 return _Result([])
             return super().execute(query, params)
@@ -321,7 +329,10 @@ def test_publish_captures_core_and_persists_in_one_repeatable_read_transaction()
 
     assert len(digest) == 64
     assert store.statements[0] == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
-    assert any(statement.startswith("INSERT INTO simulator.physical_state_snapshot") for statement in store.statements)
+    assert any(
+        statement.startswith("INSERT INTO simulator.physical_state_snapshot")
+        for statement in store.statements
+    )
 
 
 def _document_with_checkpoint(
