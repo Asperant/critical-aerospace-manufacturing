@@ -13,9 +13,14 @@
     "path": "services/manufacturing-simulator/contracts/v1/physical-facility-state.v1.schema.json",
     "sha256": "07368c3ed736e6f1186778548837096f48170c414b9210c42bab0f499f0949d2"
   },
-  "fixtures": [],
-  "authority_level": "Simulator physical state only; no Core canonical state or manufacturing transition authority",
-  "sync_semantics": "ASYNC_PERSISTED_SNAPSHOT",
+  "fixtures": [
+    {
+      "path": "services/manufacturing-simulator/contracts/v1/physical-facility-state.v1.json",
+      "sha256": "eb68f9e18c468eed28a8c336ccef5891fb28a90d56c5e9525548eeafa60dc16f"
+    }
+  ],
+  "authority_level": "Simulator-owned physical state only; Core correspondence is independently verified and no canonical manufacturing state or execution authority is conveyed",
+  "sync_semantics": "ASYNC",
   "security_classification": "Internal simulated operational metadata; no credentials, hidden Oracle data, or evaluator-only labels",
   "semantics": {
     "binding": "Every record is exact to one world_id, simulation_run_id, branch_id and Simulator state_revision. No ambient or inferred binding is accepted.",
