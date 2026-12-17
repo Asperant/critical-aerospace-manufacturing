@@ -59,9 +59,14 @@ an accepted effect.
 `DEFAULT_CATALOG` is the closed set of actions this package will hand to Core: only an
 action that has both a `HITL-AUTHORITY` classification (`cap_authority_policy`) and a
 typed Core v1 command (`PlaceLotOnHold`, `ReleaseMaterialHold`,
-`CreateMaintenanceWorkOrder`). It holds no risk level, approval rule or permission of
+`CreateMaintenanceWorkOrder`, `DispatchLot`). It holds no risk level, approval rule or permission of
 its own, is fixed at construction, and finds a command only by its exact type and
 integer version. Everything else is `NOT_SUPPORTED`.
+
+Under CHG-086, `DispatchLot@v1` defaults to `UNCLASSIFIED`/`DENIED`; only
+`ROUTINE_ACTIVE_VALIDATED_SCHEDULE` can be L2 `AUTO_ALLOWED` after all seven
+deterministic gates pass. Cataloguing the command does not provide those facts or
+grant `core.lot.dispatch` to a service identity.
 
 `ActionGate.decide` asks the real `AuthorityPolicy` and returns `PERMITTED` (policy
 `AUTO_ALLOWED`), `APPROVAL_REQUIRED` (`HUMAN_REQUIRED`) or `DENIED`. It cannot grant an
@@ -73,11 +78,11 @@ from a `PolicyContextPort`, which has **no default implementation** here.
 
 Known gaps, not guessed: the policy classifies actions that have no Core v1 command
 (`IsolateMachine`, `ReleaseMachineIsolation`, `ActivateSchedule`, `UpdateLotPriority`,
-`ExecuteApprovedReworkDirective`), and Core's `DispatchLot` command has no policy
-classification, so the policy denies it. The canonical metadata that has no published
-value (permission, timeout, retry, compensation, expected events) is absent rather than
+`ExecuteApprovedReworkDirective`). The canonical metadata that has no published value
+(permission, timeout, retry, compensation, expected events) is absent rather than
 defaulted. Approval persistence, identity authentication and the context provider belong
-to their owners.
+to their owners. Until the context provider binds authenticated Core, Simulator,
+Scheduler and policy facts, the guarded dispatch path remains denied.
 
 ## Not bound yet (`automation.capabilities()`)
 
