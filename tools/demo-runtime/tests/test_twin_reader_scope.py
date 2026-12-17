@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,10 @@ import pytest
 sys.path.insert(
     0,
     str(Path(__file__).resolve().parents[3] / "services/operations-bff/src"),
+)
+sys.path.insert(
+    0,
+    str(Path(__file__).resolve().parents[3] / "services/operational-twin/src"),
 )
 
 from cap_demo_runtime import bff  # noqa: E402
@@ -52,8 +57,13 @@ class _Connection:
     def __exit__(self, *_args: object) -> None:
         return None
 
+    def transaction(self) -> AbstractContextManager[None]:
+        return nullcontext()
+
     def execute(self, statement: str, params: object = ()) -> _Result:
         self.calls.append((statement, params))
+        if "facility_snapshot" in statement:
+            return _Result()
         if "projection_revision" in statement:
             return _Result(
                 row={
@@ -134,6 +144,8 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
     )
     assert [params for _statement, params in connection.calls[1:]] == [
         ("ALT-WORLD", "ALT-BRANCH"),
+        (),
+        ("ALT-WORLD", "ALT-BRANCH"),
         ("ALT-WORLD", "ALT-BRANCH"),
     ]
     assert meta["world"] == {
@@ -192,7 +204,11 @@ def test_unrepresented_or_mismatched_scope_is_unavailable(
     with pytest.raises(SourceUnavailable):
         reader.read(query)
 
-    assert connection.calls == []
+    if query.simulation_run_id is None:
+        assert connection.calls == []
+    else:
+        assert len(connection.calls) == 2
+        assert "facility_snapshot" in connection.calls[1][0]
 
 
 def test_partial_twin_lot_is_not_filled_with_demo_defaults(monkeypatch: Any) -> None:
