@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 import psycopg
+from cap_service_auth import ServiceAuthError
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from manufacturing_core.commands import (
@@ -53,6 +54,11 @@ from psycopg.rows import DictRow, dict_row
 from pydantic import TypeAdapter, ValidationError
 
 from .config import Settings
+from .service_auth import (
+    FACILITY_STATE_READ_SCOPE,
+    authenticate_service,
+    core_service_verifier,
+)
 
 
 def _connect(settings: Settings) -> psycopg.Connection[DictRow]:
@@ -72,6 +78,7 @@ def _event_id(connection: psycopg.Connection[Any], command_id: str) -> str | Non
 
 def create_app() -> FastAPI:
     settings = Settings.from_env()
+    service_verifier = core_service_verifier()
     permissions = tuple(
         value.strip()
         for value in os.environ.get(
@@ -153,11 +160,29 @@ def create_app() -> FastAPI:
         headers, and it is deliberately unavailable until that middleware has
         authenticated the service principal.
         """
-        trusted_context = getattr(request.state, "trusted_facility_query_context", None)
-        if not isinstance(trusted_context, TrustedFacilityQueryContextV1):
-            raise HTTPException(
-                status_code=401, detail="authenticated service required"
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
             )
+            principal.require_scope(FACILITY_STATE_READ_SCOPE)
+        except ServiceAuthError as exc:
+            raise HTTPException(
+                status_code=403 if exc.code == "SCOPE_REQUIRED" else 401,
+                detail="authenticated service required",
+            ) from exc
+        trusted_context = TrustedFacilityQueryContextV1(
+            service_identity=principal.client_id,
+            authorized_scopes=principal.scopes,
+            delegated_actor=None,
+            world_id=world_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
+            as_of_mode=as_of_mode,
+            as_of=as_of,
+            correlation_id=request.state.correlation_id,
+            causation_id=None,
+            trace_id=request.state.correlation_id,
+        )
         if world_id != settings.world_id:
             raise HTTPException(status_code=409, detail="world scope rejected")
         try:
