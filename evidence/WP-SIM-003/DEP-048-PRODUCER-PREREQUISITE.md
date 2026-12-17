@@ -26,7 +26,7 @@ Command:
 PYTHONPATH=services/manufacturing-simulator/src:services/manufacturing-core/src:packages/contracts/src uv run --project ci --locked pytest -q services/manufacturing-simulator/tests
 ```
 
-Result after the producer and scenario-export changes: **578 passed in 11.73s**.
+Result after the producer and scenario-export changes: **569 passed in 14.38s**.
 
 Static checks:
 
