@@ -70,6 +70,11 @@ def load(path: Path) -> dict[str, Any]:
             raise ReconcileError(
                 f"{client['client_id']} requests undeclared scopes {sorted(unknown)}"
             )
+        excluded = set(client.get("excluded_default_scopes", []))
+        if excluded & scopes:
+            raise ReconcileError(
+                f"{client['client_id']} excludes a declared capability scope"
+            )
     return declaration
 
 
@@ -244,11 +249,34 @@ def reconcile(
                     method="PUT",
                 )
                 changes.append(f"client {client_id} granted optional {name}")
+        for name in declared.get("excluded_default_scopes", []):
+            if name not in default:
+                continue
+            scope_id = live_scopes.get(name, {}).get("id")
+            if not scope_id:
+                raise ReconcileError(
+                    f"client {client_id}: default scope {name} is missing from realm"
+                )
+            realm.call(
+                realm.url(
+                    f"/clients/{live['id']}/default-client-scopes/{scope_id}"
+                ),
+                method="DELETE",
+            )
+            changes.append(f"client {client_id} removed default {name}")
+            default.remove(name)
         if not set(declared["optional_scopes"]) <= realm.assigned(
             str(live["id"]), "optional"
         ):
             raise ReconcileError(
                 f"client {client_id}: optional scopes missing after read-back"
+            )
+        remaining_excluded = set(declared.get("excluded_default_scopes", [])) & realm.assigned(
+            str(live["id"]), "default"
+        )
+        if remaining_excluded:
+            raise ReconcileError(
+                f"client {client_id}: excluded default scopes remain {sorted(remaining_excluded)}"
             )
     return changes
 

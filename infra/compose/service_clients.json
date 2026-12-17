@@ -29,7 +29,8 @@
       "secret_env": "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
       "optional_scopes": [
         "core:lot:dispatch"
-      ]
+      ],
+      "excluded_default_scopes": ["email", "profile"]
     }
   ]
 }

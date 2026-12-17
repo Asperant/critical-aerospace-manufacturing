@@ -116,10 +116,7 @@ def test_dispatch_token_carries_only_the_exact_dispatch_capability() -> None:
 
 def test_twin_cannot_obtain_or_use_the_dispatch_capability() -> None:
     status, body = token(*twin(), DISPATCH_SCOPE)
-    assert status == 200
-    assert DISPATCH_SCOPE not in body.get("scope", "").split()
-    with pytest.raises(ServiceAuthError):
-        verifier().verify(body["access_token"])
+    assert status == 400 and "access_token" not in body
 
 
 def test_dispatch_token_without_its_scope_is_not_for_core() -> None:
