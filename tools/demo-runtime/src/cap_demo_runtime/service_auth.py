@@ -64,7 +64,9 @@ def core_service_verifier(
         or jwks_url != KEYCLOAK_JWKS_URL
         or audience != CORE_AUDIENCE
     ):
-        raise ServiceAuthConfigError("Core service verifier is not bound to canonical Keycloak")
+        raise ServiceAuthConfigError(
+            "Core service verifier is not bound to canonical Keycloak"
+        )
     return ServiceTokenVerifier(
         issuer=issuer,
         audience=audience,
@@ -100,7 +102,9 @@ def automation_dispatch_core_credentials(
         raise ServiceAuthConfigError("Automation Core capability binding is not exact")
     token_url = _required(environ, "CAP_AUTOMATION_CORE_TOKEN_URL")
     if token_url != KEYCLOAK_TOKEN_URL:
-        raise ServiceAuthConfigError("Automation token endpoint is not canonical Keycloak")
+        raise ServiceAuthConfigError(
+            "Automation token endpoint is not canonical Keycloak"
+        )
     return ClientCredentialsProvider(
         token_url=token_url,
         client_id=client_id,
