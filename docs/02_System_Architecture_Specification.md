@@ -796,6 +796,20 @@ If a real equipment authority (the Simulator) produces the fact `MachineFailed`,
 
 Every governed action resolves to exactly one of: `AUTO_ALLOWED`, `HUMAN_REQUIRED`, `DUAL_APPROVAL_REQUIRED`, `DENIED`, `BREAK_GLASS_ONLY`. This result is enforced by the Automation workflow engine, not advisory.
 
+`DispatchLot@v1` is catalogued with default classification `UNCLASSIFIED` and
+default outcome `DENIED`. Only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` may receive
+L2 `AUTO_ALLOWED`, and only after deterministic validation confirms an
+authenticated actor/service with exact `core.lot.dispatch` permission, an
+active validated schedule and exact schedule/revision binding, fresh expected
+lot revision, the correct primary WorldID, eligible lifecycle and execution
+state, no prohibited active hold, a valid route operation, eligible resources,
+all applicable preapproved policy checks, and canonical command idempotency.
+Other contexts remain denied. The AuthorityPolicy classification describes
+the required gates; trusted runtime adapters must derive their facts from
+authenticated identity and canonical state. Caller-supplied permission strings
+are not authentication, wildcards are forbidden, demo permissions are not
+widened, and AI principals cannot execute protected manufacturing commands.
+
 ### Hard Human-Required Actions (Cannot Be Guarded-Automated, Ever)
 
 Two actions are **hard human-required** regardless of any policy configuration (`HITL-INV-03`, `HITL-INV-04`):

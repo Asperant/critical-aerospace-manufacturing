@@ -41,6 +41,7 @@ from manufacturing_simulator.operations import (
     KINDS,
     EquipmentSpec,
     FacilityConfig,
+    HoldSpec,
     LotSpec,
     OperationalFacility,
     ReplayCheckpointV1,
@@ -116,12 +117,6 @@ def _simulation_state(
     view = facility.physical_view(
         now, simulation_run_id=simulation_run_id, branch_id=branch_id
     )
-    if (
-        view.world_id != world_id
-        or view.simulation_run_id != simulation_run_id
-        or view.branch_id != branch_id
-    ):
-        raise RuntimeError("Simulator physical view does not match its run binding")
     reports = {report.lot_id: report for report in facility.lot_reports()}
     return {
         "world_id": view.world_id,
@@ -487,7 +482,15 @@ def _wait_for_projection(
     raise HTTPException(504, detail="Event did not reach the Twin projection in time")
 
 
-def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
+def _quality_simulator(
+    world_id: str,
+    lot_id: str,
+    seed: int,
+    *,
+    held: bool = False,
+    horizon: int = 10_000,
+    require_anomaly: bool = True,
+) -> dict[str, Any]:
     simulation_run_id = str(uuid.uuid4())
     branch_id = BRANCH_ID
     config = FacilityConfig(
@@ -510,11 +513,19 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
             ),
         ),
         lots=(LotSpec(lot_id, "DEMO-ORDER-001", "DEMO-ROUTE", release_at=0),),
+        holds=(HoldSpec(lot_id, placed_at=0),) if held else (),
     )
     publisher = ListPublisher()
     facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
     scenario = scenario_config(
-        config, seed=seed, horizon=100, scenario_id="demo-lab-quality-excursion"
+        config,
+        seed=seed,
+        horizon=horizon,
+        scenario_id=(
+            "demo-lab-quality-excursion"
+            if require_anomaly
+            else "demo-lab-physical-state"
+        ),
     )
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
@@ -525,7 +536,7 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
     event = next(
         (item for item in publisher.events if item.kind == "INSPECTION_FAILED"), None
     )
-    if event is None:
+    if event is None and require_anomaly:
         raise HTTPException(500, detail="Simulator did not produce INSPECTION_FAILED")
     return {
         "seed": seed,
@@ -537,16 +548,18 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
         },
         "event_ref": (
             f"{simulation_run_id}:{scenario.scenario_id}:" f"{event.kind}:{event.time}"
+            if event is not None
+            else None
         ),
-        "event_type": event.kind,
-        "event_time": event.time,
-        "correlation_id": event.correlation_id,
+        "event_type": None if event is None else event.kind,
+        "event_time": None if event is None else event.time,
+        "correlation_id": None if event is None else event.correlation_id,
         "processed_events": result.processed,
         "event_sequence_digest": event_sequence_digest(kernel.records()),
         "final_state_digest": final_state_digest(world),
         "physical_view": _json_value(physical_view),
         "_physical_view": physical_view,
-        "provenance": event.provenance,
+        "provenance": None if event is None else event.provenance,
     }
 
 
@@ -839,12 +852,11 @@ def quality_excursion(
             detail="clean demo environment required: lot already has ACTIVE_HOLD; use the controlled demo reset",
         )
     simulator = _quality_simulator(settings.world_id, lot_id, seed)
-    snapshot_digest = _persist_quality_physical_state(simulator)
-    simulator.pop("_physical_view")
     correlation_id = f"demo-lab-quality-{uuid.uuid4()}"
     command_id = str(
         uuid5(NAMESPACE_URL, f"cap-demo/demo-lab/{lot_id}/{correlation_id}/hold")
     )
+
     hold_id = str(
         uuid5(NAMESPACE_URL, f"cap-demo/demo-lab/{lot_id}/{correlation_id}/hold-id")
     )
@@ -868,6 +880,18 @@ def quality_excursion(
     )
     reached = _wait_for_projection(settings, lot_id, str(hold["event_id"]))
     after = _lot_state(settings, lot_id)
+    if after is None:
+        raise HTTPException(503, detail="Core lot state unavailable after hold")
+    physical_snapshot = _quality_simulator(
+        settings.world_id,
+        lot_id,
+        seed,
+        held=bool(after["held"]),
+        horizon=0,
+        require_anomaly=False,
+    )
+    snapshot_digest = _persist_quality_physical_state(physical_snapshot)
+    physical_snapshot.pop("_physical_view")
     dispatch = _core_json(
         settings,
         "/v1/commands",
@@ -892,6 +916,7 @@ def quality_excursion(
             "resource_id": "DEMO-CNC-01",
         },
     )
+    simulator.pop("_physical_view")
     return jsonable_encoder(
         {
             "contract_version": "bff.demo-lab.quality.v1",
@@ -899,6 +924,7 @@ def quality_excursion(
             "lot_id": lot_id,
             "simulator": simulator,
             "simulator_snapshot_sha256": snapshot_digest,
+            "physical_snapshot": physical_snapshot,
             "core": {
                 "before": before,
                 "hold": hold,
@@ -908,6 +934,45 @@ def quality_excursion(
             "transport": {"outbox": reached["outbox"], "nats": _nats_info(settings)},
             "twin": reached,
             "correlation_id": correlation_id_of(request),
+        }
+    )
+
+
+@router.post("/physical-state", operation_id="publishDemoLabPhysicalState")
+def physical_state(
+    request: Request,
+    auth: Session,
+    world_id: str = Query(WORLD_ID, min_length=1, max_length=128, pattern=r"^\S+$"),
+    lot_id: str = Query(..., min_length=1, max_length=128, pattern=r"^\S+$"),
+    seed: int = Query(4242, ge=0, le=2**31 - 1),
+) -> dict[str, Any]:
+    """Run and persist one exact-bound simulator view without changing Core."""
+    del auth
+    settings: Settings = request.app.state.demo_lab_settings
+    if world_id != settings.world_id:
+        raise HTTPException(409, detail="world scope rejected")
+    lot_state = _lot_state(settings, lot_id)
+    if lot_state is None:
+        raise HTTPException(404, detail="Core lot not found in the configured world")
+    simulator = _quality_simulator(
+        world_id,
+        lot_id,
+        seed,
+        held=bool(lot_state["held"]),
+        horizon=0,
+        require_anomaly=False,
+    )
+    snapshot_digest = _persist_quality_physical_state(simulator)
+    simulator.pop("_physical_view")
+    return jsonable_encoder(
+        {
+            "contract_version": "bff.demo-lab.physical-state.v1",
+            "world_id": world_id,
+            "lot_id": lot_id,
+            "simulation_run_id": simulator["simulation_context"]["simulation_run_id"],
+            "branch_id": simulator["simulation_context"]["branch_id"],
+            "simulator_snapshot_sha256": snapshot_digest,
+            "simulator": simulator,
         }
     )
 

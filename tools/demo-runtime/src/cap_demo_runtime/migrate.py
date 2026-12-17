@@ -131,10 +131,14 @@ def migrate_simulator_state(
     migration_sql: str,
     simulator_runtime_role: str,
     core_runtime_role: str,
+    twin_runtime_role: str,
 ) -> None:
     """Install Simulator snapshot storage and narrowly separated read/write grants."""
-    if not simulator_runtime_role.strip() or not core_runtime_role.strip():
-        raise ValueError("explicit Simulator and Core runtime roles are required")
+    if not all(
+        role.strip()
+        for role in (simulator_runtime_role, core_runtime_role, twin_runtime_role)
+    ):
+        raise ValueError("explicit Simulator, Core and Twin runtime roles are required")
     for statement in migration_sql.split(";\n"):
         if statement.strip():
             connection.execute(sql.SQL(cast(LiteralString, statement)))
@@ -150,6 +154,16 @@ def migrate_simulator_state(
         )
     )
     connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA simulator TO {}").format(
+            sql.Identifier(twin_runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA core TO {}").format(
+            sql.Identifier(simulator_runtime_role)
+        )
+    )
+    connection.execute(
         "REVOKE ALL ON TABLE simulator.physical_state_snapshot FROM PUBLIC"
     )
     connection.execute(
@@ -160,6 +174,11 @@ def migrate_simulator_state(
     connection.execute(
         sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
             sql.Identifier(core_runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
+            sql.Identifier(twin_runtime_role)
         )
     )
     for table in (
@@ -234,7 +253,7 @@ def _run_once() -> None:
         connection.transaction(),
     ):
         migrate_simulator_state(
-            connection, simulator_sql, simulator_runtime, core_runtime
+            connection, simulator_sql, simulator_runtime, core_runtime, twin_runtime
         )
         migrate_twin_state(connection, twin_sql, migrator, twin_runtime)
     Path("/tmp/cap-demo-migrate.done").touch()

@@ -61,6 +61,7 @@ def test_simulator_migration_limits_snapshot_and_core_table_grants() -> None:
         _simulator_sql(),
         "cap_simulator_runtime",
         "cap_core_runtime",
+        "cap_twin_runtime",
     )
 
     assert (
@@ -71,6 +72,16 @@ def test_simulator_migration_limits_snapshot_and_core_table_grants() -> None:
         "GRANT SELECT ON TABLE simulator.physical_state_snapshot "
         'TO "cap_core_runtime"'
     ) in connection.statements
+    assert (
+        "GRANT SELECT ON TABLE simulator.physical_state_snapshot "
+        'TO "cap_twin_runtime"'
+    ) in connection.statements
+    assert (
+        'GRANT USAGE ON SCHEMA simulator TO "cap_twin_runtime"' in connection.statements
+    )
+    assert (
+        'GRANT USAGE ON SCHEMA core TO "cap_simulator_runtime"' in connection.statements
+    )
     assert all(
         f'GRANT SELECT ON TABLE core."{table}" TO "cap_simulator_runtime"'
         in connection.statements

@@ -88,6 +88,25 @@ def test_core_http_source_uses_exact_service_binding_and_query_scope() -> None:
     assert request.headers["X-Correlation-Id"] == "CORR-1"
     assert request.headers["X-Causation-Id"] == "CAUSE-1"
     assert request.headers["X-Trace-Id"] == "TRACE-1"
+
+
+def test_core_http_source_requires_explicit_demo_http_transport() -> None:
+    provider = _CredentialProvider()
+    client = httpx.Client(base_url="http://core.internal")
+    with pytest.raises(FacilitySnapshotError, match="CORE_HTTPS_ENDPOINT_REQUIRED"):
+        CoreFacilitySnapshotHttpSource(
+            client=client,
+            credentials=provider,
+            core_audience="core-api",
+        )
+    source = CoreFacilitySnapshotHttpSource(
+        client=client,
+        credentials=provider,
+        core_audience="core-api",
+        allow_insecure_http=True,
+    )
+    assert source is not None
+    client.close()
     client.close()
 
 

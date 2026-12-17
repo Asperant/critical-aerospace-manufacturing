@@ -7,6 +7,11 @@ from typing import Literal, cast
 
 import pytest
 from cap_demo_runtime import core_api
+from cap_demo_runtime.service_auth import (
+    DISPATCH_LOT_CLIENT_ID,
+    KEYCLOAK_ISSUER,
+    KEYCLOAK_JWKS_URL,
+)
 from cap_observability.standard import check_health_report, check_log_lines
 from cap_service_auth import ServicePrincipal
 from fastapi.testclient import TestClient
@@ -14,13 +19,13 @@ from manufacturing_core.observability import CoreHealth
 
 
 def _set_core_service_auth(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CAP_SERVICE_AUTH_ISSUER", "https://identity.example/realms/cap")
-    monkeypatch.setenv(
-        "CAP_SERVICE_AUTH_JWKS_URL",
-        "https://identity.example/realms/cap/protocol/openid-connect/certs",
-    )
+    monkeypatch.setenv("CAP_SERVICE_AUTH_ISSUER", KEYCLOAK_ISSUER)
+    monkeypatch.setenv("CAP_SERVICE_AUTH_JWKS_URL", KEYCLOAK_JWKS_URL)
     monkeypatch.setenv("CAP_SERVICE_AUTH_AUDIENCE", "manufacturing-core")
-    monkeypatch.setenv("CAP_SERVICE_AUTH_ALLOWED_CLIENTS", "cap-twin")
+    monkeypatch.setenv(
+        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS",
+        f"cap-twin,{DISPATCH_LOT_CLIENT_ID}",
+    )
 
 
 @pytest.mark.parametrize(

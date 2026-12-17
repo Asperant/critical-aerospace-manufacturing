@@ -19,12 +19,10 @@ CHG-088:
     - Bind the predicate to producer tests for version/seed propagation, operational disruption behavior and deterministic replay.
     - Under WP-SIM-007, implement immutable versioned scenario and SeedSet registries and an operational-history JSONL/manifest exporter with deterministic hashes and overwrite protection.
     - Keep this work limited to controlled synthetic operational events. It does not create DatasetVersion/SplitManifest assignments, serialized-component identities, or model-performance claims.
-    - Refresh only the docs/04 blob digest in project_control/merged_external_bindings.yaml after verifying under CHG-023 that WP-UI-001 and WP-EVT-002 owned-scope projection digests are unchanged; preserve all binding identities, scope digests, requirements and binding paths.
   invariants_preserved:
     - DEP-048 remains HARD, START, COMPONENT_READY, from DN-SIM-OPSEM to DN-SIM-SYNTH.
     - No ScenarioVersion catalog, dataset, ML training artifact, or synthetic-data readiness is fabricated by this producer change.
     - Simulator determinism, seed provenance, operational state semantics, Core authority, Oracle isolation and existing F4 policy are unchanged.
-    - The merged external binding's semantics and both consumer/producer scope projections are unchanged; only its whole-file WBS provenance digest follows the governed WP-SIM-007 pointer update.
     - No WP lifecycle state or Plane state is changed by this record.
   affected_requirements: [FR-SIM-002, FR-SIM-003, FR-SIM-004, FR-SIM-005, FR-SIM-006, FR-SIM-007]
   affected_architecture: [ARCH-SIM-ENGINE, ARCH-SIM-SCENARIO]
@@ -42,7 +40,6 @@ CHG-088:
     - services/manufacturing-simulator/tests/test_ops_replay.py
     - evidence/WP-SIM-003/DEP-048-PRODUCER-PREREQUISITE.md
     - evidence/WP-SIM-007/README.md
-    - project_control/merged_external_bindings.yaml
   evidence_staleness:
     question_answered: true
     stale: ["The previous DEP-048 predicate required consumer outputs before WP-SIM-007 could start."]
@@ -57,5 +54,5 @@ CHG-088:
   rollout: Merge with required CI and canonical validation. Evaluate the bound edge using the committed producer evidence; do not infer readiness from merge alone.
   rollback: Revert the dependency predicate, this record and the version-preserving adapter/test together. Do not reinstate a consumer-output START predicate without a new governed decision.
   required_rerun: ["services/manufacturing-simulator/tests", "projectctl startability WP-SIM-007"]
-  documentation_updates: [docs/05_Dependency_Graph.md, docs/09_Change_Control_Process.md, 09_change/CHG-088.yaml, 09_change/change_requests.csv, project_control/merged_external_bindings.yaml]
+  documentation_updates: [docs/05_Dependency_Graph.md, docs/09_Change_Control_Process.md, 09_change/CHG-088.yaml, 09_change/change_requests.csv]
   freeze_context: PRE_M6

@@ -34,11 +34,16 @@ class CoreFacilitySnapshotHttpSource:
         client: httpx.Client,
         credentials: CoreServiceCredentialProvider,
         core_audience: str,
+        allow_insecure_http: bool = False,
     ) -> None:
         if not isinstance(core_audience, str) or not core_audience.strip():
             raise FacilitySnapshotError("CORE_AUDIENCE_REQUIRED")
         endpoint = client.base_url
-        if endpoint.scheme != "https" or not endpoint.host:
+        if (
+            endpoint.scheme not in {"https", "http"}
+            or not endpoint.host
+            or (endpoint.scheme == "http" and not allow_insecure_http)
+        ):
             raise FacilitySnapshotError("CORE_HTTPS_ENDPOINT_REQUIRED")
         self._client = client
         self._credentials = credentials

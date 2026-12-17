@@ -637,6 +637,8 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      CAP_CORE_URL: http://demo-core:8081
+      CAP_CORE_ALLOW_INSECURE_HTTP: "1"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     command: ["python", "-m", "cap_demo_runtime.twin_worker"]
     depends_on:
