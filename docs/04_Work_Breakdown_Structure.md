@@ -5934,6 +5934,8 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - policy enforcement points in Core and Automation
 - unknown-permission deny default
 - authorization negative suite
+- `DispatchLot@v1` ActionCatalog binding: default `UNCLASSIFIED`/`DENIED`; only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` is L2 after exact permission and deterministic canonical eligibility gates.
+- Core dispatch enforcement requires exact `core.lot.dispatch`; authorization input comes from the trusted authenticated service/actor boundary, never caller-supplied permission strings.
 
 **Major tasks.**
 - define enforcement points per protected action

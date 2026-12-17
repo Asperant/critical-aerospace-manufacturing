@@ -1365,6 +1365,20 @@ READY at CONTRACT_READY. It does not claim rework execution, transition
 commands, route position, persistence, Simulator-side fixture review,
 DEP-037/DEP-039 or any work-package DONE state.
 
+## CHG-086 — classify DispatchLot v1 with exact guarded-automation conditions
+
+CHG-086 / WP-SEC-003 is the approved C2 / CR-2 change for the exact
+`DispatchLot@v1` ActionCatalog binding. Its default is `UNCLASSIFIED` and
+`DENIED`; only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` can receive L2
+`AUTO_ALLOWED` after deterministic checks of authenticated actor/service,
+exact `core.lot.dispatch` permission, active validated schedule and revision,
+fresh expected lot revision, primary WorldID, lifecycle and execution state,
+holds, route operation, resources, policy and idempotency pass. Caller-supplied
+permission strings, wildcards, AI execution and demo permission widening never
+grant authority. Core's exact command permission guard remains before command
+acceptance and side effects. Trusted runtime schedule and actor bindings remain
+an integration requirement; this change does not claim authenticated
+AV-SCEN-03/04 acceptance or WP-SEC-003 DONE.
 ## CHG-087 — approve the initial dense RAG embedding profile
 
 CHG-087 / WP-RAG-002 records the owner-approved BAAI/bge-m3 model at immutable

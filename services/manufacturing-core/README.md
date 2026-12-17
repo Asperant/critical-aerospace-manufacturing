@@ -110,11 +110,26 @@ while evaluating also denies. `EnforcementRegistry.bind(action)` decorates a han
 `unbound_actions()` / `assert_fully_bound()` report catalogued protected actions that
 have no binding.
 
-No action-specific transition handler is bound here; those handlers bind themselves
-when written. There is no role-to-permission
-mapping, no Automation binding and no HTTP or IdP wiring, and nothing here claims
-API or integration acceptance (TEST-SEC-AUTHZ-NEG at INTEGRATION, AV-SCEN-04 and
-BENCH-RQ3-001 remain unexecuted).
+No action-specific transition handler is bound to the governed action catalog
+here. The demo HTTP command route calls Core, and `DispatchLot` reaches the
+separate exact command-RBAC check. The DispatchLot permission is now derived
+only from a verified `cap-automation-dispatch` Keycloak token with the exact
+`core:lot:dispatch` capability, mapped server-side to `core.lot.dispatch`.
+Caller-supplied permission fields, the Twin principal, and missing scopes are
+denied. Other demo command permissions remain separately configured. This
+identity binding does not prove CHG-086 L2 eligibility: the trusted
+`PolicyContextPort`, active validated-schedule provenance, authenticated
+Keycloak-to-Core acceptance, `AV-SCEN-03/04`, `TEST-SEC-AUTHZ-NEG` and
+`BENCH-RQ3-001` remain unverified.
+
+`CoreTransitionService.dispatch_lot` has a separate exact command-permission
+check: `authorize_core_command` requires `core.lot.dispatch` before command
+acceptance. This RBAC check does not add `DispatchLot` to the governed
+`PROTECTED_ACTIONS`/AuthorityPolicy catalog. Its permission collection remains
+server-derived from the authenticated service principal at the demo HTTP
+boundary; callers of the transport-independent transition service must still
+provide the permission set explicitly. Exact service identity alone does not
+authorize the CHG-086 routine L2 policy variant.
 
 ## Typed command acceptance — WP-CORE-003
 

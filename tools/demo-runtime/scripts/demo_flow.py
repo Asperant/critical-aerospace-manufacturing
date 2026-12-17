@@ -212,11 +212,26 @@ def run() -> dict[str, Any]:
             "resource_id": "DEMO-CNC-01",
         },
     )
-    if dispatch_status != 200:
+    dispatch = _json_body(dispatch_raw, "Unauthenticated Core dispatch attempt")
+    if dispatch_status != 401:
         raise ScenarioFailure(
-            f"Core dispatch attempt did not return an outcome: status={dispatch_status}"
+            "unauthenticated Core dispatch did not fail at the HTTP boundary: "
+            f"status={dispatch_status}"
         )
-    dispatch = _json_body(dispatch_raw, "Core dispatch attempt")
+    with _connect(os.environ.get("CAP_AV_CORE_DSN") or _core_dsn()) as connection:
+        dispatch_after = _state(connection, LOT_ID)
+        dispatch_rows = connection.execute(
+            "SELECT "
+            "(SELECT count(*) FROM core.command_idempotency WHERE command_id=%s) "
+            "AS idempotency_rows, "
+            "(SELECT count(*) FROM core.command_outcome WHERE command_id=%s) "
+            "AS outcome_rows, "
+            "(SELECT count(*) FROM core.outbox WHERE event ->> 'causation_id'=%s) "
+            "AS outbox_rows",
+            (dispatch_command_id, dispatch_command_id, dispatch_command_id),
+        ).fetchone()
+    if dispatch_after is None or dispatch_rows is None:
+        raise ScenarioFailure("Core state unavailable after denied dispatch")
 
     outbox = reached["outbox"]
     event = outbox["event"]
@@ -270,9 +285,12 @@ def run() -> dict[str, Any]:
         ),
         _check(
             "dispatch_protection",
-            dispatch.get("status") == "REJECTED"
-            and dispatch.get("error_code") == "ACTIVE_HOLD",
-            "canonical dispatch rejection is ACTIVE_HOLD",
+            dispatch_status == 401
+            and dispatch_after == after
+            and dispatch_rows["idempotency_rows"] == 0
+            and dispatch_rows["outcome_rows"] == 0
+            and dispatch_rows["outbox_rows"] == 0,
+            "unauthenticated dispatch is rejected before Core reservation, outcome, state, or outbox writes",
         ),
     ]
     return {
@@ -290,7 +308,12 @@ def run() -> dict[str, Any]:
         },
         "consumer_scope": CONSUMER_SCOPE,
         "command": {"id": COMMAND_ID, "response": response, "outcome": dict(outcome)},
-        "dispatch": {"id": dispatch_command_id, "response": dispatch},
+        "dispatch": {
+            "id": dispatch_command_id,
+            "http_status": dispatch_status,
+            "response": dispatch,
+            "core_rows": dict(dispatch_rows),
+        },
         "core_before": before,
         "core_after": after,
         "outbox": {key: value for key, value in outbox.items() if key != "event"},
