@@ -143,7 +143,8 @@
         "CAP_POSTGRES_PASSWORD",
         "CAP_MIGRATION_PASSWORD",
         "CAP_CORE_RUNTIME_PASSWORD",
-        "CAP_TWIN_RUNTIME_PASSWORD"
+        "CAP_TWIN_RUNTIME_PASSWORD",
+        "CAP_SIMULATOR_RUNTIME_PASSWORD"
       ],
       "identities": [
         "postgres cap (one-shot: creates the migration and runtime roles)",
@@ -156,6 +157,14 @@
       ],
       "identities": [
         "postgres cap_core_runtime"
+      ]
+    },
+    "demo-simulator-producer": {
+      "secrets": [
+        "CAP_SIMULATOR_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_simulator_runtime (Simulator-owned physical-state producer; reads canonical Core correspondence and inserts immutable Simulator snapshots)"
       ]
     },
     "demo-core": {
@@ -191,12 +200,14 @@
     "demo-bff": {
       "secrets": [
         "CAP_TWIN_RUNTIME_PASSWORD",
-        "CAP_NATS_BFF_PASSWORD"
+        "CAP_NATS_BFF_PASSWORD",
+        "CAP_SIMULATOR_RUNTIME_PASSWORD"
       ],
       "identities": [
         "postgres cap_twin_runtime",
         "nats cap-bff (stream and consumer state, read-only)",
-        "keycloak public OIDC client command-center-web"
+        "keycloak public OIDC client command-center-web",
+        "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)"
       ]
     },
     "demo-ui": {
@@ -211,6 +222,7 @@
   "host_identities": {
     "cap-monitor": "read-only NATS user for host tooling (stack.sh env CAP_NATS_URL, AV scenarios), from nats-host.env",
     "qdrant-reader": "read-only Qdrant key for RAG retrieval clients (stack.sh env CAP_QDRANT_READ_API_KEY); CAP_QDRANT_API_KEY stays with index/rebuild tooling",
-    "cap-automation-dispatch": "Keycloak service principal for CHG-086 DispatchLot@v1 only; exact optional scope core:lot:dispatch with manufacturing-core audience. No runtime permission is granted by this identity declaration."
+    "cap-automation-dispatch": "Keycloak service principal for CHG-086 DispatchLot@v1 only; exact optional scope core:lot:dispatch with manufacturing-core audience. No runtime permission is granted by this identity declaration.",
+    "cap-ai-intelligence": "AI service principal with no optional capability scopes; Core mutation authority is denied."
   }
 }
