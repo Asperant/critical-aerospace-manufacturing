@@ -18,7 +18,7 @@ import uuid
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
-from typing import Any
+from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request as UrlRequest
@@ -91,7 +91,7 @@ def _bounded_int(
 
 
 def _json_value(value: Any) -> Any:
-    if is_dataclass(value):
+    if is_dataclass(value) and not isinstance(value, type):
         return _json_value(asdict(value))
     if isinstance(value, dict):
         return {str(key): _json_value(item) for key, item in value.items()}
@@ -100,7 +100,7 @@ def _json_value(value: Any) -> Any:
     if isinstance(value, Fraction):
         return {"numerator": value.numerator, "denominator": value.denominator}
     if hasattr(value, "value"):
-        return value.value
+        return cast(Any, value).value
     return value
 
 
@@ -480,6 +480,8 @@ def _wait_for_projection(
 
 
 def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
+    simulation_run_id = str(uuid.uuid4())
+    branch_id = BRANCH_ID
     config = FacilityConfig(
         world_id=world_id,
         equipment=(EquipmentSpec("DEMO-CNC-01", ("ROUGH-MACHINING",)),),
@@ -520,7 +522,14 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
     return {
         "seed": seed,
         "scenario_id": scenario.scenario_id,
-        "event_ref": f"{scenario.scenario_id}:{event.kind}:{event.time}",
+        "simulation_context": {
+            "world_id": world_id,
+            "simulation_run_id": simulation_run_id,
+            "branch_id": branch_id,
+        },
+        "event_ref": (
+            f"{simulation_run_id}:{scenario.scenario_id}:" f"{event.kind}:{event.time}"
+        ),
         "event_type": event.kind,
         "event_time": event.time,
         "correlation_id": event.correlation_id,
