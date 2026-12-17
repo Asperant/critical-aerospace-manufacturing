@@ -256,11 +256,13 @@ def test_core_query_assembles_only_a_digest_and_revision_bound_simulator_cut() -
         document["sources"]
     )
 
-    latest = query_core_facility_state_v1(_bound(None), connection).as_contract()
+    latest = cast(
+        dict[str, Any],
+        query_core_facility_state_v1(_bound(None), connection).as_contract(),
+    )
     assert latest["simulation_context"]["run_id"] == "RUN-1"
     assert any(
-        "WHERE world_id=%s AND branch_id=%s" in query
-        for query in connection.queries
+        "WHERE world_id=%s AND branch_id=%s" in query for query in connection.queries
     )
 
     payload["captured_at"] = (datetime.now(UTC) - timedelta(minutes=6)).isoformat()
@@ -269,7 +271,10 @@ def test_core_query_assembles_only_a_digest_and_revision_bound_simulator_cut() -
         "payload": payload,
         "payload_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
     }
-    stale = query_core_facility_state_v1(_bound(), connection).as_contract()
+    stale = cast(
+        dict[str, Any],
+        query_core_facility_state_v1(_bound(), connection).as_contract(),
+    )
     assert stale["freshness"]["status"] != "FRESH"
     assert stale["completeness"]["status"] == "PARTIAL"
 

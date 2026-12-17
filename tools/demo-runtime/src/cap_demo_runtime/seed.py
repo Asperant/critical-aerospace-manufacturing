@@ -127,7 +127,7 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
     import psycopg
     from psycopg.rows import dict_row
 
-    with psycopg.Connection.connect(
+    with psycopg.Connection[DictRow].connect(
         dsn, row_factory=dict_row, connect_timeout=10
     ) as connection:
         if (
@@ -156,12 +156,11 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
         ).fetchall()
         if not route_rows:
             return
-        routes_by_id: dict[str, dict[str, object]] = {}
+        routes_by_id: dict[str, tuple[str, list[VisitSpec]]] = {}
         equipment_classes: dict[str, set[str]] = {}
         for row in route_rows:
             route = routes_by_id.setdefault(
-                str(row["route_id"]),
-                {"revision": str(row["route_revision"]), "visits": []},
+                str(row["route_id"]), (str(row["route_revision"]), [])
             )
             visit = VisitSpec(
                 str(row["visit_id"]),
@@ -169,7 +168,7 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
                 (str(row["equipment_id"]),),
                 2,
             )
-            route["visits"].append(visit)
+            route[1].append(visit)
             equipment_classes.setdefault(str(row["equipment_id"]), set()).add(
                 str(row["operation_class_id"])
             )
@@ -180,7 +179,7 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
                 for identity, classes in sorted(equipment_classes.items())
             ),
             routes=tuple(
-                RouteSpec(identity, str(route["revision"]), tuple(route["visits"]))
+                RouteSpec(identity, route[0], tuple(route[1]))
                 for identity, route in sorted(routes_by_id.items())
             ),
             lots=tuple(
@@ -211,7 +210,7 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             final_state_digest=final_state_digest(world),
         )
         with (
-            psycopg.Connection.connect(
+            psycopg.Connection[DictRow].connect(
                 dsn, row_factory=dict_row, connect_timeout=10
             ) as publish_connection,
             publish_connection.transaction(),

@@ -195,9 +195,7 @@ def query_core_facility_state_v1(
                 if not isinstance(run_id, str) or not run_id.strip():
                     physical_row = None
                 else:
-                    request = request.model_copy(
-                        update={"simulation_run_id": run_id}
-                    )
+                    request = request.model_copy(update={"simulation_run_id": run_id})
         except (KeyError, TypeError, ValueError):
             physical_row = None
 
@@ -554,7 +552,10 @@ def _assemble_bound_physical_snapshot_v1(
         )
         if captured_at.tzinfo is None:
             return None
-        if captured_at > sampled_at or sampled_at - captured_at > FACILITY_SNAPSHOT_VALIDITY:
+        if (
+            captured_at > sampled_at
+            or sampled_at - captured_at > FACILITY_SNAPSHOT_VALIDITY
+        ):
             return None
         sources.extend(
             FacilitySourceV1(

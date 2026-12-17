@@ -60,7 +60,9 @@ def reconcile_current_facility_snapshot(
         not isinstance(causation_id, str) or not causation_id.strip()
     ):
         raise FacilitySnapshotError("RECONCILIATION_CAUSATION_INVALID")
-    if simulation_run_id is not None and (not isinstance(simulation_run_id, str) or not simulation_run_id.strip()):
+    if simulation_run_id is not None and (
+        not isinstance(simulation_run_id, str) or not simulation_run_id.strip()
+    ):
         raise FacilitySnapshotError("RECONCILIATION_SCOPE_REQUIRED")
     document = source.read_current(
         world_id=world_id,
@@ -301,6 +303,13 @@ class FacilitySnapshotStore:
         branch_id: str,
         simulation_run_id: str | None = None,
     ) -> dict[str, Any]:
+        revision = connection.execute(
+            "SELECT status FROM twin.projection_revision "
+            "WHERE world_id=%s AND branch_id=%s",
+            (world_id, branch_id),
+        ).fetchone()
+        if revision is None or revision["status"] != "FRESH":
+            raise FacilitySnapshotError("SNAPSHOT_TWIN_PROJECTION_NOT_FRESH")
         row = connection.execute(
             "SELECT document, projection_status, freshness_status, completeness_status, "
             "snapshot_revision, simulation_run_id "

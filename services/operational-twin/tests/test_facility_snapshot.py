@@ -161,6 +161,7 @@ def test_installed_image_schema_resolution_uses_copied_core_contract(
 class _Connection:
     def __init__(self) -> None:
         self.row: dict[str, Any] | None = None
+        self.projection_status: str | None = "FRESH"
         self.fetchone_value: dict[str, Any] | None = None
         self.queries: list[tuple[str, tuple[Any, ...]]] = []
 
@@ -176,6 +177,13 @@ class _Connection:
     def execute(self, query: str, params: tuple[Any, ...] = ()):
         self.queries.append((query, params))
         if "SELECT pg_advisory_xact_lock" in query:
+            return self
+        if "FROM twin.projection_revision" in query and "SELECT status" in query:
+            self.fetchone_value = (
+                {"status": self.projection_status}
+                if self.projection_status is not None
+                else None
+            )
             return self
         if "FROM twin.projection_revision" in query:
             self.fetchone_value = None
@@ -315,6 +323,26 @@ def test_snapshot_bootstrap_is_idempotent_and_events_invalidate_the_cut() -> Non
     store.invalidate(connection, world_id="fixture-world", branch_id="PRIMARY")
     with pytest.raises(
         FacilitySnapshotError, match="SNAPSHOT_NOT_COMPLETE_AND_CURRENT"
+    ):
+        store.read_current(connection, world_id="fixture-world", branch_id="PRIMARY")
+
+
+@pytest.mark.parametrize("status", ["STALE", "DEGRADED", None])
+def test_snapshot_read_rejects_unavailable_or_stale_twin_projector(
+    status: str | None,
+) -> None:
+    store = FacilitySnapshotStore()
+    connection = _Connection()
+    store.replace(
+        connection,
+        _document(),
+        expected_world_id="fixture-world",
+        expected_branch_id="PRIMARY",
+    )
+    connection.projection_status = status
+
+    with pytest.raises(
+        FacilitySnapshotError, match="SNAPSHOT_TWIN_PROJECTION_NOT_FRESH"
     ):
         store.read_current(connection, world_id="fixture-world", branch_id="PRIMARY")
 

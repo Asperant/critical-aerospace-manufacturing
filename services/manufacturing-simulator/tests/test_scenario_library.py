@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from typing import Any, cast
 
 import pytest
 from manufacturing_simulator.history_export import main as export_main
@@ -92,7 +93,10 @@ def test_scenario_families_emit_their_declared_operational_events() -> None:
     for family, event_kind in expected.items():
         scenario = SCENARIO_REGISTRY.get(f"synthetic-{family}", "1.0.0")
         history = export_operational_history(scenario, seed_set)
-        assert event_kind in {record["event"]["kind"] for record in history["records"]}
+        assert event_kind in {
+            cast(dict[str, Any], record["event"])["kind"]
+            for record in history["records"]
+        }
 
 
 def test_incomplete_event_budget_cannot_be_exported() -> None:

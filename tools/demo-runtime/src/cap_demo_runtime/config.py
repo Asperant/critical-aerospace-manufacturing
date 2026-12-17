@@ -45,10 +45,10 @@ class Settings:
         ):
             raise ValueError("runtime identity and transport settings must be nonblank")
         internal_http = (
-            os.environ.get("CAP_CORE_PRIVATE_INTERNAL_HTTP", "false")
-            .strip()
-            .lower()
+            os.environ.get("CAP_CORE_PRIVATE_INTERNAL_HTTP", "false").strip().lower()
         )
         if internal_http not in {"true", "false"}:
             raise ValueError("CAP_CORE_PRIVATE_INTERNAL_HTTP must be true or false")
-        return cls(pg_dsn=dsn, core_private_internal_http=internal_http == "true", **values)
+        return cls(
+            pg_dsn=dsn, core_private_internal_http=internal_http == "true", **values
+        )

@@ -60,9 +60,9 @@ def test_images_are_pinned_to_exact_releases(name: str) -> None:
     image = SERVICES[name]["image"]
     repository, _, tag = image.rpartition(":")
     assert repository, image
-    assert re.fullmatch(r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag), (
-        f"{image}: pin an exact release"
-    )
+    assert re.fullmatch(
+        r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag
+    ), f"{image}: pin an exact release"
     assert "latest" not in tag
 
 
@@ -133,13 +133,15 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
         in script[bootstrap_env_index - 250 : bootstrap_env_index]
     )
     seed_env_definition = script[
-        script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") :
-        script.index('> "${STATE_DIR}/demo-seed.env"')
+        script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") : script.index(
+            '> "${STATE_DIR}/demo-seed.env"'
+        )
     ]
     assert "CAP_SIMULATOR_DSN" not in seed_env_definition
     core_env_definition = script[
-        script.index('> "${STATE_DIR}/demo-core.env"') - 300 :
-        script.index('> "${STATE_DIR}/demo-core.env"')
+        script.index('> "${STATE_DIR}/demo-core.env"') - 300 : script.index(
+            '> "${STATE_DIR}/demo-core.env"'
+        )
     ]
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
 
@@ -430,9 +432,9 @@ def test_readiness_stacks_and_probes_match_the_compose_files() -> None:
     )
     for service, spec in READINESS["probes"].items():
         assert service in observed["services"], service
-        assert "healthcheck" not in observed["services"][service], (
-            f"{service} has a Docker health check: drop its probe"
-        )
+        assert (
+            "healthcheck" not in observed["services"][service]
+        ), f"{service} has a Docker health check: drop its probe"
         assert spec["url"].startswith("http://127.0.0.1:"), service
 
 
