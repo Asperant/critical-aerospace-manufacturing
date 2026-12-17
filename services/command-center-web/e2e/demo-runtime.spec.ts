@@ -74,14 +74,14 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
   // Simulator persistence and Twin reconciliation are separate services. Give
   // the authenticated projection a bounded window to consume the new durable
   // run; a persistent 503 still fails acceptance below.
-  let facility = await page.request.get(
-    `/v1/facility-state?world_id=${world}`,
-  );
-  for (let attempt = 0; facility.status() === 503 && attempt < 20; attempt += 1) {
+  let facility = await page.request.get(`/v1/facility-state?world_id=${world}`);
+  for (
+    let attempt = 0;
+    facility.status() === 503 && attempt < 20;
+    attempt += 1
+  ) {
     await page.waitForTimeout(500);
-    facility = await page.request.get(
-      `/v1/facility-state?world_id=${world}`,
-    );
+    facility = await page.request.get(`/v1/facility-state?world_id=${world}`);
   }
   expect(facility.status()).toBe(200);
   const facilityBody = (await facility.json()) as {
