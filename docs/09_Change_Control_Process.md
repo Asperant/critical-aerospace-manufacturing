@@ -35,6 +35,11 @@ Approved project-owner decision on 2026-11-25, recorded in `09_change/CHG-082.ya
 
 ---
 
+## CHG-088 / WP-SIM-003 — Correct the DEP-048 producer START predicate
+
+Approved project-owner decision on 2026-12-17, recorded in `09_change/CHG-088.yaml`. DEP-048 no longer requires WP-SIM-007's own ScenarioInstances, ScenarioVersion registry and SeedSet deliverables before that consumer can start. Its HARD START predicate now names the repeatable, version-preserving and seeded operational run capability that WP-SIM-003 produces and binds that capability to producer tests. The consumer's scenario catalog, SeedSet management and history export remain open deliverables. This change does not assert either WP DONE or any downstream readiness.
+
+
 ## Table of Contents
 
 1. Doctrine and Scope
