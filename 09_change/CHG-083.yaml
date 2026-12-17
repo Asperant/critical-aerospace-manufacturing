@@ -16,7 +16,7 @@ CHG-083:
   decision_basis: "The project owner explicitly authorized core.facility-state-snapshot.v1, a world/run/branch/as-of scoped authenticated read-only Core query, and a rebuildable Twin projection while retaining Simulator physical-state authority and preserving SchedulingSnapshot v1. On 2026-12-17 the project owner further authorized the missing Simulator-owned producer transport and durable persistence, explicit revision correspondence, and producer integration needed to satisfy this same facility-state contract; this adds no manufacturing authority to Core, Simulator, or Twin."
   scope:
     - Publish the additive core.facility-state-snapshot.v1 contract with explicit source provenance, revision consistency, freshness, completeness, unknown-state and epistemic semantics.
-    - Publish simulator.physical-facility-state.v1 as the Simulator-owned durable transport, bound to exact world, run, branch and Simulator revision, with replay inputs/digests required for restart recovery and no Oracle-only data.
+    - Publish simulator.physical-facility-state.v1 as the Simulator-owned durable transport, bound to exact world, run, branch and Simulator revision, with replay inputs/digests required for restart recovery and no Oracle-only data. Capture canonical lot/order/route/visit/operation/equipment/component identities and revisions from a repeatable-read Core view; reject a physical snapshot unless its exact bindings and runtime identities agree.
     - Implement the Core-owned read query from legitimate canonical Core and Simulator producer paths; keep Core and Simulator revisions distinct and reject incompatible cuts.
     - Verify lot, route, visit/operation, equipment and serialized-component references against canonical Core definitions before representing a combined source correspondence; missing or mismatched references remain incomplete.
     - Define `GET /internal/v1/facility-state-snapshots/{world_id}`, operation `getCoreFacilityStateSnapshotV1` v1, and trusted authenticated service/delegated actor context without trusting caller-supplied actor or permission headers.
@@ -88,6 +88,7 @@ CHG-083:
     - services/manufacturing-simulator/contracts/v1/physical-facility-state.v1.schema.json
     - services/manufacturing-simulator/migrations/0001_physical_state.sql
     - services/manufacturing-simulator/tests/test_physical_state_store.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/operations/physical_state_store.py
     - packages/contracts/registry/simulator.physical-facility-state.v1.json
     - docs/09_Change_Control_Process.md
     - 09_change/CHG-083.yaml
