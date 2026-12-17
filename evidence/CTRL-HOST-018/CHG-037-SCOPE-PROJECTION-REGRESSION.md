@@ -1,7 +1,7 @@
 # CHG-037 shared-source scope projection regression
 
-Date: 2026-12-18  
-Control: `CTRL-HOST-018` / `CHG-037`  
+Date: 2026-12-18
+Control: `CTRL-HOST-018` / `CHG-037`
 Branch: `control/CTRL-HOST-018-merged-wait-scope`
 
 ## Root cause
