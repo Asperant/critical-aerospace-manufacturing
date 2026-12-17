@@ -42,10 +42,12 @@ CHG-086:
   affected_work_packages: [WP-SEC-003]
   affected_dependencies: [DEP-016, DEP-017]
   affected_evidence:
-    - infra/compose/keycloak/service_clients.json
+    - infra/compose/service_clients.json
     - infra/compose/stack.sh
     - tools/demo-runtime/src/cap_demo_runtime/core_api.py
     - tools/demo-runtime/tests/test_service_auth_wiring.py
+    - tools/demo-runtime/tests/test_core_dispatch_identity.py
+    - infra/compose/tests/test_service_clients_integration.py
     - services/manufacturing-core/src/manufacturing_core/authz.py
     - services/manufacturing-core/src/manufacturing_core/transitions.py
     - packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json
@@ -57,15 +59,15 @@ CHG-086:
     question_answered: true
     stale:
       - Existing Command RBAC tests do not establish the newly approved AuthorityPolicy variant.
-      - Existing local dispatch tests do not establish authenticated service-to-permission mapping or AV-SCEN-03/04 acceptance.
+      - Unit tests now establish the exact authenticated client/scope-to-Core-permission mapping and denial behavior; real Keycloak-to-Core token verification and AV-SCEN-03/04 acceptance remain unverified.
     unaffected:
       - Existing exact-permission, idempotency, hold rejection, and no-effect authorization-negative evidence remains specific to those predicates.
     rerun_required:
       - AuthorityPolicy and Core command authorization unit suites.
       - PostgreSQL 18 denied-dispatch no-ledger/no-mutation/no-outbox integration.
-      - Authenticated runtime authorization and AV-SCEN-03/04 positive and negative acceptance when the canonical identity binding is available.
+      - Real Keycloak-to-Core authenticated dispatch, including positive and negative token cases, and AV-SCEN-03/04 acceptance.
       - Current-head required CI and projectctl validation.
-    limitation: The current runtime does not provide an authenticated Core ActorContext or complete validated-schedule identity binding. The classification and Core guard remain fail-closed; no authenticated API acceptance is claimed until those producer bindings exist.
+    limitation: The Core command boundary now maps only the exact cap-automation-dispatch client and core:lot:dispatch scope to core.lot.dispatch for DispatchLot@v1. No authenticated end-to-end acceptance is claimed: trusted Automation PolicyContextPort facts, active validated-schedule provenance, and AV-SCEN-03/04 runtime evidence remain outstanding. The service token alone is not evidence that the L2 variant is eligible.
   security_authority_impact: Adds one exact, versioned L2 policy variant behind complete deterministic gates; no permission is widened and the default remains denied.
   rollout: Merge only after required CI and policy compatibility checks pass. Automation must supply trusted facts from authenticated identity and canonical schedule, lot, route, resource and hold sources before selecting the L2 variant.
   rollback: Revert the additive DispatchLot policy mapping and its tests. Keep the Core exact-permission check and all denial paths; do not remove or relax command authorization.

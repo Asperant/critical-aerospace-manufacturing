@@ -8,8 +8,10 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import psycopg
+from cap_service_auth import ServiceAuthError
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
+from manufacturing_core.authz import CORE_COMMAND_PERMISSIONS
 from manufacturing_core.commands import (
     DispatchLot,
     OperationalCommandV1,
@@ -33,6 +35,12 @@ from psycopg.rows import DictRow, dict_row
 from pydantic import TypeAdapter, ValidationError
 
 from .config import Settings
+from .service_auth import (
+    DISPATCH_LOT_CLIENT_ID,
+    DISPATCH_LOT_SCOPE,
+    authenticate_service,
+    core_service_verifier,
+)
 
 
 def _connect(settings: Settings) -> psycopg.Connection[DictRow]:
@@ -52,6 +60,7 @@ def _event_id(connection: psycopg.Connection[Any], command_id: str) -> str | Non
 
 def create_app() -> FastAPI:
     settings = Settings.from_env()
+    service_verifier = core_service_verifier()
     permissions = tuple(
         value.strip()
         for value in os.environ.get(
@@ -115,7 +124,7 @@ def create_app() -> FastAPI:
         )
 
     @app.post("/v1/commands")
-    def command(body: dict[str, object]) -> dict[str, object]:
+    def command(body: dict[str, object], request: Request) -> dict[str, object]:
         try:
             parsed = TypeAdapter(OperationalCommandV1).validate_python(  # pyright: ignore[reportArgumentType]
                 body
@@ -130,6 +139,29 @@ def create_app() -> FastAPI:
             )
         if parsed.world_id != settings.world_id:
             raise HTTPException(status_code=409, detail="world scope rejected")
+        command_permissions = permissions
+        if isinstance(parsed, DispatchLot):
+            try:
+                principal = authenticate_service(
+                    service_verifier, request.headers.get("authorization")
+                )
+                if principal.client_id != DISPATCH_LOT_CLIENT_ID:
+                    raise HTTPException(
+                        status_code=403, detail="Core authorization denied"
+                    )
+                principal.require_scope(DISPATCH_LOT_SCOPE)
+            except ServiceAuthError as exc:
+                status = (
+                    503
+                    if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                    else 401
+                    if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                    else 403
+                )
+                raise HTTPException(
+                    status_code=status, detail="Core authorization denied"
+                ) from exc
+            command_permissions = (CORE_COMMAND_PERMISSIONS["DispatchLot"],)
         try:
             with _connect(settings) as connection:
                 service = CoreTransitionService(connection)
@@ -141,7 +173,7 @@ def create_app() -> FastAPI:
                     )
                 else:
                     outcome = service.dispatch_lot(
-                        permissions,
+                        command_permissions,
                         parsed,
                         resource_available=True,
                         expected_world_id=settings.world_id,

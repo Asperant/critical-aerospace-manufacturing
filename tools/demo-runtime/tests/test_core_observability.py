@@ -24,6 +24,7 @@ def test_core_health_endpoint_reports_database_readiness_and_standard_logs(
     monkeypatch.setenv("CAP_ENVIRONMENT", "core-demo-test")
     monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
     monkeypatch.setenv("CAP_RELEASE_ID", "test-0.1.0")
+    monkeypatch.setattr(core_api, "core_service_verifier", lambda: object())
     monkeypatch.setattr(
         core_api,
         "core_health",
