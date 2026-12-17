@@ -47,7 +47,7 @@ class FakeKeycloak:
                 "name": "email",
                 "protocol": "openid-connect",
                 "attributes": {},
-            }
+            },
         }
         self.clients: dict[str, dict[str, Any]] = {}
         self.secrets: dict[str, str] = {}
