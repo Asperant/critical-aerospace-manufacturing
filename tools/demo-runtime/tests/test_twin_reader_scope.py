@@ -144,6 +144,7 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
     )
     assert [params for _statement, params in connection.calls[1:]] == [
         ("ALT-WORLD", "ALT-BRANCH"),
+        ("ALT-WORLD", "ALT-BRANCH"),
         (),
         ("ALT-WORLD", "ALT-BRANCH"),
         ("ALT-WORLD", "ALT-BRANCH"),
@@ -207,8 +208,9 @@ def test_unrepresented_or_mismatched_scope_is_unavailable(
     if query.simulation_run_id is None:
         assert connection.calls == []
     else:
-        assert len(connection.calls) == 2
-        assert "facility_snapshot" in connection.calls[1][0]
+        assert len(connection.calls) == 3
+        assert "projection_revision" in connection.calls[1][0]
+        assert "facility_snapshot" in connection.calls[2][0]
 
 
 def test_partial_twin_lot_is_not_filled_with_demo_defaults(monkeypatch: Any) -> None:
