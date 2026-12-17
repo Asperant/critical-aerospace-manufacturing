@@ -3,6 +3,7 @@
 **Source revision:** `6cb1b4fc09428c7049d8160e7277f597de14388c`
 
 **Base:** `origin/main` at `4996ebde096f6c5ff841a15d7ab93e1ccabd56db`
+**Requirements:** `FR-AI-005`, `FR-AI-006`, `FR-AI-007`, `FR-AI-008`
 **Toolchain:** locked CI environment, CPython 3.11.16
 
 ## Implemented and checked
