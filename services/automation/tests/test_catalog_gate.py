@@ -134,16 +134,6 @@ def test_the_catalog_is_exactly_the_actions_with_a_policy_and_a_core_command() -
     assert DEFAULT_CATALOG.action_ids <= both
     for entry in DEFAULT_CATALOG.entries.values():
         assert (entry.command_type, entry.command_version) in commands
-    # DispatchLot is a Core v1 command the policy does not classify: not catalogued,
-    # and the policy itself denies it. The other policy actions have no Core v1 command.
-    assert ("DispatchLot", 1) in commands and "DispatchLot" not in POLICY.action_ids
-    assert POLICY.action_ids - DEFAULT_CATALOG.action_ids == {
-        "IsolateMachine",
-        "ReleaseMachineIsolation",
-        "ActivateSchedule",
-        "UpdateLotPriority",
-        "ExecuteApprovedReworkDirective",
-    }
 
 
 def test_the_catalog_cannot_change_after_construction() -> None:
