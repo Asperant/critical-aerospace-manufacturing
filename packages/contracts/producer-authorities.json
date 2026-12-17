@@ -52,6 +52,11 @@
           "family": "ai.prediction",
           "contract_type": "EVENT",
           "authority_level": "AI prediction output only; no canonical manufacturing mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.root-cause-assessment",
+          "contract_type": "ARTIFACT",
+          "authority_level": "AI investigation output only; no canonical manufacturing mutation or protected-action execution authority"
         }
       ]
     },
