@@ -1,8 +1,8 @@
 # S7 training integration boundary
 
-Date: 2026-12-18  
-Branch: `integration/s7-facility-state-complete`  
-Canonical context: `WP-ML-001`, `WP-SIM-007`; both returned `STARTABLE`  
+Date: 2026-12-18
+Branch: `integration/s7-facility-state-complete`
+Canonical context: `WP-ML-001`, `WP-SIM-007`; both returned `STARTABLE`
 Governance: `CHG-088` (DEP-048 producer predicate)
 
 ## Verified implementation
