@@ -1,0 +1,155 @@
+"""REAL Keycloak: Twin -> Core service principal (WP-SEC-002, TEST-SEC-002-006).
+
+Run after ``infra/compose/stack.sh up`` (which reconciles service_clients.json)
+with its ``env`` output exported. Tokens are requested as a container on the
+platform network does (``Host: keycloak:8080``), so the issuer is the one Core
+verifies; every token is checked by the production verifier against the
+realm's real JWKS.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / "packages/service-auth/src")
+)
+from cap_service_auth import (  # noqa: E402
+    ClientCredentialsProvider,
+    CredentialError,
+    JwksKeySource,
+    ServiceAuthError,
+    ServiceTokenVerifier,
+)
+
+pytestmark = pytest.mark.integration
+SCOPE = "core:facility-state:read"
+NETWORK_ISSUER = "http://keycloak:8080/realms/cap-platform"
+
+
+def required(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        pytest.fail(
+            f"{name} is not set: run infra/compose/stack.sh up and export its env"
+        )
+    return value
+
+
+def realm_url() -> str:
+    return f"{required('CAP_KEYCLOAK_URL')}/realms/{required('CAP_KEYCLOAK_REALM')}"
+
+
+def token(
+    client_id: str, secret: str, scope: str | None, host: str | None = "keycloak:8080"
+) -> tuple[int, dict[str, Any]]:
+    form = {
+        "grant_type": "client_credentials",
+        "client_id": client_id,
+        "client_secret": secret,
+    }
+    if scope:
+        form["scope"] = scope
+    request = urllib.request.Request(
+        f"{realm_url()}/protocol/openid-connect/token",
+        data=urllib.parse.urlencode(form).encode(),
+        method="POST",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            **({"Host": host} if host else {}),
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        return error.code, {}
+
+
+def verifier(issuer: str = NETWORK_ISSUER) -> ServiceTokenVerifier:
+    return ServiceTokenVerifier(
+        issuer=issuer,
+        audience="manufacturing-core",
+        allowed_clients=frozenset({"cap-twin"}),
+        keys=JwksKeySource(f"{realm_url()}/protocol/openid-connect/certs"),
+    )
+
+
+def twin() -> tuple[str, str]:
+    return required("CAP_KEYCLOAK_TWIN_CLIENT_ID"), required(
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET"
+    )
+
+
+def test_twin_token_carries_the_capability_for_core() -> None:
+    status, body = token(*twin(), SCOPE)
+    assert status == 200
+    principal = verifier().verify(body["access_token"])
+    assert principal.client_id == "cap-twin"
+    principal.require_scope(SCOPE)
+
+
+def test_twin_token_without_the_scope_is_not_for_core() -> None:
+    status, body = token(*twin(), None)
+    assert status == 200
+    with pytest.raises(ServiceAuthError) as caught:
+        verifier().verify(body["access_token"])
+    assert caught.value.code == "AUDIENCE_MISMATCH"
+
+
+def test_other_clients_cannot_obtain_or_use_the_capability() -> None:
+    status, body = token(
+        required("CAP_KEYCLOAK_SMOKE_CLIENT_ID"),
+        required("CAP_KEYCLOAK_SMOKE_CLIENT_SECRET"),
+        SCOPE,
+    )
+    if status == 200:  # Keycloak ignores an unassigned optional scope
+        assert SCOPE not in body.get("scope", "").split()
+        with pytest.raises(ServiceAuthError):
+            verifier().verify(body["access_token"])
+    else:
+        assert status == 400 and "access_token" not in body
+
+
+def test_wrong_secret_gets_no_token() -> None:
+    status, body = token(twin()[0], "not-the-secret", SCOPE)
+    assert status == 401 and "access_token" not in body
+
+
+def test_issuer_is_exact() -> None:
+    status, body = token(*twin(), SCOPE, host=None)
+    assert status == 200
+    with pytest.raises(ServiceAuthError) as caught:
+        verifier().verify(body["access_token"])
+    assert caught.value.code == "ISSUER_MISMATCH"
+
+
+def test_provider_obtains_a_granted_token_from_the_real_endpoint() -> None:
+    client_id, secret = twin()
+    provider = ClientCredentialsProvider(
+        token_url=f"{realm_url()}/protocol/openid-connect/token",
+        client_id=client_id,
+        scopes=frozenset({SCOPE}),
+        secret_env="SECRET",
+        environ={"SECRET": secret},
+    )
+    host_issuer = realm_url()
+    verifier(host_issuer).verify(provider.token()).require_scope(SCOPE)
+    refused = ClientCredentialsProvider(
+        token_url=f"{realm_url()}/protocol/openid-connect/token",
+        client_id=client_id,
+        scopes=frozenset({"core:commands:write"}),
+        secret_env="SECRET",
+        environ={"SECRET": secret},
+    )
+    with pytest.raises(CredentialError):
+        refused.token()

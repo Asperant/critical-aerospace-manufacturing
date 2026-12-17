@@ -219,6 +219,7 @@ def test_mlflow_server_never_holds_the_s3_admin_identity() -> None:
 STARTUP_LAYERS = {
     "keycloak": 0,
     "postgres": 1,
+    "postgres-identities": 1,
     "seaweedfs": 1,
     "valkey": 1,
     "qdrant": 1,

@@ -318,12 +318,24 @@ class OperationalFacility:
             for _, e in sorted(self._equipment.items())
         )
 
-    def physical_view(self, now: int) -> PhysicalFacilityView:
-        """Physical facts at ``now``, the caller's kernel time. Changes nothing."""
+    def physical_view(
+        self,
+        now: int,
+        *,
+        simulation_run_id: str,
+        branch_id: str,
+    ) -> PhysicalFacilityView:
+        """Physical facts at ``now`` under an explicit run and branch binding."""
         if type(now) is not int or now < 0:
             raise InvalidTimeError("now must be a non-negative int")
+        if not isinstance(simulation_run_id, str) or not simulation_run_id.strip():
+            raise ValueError("simulation_run_id must be explicit and nonblank")
+        if not isinstance(branch_id, str) or not branch_id.strip():
+            raise ValueError("branch_id must be explicit and nonblank")
         return PhysicalFacilityView(
             world_id=self._config.world_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
             state_revision=self.state_revision,
             simulation_time=now,
             lots=tuple(

@@ -193,8 +193,27 @@ def _wait_for_rows(lot_id: str, event_id: str, timeout: float = 20.0) -> dict[st
     raise ScenarioFailure(f"event did not reach published Twin projection: {event_id}")
 
 
+def _nats_url() -> str:
+    """Host URL with the read-only cap-monitor identity (WP-SEC-002: no anonymous NATS)."""
+    explicit = os.environ.get("CAP_AV_NATS_URL", "").strip()
+    if explicit:
+        return explicit
+    state_dir = Path(
+        os.environ.get("CAP_PLATFORM_STATE_DIR", "~/.local/state/cap-platform")
+    ).expanduser()
+    values = _env_file(state_dir / "nats-host.env")
+    user, password = (
+        values.get("CAP_NATS_USER", ""),
+        values.get("CAP_NATS_PASSWORD", ""),
+    )
+    if not (user and password):
+        raise ScenarioFailure("NATS monitor credential is absent from nats-host.env")
+    port = os.environ.get("CAP_NATS_PORT", "24222")
+    return f"nats://{quote(user)}:{quote(password)}@127.0.0.1:{port}"
+
+
 async def _nats_info() -> dict[str, Any]:
-    url = os.environ.get("CAP_AV_NATS_URL", "nats://127.0.0.1:24222")
+    url = _nats_url()
     nc = await nats.connect(url, connect_timeout=10)
     try:
         js = nc.jetstream()

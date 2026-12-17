@@ -69,9 +69,15 @@ class PhysicalEquipment:
 
 @dataclass(frozen=True)
 class PhysicalFacilityView:
-    """An immutable copy of one world's physical state, ordered by identity."""
+    """An immutable copy of one explicitly bound world's physical state.
+
+    Run and branch are required transport context.  They are intentionally not
+    inferred from the world or from a previous observation.
+    """
 
     world_id: str
+    simulation_run_id: str
+    branch_id: str
     state_revision: str
     simulation_time: int
     lots: tuple[PhysicalLot, ...]

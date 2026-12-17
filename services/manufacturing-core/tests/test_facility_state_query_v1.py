@@ -1,5 +1,6 @@
 """Core-owned facts are read from canonical rows; simulator facts stay unknown."""
 
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,13 +22,19 @@ class _Result:
     def fetchall(self) -> list[dict[str, object]]:
         return self._rows
 
+    def fetchone(self) -> dict[str, object] | None:
+        return self._rows[0] if self._rows else None
+
 
 class _Connection:
     def __init__(self) -> None:
         self.queries: list[str] = []
+        self.physical_row: dict[str, object] | None = None
 
-    def execute(self, query: str) -> _Result:
+    def execute(self, query: str, params: tuple[object, ...] | None = None) -> _Result:
         self.queries.append(query)
+        if "simulator.physical_state_snapshot" in query:
+            return _Result([] if self.physical_row is None else [self.physical_row])
         if "FROM core.lot l" in query:
             return _Result(
                 [
@@ -37,12 +44,30 @@ class _Connection:
                         "state_revision": "state-r2",
                         "lifecycle_state": "IN_PRODUCTION",
                         "execution_state": "QUEUED",
+                        "order_id": "ORDER-1",
+                        "order_revision": "order-r1",
                         "route_id": "ROUTE-1",
                         "active_hold_ids": ["HOLD-1"],
                     }
                 ]
             )
-        return _Result([{"equipment_id": "MILL-1", "core_revision": "eq-r1"}])
+        if "FROM core.equipment e" in query:
+            return _Result([{"equipment_id": "MILL-1", "core_revision": "eq-r1"}])
+        if "FROM core.manufacturing_route r" in query:
+            return _Result(
+                [
+                    {
+                        "route_id": "ROUTE-1",
+                        "route_revision": "route-r1",
+                        "visit_id": "VISIT-1",
+                        "visit_revision": "visit-r1",
+                        "position": 0,
+                        "operation_class_id": "MILL",
+                        "equipment_id": "MILL-1",
+                    }
+                ]
+            )
+        return _Result([])
 
 
 def _bound():
@@ -123,3 +148,121 @@ def test_core_query_rejects_as_of_without_temporal_canonical_storage() -> None:
         assert str(exc) == "HISTORICAL_SNAPSHOT_UNAVAILABLE"
     else:
         raise AssertionError("historical state was returned from a current-only store")
+
+
+def test_core_query_assembles_only_a_digest_and_revision_bound_simulator_cut() -> None:
+    connection = _Connection()
+    payload: dict[str, Any] = {
+        "contract_version": "simulator.physical-facility-state.v1",
+        "world_id": "WORLD-1",
+        "simulation_run_id": "RUN-1",
+        "branch_id": "PRIMARY",
+        "state_revision": "sim-state-r9",
+        "simulation_time": 9,
+        "captured_at": "2026-12-17T10:00:00Z",
+        "lots": [
+            {
+                "lot_id": "LOT-1",
+                "order_id": "ORDER-1",
+                "local_revision": "sim-lot-r8",
+                "lifecycle": "IN_PRODUCTION",
+                "execution_state": "PROCESSING",
+                "held": True,
+                "rework_count": 0,
+                "route_position": {
+                    "route_id": "ROUTE-1",
+                    "route_revision": "route-r1",
+                    "visit_id": "VISIT-1",
+                    "position": 0,
+                    "operation_class": "MILL",
+                },
+            }
+        ],
+        "equipment": [
+            {
+                "equipment_id": "MILL-1",
+                "operational_state": "BUSY",
+                "maintenance_activity": "NONE",
+                "assigned_lot_id": "LOT-1",
+            }
+        ],
+        "replay_checkpoint": {
+            "scenario": {"scenario_id": "normal-operation-v1"},
+            "seed": 19,
+            "processed_events": 9,
+            "event_sequence_digest": "events-r9",
+            "final_state_digest": "sim-state-r9",
+        },
+        "canonical_bindings": {
+            "world_id": "WORLD-1",
+            "simulation_run_id": "RUN-1",
+            "branch_id": "PRIMARY",
+            "lots": [
+                {
+                    "lot_id": "LOT-1",
+                    "core_revision": "lot-r4",
+                    "order_id": "ORDER-1",
+                    "order_revision": "order-r1",
+                    "route_id": "ROUTE-1",
+                    "component_ids": [],
+                    "active_hold_ids": ["HOLD-1"],
+                }
+            ],
+            "routes": [
+                {
+                    "route_id": "ROUTE-1",
+                    "core_revision": "route-r1",
+                    "visits": [
+                        {
+                            "visit_id": "VISIT-1",
+                            "core_revision": "visit-r1",
+                            "position": 0,
+                            "operation_class_id": "MILL",
+                            "equipment_id": "MILL-1",
+                        }
+                    ],
+                }
+            ],
+            "equipment": [{"equipment_id": "MILL-1", "core_revision": "eq-r1"}],
+            "components": [],
+        },
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    connection.physical_row = {
+        "payload": payload,
+        "payload_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
+    }
+
+    result = query_core_facility_state_v1(_bound(), connection)
+    document = cast(dict[str, Any], result.as_contract())
+    schema = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "contracts"
+            / "v1"
+            / "facility-state-snapshot.v1.schema.json"
+        ).read_text(encoding="utf-8")
+    )
+    Draft202012Validator(schema).validate(document)
+
+    assert document["completeness"] == {"status": "COMPLETE", "missing_facts": []}
+    assert document["freshness"]["status"] == "FRESH"
+    assert document["lots"][0]["core_revision"] == "lot-r4"
+    assert document["lots"][0]["simulator_revision"] == "sim-lot-r8"
+    assert document["lots"][0]["route_position"]["visit_id"] == "VISIT-1"
+    assert document["equipment"][0]["simulator_revision"] == "sim-state-r9"
+    assert len({source["source_id"] for source in document["sources"]}) == len(
+        document["sources"]
+    )
+
+    payload["canonical_bindings"]["lots"][0]["active_hold_ids"] = ["OLD-HOLD"]
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    connection.physical_row = {
+        "payload": payload,
+        "payload_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
+    }
+    stale = cast(
+        dict[str, Any], query_core_facility_state_v1(_bound(), connection).as_contract()
+    )
+    assert stale["completeness"]["status"] == "PARTIAL"
+    assert stale["lots"][0]["simulator_revision"] is None

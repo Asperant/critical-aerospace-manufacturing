@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:simulator:physical-facility-state:v1",
+  "title": "Simulator physical facility state v1",
+  "description": "Durable Simulator-owned operational observation with explicit world/run/branch and replay provenance. No Core authority, hidden Oracle state, predictions, health labels, or credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "world_id", "simulation_run_id", "branch_id", "state_revision", "simulation_time", "captured_at", "lots", "equipment", "replay_checkpoint"],
+  "properties": {
+    "contract_version": {"const": "simulator.physical-facility-state.v1"},
+    "world_id": {"type": "string", "minLength": 1},
+    "simulation_run_id": {"type": "string", "minLength": 1},
+    "branch_id": {"type": "string", "minLength": 1},
+    "state_revision": {"type": "string", "minLength": 1},
+    "simulation_time": {"type": "integer", "minimum": 0},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "lots": {"type": "array", "items": {"$ref": "#/$defs/lot"}},
+    "equipment": {"type": "array", "items": {"$ref": "#/$defs/equipment"}},
+    "replay_checkpoint": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scenario", "seed", "processed_events", "event_sequence_digest", "final_state_digest"],
+      "properties": {
+        "scenario": {"type": "object"},
+        "seed": {"type": "integer", "minimum": 0},
+        "processed_events": {"type": "integer", "minimum": 0},
+        "event_sequence_digest": {"type": "string", "minLength": 1},
+        "final_state_digest": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$defs": {
+    "route_position": {
+      "type": "object", "additionalProperties": false,
+      "required": ["route_id", "route_revision", "visit_id", "position", "operation_class"],
+      "properties": {
+        "route_id": {"type": "string", "minLength": 1},
+        "route_revision": {"type": "string", "minLength": 1},
+        "visit_id": {"type": "string", "minLength": 1},
+        "position": {"type": "integer", "minimum": 0},
+        "operation_class": {"type": "string", "minLength": 1}
+      }
+    },
+    "lot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lot_id", "order_id", "local_revision", "lifecycle", "execution_state", "held", "rework_count", "route_position"],
+      "properties": {
+        "lot_id": {"type": "string", "minLength": 1},
+        "order_id": {"type": "string", "minLength": 1},
+        "local_revision": {"type": "string", "minLength": 1},
+        "lifecycle": {"enum": ["CREATED", "RELEASED", "IN_PRODUCTION", "COMPLETED", "SCRAPPED", "CANCELLED"]},
+        "execution_state": {"enum": ["READY", "QUEUED", "RESERVED", "DISPATCHED", "PROCESSING", "STEP_COMPLETED"]},
+        "held": {"type": "boolean"},
+        "rework_count": {"type": "integer", "minimum": 0},
+        "route_position": {"oneOf": [{"$ref": "#/$defs/route_position"}, {"type": "null"}]}
+      }
+    },
+    "equipment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["equipment_id", "operational_state", "maintenance_activity", "assigned_lot_id"],
+      "properties": {
+        "equipment_id": {"type": "string", "minLength": 1},
+        "operational_state": {"enum": ["AVAILABLE", "BUSY", "DOWN", "MAINTENANCE", "QUALIFICATION"]},
+        "maintenance_activity": {"enum": ["NONE", "PLANNED", "CORRECTIVE"]},
+        "assigned_lot_id": {"type": ["string", "null"]}
+      }
+    }
+  }
+}
