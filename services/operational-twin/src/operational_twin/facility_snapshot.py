@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -17,6 +17,65 @@ class FacilitySnapshotError(ValueError):
     def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(code)
+
+
+class FacilitySnapshotSource(Protocol):
+    """Authenticated Core read adapter; implementations own transport identity."""
+
+    def read_current(
+        self,
+        *,
+        world_id: str,
+        branch_id: str,
+        simulation_run_id: str,
+        correlation_id: str,
+        causation_id: str | None,
+        trace_id: str,
+    ) -> Mapping[str, Any]: ...
+
+
+def reconcile_current_facility_snapshot(
+    *,
+    store: FacilitySnapshotStore,
+    source: FacilitySnapshotSource,
+    connect: Callable[[], Any],
+    world_id: str,
+    branch_id: str,
+    simulation_run_id: str,
+    correlation_id: str,
+    causation_id: str | None,
+    trace_id: str,
+) -> Literal["APPLIED", "UNCHANGED"]:
+    """Fetch one authenticated Core cut and atomically reconcile Twin's projection.
+
+    The source adapter must authenticate as an authorized internal service and
+    bind the supplied world/run/branch and trace context. No payload field can
+    replace that request scope. A missing or invalid source response leaves the
+    existing Twin cut untouched and raises; a later retry must fetch a new cut.
+    """
+    required = (world_id, branch_id, simulation_run_id, correlation_id, trace_id)
+    if any(not isinstance(value, str) or not value.strip() for value in required):
+        raise FacilitySnapshotError("RECONCILIATION_SCOPE_REQUIRED")
+    if causation_id is not None and (
+        not isinstance(causation_id, str) or not causation_id.strip()
+    ):
+        raise FacilitySnapshotError("RECONCILIATION_CAUSATION_INVALID")
+    document = source.read_current(
+        world_id=world_id,
+        branch_id=branch_id,
+        simulation_run_id=simulation_run_id,
+        correlation_id=correlation_id,
+        causation_id=causation_id,
+        trace_id=trace_id,
+    )
+    with connect() as connection, connection.transaction():
+        return store.replace(
+            connection,
+            document,
+            expected_world_id=world_id,
+            expected_branch_id=branch_id,
+            expected_simulation_run_id=simulation_run_id,
+        )
 
 
 def _default_schema_path() -> Path:
@@ -56,6 +115,7 @@ class FacilitySnapshotStore:
         *,
         expected_world_id: str,
         expected_branch_id: str,
+        expected_simulation_run_id: str | None = None,
     ) -> dict[str, Any]:
         if not isinstance(document, Mapping):
             raise FacilitySnapshotError("SNAPSHOT_OBJECT_REQUIRED")
@@ -69,6 +129,10 @@ class FacilitySnapshotStore:
         if (
             snapshot["world_id"] != expected_world_id
             or context["branch_id"] != expected_branch_id
+            or (
+                expected_simulation_run_id is not None
+                and context["run_id"] != expected_simulation_run_id
+            )
         ):
             raise FacilitySnapshotError("SNAPSHOT_SCOPE_MISMATCH")
         self._validate_provenance(snapshot)
@@ -148,11 +212,13 @@ class FacilitySnapshotStore:
         *,
         expected_world_id: str,
         expected_branch_id: str,
+        expected_simulation_run_id: str | None = None,
     ) -> Literal["APPLIED", "UNCHANGED"]:
         snapshot = self.validate(
             document,
             expected_world_id=expected_world_id,
             expected_branch_id=expected_branch_id,
+            expected_simulation_run_id=expected_simulation_run_id,
         )
         self._lock_scope(connection, expected_world_id, expected_branch_id)
         snapshot_time = datetime.fromisoformat(
@@ -226,7 +292,12 @@ class FacilitySnapshotStore:
         )
 
     def read_current(
-        self, connection: Any, *, world_id: str, branch_id: str
+        self,
+        connection: Any,
+        *,
+        world_id: str,
+        branch_id: str,
+        simulation_run_id: str | None = None,
     ) -> dict[str, Any]:
         row = connection.execute(
             "SELECT document, projection_status, freshness_status, completeness_status, "
@@ -251,6 +322,7 @@ class FacilitySnapshotStore:
             value,
             expected_world_id=world_id,
             expected_branch_id=branch_id,
+            expected_simulation_run_id=simulation_run_id,
         )
         if snapshot["snapshot_revision"] != row["snapshot_revision"]:
             raise FacilitySnapshotError("SNAPSHOT_REVISION_MISMATCH")
