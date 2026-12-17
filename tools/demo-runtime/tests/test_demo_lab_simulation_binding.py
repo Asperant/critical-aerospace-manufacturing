@@ -37,6 +37,10 @@ def test_demo_simulation_run_has_unique_primary_binding_and_binds_state() -> Non
         == first_binding["simulation_run_id"]
     )
     assert first["state"]["final"]["branch_id"] == "PRIMARY"
+    final_view = first["state"]["final"]["physical_view"]
+    assert final_view["world_id"] == first_binding["world_id"]
+    assert final_view["simulation_run_id"] == first_binding["simulation_run_id"]
+    assert final_view["branch_id"] == first_binding["branch_id"]
 
 
 def test_quality_simulation_run_has_unique_primary_binding_and_event_ref() -> None:
@@ -50,3 +54,8 @@ def test_quality_simulation_run_has_unique_primary_binding_and_event_ref() -> No
         != second["simulation_context"]["simulation_run_id"]
     )
     assert first["event_ref"] != second["event_ref"]
+    assert (
+        first["physical_view"]["simulation_run_id"]
+        == first["simulation_context"]["simulation_run_id"]
+    )
+    assert first["physical_view"]["branch_id"] == "PRIMARY"

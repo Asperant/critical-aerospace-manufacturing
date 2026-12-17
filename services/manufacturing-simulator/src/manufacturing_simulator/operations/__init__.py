@@ -27,6 +27,13 @@ from manufacturing_simulator.operations.physical import (
     PhysicalLot,
     RoutePosition,
 )
+from manufacturing_simulator.operations.physical_state_store import (
+    PhysicalStateStoreError,
+    ReplayCheckpointV1,
+    persist_physical_state_v1,
+    physical_state_document_v1,
+    read_latest_physical_state_v1,
+)
 from manufacturing_simulator.operations.states import (
     EQUIPMENT_EDGES,
     EXECUTION_EDGES,
@@ -61,11 +68,16 @@ __all__ = [
     "PhysicalEquipment",
     "PhysicalFacilityView",
     "PhysicalLot",
+    "PhysicalStateStoreError",
+    "ReplayCheckpointV1",
     "ReworkDirectiveSpec",
     "RoutePosition",
     "RouteSpec",
     "ScrapSpec",
     "StepExecution",
     "VisitSpec",
+    "physical_state_document_v1",
+    "persist_physical_state_v1",
+    "read_latest_physical_state_v1",
     "scenario_config",
 ]
