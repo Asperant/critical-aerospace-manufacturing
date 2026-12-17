@@ -14,7 +14,8 @@
     "keycloak": [
       "CAP_KEYCLOAK_ADMIN_PASSWORD",
       "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET",
-      "CAP_DEMO_USER_PASSWORD"
+      "CAP_DEMO_USER_PASSWORD",
+      "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -81,7 +82,8 @@
       "secrets": [
         "CAP_KEYCLOAK_ADMIN_PASSWORD",
         "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET",
-        "CAP_DEMO_USER_PASSWORD"
+        "CAP_DEMO_USER_PASSWORD",
+        "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -208,6 +210,7 @@
   },
   "host_identities": {
     "cap-monitor": "read-only NATS user for host tooling (stack.sh env CAP_NATS_URL, AV scenarios), from nats-host.env",
-    "qdrant-reader": "read-only Qdrant key for RAG retrieval clients (stack.sh env CAP_QDRANT_READ_API_KEY); CAP_QDRANT_API_KEY stays with index/rebuild tooling"
+    "qdrant-reader": "read-only Qdrant key for RAG retrieval clients (stack.sh env CAP_QDRANT_READ_API_KEY); CAP_QDRANT_API_KEY stays with index/rebuild tooling",
+    "cap-automation-dispatch": "Keycloak service principal for CHG-086 DispatchLot@v1 only; exact optional scope core:lot:dispatch with manufacturing-core audience. No runtime permission is granted by this identity declaration."
   }
 }
