@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+from manufacturing_simulator.clock import TimeUnit
 from manufacturing_simulator.decision import DispatchIntake
 from manufacturing_simulator.dispatch import DispatchGate
 from manufacturing_simulator.errors import InvalidTimeError
@@ -870,6 +871,8 @@ def scenario_config(
     horizon: int,
     simulator_version: str = "opsem-1",
     scenario_id: str = "facility",
+    scenario_version: str = "1",
+    time_unit: TimeUnit = TimeUnit.MICROSECOND,
 ) -> KernelScenarioConfig:
     """The kernel scenario that releases the lots and injects every configured disruption."""
     events: list[InitialEventSpec] = []
@@ -950,9 +953,10 @@ def scenario_config(
             )
     return KernelScenarioConfig(
         scenario_id=scenario_id,
-        scenario_version="1",
+        scenario_version=scenario_version,
         seed=seed,
         simulator_version=simulator_version,
         horizon=horizon,
+        time_unit=time_unit,
         initial_events=tuple(events),
     )

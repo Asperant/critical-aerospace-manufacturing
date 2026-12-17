@@ -1607,7 +1607,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-SIM-SYNTH |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-simulator/src/manufacturing_simulator/scenario_library.py`; `services/manufacturing-simulator/src/manufacturing_simulator/history_export.py`; `evidence/WP-SIM-007/` |
 
 **Purpose.** Produce versioned, seedable scenario families and the generated history that ML, Scheduler evaluation and RCA cases consume.
 

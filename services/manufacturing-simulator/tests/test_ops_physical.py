@@ -84,6 +84,20 @@ def history(views: list[PhysicalFacilityView], name: str) -> list[tuple[str, str
     return [key for key, _ in groupby(seen)]
 
 
+def test_versioned_scenario_config_preserves_consumer_version_and_seed() -> None:
+    scenario = scenario_config(
+        config(lots=1),
+        seed=29,
+        horizon=3000,
+        scenario_id="failure-family",
+        scenario_version="2.1.0",
+    )
+
+    assert scenario.scenario_id == "failure-family"
+    assert scenario.scenario_version == "2.1.0"
+    assert scenario.seed == 29
+
+
 def test_failure_repair_and_qualification_keep_the_paused_lot_assigned() -> None:
     cfg = config(
         lots=1,
