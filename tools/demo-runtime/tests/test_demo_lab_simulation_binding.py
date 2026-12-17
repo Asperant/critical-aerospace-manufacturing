@@ -28,12 +28,14 @@ def test_demo_simulation_run_has_unique_primary_binding_and_binds_state() -> Non
     assert first_binding["world_id"] == "DEMO-WORLD"
     assert first_binding["branch_id"] == "PRIMARY"
     assert first_binding["simulation_run_id"] != second_binding["simulation_run_id"]
-    assert first["state"]["initial"]["simulation_run_id"] == first_binding[
-        "simulation_run_id"
-    ]
-    assert first["state"]["final"]["simulation_run_id"] == first_binding[
-        "simulation_run_id"
-    ]
+    assert (
+        first["state"]["initial"]["simulation_run_id"]
+        == first_binding["simulation_run_id"]
+    )
+    assert (
+        first["state"]["final"]["simulation_run_id"]
+        == first_binding["simulation_run_id"]
+    )
     assert first["state"]["final"]["branch_id"] == "PRIMARY"
 
 
@@ -43,7 +45,8 @@ def test_quality_simulation_run_has_unique_primary_binding_and_event_ref() -> No
 
     assert first["simulation_context"]["world_id"] == "DEMO-WORLD"
     assert first["simulation_context"]["branch_id"] == "PRIMARY"
-    assert first["simulation_context"]["simulation_run_id"] != second[
-        "simulation_context"
-    ]["simulation_run_id"]
+    assert (
+        first["simulation_context"]["simulation_run_id"]
+        != second["simulation_context"]["simulation_run_id"]
+    )
     assert first["event_ref"] != second["event_ref"]
