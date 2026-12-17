@@ -41,6 +41,12 @@ class FakeKeycloak:
                 "name": "profile",
                 "protocol": "openid-connect",
                 "attributes": {},
+            },
+            "email": {
+                "id": "s-email",
+                "name": "email",
+                "protocol": "openid-connect",
+                "attributes": {},
             }
         }
         self.clients: dict[str, dict[str, Any]] = {}
@@ -58,7 +64,7 @@ class FakeKeycloak:
         self.clients[internal] = {**copy.deepcopy(body), "id": internal}
         self.clients[internal].pop("secret", None)
         self.secrets[internal] = secret
-        self.optional[internal], self.default[internal] = set(), {"profile"}
+        self.optional[internal], self.default[internal] = set(), {"email", "profile"}
         return internal
 
     def call(self, url: str, *, method: str = "GET", body: Any = None) -> Any:
@@ -95,6 +101,10 @@ class FakeKeycloak:
             return {"type": "secret", "value": self.secrets[internal]}
         kind = parts[2].split("-")[0]
         held = self.optional if kind == "optional" else self.default
+        if len(parts) == 4 and method == "DELETE":
+            name = next(n for n, s in self.scopes.items() if s["id"] == parts[3])
+            held[internal].discard(name)
+            return None
         if len(parts) == 4 and method == "PUT":
             name = next(n for n, s in self.scopes.items() if s["id"] == parts[3])
             held[internal].add(name)
@@ -123,6 +133,8 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"client cap-twin granted optional {SCOPE}",
         "client cap-automation-dispatch created",
         f"client cap-automation-dispatch granted optional {DISPATCH_SCOPE}",
+        "client cap-automation-dispatch removed default email",
+        "client cap-automation-dispatch removed default profile",
     ]
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -138,6 +150,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert kc.secrets[automation] == "dispatch-secret"
     assert kc.optional[automation] == {DISPATCH_SCOPE}
     assert DISPATCH_SCOPE not in kc.default[automation]
+    assert not (kc.default[automation] & {"email", "profile"})
 
 
 def test_second_run_is_unchanged_and_writes_nothing() -> None:
