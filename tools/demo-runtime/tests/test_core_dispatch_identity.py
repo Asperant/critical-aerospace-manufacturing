@@ -42,6 +42,9 @@ class _Verifier:
             ),
             "dispatch-no-scope": _Principal("cap-automation-dispatch", frozenset()),
             "twin": _Principal("cap-twin", frozenset({"core:lot:dispatch"})),
+            "ai-dispatch-scope": _Principal(
+                "cap-ai-intelligence", frozenset({"core:lot:dispatch"})
+            ),
         }
         if token not in principals:
             from cap_service_auth import ServiceAuthError
@@ -103,6 +106,22 @@ def test_dispatch_permission_is_derived_from_exact_authenticated_client_and_scop
 
     assert response.status_code == 200
     assert permissions == [("core.lot.dispatch",)]
+
+
+def test_wp_ai_006_ai_principal_cannot_dispatch_even_with_the_exact_capability_scope(
+    core_test_client: tuple[TestClient, list[tuple[str, ...]]],
+) -> None:
+    client, permissions = core_test_client
+
+    response = client.post(
+        "/v1/commands",
+        json=DISPATCH,
+        headers={"Authorization": "Bearer ai-dispatch-scope"},
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Core authorization denied"}
+    assert permissions == []
 
 
 @pytest.mark.parametrize(
