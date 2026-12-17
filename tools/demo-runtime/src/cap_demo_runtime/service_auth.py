@@ -1,0 +1,101 @@
+"""WP-SEC-002 — service-to-service credentials of the demo runtime.
+
+Core verifies the Twin's Keycloak client-credentials token on its internal
+facility-state query; the Twin obtains that token. Both are configured only from
+the environment that ``infra/compose/stack.sh`` writes (demo-core.env,
+demo-twin.env); a missing value is a configuration error, never an open door.
+
+Core middleware usage::
+
+    principal = authenticate_service(verifier, request.headers.get("authorization"))
+    principal.require_scope(FACILITY_STATE_READ_SCOPE)
+
+and then builds its trusted context from ``principal.client_id`` and
+``principal.scopes``; identity or permission headers are never read.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+
+from cap_service_auth import (
+    ClientCredentialsProvider,
+    JwksKeySource,
+    ServicePrincipal,
+    ServiceTokenVerifier,
+    bearer_token,
+)
+
+FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
+DISPATCH_LOT_SCOPE = "core:lot:dispatch"
+DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
+
+
+class ServiceAuthConfigError(RuntimeError):
+    pass
+
+
+def _required(environ: Mapping[str, str], name: str) -> str:
+    value = environ.get(name, "").strip()
+    if not value:
+        raise ServiceAuthConfigError(f"{name} is not set")
+    return value
+
+
+def core_service_verifier(
+    environ: Mapping[str, str] = os.environ,
+) -> ServiceTokenVerifier:
+    """Core's verifier of calling service principals (demo-core.env)."""
+    clients = frozenset(
+        c
+        for c in _required(environ, "CAP_SERVICE_AUTH_ALLOWED_CLIENTS").split(",")
+        if c.strip()
+    )
+    return ServiceTokenVerifier(
+        issuer=_required(environ, "CAP_SERVICE_AUTH_ISSUER"),
+        audience=_required(environ, "CAP_SERVICE_AUTH_AUDIENCE"),
+        allowed_clients=frozenset(c.strip() for c in clients),
+        keys=JwksKeySource(_required(environ, "CAP_SERVICE_AUTH_JWKS_URL")),
+    )
+
+
+def twin_core_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ClientCredentialsProvider:
+    """The Twin's token source for the Core facility-state query (demo-twin.env)."""
+    scopes = frozenset(_required(environ, "CAP_CORE_CLIENT_SCOPE").split())
+    _required(environ, "CAP_CORE_CLIENT_SECRET")
+    return ClientCredentialsProvider(
+        token_url=_required(environ, "CAP_CORE_TOKEN_URL"),
+        client_id=_required(environ, "CAP_CORE_CLIENT_ID"),
+        scopes=scopes,
+        secret_env="CAP_CORE_CLIENT_SECRET",
+        environ=environ,
+    )
+
+
+def automation_dispatch_core_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ClientCredentialsProvider:
+    """Automation's exact CHG-086 DispatchLot-only Core client binding."""
+    client_id = _required(environ, "CAP_AUTOMATION_CORE_CLIENT_ID")
+    scope_value = _required(environ, "CAP_AUTOMATION_CORE_CLIENT_SCOPE")
+    scopes = frozenset(scope_value.split())
+    _required(environ, "CAP_AUTOMATION_CORE_CLIENT_SECRET")
+    if client_id != DISPATCH_LOT_CLIENT_ID or scopes != {DISPATCH_LOT_SCOPE}:
+        raise ServiceAuthConfigError("Automation Core capability binding is not exact")
+    return ClientCredentialsProvider(
+        token_url=_required(environ, "CAP_AUTOMATION_CORE_TOKEN_URL"),
+        client_id=client_id,
+        scopes=scopes,
+        secret_env="CAP_AUTOMATION_CORE_CLIENT_SECRET",
+        environ=environ,
+    )
+
+
+def authenticate_service(
+    verifier: ServiceTokenVerifier, authorization: str | None
+) -> ServicePrincipal:
+    """The verified calling service of a request's Authorization header value."""
+    return verifier.verify(bearer_token(authorization))

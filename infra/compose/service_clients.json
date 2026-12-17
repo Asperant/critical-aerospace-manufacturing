@@ -1,0 +1,36 @@
+{
+  "schema": "cap.keycloak-service-clients/v1",
+  "note": "WP-SEC-002: service principals for service-to-service calls (02: unique service principals; credentials bounded by audience and capability; no universal super-service credential). Each capability is a client scope that puts its name in the token's scope claim and its resource service in aud; it is optional on exactly the clients listed here and on no other client. Secrets come from the platform state credentials, never from this file.",
+  "realm": "cap-platform",
+  "scopes": [
+    {
+      "name": "core:facility-state:read",
+      "audience": "manufacturing-core",
+      "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
+    },
+    {
+      "name": "core:lot:dispatch",
+      "audience": "manufacturing-core",
+      "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
+    }
+  ],
+  "clients": [
+    {
+      "client_id": "cap-twin",
+      "name": "Digital Twin service principal",
+      "secret_env": "CAP_KEYCLOAK_TWIN_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:facility-state:read"
+      ]
+    },
+    {
+      "client_id": "cap-automation-dispatch",
+      "name": "CHG-086 guarded DispatchLot service principal",
+      "secret_env": "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:lot:dispatch"
+      ],
+      "excluded_default_scopes": ["email", "profile"]
+    }
+  ]
+}

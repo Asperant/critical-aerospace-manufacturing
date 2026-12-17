@@ -1,13 +1,26 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Literal, cast
 
 import pytest
 from cap_demo_runtime import core_api
 from cap_observability.standard import check_health_report, check_log_lines
+from cap_service_auth import ServicePrincipal
 from fastapi.testclient import TestClient
 from manufacturing_core.observability import CoreHealth
+
+
+def _set_core_service_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CAP_SERVICE_AUTH_ISSUER", "https://identity.example/realms/cap")
+    monkeypatch.setenv(
+        "CAP_SERVICE_AUTH_JWKS_URL",
+        "https://identity.example/realms/cap/protocol/openid-connect/certs",
+    )
+    monkeypatch.setenv("CAP_SERVICE_AUTH_AUDIENCE", "manufacturing-core")
+    monkeypatch.setenv("CAP_SERVICE_AUTH_ALLOWED_CLIENTS", "cap-twin")
 
 
 @pytest.mark.parametrize(
@@ -24,6 +37,7 @@ def test_core_health_endpoint_reports_database_readiness_and_standard_logs(
     monkeypatch.setenv("CAP_ENVIRONMENT", "core-demo-test")
     monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
     monkeypatch.setenv("CAP_RELEASE_ID", "test-0.1.0")
+    _set_core_service_auth(monkeypatch)
     monkeypatch.setattr(
         core_api,
         "core_health",
@@ -52,3 +66,124 @@ def test_core_health_endpoint_reports_database_readiness_and_standard_logs(
     )
     assert access["correlation_id"] == report["correlation_id"]
     assert access["attributes"]["route"] == "/healthz"
+
+
+def test_facility_snapshot_route_requires_trusted_service_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CAP_PG_DSN", "postgresql://core.invalid/cap")
+    monkeypatch.setenv("CAP_ENVIRONMENT", "core-demo-test")
+    monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
+    monkeypatch.setenv("CAP_RELEASE_ID", "test-0.1.0")
+    _set_core_service_auth(monkeypatch)
+
+    with TestClient(core_api.create_app()) as client:
+        response = client.get(
+            "/internal/v1/facility-state-snapshots/DEMO-WORLD",
+            params={
+                "simulation_run_id": "RUN-1",
+                "branch_id": "PRIMARY",
+                "as_of_mode": "CURRENT",
+            },
+            headers={
+                "X-Core-Service-Identity": "operations-bff",
+                "X-Core-Permissions": "core:facility-state:read",
+                "X-Actor-Id": "operator-1",
+            },
+        )
+
+    assert response.status_code == 401
+
+
+def test_facility_snapshot_binds_only_verified_service_and_exact_scope(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CAP_PG_DSN", "postgresql://core.invalid/cap")
+    monkeypatch.setenv("CAP_ENVIRONMENT", "core-demo-test")
+    monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
+    monkeypatch.setenv("CAP_RELEASE_ID", "test-0.1.0")
+    _set_core_service_auth(monkeypatch)
+    principal = ServicePrincipal(
+        client_id="cap-twin",
+        subject="service-account-cap-twin",
+        audience="manufacturing-core",
+        scopes=frozenset({"core:facility-state:read"}),
+        expires_at=datetime.now(UTC) + timedelta(minutes=1),
+    )
+
+    class Verifier:
+        def verify(self, token: str) -> ServicePrincipal:
+            assert token == "valid-service-token"
+            return principal
+
+    observed: dict[str, object] = {}
+
+    def query(bound: object, _connection: object) -> object:
+        observed["context"] = bound.context  # type: ignore[attr-defined]
+        return SimpleNamespace(as_contract=lambda: {"contract_version": "test"})
+
+    class Connection:
+        def __enter__(self) -> Connection:
+            return self
+
+        def __exit__(self, *_args: object) -> bool:
+            return False
+
+        def transaction(self) -> Connection:
+            return self
+
+    monkeypatch.setattr(core_api, "core_service_verifier", lambda: Verifier())
+    monkeypatch.setattr(core_api, "query_core_facility_state_v1", query)
+    monkeypatch.setattr(core_api, "_connect", lambda _settings: Connection())
+
+    with TestClient(core_api.create_app()) as client:
+        response = client.get(
+            "/internal/v1/facility-state-snapshots/DEMO-WORLD",
+            params={
+                "simulation_run_id": "RUN-1",
+                "branch_id": "PRIMARY",
+                "as_of_mode": "CURRENT",
+            },
+            headers={"Authorization": "Bearer valid-service-token"},
+        )
+
+    assert response.status_code == 200
+    context = observed["context"]
+    assert context.service_identity == "cap-twin"  # type: ignore[attr-defined]
+    assert context.authorized_scopes == frozenset(  # type: ignore[attr-defined]
+        {"core:facility-state:read"}
+    )
+    assert context.world_id == "DEMO-WORLD"  # type: ignore[attr-defined]
+    assert context.simulation_run_id == "RUN-1"  # type: ignore[attr-defined]
+    assert context.branch_id == "PRIMARY"  # type: ignore[attr-defined]
+
+
+def test_facility_snapshot_rejects_service_without_exact_capability(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CAP_PG_DSN", "postgresql://core.invalid/cap")
+    monkeypatch.setenv("CAP_ENVIRONMENT", "core-demo-test")
+    monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
+    monkeypatch.setenv("CAP_RELEASE_ID", "test-0.1.0")
+    _set_core_service_auth(monkeypatch)
+    principal = ServicePrincipal(
+        client_id="cap-twin",
+        subject="service-account-cap-twin",
+        audience="manufacturing-core",
+        scopes=frozenset({"core:other:read"}),
+        expires_at=datetime.now(UTC) + timedelta(minutes=1),
+    )
+
+    class Verifier:
+        def verify(self, _token: str) -> ServicePrincipal:
+            return principal
+
+    monkeypatch.setattr(core_api, "core_service_verifier", lambda: Verifier())
+    with TestClient(core_api.create_app()) as client:
+        response = client.get(
+            "/internal/v1/facility-state-snapshots/DEMO-WORLD",
+            params={"as_of_mode": "CURRENT"},
+            headers={"Authorization": "Bearer valid-service-token"},
+        )
+
+    assert response.status_code == 403

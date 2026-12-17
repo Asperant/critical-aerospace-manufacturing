@@ -103,10 +103,16 @@ def _json_value(value: Any) -> Any:
 
 
 def _simulation_state(
-    world_id: str, facility: OperationalFacility, now: int
+    world_id: str,
+    simulation_run_id: str,
+    branch_id: str,
+    facility: OperationalFacility,
+    now: int,
 ) -> dict[str, Any]:
     return {
         "world_id": world_id,
+        "simulation_run_id": simulation_run_id,
+        "branch_id": branch_id,
         "state_revision": facility.state_revision,
         "simulation_time": now,
         "lots": [
@@ -299,6 +305,8 @@ def _simulator_run(
         lots=lots,
         failures=failures,
     )
+    simulation_run_id = str(uuid.uuid4())
+    branch_id = BRANCH_ID
     publisher = ListPublisher()
     facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
     scenario = scenario_config(
@@ -309,9 +317,13 @@ def _simulator_run(
     )
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
-    initial_state = _simulation_state(world_id, facility, 0)
+    initial_state = _simulation_state(
+        world_id, simulation_run_id, branch_id, facility, 0
+    )
     result = kernel.run(until=horizon, max_events=max_events)
-    final_state = _simulation_state(world_id, facility, result.now)
+    final_state = _simulation_state(
+        world_id, simulation_run_id, branch_id, facility, result.now
+    )
     records = [
         {
             "sequence": record.sequence,
@@ -326,6 +338,11 @@ def _simulator_run(
     operational_events = [event.to_document() for event in publisher.events]
     return {
         "provenance": "SIMULATION",
+        "simulation_context": {
+            "world_id": world_id,
+            "simulation_run_id": simulation_run_id,
+            "branch_id": branch_id,
+        },
         "scenario": {
             "id": scenario.scenario_id,
             "version": scenario.scenario_version,
@@ -452,6 +469,8 @@ def _wait_for_projection(
 
 
 def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
+    simulation_run_id = str(uuid.uuid4())
+    branch_id = BRANCH_ID
     config = FacilityConfig(
         world_id=world_id,
         equipment=(EquipmentSpec("DEMO-CNC-01", ("ROUGH-MACHINING",)),),
@@ -489,7 +508,14 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
     return {
         "seed": seed,
         "scenario_id": scenario.scenario_id,
-        "event_ref": f"{scenario.scenario_id}:{event.kind}:{event.time}",
+        "simulation_context": {
+            "world_id": world_id,
+            "simulation_run_id": simulation_run_id,
+            "branch_id": branch_id,
+        },
+        "event_ref": (
+            f"{simulation_run_id}:{scenario.scenario_id}:" f"{event.kind}:{event.time}"
+        ),
         "event_type": event.kind,
         "event_time": event.time,
         "correlation_id": event.correlation_id,

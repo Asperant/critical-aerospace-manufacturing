@@ -1,0 +1,85 @@
+"""WP-SEC-002: demo-runtime service credential wiring (TEST-SEC-002-005)."""
+
+from __future__ import annotations
+
+import pytest
+from cap_demo_runtime.service_auth import (
+    DISPATCH_LOT_CLIENT_ID,
+    DISPATCH_LOT_SCOPE,
+    FACILITY_STATE_READ_SCOPE,
+    ServiceAuthConfigError,
+    authenticate_service,
+    automation_dispatch_core_credentials,
+    core_service_verifier,
+    twin_core_credentials,
+)
+from cap_service_auth import ServiceAuthError
+
+ISSUER = "http://keycloak:8080/realms/cap-platform"
+CORE_ENV = {
+    "CAP_SERVICE_AUTH_ISSUER": ISSUER,
+    "CAP_SERVICE_AUTH_JWKS_URL": f"{ISSUER}/protocol/openid-connect/certs",
+    "CAP_SERVICE_AUTH_AUDIENCE": "manufacturing-core",
+    "CAP_SERVICE_AUTH_ALLOWED_CLIENTS": "cap-twin",
+}
+TWIN_ENV = {
+    "CAP_CORE_TOKEN_URL": f"{ISSUER}/protocol/openid-connect/token",
+    "CAP_CORE_CLIENT_ID": "cap-twin",
+    "CAP_CORE_CLIENT_SCOPE": FACILITY_STATE_READ_SCOPE,
+    "CAP_CORE_CLIENT_SECRET": "x",
+}
+AUTOMATION_ENV = {
+    "CAP_AUTOMATION_CORE_TOKEN_URL": f"{ISSUER}/protocol/openid-connect/token",
+    "CAP_AUTOMATION_CORE_CLIENT_ID": DISPATCH_LOT_CLIENT_ID,
+    "CAP_AUTOMATION_CORE_CLIENT_SCOPE": DISPATCH_LOT_SCOPE,
+    "CAP_AUTOMATION_CORE_CLIENT_SECRET": "x",
+}
+
+
+def test_factories_build_from_the_stack_environment() -> None:
+    assert core_service_verifier(CORE_ENV) is not None
+    assert twin_core_credentials(TWIN_ENV) is not None
+    assert automation_dispatch_core_credentials(AUTOMATION_ENV) is not None
+
+
+@pytest.mark.parametrize("name", sorted(CORE_ENV))
+def test_core_verifier_refuses_missing_configuration(name: str) -> None:
+    with pytest.raises(ServiceAuthConfigError, match=name):
+        core_service_verifier({**CORE_ENV, name: " "})
+
+
+@pytest.mark.parametrize("name", sorted(TWIN_ENV))
+def test_twin_credentials_refuse_missing_configuration(name: str) -> None:
+    env = {k: v for k, v in TWIN_ENV.items() if k != name}
+    with pytest.raises(ServiceAuthConfigError, match=name):
+        twin_core_credentials(env)
+
+
+@pytest.mark.parametrize("name", sorted(AUTOMATION_ENV))
+def test_automation_dispatch_credentials_refuse_missing_configuration(
+    name: str,
+) -> None:
+    env = {k: v for k, v in AUTOMATION_ENV.items() if k != name}
+    with pytest.raises(ServiceAuthConfigError, match=name):
+        automation_dispatch_core_credentials(env)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("CAP_AUTOMATION_CORE_CLIENT_ID", "cap-twin"),
+        ("CAP_AUTOMATION_CORE_CLIENT_SCOPE", "core:facility-state:read"),
+        ("CAP_AUTOMATION_CORE_CLIENT_SCOPE", "core:lot:dispatch wildcard"),
+    ],
+)
+def test_automation_dispatch_credentials_reject_widened_binding(
+    name: str, value: str
+) -> None:
+    with pytest.raises(ServiceAuthConfigError, match="not exact"):
+        automation_dispatch_core_credentials({**AUTOMATION_ENV, name: value})
+
+
+@pytest.mark.parametrize("header", [None, "", "Basic x", "X-CAP-Service cap-twin"])
+def test_requests_without_a_bearer_token_are_refused(header: str | None) -> None:
+    with pytest.raises(ServiceAuthError, match="BEARER_TOKEN_REQUIRED"):
+        authenticate_service(core_service_verifier(CORE_ENV), header)
