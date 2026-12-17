@@ -12,9 +12,12 @@ CHG-086:
   reviewers: []
   decision: APPROVED
   status: APPROVED
-  decision_basis: Project owner authorization in Campaign 01 — Project Owner Decisions and Implementation Authorization, received 2026-12-10. No historical approval or timestamp is inferred. CHG-018 requires zero human approvals for repository development.
+  decision_basis: Project-owner authorization in Campaign 01 — Project Owner Decisions and Implementation Authorization, received 2026-12-10, amended by the explicit project-owner decision received 2026-12-17 authorizing the exact DispatchLot service identity tuple below for this existing CHG-086 variant. CHG-018 requires zero human approvals for repository development.
   conditions:
     - Action identifier and version are exactly DispatchLot@v1 and the permission remains exactly core.lot.dispatch.
+    - The only authorized service binding is issuer http://keycloak:8080/realms/cap-platform, client ID and azp cap-automation-dispatch, audience manufacturing-core, exact capability scope core:lot:dispatch, server permission core.lot.dispatch, and DispatchLot@v1 only.
+    - Verify the issuer against canonical Keycloak configuration. The service identity grants no wildcard, AI principal, other command permission, or caller-supplied authority.
+    - This binding applies only to the existing CHG-086 ROUTINE_ACTIVE_VALIDATED_SCHEDULE L2 policy and waives no eligibility, revision, world, authentication, approval, or idempotency requirement.
     - Default classification is UNCLASSIFIED with DENIED outcome; only ROUTINE_ACTIVE_VALIDATED_SCHEDULE may be L2 AUTO_ALLOWED.
     - Every schedule, revision, WorldID, lifecycle, execution, hold, route-operation, resource, deterministic-policy and idempotency condition is derived from authenticated and canonical sources and fails closed when unknown.
     - Permission strings supplied by an untrusted caller, wildcard permissions, AI execution, and widened demo permissions never grant authority.
@@ -23,6 +26,7 @@ CHG-086:
   scope:
     - Add the exact DispatchLot@v1 AuthorityPolicy/ActionCatalog classification with UNCLASSIFIED/DENIED default and a single deterministic L2 routine variant.
     - Preserve and exercise Core's exact core.lot.dispatch authorization enforcement before command acceptance, mutation, or outbox effects.
+    - Bind the exact authorized Automation client token capability to the server-side Core permission only after validating issuer, audience, client/azp, scope, and exact command identity.
     - Require an exact expected lot revision on DispatchLot and compare it atomically; timestamp-only freshness is insufficient for L2 dispatch.
     - Add policy positive and negative tests for default, unsupported variant, world isolation, all L2 gates, exact command permission, and denied-effect behavior.
     - Do not add schedule state or physical execution facts to Core where their canonical authority belongs to Scheduler or Simulator; trusted Automation context must bind these facts.
@@ -38,6 +42,10 @@ CHG-086:
   affected_work_packages: [WP-SEC-003]
   affected_dependencies: [DEP-016, DEP-017]
   affected_evidence:
+    - infra/compose/keycloak/service_clients.json
+    - infra/compose/stack.sh
+    - tools/demo-runtime/src/cap_demo_runtime/core_api.py
+    - tools/demo-runtime/tests/test_service_auth_wiring.py
     - services/manufacturing-core/src/manufacturing_core/authz.py
     - services/manufacturing-core/src/manufacturing_core/transitions.py
     - packages/authority-policy/src/cap_authority_policy/data/authority-policy.v1.json
