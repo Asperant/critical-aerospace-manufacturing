@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import pytest
 from cap_demo_runtime.service_auth import (
+    CORE_AUDIENCE,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
     FACILITY_STATE_READ_SCOPE,
+    KEYCLOAK_ISSUER,
+    KEYCLOAK_JWKS_URL,
+    KEYCLOAK_TOKEN_URL,
     ServiceAuthConfigError,
     authenticate_service,
     automation_dispatch_core_credentials,
@@ -15,11 +19,11 @@ from cap_demo_runtime.service_auth import (
 )
 from cap_service_auth import ServiceAuthError
 
-ISSUER = "http://keycloak:8080/realms/cap-platform"
+ISSUER = KEYCLOAK_ISSUER
 CORE_ENV = {
     "CAP_SERVICE_AUTH_ISSUER": ISSUER,
-    "CAP_SERVICE_AUTH_JWKS_URL": f"{ISSUER}/protocol/openid-connect/certs",
-    "CAP_SERVICE_AUTH_AUDIENCE": "manufacturing-core",
+    "CAP_SERVICE_AUTH_JWKS_URL": KEYCLOAK_JWKS_URL,
+    "CAP_SERVICE_AUTH_AUDIENCE": CORE_AUDIENCE,
     "CAP_SERVICE_AUTH_ALLOWED_CLIENTS": "cap-twin",
 }
 TWIN_ENV = {
@@ -29,7 +33,7 @@ TWIN_ENV = {
     "CAP_CORE_CLIENT_SECRET": "x",
 }
 AUTOMATION_ENV = {
-    "CAP_AUTOMATION_CORE_TOKEN_URL": f"{ISSUER}/protocol/openid-connect/token",
+    "CAP_AUTOMATION_CORE_TOKEN_URL": KEYCLOAK_TOKEN_URL,
     "CAP_AUTOMATION_CORE_CLIENT_ID": DISPATCH_LOT_CLIENT_ID,
     "CAP_AUTOMATION_CORE_CLIENT_SCOPE": DISPATCH_LOT_SCOPE,
     "CAP_AUTOMATION_CORE_CLIENT_SECRET": "x",
@@ -46,6 +50,21 @@ def test_factories_build_from_the_stack_environment() -> None:
 def test_core_verifier_refuses_missing_configuration(name: str) -> None:
     with pytest.raises(ServiceAuthConfigError, match=name):
         core_service_verifier({**CORE_ENV, name: " "})
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("CAP_SERVICE_AUTH_ISSUER", "http://attacker/realms/cap-platform"),
+        ("CAP_SERVICE_AUTH_JWKS_URL", "http://attacker/jwks"),
+        ("CAP_SERVICE_AUTH_AUDIENCE", "manufacturing-core-admin"),
+    ],
+)
+def test_core_verifier_rejects_noncanonical_keycloak_binding(
+    name: str, value: str
+) -> None:
+    with pytest.raises(ServiceAuthConfigError, match="canonical Keycloak"):
+        core_service_verifier({**CORE_ENV, name: value})
 
 
 @pytest.mark.parametrize("name", sorted(TWIN_ENV))
@@ -77,6 +96,13 @@ def test_automation_dispatch_credentials_reject_widened_binding(
 ) -> None:
     with pytest.raises(ServiceAuthConfigError, match="not exact"):
         automation_dispatch_core_credentials({**AUTOMATION_ENV, name: value})
+
+
+def test_automation_credentials_reject_noncanonical_token_endpoint() -> None:
+    with pytest.raises(ServiceAuthConfigError, match="canonical Keycloak"):
+        automation_dispatch_core_credentials(
+            {**AUTOMATION_ENV, "CAP_AUTOMATION_CORE_TOKEN_URL": "http://attacker/token"}
+        )
 
 
 @pytest.mark.parametrize("header", [None, "", "Basic x", "X-CAP-Service cap-twin"])

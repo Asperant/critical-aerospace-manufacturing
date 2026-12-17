@@ -30,6 +30,10 @@ from cap_service_auth import (
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
 DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
+KEYCLOAK_ISSUER = "http://keycloak:8080/realms/cap-platform"
+KEYCLOAK_JWKS_URL = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
+KEYCLOAK_TOKEN_URL = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/token"
+CORE_AUDIENCE = "manufacturing-core"
 
 
 class ServiceAuthConfigError(RuntimeError):
@@ -52,11 +56,20 @@ def core_service_verifier(
         for c in _required(environ, "CAP_SERVICE_AUTH_ALLOWED_CLIENTS").split(",")
         if c.strip()
     )
+    issuer = _required(environ, "CAP_SERVICE_AUTH_ISSUER")
+    jwks_url = _required(environ, "CAP_SERVICE_AUTH_JWKS_URL")
+    audience = _required(environ, "CAP_SERVICE_AUTH_AUDIENCE")
+    if (
+        issuer != KEYCLOAK_ISSUER
+        or jwks_url != KEYCLOAK_JWKS_URL
+        or audience != CORE_AUDIENCE
+    ):
+        raise ServiceAuthConfigError("Core service verifier is not bound to canonical Keycloak")
     return ServiceTokenVerifier(
-        issuer=_required(environ, "CAP_SERVICE_AUTH_ISSUER"),
-        audience=_required(environ, "CAP_SERVICE_AUTH_AUDIENCE"),
+        issuer=issuer,
+        audience=audience,
         allowed_clients=frozenset(c.strip() for c in clients),
-        keys=JwksKeySource(_required(environ, "CAP_SERVICE_AUTH_JWKS_URL")),
+        keys=JwksKeySource(jwks_url),
     )
 
 
@@ -85,8 +98,11 @@ def automation_dispatch_core_credentials(
     _required(environ, "CAP_AUTOMATION_CORE_CLIENT_SECRET")
     if client_id != DISPATCH_LOT_CLIENT_ID or scopes != {DISPATCH_LOT_SCOPE}:
         raise ServiceAuthConfigError("Automation Core capability binding is not exact")
+    token_url = _required(environ, "CAP_AUTOMATION_CORE_TOKEN_URL")
+    if token_url != KEYCLOAK_TOKEN_URL:
+        raise ServiceAuthConfigError("Automation token endpoint is not canonical Keycloak")
     return ClientCredentialsProvider(
-        token_url=_required(environ, "CAP_AUTOMATION_CORE_TOKEN_URL"),
+        token_url=token_url,
         client_id=client_id,
         scopes=scopes,
         secret_env="CAP_AUTOMATION_CORE_CLIENT_SECRET",
