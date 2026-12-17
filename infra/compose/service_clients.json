@@ -24,6 +24,13 @@
       ]
     },
     {
+      "client_id": "cap-ai-intelligence",
+      "name": "AI intelligence service principal without Core capabilities",
+      "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
+      "optional_scopes": [],
+      "excluded_default_scopes": ["email", "profile"]
+    },
+    {
       "client_id": "cap-automation-dispatch",
       "name": "CHG-086 guarded DispatchLot service principal",
       "secret_env": "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",

@@ -1,7 +1,7 @@
 # Twin projector revision read gate
 
-Date: 2026-12-17  
-Branch: `integration/s7-facility-state-complete`  
+Date: 2026-12-17
+Branch: `integration/s7-facility-state-complete`
 Commit: `65367e0`
 
 `FacilitySnapshotStore.read_current` now requires the durable Twin

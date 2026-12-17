@@ -26,6 +26,7 @@ SCOPE = "core:facility-state:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 ENV = {
     "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+    "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
 }
 BASE = "http://kc/admin/realms/cap-platform"
@@ -131,6 +132,9 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"scope {DISPATCH_SCOPE} created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
+        "client cap-ai-intelligence created",
+        "client cap-ai-intelligence removed default email",
+        "client cap-ai-intelligence removed default profile",
         "client cap-automation-dispatch created",
         f"client cap-automation-dispatch granted optional {DISPATCH_SCOPE}",
         "client cap-automation-dispatch removed default email",
@@ -145,6 +149,11 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[twin][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[twin] == "twin-secret"
     assert kc.optional[twin] == {SCOPE} and SCOPE not in kc.default[twin]
+    ai = kc.by_client_id("cap-ai-intelligence")
+    assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[ai] == "ai-secret"
+    assert kc.optional[ai] == set()
+    assert not (kc.default[ai] & {"email", "profile"})
     automation = kc.by_client_id("cap-automation-dispatch")
     assert {k: kc.clients[automation][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[automation] == "dispatch-secret"
@@ -240,7 +249,10 @@ def test_missing_secret_fails_before_creating_the_client() -> None:
 
 def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
     kc = FakeKeycloak()
-    env = {"CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret"}
+    env = {
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+        "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
+    }
     with pytest.raises(
         ReconcileError,
         match="CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET is not set",
@@ -249,6 +261,21 @@ def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
     assert all(
         client["clientId"] != "cap-automation-dispatch"
         for client in kc.clients.values()
+    )
+
+
+def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
+    kc = FakeKeycloak()
+    env = {
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+        "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
+    }
+    with pytest.raises(
+        ReconcileError, match="CAP_KEYCLOAK_AI_CLIENT_SECRET is not set"
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != "cap-ai-intelligence" for client in kc.clients.values()
     )
 
 
