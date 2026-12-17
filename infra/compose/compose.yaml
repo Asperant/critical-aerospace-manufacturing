@@ -435,6 +435,7 @@ services:
       CAP_MIGRATION_ROLE: cap_migrator
       CAP_CORE_RUNTIME_ROLE: cap_core_runtime
       CAP_TWIN_RUNTIME_ROLE: cap_twin_runtime
+      CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime
     command: ["python", "-m", "cap_demo_runtime.migrate"]
     depends_on:
       postgres:

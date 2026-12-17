@@ -63,7 +63,8 @@ secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
 SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECRET CAP_S3_WRITER_SECRET CAP_S3_READER_SECRET
   CAP_S3_MLFLOW_SECRET CAP_QDRANT_API_KEY CAP_KEYCLOAK_SMOKE_CLIENT_SECRET
-  CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD)
+  CAP_MIGRATION_PASSWORD CAP_CORE_RUNTIME_PASSWORD CAP_TWIN_RUNTIME_PASSWORD
+  CAP_SIMULATOR_RUNTIME_PASSWORD CAP_DEMO_USER_PASSWORD)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -104,8 +105,8 @@ load_credentials() {
   [[ -f "${STATE_DIR}/s3.json" ]] && s3_before="$(cat "${STATE_DIR}/s3.json")"
   ( umask 077
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
-    printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\n' \
-      "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
+    printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\nCAP_SIMULATOR_RUNTIME_PASSWORD=%s\n' \
+      "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_CORE_PERMISSIONS=core.lot.place_hold\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-core.env"
     printf 'CAP_CORE_DSN=postgresql://cap_core_runtime:%s@postgres:5432/cap\n' \
@@ -114,8 +115,8 @@ load_credentials() {
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n' \
       "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-twin.env"
-    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\n' \
-      "${CAP_TWIN_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
+    printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n' \
+      "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
     # WP-PLAT-003: the platform realm's smoke-client secret, resolved by Keycloak on import.
     printf 'KC_BOOTSTRAP_ADMIN_PASSWORD=%s\nCAP_KEYCLOAK_SMOKE_CLIENT_SECRET=%s\nCAP_DEMO_USER_PASSWORD=%s\n' \
       "${CAP_KEYCLOAK_ADMIN_PASSWORD}" "${CAP_KEYCLOAK_SMOKE_CLIENT_SECRET}" "${CAP_DEMO_USER_PASSWORD}" > "${STATE_DIR}/keycloak.env"
