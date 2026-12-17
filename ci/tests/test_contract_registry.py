@@ -270,6 +270,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.prediction.v1",
         "ai.root-cause-assessment.v1",
         "ai.tool-interface.v1",
+        "automation.outcome.v1",
         "core.lot-dispatch-authorized.v1",
         "core.lot-held.v1",
         "core.lot-held.v2",
