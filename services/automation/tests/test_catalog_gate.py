@@ -138,13 +138,12 @@ def test_the_catalog_is_exactly_the_actions_with_a_policy_and_a_core_command() -
             "PlaceLotOnHold",
             "ReleaseMaterialHold",
             "CreateMaintenanceWorkOrder",
+            "DispatchLot",
         }
     )
     for entry in DEFAULT_CATALOG.entries.values():
         assert (entry.command_type, entry.command_version) in commands
-    # DispatchLot is a Core v1 command the policy does not classify: not catalogued,
-    # and the policy itself denies it. The other policy actions have no Core v1 command.
-    assert ("DispatchLot", 1) in commands and "DispatchLot" not in POLICY.action_ids
+    assert ("DispatchLot", 1) in commands and "DispatchLot" in POLICY.action_ids
     assert POLICY.action_ids - DEFAULT_CATALOG.action_ids == {
         "IsolateMachine",
         "ReleaseMachineIsolation",
@@ -186,7 +185,7 @@ def test_malformed_or_duplicate_entries_are_rejected(entries: Any) -> None:
 @pytest.mark.parametrize(
     ("command_type", "version"),
     [("PlaceLotOnHold", "1"), ("PlaceLotOnHold", True), ("PlaceLotOnHold", 1.0)]
-    + [("placelotonhold", 1), (b"PlaceLotOnHold", 1), (None, 1), ("DispatchLot", 1)]
+    + [("placelotonhold", 1), (b"PlaceLotOnHold", 1), (None, 1)]
     + [("PlaceLotOnHold", 2)],
 )
 def test_a_command_is_found_only_by_its_exact_type_and_integer_version(
@@ -275,13 +274,34 @@ def test_a_wrong_world_policy_version_variant_or_context_is_denied(
     assert out.status is GateStatus.DENIED and out.reason == reason
 
 
+def test_dispatch_is_denied_by_default_and_only_the_approved_variant_is_l2() -> None:
+    default = gate_for("dispatch", context())
+    assert default.status is GateStatus.DENIED
+
+    routine = gate_for("dispatch", context(variant="ROUTINE_ACTIVE_VALIDATED_SCHEDULE"))
+    assert (routine.status, routine.decision, routine.authority_level) == (
+        GateStatus.PERMITTED,
+        "AUTO_ALLOWED",
+        "L2",
+    )
+
+    unsupported = gate_for("dispatch", context(variant="NARROW_PROTECTIVE"))
+    assert unsupported.status is GateStatus.DENIED
+    assert unsupported.reason == "ACTION_VARIANT_UNSUPPORTED"
+
+
+def test_every_dispatch_l2_gate_must_be_true() -> None:
+    for gate in GATES[:-1]:
+        denied = gate_for(
+            "dispatch",
+            context(variant="ROUTINE_ACTIVE_VALIDATED_SCHEDULE", **{gate: False}),
+        )
+        assert denied.status is GateStatus.DENIED, gate
+        assert denied.reason, gate
+
+
 def test_an_action_the_catalog_does_not_carry_is_not_supported() -> None:
     everything_true = context(variant=NARROW)
-    dispatch = gate_for("dispatch", everything_true)
-    assert (dispatch.status, dispatch.reason) == (
-        GateStatus.DENIED,
-        GateReason.NOT_SUPPORTED,
-    )
     place = build("place-hold").binding
     other_version = replace(place, command_version=2)
     assert ActionGate(POLICY).decide(other_version, everything_true).reason == (
