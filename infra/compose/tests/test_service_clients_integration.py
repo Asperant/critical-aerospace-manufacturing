@@ -33,6 +33,7 @@ from cap_service_auth import (  # noqa: E402
 
 pytestmark = pytest.mark.integration
 SCOPE = "core:facility-state:read"
+DISPATCH_SCOPE = "core:lot:dispatch"
 NETWORK_ISSUER = "http://keycloak:8080/realms/cap-platform"
 
 
@@ -79,7 +80,7 @@ def verifier(issuer: str = NETWORK_ISSUER) -> ServiceTokenVerifier:
     return ServiceTokenVerifier(
         issuer=issuer,
         audience="manufacturing-core",
-        allowed_clients=frozenset({"cap-twin"}),
+        allowed_clients=frozenset({"cap-twin", "cap-automation-dispatch"}),
         keys=JwksKeySource(f"{realm_url()}/protocol/openid-connect/certs"),
     )
 
@@ -90,12 +91,40 @@ def twin() -> tuple[str, str]:
     )
 
 
+def automation_dispatch() -> tuple[str, str]:
+    return required("CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_ID"), required(
+        "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET"
+    )
+
+
 def test_twin_token_carries_the_capability_for_core() -> None:
     status, body = token(*twin(), SCOPE)
     assert status == 200
     principal = verifier().verify(body["access_token"])
     assert principal.client_id == "cap-twin"
     principal.require_scope(SCOPE)
+
+
+def test_dispatch_token_carries_only_the_exact_dispatch_capability() -> None:
+    status, body = token(*automation_dispatch(), DISPATCH_SCOPE)
+    assert status == 200
+    principal = verifier().verify(body["access_token"])
+    assert principal.client_id == "cap-automation-dispatch"
+    assert principal.scopes == frozenset({DISPATCH_SCOPE})
+    principal.require_scope(DISPATCH_SCOPE)
+
+
+def test_twin_cannot_obtain_or_use_the_dispatch_capability() -> None:
+    status, body = token(*twin(), DISPATCH_SCOPE)
+    assert status == 400 and "access_token" not in body
+
+
+def test_dispatch_token_without_its_scope_is_not_for_core() -> None:
+    status, body = token(*automation_dispatch(), None)
+    assert status == 200
+    with pytest.raises(ServiceAuthError) as caught:
+        verifier().verify(body["access_token"])
+    assert caught.value.code == "AUDIENCE_MISMATCH"
 
 
 def test_twin_token_without_the_scope_is_not_for_core() -> None:

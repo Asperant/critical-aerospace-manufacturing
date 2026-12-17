@@ -7,6 +7,11 @@
       "name": "core:facility-state:read",
       "audience": "manufacturing-core",
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
+    },
+    {
+      "name": "core:lot:dispatch",
+      "audience": "manufacturing-core",
+      "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
     }
   ],
   "clients": [
@@ -14,7 +19,18 @@
       "client_id": "cap-twin",
       "name": "Digital Twin service principal",
       "secret_env": "CAP_KEYCLOAK_TWIN_CLIENT_SECRET",
-      "optional_scopes": ["core:facility-state:read"]
+      "optional_scopes": [
+        "core:facility-state:read"
+      ]
+    },
+    {
+      "client_id": "cap-automation-dispatch",
+      "name": "CHG-086 guarded DispatchLot service principal",
+      "secret_env": "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:lot:dispatch"
+      ],
+      "excluded_default_scopes": ["email", "profile"]
     }
   ]
 }

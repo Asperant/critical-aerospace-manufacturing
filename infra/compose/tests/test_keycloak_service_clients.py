@@ -23,7 +23,11 @@ from keycloak_service_clients import (  # noqa: E402
 
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
-ENV = {"CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret"}
+DISPATCH_SCOPE = "core:lot:dispatch"
+ENV = {
+    "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+    "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
+}
 BASE = "http://kc/admin/realms/cap-platform"
 
 
@@ -37,7 +41,13 @@ class FakeKeycloak:
                 "name": "profile",
                 "protocol": "openid-connect",
                 "attributes": {},
-            }
+            },
+            "email": {
+                "id": "s-email",
+                "name": "email",
+                "protocol": "openid-connect",
+                "attributes": {},
+            },
         }
         self.clients: dict[str, dict[str, Any]] = {}
         self.secrets: dict[str, str] = {}
@@ -54,7 +64,7 @@ class FakeKeycloak:
         self.clients[internal] = {**copy.deepcopy(body), "id": internal}
         self.clients[internal].pop("secret", None)
         self.secrets[internal] = secret
-        self.optional[internal], self.default[internal] = set(), {"profile"}
+        self.optional[internal], self.default[internal] = set(), {"email", "profile"}
         return internal
 
     def call(self, url: str, *, method: str = "GET", body: Any = None) -> Any:
@@ -91,6 +101,10 @@ class FakeKeycloak:
             return {"type": "secret", "value": self.secrets[internal]}
         kind = parts[2].split("-")[0]
         held = self.optional if kind == "optional" else self.default
+        if len(parts) == 4 and method == "DELETE":
+            name = next(n for n, s in self.scopes.items() if s["id"] == parts[3])
+            held[internal].discard(name)
+            return None
         if len(parts) == 4 and method == "PUT":
             name = next(n for n, s in self.scopes.items() if s["id"] == parts[3])
             held[internal].add(name)
@@ -114,8 +128,13 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     changes = run(kc)
     assert changes == [
         f"scope {SCOPE} created",
+        f"scope {DISPATCH_SCOPE} created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
+        "client cap-automation-dispatch created",
+        f"client cap-automation-dispatch granted optional {DISPATCH_SCOPE}",
+        "client cap-automation-dispatch removed default email",
+        "client cap-automation-dispatch removed default profile",
     ]
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -126,6 +145,12 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[twin][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[twin] == "twin-secret"
     assert kc.optional[twin] == {SCOPE} and SCOPE not in kc.default[twin]
+    automation = kc.by_client_id("cap-automation-dispatch")
+    assert {k: kc.clients[automation][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[automation] == "dispatch-secret"
+    assert kc.optional[automation] == {DISPATCH_SCOPE}
+    assert DISPATCH_SCOPE not in kc.default[automation]
+    assert not (kc.default[automation] & {"email", "profile"})
 
 
 def test_second_run_is_unchanged_and_writes_nothing() -> None:
@@ -140,9 +165,13 @@ def test_drifted_client_flags_and_rotated_secret_are_restored() -> None:
     run(kc)
     twin = kc.by_client_id("cap-twin")
     kc.clients[twin]["directAccessGrantsEnabled"] = True
-    assert run(kc, {"CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "rotated"}) == [
-        "client cap-twin updated"
-    ]
+    assert run(
+        kc,
+        {
+            **ENV,
+            "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "rotated",
+        },
+    ) == ["client cap-twin updated"]
     assert (
         kc.clients[twin]["directAccessGrantsEnabled"] is False
         and kc.secrets[twin] == "rotated"
@@ -207,6 +236,20 @@ def test_missing_secret_fails_before_creating_the_client() -> None:
     ):
         run(kc, {})
     assert all(c["clientId"] != "cap-twin" for c in kc.clients.values())
+
+
+def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
+    kc = FakeKeycloak()
+    env = {"CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret"}
+    with pytest.raises(
+        ReconcileError,
+        match="CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET is not set",
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != "cap-automation-dispatch"
+        for client in kc.clients.values()
+    )
 
 
 def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:

@@ -150,7 +150,12 @@ def test_tampered_signature_is_refused(keys: Keys) -> None:
         }
     )
     assert rejected(verifier(keys), f"{head}.{forged}.{signature}") == "INVALID_TOKEN"
-    flipped = signature[:-2] + ("AA" if signature[-2:] != "AA" else "BB")
+    decoded_signature = base64.urlsafe_b64decode(
+        signature + "=" * (-len(signature) % 4)
+    )
+    flipped = base64.urlsafe_b64encode(
+        bytes([decoded_signature[0] ^ 1]) + decoded_signature[1:]
+    ).decode("ascii").rstrip("=")
     assert rejected(verifier(keys), f"{head}.{body}.{flipped}") == "INVALID_TOKEN"
 
 
