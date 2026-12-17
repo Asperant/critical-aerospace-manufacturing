@@ -15,7 +15,7 @@ import json
 import os
 import time
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
 from typing import Any
@@ -91,6 +91,8 @@ def _bounded_int(
 
 
 def _json_value(value: Any) -> Any:
+    if is_dataclass(value):
+        return _json_value(asdict(value))
     if isinstance(value, dict):
         return {str(key): _json_value(item) for key, item in value.items()}
     if isinstance(value, tuple | list):
@@ -103,36 +105,51 @@ def _json_value(value: Any) -> Any:
 
 
 def _simulation_state(
-    world_id: str, facility: OperationalFacility, now: int
+    world_id: str,
+    simulation_run_id: str,
+    branch_id: str,
+    facility: OperationalFacility,
+    now: int,
 ) -> dict[str, Any]:
+    view = facility.physical_view(
+        now, simulation_run_id=simulation_run_id, branch_id=branch_id
+    )
+    reports = {report.lot_id: report for report in facility.lot_reports()}
     return {
-        "world_id": world_id,
-        "state_revision": facility.state_revision,
-        "simulation_time": now,
+        "world_id": view.world_id,
+        "simulation_run_id": view.simulation_run_id,
+        "branch_id": view.branch_id,
+        "state_revision": view.state_revision,
+        "simulation_time": view.simulation_time,
         "lots": [
             {
-                "lot_id": report.lot_id,
-                "revision": report.revision,
-                "lifecycle": report.lifecycle,
-                "execution_state": report.execution_state,
-                "held": report.held,
-                "current_visit": report.current_visit,
-                "rework_count": report.rework_count,
-                "execution_count": len(report.executions),
+                "lot_id": lot.lot_id,
+                "revision": lot.local_revision,
+                "lifecycle": lot.lifecycle,
+                "execution_state": lot.execution_state,
+                "held": lot.held,
+                "rework_count": lot.rework_count,
+                "current_visit": (
+                    None if lot.route_position is None else lot.route_position.visit_id
+                ),
+                "execution_count": len(reports[lot.lot_id].executions),
             }
-            for report in facility.lot_reports()
+            for lot in view.lots
         ],
         "machines": [
             {
-                "machine_id": report.equipment_id,
+                "equipment_id": equipment.equipment_id,
                 "state": report.state,
                 "health": report.health,
                 "usage": report.usage,
-                "lot_id": report.lot_id,
+                "lot_id": equipment.assigned_lot_id,
             }
+            for equipment in view.equipment
             for report in facility.equipment_reports()
+            if equipment.equipment_id == report.equipment_id
         ],
         "provenance": "SIMULATOR_OPERATIONAL_STATE",
+        "physical_view": _json_value(view),
     }
 
 
@@ -299,6 +316,8 @@ def _simulator_run(
         lots=lots,
         failures=failures,
     )
+    simulation_run_id = str(uuid.uuid4())
+    branch_id = BRANCH_ID
     publisher = ListPublisher()
     facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
     scenario = scenario_config(
@@ -309,9 +328,13 @@ def _simulator_run(
     )
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
-    initial_state = _simulation_state(world_id, facility, 0)
+    initial_state = _simulation_state(
+        world_id, simulation_run_id, branch_id, facility, 0
+    )
     result = kernel.run(until=horizon, max_events=max_events)
-    final_state = _simulation_state(world_id, facility, result.now)
+    final_state = _simulation_state(
+        world_id, simulation_run_id, branch_id, facility, result.now
+    )
     records = [
         {
             "sequence": record.sequence,
@@ -326,6 +349,11 @@ def _simulator_run(
     operational_events = [event.to_document() for event in publisher.events]
     return {
         "provenance": "SIMULATION",
+        "simulation_context": {
+            "world_id": world_id,
+            "simulation_run_id": simulation_run_id,
+            "branch_id": branch_id,
+        },
         "scenario": {
             "id": scenario.scenario_id,
             "version": scenario.scenario_version,
@@ -481,6 +509,9 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
     result = kernel.run_to_horizon(10_000)
+    physical_view = facility.physical_view(
+        result.now, simulation_run_id=simulation_run_id, branch_id=branch_id
+    )
     event = next(
         (item for item in publisher.events if item.kind == "INSPECTION_FAILED"), None
     )
@@ -496,6 +527,7 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
         "processed_events": result.processed,
         "event_sequence_digest": event_sequence_digest(kernel.records()),
         "final_state_digest": final_state_digest(world),
+        "physical_view": _json_value(physical_view),
         "provenance": event.provenance,
     }
 

@@ -7,9 +7,10 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from cap_demo_runtime.av_scenarios import (
     BRANCH_ID,
@@ -48,6 +49,8 @@ SIMULATOR_SEED = 4242
 
 def _run_simulator() -> dict[str, Any]:
     """Generate the quality trigger with the real deterministic simulator kernel."""
+    simulation_run_id = str(uuid4())
+    branch_id = BRANCH_ID
     config = FacilityConfig(
         world_id=WORLD_ID,
         equipment=(EquipmentSpec("DEMO-CNC-01", ("ROUGH-MACHINING",)),),
@@ -80,6 +83,11 @@ def _run_simulator() -> dict[str, Any]:
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
     result = kernel.run_to_horizon(10_000)
+    physical_view = facility.physical_view(
+        result.now,
+        simulation_run_id=simulation_run_id,
+        branch_id=branch_id,
+    )
     inspection = next(
         (event for event in publisher.events if event.kind == "INSPECTION_FAILED"),
         None,
@@ -89,6 +97,12 @@ def _run_simulator() -> dict[str, Any]:
             "simulator did not produce the deterministic inspection anomaly"
         )
     return {
+        "simulation_context": {
+            "world_id": WORLD_ID,
+            "simulation_run_id": simulation_run_id,
+            "branch_id": branch_id,
+        },
+        "physical_view": asdict(physical_view),
         "scenario_id": scenario.scenario_id,
         "scenario_version": scenario.scenario_version,
         "seed": SIMULATOR_SEED,
