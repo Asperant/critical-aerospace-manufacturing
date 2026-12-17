@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 08f7bc90a1f1c2aa72edbcb90bfd9ae717bf7d71940ee3a897c525bf2f422500
+  sha256: a2c573c6d99a2282a01bb5f7cd63957953a87b476cc3f8e97216659335e5d432
 requirements:
   FR-GOV-001:
     meta:
@@ -3099,7 +3099,7 @@ requirements:
     realization:
       surface: EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile
       deployable: experiment runner + demo tooling
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/profiles
   FR-SEC-001:
     meta:
       class: F1
@@ -8086,7 +8086,7 @@ edges:
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "ENV-INV-16", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "PERF-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/profiles", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "EnvironmentManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "ReleaseManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "HardwareProfile", "applicability": "PLANNED"}
