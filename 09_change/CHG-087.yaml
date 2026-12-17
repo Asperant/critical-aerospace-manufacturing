@@ -1,0 +1,50 @@
+CHG-087:
+  title: Approve pinned CPU BGE-M3 dense retrieval profile
+  trigger: OD-RAG-02 left the exact dense embedding model open, preventing the RAG-002 corpus pipeline from creating a reproducible dense RetrievalProfile.
+  reason: The project owner explicitly selected BAAI/bge-m3 as the initial versioned production-target dense embedding model with MIT artifacts, immutable revision/checksums, 1024 dimensions, normalized shared document/query encoding, CPU inference, existing lexical sparse retrieval, and Qdrant-native RRF.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  owner: Asrın
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: "Explicit owner authorization in the Campaign 02 instruction dated 2026-12-11. Learned sparse retrieval remains unapproved until token mapping and RetrievalProfile compatibility are established."
+  scope:
+    - Pin BAAI/bge-m3 at Hugging Face revision 694b61558aea4ae2512ed8d0e189d5cf8adc2259 and verify model.safetensors, tokenizer.json, and sentencepiece.bpe.model SHA-256 checksums.
+    - Use MIT-licensed model artifacts, float32 local CPU inference, 1024-dimensional L2-normalized dense vectors and one shared document/query encoding path.
+    - Bind model revision, inference package/configuration, dimensions, lexical vocabulary, corpus revision and Qdrant-native RRF to a versioned RetrievalProfile.
+    - Keep the existing deterministic lexical sparse encoding; do not add learned sparse encoding.
+    - Measure actual resource use, indexing throughput, retrieval latency and quality on approved rights-reviewed corpus and DEV/CAL partitions; keep FINAL isolated.
+  invariants_preserved:
+    - Qdrant remains a rebuildable projection and PostgreSQL remains corpus metadata authority.
+    - Retrieval similarity is not truth or confidence; documentary and operational evidence remain distinct.
+    - Rights and effectivity filters apply before retrieved evidence reaches consumers.
+    - Model selection does not authorize index promotion, benchmark acceptance, KPI claims or FINAL evaluation access.
+    - No model is downloaded or run in an unbounded worker; initial inference is local CPU with explicit batch/thread/sequence bounds.
+  affected_requirements: [FR-RAG-002, FR-RAG-006]
+  affected_architecture: [ARCH-RAG]
+  affected_contracts: [retrieval-profile/v1]
+  affected_work_packages: [WP-RAG-002]
+  affected_dependencies: [DEP-070, DEP-071]
+  affected_evidence:
+    - services/ai-intelligence/src/ai_intelligence/rag/bge_m3.py
+    - services/ai-intelligence/tests/test_rag_retrieval.py
+    - services/ai-intelligence/capability_surface.v1.json
+    - services/ai-intelligence/uv.lock
+    - ci/uv.lock
+    - evidence/WP-RAG-002/run_bge_m3_qdrant_smoke.py
+    - evidence/WP-RAG-002/RUN-BGE-M3-QDRANT-20261211.json
+    - docs/02_System_Architecture_Specification.md
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing rights-reviewed corpus lineage, lexical sparse implementation, documentary/operational evidence separation and later integration gates.]
+    rerun_required: [Model checksum verification, bounded CPU resource measurement, Qdrant index/retrieval measurement, retrieval evaluation on approved DEV/CAL partitions when available.]
+  security_authority_impact: Pinned third-party model artifact and its bounded inference/runtime imports are added to the reviewed AI capability surface. Supply-chain identity and checksums are enforced; no external inference endpoint, dynamic import, shell/SQL capability, model-facing tool, or new authority is introduced.
+  rollout: Keep the model as a versioned retrieval profile candidate. Promotion and acceptance require reproducible resource and quality evidence under the approved evaluation protocol; FINAL remains isolated.
+  rollback: Select a prior immutable RetrievalProfile and rebuild its derived Qdrant collection from canonical CorpusVersion and exact profile inputs; do not mutate corpus authority.
+  required_rerun: [BGE-M3 checksum tests, WP-RAG-002 tests, bounded CPU and Qdrant retrieval measurements, DEV/CAL evaluation after authorized partitions are published]
+  documentation_updates: [09_change/CHG-087.yaml, 09_change/change_requests.csv, docs/02_System_Architecture_Specification.md, docs/09_Change_Control_Process.md, services/ai-intelligence/capability_surface.v1.json, services/ai-intelligence/uv.lock, ci/uv.lock]
+  freeze_context: PRE_M6

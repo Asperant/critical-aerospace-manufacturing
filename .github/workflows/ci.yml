@@ -95,6 +95,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Secret scan of all Git history and the tree (WP-SEC-005)
+        run: python3 ci/scripts/secret_scan.py --history --rev HEAD --tree
       - name: Install pinned uv
         run: pipx install "uv==${UV_VERSION}"
       - name: Sync locked CI toolchain
@@ -110,6 +113,8 @@ jobs:
         run: uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
       - name: Architecture boundary rules (WP-EVT-005)
         run: uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py
+      - name: AI-reachable capability surface (WP-SEC-004)
+        run: uv run --project ci --locked python ci/scripts/check_ai_capability_surface.py
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@v4
         with:
@@ -152,8 +157,14 @@ jobs:
       - name: AI deterministic orchestrator tests (WP-AI-001)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
 
+      - name: AI deterministic baseline composition tests (WP-AI-005)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
+
       - name: AI proposal binding tests (WP-AI-004)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
+
+      - name: RAG index rebuild tests (WP-RAG-006)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_rebuild.py -q -p pytest_quarantine
 
       - name: M1 predictive model contract tests (WP-ML-002)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py -q -p pytest_quarantine
@@ -175,6 +186,8 @@ jobs:
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
       - name: AI provider and deterministic baseline tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q -p pytest_quarantine
+      - name: AI egress content inspection tests (WP-SEC-008)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_egress_inspection.py -q -p pytest_quarantine
       - name: Authority policy tests and typing (WP-HITL-001)
         run: |
           uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
@@ -228,6 +241,14 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/artifacts/pyrightconfig.json
+      - name: Service token verification and client credentials (WP-SEC-002)
+        run: |
+          uv run --project ci --locked python -m pytest -c packages/service-auth/pyproject.toml packages/service-auth/tests -m 'not integration' -q -p pytest_quarantine
+          uv run --project ci --locked pyright --project packages/service-auth/pyrightconfig.json
+      - name: Accepted hardware and measurement profiles (WP-PLAT-005)
+        run: |
+          uv run --project ci --locked python tools/profiles/profiles.py check
+          uv run --project ci --locked python -m pytest tools/profiles/tests -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -253,6 +274,10 @@ jobs:
         env:
           PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
         run: uv run --project ci --locked python -m vision_service.model_packages .
+      - name: Vision ThresholdPolicyVersion binding check (WP-VIS-004)
+        env:
+          PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+        run: uv run --project ci --locked python -m vision_service.open_set .
       - name: Trace registry lint and tests (WP-GOV-002)
         env:
           PYTHONPATH: ci:ci/scripts:tools/trace/src
@@ -400,6 +425,13 @@ jobs:
           infra/compose/stack.sh env >> "$GITHUB_ENV"
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
+      - name: Built images hold none of this run's live secrets (WP-SEC-005)
+        run: |
+          python3 ci/scripts/secret_scan.py \
+            --known-values "${HOME}/.local/state/cap-platform/credentials.env" \
+            --image cap-platform/demo-runtime:0.1.0 \
+            --image cap-platform/command-center-web:0.1.0 \
+            --image cap-platform/mlflow:3.16.1-cap1
       - name: Migration stage tests (REAL PostgreSQL, WP-CICD-003)
         run: PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests/test_migrations_real.py -m integration -q -p pytest_quarantine
       - name: Artifact store tests (REAL SeaweedFS, WP-OBJ-001)
