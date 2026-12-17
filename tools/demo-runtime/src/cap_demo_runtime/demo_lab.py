@@ -550,9 +550,12 @@ def _persist_quality_physical_state(simulator: dict[str, Any]) -> str:
         raise HTTPException(503, detail="Simulator state persistence unavailable")
     view = simulator["_physical_view"]
     try:
-        with psycopg.Connection[DictRow].connect(
-            dsn, row_factory=dict_row, connect_timeout=10
-        ) as connection, connection.transaction():
+        with (
+            psycopg.Connection[DictRow].connect(
+                dsn, row_factory=dict_row, connect_timeout=10
+            ) as connection,
+            connection.transaction(),
+        ):
             return publish_physical_state_v1(
                 connection,
                 view,
