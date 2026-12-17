@@ -28,6 +28,8 @@ from cap_service_auth import (
 )
 
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
+DISPATCH_LOT_SCOPE = "core:lot:dispatch"
+DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
 
 
 class ServiceAuthConfigError(RuntimeError):
@@ -69,6 +71,25 @@ def twin_core_credentials(
         client_id=_required(environ, "CAP_CORE_CLIENT_ID"),
         scopes=scopes,
         secret_env="CAP_CORE_CLIENT_SECRET",
+        environ=environ,
+    )
+
+
+def automation_dispatch_core_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ClientCredentialsProvider:
+    """Automation's exact CHG-086 DispatchLot-only Core client binding."""
+    client_id = _required(environ, "CAP_AUTOMATION_CORE_CLIENT_ID")
+    scope_value = _required(environ, "CAP_AUTOMATION_CORE_CLIENT_SCOPE")
+    scopes = frozenset(scope_value.split())
+    _required(environ, "CAP_AUTOMATION_CORE_CLIENT_SECRET")
+    if client_id != DISPATCH_LOT_CLIENT_ID or scopes != {DISPATCH_LOT_SCOPE}:
+        raise ServiceAuthConfigError("Automation Core capability binding is not exact")
+    return ClientCredentialsProvider(
+        token_url=_required(environ, "CAP_AUTOMATION_CORE_TOKEN_URL"),
+        client_id=client_id,
+        scopes=scopes,
+        secret_env="CAP_AUTOMATION_CORE_CLIENT_SECRET",
         environ=environ,
     )
 
