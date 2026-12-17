@@ -97,6 +97,18 @@ def test_twin_credentials_refuse_missing_configuration(name: str) -> None:
         twin_core_credentials(env)
 
 
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("CAP_CORE_CLIENT_ID", "cap-automation-dispatch"),
+        ("CAP_CORE_CLIENT_SCOPE", f"{FACILITY_STATE_READ_SCOPE} core:lot:dispatch"),
+    ],
+)
+def test_twin_credentials_reject_widened_binding(name: str, value: str) -> None:
+    with pytest.raises(ServiceAuthConfigError, match="not exact"):
+        twin_core_credentials({**TWIN_ENV, name: value})
+
+
 @pytest.mark.parametrize("name", sorted(AUTOMATION_ENV))
 def test_automation_dispatch_credentials_refuse_missing_configuration(
     name: str,

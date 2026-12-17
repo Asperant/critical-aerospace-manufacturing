@@ -97,10 +97,13 @@ def twin_core_credentials(
 ) -> ClientCredentialsProvider:
     """The Twin's token source for the Core facility-state query (demo-twin.env)."""
     scopes = frozenset(_required(environ, "CAP_CORE_CLIENT_SCOPE").split())
+    client_id = _required(environ, "CAP_CORE_CLIENT_ID")
+    if client_id != "cap-twin" or scopes != {FACILITY_STATE_READ_SCOPE}:
+        raise ServiceAuthConfigError("Twin Core capability binding is not exact")
     _required(environ, "CAP_CORE_CLIENT_SECRET")
     return ClientCredentialsProvider(
         token_url=_required(environ, "CAP_CORE_TOKEN_URL"),
-        client_id=_required(environ, "CAP_CORE_CLIENT_ID"),
+        client_id=client_id,
         scopes=scopes,
         secret_env="CAP_CORE_CLIENT_SECRET",
         environ=environ,

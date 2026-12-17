@@ -555,7 +555,36 @@ services:
       resources:
         limits:
           memory: 384m
-    restart: "no"
+
+  demo-simulator-producer:
+    <<: *hardened
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-producer.env
+        required: false
+    command: ["python", "-m", "cap_demo_runtime.simulator_producer"]
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-demo-simulator-producer.ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    restart: unless-stopped
 
   demo-core:
     <<: *hardened
@@ -638,12 +667,13 @@ services:
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
       CAP_CORE_URL: http://demo-core:8081
-      CAP_CORE_ALLOW_INSECURE_HTTP: "1"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     command: ["python", "-m", "cap_demo_runtime.twin_worker"]
     depends_on:
       demo-migrate:
         condition: service_completed_successfully
+      demo-simulator-producer:
+        condition: service_healthy
       demo-relay:
         condition: service_healthy
       nats:

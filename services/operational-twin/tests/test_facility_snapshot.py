@@ -11,7 +11,6 @@ from typing import Any
 import httpx
 import pytest
 from operational_twin.core_facility_snapshot_http import (
-    CORE_FACILITY_READ_SCOPE,
     CoreFacilitySnapshotHttpSource,
 )
 from operational_twin.facility_snapshot import (
@@ -76,7 +75,7 @@ def test_core_http_source_uses_exact_service_binding_and_query_scope() -> None:
     assert response == document
     assert provider.binding == {
         "audience": "core-api",
-        "scope": CORE_FACILITY_READ_SCOPE,
+        "scope": "core:facility-state:read",
     }
     assert request.url.path == ("/internal/v1/facility-state-snapshots/fixture-world")
     assert dict(request.url.params) == {
@@ -90,32 +89,29 @@ def test_core_http_source_uses_exact_service_binding_and_query_scope() -> None:
     assert request.headers["X-Trace-Id"] == "TRACE-1"
 
 
-def test_core_http_source_requires_explicit_demo_http_transport() -> None:
-    provider = _CredentialProvider()
-    client = httpx.Client(base_url="http://core.internal")
-    with pytest.raises(FacilitySnapshotError, match="CORE_HTTPS_ENDPOINT_REQUIRED"):
-        CoreFacilitySnapshotHttpSource(
-            client=client,
-            credentials=provider,
-            core_audience="core-api",
-        )
-    source = CoreFacilitySnapshotHttpSource(
-        client=client,
-        credentials=provider,
-        core_audience="core-api",
-        allow_insecure_http=True,
-    )
-    assert source is not None
-    client.close()
-    client.close()
-
-
 def test_core_http_source_rejects_non_https_endpoint() -> None:
-    with pytest.raises(FacilitySnapshotError, match="CORE_HTTPS_ENDPOINT_REQUIRED"):
+    with pytest.raises(FacilitySnapshotError, match="CORE_ENDPOINT_TRANSPORT_REJECTED"):
         CoreFacilitySnapshotHttpSource(
             client=httpx.Client(base_url="http://core.internal"),
             credentials=_CredentialProvider(),
             core_audience="core-api",
+        )
+
+
+def test_core_http_source_allows_only_explicit_demo_private_http() -> None:
+    source = CoreFacilitySnapshotHttpSource(
+        client=httpx.Client(base_url="http://demo-core:8081"),
+        credentials=_CredentialProvider(),
+        core_audience="manufacturing-core",
+        allow_private_internal_http=True,
+    )
+    source._client.close()
+    with pytest.raises(FacilitySnapshotError, match="CORE_ENDPOINT_TRANSPORT_REJECTED"):
+        CoreFacilitySnapshotHttpSource(
+            client=httpx.Client(base_url="http://public.example"),
+            credentials=_CredentialProvider(),
+            core_audience="manufacturing-core",
+            allow_private_internal_http=True,
         )
 
 

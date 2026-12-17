@@ -153,15 +153,22 @@ def query_core_facility_state_v1(
             "JOIN core.production_order o ON o.route_id=r.id "
             "JOIN core.lot l ON l.order_id=o.id ORDER BY e.id"
         ).fetchall()
-        if request.simulation_run_id is not None and request.branch_id is not None:
+        if request.branch_id is None:
+            physical_row = None
+        elif request.simulation_run_id is not None:
             physical_row = connection.execute(  # type: ignore[attr-defined]
                 "SELECT payload, payload_sha256 FROM simulator.physical_state_snapshot "
                 "WHERE world_id=%s AND simulation_run_id=%s AND branch_id=%s "
-                "ORDER BY simulation_time DESC, captured_at DESC LIMIT 1",
+                "ORDER BY captured_at DESC, simulation_time DESC LIMIT 1",
                 (request.world_id, request.simulation_run_id, request.branch_id),
             ).fetchone()
         else:
-            physical_row = None
+            physical_row = connection.execute(  # type: ignore[attr-defined]
+                "SELECT payload, payload_sha256 FROM simulator.physical_state_snapshot "
+                "WHERE world_id=%s AND branch_id=%s "
+                "ORDER BY captured_at DESC, simulation_time DESC LIMIT 1",
+                (request.world_id, request.branch_id),
+            ).fetchone()
         route_rows = connection.execute(  # type: ignore[attr-defined]
             "SELECT r.id AS route_id, r.revision AS route_revision, "
             "v.id AS visit_id, v.revision AS visit_revision, v.position, "
@@ -175,6 +182,24 @@ def query_core_facility_state_v1(
         ).fetchall()
     except Exception as exc:
         raise FacilitySnapshotQueryError("CORE_SNAPSHOT_READ_FAILED") from exc
+
+    if physical_row is not None and request.simulation_run_id is None:
+        try:
+            payload = physical_row["payload"]
+            if isinstance(payload, str):
+                payload = json.loads(payload)
+            if not isinstance(payload, dict):
+                physical_row = None
+            else:
+                run_id = payload.get("simulation_run_id")
+                if not isinstance(run_id, str) or not run_id.strip():
+                    physical_row = None
+                else:
+                    request = request.model_copy(
+                        update={"simulation_run_id": run_id}
+                    )
+        except (KeyError, TypeError, ValueError):
+            physical_row = None
 
     if physical_row is not None:
         complete = _assemble_bound_physical_snapshot_v1(
@@ -529,6 +554,8 @@ def _assemble_bound_physical_snapshot_v1(
         )
         if captured_at.tzinfo is None:
             return None
+        if captured_at > sampled_at or sampled_at - captured_at > FACILITY_SNAPSHOT_VALIDITY:
+            return None
         sources.extend(
             FacilitySourceV1(
                 source_id=f"core:component/{component_id}",
@@ -720,7 +747,7 @@ def _assemble_bound_physical_snapshot_v1(
             as_of=sampled_at,
             freshness={
                 "status": "FRESH",
-                "valid_until": (sampled_at + FACILITY_SNAPSHOT_VALIDITY).isoformat(),
+                "valid_until": (captured_at + FACILITY_SNAPSHOT_VALIDITY).isoformat(),
             },
             completeness={"status": "COMPLETE", "missing_facts": []},
             sources=tuple(sources),

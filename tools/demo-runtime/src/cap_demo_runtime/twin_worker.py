@@ -97,8 +97,8 @@ async def run() -> None:
         client=core_client,
         credentials=twin_core_facility_query_credentials(),
         core_audience="manufacturing-core",
-        allow_insecure_http=(
-            settings.core_allow_insecure_http
+        allow_private_internal_http=(
+            settings.core_private_internal_http
             and os.environ.get("CAP_ENVIRONMENT_CLASS") == "DEMO"
         ),
     )

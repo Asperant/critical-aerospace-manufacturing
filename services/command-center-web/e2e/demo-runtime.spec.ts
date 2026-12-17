@@ -114,8 +114,10 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
 
   const lots = page.getByRole("table", { name: "Production lots" });
   await expect(lots).toContainText(lot);
+  const lotRow = lots.getByRole("row").filter({ hasText: lot });
+  await expect(lotRow).toHaveCount(1);
   if (stage === "initial") {
-    await expect(lots).not.toContainText("HELD");
+    await expect(lotRow.getByRole("cell").nth(3)).not.toHaveText("HELD");
     await expect(
       page.getByText("Nothing needs attention in the reported sources."),
     ).toBeVisible();
@@ -138,8 +140,7 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     });
     return;
   }
-  const heldLot = lots.getByRole("row").filter({ hasText: lot });
-  await expect(heldLot).toHaveCount(1);
+  const heldLot = lotRow;
   const lotCells = heldLot.getByRole("cell");
   await expect(lotCells.nth(0)).not.toHaveText("HELD");
   await expect(lotCells.nth(0)).not.toBeEmpty();

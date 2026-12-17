@@ -27,7 +27,7 @@ class FacilitySnapshotSource(Protocol):
         *,
         world_id: str,
         branch_id: str,
-        simulation_run_id: str,
+        simulation_run_id: str | None,
         correlation_id: str,
         causation_id: str | None,
         trace_id: str,
@@ -41,7 +41,7 @@ def reconcile_current_facility_snapshot(
     connect: Callable[[], Any],
     world_id: str,
     branch_id: str,
-    simulation_run_id: str,
+    simulation_run_id: str | None,
     correlation_id: str,
     causation_id: str | None,
     trace_id: str,
@@ -53,13 +53,15 @@ def reconcile_current_facility_snapshot(
     replace that request scope. A missing or invalid source response leaves the
     existing Twin cut untouched and raises; a later retry must fetch a new cut.
     """
-    required = (world_id, branch_id, simulation_run_id, correlation_id, trace_id)
+    required = (world_id, branch_id, correlation_id, trace_id)
     if any(not isinstance(value, str) or not value.strip() for value in required):
         raise FacilitySnapshotError("RECONCILIATION_SCOPE_REQUIRED")
     if causation_id is not None and (
         not isinstance(causation_id, str) or not causation_id.strip()
     ):
         raise FacilitySnapshotError("RECONCILIATION_CAUSATION_INVALID")
+    if simulation_run_id is not None and (not isinstance(simulation_run_id, str) or not simulation_run_id.strip()):
+        raise FacilitySnapshotError("RECONCILIATION_SCOPE_REQUIRED")
     document = source.read_current(
         world_id=world_id,
         branch_id=branch_id,

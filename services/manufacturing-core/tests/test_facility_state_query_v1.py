@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -70,11 +70,11 @@ class _Connection:
         return _Result([])
 
 
-def _bound():
+def _bound(simulation_run_id: str | None = "RUN-1"):
     request = FacilityStateQueryRequestV1(
         contract_version="core.facility-state-query.v1",
         world_id="WORLD-1",
-        simulation_run_id="RUN-1",
+        simulation_run_id=simulation_run_id,
         branch_id="PRIMARY",
         as_of_mode="CURRENT",
         as_of=None,
@@ -84,7 +84,7 @@ def _bound():
         authorized_scopes=frozenset({"core:facility-state:read"}),
         delegated_actor=None,
         world_id="WORLD-1",
-        simulation_run_id="RUN-1",
+        simulation_run_id=simulation_run_id,
         branch_id="PRIMARY",
         as_of_mode="CURRENT",
         as_of=None,
@@ -159,7 +159,7 @@ def test_core_query_assembles_only_a_digest_and_revision_bound_simulator_cut() -
         "branch_id": "PRIMARY",
         "state_revision": "sim-state-r9",
         "simulation_time": 9,
-        "captured_at": "2026-12-17T10:00:00Z",
+        "captured_at": (datetime.now(UTC) - timedelta(seconds=2)).isoformat(),
         "lots": [
             {
                 "lot_id": "LOT-1",
@@ -255,6 +255,23 @@ def test_core_query_assembles_only_a_digest_and_revision_bound_simulator_cut() -
     assert len({source["source_id"] for source in document["sources"]}) == len(
         document["sources"]
     )
+
+    latest = query_core_facility_state_v1(_bound(None), connection).as_contract()
+    assert latest["simulation_context"]["run_id"] == "RUN-1"
+    assert any(
+        "WHERE world_id=%s AND branch_id=%s" in query
+        for query in connection.queries
+    )
+
+    payload["captured_at"] = (datetime.now(UTC) - timedelta(minutes=6)).isoformat()
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    connection.physical_row = {
+        "payload": payload,
+        "payload_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
+    }
+    stale = query_core_facility_state_v1(_bound(), connection).as_contract()
+    assert stale["freshness"]["status"] != "FRESH"
+    assert stale["completeness"]["status"] == "PARTIAL"
 
     payload["canonical_bindings"]["lots"][0]["active_hold_ids"] = ["OLD-HOLD"]
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))

@@ -144,6 +144,11 @@ def migrate_simulator_state(
             connection.execute(sql.SQL(cast(LiteralString, statement)))
     connection.execute("REVOKE ALL ON SCHEMA simulator FROM PUBLIC")
     connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA core TO {}").format(
+            sql.Identifier(simulator_runtime_role)
+        )
+    )
+    connection.execute(
         sql.SQL("GRANT USAGE ON SCHEMA simulator TO {}").format(
             sql.Identifier(simulator_runtime_role)
         )

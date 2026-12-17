@@ -60,9 +60,9 @@ def test_images_are_pinned_to_exact_releases(name: str) -> None:
     image = SERVICES[name]["image"]
     repository, _, tag = image.rpartition(":")
     assert repository, image
-    assert re.fullmatch(
-        r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag
-    ), f"{image}: pin an exact release"
+    assert re.fullmatch(r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag), (
+        f"{image}: pin an exact release"
+    )
     assert "latest" not in tag
 
 
@@ -124,13 +124,24 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     assert "CAP_SIMULATOR_RUNTIME_PASSWORD" in secret_vars
     assert "CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime" in compose
     assert "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:" in script
-    simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=")
     bff_env_index = script.index('> "${STATE_DIR}/demo-bff.env"')
+    simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=", bff_env_index - 250)
+    bootstrap_env_index = script.index('> "${STATE_DIR}/demo-simulator-producer.env"')
     assert 0 < bff_env_index - simulator_dsn_index < 250
     assert (
-        "CAP_SIMULATOR_DSN"
-        not in script.split("demo-core.env", 1)[1].split("demo-seed.env", 1)[0]
+        "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s"
+        in script[bootstrap_env_index - 250 : bootstrap_env_index]
     )
+    seed_env_definition = script[
+        script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") :
+        script.index('> "${STATE_DIR}/demo-seed.env"')
+    ]
+    assert "CAP_SIMULATOR_DSN" not in seed_env_definition
+    core_env_definition = script[
+        script.index('> "${STATE_DIR}/demo-core.env"') - 300 :
+        script.index('> "${STATE_DIR}/demo-core.env"')
+    ]
+    assert "CAP_SIMULATOR_DSN" not in core_env_definition
 
 
 def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
@@ -248,8 +259,9 @@ STARTUP_LAYERS = {
     "demo-migrate": 3,
     "demo-seed": 3,
     "demo-relay": 3,
-    "demo-twin": 3,
+    "demo-simulator-producer": 4,
     "demo-core": 4,
+    "demo-twin": 4,
     "demo-bff": 4,
     "demo-ui": 4,
 }
@@ -418,9 +430,9 @@ def test_readiness_stacks_and_probes_match_the_compose_files() -> None:
     )
     for service, spec in READINESS["probes"].items():
         assert service in observed["services"], service
-        assert (
-            "healthcheck" not in observed["services"][service]
-        ), f"{service} has a Docker health check: drop its probe"
+        assert "healthcheck" not in observed["services"][service], (
+            f"{service} has a Docker health check: drop its probe"
+        )
         assert spec["url"].startswith("http://127.0.0.1:"), service
 
 
