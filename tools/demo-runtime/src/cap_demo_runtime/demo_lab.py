@@ -514,8 +514,7 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
             "branch_id": branch_id,
         },
         "event_ref": (
-            f"{simulation_run_id}:{scenario.scenario_id}:"
-            f"{event.kind}:{event.time}"
+            f"{simulation_run_id}:{scenario.scenario_id}:" f"{event.kind}:{event.time}"
         ),
         "event_type": event.kind,
         "event_time": event.time,
