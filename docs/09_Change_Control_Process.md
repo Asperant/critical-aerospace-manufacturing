@@ -13,7 +13,7 @@
 | Change classes | C0 Editorial · C1 Compatible · C2 Behavior-Affecting · C3 Protocol / Scope / Architecture |
 | Review risk classes | CR-0 … CR-4 (01 Item 63), applied on top of the change class |
 | Registry | `09_change/` companion files; ChangeIDs `CHG-NNN` allocated in order, never reused |
-| Status of the registry today | Historical header snapshot; the live registry is `09_change/change_requests.csv` and includes approved changes through `CHG-082 / CTRL-HOST-052` |
+| Status of the registry today | Historical header snapshot; the live registry is `09_change/change_requests.csv` and includes approved changes through `CHG-088 / WP-SIM-003` |
 
 > **CTRL-DOC-006 / CHG-014 registry delta.** The empty-registry counts in this original pre-implementation snapshot are historical. The live registry is the repository-root `09_change/change_requests.csv` with one YAML record per ChangeID. Current user policy authorizes scoped branch application; formal independent peer reviews and merge gates are not claimed complete. A record's APPROVED state does not certify VERIFIED/CLOSED change evidence or parent-WP completion.
 
@@ -32,6 +32,10 @@ Approved project-owner decision on 2026-11-25, recorded in `09_change/CHG-081.ya
 ## CHG-082 / CTRL-HOST-052 — Audited DONE reconciliation for historical completions
 
 Approved project-owner decision on 2026-11-25, recorded in `09_change/CHG-082.yaml`. The existing `cap-plane-reconcile` path may record an already completed WP's current state as DONE from BACKLOG or another nonterminal state, without synthesizing intermediate lifecycle events. It uses the same live DONE evaluator as the ordinary transition, including exact merged PR/scope, current-main ancestry, branch deletion, exact-merge required CI and only that WP's applicable acceptance. Existing PR or linked evidence for the selected DoD is reused; explicit non-CI verification families and open owner-semantic requirements remain attributable and evidence-bound. No separate blanket or transition-only owner certification is required. The helper preserves profile/assignee guards, blockers and protected fields, records the real source state and skipped-history fact, writes one PATCH after a durable INTENT audit row and requires exact fresh readback. CANCELED and blocked work are excluded. This reconciliation does not itself establish capability, milestone, research or release acceptance.
+
+## CHG-088 — versioned Simulator scenario instances for DEP-048
+
+On 2026-12-17 the project owner authorized the Simulator producer to emit a versioned `ScenarioInstance` bound to immutable `ScenarioVersion` and frozen `SeedSet` inputs. The additive `simulator.scenario-instance.v1` contract binds the exact configuration digest, seed membership, world, unique run, PRIMARY branch, simulator/generator versions, deterministic event/state digests, and allow-listed operational history. The DEP-048 edge semantics remain unchanged; its precise producer predicate is bound to these fields and is marked READY only when current-head contract and deterministic generation evidence passes. Scenario catalog expansion, partitioned history export and model-training integration remain consumer work under WP-SIM-007 and WP-ML-001.
 
 ---
 

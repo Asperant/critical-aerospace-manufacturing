@@ -1866,7 +1866,7 @@ DEP-048:
   need_by: "S3–S4"   # sprint 4
   fallback: F4
   unblock_evidence: "ScenarioInstances generated with versioned ScenarioVersion/SeedSet"
-  precise_requirement: null
+  precise_requirement: "A generated simulator.scenario-instance.v1 record binds a frozen ScenarioVersion (canonical definition SHA-256 and generator version), a frozen SeedSet (ordered seeds and generator version) containing the selected seed, exact world, unique run, PRIMARY branch, simulator version, simulation configuration digest, deterministic event/state digests, and allow-listed operational history. Both version and seed-set inputs are immutable; mismatched, unfrozen or missing lineage is rejected."
   risk_class: DR-4
   source: "Item 66 #49"
   status: NOT_READY

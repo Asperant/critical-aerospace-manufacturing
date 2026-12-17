@@ -8692,6 +8692,8 @@ Ownership: Asrın (RCA/RAG/ML baselines); Selman (Vision baselines); Batu (Sched
 
 **Common Random Numbers and `SeedSet`**: paired simulator comparisons use Common Random Numbers over the same exogenous stochastic streams (suggested separation: arrival, processing, failure, repair, quality, inspection, auxiliary) — Common Random Numbers can never reveal future information to the Scheduler (consistent with §"Manufacturing Simulator Architecture" §11.15). `SeedSet` is first-class (`SeedSetID`, namespace, purpose, ordered seeds, generator version, freeze state); lucky-seed selection and dropping bad seeds (unless formally invalid) are both forbidden.
 
+Under CHG-088, `simulator.scenario-instance.v1` is the producer transport for generated operational history. Each immutable `ScenarioVersion` binds a canonical scenario definition digest and generator version; each frozen `SeedSet` binds its ordered seeds and generator version. A `ScenarioInstance` records the exact version and seed member, Simulator version, world, unique run, PRIMARY branch, configuration digest, deterministic replay digests and allow-listed operational events. It carries simulation provenance only and excludes hidden Oracle/evaluator fields. Scenario catalog growth, dataset partitioning and ML export remain consumer-owned.
+
 **Mandatory quantitative defaults per research question**:
 
 | Experiment | Final minimum |

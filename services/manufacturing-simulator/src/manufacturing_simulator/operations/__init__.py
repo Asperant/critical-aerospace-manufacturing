@@ -42,6 +42,15 @@ from manufacturing_simulator.operations.physical_state_store import (
     publish_physical_state_v1,
     read_latest_physical_state_v1,
 )
+from manufacturing_simulator.operations.scenario_lineage import (
+    CONTRACT_VERSION as SCENARIO_INSTANCE_CONTRACT_VERSION,
+)
+from manufacturing_simulator.operations.scenario_lineage import (
+    ScenarioLineageError,
+    ScenarioVersionV1,
+    SeedSetV1,
+    generate_scenario_instance_v1,
+)
 from manufacturing_simulator.operations.states import (
     EQUIPMENT_EDGES,
     EXECUTION_EDGES,
@@ -55,6 +64,7 @@ from manufacturing_simulator.operations.states import (
 
 __all__ = [
     "EQUIPMENT_EDGES",
+    "SCENARIO_INSTANCE_CONTRACT_VERSION",
     "EXECUTION_EDGES",
     "KINDS",
     "LOT_EDGES",
@@ -86,6 +96,9 @@ __all__ = [
     "ReplayCheckpointV1",
     "ReworkDirectiveSpec",
     "RoutePosition",
+    "ScenarioLineageError",
+    "ScenarioVersionV1",
+    "SeedSetV1",
     "RouteSpec",
     "ScrapSpec",
     "StepExecution",
@@ -96,4 +109,5 @@ __all__ = [
     "persist_physical_state_v1",
     "read_latest_physical_state_v1",
     "scenario_config",
+    "generate_scenario_instance_v1",
 ]

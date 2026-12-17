@@ -1,0 +1,65 @@
+CHG-088:
+  title: Bind generated Simulator ScenarioInstances to immutable ScenarioVersion and SeedSet provenance
+  trigger: DEP-048 producer predicate review found the operational Simulator had no canonical, versioned ScenarioVersion/SeedSet input or ScenarioInstance history output.
+  reason: Kernel-local scenario labels and unbound seeds cannot establish reproducible, versioned ScenarioInstances for the existing DEP-048 predicate or downstream generated-history work.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-17
+  affected_requirements:
+    - NONE — additive producer contract and metadata for the existing DEP-048 predicate; no manufacturing semantics or performance requirement changes.
+  affected_architecture:
+    - ARCH-SIM-SCENARIO
+    - ARCH-SIM-ENGINE
+  affected_contracts:
+    - id: simulator.scenario-instance.v1
+      compatibility: ADDITIVE
+      consumers_reviewed:
+        - manufacturing-simulator
+        - machine-learning-training
+  affected_work_packages:
+    - WP-SIM-003
+    - WP-SIM-007
+    - WP-ML-001
+  affected_dependencies:
+    - DEP-048
+  affected_evidence:
+    - TEST-SIM-SCENARIO-LINEAGE
+    - TEST-SIM-DETERMINISM
+    - TEST-DATA-PROVENANCE
+    - evidence/readiness/DN-SIM-OPSEM-DEP-048.json
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected:
+      - Existing kernel replay evidence remains valid for the kernel-local replay API.
+      - Existing simulator operational semantics tests remain valid for routing, holds, failures, maintenance and rework behavior.
+    rerun_required:
+      - Versioned ScenarioVersion/SeedSet/ScenarioInstance contract validation
+      - Deterministic scenario-instance generation and Oracle-isolation tests
+  security_authority_impact: NONE — Simulator-generated operational history remains simulation-provenance data; evaluator-only Oracle fields are prohibited by the output allowlist and contract.
+  owner: Batu
+  reviewers: []
+  decision: APPROVED
+  decision_basis: Explicit project-owner authorization on 2026-12-17 to implement missing DEP-048 producer prerequisites under canonical producer ownership and proceed only after the predicate is genuinely satisfied.
+  conditions:
+    - ScenarioVersion content and SeedSet are immutable once frozen; edits require a new version or SeedSet identity.
+    - Every ScenarioInstance binds an exact ScenarioVersion, frozen SeedSet member, world, unique run, PRIMARY branch, simulator version, configuration digest and generated operational-history digest.
+    - Oracle-only state and labels never enter ScenarioInstance history or training inputs.
+    - No dataset, split, model-performance or readiness claim is made from this producer slice alone.
+  rollout: Add the producer contract and deterministic generator in WP-SIM-003. Bind exact fields and attach tested evidence to DEP-048. Consumer-owned scenario catalog expansion, partitioned history export and ML integration remain in WP-SIM-007 and WP-ML-001.
+  rollback: Revert the additive contract and producer adapter; no persisted production data or database migration is introduced by this change.
+  required_rerun:
+    - TEST-SIM-SCENARIO-LINEAGE
+    - TEST-SIM-DETERMINISM
+    - TEST-DATA-PROVENANCE
+  documentation_updates:
+    - docs/02_System_Architecture_Specification.md
+    - docs/05_Dependency_Graph.md
+    - docs/09_Change_Control_Process.md
+    - 09_change/CHG-088.yaml
+    - 09_change/change_requests.csv
+    - packages/contracts/registry/simulator.scenario-instance.v1.json
+    - services/manufacturing-simulator/contracts/v1/scenario-instance.v1.schema.json
+  freeze_context: POST_M6_PERMITTED
+  status: APPROVED
