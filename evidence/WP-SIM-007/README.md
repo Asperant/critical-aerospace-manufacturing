@@ -1,7 +1,8 @@
 # WP-SIM-007 versioned scenario and history export evidence
 
 Date: 2026-12-17
-Worktree: `integration/s7-facility-state`
+Worktree: `integration/s7-dep048-sim007`
+Requirements (03): FR-SIM-002, FR-SIM-003, FR-SIM-004, FR-SIM-005, FR-SIM-006, FR-SIM-007
 Scope: versioned controlled synthetic scenarios and provenance-bound operational
 history export. This is not model training or performance evidence.
 
