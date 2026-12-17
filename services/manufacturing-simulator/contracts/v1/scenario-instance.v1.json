@@ -1,0 +1,517 @@
+{
+  "branch_id": "PRIMARY",
+  "configuration_sha256": "sha256:05d86c1c6558ebc3c54ae228b8e5ae21aa81081c34157dd8cc0ee06247c340b7",
+  "contract_version": "simulator.scenario-instance.v1",
+  "event_sequence_sha256": "88e50067926187158d6dac5343415e927481a43b59503f5daf7bcbf71bd46c57",
+  "final_state_sha256": "c70387f673309f6a94e187ac340fe381eb019658085e16696f7167b4d780eb09",
+  "generated_at": "2026-12-17T00:00:00Z",
+  "history_sha256": "sha256:b293d60887f0baf891cb950fdeb8e7129150f98ae0300a8ae46a4a53d2be3a7c",
+  "operational_history": [
+    {
+      "attributes": {
+        "lot_id": "L1"
+      },
+      "correlation_id": "L1",
+      "kind": "LOT_RELEASED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1",
+        "route_step": "V1"
+      },
+      "correlation_id": "L1",
+      "kind": "LOT_QUEUED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2"
+      },
+      "correlation_id": "L2",
+      "kind": "LOT_RELEASED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2",
+        "route_step": "V1"
+      },
+      "correlation_id": "L2",
+      "kind": "LOT_QUEUED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-2",
+        "lot_id": "L1",
+        "machine_id": "M1",
+        "request_id": "REQ-2",
+        "route_step": "V1",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-2",
+      "kind": "DISPATCH_ACCEPTED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-3",
+        "lot_id": "L2",
+        "machine_id": "M2",
+        "request_id": "REQ-3",
+        "route_step": "V1",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-3",
+      "kind": "DISPATCH_ACCEPTED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-2",
+        "lot_id": "L1",
+        "machine_id": "M1",
+        "request_id": "REQ-2",
+        "route_step": "V1",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-2",
+      "kind": "DISPATCH_STARTED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-3",
+        "lot_id": "L2",
+        "machine_id": "M2",
+        "request_id": "REQ-3",
+        "route_step": "V1",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-3",
+      "kind": "DISPATCH_STARTED",
+      "provenance": "SIMULATION",
+      "time": 0,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1",
+        "machine_id": "M1",
+        "route_step": "V1"
+      },
+      "correlation_id": "L1",
+      "kind": "PROCESS_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 19,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1",
+        "route_step": "V2"
+      },
+      "correlation_id": "L1",
+      "kind": "LOT_QUEUED",
+      "provenance": "SIMULATION",
+      "time": 19,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-10",
+        "lot_id": "L1",
+        "machine_id": "INS1",
+        "request_id": "REQ-10",
+        "route_step": "V2",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-10",
+      "kind": "DISPATCH_ACCEPTED",
+      "provenance": "SIMULATION",
+      "time": 19,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-10",
+        "lot_id": "L1",
+        "machine_id": "INS1",
+        "request_id": "REQ-10",
+        "route_step": "V2",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-10",
+      "kind": "DISPATCH_STARTED",
+      "provenance": "SIMULATION",
+      "time": 19,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2",
+        "machine_id": "M2",
+        "route_step": "V1"
+      },
+      "correlation_id": "L2",
+      "kind": "PROCESS_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 21,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2",
+        "route_step": "V2"
+      },
+      "correlation_id": "L2",
+      "kind": "LOT_QUEUED",
+      "provenance": "SIMULATION",
+      "time": 21,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1",
+        "machine_id": "INS1",
+        "route_step": "V2"
+      },
+      "correlation_id": "L1",
+      "kind": "PROCESS_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 30,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1",
+        "route_step": "V3"
+      },
+      "correlation_id": "L1",
+      "kind": "LOT_QUEUED",
+      "provenance": "SIMULATION",
+      "time": 30,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-15",
+        "lot_id": "L1",
+        "machine_id": "M1",
+        "request_id": "REQ-15",
+        "route_step": "V3",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-15",
+      "kind": "DISPATCH_ACCEPTED",
+      "provenance": "SIMULATION",
+      "time": 30,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-17",
+        "lot_id": "L2",
+        "machine_id": "INS1",
+        "request_id": "REQ-17",
+        "route_step": "V2",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-17",
+      "kind": "DISPATCH_ACCEPTED",
+      "provenance": "SIMULATION",
+      "time": 30,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-15",
+        "lot_id": "L1",
+        "machine_id": "M1",
+        "request_id": "REQ-15",
+        "route_step": "V3",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-15",
+      "kind": "DISPATCH_STARTED",
+      "provenance": "SIMULATION",
+      "time": 30,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-17",
+        "lot_id": "L2",
+        "machine_id": "INS1",
+        "request_id": "REQ-17",
+        "route_step": "V2",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-17",
+      "kind": "DISPATCH_STARTED",
+      "provenance": "SIMULATION",
+      "time": 30,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2",
+        "machine_id": "INS1",
+        "route_step": "V2"
+      },
+      "correlation_id": "L2",
+      "kind": "PROCESS_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 39,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2",
+        "route_step": "V3"
+      },
+      "correlation_id": "L2",
+      "kind": "LOT_QUEUED",
+      "provenance": "SIMULATION",
+      "time": 39,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-22",
+        "lot_id": "L2",
+        "machine_id": "M2",
+        "request_id": "REQ-22",
+        "route_step": "V3",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-22",
+      "kind": "DISPATCH_ACCEPTED",
+      "provenance": "SIMULATION",
+      "time": 39,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "dispatch_id": "DSP-REQ-22",
+        "lot_id": "L2",
+        "machine_id": "M2",
+        "request_id": "REQ-22",
+        "route_step": "V3",
+        "rule_id": "SIM-FIFO"
+      },
+      "correlation_id": "DSP-REQ-22",
+      "kind": "DISPATCH_STARTED",
+      "provenance": "SIMULATION",
+      "time": 39,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1",
+        "machine_id": "M1",
+        "route_step": "V3"
+      },
+      "correlation_id": "L1",
+      "kind": "PROCESS_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 50,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L1"
+      },
+      "correlation_id": "L1",
+      "kind": "LOT_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 50,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2",
+        "machine_id": "M2",
+        "route_step": "V3"
+      },
+      "correlation_id": "L2",
+      "kind": "PROCESS_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 54,
+      "world_id": "world-ops"
+    },
+    {
+      "attributes": {
+        "lot_id": "L2"
+      },
+      "correlation_id": "L2",
+      "kind": "LOT_COMPLETED",
+      "provenance": "SIMULATION",
+      "time": 54,
+      "world_id": "world-ops"
+    }
+  ],
+  "processed_events": 28,
+  "scenario_instance_id": "00000000-0000-4000-8000-000000000049",
+  "scenario_version": {
+    "definition": {
+      "equipment": [
+        {
+          "critical_after": null,
+          "degrade_after": null,
+          "equipment_id": "M1",
+          "mtbf": null,
+          "mttr": 10,
+          "operation_classes": [
+            "MILL"
+          ],
+          "qualification": 0
+        },
+        {
+          "critical_after": null,
+          "degrade_after": null,
+          "equipment_id": "M2",
+          "mtbf": null,
+          "mttr": 10,
+          "operation_classes": [
+            "MILL"
+          ],
+          "qualification": 0
+        },
+        {
+          "critical_after": null,
+          "degrade_after": null,
+          "equipment_id": "INS1",
+          "mtbf": null,
+          "mttr": 10,
+          "operation_classes": [
+            "INSPECT"
+          ],
+          "qualification": 0
+        }
+      ],
+      "failures": [],
+      "holds": [],
+      "lots": [
+        {
+          "due_at": 499,
+          "lot_id": "L1",
+          "order_id": "O1",
+          "priority": 1,
+          "release_at": 0,
+          "route_id": "R1"
+        },
+        {
+          "due_at": 498,
+          "lot_id": "L2",
+          "order_id": "O2",
+          "priority": 2,
+          "release_at": 0,
+          "route_id": "R1"
+        }
+      ],
+      "maintenance": [],
+      "max_rework": 2,
+      "rework_routes": [
+        {
+          "revision": "RW-rev1",
+          "route_id": "RW",
+          "visits": [
+            {
+              "defect_per_mille": 0,
+              "eligible_equipment": [
+                "M1",
+                "M2"
+              ],
+              "inspect": false,
+              "mean_duration": 15,
+              "operation_class": "MILL",
+              "visit_id": "W1"
+            }
+          ]
+        }
+      ],
+      "reworks": [],
+      "routes": [
+        {
+          "revision": "R1-rev1",
+          "route_id": "R1",
+          "visits": [
+            {
+              "defect_per_mille": 0,
+              "eligible_equipment": [
+                "M1",
+                "M2"
+              ],
+              "inspect": false,
+              "mean_duration": 20,
+              "operation_class": "MILL",
+              "visit_id": "V1"
+            },
+            {
+              "defect_per_mille": 0,
+              "eligible_equipment": [
+                "INS1"
+              ],
+              "inspect": true,
+              "mean_duration": 10,
+              "operation_class": "INSPECT",
+              "visit_id": "V2"
+            },
+            {
+              "defect_per_mille": 0,
+              "eligible_equipment": [
+                "M1",
+                "M2"
+              ],
+              "inspect": false,
+              "mean_duration": 20,
+              "operation_class": "MILL",
+              "visit_id": "V3"
+            }
+          ]
+        }
+      ],
+      "scraps": []
+    },
+    "definition_sha256": "sha256:38eef72cd550d7b38652f672df2e08b0016f71e8954d4e4798280c76324d3f5f",
+    "frozen": true,
+    "generator_version": "simulator-0.1.0",
+    "horizon": 3000,
+    "scenario_id": "ops-reentrant",
+    "time_unit": "us",
+    "version": "1.0.0"
+  },
+  "seed": 7,
+  "seed_set": {
+    "freeze_state": "FROZEN",
+    "generator_version": "simulator-0.1.0",
+    "namespace": "test/dep-048",
+    "ordered_seeds": [
+      7,
+      11
+    ],
+    "purpose": "deterministic producer contract test",
+    "seed_set_id": "baseline-seeds-v1"
+  },
+  "seed_set_sha256": "sha256:7de5989fa4c2b1824bcb013638d015577e727de80b1673e0a14e69e6e83706da",
+  "simulation_run_id": "00000000-0000-4000-8000-000000000048",
+  "simulation_time": 54,
+  "simulator_version": "simulator-0.1.0",
+  "world_id": "world-ops"
+}

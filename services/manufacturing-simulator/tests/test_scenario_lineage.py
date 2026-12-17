@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -15,19 +16,25 @@ from manufacturing_simulator.operations import (
     SeedSetV1,
     generate_scenario_instance_v1,
 )
+from manufacturing_simulator.operations.config import FacilityConfig
 from ops_fixtures import config
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = json.loads(
-    (ROOT / "services/manufacturing-simulator/contracts/v1/scenario-instance.v1.schema.json").read_text(
-        encoding="utf-8"
-    )
+    (
+        ROOT
+        / "services/manufacturing-simulator/contracts/v1/scenario-instance.v1.schema.json"
+    ).read_text(encoding="utf-8")
 )
 Draft202012Validator.check_schema(SCHEMA)
-VALIDATOR = Draft202012Validator(SCHEMA, format_checker=Draft202012Validator.FORMAT_CHECKER)
+VALIDATOR = Draft202012Validator(
+    SCHEMA, format_checker=Draft202012Validator.FORMAT_CHECKER
+)
 
 
-def inputs(*, frozen: bool = True) -> tuple[object, ScenarioVersionV1, SeedSetV1]:
+def inputs(
+    *, frozen: bool = True
+) -> tuple[FacilityConfig, ScenarioVersionV1, SeedSetV1]:
     facility = config(lots=2)
     version = ScenarioVersionV1.from_facility_config(
         facility,
@@ -48,7 +55,7 @@ def inputs(*, frozen: bool = True) -> tuple[object, ScenarioVersionV1, SeedSetV1
     return facility, version, seeds
 
 
-def generate(run_id: str, instance_id: str) -> dict[str, object]:
+def generate(run_id: str, instance_id: str) -> dict[str, Any]:
     facility, version, seeds = inputs()
     return generate_scenario_instance_v1(
         facility,
@@ -70,8 +77,13 @@ def test_generated_scenario_instance_validates_and_binds_history() -> None:
     assert document["seed"] == 7
     assert document["world_id"] == "world-ops"
     assert document["operational_history"]
-    assert all(event["provenance"] == "SIMULATION" for event in document["operational_history"])
-    assert all("oracle" not in json.dumps(event).lower() for event in document["operational_history"])
+    assert all(
+        event["provenance"] == "SIMULATION" for event in document["operational_history"]
+    )
+    assert all(
+        "oracle" not in json.dumps(event).lower()
+        for event in document["operational_history"]
+    )
 
 
 def test_identical_inputs_produce_identical_replay_and_history_digests() -> None:
@@ -107,7 +119,9 @@ def test_frozen_lineage_inputs_are_defensively_immutable() -> None:
     facility, version, seeds = inputs()
     # Nested dictionaries are mutable in Python, so generation re-verifies the digest.
     version.definition["equipment"][0]["equipment_id"] = "unbound-equipment"
-    with pytest.raises(ScenarioLineageError, match="SCENARIO_DEFINITION_DIGEST_MISMATCH"):
+    with pytest.raises(
+        ScenarioLineageError, match="SCENARIO_DEFINITION_DIGEST_MISMATCH"
+    ):
         generate_scenario_instance_v1(
             facility,
             version,

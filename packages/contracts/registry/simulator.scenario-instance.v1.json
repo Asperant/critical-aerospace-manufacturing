@@ -13,7 +13,12 @@
     "path": "services/manufacturing-simulator/contracts/v1/scenario-instance.v1.schema.json",
     "sha256": "e9b385ccc057993b33902fdf6977a3cbbfec636ca3364a4e269b4afda9db789a"
   },
-  "fixtures": [],
+  "fixtures": [
+    {
+      "path": "services/manufacturing-simulator/contracts/v1/scenario-instance.v1.json",
+      "sha256": "0b3d740935d5af53fa5cccafda9170b8126e9cf053e30b0112302f0b56fda3ea"
+    }
+  ],
   "authority_level": "Simulator-generated physical/operational simulation data; no Core authority, Oracle labels or evaluator-only truth",
   "sync_semantics": "ASYNC",
   "security_classification": "Internal simulation provenance; no credentials or Oracle labels",
