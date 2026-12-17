@@ -52,6 +52,11 @@
           "family": "ai.prediction",
           "contract_type": "EVENT",
           "authority_level": "AI prediction output only; no canonical manufacturing mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.root-cause-assessment",
+          "contract_type": "ARTIFACT",
+          "authority_level": "AI investigation output only; no canonical manufacturing mutation or protected-action execution authority"
         }
       ]
     },
@@ -64,6 +69,18 @@
           "family": "scheduler.recovery-plan",
           "contract_type": "ARTIFACT",
           "authority_level": "Scheduler PLAN proposal only; no validation certificate, approval, activation or execution authority"
+        }
+      ]
+    },
+    {
+      "producer": "automation-service",
+      "semantic_owner": "Batuhan Kaya",
+      "source_roots": ["services/automation/contracts/"],
+      "contracts": [
+        {
+          "family": "automation.outcome",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry"
         }
       ]
     },
