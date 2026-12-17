@@ -43,8 +43,10 @@ from manufacturing_simulator.operations import (
     FacilityConfig,
     LotSpec,
     OperationalFacility,
+    ReplayCheckpointV1,
     RouteSpec,
     VisitSpec,
+    publish_physical_state_v1,
     scenario_config,
 )
 from manufacturing_simulator.serialization import (
@@ -537,8 +539,38 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
         "event_sequence_digest": event_sequence_digest(kernel.records()),
         "final_state_digest": final_state_digest(world),
         "physical_view": _json_value(physical_view),
+        "_physical_view": physical_view,
         "provenance": event.provenance,
     }
+
+
+def _persist_quality_physical_state(simulator: dict[str, Any]) -> str:
+    dsn = os.environ.get("CAP_SIMULATOR_DSN", "").strip()
+    if not dsn:
+        raise HTTPException(503, detail="Simulator state persistence unavailable")
+    view = simulator["_physical_view"]
+    try:
+        with psycopg.Connection[DictRow].connect(
+            dsn, row_factory=dict_row, connect_timeout=10
+        ) as connection, connection.transaction():
+            return publish_physical_state_v1(
+                connection,
+                view,
+                ReplayCheckpointV1(
+                    scenario={
+                        "id": simulator["scenario_id"],
+                        "version": 1,
+                    },
+                    seed=simulator["seed"],
+                    processed_events=simulator["processed_events"],
+                    event_sequence_digest=simulator["event_sequence_digest"],
+                    final_state_digest=simulator["final_state_digest"],
+                ),
+            )
+    except Exception as exc:
+        raise HTTPException(
+            503, detail="Simulator state persistence unavailable"
+        ) from exc
 
 
 @router.get("/capabilities", operation_id="getDemoLabCapabilities")
@@ -798,6 +830,8 @@ def quality_excursion(
             detail="clean demo environment required: lot already has ACTIVE_HOLD; use the controlled demo reset",
         )
     simulator = _quality_simulator(settings.world_id, lot_id, seed)
+    snapshot_digest = _persist_quality_physical_state(simulator)
+    simulator.pop("_physical_view")
     correlation_id = f"demo-lab-quality-{uuid.uuid4()}"
     command_id = str(
         uuid5(NAMESPACE_URL, f"cap-demo/demo-lab/{lot_id}/{correlation_id}/hold")
@@ -855,6 +889,7 @@ def quality_excursion(
             "world_id": settings.world_id,
             "lot_id": lot_id,
             "simulator": simulator,
+            "simulator_snapshot_sha256": snapshot_digest,
             "core": {
                 "before": before,
                 "hold": hold,

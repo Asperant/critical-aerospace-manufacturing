@@ -39,6 +39,7 @@ from manufacturing_simulator.operations.physical_state_store import (
     capture_core_facility_bindings_v1,
     persist_physical_state_v1,
     physical_state_document_v1,
+    publish_physical_state_v1,
     read_latest_physical_state_v1,
 )
 from manufacturing_simulator.operations.states import (
@@ -91,6 +92,7 @@ __all__ = [
     "VisitSpec",
     "physical_state_document_v1",
     "capture_core_facility_bindings_v1",
+    "publish_physical_state_v1",
     "persist_physical_state_v1",
     "read_latest_physical_state_v1",
     "scenario_config",

@@ -350,6 +350,42 @@ def physical_state_document_v1(
     return document
 
 
+def publish_physical_state_v1(
+    connection: object,
+    view: PhysicalFacilityView,
+    checkpoint: ReplayCheckpointV1,
+    *,
+    captured_at: datetime | None = None,
+) -> str:
+    """Capture the exact Core cut and append one Simulator snapshot atomically.
+
+    The caller must own a transaction on the restricted Simulator runtime
+    principal. That principal has SELECT-only access to Core and INSERT/SELECT
+    access to the Simulator snapshot table. Both the Core revision capture and
+    immutable Simulator append occur in one repeatable-read transaction.
+    """
+    if not hasattr(connection, "execute"):
+        raise PhysicalStateStoreError("DATABASE_CONNECTION_REQUIRED")
+    try:
+        connection.execute(  # type: ignore[attr-defined]
+            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
+        )
+        bindings = capture_core_facility_bindings_v1(
+            connection,
+            world_id=view.world_id,
+            simulation_run_id=view.simulation_run_id,
+            branch_id=view.branch_id,
+        )
+        document = physical_state_document_v1(
+            view, checkpoint, bindings, captured_at=captured_at
+        )
+        return persist_physical_state_v1(connection, document)
+    except PhysicalStateStoreError:
+        raise
+    except Exception as exc:
+        raise PhysicalStateStoreError("SNAPSHOT_PUBLICATION_FAILED") from exc
+
+
 def persist_physical_state_v1(connection: object, document: Mapping[str, Any]) -> str:
     """Append one immutable snapshot; duplicate revision content must be identical."""
     if not hasattr(connection, "execute"):

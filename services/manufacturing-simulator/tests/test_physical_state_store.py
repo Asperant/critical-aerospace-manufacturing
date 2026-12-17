@@ -26,6 +26,7 @@ from manufacturing_simulator.operations import (
     capture_core_facility_bindings_v1,
     persist_physical_state_v1,
     physical_state_document_v1,
+    publish_physical_state_v1,
     scenario_config,
 )
 
@@ -255,6 +256,72 @@ def test_core_binding_capture_reads_canonical_identities_and_revisions() -> None
     assert bindings.routes[0].visits[0].core_revision == "visit-r2"
     assert bindings.equipment[0].core_revision == "eq-r1"
     assert bindings.components[0].lot_id == "L1"
+
+
+def test_publish_captures_core_and_persists_in_one_repeatable_read_transaction() -> None:
+    class ProducerStore(_Store):
+        def __init__(self) -> None:
+            super().__init__()
+            self.statements: list[str] = []
+
+        def execute(self, query: str, params: tuple[Any, ...] = ()) -> _Result:
+            self.statements.append(query)
+            if query.startswith("SET TRANSACTION"):
+                return _Result(None)
+            if "FROM core.lot l" in query:
+                return _Result(
+                    [{
+                        "lot_id": "L1",
+                        "core_revision": "lot-r1",
+                        "order_id": "O1",
+                        "order_revision": "order-r1",
+                        "route_id": "R1",
+                        "active_hold_ids": [],
+                    }]
+                )
+            if "FROM core.manufacturing_route r" in query:
+                return _Result(
+                    [{
+                        "route_id": "R1",
+                        "route_revision": "R1-r1",
+                        "visit_id": "V1",
+                        "visit_revision": "visit-r1",
+                        "position": 0,
+                        "operation_class_id": "MILL",
+                        "equipment_id": "M1",
+                    }]
+                )
+            if "FROM core.equipment e" in query:
+                return _Result([{"equipment_id": "M1", "core_revision": "equipment-r1"}])
+            if "FROM core.serialized_component c" in query:
+                return _Result([])
+            return super().execute(query, params)
+
+    cfg = FacilityConfig(
+        world_id="WORLD-1",
+        equipment=(EquipmentSpec("M1", ("MILL",)),),
+        routes=(RouteSpec("R1", "R1-r1", (VisitSpec("V1", "MILL", ("M1",), 2),)),),
+        lots=(LotSpec("L1", "O1", "R1"),),
+    )
+    facility = OperationalFacility(cfg, provider=fifo())
+    scenario = scenario_config(cfg, seed=19, horizon=10, scenario_id="S1")
+    kernel_view = facility.physical_view(
+        0, simulation_run_id="RUN-1", branch_id="PRIMARY"
+    )
+    checkpoint = ReplayCheckpointV1(
+        scenario=asdict(scenario),
+        seed=19,
+        processed_events=0,
+        event_sequence_digest="sha256:events-1",
+        final_state_digest="sha256:state-1",
+    )
+    store = ProducerStore()
+
+    digest = publish_physical_state_v1(store, kernel_view, checkpoint)
+
+    assert len(digest) == 64
+    assert store.statements[0] == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
+    assert any(statement.startswith("INSERT INTO simulator.physical_state_snapshot") for statement in store.statements)
 
 
 def _document_with_checkpoint(
