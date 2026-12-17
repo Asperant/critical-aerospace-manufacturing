@@ -1,4 +1,4 @@
-# CAP Authority Policy — WP-HITL-001
+# CAP Authority Policy — WP-HITL-001 / WP-HITL-006
 
 This package loads a versioned `AuthorityPolicy` artifact and deterministically
 classifies a closed set of protected action identifiers. It returns one of the

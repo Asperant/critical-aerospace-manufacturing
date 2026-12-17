@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ailab.local/ai/evidence.v1.schema.json",
+  "title": "IC-AI-001 Evidence",
+  "description": "Documentary and operational evidence remain disjoint typed values. Documentary relevance scores are never truth probabilities.",
+  "oneOf": [
+    {"$ref": "#/$defs/documentary"},
+    {"$ref": "#/$defs/operational"}
+  ],
+  "$defs": {
+    "documentary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_class",
+        "evidence_id",
+        "corpus_version_id",
+        "document_id",
+        "document_version_id",
+        "chunk_id",
+        "section_path",
+        "source_location",
+        "authority_class",
+        "effective_status",
+        "retrieval_method",
+        "rank",
+        "relevance_score",
+        "score_semantics",
+        "content_sha256",
+        "excerpt",
+        "retrieval_profile_id"
+      ],
+      "properties": {
+        "evidence_class": {"const": "DOCUMENTARY"},
+        "evidence_id": {"type": "string", "minLength": 1},
+        "corpus_version_id": {"type": "string", "minLength": 1},
+        "document_id": {"type": "string", "minLength": 1},
+        "document_version_id": {"type": "string", "minLength": 1},
+        "chunk_id": {"type": "string", "minLength": 1},
+        "section_path": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+        "source_location": {"type": "string", "minLength": 1},
+        "authority_class": {"enum": ["AUTHORITATIVE_POLICY", "AUTHORITATIVE_PROCEDURE", "REFERENCE_MANUAL", "INTERNAL_RUNBOOK", "HISTORICAL_RECORD", "INFORMATIVE_REFERENCE"]},
+        "effective_status": {"enum": ["DRAFT", "REVIEWED", "ACTIVE", "SUPERSEDED", "RETIRED"]},
+        "retrieval_method": {"enum": ["SPARSE", "DENSE", "HYBRID"]},
+        "rank": {"type": "integer", "minimum": 1},
+        "relevance_score": {"type": "number"},
+        "score_semantics": {"const": "RELEVANCE_ONLY"},
+        "content_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "excerpt": {"type": "string", "minLength": 1},
+        "retrieval_profile_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "operational": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_class",
+        "evidence_id",
+        "source_type",
+        "source_reference",
+        "source_revision",
+        "world_id",
+        "observed_at",
+        "summary"
+      ],
+      "properties": {
+        "evidence_class": {"const": "OPERATIONAL"},
+        "evidence_id": {"type": "string", "minLength": 1},
+        "source_type": {"enum": ["CORE_FACT", "SIMULATOR_OPERATIONAL", "VISION_OBSERVATION", "GENEALOGY_RECORD", "TELEMETRY_SUMMARY", "MAINTENANCE_RECORD", "TWIN_PROJECTION"]},
+        "source_reference": {"type": "string", "minLength": 1},
+        "source_revision": {"type": "string", "minLength": 1},
+        "world_id": {"type": "string", "minLength": 1},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "summary": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

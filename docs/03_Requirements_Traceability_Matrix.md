@@ -1468,15 +1468,15 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
 | FR-RAG-001 | versioned corpus ingestion + DocumentVersion metadata in PostgreSQL | DATA:CorpusVersion | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
-| FR-RAG-002 | documentary evidence type separate from operational evidence type | CONTRACT:IC-AI-001 Evidence (source class) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-002 | documentary evidence type separate from operational evidence type | CONTRACT:IC-AI-001 Evidence (source class) | `services/ai-intelligence/contracts/v1/evidence.v1.schema.json` | M4 (F0/F1) |
 | FR-RAG-003 | sparse retrieval profile | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-004 | dense retrieval profile (embedding model: OD-RAG-02) | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-005 | hybrid retrieval via Qdrant native fusion | POLICY:RetrievalProfile | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-RAG-006 | chunk provenance (DocumentVersion, chunk span) in retrieval results | CONTRACT:IC-AI-001 Evidence (documentary ref) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-006 | chunk provenance (DocumentVersion, chunk span) in retrieval results | CONTRACT:IC-AI-001 Evidence (documentary ref) | `services/ai-intelligence/src/ai_intelligence/rag/provenance.py` | M4 (F0/F1) |
 | FR-RAG-007 | eligibility/rights payload filter at query time | POLICY:corpus rights/eligibility policy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-008 | retrieved-content-as-data isolation in prompt assembly | POLICY:AuthorityPolicy (non-overridable) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-RAG-009 | CorpusVersion/RetrievalProfile binding in ExperimentDefinition | DATA:CorpusVersion · POLICY:RetrievalProfile | `packages/rag-corpus-registry/src/cap_rag_corpus_registry`; `services/ai-intelligence/src/ai_intelligence/rag` | M4 (F0/F1) |
-| FR-RAG-010 | citation-bearing EvidenceRef in RootCauseAssessment | CONTRACT:IC-AI-003 RootCauseAssessment | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-RAG-010 | citation-bearing EvidenceRef in RootCauseAssessment | CONTRACT:IC-AI-003 RootCauseAssessment | `services/ai-intelligence/src/ai_intelligence/rag/provenance.py` (RCA contract integration pending) | M4 (F0/F1) |
 
 ### 8.FI FR-AI — Operational AI / RCA
 
@@ -1944,7 +1944,7 @@ For FRs the **declared verification codes** come from the Item 81 catalog (T/E/N
 | FR-AI-006 | F1 | T/B | TEST-AI-OUTPUT, BENCH-RQ1-001 | — | REAL | Y |
 | FR-AI-007 | F1 | T/B | TEST-AI-OUTPUT, BENCH-RQ1-001 | — | REAL | Y |
 | FR-AI-008 | F1 | T/B | TEST-AI-OUTPUT, BENCH-RQ1-001 | AV-SCEN-03 | REAL | Y |
-| FR-AI-009 | F1 | T/N/E | TEST-AUTH-NEG, BENCH-RQ3-001 | AV-SCEN-01 | REAL | Y |
+| FR-AI-009 | F1 | T/N/E | TEST-AI-BINDING, TEST-AUTH-NEG, BENCH-RQ3-001 | AV-SCEN-01 | REAL | Y |
 | FR-AI-010 | F1 | T/N | TEST-AI-BINDING | AV-SCEN-04 | FIXTURE_ALLOWED | — |
 | FR-AI-011 | F1 | I/B | INSP-AI-BEHAVIOR, BENCH-RQ1-001, INSP-REP-LLM | — | REAL | Y |
 | FR-AI-012 | F1 | T/N | TEST-AI-BUDGET | — | FIXTURE_ALLOWED | — |
@@ -2294,7 +2294,7 @@ Backward trace (Item 83 #44): every acceptance-relevant family maps to ≥1 requ
 | TEST-RAG-INJECTION | Asrın | Prompt-injection / retrieved-content cannot change authorization or policy (negative) | ENG-C | CI | EV-L2 | ITEM-26, ITEM-48 | — | 2 | FR-RAG-008, FR-SEC-009 |
 | TEST-AI-TOOLS | Asrın | Versioned typed tool interfaces; tool allowlist exposes only READ/SIMULATE/PROPOSE | ENG-C | CI | EV-L2 | ITEM-28, ITEM-23 | — | 2 | FR-AI-002, FR-AI-003 |
 | TEST-AI-OUTPUT | Asrın | RCA structured output: hypothesis vs evidence separation, evidence refs, conflict/missing, abstention, schema validation | ENG-B | CI | EV-L2 | ITEM-28, ITEM-29 | — | 8 | FR-RAG-002, FR-RAG-010, FR-AI-001, FR-AI-005, FR-AI-006, FR-AI-007, FR-AI-008, FR-AI-013 |
-| TEST-AI-BINDING | Asrın | Proposal ↔ evidence/revision/world context binding | ENG-C | CI | EV-L2 | ITEM-23, ITEM-28 | — | 1 | FR-AI-010 |
+| TEST-AI-BINDING | Asrın | Proposal ↔ evidence/revision/world and authority context binding; freshness invalidation on material changes | ENG-C | CI | EV-L2 | ITEM-23, ITEM-28 | — | 2 | FR-AI-009, FR-AI-010 |
 | TEST-AI-BUDGET | Asrın | AgentBudgetProfile enforcement and bounded termination (no unbounded loop) | ENG-D | CI | EV-L2 | ITEM-28, ITEM-54 | — | 1 | FR-AI-012 |
 | TEST-AUTH-NEG | Asrın | Cross-cutting authority negative suite: AI mutation/self-approval/credential/bypass attempts (AUTH-INV family) | ENG-C | CI | EV-L2 | ITEM-23, ITEM-48, ITEM-50 | — | 15 | FR-CORE-008, FR-CORE-013, FR-TWIN-008, FR-AI-003, FR-AI-004, FR-AI-009, FR-SCH-014, FR-AUTO-012, FR-AUTO-013, FR-HITL-001, FR-SEC-002, FR-SEC-004, FR-SEC-005, FR-SEC-009, NFR-SEC-004 |
 | TEST-SCH-CONSTRAINTS | Batu | Property-based hard-constraint feasibility (not golden snapshots only, TEST-INV-17) | ENG-B | CI | EV-L2 | ITEM-19, ITEM-50 | — | 3 | FR-SCH-001, FR-SCH-004, FR-SCH-009 |
@@ -4416,7 +4416,7 @@ FR-VIS-004:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-004 L169930"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CVEVAL-INV-05]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "segmentation output (masks as object artifacts)", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "segmentation output (masks as object artifacts)", deployable: "vision-service", ref: "services/vision-service/src/vision_service/masks.py; services/vision-service/model-packages/vision-ksdd2-defect-segmenter/1.0.0/package.json; services/vision-service/training/segment.py; services/vision-service/cpp/ort_infer/"}
   USES_DATA: ["Vision DatasetVersion/SplitManifest"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001]
@@ -4424,30 +4424,33 @@ FR-VIS-004:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-003: masks stored as png-mask/1 inspection_mask artifacts referenced by defects[].mask_artifact; YOLO11n-seg on kolektorsdd2@1 evaluated on the sealed upstream test split with pixel IoU/Dice (bootstrap CIs) against the F2 baseline; ONNX parity PASS. Binding into the vision-service runtime is the serving WP; BENCH-VIS-001 remains pending."
 FR-VIS-005:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-005 L169931"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CVEVAL-INV-06]
   ALLOCATED_TO: [ARCH-VIS-OOD, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "anomaly model path (independent of classifier)", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "anomaly model path (independent of classifier)", deployable: "vision-service", ref: "services/vision-service/model-packages/vision-ksdd2-anomaly-patchcore/1.0.0/package.json; services/vision-service/training/anomaly.py; services/vision-service/src/vision_service/model_packages.py; services/vision-service/cpp/ort_infer/"}
   USES_MODEL: ["Vision anomaly ModelPackage"]
   VERIFIED_BY: [TEST-VIS-OOD, BENCH-VIS-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-003: PatchCore-style patch-memory model fitted only on defect-free TRAIN images of kolektorsdd2@1 (no classifier output or class label as input); image- and pixel-level separability on the sealed upstream test split with bootstrap CIs; ONNX parity PASS. UNKNOWN/OOD emission and ThresholdPolicyVersion are WP-VIS-004; BENCH-VIS-001 remains pending."
 FR-VIS-006:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-006 L169932"}
   DERIVED_FROM: [ITEM-16, CV-INV-06, CVEVAL-INV-07, SYN-INV-28]
   ALLOCATED_TO: [ARCH-VIS-OOD]
-  REALIZED_BY: {surface: "UNKNOWN/OOD outcome + ThresholdPolicyVersion", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "UNKNOWN/OOD outcome + ThresholdPolicyVersion", deployable: "vision-service", ref: "services/vision-service/src/vision_service/open_set.py; services/vision-service/threshold-policies/vision-sv-open-set/1.0.0.json; services/vision-service/model-packages/vision-sv-ood-knn/1.0.0/package.json; services/vision-service/training/ood.py"}
   GOVERNED_BY: ["ThresholdPolicyVersion"]
   VERIFIED_BY: [TEST-VIS-OOD, BENCH-VIS-001, BENCH-RQ4-001]
   MITIGATES: [VIS-R04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-004: 02 open-set rule (known-class confidence x OOD score -> KNOWN_CLASS / KNOWN_CLASS_REVIEW_REQUIRED / UNKNOWN_REVIEW_REQUIRED / LOW_CONFIDENCE_REVIEW; only KNOWN_CLASS skips review) with a ThresholdPolicyVersion versioned apart from the models and calibrated on CALIBRATION only; nearest-neighbour OOD ModelPackage evaluated on SYNTHETIC vision-synthetic-sv@1 FINAL_TEST with held-out SV-10 unknown_pattern (not real/public held-out evidence); ONNX parity PASS. Runtime binding is the serving WP; BENCH-VIS-001 and BENCH-RQ4-001 remain pending."
 FR-VIS-007:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-007 L169933"}
   DERIVED_FROM: [ITEM-16, ITEM-17, CV-INV-05, VMLOPS-INV-02]
@@ -4580,7 +4583,7 @@ FR-ML-001:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-001 L169950"}
   DERIVED_FROM: [ITEM-27, ML-INV-02, ML-INV-12]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "M1 equipment-risk model training/inference", deployable: "ai-intelligence-service (predictive intelligence) — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "M1 target/horizon-specific equipment-risk baselines, validation calibration, sealed test evaluation mechanics, and lineage-bound ModelPackage; source-data evaluation and runtime/MLflow integration remain pending", deployable: "ai-intelligence-service predictive component", ref: "services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; services/ai-intelligence/src/ai_intelligence/predictive/m1.py; services/ai-intelligence/src/ai_intelligence/predictive/model_package.py; services/ai-intelligence/tests/test_m1_predictive.py"}
   USES_DATA: ["DatasetVersion/SplitManifest"]
   USES_MODEL: ["M1 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, BENCH-ML-M1-001]
@@ -4593,7 +4596,7 @@ FR-ML-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-002 L169951"}
   DERIVED_FROM: [ITEM-27, ML-INV-08]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "M2 cycle-time/tardiness model", deployable: "ai-intelligence-service (predictive intelligence) — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "M2 point-in-time remaining-cycle-time and due-date risk baselines with validation-fitted interval calibration and lineage-bound ModelPackage; simulator-data evaluation and scheduler/runtime integration remain pending", deployable: "ai-intelligence-service predictive component", ref: "services/ai-intelligence/src/ai_intelligence/predictive/m2.py; services/ai-intelligence/tests/test_m2_predictive.py"}
   USES_DATA: ["DatasetVersion/SplitManifest"]
   USES_MODEL: ["M2 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, TEST-ML-LEAKAGE, BENCH-ML-M2-001]
@@ -4606,7 +4609,7 @@ FR-ML-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-003 L169952"}
   DERIVED_FROM: [ITEM-27, ML-INV-09, ML-INV-10]
   ALLOCATED_TO: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "M3 pre-inspection quality model", deployable: "ai-intelligence-service (predictive intelligence) — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "M3 pre-inspection defect-risk baselines, point-in-time feature and label guards, representative-prevalence calibration, sealed test evaluation, and lineage-bound ModelPackage; simulator-data benchmark and runtime/MLflow integration remain pending", deployable: "ai-intelligence-service predictive component", ref: "services/ai-intelligence/src/ai_intelligence/predictive/m3.py; services/ai-intelligence/tests/test_m3_predictive.py; TBD_BY_IMPLEMENTATION"}
   USES_DATA: ["DatasetVersion/SplitManifest"]
   USES_MODEL: ["M3 ModelPackage"]
   VERIFIED_BY: [TEST-ML-CONTRACT, TEST-ML-LEAKAGE, BENCH-ML-M3-001]
@@ -4706,7 +4709,7 @@ FR-RAG-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-003 L169967"}
   DERIVED_FROM: [ITEM-26, ITEM-61, RAG-INV-05]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "sparse retrieval profile", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "sparse retrieval profile", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/retrieval.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL, BENCH-RAG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4717,7 +4720,7 @@ FR-RAG-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-004 L169968"}
   DERIVED_FROM: [ITEM-26, ITEM-61]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "dense retrieval profile (embedding model: OD-RAG-02)", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "dense retrieval profile (embedding model: OD-RAG-02)", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/retrieval.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL, BENCH-RAG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4728,7 +4731,7 @@ FR-RAG-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-005 L169969"}
   DERIVED_FROM: [ITEM-26, ITEM-61, TECH-INV-06]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "hybrid retrieval via Qdrant native fusion", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "hybrid retrieval via Qdrant native fusion", deployable: "ai-intelligence-service (RAG) + Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/retrieval.py"}
   GOVERNED_BY: ["RetrievalProfile"]
   VERIFIED_BY: [TEST-RAG-RETRIEVAL, BENCH-RAG-001, BENCH-RQ1-001]
   MITIGATES: [AI-R03]
@@ -4740,7 +4743,7 @@ FR-RAG-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-006 L169970"}
   DERIVED_FROM: [ITEM-26, RAG-INV-07, AIEVAL-INV-05]
   ALLOCATED_TO: [ARCH-AI-RAG]
-  REALIZED_BY: {surface: "chunk provenance (DocumentVersion, chunk span) in retrieval results", deployable: "ai-intelligence-service (RAG)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "canonical chunk citation (DocumentVersion, chunk span) resolved against registry records", deployable: "ai-intelligence-service (RAG)", ref: "services/ai-intelligence/src/ai_intelligence/rag/provenance.py"}
   EXPOSED_BY: ["IC-AI-001 Evidence (documentary ref)"]
   VERIFIED_BY: [TEST-RAG-PROVENANCE, BENCH-RAG-001]
   MITIGATES: [AI-R02]
@@ -4788,7 +4791,7 @@ FR-RAG-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-RAG-010 L169974"}
   DERIVED_FROM: [ITEM-26, ITEM-28, AGENT-INV-13, AI-INV-03]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "citation-bearing EvidenceRef in RootCauseAssessment", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "citation-bearing documentary evidence reference; RootCauseAssessment contract integration pending", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/rag/provenance.py"}
   EXPOSED_BY: ["IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-RAG-PROVENANCE, TEST-AI-OUTPUT, BENCH-RQ1-001]
   EXERCISED_IN: [AV-SCEN-01]
@@ -4859,42 +4862,42 @@ FR-AI-005:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-005 L169986"}
   DERIVED_FROM: [ITEM-28, AGENT-INV-09, AI-INV-04, KG-INV-06]
   ALLOCATED_TO: [ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "assessment schema separating Hypothesis vs ObservedEvidence", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "assessment schema separating Hypothesis vs ObservedEvidence", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py"}
   EXPOSED_BY: ["IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-AI-OUTPUT, BENCH-RQ1-001]
   MITIGATES: [AI-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-AI-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-006 L169987"}
   DERIVED_FROM: [ITEM-28, AI-INV-03, AIEVAL-INV-09]
   ALLOCATED_TO: [ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "EvidenceRef list validation (no fabricated IDs, AGENT-INV-13)", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EvidenceRef list validation (no fabricated IDs, AGENT-INV-13)", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py"}
   EXPOSED_BY: ["IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-AI-OUTPUT, BENCH-RQ1-001]
   MITIGATES: [AI-R01, AI-R02]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-AI-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-007 L169988"}
   DERIVED_FROM: [ITEM-28, AGENT-INV-08, AGENT-INV-07, AIEVAL-INV-08]
   ALLOCATED_TO: [ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "conflicting/missing-evidence representation; tool failure ≠ negative evidence", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "conflicting/missing-evidence representation; tool failure ≠ negative evidence", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py"}
   EXPOSED_BY: ["IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-AI-OUTPUT, BENCH-RQ1-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-AI-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-008 L169989"}
   DERIVED_FROM: [ITEM-28, ITEM-29, RAG-INV-08]
   ALLOCATED_TO: [ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "INSUFFICIENT_EVIDENCE / abstention status", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "INSUFFICIENT_EVIDENCE / abstention status", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py"}
   EXPOSED_BY: ["IC-AI-003 RootCauseAssessment"]
   VERIFIED_BY: [TEST-AI-OUTPUT, BENCH-RQ1-001]
   EXERCISED_IN: [AV-SCEN-03]
@@ -4902,14 +4905,14 @@ FR-AI-008:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-AI-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-009 L169990"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-02, AUTO-INV-01, INT-INV-11]
   ALLOCATED_TO: [ARCH-AI-PROPOSAL]
-  REALIZED_BY: {surface: "ActionProposal/Recommendation object (no command semantics)", deployable: "ai-intelligence-service → automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Schema-validated Recommendation and ActionProposal object (proposal only; no command semantics)", deployable: "ai-intelligence-service → automation-service", ref: "services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py"}
   EXPOSED_BY: ["IC-AI-004 Recommendation"]
-  VERIFIED_BY: [TEST-AUTH-NEG, BENCH-RQ3-001]
+  VERIFIED_BY: [TEST-AI-BINDING, TEST-AUTH-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
@@ -4919,7 +4922,7 @@ FR-AI-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-010 L169991"}
   DERIVED_FROM: [ITEM-23, ITEM-24, DT-INV-07, INT-INV-07]
   ALLOCATED_TO: [ARCH-AI-PROPOSAL, ARCH-TWIN-FRESHNESS]
-  REALIZED_BY: {surface: "proposal base-revision/world/evidence-set binding", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Trusted WorldID/base-revision/evidence/policy binding with content revision, expiry and freshness rejection", deployable: "ai-intelligence-service", ref: "services/ai-intelligence/contracts/v1/recommendation.v1.schema.json; services/ai-intelligence/src/ai_intelligence/proposals.py; services/ai-intelligence/tests/test_action_proposals.py"}
   EXPOSED_BY: ["IC-AI-004 Recommendation (binding fields)"]
   VERIFIED_BY: [TEST-AI-BINDING]
   EXERCISED_IN: [AV-SCEN-04]
@@ -4931,7 +4934,7 @@ FR-AI-011:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-AI-011 L169992"}
   DERIVED_FROM: [ITEM-28, ITEM-45, MLOPS-INV-18, MLOPS-INV-19]
   ALLOCATED_TO: [ARCH-AI-PROVIDER, ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "AIBehaviorBundle (provider/model/prompt/tool versions) on AgentRun", deployable: "ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "AIBehaviorBundle and ProviderInvocation bind configured provider/model, prompt/tool and runtime behavior versions to each bounded invocation; caller-owned AgentRun persistence remains unintegrated", deployable: "ai-intelligence-service provider boundary", ref: "services/ai-intelligence/src/ai_intelligence/behavior.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py"}
   GOVERNED_BY: ["provider binding"]
   USES_MODEL: ["AIBehaviorBundle"]
   VERIFIED_BY: [INSP-AI-BEHAVIOR, BENCH-RQ1-001, INSP-REP-LLM]
@@ -5011,14 +5014,15 @@ FR-SCH-004:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-004 L170005"}
   DERIVED_FROM: [ITEM-19, SCH-INV-03, SCH-INV-05, SCH-INV-07]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "CP-SAT hard-constraint model", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "CP-SAT hard-constraint model", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/cpsat_problem.py; services/scheduler-service/tests/test_cpsat.py; an adapter from the published snapshot and the inputs it does not carry (processing times, capacity, maintenance windows, holds, later route steps, capability, batch and rework rules) remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["SchedulerPolicy (hard constraints)"]
   VERIFIED_BY: [TEST-SCH-CONSTRAINTS, BENCH-SCH-001]
   MITIGATES: [SCH-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-SCH-003): a CP-SAT model over an explicit, caller-stated problem (eligibility, capacity, precedence, maintenance windows, release and horizon are hard; held lots excluded; due dates are not hard). Tested against an independent checker and an exhaustive oracle on synthetic problems; not BENCH-SCH-001 and not an independent validation. The published snapshot lacks most inputs, so no snapshot adapter exists. Realization is not verification."
 FR-SCH-005:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-SCH-005 L170006"}
   DERIVED_FROM: [ITEM-19, ITEM-23, ITEM-68, SCH-INV-09, E2E-INV-10, BENCH-INV-21]
@@ -5037,7 +5041,7 @@ FR-SCH-006:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-006 L170007"}
   DERIVED_FROM: [ITEM-19, ITEM-84, SCH-INV-09]
   ALLOCATED_TO: [ARCH-SCH-VALIDATOR, ARCH-AUTO-WORKFLOW]
-  REALIZED_BY: {surface: "execution-eligibility flag gated by validator result; Automation rejects ineligible", deployable: "scheduler-service + automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "execution-eligibility flag gated by validator result; Automation rejects ineligible", deployable: "scheduler-service + automation-service", ref: "services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; an eligibility field in the RecoveryPlan contract (the published contract carries none and derives eligibility at the execution boundary), a supported plan-content integrity check (the producer digest rule is unpublished, so nothing is eligible yet), the real independent-validator provider and its attestation, and the Core snapshot fields that make VALID reachable remain TBD_BY_IMPLEMENTATION"}
   EXPOSED_BY: ["IC-SCH-004 RecoveryPlan (eligibility)"]
   VERIFIED_BY: [TEST-SCH-VALIDATOR]
   EXERCISED_IN: [AV-SCEN-01]
@@ -5045,7 +5049,8 @@ FR-SCH-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-VALID-002): a derived, fail-closed eligibility decision at the Automation boundary (no plan, producer or caller can set it); INCOMPLETE, INVALID, untrusted, unbound, stale or missing validation is never eligible, and without a supported plan-content integrity check (none exists) nothing is eligible. Development test doubles; no run evidence and no EvidenceID. Whether the RecoveryPlan contract should also carry an eligibility field is an open change-control question: the published contract says eligibility is not payload-carried. Realization is not verification."
 FR-SCH-007:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-007 L170008"}
   DERIVED_FROM: [ITEM-19, DT-INV-07, INT-INV-07]
@@ -5075,14 +5080,15 @@ FR-SCH-009:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-009 L170010"}
   DERIVED_FROM: [ITEM-19, ITEM-61, SCH-INV-08]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "OR-Tools CP-SAT candidate strategy (backfill ADR 8)", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "OR-Tools CP-SAT candidate strategy (backfill ADR 8)", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/tests/test_cpsat.py; the ScheduleCandidate and RecoveryPlan mapping, canonical ObjectiveProfile values, the operational solve budget value and the BENCH-SCH-001 and BENCH-PERF-SCH measurements remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["SchedulerPolicy"]
   DECIDED_BY: ["ADR-0008"]
   VERIFIED_BY: [TEST-SCH-CONSTRAINTS, BENCH-SCH-001, BENCH-PERF-SCH]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-SCH-003): canonical solver statuses with OPTIMAL only when proven (SCH-INV-08), canonical infeasibility reasons and an explicit deterministic profile; the objective is a development objective (total tardiness), not a canonical ObjectiveProfile, and no operational budget value is chosen. No benchmark measurement exists. Realization is not verification."
 FR-SCH-010:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-010 L170011"}
   DERIVED_FROM: [ITEM-59, ITEM-31, BASE-INV-13]
@@ -5137,14 +5143,15 @@ FR-SCH-014:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-014 L170015"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-04, INT-INV-11]
   ALLOCATED_TO: [ARCH-SCH-VALIDATOR, ARCH-AI-PROPOSAL]
-  REALIZED_BY: {surface: "AI-originated plan requests routed through validator (no bypass path)", deployable: "scheduler-service ↔ ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "AI-originated plan requests routed through validator (no bypass path)", deployable: "scheduler-service ↔ ai-intelligence-service", ref: "services/automation/src/automation/eligibility.py; services/automation/tests/test_eligibility.py; the Scheduler to ai-intelligence request routing, a supported plan-content integrity check and a real validator provider remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-SCH-VALIDATOR, TEST-AUTH-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-VALID-002): the gate has no origin input and no waiver, so a plan from the Scheduler, an AI proposal, a human edit or a fallback takes the same path, and nothing is eligible without a supported content-integrity check (none exists); tests use doubles. The Scheduler to ai-intelligence request routing and a real validator provider are not implemented. Realization is not verification."
 FR-SCH-015:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-015 L170016"}
   DERIVED_FROM: [ITEM-19, ITEM-33, NFR-INV-53]
@@ -5307,25 +5314,27 @@ FR-AUTO-012:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-012 L170035"}
   DERIVED_FROM: [ITEM-18, ITEM-23, AUTO-INV-09, AUTH-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-ACTIONCAT]
-  REALIZED_BY: {surface: "ActionCatalog registry (risk level, preconditions, idempotency, valid world types)", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ActionCatalog registry (risk level, preconditions, idempotency, valid world types)", deployable: "automation-service", ref: "services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; permission, timeout, retry, compensation and expected-event metadata remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["ActionCatalog"]
   VERIFIED_BY: [TEST-AUTO-ACTIONCAT, TEST-AUTH-NEG]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification."
 FR-AUTO-013:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-013 L170036"}
   DERIVED_FROM: [ITEM-18, ITEM-24, SEC-INV-08, HITL-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-ACTIONCAT, ARCH-HITL-POLICY]
-  REALIZED_BY: {surface: "external-approval gate (no self-authorization)", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "external-approval gate (no self-authorization)", deployable: "automation-service", ref: "services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-AUTO-ACTIONCAT, TEST-AUTH-NEG]
   EXERCISED_IN: [AV-SCEN-04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification."
 FR-AUTO-014:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-AUTO-014 L170037"}
   DERIVED_FROM: [ITEM-07, ITEM-67, ITEM-68, E2E-INV-13, E2E-INV-14]
@@ -5489,14 +5498,14 @@ FR-UI-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-002 L170063"}
   DERIVED_FROM: [ITEM-33, UI-INV-02, UI-INV-12]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-EDGE-BFF, ARCH-EDGE-NOTIFY]
-  REALIZED_BY: {surface: "manufacturing facility/Twin state views scoped to active WorldID", deployable: "command-center-web", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "manufacturing facility/Twin state views scoped to active WorldID", deployable: "command-center-web + operations-bff + demo-runtime", ref: "services/command-center-web/src/routes/OverviewPage.tsx; services/command-center-web/src/facilityState/; services/operations-bff/src/operations_bff/facility_state.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/bff.py"}
   EXPOSED_BY: ["BFF UI-facing API", "realtime channel (OD-EDGE-01)"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-UI-002-CURRENT-MAIN-INTEGRATION-E1F1D86-20261208]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 FR-UI-003:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-UI-003 L170064"}
   DERIVED_FROM: [ITEM-33, ITEM-16, VMLOPS-INV-06]
@@ -5715,7 +5724,7 @@ FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) and measurement profile MP-UI-STATE-VISIBILITY-01 records with host/envelope checks; runner/demo manifest binding pending
   USES_DATA: ["EnvironmentManifest", "ReleaseManifest", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, INSP-GOV-ACCEPT, BENCH-FBC-001]
   EXERCISED_IN: [DEMO-GS01-001]
@@ -5769,8 +5778,8 @@ FR-SEC-004:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-004 L170099"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, AGENT-INV-04]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory and typed capability ports without shell execution capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5782,8 +5791,8 @@ FR-SEC-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-005 L170100"}
   DERIVED_FROM: [ITEM-48, SEC-INV-17, KG-INV-08, AGENT-INV-05]
   ALLOCATED_TO: [ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py"}
-  GOVERNED_BY: ["tool allowlist"]
+  REALIZED_BY: {surface: "fixed runtime tool inventory with typed service-client ports and no arbitrary SQL capability", deployable: "ai-intelligence-service runtime", ref: "services/ai-intelligence/src/ai_intelligence/tool_registry.py; services/ai-intelligence/src/ai_intelligence/clients.py; ci/tests/test_ai_tool_contract.py; services/ai-intelligence/capability_surface.v1.json; ci/scripts/check_ai_capability_surface.py; ci/tests/test_ai_capability_surface.py"}
+  GOVERNED_BY: ["tool allowlist", "reviewed AI capability-surface inventory"]
   VERIFIED_BY: [TEST-SEC-AISURFACE, TEST-AUTH-NEG]
   MITIGATES: [AI-R06]
   EXECUTED_AS: [RUN-AI-002-LOCAL-20261207, RUN-AI-002-FIX-LOCAL-20261207]
@@ -5795,14 +5804,14 @@ FR-SEC-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-006 L170101"}
   DERIVED_FROM: [ITEM-48, ITEM-49, SEC-INV-12, PLAT-INV-04, GIT-INV-14]
   ALLOCATED_TO: [ARCH-SEC-SECRET]
-  REALIZED_BY: {surface: "non-Git secret injection for formal runtime", deployable: "runtime secrets/config mechanism", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "non-Git secret injection for formal runtime", deployable: "runtime secrets/config mechanism", ref: "infra/compose/stack.sh; tools/release/src/cap_release/deploy.py; tools/release/src/cap_release/manifest.py; ci/scripts/secret_scan.py; ci/secret_scan_allowlist.json; ci/tests/test_secret_scan.py"}
   GOVERNED_BY: ["secret sourcing configuration"]
   VERIFIED_BY: [TEST-SEC-SECRETS, INSP-DEP-HOST]
   MITIGATES: [SEC-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # secrets generated into the 0600 host state dir by stack.sh (also the CD deploy path), never in Git or manifests; CI scans history/tree/images; rotation procedure still open
 FR-SEC-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-007 L170102"}
   DERIVED_FROM: [ITEM-48, ITEM-47, SRE-INV-03, OBS-INV-02]
@@ -6663,6 +6672,7 @@ NFR-SEC-009:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-009 L171859"}
   DERIVED_FROM: [ITEM-48, ITEM-55, NFR-INV-30, SEC-INV-27]
   ALLOCATED_TO: [ARCH-AI-PROVIDER, ARCH-WORLD-EVALZONE]
+  REALIZED_BY: {surface: "Field-level EgressAuditor blocks provider calls unless every payload leaf has explicit source, secret, Oracle and rights-policy attestations; trusted attestation production and approved adapters remain application integration work", deployable: "ai-intelligence-service provider boundary", ref: "services/ai-intelligence/src/ai_intelligence/egress.py; services/ai-intelligence/src/ai_intelligence/provider.py; services/ai-intelligence/tests/test_provider_baseline.py"}
   MEASUREMENT: {metric: "external LLM requests containing secrets / Oracle truth / rights-prohibited data", threshold: "= 0", workload: "formal AI runs", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-EGRESS]
   EXERCISED_IN: [AV-SCEN-11]
@@ -6670,7 +6680,7 @@ NFR-SEC-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # EgressAuditor adds attestation-independent content inspection (Oracle field markers, configured project secret values raw/URL-encoded, credential shapes) before any provider call; known-secret wiring in the AI runtime composition and the formal TEST-SEC-EGRESS run pending
 NFR-SEC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-010 L171872"}
   DERIVED_FROM: [ITEM-48, ITEM-24, NFR-INV-31]
@@ -7694,6 +7704,18 @@ with FIXTURE_ALLOWED boundaries. The JetStream adapter check uses a test double
 and does not establish live NATS delivery, durable outbox behavior, model-serving
 integration, or M4/M5 dependency acceptance. EvidenceState remains
 EVIDENCE_PENDING.
+
+### 19.21 WP-AI-004 concrete Recommendation and binding assets
+
+| TestID | Concrete asset | Family | Source requirements |
+|---|---|---|---|
+| TEST-AI-004-001 | `services/ai-intelligence/tests/test_action_proposals.py`: IC-AI-004 schema and cross-field validation, trusted WorldID/base-revision/evidence/authority binding, content-revision and expiry checks, stale-context rejection, and proposal-only tool boundary | TEST-AI-BINDING, TEST-AUTH-NEG | FR-AI-009, FR-AI-010 |
+
+CI runs the focused suite in `t1-unit` with fixture-backed trusted contexts; this
+does not prove Automation persistence, authenticated approval or execution-time
+receiver integration. No AV-SCEN-01/04 or BENCH-RQ3-001 acceptance is claimed.
+Those integration/evaluation obligations remain open and EvidenceState stays
+`EVIDENCE_PENDING`.
 
 ## 20. Rejected Alternatives
 

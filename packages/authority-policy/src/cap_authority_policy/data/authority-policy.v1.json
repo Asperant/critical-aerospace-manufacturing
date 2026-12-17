@@ -1,7 +1,7 @@
 {
   "schema_version": "cap-authority-policy/v1",
   "policy_id": "HITL-AUTHORITY",
-  "policy_version": "1.0.0",
+  "policy_version": "1.1.0",
   "source_refs": [
     "docs/01_Master_Project_Specification.md#Varsayilan-Action-Level-Mapping",
     "docs/01_Master_Project_Specification.md#HITL-INV-01",
@@ -210,9 +210,14 @@
       "variants": {
         "RETURN_TO_SERVICE": {
           "authority_level": "L3",
-          "decision": "HUMAN_REQUIRED",
+          "decision": "DUAL_APPROVAL_REQUIRED",
           "hard_human_required": true,
-          "dual_approval_required": false,
+          "dual_approval_required": true,
+          "required_approver_roles": [
+            "EQUIPMENT_MAINTENANCE",
+            "MANUFACTURING_OPERATIONS"
+          ],
+          "required_approval_count": 2,
           "requires_level2_eligibility": false,
           "requires_verified_trigger_fact": false
         }

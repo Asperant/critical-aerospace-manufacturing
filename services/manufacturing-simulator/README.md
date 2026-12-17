@@ -70,3 +70,21 @@ digest; replay holds for the pinned NumPy version only. This is a kernel-local
 projection, not a cross-service standard, snapshot or restore format. The tests
 (`test_serialization.py`, `test_replay.py`, `test_replay_validation.py`) bound this for
 the toy handlers and are not BENCH-SIMVAL-001 or REPRO-NONOWNER-001 evidence.
+
+## Physical facility view (WP-SIM-003)
+
+`OperationalFacility.physical_view(now)` returns an immutable, identity-ordered copy of
+the physical facts the model owns; `now` is the caller's kernel time.
+
+```python
+view = facility.physical_view(kernel.status().now)
+view.lots[0].route_position  # route, route revision, visit, 0-based position, class
+view.equipment[0].operational_state, view.equipment[0].maintenance_activity
+```
+
+`maintenance_activity` is `NONE`, `PLANNED` or `CORRECTIVE`: the service running now.
+It is not Core's `maintenance_state`, and no mapping to it is defined. Health and wear
+are not in the view. There is no simulation run or branch identity, Core aggregate
+identity or revision, or per-equipment revision; consumers must not fill them in.
+`local_revision` is the Simulator's own and `DispatchGate` rejects any other value.
+The view is a local typed value, not a published or event contract.
