@@ -258,9 +258,7 @@ def reconcile(
                     f"client {client_id}: default scope {name} is missing from realm"
                 )
             realm.call(
-                realm.url(
-                    f"/clients/{live['id']}/default-client-scopes/{scope_id}"
-                ),
+                realm.url(f"/clients/{live['id']}/default-client-scopes/{scope_id}"),
                 method="DELETE",
             )
             changes.append(f"client {client_id} removed default {name}")
@@ -271,9 +269,9 @@ def reconcile(
             raise ReconcileError(
                 f"client {client_id}: optional scopes missing after read-back"
             )
-        remaining_excluded = set(declared.get("excluded_default_scopes", [])) & realm.assigned(
-            str(live["id"]), "default"
-        )
+        remaining_excluded = set(
+            declared.get("excluded_default_scopes", [])
+        ) & realm.assigned(str(live["id"]), "default")
         if remaining_excluded:
             raise ReconcileError(
                 f"client {client_id}: excluded default scopes remain {sorted(remaining_excluded)}"
