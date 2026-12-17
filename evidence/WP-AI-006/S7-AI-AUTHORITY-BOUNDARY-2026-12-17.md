@@ -1,6 +1,6 @@
 # AI authenticated authority boundary
 
-Date: 2026-12-17  
+Date: 2026-12-17
 Branch: `integration/s7-facility-state-complete`
 
 The Keycloak service-client declaration now gives `cap-ai-intelligence` a
