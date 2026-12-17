@@ -15,10 +15,10 @@ import json
 import os
 import time
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
-from typing import Any
+from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request as UrlRequest
@@ -43,8 +43,10 @@ from manufacturing_simulator.operations import (
     FacilityConfig,
     LotSpec,
     OperationalFacility,
+    ReplayCheckpointV1,
     RouteSpec,
     VisitSpec,
+    publish_physical_state_v1,
     scenario_config,
 )
 from manufacturing_simulator.serialization import (
@@ -91,6 +93,8 @@ def _bounded_int(
 
 
 def _json_value(value: Any) -> Any:
+    if is_dataclass(value) and not isinstance(value, type):
+        return _json_value(asdict(value))
     if isinstance(value, dict):
         return {str(key): _json_value(item) for key, item in value.items()}
     if isinstance(value, tuple | list):
@@ -98,7 +102,7 @@ def _json_value(value: Any) -> Any:
     if isinstance(value, Fraction):
         return {"numerator": value.numerator, "denominator": value.denominator}
     if hasattr(value, "value"):
-        return value.value
+        return cast(Any, value).value
     return value
 
 
@@ -109,36 +113,51 @@ def _simulation_state(
     facility: OperationalFacility,
     now: int,
 ) -> dict[str, Any]:
+    view = facility.physical_view(
+        now, simulation_run_id=simulation_run_id, branch_id=branch_id
+    )
+    if (
+        view.world_id != world_id
+        or view.simulation_run_id != simulation_run_id
+        or view.branch_id != branch_id
+    ):
+        raise RuntimeError("Simulator physical view does not match its run binding")
+    reports = {report.lot_id: report for report in facility.lot_reports()}
     return {
-        "world_id": world_id,
-        "simulation_run_id": simulation_run_id,
-        "branch_id": branch_id,
-        "state_revision": facility.state_revision,
-        "simulation_time": now,
+        "world_id": view.world_id,
+        "simulation_run_id": view.simulation_run_id,
+        "branch_id": view.branch_id,
+        "state_revision": view.state_revision,
+        "simulation_time": view.simulation_time,
         "lots": [
             {
-                "lot_id": report.lot_id,
-                "revision": report.revision,
-                "lifecycle": report.lifecycle,
-                "execution_state": report.execution_state,
-                "held": report.held,
-                "current_visit": report.current_visit,
-                "rework_count": report.rework_count,
-                "execution_count": len(report.executions),
+                "lot_id": lot.lot_id,
+                "revision": lot.local_revision,
+                "lifecycle": lot.lifecycle,
+                "execution_state": lot.execution_state,
+                "held": lot.held,
+                "rework_count": lot.rework_count,
+                "current_visit": (
+                    None if lot.route_position is None else lot.route_position.visit_id
+                ),
+                "execution_count": len(reports[lot.lot_id].executions),
             }
-            for report in facility.lot_reports()
+            for lot in view.lots
         ],
         "machines": [
             {
-                "machine_id": report.equipment_id,
+                "equipment_id": equipment.equipment_id,
                 "state": report.state,
                 "health": report.health,
                 "usage": report.usage,
-                "lot_id": report.lot_id,
+                "lot_id": equipment.assigned_lot_id,
             }
+            for equipment in view.equipment
             for report in facility.equipment_reports()
+            if equipment.equipment_id == report.equipment_id
         ],
         "provenance": "SIMULATOR_OPERATIONAL_STATE",
+        "physical_view": _json_value(view),
     }
 
 
@@ -500,6 +519,9 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
     result = kernel.run_to_horizon(10_000)
+    physical_view = facility.physical_view(
+        result.now, simulation_run_id=simulation_run_id, branch_id=branch_id
+    )
     event = next(
         (item for item in publisher.events if item.kind == "INSPECTION_FAILED"), None
     )
@@ -522,8 +544,42 @@ def _quality_simulator(world_id: str, lot_id: str, seed: int) -> dict[str, Any]:
         "processed_events": result.processed,
         "event_sequence_digest": event_sequence_digest(kernel.records()),
         "final_state_digest": final_state_digest(world),
+        "physical_view": _json_value(physical_view),
+        "_physical_view": physical_view,
         "provenance": event.provenance,
     }
+
+
+def _persist_quality_physical_state(simulator: dict[str, Any]) -> str:
+    dsn = os.environ.get("CAP_SIMULATOR_DSN", "").strip()
+    if not dsn:
+        raise HTTPException(503, detail="Simulator state persistence unavailable")
+    view = simulator["_physical_view"]
+    try:
+        with (
+            psycopg.Connection[DictRow].connect(
+                dsn, row_factory=dict_row, connect_timeout=10
+            ) as connection,
+            connection.transaction(),
+        ):
+            return publish_physical_state_v1(
+                connection,
+                view,
+                ReplayCheckpointV1(
+                    scenario={
+                        "id": simulator["scenario_id"],
+                        "version": 1,
+                    },
+                    seed=simulator["seed"],
+                    processed_events=simulator["processed_events"],
+                    event_sequence_digest=simulator["event_sequence_digest"],
+                    final_state_digest=simulator["final_state_digest"],
+                ),
+            )
+    except Exception as exc:
+        raise HTTPException(
+            503, detail="Simulator state persistence unavailable"
+        ) from exc
 
 
 @router.get("/capabilities", operation_id="getDemoLabCapabilities")
@@ -783,6 +839,8 @@ def quality_excursion(
             detail="clean demo environment required: lot already has ACTIVE_HOLD; use the controlled demo reset",
         )
     simulator = _quality_simulator(settings.world_id, lot_id, seed)
+    snapshot_digest = _persist_quality_physical_state(simulator)
+    simulator.pop("_physical_view")
     correlation_id = f"demo-lab-quality-{uuid.uuid4()}"
     command_id = str(
         uuid5(NAMESPACE_URL, f"cap-demo/demo-lab/{lot_id}/{correlation_id}/hold")
@@ -840,6 +898,7 @@ def quality_excursion(
             "world_id": settings.world_id,
             "lot_id": lot_id,
             "simulator": simulator,
+            "simulator_snapshot_sha256": snapshot_digest,
             "core": {
                 "before": before,
                 "hold": hold,

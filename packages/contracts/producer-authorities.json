@@ -113,6 +113,11 @@
           "family": "simulator.dispatch-outcome",
           "contract_type": "EVENT",
           "authority_level": "Simulation operational fact about one intake; not Core canonical state and not an effect-verification result"
+        },
+        {
+          "family": "simulator.physical-facility-state",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Simulator-owned physical state only; Core correspondence is independently verified and no canonical manufacturing state or execution authority is conveyed"
         }
       ]
     },
