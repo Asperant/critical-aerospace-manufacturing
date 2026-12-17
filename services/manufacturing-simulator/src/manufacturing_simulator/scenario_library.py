@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from manufacturing_simulator.baseline import fifo
 from manufacturing_simulator.clock import TimeUnit
@@ -52,6 +52,29 @@ class RunExport(TypedDict):
     final_state_digest: str
 
 
+class ExportedEvent(TypedDict):
+    kind: str
+    time: int
+    world_id: str
+    correlation_id: str
+    provenance: str
+    attributes: dict[str, str]
+
+
+class HistoryRecord(TypedDict):
+    provenance_class: str
+    scenario_id: str
+    scenario_version: str
+    scenario_family: str
+    scenario_config_sha256: str
+    seed_set_id: str
+    seed_set_version: str
+    seed: int
+    simulator_version: str
+    simulation_time_unit: str
+    event: ExportedEvent
+
+
 class OperationalHistoryBundle(TypedDict):
     schema_version: str
     provenance_class: str
@@ -60,7 +83,7 @@ class OperationalHistoryBundle(TypedDict):
     seed_set: dict[str, str | list[int]]
     event_history_sha256: str
     runs: list[RunExport]
-    records: list[dict[str, object]]
+    records: list[HistoryRecord]
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,7 +281,7 @@ def export_operational_history(
     """Run and export event history with reproducible identities and SHA-256 lineage."""
     if type(max_events) is not int or max_events <= 0:
         raise ScenarioLibraryError("max_events must be positive")
-    records: list[dict[str, object]] = []
+    records: list[HistoryRecord] = []
     runs: list[RunExport] = []
     for seed in seed_set.seeds:
         config = scenario_config(
@@ -296,7 +319,7 @@ def export_operational_history(
                     "seed": seed,
                     "simulator_version": scenario.simulator_version,
                     "simulation_time_unit": scenario.time_unit.value,
-                    "event": event.to_document(),
+                    "event": cast(ExportedEvent, event.to_document()),
                 }
             )
         run_records = records[start:]
