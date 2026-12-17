@@ -247,6 +247,7 @@ def test_core_query_assembles_only_a_digest_and_revision_bound_simulator_cut() -
 
     assert document["completeness"] == {"status": "COMPLETE", "missing_facts": []}
     assert document["freshness"]["status"] == "FRESH"
+    assert document["freshness"]["valid_until"] is not None
     assert document["lots"][0]["core_revision"] == "lot-r4"
     assert document["lots"][0]["simulator_revision"] == "sim-lot-r8"
     assert document["lots"][0]["route_position"]["visit_id"] == "VISIT-1"

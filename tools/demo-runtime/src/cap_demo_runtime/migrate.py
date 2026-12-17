@@ -66,6 +66,20 @@ def _twin_sql() -> str:
     raise FileNotFoundError("operational-twin migration SQL is not packaged")
 
 
+def _simulator_sql() -> str:
+    candidates = (
+        Path(
+            "/app/services/manufacturing-simulator/migrations/0001_physical_state.sql"
+        ),
+        Path(__file__).resolve().parents[4]
+        / "services/manufacturing-simulator/migrations/0001_physical_state.sql",
+    )
+    for path in candidates:
+        if path.is_file():
+            return path.read_text()
+    raise FileNotFoundError("Simulator physical-state migration SQL is not packaged")
+
+
 def _dsn(prefix: str, *, host: str, database: str, password: str) -> str:
     return (
         f"postgresql://{os.environ[prefix + '_USER']}:{password}@{host}:5432/{database}"
@@ -112,6 +126,77 @@ def migrate_twin_state(
     migrate_consumer(connection, "twin_consumer", runtime_role)
 
 
+def migrate_simulator_state(
+    connection: psycopg.Connection[DictRow],
+    migration_sql: str,
+    simulator_runtime_role: str,
+    core_runtime_role: str,
+    twin_runtime_role: str,
+) -> None:
+    """Install Simulator snapshot storage and narrowly separated read/write grants."""
+    if not all(
+        role.strip()
+        for role in (simulator_runtime_role, core_runtime_role, twin_runtime_role)
+    ):
+        raise ValueError("explicit Simulator, Core and Twin runtime roles are required")
+    for statement in migration_sql.split(";\n"):
+        if statement.strip():
+            connection.execute(sql.SQL(cast(LiteralString, statement)))
+    connection.execute("REVOKE ALL ON SCHEMA simulator FROM PUBLIC")
+    connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA simulator TO {}").format(
+            sql.Identifier(simulator_runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA simulator TO {}").format(
+            sql.Identifier(core_runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA simulator TO {}").format(
+            sql.Identifier(twin_runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA core TO {}").format(
+            sql.Identifier(simulator_runtime_role)
+        )
+    )
+    connection.execute(
+        "REVOKE ALL ON TABLE simulator.physical_state_snapshot FROM PUBLIC"
+    )
+    connection.execute(
+        sql.SQL(
+            "GRANT SELECT, INSERT ON TABLE simulator.physical_state_snapshot TO {}"
+        ).format(sql.Identifier(simulator_runtime_role))
+    )
+    connection.execute(
+        sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
+            sql.Identifier(core_runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
+            sql.Identifier(twin_runtime_role)
+        )
+    )
+    for table in (
+        "lot",
+        "production_order",
+        "material_hold",
+        "manufacturing_route",
+        "route_visit",
+        "equipment",
+        "serialized_component",
+    ):
+        connection.execute(
+            sql.SQL("GRANT SELECT ON TABLE core.{} TO {}").format(
+                sql.Identifier(table), sql.Identifier(simulator_runtime_role)
+            )
+        )
+
+
 def _run_once() -> None:
     host = os.environ.get("CAP_PG_HOST", "postgres")
     database = os.environ.get("CAP_PG_DATABASE", "cap")
@@ -119,16 +204,22 @@ def _run_once() -> None:
     migrator = os.environ.get("CAP_MIGRATION_ROLE", "cap_migrator")
     core_runtime = os.environ.get("CAP_CORE_RUNTIME_ROLE", "cap_core_runtime")
     twin_runtime = os.environ.get("CAP_TWIN_RUNTIME_ROLE", "cap_twin_runtime")
+    simulator_runtime = os.environ.get(
+        "CAP_SIMULATOR_RUNTIME_ROLE", "cap_simulator_runtime"
+    )
     migrator_password = os.environ["CAP_MIGRATION_PASSWORD"]
     core_password = os.environ["CAP_CORE_RUNTIME_PASSWORD"]
     twin_password = os.environ["CAP_TWIN_RUNTIME_PASSWORD"]
+    simulator_password = os.environ["CAP_SIMULATOR_RUNTIME_PASSWORD"]
     twin_sql = _twin_sql()
+    simulator_sql = _simulator_sql()
 
     with psycopg.connect(admin_dsn, autocommit=True) as connection:
         for role, password in (
             (migrator, migrator_password),
             (core_runtime, core_password),
             (twin_runtime, twin_password),
+            (simulator_runtime, simulator_password),
         ):
             exists = connection.execute(
                 "SELECT 1 FROM pg_catalog.pg_roles WHERE rolname=%s", (role,)
@@ -161,6 +252,9 @@ def _run_once() -> None:
         ) as connection,
         connection.transaction(),
     ):
+        migrate_simulator_state(
+            connection, simulator_sql, simulator_runtime, core_runtime, twin_runtime
+        )
         migrate_twin_state(connection, twin_sql, migrator, twin_runtime)
     Path("/tmp/cap-demo-migrate.done").touch()
     print("demo runtime migrations verified")

@@ -59,3 +59,26 @@ def test_quality_simulation_run_has_unique_primary_binding_and_event_ref() -> No
         == first["simulation_context"]["simulation_run_id"]
     )
     assert first["physical_view"]["branch_id"] == "PRIMARY"
+
+
+def test_physical_snapshot_run_preserves_canonical_hold_and_route_position() -> None:
+    current = _quality_simulator(
+        "DEMO-WORLD",
+        "DEMO-LOT-1",
+        42,
+        held=True,
+        horizon=0,
+        require_anomaly=False,
+    )
+
+    lot = current["physical_view"]["lots"][0]
+    assert current["event_type"] is None
+    assert current["simulation_context"]["branch_id"] == "PRIMARY"
+    assert lot["held"] is True
+    assert lot["route_position"] == {
+        "route_id": "DEMO-ROUTE",
+        "route_revision": "route-rev-1",
+        "visit_id": "DEMO-VISIT-1",
+        "position": 0,
+        "operation_class": "ROUGH-MACHINING",
+    }

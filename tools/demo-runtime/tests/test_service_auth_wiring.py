@@ -6,6 +6,7 @@ import pytest
 from cap_demo_runtime.service_auth import (
     FACILITY_STATE_READ_SCOPE,
     ServiceAuthConfigError,
+    TwinCoreFacilityQueryCredentials,
     authenticate_service,
     core_service_verifier,
     twin_core_credentials,
@@ -30,6 +31,28 @@ TWIN_ENV = {
 def test_factories_build_from_the_stack_environment() -> None:
     assert core_service_verifier(CORE_ENV) is not None
     assert twin_core_credentials(TWIN_ENV) is not None
+
+
+def test_twin_core_query_credentials_enforce_exact_scope_and_audience() -> None:
+    class Provider:
+        def token(self) -> str:
+            return "signed-service-token"
+
+    adapter = TwinCoreFacilityQueryCredentials(Provider())
+    assert (
+        adapter.access_token(
+            audience="manufacturing-core", scope=FACILITY_STATE_READ_SCOPE
+        )
+        == "signed-service-token"
+    )
+    with pytest.raises(
+        ServiceAuthConfigError, match="CORE_FACILITY_QUERY_BINDING_REJECTED"
+    ):
+        adapter.access_token(audience="other-service", scope=FACILITY_STATE_READ_SCOPE)
+    with pytest.raises(
+        ServiceAuthConfigError, match="CORE_FACILITY_QUERY_BINDING_REJECTED"
+    ):
+        adapter.access_token(audience="manufacturing-core", scope="core:*")
 
 
 @pytest.mark.parametrize("name", sorted(CORE_ENV))

@@ -515,6 +515,7 @@ services:
       CAP_MIGRATION_ROLE: cap_migrator
       CAP_CORE_RUNTIME_ROLE: cap_core_runtime
       CAP_TWIN_RUNTIME_ROLE: cap_twin_runtime
+      CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime
     command: ["python", "-m", "cap_demo_runtime.migrate"]
     depends_on:
       postgres:
@@ -636,6 +637,8 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      CAP_CORE_URL: http://demo-core:8081
+      CAP_CORE_ALLOW_INSECURE_HTTP: "1"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     command: ["python", "-m", "cap_demo_runtime.twin_worker"]
     depends_on:

@@ -10,6 +10,11 @@ import jsonschema
 import pytest
 from manufacturing_simulator import fifo
 from manufacturing_simulator.operations import (
+    CoreEquipmentBindingV1,
+    CoreFacilityBindingsV1,
+    CoreLotBindingV1,
+    CoreRouteBindingV1,
+    CoreVisitBindingV1,
     EquipmentSpec,
     FacilityConfig,
     LotSpec,
@@ -18,8 +23,10 @@ from manufacturing_simulator.operations import (
     ReplayCheckpointV1,
     RouteSpec,
     VisitSpec,
+    capture_core_facility_bindings_v1,
     persist_physical_state_v1,
     physical_state_document_v1,
+    publish_physical_state_v1,
     scenario_config,
 )
 
@@ -31,6 +38,11 @@ SCHEMA = (
 class _Result:
     def __init__(self, row: Any) -> None:
         self._row = row
+
+    def fetchall(self) -> list[Any]:
+        if self._row is None:
+            return []
+        return self._row if isinstance(self._row, list) else [self._row]
 
     def fetchone(self) -> Any:
         return self._row
@@ -89,6 +101,39 @@ def _document(*, captured_at: datetime | None = None) -> dict[str, Any]:
     return physical_state_document_v1(
         view,
         checkpoint,
+        CoreFacilityBindingsV1(
+            world_id="WORLD-1",
+            simulation_run_id="RUN-1",
+            branch_id="PRIMARY",
+            lots=(
+                CoreLotBindingV1(
+                    lot_id="L1",
+                    core_revision="lot-r1",
+                    order_id="O1",
+                    order_revision="order-r1",
+                    route_id="R1",
+                    component_ids=(),
+                    active_hold_ids=(),
+                ),
+            ),
+            routes=(
+                CoreRouteBindingV1(
+                    route_id="R1",
+                    core_revision="R1-r1",
+                    visits=(
+                        CoreVisitBindingV1(
+                            visit_id="V1",
+                            core_revision="visit-r1",
+                            position=0,
+                            operation_class_id="MILL",
+                            equipment_id="M1",
+                        ),
+                    ),
+                ),
+            ),
+            equipment=(CoreEquipmentBindingV1("M1", "equipment-r1"),),
+            components=(),
+        ),
         captured_at=captured_at or datetime(2026, 12, 17, tzinfo=UTC),
     )
 
@@ -160,6 +205,136 @@ def test_replay_checkpoint_rejects_oracle_only_fields() -> None:
         )
 
 
+def test_core_binding_capture_reads_canonical_identities_and_revisions() -> None:
+    class CoreRows:
+        def execute(self, query: str) -> _Result:
+            if "FROM core.lot l" in query:
+                return _Result(
+                    [
+                        {
+                            "lot_id": "L1",
+                            "core_revision": "lot-r2",
+                            "order_id": "O1",
+                            "order_revision": "order-r3",
+                            "route_id": "R1",
+                            "active_hold_ids": [],
+                        }
+                    ]
+                )
+            if "FROM core.manufacturing_route r" in query:
+                return _Result(
+                    [
+                        {
+                            "route_id": "R1",
+                            "route_revision": "route-r1",
+                            "visit_id": "V1",
+                            "visit_revision": "visit-r2",
+                            "position": 0,
+                            "operation_class_id": "MILL",
+                            "equipment_id": "M1",
+                        }
+                    ]
+                )
+            if "FROM core.equipment e" in query:
+                return _Result([{"equipment_id": "M1", "core_revision": "eq-r1"}])
+            return _Result(
+                [
+                    {
+                        "component_id": "C1",
+                        "core_revision": "component-r4",
+                        "lot_id": "L1",
+                    }
+                ]
+            )
+
+    bindings = capture_core_facility_bindings_v1(
+        CoreRows(), world_id="WORLD-1", simulation_run_id="RUN-1", branch_id="PRIMARY"
+    )
+
+    assert bindings.lots[0].component_ids == ("C1",)
+    assert bindings.lots[0].core_revision == "lot-r2"
+    assert bindings.routes[0].visits[0].core_revision == "visit-r2"
+    assert bindings.equipment[0].core_revision == "eq-r1"
+    assert bindings.components[0].lot_id == "L1"
+
+
+def test_publish_captures_core_and_persists_in_one_repeatable_read_transaction() -> (
+    None
+):
+    class ProducerStore(_Store):
+        def __init__(self) -> None:
+            super().__init__()
+            self.statements: list[str] = []
+
+        def execute(self, query: str, params: tuple[Any, ...] = ()) -> _Result:
+            self.statements.append(query)
+            if query.startswith("SET TRANSACTION"):
+                return _Result(None)
+            if "FROM core.lot l" in query:
+                return _Result(
+                    [
+                        {
+                            "lot_id": "L1",
+                            "core_revision": "lot-r1",
+                            "order_id": "O1",
+                            "order_revision": "order-r1",
+                            "route_id": "R1",
+                            "active_hold_ids": [],
+                        }
+                    ]
+                )
+            if "FROM core.manufacturing_route r" in query:
+                return _Result(
+                    [
+                        {
+                            "route_id": "R1",
+                            "route_revision": "R1-r1",
+                            "visit_id": "V1",
+                            "visit_revision": "visit-r1",
+                            "position": 0,
+                            "operation_class_id": "MILL",
+                            "equipment_id": "M1",
+                        }
+                    ]
+                )
+            if "FROM core.equipment e" in query:
+                return _Result(
+                    [{"equipment_id": "M1", "core_revision": "equipment-r1"}]
+                )
+            if "FROM core.serialized_component c" in query:
+                return _Result([])
+            return super().execute(query, params)
+
+    cfg = FacilityConfig(
+        world_id="WORLD-1",
+        equipment=(EquipmentSpec("M1", ("MILL",)),),
+        routes=(RouteSpec("R1", "R1-r1", (VisitSpec("V1", "MILL", ("M1",), 2),)),),
+        lots=(LotSpec("L1", "O1", "R1"),),
+    )
+    facility = OperationalFacility(cfg, provider=fifo())
+    scenario = scenario_config(cfg, seed=19, horizon=10, scenario_id="S1")
+    kernel_view = facility.physical_view(
+        0, simulation_run_id="RUN-1", branch_id="PRIMARY"
+    )
+    checkpoint = ReplayCheckpointV1(
+        scenario=asdict(scenario),
+        seed=19,
+        processed_events=0,
+        event_sequence_digest="sha256:events-1",
+        final_state_digest="sha256:state-1",
+    )
+    store = ProducerStore()
+
+    digest = publish_physical_state_v1(store, kernel_view, checkpoint)
+
+    assert len(digest) == 64
+    assert store.statements[0] == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
+    assert any(
+        statement.startswith("INSERT INTO simulator.physical_state_snapshot")
+        for statement in store.statements
+    )
+
+
 def _document_with_checkpoint(
     checkpoint_override: dict[str, Any],
 ) -> dict[str, Any]:
@@ -182,5 +357,20 @@ def _document_with_checkpoint(
     return physical_state_document_v1(
         view,
         checkpoint,
+        CoreFacilityBindingsV1(
+            world_id="WORLD-1",
+            simulation_run_id="RUN-1",
+            branch_id="PRIMARY",
+            lots=(CoreLotBindingV1("L1", "lot-r1", "O1", "order-r1", "R1", (), ()),),
+            routes=(
+                CoreRouteBindingV1(
+                    "R1",
+                    "R1-r1",
+                    (CoreVisitBindingV1("V1", "visit-r1", 0, "MILL", "M1"),),
+                ),
+            ),
+            equipment=(CoreEquipmentBindingV1("M1", "equipment-r1"),),
+            components=(),
+        ),
         captured_at=datetime(2026, 12, 17, tzinfo=UTC),
     )

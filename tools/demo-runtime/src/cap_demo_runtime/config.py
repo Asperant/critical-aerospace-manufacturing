@@ -15,6 +15,7 @@ class Settings:
     subject: str = "cap.core.events"
     durable: str = "twin-primary"
     consumer_scope: str = "twin-primary"
+    core_allow_insecure_http: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -36,9 +37,15 @@ class Settings:
             "subject": os.environ.get("CAP_EVENT_SUBJECT", "cap.core.events"),
             "durable": os.environ.get("CAP_TWIN_DURABLE", "twin-primary"),
             "consumer_scope": os.environ.get("CAP_TWIN_CONSUMER_SCOPE", "twin-primary"),
+            "core_allow_insecure_http": os.environ.get(
+                "CAP_CORE_ALLOW_INSECURE_HTTP", "0"
+            )
+            == "1",
         }
         if not all(
-            isinstance(value, str) and value.strip() for value in values.values()
+            isinstance(value, str) and value.strip()
+            for value in values.values()
+            if isinstance(value, str)
         ):
             raise ValueError("runtime identity and transport settings must be nonblank")
         return cls(pg_dsn=dsn, **values)

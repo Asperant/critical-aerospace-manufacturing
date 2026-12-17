@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -21,6 +21,8 @@ from manufacturing_core.facility_state_http_v1 import (
     FacilityStateQueryError,
     FacilityStateQueryRequestV1,
 )
+
+FACILITY_SNAPSHOT_VALIDITY = timedelta(minutes=5)
 
 
 class FacilitySnapshotQueryError(ValueError):
@@ -716,7 +718,10 @@ def _assemble_bound_physical_snapshot_v1(
             snapshot_revision=snapshot_revision,
             snapshot_time=sampled_at,
             as_of=sampled_at,
-            freshness={"status": "FRESH", "valid_until": None},
+            freshness={
+                "status": "FRESH",
+                "valid_until": (sampled_at + FACILITY_SNAPSHOT_VALIDITY).isoformat(),
+            },
             completeness={"status": "COMPLETE", "missing_facts": []},
             sources=tuple(sources),
             equipment=tuple(equipment_results),

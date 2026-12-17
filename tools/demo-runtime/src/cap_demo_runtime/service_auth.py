@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from typing import Protocol
 
 from cap_service_auth import (
     ClientCredentialsProvider,
@@ -32,6 +33,22 @@ FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 
 class ServiceAuthConfigError(RuntimeError):
     pass
+
+
+class TokenProvider(Protocol):
+    def token(self) -> str: ...
+
+
+class TwinCoreFacilityQueryCredentials:
+    """Adapt the Twin's exact client-credentials scope to the Core port."""
+
+    def __init__(self, provider: TokenProvider) -> None:
+        self._provider = provider
+
+    def access_token(self, *, audience: str, scope: str) -> str:
+        if audience != "manufacturing-core" or scope != FACILITY_STATE_READ_SCOPE:
+            raise ServiceAuthConfigError("CORE_FACILITY_QUERY_BINDING_REJECTED")
+        return self._provider.token()
 
 
 def _required(environ: Mapping[str, str], name: str) -> str:
@@ -71,6 +88,13 @@ def twin_core_credentials(
         secret_env="CAP_CORE_CLIENT_SECRET",
         environ=environ,
     )
+
+
+def twin_core_facility_query_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> TwinCoreFacilityQueryCredentials:
+    """Return the exact audience/scope-bound Core query credential port."""
+    return TwinCoreFacilityQueryCredentials(twin_core_credentials(environ))
 
 
 def authenticate_service(

@@ -5,15 +5,22 @@
   "version": 1,
   "semantic_owner": "Batuhan Kaya",
   "canonical_producer": "manufacturing-simulator",
-  "declared_consumers": ["manufacturing-core"],
+  "declared_consumers": [
+    "manufacturing-core"
+  ],
   "purpose": "Durable read-only transport of Simulator-owned physical observations with explicit source revisions and deterministic restart replay provenance.",
   "output_schema": {
     "path": "services/manufacturing-simulator/contracts/v1/physical-facility-state.v1.schema.json",
-    "sha256": "240d086fa08bf2e223d19a19b13685ff1391d02a0cbbb5b91a5a50dc8f0dd183"
+    "sha256": "07368c3ed736e6f1186778548837096f48170c414b9210c42bab0f499f0949d2"
   },
-  "fixtures": [],
-  "authority_level": "Simulator physical state only; no Core canonical state or manufacturing transition authority",
-  "sync_semantics": "ASYNC_PERSISTED_SNAPSHOT",
+  "fixtures": [
+    {
+      "path": "services/manufacturing-simulator/contracts/v1/physical-facility-state.v1.json",
+      "sha256": "eb68f9e18c468eed28a8c336ccef5891fb28a90d56c5e9525548eeafa60dc16f"
+    }
+  ],
+  "authority_level": "Simulator-owned physical state only; Core correspondence is independently verified and no canonical manufacturing state or execution authority is conveyed",
+  "sync_semantics": "ASYNC",
   "security_classification": "Internal simulated operational metadata; no credentials, hidden Oracle data, or evaluator-only labels",
   "semantics": {
     "binding": "Every record is exact to one world_id, simulation_run_id, branch_id and Simulator state_revision. No ambient or inferred binding is accepted.",
@@ -22,5 +29,8 @@
     "recovery": "Replay inputs and event/state digests are retained with the physical snapshot so the owning Simulator can deterministically reconstruct and verify its state after restart.",
     "oracle_isolation": "Only allow-listed operational facts are transported. Evaluator-only (Oracle) fields are rejected by field name before serialization."
   },
-  "deprecation": {"status": "ACTIVE", "replacement": null}
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
 }

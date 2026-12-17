@@ -50,9 +50,39 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
 
   const session = await page.request.get("/v1/session");
   expect(session.status()).toBe(200);
-  const facility = await page.request.get(
+  const sessionBody = (await session.json()) as { csrf_token?: string };
+  if (stage !== "stale") {
+    expect(sessionBody.csrf_token).toBeTruthy();
+    const producerResponse = await page.request.post(
+      `/v1/demo-lab/physical-state?world_id=${world}&lot_id=${lot}`,
+      { headers: { "X-CSRF-Token": sessionBody.csrf_token ?? "" } },
+    );
+    expect(producerResponse.status()).toBe(200);
+    const producerBody = (await producerResponse.json()) as {
+      world_id?: string;
+      lot_id?: string;
+      branch_id?: string;
+      simulation_run_id?: string;
+      simulator_snapshot_sha256?: string;
+    };
+    expect(producerBody.world_id).toBe(world);
+    expect(producerBody.lot_id).toBe(lot);
+    expect(producerBody.branch_id).toBe("PRIMARY");
+    expect(producerBody.simulation_run_id).toBeTruthy();
+    expect(producerBody.simulator_snapshot_sha256).toMatch(/^[a-f0-9]{64}$/);
+  }
+  // Simulator persistence and Twin reconciliation are separate services. Give
+  // the authenticated projection a bounded window to consume the new durable
+  // run; a persistent 503 still fails acceptance below.
+  let facility = await page.request.get(
     `/v1/facility-state?world_id=${world}`,
   );
+  for (let attempt = 0; facility.status() === 503 && attempt < 20; attempt += 1) {
+    await page.waitForTimeout(500);
+    facility = await page.request.get(
+      `/v1/facility-state?world_id=${world}`,
+    );
+  }
   expect(facility.status()).toBe(200);
   const facilityBody = (await facility.json()) as {
     meta?: { freshness?: string; sources?: Array<{ source?: string }> };
@@ -113,7 +143,9 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
   const lotCells = heldLot.getByRole("cell");
   await expect(lotCells.nth(0)).not.toHaveText("HELD");
   await expect(lotCells.nth(0)).not.toBeEmpty();
-  await expect(lotCells.nth(2)).toHaveText("ACTIVE");
+  await expect(lotCells.nth(1)).toHaveText("DISPATCHED");
+  await expect(lotCells.nth(2)).toContainText("MATERIAL_HOLD:");
+  await expect(lotCells.nth(3)).toContainText("DEMO-VISIT-1");
   const quality = page.getByRole("region", { name: "Quality excursion" });
   await expect(quality).toContainText("QUALITY_EXCURSION");
   await expect(
