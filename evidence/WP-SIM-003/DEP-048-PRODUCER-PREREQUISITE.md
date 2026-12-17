@@ -38,6 +38,23 @@ uv run --project ci --locked pyright services/manufacturing-simulator/src/manufa
 
 Results: **Ruff passed, all five files are formatted, and Pyright reported 0 errors.**
 
+## CHG-023 owned-scope provenance refresh
+
+The WP-SIM-007 repository pointer changed the shared WBS blob digest. Before
+refreshing the whole-file provenance digest in
+`project_control/merged_external_bindings.yaml`, the canonical owned-scope
+projection was compared at `origin/main` and this PR head for both affected
+bindings:
+
+- WP-UI-001: unchanged at
+  `7a094c05891133311faaee660daceacd072af0e4e9cbdaa94d55ca536e5d8208`.
+- WP-EVT-002: unchanged at
+  `49fe84a278639d83013048011b417ba0c2857e4566a91b226a93d930fd6855b7`.
+
+The bindings' identities, owners, scope digests, requirements and binding
+paths were preserved. Only the `docs/04_Work_Breakdown_Structure.md` SHA-256
+provenance pin changed to the current canonical blob under CHG-088/CHG-023.
+
 The complete test output is the local executed command result for this
 integration worktree. Required PR CI and current-main/post-merge evidence remain
 separate acceptance gates.
