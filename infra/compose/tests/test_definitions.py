@@ -127,9 +127,10 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=")
     bff_env_index = script.index('> "${STATE_DIR}/demo-bff.env"')
     assert 0 < bff_env_index - simulator_dsn_index < 250
-    assert "CAP_SIMULATOR_DSN" not in script.split("demo-core.env", 1)[1].split(
-        "demo-seed.env", 1
-    )[0]
+    assert (
+        "CAP_SIMULATOR_DSN"
+        not in script.split("demo-core.env", 1)[1].split("demo-seed.env", 1)[0]
+    )
 
 
 def test_temporal_namespace_health_checks_registered_state_over_http() -> None:

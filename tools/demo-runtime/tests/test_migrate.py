@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 import psycopg
 import pytest
 from cap_demo_runtime.migrate import (
@@ -7,6 +9,8 @@ from cap_demo_runtime.migrate import (
     _simulator_sql,
     migrate_simulator_state,
 )
+from psycopg import sql
+from psycopg.rows import DictRow
 
 
 def test_migration_retries_transient_postgres_startup_and_then_succeeds() -> None:
@@ -43,28 +47,28 @@ def test_simulator_migration_limits_snapshot_and_core_table_grants() -> None:
         def __init__(self) -> None:
             self.statements: list[str] = []
 
-        def execute(self, statement: object) -> None:
+        def execute(self, statement: str | sql.Composable) -> None:
             rendered = (
                 statement.as_string(None)
-                if hasattr(statement, "as_string")
-                else str(statement)
+                if isinstance(statement, sql.Composable)
+                else statement
             )
             self.statements.append(rendered)
 
     connection = Connection()
     migrate_simulator_state(
-        connection,
+        cast(psycopg.Connection[DictRow], connection),
         _simulator_sql(),
         "cap_simulator_runtime",
         "cap_core_runtime",
     )
 
     assert (
-        'GRANT SELECT, INSERT ON TABLE simulator.physical_state_snapshot '
+        "GRANT SELECT, INSERT ON TABLE simulator.physical_state_snapshot "
         'TO "cap_simulator_runtime"'
     ) in connection.statements
     assert (
-        'GRANT SELECT ON TABLE simulator.physical_state_snapshot '
+        "GRANT SELECT ON TABLE simulator.physical_state_snapshot "
         'TO "cap_core_runtime"'
     ) in connection.statements
     assert all(
@@ -80,5 +84,11 @@ def test_simulator_migration_limits_snapshot_and_core_table_grants() -> None:
             "serialized_component",
         )
     )
-    assert not any("UPDATE ON TABLE simulator.physical_state_snapshot" in s for s in connection.statements)
-    assert not any("DELETE ON TABLE simulator.physical_state_snapshot" in s for s in connection.statements)
+    assert not any(
+        "UPDATE ON TABLE simulator.physical_state_snapshot" in s
+        for s in connection.statements
+    )
+    assert not any(
+        "DELETE ON TABLE simulator.physical_state_snapshot" in s
+        for s in connection.statements
+    )

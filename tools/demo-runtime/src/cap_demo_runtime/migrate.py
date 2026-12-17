@@ -68,7 +68,9 @@ def _twin_sql() -> str:
 
 def _simulator_sql() -> str:
     candidates = (
-        Path("/app/services/manufacturing-simulator/migrations/0001_physical_state.sql"),
+        Path(
+            "/app/services/manufacturing-simulator/migrations/0001_physical_state.sql"
+        ),
         Path(__file__).resolve().parents[4]
         / "services/manufacturing-simulator/migrations/0001_physical_state.sql",
     )
@@ -152,9 +154,9 @@ def migrate_simulator_state(
         ).format(sql.Identifier(simulator_runtime_role))
     )
     connection.execute(
-        sql.SQL(
-            "GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}"
-        ).format(sql.Identifier(core_runtime_role))
+        sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
+            sql.Identifier(core_runtime_role)
+        )
     )
     for table in (
         "lot",
