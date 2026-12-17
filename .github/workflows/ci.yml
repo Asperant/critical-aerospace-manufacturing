@@ -298,7 +298,7 @@ jobs:
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m 'not integration' -q -p pytest_quarantine
       - name: Demo runtime migration tests (WP-DOC-004)
         env:
-          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src:packages/service-auth/src
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
       - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
         run: |
@@ -423,6 +423,8 @@ jobs:
         run: |
           infra/compose/stack.sh up full
           infra/compose/stack.sh env >> "$GITHUB_ENV"
+      - name: Container runtime posture (REAL containers, WP-SEC-002)
+        run: infra/compose/stack.sh posture
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
