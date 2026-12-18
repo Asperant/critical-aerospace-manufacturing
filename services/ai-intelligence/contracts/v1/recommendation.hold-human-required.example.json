@@ -1,0 +1,89 @@
+{
+  "recommendation_id": "3fc0a973-69e8-41a6-a75d-55247f95106a",
+  "incident_id": "incident:quality-17",
+  "recommendation_type": "HOLD",
+  "target": {
+    "entity_type": "ProductionLot",
+    "entity_id": "LOT-17"
+  },
+  "evidence_refs": [
+    "inspection:obs-12",
+    "telemetry:tel-44"
+  ],
+  "counter_evidence_refs": [
+    "metrology:measure-81"
+  ],
+  "expected_benefit": "Prevent further processing before review.",
+  "risks": [
+    "May delay the planned route."
+  ],
+  "unknowns": [
+    "Downstream process impact is not yet measured."
+  ],
+  "confidence_context": "Evidence is incomplete; human review is required.",
+  "requires_simulation": false,
+  "requires_optimization": false,
+  "provenance": {
+    "producer": "ai-intelligence-service",
+    "initiated_by": "operator:asrin",
+    "model_version": "deterministic-test-double/v1",
+    "generated_at": "2026-12-08T12:00:00Z"
+  },
+  "world_id": "primary",
+  "base_revision": "twin-r42",
+  "execution_authority": "PROPOSAL_ONLY",
+  "action_proposal": {
+    "proposal_id": "4f01f723-5490-4197-9810-56f0138d3712",
+    "proposal_revision": "sha256:4cd20e60d0c1d6967a366be6a627a355bed9eddb2bce576543d6a64f533578c1",
+    "recommendation_id": "3fc0a973-69e8-41a6-a75d-55247f95106a",
+    "incident_id": "incident:quality-17",
+    "action_class": "PlaceLotOnHold",
+    "target": {
+      "entity_type": "ProductionLot",
+      "entity_id": "LOT-17"
+    },
+    "intent": "Request a hold while the inspection anomaly is investigated.",
+    "expected_benefit": "Prevent further processing before review.",
+    "known_risks": [
+      "May delay the planned route."
+    ],
+    "supporting_evidence_refs": [
+      "inspection:obs-12",
+      "telemetry:tel-44"
+    ],
+    "counter_evidence_refs": [
+      "metrology:measure-81"
+    ],
+    "uncertainty": [
+      "Downstream process impact is not yet measured."
+    ],
+    "requires_simulation": false,
+    "requires_optimization": false,
+    "suggested_workflow": "quality-review",
+    "world_id": "primary",
+    "base_revision": "twin-r42",
+    "evidence_refs": [
+      "inspection:obs-12",
+      "telemetry:tel-44"
+    ],
+    "generated_at": "2026-12-08T12:00:00Z",
+    "valid_until": "2026-12-08T12:15:00Z",
+    "initiated_by": "operator:asrin",
+    "model_version": "deterministic-test-double/v1",
+    "risk_context": {
+      "action_id": "PlaceLotOnHold",
+      "action_version": 1,
+      "variant": "BROAD_OR_UNCLASSIFIED"
+    },
+    "authority_assessment": {
+      "policy_id": "HITL-AUTHORITY",
+      "policy_version": "1.0.0",
+      "authority_level": "L3",
+      "decision": "HUMAN_REQUIRED",
+      "reason_code": "POLICY_CLASSIFIED",
+      "hard_human_required": true,
+      "dual_approval_required": false
+    },
+    "execution_authority": "PROPOSAL_ONLY"
+  }
+}
