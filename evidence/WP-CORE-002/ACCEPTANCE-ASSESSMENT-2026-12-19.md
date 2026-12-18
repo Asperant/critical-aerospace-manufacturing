@@ -14,7 +14,8 @@ closure remains PR #149 at `d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46`.
 | DOD-WP-07 | PASS | Current Core documentation preserves the transition and operational boundaries. |
 | DOD-WP-12 | PASS | Only disposable test data was used; no factory, AV-SCEN-01 or E2E-01 claim is made. |
 
-This is a technical evidence refresh. It does not certify downstream integration,
-AV-SCEN-01, E2E-01 or `INTEGRATION_READY`, and it is not an accountable-owner
-certification. DEP-019, DEP-028, DEP-039 and DEP-082 remain at their existing
-integration gates.
+The accountable owner explicitly certifies the selected WP-CORE-002 local DoD
+listed above as PASS. This certification is bound to the technical evidence and
+run record in `EVID-WP-CORE-002-POSTMERGE-20261219`; it does not certify downstream
+integration, AV-SCEN-01, E2E-01, `INTEGRATION_READY` or DONE. DEP-019, DEP-028,
+DEP-039 and DEP-082 remain at their existing integration gates.

@@ -11,7 +11,7 @@
   "cleanup": "Per-test database and roles were removed by fixtures. The isolated PostgreSQL 18 and NATS containers were removed after the run.",
   "accountable_acceptance": "CERTIFIED",
   "accountable_certification": {
-    "owner": "Asr\u0131n D\u00fcndar",
+    "owner": "Asrın Dündar",
     "role": "accountable owner of WP-CORE-002",
     "status": "CERTIFIED",
     "certified_on": "2026-12-19",
@@ -34,6 +34,8 @@
     "current_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
     "technical_closure_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
     "historical_runtime_evidence_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
-    "evidence_bundle": "EVID-WP-CORE-002-POSTMERGE-20261219"
+    "evidence_bundle": "EVID-WP-CORE-002-POSTMERGE-20261219",
+    "owner_statement": "I certify WP-CORE-002 local DoD PASS.",
+    "certification_channel": "Direct accountable-owner statement in the Campaign 01 continuation."
   }
 }

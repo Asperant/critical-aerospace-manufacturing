@@ -14,7 +14,7 @@
   "artifacts": [
     {
       "path": "evidence/WP-CORE-002/RUN-CORE-002-POSTMERGE-20261219.json",
-      "sha256": "03a07f09d7ac97fa42d77dce7c2f303cbee6acfc749de29ef5c2fd0beb292445"
+      "sha256": "323c011115494c95cc1fb2169d01994ed6cc6cdd5783fd3f67a8a3cba53b4b7b"
     },
     {
       "path": "evidence/WP-CORE-002/TEST-CORE-STATEMACHINE.md",
@@ -22,7 +22,7 @@
     },
     {
       "path": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-19.md",
-      "sha256": "bda7cf4b57f56db0323ead5bf17de497427e59ef389293892775d92d0c1fd1f9"
+      "sha256": "5eaa1cec3b70462e16cee099f7d0004bf2b968cfa83999c30427c35d0f6912ac"
     },
     {
       "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
