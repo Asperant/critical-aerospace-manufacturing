@@ -46,10 +46,13 @@ def test_infra_layer_is_complete() -> None:
     assert set(SERVICES) >= INFRA
 
 
-def test_nats_password_environment_expansions_are_string_literals() -> None:
+def test_nats_password_environment_expansions_are_parser_safe() -> None:
     config = COMPOSE["configs"]["nats-server-conf"]["content"]
     for identity in ("RELAY", "TWIN", "BFF", "MONITOR"):
-        assert f'password: "$$CAP_NATS_{identity}_PASSWORD"' in config
+        assert f"password: $$CAP_NATS_{identity}_PASSWORD" in config
+    stack = (HERE / "stack.sh").read_text("utf-8")
+    assert "secret() { printf 's'; od -An -N16 -tx1" in stack
+    assert '[[ "${!var}" =~ ^[0-9.] ]]' in stack
 
 
 @pytest.mark.parametrize("name", sorted(SERVICES))

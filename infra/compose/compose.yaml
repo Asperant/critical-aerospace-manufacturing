@@ -772,21 +772,21 @@ configs:
       authorization {
         users = [
           # Outbox relay: publishes Core events and provisions their stream.
-          { user: "cap-relay", password: "$$CAP_NATS_RELAY_PASSWORD",
+          { user: "cap-relay", password: $$CAP_NATS_RELAY_PASSWORD,
             permissions: {
               publish: { allow: ["cap.core.events", "$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.STREAM.CREATE.CAP_EVENTS"] },
               subscribe: { allow: ["_INBOX.>"] } } }
           # Twin worker: reads the stream only through its durable consumer.
-          { user: "cap-twin", password: "$$CAP_NATS_TWIN_PASSWORD",
+          { user: "cap-twin", password: $$CAP_NATS_TWIN_PASSWORD,
             permissions: {
               publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary.>", "$$JS.API.CONSUMER.DURABLE.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.MSG.NEXT.CAP_EVENTS.twin-primary", "$$JS.ACK.CAP_EVENTS.twin-primary.>"] },
               subscribe: { allow: ["_INBOX.>"] } } }
           # BFF health and the host's read-only tooling: stream and consumer state.
-          { user: "cap-bff", password: "$$CAP_NATS_BFF_PASSWORD",
+          { user: "cap-bff", password: $$CAP_NATS_BFF_PASSWORD,
             permissions: {
               publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
               subscribe: { allow: ["_INBOX.>"] } } }
-          { user: "cap-monitor", password: "$$CAP_NATS_MONITOR_PASSWORD",
+          { user: "cap-monitor", password: $$CAP_NATS_MONITOR_PASSWORD,
             permissions: {
               publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
               subscribe: { allow: ["_INBOX.>"] } } }
