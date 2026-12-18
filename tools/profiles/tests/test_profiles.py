@@ -22,6 +22,7 @@ from profiles import (  # noqa: E402
 RECORDS = load_records()
 HP = RECORDS["HP-AILAB-01"]
 MP = RECORDS["MP-UI-STATE-VISIBILITY-01"]
+BENCH = RECORDS["BENCH-PERF-UI"]
 
 
 def observed() -> dict[str, Any]:
@@ -38,6 +39,20 @@ def test_committed_records_are_valid_and_accepted() -> None:
     assert (
         MP["network"]["kind"] == "LOOPBACK" and MP["workload"]["profile"] == "WP-NORMAL"
     )
+    assert BENCH["status"] == "ACTIVE"
+    assert BENCH["requirements"] == ["NFR-PERF-005"]
+    assert BENCH["measurement_profile"] == MP["id"]
+    assert BENCH["hardware_profile"] == HP["id"]
+    assert BENCH["workload_profile"] == "WP-NORMAL"
+    assert BENCH["sampling"] == {
+        "warmup_samples": 10,
+        "measured_samples": 100,
+        "repetitions": 1,
+        "maximum_wait_seconds": 300,
+        "percentile": 95,
+        "percentile_method": "nearest-rank",
+    }
+    assert BENCH["measurement"]["threshold_ms"] == 3000
 
 
 @pytest.mark.parametrize(
@@ -68,7 +83,11 @@ def test_committed_records_are_valid_and_accepted() -> None:
         ),
         (
             lambda r: r["MP-UI-STATE-VISIBILITY-01"].update(requirements=[]),
-            "should be non-empty",
+            "is too short",
+        ),
+        (
+            lambda r: r["BENCH-PERF-UI"].update(measurement_profile="MP-OTHER-01"),
+            "is not a record",
         ),
         (
             lambda r: r["MP-UI-STATE-VISIBILITY-01"]["workload"].update(

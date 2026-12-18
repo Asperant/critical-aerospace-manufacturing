@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.benchmark-definition/v1",
+  "title": "Versioned, reproducible UI state-visibility benchmark definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "version", "status", "requirements", "hardware_profile", "measurement_profile", "workload_profile", "sampling", "measurement", "run_bindings"],
+  "properties": {
+    "schema": {"const": "cap.benchmark-definition/v1"},
+    "id": {"type": "string", "pattern": "^BENCH-[A-Z0-9-]+$"},
+    "version": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+\\.[0-9]+$"},
+    "status": {"enum": ["DRAFT", "ACTIVE", "RETIRED"]},
+    "requirements": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^NFR-[A-Z]+-[0-9]{3}$"}},
+    "hardware_profile": {"type": "string", "pattern": "^HP-[A-Z0-9-]+$"},
+    "measurement_profile": {"type": "string", "pattern": "^MP-[A-Z0-9-]+$"},
+    "workload_profile": {"const": "WP-NORMAL"},
+    "sampling": {
+      "type": "object", "additionalProperties": false,
+      "required": ["warmup_samples", "measured_samples", "repetitions", "maximum_wait_seconds", "percentile", "percentile_method"],
+      "properties": {
+        "warmup_samples": {"type": "integer", "minimum": 0},
+        "measured_samples": {"type": "integer", "minimum": 20},
+        "repetitions": {"type": "integer", "minimum": 1},
+        "maximum_wait_seconds": {"type": "integer", "minimum": 1},
+        "percentile": {"const": 95},
+        "percentile_method": {"const": "nearest-rank"}
+      }
+    },
+    "measurement": {
+      "type": "object", "additionalProperties": false,
+      "required": ["start", "end", "threshold_ms", "client", "source_revision_binding"],
+      "properties": {
+        "start": {"type": "string", "minLength": 1},
+        "end": {"type": "string", "minLength": 1},
+        "threshold_ms": {"const": 3000},
+        "client": {"const": "pinned Playwright Chromium, headless"},
+        "source_revision_binding": {"type": "string", "minLength": 1}
+      }
+    },
+    "run_bindings": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  }
+}

@@ -38,6 +38,7 @@ RECORDS = HERE / "records"
 SCHEMAS = {
     "cap.hardware-profile/v1": HERE / "schemas/hardware-profile.v1.schema.json",
     "cap.measurement-profile/v1": HERE / "schemas/measurement-profile.v1.schema.json",
+    "cap.benchmark-definition/v1": HERE / "schemas/benchmark-definition.v1.schema.json",
 }
 HARDWARE_FIELDS = (
     "cpu_model",
@@ -91,6 +92,28 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
             problems.append(
                 f"{name}: accepted profile binds non-accepted {hardware.get('id')}"
             )
+    for name, record in records.items():
+        if record.get("schema") != "cap.benchmark-definition/v1":
+            continue
+        measurement = records.get(str(record.get("measurement_profile")))
+        if measurement is None or measurement.get("schema") != "cap.measurement-profile/v1":
+            problems.append(
+                f"{name}: measurement profile {record.get('measurement_profile')!r} is not a record"
+            )
+            continue
+        if measurement.get("benchmark") != record.get("id"):
+            problems.append(
+                f"{name}: measurement profile binds benchmark {measurement.get('benchmark')!r}"
+            )
+        hardware = records.get(str(record.get("hardware_profile")))
+        if hardware is None or hardware.get("schema") != "cap.hardware-profile/v1":
+            problems.append(
+                f"{name}: hardware profile {record.get('hardware_profile')!r} is not a record"
+            )
+        elif record.get("status") == "ACTIVE" and hardware.get("status") != "ACCEPTED":
+            problems.append(f"{name}: active benchmark requires an accepted hardware profile")
+        if record.get("status") == "ACTIVE" and measurement.get("status") != "ACCEPTED":
+            problems.append(f"{name}: active benchmark requires an accepted measurement profile")
     return problems
 
 
