@@ -360,6 +360,8 @@ def test_reconciliation_refreshes_invalidated_cut_only_when_facts_match() -> Non
     refreshed["freshness"]["valid_until"] = (
         refreshed_at + timedelta(minutes=5)
     ).isoformat()
+    for source in refreshed["sources"]:
+        source["effective_at"] = refreshed_at.isoformat()
 
     assert (
         store.replace(
