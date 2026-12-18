@@ -335,6 +335,10 @@ def test_v3_history_binds_only_exact_core_identity_and_keeps_component_unbound()
         record["core_snapshot_digest"] == snapshot["core_snapshot_digest"]
         for record in lot_records
     )
+    assert all(
+        record["canonical_references"]["binding_status"] == "UNBOUND"
+        for record in lot_records
+    )  # No event supplies a serialized-component identity.
 
 
 def test_v3_history_rejects_core_snapshot_digest_tampering() -> None:

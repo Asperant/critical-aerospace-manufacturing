@@ -189,7 +189,6 @@ def export_operational_history_v3(
                 )
             if matches:
                 snapshot, lot = matches[0]
-                refs["binding_status"] = "BOUND"
                 refs["core_snapshot_digest"] = snapshot["core_snapshot_digest"]
                 refs["lot"] = _ref(lot)
                 family = snapshot["product_family"]
@@ -211,6 +210,30 @@ def export_operational_history_v3(
                 )
                 if resource is not None:
                     refs["resource"] = _ref(resource)
+                component_id = attributes.get("serialized_component_id")
+                components = cast(list[dict[str, Any]], snapshot["components"])
+                component = next(
+                    (
+                        item
+                        for item in components
+                        if item.get("id") == component_id
+                        and item.get("lot_id") == lot_id
+                    ),
+                    None,
+                )
+                if component is not None:
+                    refs["serialized_component"] = _ref(component)
+                if (
+                    refs["product_family"] is not None
+                    and refs["route"] is not None
+                    and refs["operation"] is not None
+                    and refs["resource"] is not None
+                    and refs["serialized_component"] is not None
+                    and visit is not None
+                    and resource is not None
+                    and visit.get("equipment_id") == resource.get("id")
+                ):
+                    refs["binding_status"] = "BOUND"
             run_records.append(
                 {
                     **source_record,

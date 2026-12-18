@@ -199,31 +199,35 @@
               "binding_status": {
                 "const": "BOUND"
               }
-            }
+            },
+            "required": [
+              "binding_status"
+            ]
           },
           "then": {
             "properties": {
-              "core_revision": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "anyOf": [
-              {
-                "properties": {
-                  "lot": {
-                    "type": "object"
-                  }
-                }
+              "core_snapshot_digest": {
+                "type": "string"
               },
-              {
-                "properties": {
-                  "serialized_component": {
-                    "type": "object"
-                  }
-                }
+              "product_family": {
+                "type": "object"
+              },
+              "lot": {
+                "type": "object"
+              },
+              "route": {
+                "type": "object"
+              },
+              "operation": {
+                "type": "object"
+              },
+              "resource": {
+                "type": "object"
+              },
+              "serialized_component": {
+                "type": "object"
               }
-            ]
+            }
           }
         }
       ],

@@ -11,7 +11,7 @@
   "purpose": "Add exact Core identity references to synthetic operational history while retaining independent Simulator run, scenario, seed, world, branch, revision and time provenance.",
   "output_schema": {
     "path": "services/manufacturing-simulator/contracts/v3/operational-history-export.v3.schema.json",
-    "sha256": "3e81ca7543c3609a5ba5e71906d22eedc004f98f1b719c9e98f185bdb61b6589"
+    "sha256": "70147ef9b064fbf482a1f1be36e2125cb7630133e0828af800fc71814ca65b8a"
   },
   "fixtures": [
     {
@@ -23,7 +23,7 @@
   "sync_semantics": "SYNC",
   "security_classification": "Synthetic operational history with internal canonical identity references; excludes credentials and Oracle data",
   "semantics": {
-    "binding": "Core references attach only on exact id/revision and world/run/branch context matches from a Core identity snapshot returned by the authenticated query adapter. A content digest is not freshness, correspondence, signature or authority evidence.",
+    "binding": "Core references attach only on exact id/revision and world/run/branch context matches from the authenticated Core query adapter. BOUND requires a complete canonical reference set; partial references remain UNBOUND and are ineligible downstream. A content digest is not freshness, correspondence, signature or authority evidence.",
     "component_history": "Lot-level operational events do not imply serialized-component history. serialized_component remains null until an event carries a canonical component identity and an authoritative component-level source.",
     "vision": "Inspection observations remain Vision-owned and are not synthesized from Simulator inspection events.",
     "revisions": "Simulator scenario/run revisions and Core entity revisions remain independent; no equivalence is inferred.",
