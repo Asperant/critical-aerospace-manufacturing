@@ -110,11 +110,15 @@ def results(record: dict[str, Any]) -> dict[str, str]:
 def test_the_override_pins_every_service_to_its_digest_and_never_builds(
     repo: Path,
 ) -> None:
-    text = render_override(load_registry(repo), make_manifest(repo))
+    registry = load_registry(repo)
+    text = render_override(registry, make_manifest(repo))
     assert (
         text.count(f"ghcr.io/asperant/cap-mlflow@{DIGEST}") == 2
     )  # mlflow and mlflow-init
-    assert text.count("build: !reset null") == 9
+    expected_service_count = sum(
+        len(image.compose_services) for image in registry.images
+    )
+    assert text.count("build: !reset null") == expected_service_count
     assert ":latest" not in text and "sha-" not in text
 
 
