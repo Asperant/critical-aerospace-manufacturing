@@ -1,0 +1,46 @@
+{
+  "schema": "cap.ci-runs/v1",
+  "work_package": "WP-TWIN-001",
+  "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+  "result": "PASS",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 50407090335,
+      "conclusion": "success",
+      "main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50407090241,
+      "conclusion": "success",
+      "main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac"
+    },
+    {
+      "name": "release",
+      "run_id": 50407090268,
+      "conclusion": "success",
+      "main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac"
+    }
+  ],
+  "focused_job": {
+    "workflow_run_id": 50407090335,
+    "job_id": 155524066448,
+    "name": "t1-integration",
+    "conclusion": "success",
+    "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+    "tests": {
+      "ci/integration/test_core_outbox_twin.py": "5 passed",
+      "services/operational-twin/tests/test_postgres_projection.py": "7 passed",
+      "ci/integration/test_twin_broker_recovery.py": "1 passed"
+    }
+  },
+  "unit_job": {
+    "workflow_run_id": 50407090335,
+    "job_id": 155523948086,
+    "name": "t1-unit",
+    "conclusion": "success",
+    "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+    "scope": "Twin local projection tests and typing"
+  }
+}

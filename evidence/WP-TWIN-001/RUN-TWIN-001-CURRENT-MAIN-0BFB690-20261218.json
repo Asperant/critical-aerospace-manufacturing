@@ -1,0 +1,69 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-0BFB690-20261218",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-18",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+  "technical_closure_pr": 333,
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions exact-main CI using disposable PostgreSQL 18 and NATS JetStream; no shared-host services.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 50407090335,
+      "conclusion": "success",
+      "main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50407090241,
+      "conclusion": "success",
+      "main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac"
+    },
+    {
+      "name": "release",
+      "run_id": 50407090268,
+      "conclusion": "success",
+      "main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 50407090335,
+      "job_id": 155524066448,
+      "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+      "result": "PASS; 7 passed against REAL PostgreSQL 18."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 50407090335,
+      "job_id": 155524066448,
+      "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+      "result": "PASS; 5 passed against REAL PostgreSQL 18 and NATS JetStream, including canonical Core outbox event admission and durable Twin projection."
+    },
+    {
+      "test_id": "TEST-TWIN-READONLY",
+      "asset": "ci/integration/test_twin_broker_recovery.py",
+      "workflow_run_id": 50407090335,
+      "job_id": 155524066448,
+      "source_main_sha": "0bfb690ccf10280064491d8c2fb01c2c8f93b9ac",
+      "result": "PASS; 1 passed against real broker recovery."
+    }
+  ],
+  "trace": {
+    "validation_source": "Exact-main projectctl-full-regression run 50407090241",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ],
+    "evidence_state_promotion": false
+  },
+  "result": "PASS for selected WP-TWIN-001 technical DoD at exact main 0bfb690; broader scenario and downstream readiness remain pending.",
+  "claim_boundary": "No AV-SCEN-01, E2E-01, EV-L5, deployed service-identity acceptance, broader integration readiness, factory or production-performance claim."
+}

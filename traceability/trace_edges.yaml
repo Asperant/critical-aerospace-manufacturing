@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: bc7d333b2c7a30fda4f622793e158d963be2a7c5703715a310207dd3756c2f50
+  sha256: ce2d1671dbede6605dfbe8b3345715cb321879930dcf45b0bdcbf78f4c33d3db
 requirements:
   FR-GOV-001:
     meta:
@@ -6499,8 +6499,8 @@ edges:
 - {"from": "FR-TWIN-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-001", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-001", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-001", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-001", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-001", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-0BFB690-20261218", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-001", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-0BFB690-20261218", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-001", "relation": "MITIGATES", "to": "ARCH-R06", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "DERIVED_FROM", "to": "DT-INV-01", "applicability": "PLANNED"}
@@ -6511,8 +6511,8 @@ edges:
 - {"from": "FR-TWIN-002", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-002", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "VERIFIED_BY", "to": "TEST-TWIN-READONLY", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-0BFB690-20261218", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-0BFB690-20261218", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-002", "relation": "MITIGATES", "to": "ARCH-R06", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "DERIVED_FROM", "to": "DT-INV-03", "applicability": "PLANNED"}
@@ -6602,8 +6602,8 @@ edges:
 - {"from": "FR-TWIN-009", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/src/operational_twin/projector.py", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-009", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/migrations/0001_twin.sql", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-009", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
-- {"from": "FR-TWIN-009", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208", "applicability": "RECORDED"}
-- {"from": "FR-TWIN-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-009", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-0BFB690-20261218", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-0BFB690-20261218", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-07", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
