@@ -76,3 +76,4 @@ CHG-088,Correct the DEP-048 producer START predicate,C2,CR-2,Batuhan,APPROVED,AP
 CHG-089,Add canonical lineage to Simulator operational-history exports for ML preparation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-SIM-007
 CHG-090,Govern M1 Simulator-history windows labels and run lineage,C3,CR-3,Asrın,APPROVED,APPROVED,WP-ML-001
 CHG-091,Add bound independent schedule-validation evidence,C1,CR-3,Batuhan,APPROVED,APPROVED,WP-VALID-001
+CHG-092,Bind Simulator training history to canonical Core product and component identities,C3,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-001

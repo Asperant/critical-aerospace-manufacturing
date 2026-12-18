@@ -20,6 +20,18 @@ inspectable without mutation:
 CORE_MIGRATION_DSN='postgresql://...' python -m manufacturing_core.migrate --status
 ```
 
+Migration `0008_product_family` adds a Core-owned `product_family` identity and
+nullable `production_order.product_family_id` foreign key. Existing orders are
+not assigned a family during migration. The additive `core.simulator-identity-snapshot.v1`
+query returns the exact referenced family (or explicit null), the order's full
+route/lot/component/equipment closure, caller-supplied world/run/branch context,
+and a reproducible SHA-256 content digest. The digest is not a database revision,
+freshness certificate, signature, or proof that a Simulator run corresponds to
+the queried Core entities. `core.order-query.v1` keeps its existing wire shape.
+The checked-in `simulator-identity-snapshot.contract-test.json` contains synthetic `TEST-*`
+identities solely for schema and serializer compatibility; it is not operational
+data, a model-training dataset or acceptance evidence.
+
 The service package also publishes `role_matrix.json`. It contains only the
 canonical schema and environment-variable bindings; it contains no credentials
 and never creates roles. A deployment must provide explicit restricted roles for
@@ -320,7 +332,8 @@ and component references must already exist; current component membership is
 never reassigned. No protected action or merge-eligibility decision is added.
 
 The Core migration runner applies this storage as Alembic revision
-`0007_lot_lineage`, after `0006_rework_history`. Apply the complete forward-only
+`0007_lot_lineage`, after `0006_rework_history`; `0008_product_family` follows
+the lineage migration. Apply the complete forward-only
 chain with explicit `CORE_MIGRATION_DSN` and `CORE_RUNTIME_ROLE`:
 
 ```
