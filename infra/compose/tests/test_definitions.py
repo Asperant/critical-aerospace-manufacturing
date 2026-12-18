@@ -117,6 +117,35 @@ def test_stack_script_knows_the_canonical_profiles() -> None:
     assert "--wait" in script and "add-mask" in script and "smoke)" in script
 
 
+def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    compose = (HERE / "compose.yaml").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    assert "CAP_SIMULATOR_RUNTIME_PASSWORD" in secret_vars
+    assert "CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime" in compose
+    assert "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:" in script
+    bff_env_index = script.index('> "${STATE_DIR}/demo-bff.env"')
+    simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=", bff_env_index - 250)
+    bootstrap_env_index = script.index('> "${STATE_DIR}/demo-simulator-producer.env"')
+    assert 0 < bff_env_index - simulator_dsn_index < 250
+    assert (
+        "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s"
+        in script[bootstrap_env_index - 250 : bootstrap_env_index]
+    )
+    seed_env_definition = script[
+        script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") : script.index(
+            '> "${STATE_DIR}/demo-seed.env"'
+        )
+    ]
+    assert "CAP_SIMULATOR_DSN" not in seed_env_definition
+    core_env_definition = script[
+        script.index('> "${STATE_DIR}/demo-core.env"') - 300 : script.index(
+            '> "${STATE_DIR}/demo-core.env"'
+        )
+    ]
+    assert "CAP_SIMULATOR_DSN" not in core_env_definition
+
+
 def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     probe = SERVICES["temporal-namespace"]["healthcheck"]["test"]
     assert probe[0] == "CMD-SHELL"
@@ -219,6 +248,7 @@ def test_mlflow_server_never_holds_the_s3_admin_identity() -> None:
 STARTUP_LAYERS = {
     "keycloak": 0,
     "postgres": 1,
+    "postgres-identities": 1,
     "seaweedfs": 1,
     "valkey": 1,
     "qdrant": 1,
@@ -231,8 +261,9 @@ STARTUP_LAYERS = {
     "demo-migrate": 3,
     "demo-seed": 3,
     "demo-relay": 3,
-    "demo-twin": 3,
+    "demo-simulator-producer": 4,
     "demo-core": 4,
+    "demo-twin": 4,
     "demo-bff": 4,
     "demo-ui": 4,
 }

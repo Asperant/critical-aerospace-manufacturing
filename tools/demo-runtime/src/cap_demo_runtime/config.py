@@ -8,6 +8,7 @@ from dataclasses import dataclass
 class Settings:
     pg_dsn: str
     core_url: str = "http://demo-core:8081"
+    core_private_internal_http: bool = False
     nats_url: str = "nats://nats:4222"
     world_id: str = "DEMO-WORLD"
     branch_id: str = "PRIMARY"
@@ -38,7 +39,16 @@ class Settings:
             "consumer_scope": os.environ.get("CAP_TWIN_CONSUMER_SCOPE", "twin-primary"),
         }
         if not all(
-            isinstance(value, str) and value.strip() for value in values.values()
+            isinstance(value, str) and value.strip()
+            for value in values.values()
+            if isinstance(value, str)
         ):
             raise ValueError("runtime identity and transport settings must be nonblank")
-        return cls(pg_dsn=dsn, **values)
+        internal_http = (
+            os.environ.get("CAP_CORE_PRIVATE_INTERNAL_HTTP", "false").strip().lower()
+        )
+        if internal_http not in {"true", "false"}:
+            raise ValueError("CAP_CORE_PRIVATE_INTERNAL_HTTP must be true or false")
+        return cls(
+            pg_dsn=dsn, core_private_internal_http=internal_http == "true", **values
+        )

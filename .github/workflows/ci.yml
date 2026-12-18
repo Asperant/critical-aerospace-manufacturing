@@ -158,7 +158,7 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator.py -q -p pytest_quarantine
 
       - name: AI evidence-grounded RCA tests (WP-AI-003)
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_root_cause_assessment.py -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_root_cause_assessment.py -m 'not integration' -q -p pytest_quarantine
 
       - name: AI deterministic baseline composition tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
@@ -187,6 +187,10 @@ jobs:
         run: |
           uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/manufacturing-core/pyrightconfig.json
+      - name: Demo Runtime facility run binding tests (WP-CORE-001)
+        env:
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/operations-bff/src:services/manufacturing-core/src:services/manufacturing-simulator/src:services/scheduler-service/src:services/vision-service/src:packages/artifacts/src:packages/observability/src:packages/contracts/src:packages/event-consumer/src
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/demo-runtime/tests/test_demo_lab_simulation_binding.py -q -p pytest_quarantine
       - name: AI provider and deterministic baseline tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q -p pytest_quarantine
       - name: AI egress content inspection tests (WP-SEC-008)
@@ -301,7 +305,7 @@ jobs:
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m 'not integration' -q -p pytest_quarantine
       - name: Demo runtime migration tests (WP-DOC-004)
         env:
-          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src:packages/service-auth/src
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
       - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
         run: |
@@ -426,6 +430,8 @@ jobs:
         run: |
           infra/compose/stack.sh up full
           infra/compose/stack.sh env >> "$GITHUB_ENV"
+      - name: Container runtime posture (REAL containers, WP-SEC-002)
+        run: infra/compose/stack.sh posture
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
@@ -447,6 +453,8 @@ jobs:
         run: CAP_RAG_PG_DSN="$CI_PG_DSN" uv run --project ci --locked python -m pytest -c packages/rag-corpus-registry/pyproject.toml packages/rag-corpus-registry/tests -m integration -q -p pytest_quarantine
       - name: Vision pipeline over REAL SeaweedFS (WP-VIS-001)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_pipeline_integration.py -m integration -q -p pytest_quarantine
+      - name: Vision observation to RCA evidence over REAL SeaweedFS (WP-AI-003)
+        run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/ai-intelligence/tests/test_vision_rca_integration.py -m integration -q -p pytest_quarantine
       - name: Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_oracle_taint_integration.py -m integration -q -p pytest_quarantine
       - name: Vision idempotent consumer over real PostgreSQL and JetStream (WP-EVT-003)
