@@ -1,5 +1,7 @@
 # Core Simulator identity snapshot readback — 2026-12-19
 
+Applicable requirements: FR-CORE-001, FR-CORE-002, FR-CORE-013.
+
 ## Result
 
 The isolated Compose `demo-simulator-producer` made a real authenticated request
