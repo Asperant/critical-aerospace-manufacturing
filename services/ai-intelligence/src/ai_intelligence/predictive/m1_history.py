@@ -32,8 +32,10 @@ from .dataset import (
 from .m1 import (
     M1BaselineComparison,
     M1Estimator,
+    M1Evaluation,
     calibrate_on_validation,
     compare_baselines,
+    evaluate_on_partition,
     fit_historical_prior,
     fit_logistic_baseline,
 )
@@ -57,6 +59,7 @@ class M1HistoryTraining:
     baselines: tuple[M1Estimator, ...]
     candidates: tuple[M1Estimator, ...]
     comparisons: tuple[M1BaselineComparison, ...]
+    calibration_evaluations: tuple[M1Evaluation, ...]
     model_package: M1ModelPackage
 
 
@@ -366,6 +369,7 @@ def train_m1_from_history(
     baselines: list[M1Estimator] = []
     candidates: list[M1Estimator] = []
     comparisons: list[M1BaselineComparison] = []
+    calibration_evaluations: list[M1Evaluation] = []
     for target in dataset.targets:
         baseline = calibrate_on_validation(
             fit_historical_prior(dataset, target), dataset, "m1-sim-isotonic-1"
@@ -386,6 +390,18 @@ def train_m1_from_history(
                 max_false_alarms_per_exposure_unit=0.2,
             )
         )
+        # These are calibration-set diagnostics, not an unbiased estimate: the
+        # isotonic maps above were fit on this same VALIDATION partition.
+        calibration_evaluations.extend(
+            evaluate_on_partition(
+                estimator,
+                dataset,
+                partition=Partition.VALIDATION,
+                decision_threshold=0.5,
+                max_false_alarms_per_exposure_unit=0.2,
+            )
+            for estimator in (baseline, candidate)
+        )
     package = build_m1_model_package(
         tuple(candidates),
         dataset,
@@ -397,5 +413,10 @@ def train_m1_from_history(
         model_artifact_ref=artifact_ref,
     )
     return M1HistoryTraining(
-        dataset, tuple(baselines), tuple(candidates), tuple(comparisons), package
+        dataset,
+        tuple(baselines),
+        tuple(candidates),
+        tuple(comparisons),
+        tuple(calibration_evaluations),
+        package,
     )

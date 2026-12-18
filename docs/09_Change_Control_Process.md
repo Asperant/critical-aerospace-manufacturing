@@ -1415,5 +1415,9 @@ development split groups complete scenario seeds into TRAIN, VALIDATION and TEST
 FINAL is not assigned and remains sealed. M1 machine identities remain explicitly
 Simulator-scoped. M2/M3 remain ineligible until the corresponding Core product,
 route and serialized-component/Vision identities are authoritatively bound. This
-change does not alter CHG-088 or CHG-089, declare DEP-048 ready, promote a model,
-or claim real-factory performance.
+implementation records the MLflow run before packaging, binds its exact run identity
+into the ModelPackage artifact reference, then logs the package, source and split
+lineage, calibration-set diagnostics, and held-out TEST comparisons. VALIDATION
+diagnostics share the partition used for calibration and are not unbiased performance
+estimates. This change does not alter CHG-088 or CHG-089, declare DEP-048 ready,
+promote a model, or claim real-factory performance.
