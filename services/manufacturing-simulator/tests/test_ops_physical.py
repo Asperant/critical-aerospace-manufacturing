@@ -44,10 +44,24 @@ def observe(
     scenario = scenario_config(cfg, seed=7, horizon=3000)
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
-    views = [facility.physical_view(0)] if look else []
+    views = (
+        [
+            facility.physical_view(
+                0, simulation_run_id="TEST-RUN-001", branch_id="PRIMARY"
+            )
+        ]
+        if look
+        else []
+    )
     while kernel.step().outcome is StepOutcome.EXECUTED:
         if look:
-            views.append(facility.physical_view(kernel.status().now))
+            views.append(
+                facility.physical_view(
+                    kernel.status().now,
+                    simulation_run_id="TEST-RUN-001",
+                    branch_id="PRIMARY",
+                )
+            )
     return views, facility, publisher
 
 
@@ -201,6 +215,8 @@ def test_the_view_names_only_modelled_operational_facts() -> None:
     assert names == {
         PhysicalFacilityView: [
             "world_id",
+            "simulation_run_id",
+            "branch_id",
             "state_revision",
             "simulation_time",
             "lots",
@@ -238,4 +254,15 @@ def test_the_view_names_only_modelled_operational_facts() -> None:
 def test_a_malformed_time_is_refused(now: Any) -> None:
     facility = OperationalFacility(config(lots=1))
     with pytest.raises(InvalidTimeError):
-        facility.physical_view(now)
+        facility.physical_view(
+            now, simulation_run_id="TEST-RUN-001", branch_id="PRIMARY"
+        )
+
+
+@pytest.mark.parametrize(("run_id", "branch_id"), [(" ", "PRIMARY"), ("RUN-1", " ")])
+def test_physical_view_requires_explicit_nonblank_run_and_branch(
+    run_id: str, branch_id: str
+) -> None:
+    facility = OperationalFacility(config(lots=1))
+    with pytest.raises(ValueError):
+        facility.physical_view(0, simulation_run_id=run_id, branch_id=branch_id)
