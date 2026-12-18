@@ -23,6 +23,4 @@ outside Git at `/tmp/cap-m1-20261218-6c3e4a6-run2`.
 `run-report.json` contains per-horizon test counts and descriptive metrics. These
 are synthetic simulator observations only, are not a real-factory performance
 claim, and do not promote the candidate. M2/M3 remain gated on bound canonical
-Core product/route/component references. MLflow tracking was not executed because
-no MLflow service is running in the available host stack; the content-addressed
-ModelPackage is retained outside Git for a later governed tracking integration.
+Core product/route/component references. That local run had no MLflow endpoint. Real hosted MLflow integration evidence is recorded separately in `../M1-MLFLOW-2026-12-18/` and binds the independently executed hosted run and artifacts.
