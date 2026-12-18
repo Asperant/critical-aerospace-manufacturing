@@ -1,0 +1,13 @@
+{
+  "schema": "vision.model-package-lock/v1",
+  "packages": {
+    "vision-baseline-local-deviation@1.0.0": "66a59bb745fd3f7719b44bd823b35ee1c447c9c01a6ec56be6f64fcdb810db26",
+    "vision-baseline-local-deviation@1.1.0": "763766b791f224498cb9c90fcbbeff8af59f94c1bd92f3652cd65e049e5711cc",
+    "vision-ksdd2-anomaly-patchcore@1.0.0": "cb020499c85c1a774246f1619839ccf42d6ba404bb04fc1187587814af782cd7",
+    "vision-ksdd2-defect-classifier@1.0.0": "5679164e5542fc282f5ed486b09e48b688d9a872c9a9b204c59ebe994ddd4029",
+    "vision-ksdd2-defect-detector@1.0.0": "7050460b052e381c12d2d91ff4c8123da1c9f4a78a0b814a14372bd97a93f267",
+    "vision-ksdd2-defect-segmenter@1.0.0": "bf4f5de2ecd834391e85f1e8cf65e3f9296b98a17780ed314bcc2ad089ede044",
+    "vision-sv-defect-detector@1.0.0": "8bcb31ea40dfa3f15ec6b6126ea89153d35cdf5c40e1a5aa82f5a5a4a580a4b8",
+    "vision-sv-ood-knn@1.0.0": "46e8b7d99e87f497cba2800984cc526a77065a5eee12e2065fd5bdf0cc10cbe6"
+  }
+}

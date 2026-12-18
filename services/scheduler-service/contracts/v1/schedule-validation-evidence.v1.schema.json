@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:scheduler:schedule-validation-evidence:v1",
+  "title": "Independent ScheduleValidator evidence v1",
+  "description": "A Validator-owned, exact-plan-bound evidence artifact. It cannot approve, activate or execute a schedule; missing bindings and unchecked constraints prevent VALID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "evidence_digest",
+    "validator_id",
+    "validator_version",
+    "checked_at",
+    "status",
+    "source_binding",
+    "plan_violations",
+    "candidate_reports",
+    "unverified",
+    "plan_digest_integrity"
+  ],
+  "properties": {
+    "contract_version": {"const": "scheduler.schedule-validation-evidence.v1"},
+    "evidence_digest": {"$ref": "#/$defs/Digest"},
+    "validator_id": {"$ref": "#/$defs/Id"},
+    "validator_version": {"$ref": "#/$defs/Id"},
+    "checked_at": {"$ref": "#/$defs/Utc"},
+    "status": {"enum": ["INVALID", "INCOMPLETE", "VALID"]},
+    "source_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "world_id",
+        "run_id",
+        "branch_id",
+        "snapshot_revision",
+        "active_schedule_id",
+        "active_schedule_revision",
+        "plan_id",
+        "plan_content_digest",
+        "candidate_id"
+      ],
+      "properties": {
+        "world_id": {"$ref": "#/$defs/NullableId"},
+        "run_id": {"$ref": "#/$defs/NullableId"},
+        "branch_id": {"$ref": "#/$defs/NullableId"},
+        "snapshot_revision": {"$ref": "#/$defs/NullableId"},
+        "active_schedule_id": {"$ref": "#/$defs/NullableId"},
+        "active_schedule_revision": {"$ref": "#/$defs/NullableId"},
+        "plan_id": {"$ref": "#/$defs/NullableId"},
+        "plan_content_digest": {"oneOf": [{"$ref": "#/$defs/Digest"}, {"type": "null"}]},
+        "candidate_id": {"$ref": "#/$defs/NullableId"}
+      }
+    },
+    "plan_violations": {"type": "array", "items": {"$ref": "#/$defs/Violation"}},
+    "candidate_reports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidate_id", "status", "violations"],
+        "properties": {
+          "candidate_id": {"$ref": "#/$defs/Id"},
+          "status": {"enum": ["INVALID", "INCOMPLETE", "VALID"]},
+          "violations": {"type": "array", "items": {"$ref": "#/$defs/Violation"}}
+        }
+      }
+    },
+    "unverified": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}},
+    "plan_digest_integrity": {"enum": ["UNVERIFIED", "VERIFIED"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "VALID"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "source_binding": {
+            "properties": {
+              "world_id": {"$ref": "#/$defs/Id"},
+              "run_id": {"$ref": "#/$defs/Id"},
+              "branch_id": {"$ref": "#/$defs/Id"},
+              "snapshot_revision": {"$ref": "#/$defs/Id"},
+              "active_schedule_id": {"$ref": "#/$defs/Id"},
+              "active_schedule_revision": {"$ref": "#/$defs/Id"},
+              "plan_id": {"$ref": "#/$defs/Id"},
+              "plan_content_digest": {"$ref": "#/$defs/Digest"},
+              "candidate_id": {"$ref": "#/$defs/Id"}
+            }
+          },
+          "plan_violations": {"maxItems": 0},
+          "candidate_reports": {"items": {"properties": {"status": {"const": "VALID"}}}},
+          "unverified": {"maxItems": 0},
+          "plan_digest_integrity": {"const": "VERIFIED"}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "NullableId": {"oneOf": [{"$ref": "#/$defs/Id"}, {"type": "null"}]},
+    "Digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "Utc": {"type": "string", "format": "date-time", "pattern": "(Z|\\+00:00)$"},
+    "Violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "code", "subject"],
+      "properties": {
+        "scope": {"$ref": "#/$defs/Id"},
+        "code": {"$ref": "#/$defs/Id"},
+        "subject": {"$ref": "#/$defs/NullableId"}
+      }
+    }
+  }
+}

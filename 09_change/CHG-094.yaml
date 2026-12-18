@@ -1,0 +1,57 @@
+CHG-094:
+  title: Grant Simulator history read access to the Core identity snapshot
+  trigger: CHG-092 defines the canonical Core identity snapshot, but the Simulator history producer has no dedicated authenticated read-only client capability to consume it.
+  reason: Let Simulator bind history only to identities and revisions returned by the exact Core snapshot query without adding Core mutation or Oracle access.
+  class: C1
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Asrın
+  application_control_item: WP-SEC-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 Cross-Owner Integration Campaign continuation dated 2026-12-18. Repository development approvals remain zero under CHG-018.
+  conditions:
+    - Exact issuer http://keycloak:8080/realms/cap-platform, client/azp cap-simulator-history, audience manufacturing-core and capability scope core:simulator-identity:read.
+    - The only permitted operation is the read-only core.simulator-identity-snapshot.v1 query.
+    - No Core mutation, Oracle access, unrelated Core query permission, wildcard grant or other client assignment is authorized.
+    - Core and Simulator identities/revisions remain independently authoritative; only exact returned identity/revision references may be bound.
+  scope:
+    - Add the exact optional Keycloak client capability and host-generated secret for cap-simulator-history.
+    - Inject its credentials only into the Simulator history producer that needs the canonical identity snapshot.
+    - Preserve CHG-092 and require exact context, Core revision and snapshot correspondence checks at the query boundary.
+  invariants_preserved:
+    - Core owns product-family, order, lot, route, genealogy and serialized-component identities.
+    - Simulator produces synthetic operational history and cannot create Core identity.
+    - Oracle labels and data remain outside predictive inputs.
+    - Missing, stale, mismatched or incomplete identity facts remain unbound and ineligible for M2/M3.
+  affected_requirements: [FR-SEC-002, FR-CORE-001, FR-SIM-007, FR-ML-007, FR-ML-008]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-CORE-DOMAIN, ARCH-DATA-LINEAGE]
+  affected_contracts:
+    - id: core.simulator-identity-snapshot.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Simulator]
+  affected_work_packages: [WP-SEC-002, WP-CORE-001, WP-SIM-007]
+  affected_dependencies: [DEP-048]
+  affected_evidence:
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/stack.sh
+    - services/manufacturing-core/src/manufacturing_core/identity_snapshot_v1.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/
+    - evidence/WP-SEC-002/
+    - evidence/WP-SIM-007/
+  evidence_staleness:
+    question_answered: true
+    stale: ["No dedicated client currently holds only the exact Core identity snapshot read capability."]
+    unaffected: ["CHG-092 identity semantics; CHG-088 producer readiness predicate; CHG-089 history export lineage; CHG-090 M1 dataset/split evidence."]
+    rerun_required: ["Keycloak exact-scope reconciliation; Core authenticated query allow/deny tests; Simulator exact-reference binding tests; real producer-to-consumer integration and mismatch negatives."]
+    limitation: "Granting this client does not create identities, prove a live query, or make M2/M3 datasets eligible. No fabricated mappings or Oracle-derived features are permitted."
+  security_authority_impact: "Adds only core:simulator-identity:read to cap-simulator-history; Core mutation and other query capabilities remain denied."
+  rollout: "Reconcile the exact client and secret; wire the authenticated query provider; validate the live token and read-only route before enabling history binding."
+  rollback: "Remove the optional scope and disable the exact client; leave all history references unbound."
+  required_rerun: ["Keycloak reconciliation tests", "Core authorization/query tests", "Simulator history binding tests", "Oracle isolation and M2/M3 leakage tests"]
+  documentation_updates: ["09_change/CHG-094.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6

@@ -1,0 +1,74 @@
+{
+  "acceptance_claim": false,
+  "batch_size": 2,
+  "canonical_chunk_count": 75,
+  "citation_count_resolved_against_canonical_chunks": 5,
+  "collection_name": "rag-18acfbe1a197384ffc9e2c85",
+  "container_cpu_limit": 2,
+  "container_memory_limit_gib": 8,
+  "corpus_version_id": "cv_bbe22ead92779f24b0b5caaad632b33eecae8af597035470101ba312d60d48a9",
+  "dimensions": 1024,
+  "document_version_id": "dv_93bfe343e92f475bbbe02fa7b00db7ad2f6c99281d0fefc4e0abb544103f7143",
+  "embedding_model_id": "BAAI/bge-m3",
+  "embedding_model_version": "694b61558aea4ae2512ed8d0e189d5cf8adc2259:sentence-transformers-5.2.0:torch-2.7.1:transformers-5.27.0:token\u0069zers-0.23.3:huggingface-hub-2.7.0:float32:l2:max-seq-512:batch-2:threads-2",
+  "end_to_end_query_latency_ms": [
+    176.47440498694777,
+    123.5736240632832,
+    124.43157099187374
+  ],
+  "end_to_end_query_latency_p50_ms": 124.43157099187374,
+  "expected_policy_boundary": "REVIEWED is not ACTIVE; default-current policy returns no eligible hits",
+  "final_partition_accessed": false,
+  "host_platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.41",
+  "indexed_points": 75,
+  "indexing_chunks_per_second": 0.8903065503520753,
+  "indexing_seconds": 84.24064719094895,
+  "inference_device": "cpu",
+  "maximum_sequence_length": 512,
+  "model_artifact_checksum_join_rule": "concatenate each file's four 16-hex-character parts in listed order",
+  "model_artifact_sha256_hex_parts": {
+    "model.safetensors": [
+      "993b224888172478",
+      "8dcab8c644a91dfd",
+      "63584b6e5604ff20",
+      "37cb5541e1e38e7e"
+    ],
+    "sentencepiece.bpe.model": [
+      "cfc8146abe2a0488",
+      "e9e2a0c56de7952f",
+      "7c11ab059eca145a",
+      "0a727afce0db2865"
+    ],
+    "tokenizer.json": [
+      "21106b6d7dab2952",
+      "c1d496fb21d5dc9d",
+      "b75c28ed361a05f5",
+      "020bbba27810dd08"
+    ]
+  },
+  "model_license": "MIT",
+  "model_license_authorization": "OD-RAG-02 approved and recorded by CHG-087",
+  "model_license_source": "https://huggingface.co/BAAI/bge-m3/tree/694b61558aea4ae2512ed8d0e189d5cf8adc2259",
+  "model_revision": "694b61558aea4ae2512ed8d0e189d5cf8adc2259",
+  "normalized_dense_vectors": true,
+  "policy_eligible_hits_for_reviewed_source": 0,
+  "process_peak_rss_delta_kib": 2779660,
+  "process_peak_rss_kib": 2909828,
+  "process_rss_before_model_kib": 130168,
+  "python_version": "3.12.16",
+  "qdrant_url": "http://localhost:6333",
+  "quality_evaluation": "NOT_RUN_NO_AUTHORIZED_DEV_CAL_RELEVANCE_PARTITION",
+  "raw_hybrid_query_latency_ms": [
+    129.01469110511243,
+    88.40336510911584,
+    2.713507041335106
+  ],
+  "retrieval_profile_id": "rp_82ea08fc7c20d5670b00f6fa64ea84e61bc7db8dcea6a43b8819541b308f9666",
+  "reviewed_corpus_lifecycle": "REVIEWED",
+  "run_timestamp_utc": "2026-12-10T23:36:23.380464+00:00",
+  "runtime_lock_sha256": "80066a56c9e42bc78e5ca9d3d9580055e1c5a95b94a71dfff1e4e0fb99e4da4f",
+  "sentence_transformers_version": "5.2.0",
+  "source_sha256": "45802e731a08e096420e320ebee00e15c082a2960664b2f499ec1295860c9b9d",
+  "torch_threads": 2,
+  "torch_version": "2.7.1"
+}

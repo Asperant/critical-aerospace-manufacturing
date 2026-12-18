@@ -68,6 +68,7 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "manufacturing_route",
             "route_visit",
             "production_order",
+            "product_family",
             "lot",
             "serialized_component",
             "command_idempotency",
