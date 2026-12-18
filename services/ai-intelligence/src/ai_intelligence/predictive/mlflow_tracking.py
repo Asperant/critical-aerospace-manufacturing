@@ -153,14 +153,19 @@ class M1MlflowTracker:
                 )
 
         for evaluation in training.calibration_evaluations:
-            prefix = (
-                f"calibration/{evaluation.algorithm.value}/" f"{evaluation.target_key}"
-            )
+            target_key = evaluation.target_key.replace("@", "-")
+            prefix = f"calibration/{evaluation.algorithm.value}/{target_key}"
             add(prefix, evaluation)
         for comparison in training.comparisons:
             for evaluation in (comparison.reference, comparison.candidate):
-                prefix = f"test/{evaluation.algorithm.value}/{evaluation.target_key}"
+                target_key = evaluation.target_key.replace("@", "-")
+                prefix = f"test/{evaluation.algorithm.value}/{target_key}"
                 add(prefix, evaluation)
+        keys = [metric["key"] for metric in metrics]
+        if len(keys) != len(set(keys)):
+            raise M1MlflowError("M1 metric names collide after MLflow normalization")
+        if any(not re.fullmatch(r"[A-Za-z0-9_\-. :/]+", key) for key in keys):
+            raise M1MlflowError("M1 metric name contains unsupported MLflow characters")
         return metrics
 
     def prepare_run(

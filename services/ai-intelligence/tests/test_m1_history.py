@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -234,6 +235,10 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
         metric["key"].startswith("calibration/") for metric in log_batch["metrics"]
     )
     assert any(metric["key"].startswith("test/") for metric in log_batch["metrics"])
+    metric_keys = [metric["key"] for metric in log_batch["metrics"]]
+    assert all(re.fullmatch(r"[A-Za-z0-9_\-. :/]+", key) for key in metric_keys)
+    assert len(metric_keys) == len(set(metric_keys))
+    assert any("-m1-failure-" in key for key in metric_keys)
     create = next(
         body for _, path, body in tracker.json_requests if path.endswith("runs/create")
     )
