@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from .dataset import (
+    FinalPartitionAccessDenied,
     M1DataError,
     M1Dataset,
     M1Example,
@@ -292,6 +293,7 @@ class M1RiskPredictor:
 class M1Evaluation:
     target_key: str
     algorithm: M1Algorithm
+    partition: Partition
     dataset_version: str
     split_manifest_id: str
     sample_count: int
@@ -484,7 +486,28 @@ def evaluate_on_test(
     decision_threshold: float,
     max_false_alarms_per_exposure_unit: float,
 ) -> M1Evaluation:
+    return evaluate_on_partition(
+        estimator,
+        dataset,
+        partition=Partition.TEST,
+        decision_threshold=decision_threshold,
+        max_false_alarms_per_exposure_unit=max_false_alarms_per_exposure_unit,
+    )
+
+
+def evaluate_on_partition(
+    estimator: M1Estimator,
+    dataset: M1Dataset,
+    *,
+    partition: Partition,
+    decision_threshold: float,
+    max_false_alarms_per_exposure_unit: float,
+) -> M1Evaluation:
+    """Evaluate an explicitly named development partition; FINAL stays sealed."""
     _validate_estimator_dataset(estimator, dataset)
+    partition = Partition(partition)
+    if partition is Partition.FINAL:
+        raise FinalPartitionAccessDenied("FINAL partition is sealed")
     decision_threshold = _probability(decision_threshold)
     if (
         isinstance(max_false_alarms_per_exposure_unit, bool)
@@ -494,10 +517,10 @@ def evaluate_on_test(
         raise M1TrainingError(
             "operational false-alarm limit must be finite and non-negative"
         )
-    all_rows = dataset.rows(Partition.TEST)
-    labeled = dataset.labeled_rows(estimator.target, Partition.TEST)
+    all_rows = dataset.rows(partition)
+    labeled = dataset.labeled_rows(estimator.target, partition)
     if not labeled:
-        raise M1TrainingError("evaluation requires labeled TEST rows")
+        raise M1TrainingError(f"evaluation requires labeled {partition.value} rows")
     scored = [
         (row, label, estimator.predict(_feature_vector(row))) for row, label in labeled
     ]
@@ -543,6 +566,7 @@ def evaluate_on_test(
     return M1Evaluation(
         target_key=estimator.target.key,
         algorithm=estimator.algorithm,
+        partition=partition,
         dataset_version=dataset.dataset_version,
         split_manifest_id=dataset.split_manifest.split_id,
         sample_count=len(scored),

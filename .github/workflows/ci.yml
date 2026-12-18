@@ -72,6 +72,8 @@ jobs:
               "packages/rag-corpus-registry/",
               "services/command-center-web/",
               "services/manufacturing-core/",
+              "services/ai-intelligence/src/ai_intelligence/predictive/",
+              "services/ai-intelligence/scripts/train_m1_history.py",
               "services/operational-twin/",
               "services/operations-bff/",
               "services/vision-service/tests/test_worker_idempotency.py",
@@ -434,6 +436,28 @@ jobs:
         run: infra/compose/stack.sh posture
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
+      - name: M1 Simulator history training with real MLflow lineage (WP-ML-001)
+        env:
+          PYTHONPATH: services/manufacturing-simulator/src:services/ai-intelligence/src:packages/contracts/src:packages/artifacts/src:packages/rag-corpus-registry/src:packages/observability/src
+          M1_EXPORT_DIR: ${{ runner.temp }}/m1-simulator-history-v2
+          M1_REPORT: ${{ github.workspace }}/.ci-artifacts/m1-mlflow-run.json
+        run: |
+          mkdir -p .ci-artifacts
+          uv run --project ci --locked python -m manufacturing_simulator.history_export \
+            --scenario-id synthetic-rework --scenario-version 1.0.0 \
+            --seed-set-id operational-development --seed-set-version 1.0.0 \
+            --output-dir "${M1_EXPORT_DIR}" --contract-version 2
+          uv run --project ci --locked python services/ai-intelligence/scripts/train_m1_history.py \
+            --export-dir "${M1_EXPORT_DIR}" --tracking-uri "${CAP_MLFLOW_URL}" \
+            --experiment-name "m1-synthetic-development" --code-revision "${GITHUB_SHA}" \
+            --report "${M1_REPORT}"
+      - name: Upload M1 MLflow run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m1-mlflow-run-${{ github.sha }}
+          path: .ci-artifacts/m1-mlflow-run.json
+          if-no-files-found: ignore
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
           python3 ci/scripts/secret_scan.py \

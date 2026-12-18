@@ -39,17 +39,19 @@ CHG-090:
     - services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py
     - services/ai-intelligence/src/ai_intelligence/predictive/dataset.py
     - services/ai-intelligence/src/ai_intelligence/predictive/model_package.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/mlflow_tracking.py
+    - services/ai-intelligence/scripts/train_m1_history.py
     - services/ai-intelligence/tests/test_m1_history.py
     - evidence/WP-ML-001/
   evidence_staleness:
     question_answered: true
     stale: ["The M1 contract code had no verified Simulator v2 history adapter or source-run provenance in its DatasetVersion and ModelPackage lineage."]
     unaffected: ["CHG-088 DEP-048 predicate; CHG-089 additive v2 producer schema; independent FINAL sealing and Oracle exclusion."]
-    rerun_required: ["M1 source digest and provenance checks; group split/leakage tests; repeatable baseline/candidate training; validation calibration; TEST evaluation; package lineage digest verification."]
+    rerun_required: ["M1 source digest and provenance checks; group split/leakage tests; repeatable baseline/candidate training; VALIDATION calibration diagnostics; TEST evaluation; package lineage digest verification; real MLflow run, metric and artifact recording."]
     limitation: "This record governs synthetic Simulator data preparation only. It does not authorize real-factory claims, bind absent Core identities, establish M2/M3 dataset readiness, promote a model or mark any WP DONE."
   security_authority_impact: NONE
   rollout: "Land the M1 consumer on a branch depending on the Simulator v2 producer PR. Keep M2/M3 consumers fail-closed until authoritative references exist. Persist model artifacts outside Git and publish only lineage/evaluation evidence."
   rollback: "Disable the new M1 v2 adapter and continue preserving immutable source exports and previously versioned model contracts. Do not rewrite prior DatasetVersions or source histories."
-  required_rerun: ["M1 adapter integrity tests", "M1 DatasetVersion/SplitManifest leakage tests", "M1 repeatable training and package lineage", "Oracle and FINAL negative-path tests"]
+  required_rerun: ["M1 adapter integrity tests", "M1 DatasetVersion/SplitManifest leakage tests", "M1 repeatable training and package lineage", "MLflow run, lineage, metric and artifact integration", "Oracle and FINAL negative-path tests"]
   documentation_updates: ["09_change/CHG-090.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
   freeze_context: PRE_M6
