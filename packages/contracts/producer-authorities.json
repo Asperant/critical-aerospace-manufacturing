@@ -128,6 +128,11 @@
           "family": "simulator.physical-facility-state",
           "contract_type": "SNAPSHOT",
           "authority_level": "Simulator-owned physical state only; Core correspondence is independently verified and no canonical manufacturing state or execution authority is conveyed"
+        },
+        {
+          "family": "simulator.operational-history-export",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority"
         }
       ]
     },
