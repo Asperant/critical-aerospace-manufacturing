@@ -7,6 +7,7 @@ import json
 import os
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, LiteralString, cast
 
@@ -16,6 +17,8 @@ from cap_event_consumer.consumer import DeliveryContext
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from operational_twin import (
     AdmissionError,
+    FacilitySnapshotError,
+    FacilitySnapshotStore,
     PostgresProjectionStore,
     ProjectionEvent,
     ProjectionState,
@@ -101,6 +104,79 @@ def event(
     )
 
 
+def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
+    twin_database_dsn: str,
+) -> None:
+    document = json.loads(
+        (
+            Path(__file__).parents[2]
+            / "manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
+        ).read_text(encoding="utf-8")
+    )
+    document["world_id"] = "PRIMARY"
+    document["snapshot_revision"] = "snapshot-primary-r1"
+    baseline_time = datetime.now(UTC)
+    document["snapshot_time"] = baseline_time.isoformat()
+    document["as_of"] = baseline_time.isoformat()
+    document["freshness"]["valid_until"] = (
+        datetime.now(UTC) + timedelta(minutes=5)
+    ).isoformat()
+    store = FacilitySnapshotStore()
+    projection_store = PostgresProjectionStore("facility-state-test")
+
+    with connect_dict(twin_database_dsn) as connection:
+        with connection.transaction():
+            connection.execute(
+                "INSERT INTO twin.projection_revision "
+                "(world_id, branch_id, source_event_id, status, updated_at) "
+                "VALUES (%s, %s, %s, 'FRESH', %s)",
+                ("PRIMARY", "PRIMARY", "E-BASE", baseline_time - timedelta(seconds=1)),
+            )
+            assert (
+                store.replace(
+                    connection,
+                    document,
+                    expected_world_id="PRIMARY",
+                    expected_branch_id="PRIMARY",
+                )
+                == "APPLIED"
+            )
+            assert (
+                store.read_current(connection, world_id="PRIMARY", branch_id="PRIMARY")
+                == document
+            )
+            contradictory = json.loads(json.dumps(document))
+            contradictory["equipment"][0]["equipment_state"] = "DOWN"
+            with pytest.raises(
+                FacilitySnapshotError, match="SNAPSHOT_REVISION_CONFLICT"
+            ):
+                store.replace(
+                    connection,
+                    contradictory,
+                    expected_world_id="PRIMARY",
+                    expected_branch_id="PRIMARY",
+                )
+
+        with connection.transaction():
+            projector = projection_store.restore_projector(
+                connection, world_id="PRIMARY", branch_id="PRIMARY"
+            )
+        with connection.transaction():
+            projection_store.apply(
+                connection,
+                projector,
+                event("E-FAC-1", 1, aggregate_id="LOT-FACILITY-SNAPSHOT"),
+            )
+
+        with (
+            connection.transaction(),
+            pytest.raises(
+                FacilitySnapshotError, match="SNAPSHOT_NOT_COMPLETE_AND_CURRENT"
+            ),
+        ):
+            store.read_current(connection, world_id="PRIMARY", branch_id="PRIMARY")
+
+
 def connect_dict(dsn: str) -> Connection[DictRow]:
     return cast(
         Connection[DictRow],
@@ -164,7 +240,7 @@ def test_projection_revision_and_event_ledger_survive_restart(
     assert restarted.health()["source_revision"] == "E-2"
     with psycopg.connect(twin_database_dsn) as connection, connection.transaction():
         row = connection.execute(
-            "SELECT count(*) FROM twin.applied_event " "WHERE consumer_scope = %s",
+            "SELECT count(*) FROM twin.applied_event WHERE consumer_scope = %s",
             (store.consumer_scope,),
         ).fetchone()
     assert row is not None and row[0] == 2
@@ -277,6 +353,17 @@ def test_recoverable_transport_lag_persists_until_drain_and_never_clears_a_gap(
     monitor.observe(connected=True, pending=0, ack_pending=0)
     assert not monitor.is_degraded()
     assert monitor.event_lag == 0
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "FRESH"
+    )
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        connection.execute(
+            "UPDATE twin.projection_revision SET status='STALE' "
+            "WHERE world_id=%s AND branch_id=%s",
+            ("LAG-WORLD", "PRIMARY"),
+        )
+    monitor.observe(connected=True, pending=0, ack_pending=0)
     assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
         "FRESH"
     )

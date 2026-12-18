@@ -1,0 +1,29 @@
+{
+  "contract_version": "simulator.physical-facility-state.v1",
+  "world_id": "world-example",
+  "simulation_run_id": "run-example",
+  "branch_id": "PRIMARY",
+  "state_revision": "sim-rev-1",
+  "simulation_time": 0,
+  "captured_at": "2026-12-17T00:00:00Z",
+  "lots": [],
+  "equipment": [],
+  "replay_checkpoint": {
+    "scenario": {
+      "id": "schema-validation-only"
+    },
+    "seed": 0,
+    "processed_events": 0,
+    "event_sequence_digest": "example-event-digest",
+    "final_state_digest": "example-state-digest"
+  },
+  "canonical_bindings": {
+    "world_id": "world-example",
+    "simulation_run_id": "run-example",
+    "branch_id": "PRIMARY",
+    "lots": [],
+    "routes": [],
+    "equipment": [],
+    "components": []
+  }
+}
