@@ -50,7 +50,7 @@ class Keys:
         now = int(time.time())
         claims: dict[str, Any] = {
             "iss": ISSUER,
-            "aud": [AUDIENCE, "account"],
+            "aud": [AUDIENCE],
             "azp": "cap-twin",
             "sub": "service-account-cap-twin",
             "typ": "Bearer",
@@ -115,7 +115,8 @@ def test_single_string_audience_is_accepted(keys: Keys) -> None:
         ({"aud": ["operational-twin"]}, "AUDIENCE_MISMATCH"),
         ({"aud": "manufacturing-core-shadow"}, "AUDIENCE_MISMATCH"),
         ({"aud": ["manufacturing"]}, "AUDIENCE_MISMATCH"),
-        ({"aud": None}, "INVALID_TOKEN"),
+        ({"aud": [AUDIENCE, "account"]}, "AUDIENCE_MISMATCH"),
+        ({"aud": None}, "AUDIENCE_MISMATCH"),
         ({"iss": "http://keycloak:8080/realms/other"}, "ISSUER_MISMATCH"),
         ({"iss": ISSUER + "/"}, "ISSUER_MISMATCH"),
         ({"exp": int(time.time()) - 120}, "TOKEN_EXPIRED"),
@@ -136,6 +137,13 @@ def test_missing_scope_is_refused_by_capability_check(keys: Keys) -> None:
     principal = verifier(keys).verify(keys.sign(scope="profile email"))
     with pytest.raises(ServiceAuthError, match="SCOPE_REQUIRED"):
         principal.require_scope(SCOPE)
+
+
+def test_exact_scope_set_is_enforced(keys: Keys) -> None:
+    principal = verifier(keys).verify(keys.sign(scope=SCOPE))
+    principal.require_exact_scopes(frozenset({SCOPE}))
+    with pytest.raises(ServiceAuthError, match="SCOPE_SET_MISMATCH"):
+        principal.require_exact_scopes(frozenset({SCOPE, "profile"}))
 
 
 def test_tampered_signature_is_refused(keys: Keys) -> None:

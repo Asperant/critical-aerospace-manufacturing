@@ -22,14 +22,14 @@
       "optional_scopes": [
         "core:facility-state:read"
       ],
-      "excluded_default_scopes": ["email", "profile"]
+      "excluded_default_scopes": ["email", "profile", "roles"]
     },
     {
       "client_id": "cap-ai-intelligence",
       "name": "AI intelligence service principal without Core capabilities",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
       "optional_scopes": [],
-      "excluded_default_scopes": ["email", "profile"]
+      "excluded_default_scopes": ["email", "profile", "roles"]
     },
     {
       "client_id": "cap-automation-dispatch",
@@ -38,7 +38,7 @@
       "optional_scopes": [
         "core:lot:dispatch"
       ],
-      "excluded_default_scopes": ["email", "profile"]
+      "excluded_default_scopes": ["email", "profile", "roles"]
     }
   ]
 }

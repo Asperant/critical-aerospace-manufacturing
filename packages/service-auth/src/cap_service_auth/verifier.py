@@ -8,7 +8,7 @@ echoed:
   issuer's JWKS, selected by ``kid`` (``none`` and HMAC are refused, so a public
   key can never be used as a shared secret);
 * ``iss`` equals the configured issuer exactly;
-* ``aud`` contains the resource service's audience as an exact string;
+* ``aud`` is exactly the resource service's audience (no additional audiences);
 * it is an access token (``typ`` is ``Bearer``), not an ID or refresh token;
 * ``azp`` (the calling client) is one of the clients allowed for this resource;
 * ``exp``/``iat`` are present and valid (bounded leeway).
@@ -52,6 +52,10 @@ class ServicePrincipal:
     def require_scope(self, scope: str) -> None:
         if scope not in self.scopes:
             raise ServiceAuthError("SCOPE_REQUIRED")
+
+    def require_exact_scopes(self, scopes: frozenset[str]) -> None:
+        if self.scopes != scopes:
+            raise ServiceAuthError("SCOPE_SET_MISMATCH")
 
 
 def bearer_token(authorization: str | None) -> str:
@@ -158,13 +162,18 @@ class ServiceTokenVerifier:
             raise ServiceAuthError("TOKEN_EXPIRED") from error
         except jwt.InvalidIssuerError as error:
             raise ServiceAuthError("ISSUER_MISMATCH") from error
+        except jwt.MissingRequiredClaimError as error:
+            if error.claim == "aud":
+                raise ServiceAuthError("AUDIENCE_MISMATCH") from error
+            raise ServiceAuthError("INVALID_TOKEN") from error
         except jwt.PyJWTError as error:
             raise ServiceAuthError("INVALID_TOKEN") from error
         audience: object = claims["aud"]
         audiences = (
             cast(list[object], audience) if isinstance(audience, list) else [audience]
         )
-        if self._audience not in [a for a in audiences if isinstance(a, str)]:
+        string_audiences = [a for a in audiences if isinstance(a, str)]
+        if string_audiences != [self._audience]:
             raise ServiceAuthError("AUDIENCE_MISMATCH")
         if claims.get("typ") != "Bearer":
             raise ServiceAuthError("NOT_AN_ACCESS_TOKEN")
