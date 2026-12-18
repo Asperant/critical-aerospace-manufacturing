@@ -529,6 +529,22 @@ def test_the_only_published_browser_listener_is_tls() -> None:
     assert "auto_https disable_redirects" in sites[""] and "admin off" in sites[""]
 
 
+def test_hardened_ingress_image_preserves_caddy_run_arguments() -> None:
+    service = SERVICES["ingress"]
+    assert service["user"] == "100:100"
+    assert service["cap_drop"] == ["ALL"]
+    assert "no-new-privileges:true" in service["security_opt"]
+    assert service["image"] == "cap-platform/ingress:2.11.1"
+    assert service["build"] == {"context": "ingress", "dockerfile": "Dockerfile"}
+    dockerfile = (HERE / "ingress" / "Dockerfile").read_text("utf-8")
+    assert 'ENTRYPOINT ["/usr/bin/caddy-unprivileged"]' in dockerfile
+    assert (
+        'CMD ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]'
+        in dockerfile
+    )
+    assert '"caddy", "run"' not in dockerfile
+
+
 def test_ingress_routes_only_the_platform_realm_and_the_ui() -> None:
     tls_site = caddy_sites(CADDYFILE)["https://localhost:8443"]
     assert "@identity path /realms/cap-platform/* /resources/*" in tls_site
