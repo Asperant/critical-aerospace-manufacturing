@@ -81,7 +81,10 @@ PROTECTED_ACTIONS: Mapping[str, ProtectedAction] = _build_catalog(
 # This Core command permission is a separate RBAC check, not an expansion of
 # the governed ActionPolicy catalog. The exact scope already exists at callers.
 CORE_COMMAND_PERMISSIONS: Mapping[str, str] = MappingProxyType(
-    {"DispatchLot": "core.lot.dispatch"}
+    {
+        "DispatchLot": "core.lot.dispatch",
+        "ActivateSchedule": "core.schedule.activate",
+    }
 )
 
 
