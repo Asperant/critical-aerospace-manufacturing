@@ -99,7 +99,8 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     await expect(page.getByText("freshness STALE")).toBeVisible();
     await expect(page.getByText("freshness FRESH")).toHaveCount(0);
     const directory =
-      process.env["CAP_DEMO_ARTIFACT_DIR"] ?? "../../evidence/demo-presentation";
+      process.env["CAP_DEMO_ARTIFACT_DIR"] ??
+      "../../evidence/demo-presentation";
     const screenshot = join(directory, "browser-stale.png");
     await page.screenshot({ path: screenshot, fullPage: true });
     record({
