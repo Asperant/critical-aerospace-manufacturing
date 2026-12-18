@@ -199,11 +199,7 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
       encoding: "utf8",
     }).trim(),
   ).toBe("active");
-  const releaseBinding = dockerReleaseBinding(
-    composeProject,
-    release,
-    repoRoot,
-  );
+  const releaseBinding = dockerReleaseBinding(composeProject, release);
 
   const warmup = benchmarkDefinition.sampling.warmup_samples;
   const measured = benchmarkDefinition.sampling.measured_samples;

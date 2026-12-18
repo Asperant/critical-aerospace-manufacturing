@@ -27,19 +27,21 @@ export default defineConfig({
         { name: "chromium", use: { ...devices["Desktop Chrome"] } },
         { name: "firefox", use: { ...devices["Desktop Firefox"] } },
       ],
-  webServer: acceptedBenchmark
-    ? undefined
+  ...(acceptedBenchmark
+    ? {}
     : {
-        command: `${python} ../operations-bff/e2e/harness.py --port ${port} --dist dist`,
-        url: `${baseURL}/healthz`,
-        ignoreHTTPSErrors: true,
-        reuseExistingServer: false,
-        timeout: 60_000,
-        stdout: "ignore",
-        stderr: "pipe",
-        env: {
-          ...(process.env as Record<string, string>),
-          PYTHONPATH: "../operations-bff/src",
+        webServer: {
+          command: `${python} ../operations-bff/e2e/harness.py --port ${port} --dist dist`,
+          url: `${baseURL}/healthz`,
+          ignoreHTTPSErrors: true,
+          reuseExistingServer: false,
+          timeout: 60_000,
+          stdout: "ignore" as const,
+          stderr: "pipe" as const,
+          env: {
+            ...(process.env as Record<string, string>),
+            PYTHONPATH: "../operations-bff/src",
+          },
         },
-      },
+      }),
 });
