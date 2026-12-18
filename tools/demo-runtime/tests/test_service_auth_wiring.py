@@ -11,11 +11,14 @@ from cap_demo_runtime.service_auth import (
     KEYCLOAK_ISSUER,
     KEYCLOAK_JWKS_URL,
     KEYCLOAK_TOKEN_URL,
+    SIMULATOR_HISTORY_CLIENT_ID,
+    SIMULATOR_IDENTITY_READ_SCOPE,
     ServiceAuthConfigError,
     TwinCoreFacilityQueryCredentials,
     authenticate_service,
     automation_dispatch_core_credentials,
     core_service_verifier,
+    simulator_identity_core_credentials,
     twin_core_credentials,
 )
 from cap_service_auth import ServiceAuthError
@@ -39,12 +42,19 @@ AUTOMATION_ENV = {
     "CAP_AUTOMATION_CORE_CLIENT_SCOPE": DISPATCH_LOT_SCOPE,
     "CAP_AUTOMATION_CORE_CLIENT_SECRET": "x",
 }
+SIMULATOR_IDENTITY_ENV = {
+    "CAP_CORE_IDENTITY_TOKEN_URL": KEYCLOAK_TOKEN_URL,
+    "CAP_CORE_IDENTITY_CLIENT_ID": SIMULATOR_HISTORY_CLIENT_ID,
+    "CAP_CORE_IDENTITY_SCOPE": SIMULATOR_IDENTITY_READ_SCOPE,
+    "CAP_CORE_IDENTITY_CLIENT_SECRET": "x",
+}
 
 
 def test_factories_build_from_the_stack_environment() -> None:
     assert core_service_verifier(CORE_ENV) is not None
     assert twin_core_credentials(TWIN_ENV) is not None
     assert automation_dispatch_core_credentials(AUTOMATION_ENV) is not None
+    assert simulator_identity_core_credentials(SIMULATOR_IDENTITY_ENV) is not None
 
 
 def test_twin_core_query_credentials_enforce_exact_scope_and_audience() -> None:
@@ -138,6 +148,31 @@ def test_automation_credentials_reject_noncanonical_token_endpoint() -> None:
         automation_dispatch_core_credentials(
             {**AUTOMATION_ENV, "CAP_AUTOMATION_CORE_TOKEN_URL": "http://attacker/token"}
         )
+
+
+@pytest.mark.parametrize("name", sorted(SIMULATOR_IDENTITY_ENV))
+def test_simulator_identity_credentials_refuse_missing_configuration(
+    name: str,
+) -> None:
+    env = {k: v for k, v in SIMULATOR_IDENTITY_ENV.items() if k != name}
+    with pytest.raises(ServiceAuthConfigError, match=name):
+        simulator_identity_core_credentials(env)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("CAP_CORE_IDENTITY_CLIENT_ID", "cap-ai-intelligence"),
+        ("CAP_CORE_IDENTITY_SCOPE", "core:simulator-identity:read core:lot:dispatch"),
+        ("CAP_CORE_IDENTITY_SCOPE", "core:simulator-identity:*"),
+        ("CAP_CORE_IDENTITY_TOKEN_URL", "http://attacker/token"),
+    ],
+)
+def test_simulator_identity_credentials_reject_widened_binding(
+    name: str, value: str
+) -> None:
+    with pytest.raises(ServiceAuthConfigError, match="exact|canonical Keycloak"):
+        simulator_identity_core_credentials({**SIMULATOR_IDENTITY_ENV, name: value})
 
 
 @pytest.mark.parametrize("header", [None, "", "Basic x", "X-CAP-Service cap-twin"])
