@@ -1,8 +1,9 @@
 """Automation pre-execution revalidation, command identity, action gate and outcomes.
 
 WP-AUTO-003 (revalidation, identity), WP-AUTO-004 (ActionCatalog, authorization
-gate) and WP-AUTO-005 (outcomes, effect verification). An importable activity
-boundary, not a running service, workflow or endpoint.
+gate), WP-AUTO-005 (outcomes, effect verification) and the WP-AUTO-001 workflow
+design. Importable activity boundaries, not a running service, durable workflow or
+endpoint.
 """
 
 from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
@@ -54,6 +55,19 @@ from automation.outcome import (
 )
 from automation.revalidation import Ports, revalidate, revalidation_activity
 from automation.submission import GuardedSubmitter, ReconciliationPort, Submission
+from automation.workflow import (
+    ApprovalRequester,
+    GuardActivities,
+    Signal,
+    SignalKind,
+    WaitReason,
+    WorkflowActivities,
+    WorkflowEndReason,
+    WorkflowResult,
+    WorkflowRuntime,
+    WorkflowState,
+    run_protected_action,
+)
 
 __all__ = [
     "DEFAULT_CATALOG",
@@ -61,6 +75,7 @@ __all__ = [
     "ActionCatalog",
     "ActionGate",
     "ApprovalFact",
+    "ApprovalRequester",
     "AutomationOutcome",
     "Capability",
     "CatalogEntry",
@@ -75,6 +90,7 @@ __all__ = [
     "GatePolicyPort",
     "GateReason",
     "GateStatus",
+    "GuardActivities",
     "GuardedSubmitter",
     "OutcomeReason",
     "OutcomeState",
@@ -90,6 +106,8 @@ __all__ = [
     "ReconciliationFact",
     "ReconciliationPort",
     "RecoveryPlanSchema",
+    "Signal",
+    "SignalKind",
     "StateFact",
     "Status",
     "Submission",
@@ -98,10 +116,17 @@ __all__ = [
     "TwinEffectFact",
     "ValidationFact",
     "VerificationPolicy",
+    "WaitReason",
+    "WorkflowActivities",
+    "WorkflowEndReason",
+    "WorkflowResult",
+    "WorkflowRuntime",
+    "WorkflowState",
     "capabilities",
     "classify",
     "decide_eligibility",
     "revalidate",
     "revalidation_activity",
+    "run_protected_action",
     "verify_effect",
 ]
