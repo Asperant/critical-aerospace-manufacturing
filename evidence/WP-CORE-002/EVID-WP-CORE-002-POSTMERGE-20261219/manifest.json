@@ -1,0 +1,48 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-002-POSTMERGE-20261219",
+  "work_package": "WP-CORE-002",
+  "run_id": "RUN-CORE-002-POSTMERGE-20261219",
+  "source_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
+  "technical_closure_pr": 149,
+  "technical_closure_merge_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+  "current_main_sha_at_refresh": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
+  "boundary_mode": "REAL",
+  "environment": "isolated loopback PostgreSQL 18-alpine; disposable per-test database and roles",
+  "status": "WP_SCOPED_TRANSITION_PERSISTENCE_EVIDENCE_WITH_DOWNSTREAM_ACCEPTANCE_PENDING",
+  "claim_boundary": "Current-main Core transition, hold/release/dispatch and PostgreSQL persistence tests only; does not claim AV-SCEN-01, E2E-01, downstream consumer acceptance or INTEGRATION_READY.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-002/RUN-CORE-002-POSTMERGE-20261219.json",
+      "sha256": "03a07f09d7ac97fa42d77dce7c2f303cbee6acfc749de29ef5c2fd0beb292445"
+    },
+    {
+      "path": "evidence/WP-CORE-002/TEST-CORE-STATEMACHINE.md",
+      "sha256": "76aa98c95aaf478b13198b4726a7519335622331d45cba109f90dab395c1355b"
+    },
+    {
+      "path": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-19.md",
+      "sha256": "bda7cf4b57f56db0323ead5bf17de497427e59ef389293892775d92d0c1fd1f9"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
+      "sha256": "e0922b4a42df8121b0f7159c7dc9042d2d81ae96dcef3a715d5c0981c7e8887a"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_transitions.py",
+      "sha256": "8961cb93c68e30bf79df156f3d2dbb713e112a72759d666971dbae54a99d5bf2"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "100f7afc8ce3e27c56477e8b50596779bd85b58df5c423f01e91b4a1fb6fdd16"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "866e09225a486ae3da74d42b6eaae09302159d79af7e62001057ac36696d3a0f"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "e6ec683b2f867132743d059f0237ade4cd2698a4aeef504958870030cc6035a5"
+    }
+  ]
+}

@@ -1,31 +1,31 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-CORE-002",
-  "main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
+  "main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
   "technical_closure_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 47718500925,
+      "run_id": 50400512970,
       "conclusion": "success",
-      "main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd"
+      "main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 47718500864,
+      "run_id": 50400512997,
       "conclusion": "success",
-      "main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd"
+      "main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50"
     },
     {
       "name": "release",
-      "run_id": 47718500849,
+      "run_id": 50400513303,
       "conclusion": "success",
-      "main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd"
+      "main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50"
     }
   ],
   "dod": {
-    "source": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-07.md",
-    "source_sha256": "bcb404b0dcf3ecd32f30a731187f3c6faed9b354a249f68eb0f8ba899c584839",
+    "source": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-19.md",
+    "source_sha256": "bda7cf4b57f56db0323ead5bf17de497427e59ef389293892775d92d0c1fd1f9",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -38,7 +38,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
+    "validated_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -47,6 +47,6 @@
       "FR-CORE-008"
     ]
   },
-  "run_id": "RUN-CORE-002-POSTMERGE-20261207",
-  "evidence_bundle": "EVID-WP-CORE-002-POSTMERGE-20261207"
+  "run_id": "RUN-CORE-002-POSTMERGE-20261219",
+  "evidence_bundle": "EVID-WP-CORE-002-POSTMERGE-20261219"
 }

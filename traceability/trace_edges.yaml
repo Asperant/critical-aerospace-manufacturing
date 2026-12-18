@@ -6154,10 +6154,8 @@ edges:
 - {"from": "FR-CORE-003", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/transitions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
-- {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-008-AV-20261029", "applicability": "RECORDED"}
-- {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-008-TECH-20261029", "applicability": "RECORDED"}
-- {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
+- {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
 - {"from": "FR-CORE-004", "relation": "DERIVED_FROM", "to": "ITEM-15", "applicability": "PLANNED"}
 - {"from": "FR-CORE-004", "relation": "DERIVED_FROM", "to": "ITEM-22", "applicability": "PLANNED"}
 - {"from": "FR-CORE-004", "relation": "DERIVED_FROM", "to": "BE-INV-07", "applicability": "PLANNED"}
@@ -6203,8 +6201,8 @@ edges:
 - {"from": "FR-CORE-007", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-007", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
-- {"from": "FR-CORE-007", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-007", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-007", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
+- {"from": "FR-CORE-007", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
 - {"from": "FR-CORE-008", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-008", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-CORE-008", "relation": "DERIVED_FROM", "to": "HITL-INV-03", "applicability": "PLANNED"}
@@ -6214,8 +6212,8 @@ edges:
 - {"from": "FR-CORE-008", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/transitions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-008", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
 - {"from": "FR-CORE-008", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
-- {"from": "FR-CORE-008", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
-- {"from": "FR-CORE-008", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261207", "applicability": "RECORDED"}
+- {"from": "FR-CORE-008", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
+- {"from": "FR-CORE-008", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
 - {"from": "FR-CORE-009", "relation": "DERIVED_FROM", "to": "ITEM-09", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "DERIVED_FROM", "to": "WL-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-CORE-009", "relation": "DERIVED_FROM", "to": "WL-INV-05", "applicability": "PLANNED"}
