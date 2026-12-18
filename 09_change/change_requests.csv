@@ -77,3 +77,5 @@ CHG-089,Add canonical lineage to Simulator operational-history exports for ML pr
 CHG-090,Govern M1 Simulator-history windows labels and run lineage,C3,CR-3,Asrın,APPROVED,APPROVED,WP-ML-001
 CHG-091,Add bound independent schedule-validation evidence,C1,CR-3,Batuhan,APPROVED,APPROVED,WP-VALID-001
 CHG-092,Bind Simulator training history to canonical Core product and component identities,C3,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-001
+CHG-093,Bind the exact schedule-activation service capability,C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-094,Grant Simulator history read access to the Core identity snapshot,C1,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002

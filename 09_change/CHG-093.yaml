@@ -1,0 +1,56 @@
+CHG-093:
+  title: Bind the exact schedule-activation service capability
+  trigger: The S7 owner authorized a dedicated schedule-activation client but the platform currently has no exact Keycloak capability for ActivateSchedule@v1.
+  reason: Provide a least-privilege service token for Automation to submit only the exact Core schedule-activation command while preserving its independent L3 human approval and all proposal, revision, world, policy and expiry bindings.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Asrın
+  application_control_item: WP-SEC-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 Cross-Owner Integration Campaign continuation dated 2026-12-18. Repository development approvals remain zero under CHG-018.
+  conditions:
+    - Exact trusted issuer http://keycloak:8080/realms/cap-platform, client/azp cap-automation-schedule-activation, audience manufacturing-core and capability scope core:schedule:activate.
+    - The Core permission is exactly core.schedule.activate and the only command is ActivateSchedule@v1.
+    - Authority is L3 HUMAN_REQUIRED and PRIMARY world only; the service token never satisfies the human approval requirement.
+    - A distinct authenticated human approver must hold the canonical MANUFACTURING_OPERATIONS role and approve the exact proposal, schedule revision, world, policy and expiry binding.
+    - No self-approval, scheduler mutation authority, AI execution authority, wildcard scope or unrelated command permission is granted.
+    - Preserve any stricter applicable risk policy. If the IAM role cannot be reconciled exactly, schedule activation remains denied.
+  scope:
+    - Add the exact optional Keycloak client capability and host-generated secret for cap-automation-schedule-activation.
+    - Permit only ActivateSchedule@v1 under core.schedule.activate after exact issuer, audience, client/azp, capability and command validation.
+    - Preserve independent Validator evidence, L3 human approval, exact proposal binding, expiry and PRIMARY-world restrictions.
+  invariants_preserved:
+    - Scheduler candidates do not become active schedules without Automation and Core activation.
+    - Core remains authority for active schedule state and durable activation events.
+    - Human approval remains distinct from service authentication and cannot be supplied by the service principal.
+    - No schedule activation is enabled until the exact MANUFACTURING_OPERATIONS IAM role mapping is verified.
+  affected_requirements: [FR-SEC-002, FR-SEC-003, FR-AUTO-004, FR-CORE-004]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-AUTO, ARCH-CORE-CMD]
+  affected_contracts: [ActivateSchedule@v1, AuthorityPolicy@1.2.0]
+  affected_work_packages: [WP-SEC-002, WP-AUTO-004, WP-CORE-003]
+  affected_dependencies: [DEP-016, DEP-017]
+  affected_evidence:
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/stack.sh
+    - services/manufacturing-core/src/manufacturing_core/authz.py
+    - services/automation/src/automation/
+    - evidence/WP-SEC-002/
+    - evidence/WP-AUTO-004/
+  evidence_staleness:
+    question_answered: true
+    stale: ["The platform service-client registry has no exact ActivateSchedule capability; current Keycloak persona roles do not map MANUFACTURING_OPERATIONS."]
+    unaffected: ["The Validator evidence contract from CHG-091; CHG-086 DispatchLot scope; product HITL semantics."]
+    rerun_required: ["Exact token claim tests; canonical IAM role mapping and read-back; L3 approval binding tests; Core activation idempotency and durable event tests; Twin active-schedule projection and invalidation integration."]
+    limitation: "This authorization does not assert a verified IAM role mapping or an accepted activation runtime. Until both exist, all activation requests remain denied."
+  security_authority_impact: "Adds one service client with exactly core:schedule:activate. No human approval or Core command is authorized by token possession alone."
+  rollout: "Reconcile Keycloak client and secret, then deploy exact Core/Automation enforcement. Do not enable positive runtime acceptance until the canonical IAM role is verified."
+  rollback: "Remove the optional scope from the exact client and disable the service principal; preserve audit and schedule history."
+  required_rerun: ["Keycloak reconciliation tests", "Core authorization tests", "Automation approval-binding tests", "live wrong-role and no-approval denial tests"]
+  documentation_updates: ["09_change/CHG-093.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6

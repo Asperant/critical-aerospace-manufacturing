@@ -1442,3 +1442,26 @@ is seeded or inferred, no Oracle data enters predictive features, and M2/M3 rema
 ineligible until canonical source values and component-level operational/inspection
 history are present. CHG-088, CHG-089 and CHG-090 are unchanged; no dependency or
 WP lifecycle state is altered.
+
+## CHG-093 — bind the exact schedule-activation service capability
+
+CHG-093 records the project-owner-authorized `cap-automation-schedule-activation`
+client binding: issuer `http://keycloak:8080/realms/cap-platform`, audience
+`manufacturing-core`, exact scope `core:schedule:activate`, Core permission
+`core.schedule.activate`, and `ActivateSchedule@v1` only. It remains L3
+`HUMAN_REQUIRED`, PRIMARY-world only. One distinct authenticated human must hold
+the canonical `MANUFACTURING_OPERATIONS` role and approve the exact proposal,
+schedule revision, world, policy and expiry. The service token cannot satisfy
+that approval. The current IAM configuration does not yet provide a verified
+mapping for that exact role, so activation remains denied until role mapping
+read-back and runtime acceptance succeed.
+
+## CHG-094 — grant Simulator history read access to the Core identity snapshot
+
+CHG-094 records the exact `cap-simulator-history` service grant: issuer
+`http://keycloak:8080/realms/cap-platform`, audience `manufacturing-core`, and
+scope `core:simulator-identity:read` for the read-only
+`core.simulator-identity-snapshot.v1` query only. No Core mutation, Oracle
+access, other query permission or wildcard scope is granted. This reuses the
+additive identity contract from CHG-092; it does not create Core identities,
+bind absent references, or establish M2/M3 dataset eligibility.
