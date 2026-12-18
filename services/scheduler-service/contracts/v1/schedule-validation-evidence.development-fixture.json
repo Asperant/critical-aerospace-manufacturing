@@ -1,0 +1,44 @@
+{
+  "candidate_reports": [
+    {
+      "candidate_id": "FIXTURE-CAND-A",
+      "status": "INCOMPLETE",
+      "violations": []
+    }
+  ],
+  "checked_at": "2026-10-27T08:02:00.000000Z",
+  "contract_version": "scheduler.schedule-validation-evidence.v1",
+  "evidence_digest": "sha256:1477a2f204783966f1ff86983e30a6568f6d78ec772e22c94e4279d7ae42fb8d",
+  "plan_digest_integrity": "UNVERIFIED",
+  "plan_violations": [],
+  "source_binding": {
+    "active_schedule_id": null,
+    "active_schedule_revision": null,
+    "branch_id": null,
+    "candidate_id": "FIXTURE-CAND-A",
+    "plan_content_digest": "sha256:13e826c0ff3a79bea17c0e79f56170b16226f34df5b8be81c1f607f5fbaf6f79",
+    "plan_id": "FIXTURE-PLAN-001",
+    "run_id": null,
+    "snapshot_revision": "twin-rev-184202",
+    "world_id": "PRIMARY"
+  },
+  "status": "INCOMPLETE",
+  "unverified": [
+    "ACTIVE_HOLDS",
+    "BATCH_CAPACITY",
+    "BATCH_COMPATIBILITY",
+    "CAPABILITY",
+    "MACHINE_CAPACITY",
+    "MAINTENANCE_CONFLICT",
+    "OVERLAPPING_ASSIGNMENTS",
+    "PLAN_DIGEST_INTEGRITY",
+    "ROUTE_PRECEDENCE",
+    "ROUTE_REWORK_VALIDITY",
+    "active_schedule_id",
+    "active_schedule_revision",
+    "branch_id",
+    "run_id"
+  ],
+  "validator_id": "schedule-validator",
+  "validator_version": "1"
+}

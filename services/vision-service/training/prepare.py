@@ -16,6 +16,10 @@ Tasks:
 - ``ksdd2-detect``: one class ``defect``; one box per connected component of the
   upstream GT mask.
 - ``ksdd2-classify``: image classes ``defect`` / ``no_defect``; images padded to a square.
+- ``ksdd2-segment`` (WP-VIS-003): one class ``defect``; one polygon per external
+  contour of the upstream GT mask (YOLO segmentation labels). The GT mask itself is
+  copied next to the image so pixel metrics are computed against the original mask,
+  not the polygon approximation.
 - ``sv-detect``: synthetic classes ``spot``, ``scratch``, ``ring`` from the generator
   boxes. SV-10 (OOD) images are left out of train/val; their ``unknown_pattern``
   class is outside the training taxonomy.
@@ -76,6 +80,22 @@ def _yolo_line(
     )
 
 
+def _polygons_from_mask(mask: np.ndarray[Any, Any]) -> list[np.ndarray[Any, Any]]:
+    contours, _ = cv2.findContours(
+        (mask > 0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+    return [
+        c.reshape(-1, 2)
+        for c in contours
+        if cv2.contourArea(c) >= MIN_COMPONENT_PX and len(c) >= 3
+    ]
+
+
+def _yolo_polygon(polygon: np.ndarray[Any, Any], width: int, height: int) -> str:
+    points = " ".join(f"{x / width:.6f} {y / height:.6f}" for x, y in polygon)
+    return f"0 {points}"
+
+
 def prepare_ksdd2(
     root: Path, split_key: str, source: Path, out: Path, task: str
 ) -> dict[str, Any]:
@@ -116,16 +136,24 @@ def prepare_ksdd2(
                     np.frombuffer(mask_bytes, np.uint8), cv2.IMREAD_GRAYSCALE
                 )
                 height, width = mask.shape
-                boxes = _boxes_from_mask(mask)
                 (base / "images" / role).mkdir(parents=True, exist_ok=True)
                 (base / "labels" / role).mkdir(parents=True, exist_ok=True)
                 (base / "images" / role / f"{flat}.png").write_bytes(image_bytes)
+                if task == "ksdd2-segment":
+                    polygons = _polygons_from_mask(mask)
+                    lines = [_yolo_polygon(p, width, height) for p in polygons]
+                    (base / "masks" / role).mkdir(parents=True, exist_ok=True)
+                    (base / "masks" / role / f"{flat}.png").write_bytes(mask_bytes)
+                else:
+                    lines = [
+                        _yolo_line(0, b, width, height) for b in _boxes_from_mask(mask)
+                    ]
                 (base / "labels" / role / f"{flat}.txt").write_text(
-                    "".join(_yolo_line(0, b, width, height) + "\n" for b in boxes)
+                    "".join(line + "\n" for line in lines)
                 )
-                counts[role]["boxes"] += len(boxes)
+                counts[role]["boxes"] += len(lines)
             counts[role]["images"] += 1
-    if task == "ksdd2-detect":
+    if task in ("ksdd2-detect", "ksdd2-segment"):
         (out / "data.yaml").write_text(
             f"path: {out / 'data'}\ntrain: images/train\nval: images/val\nnames:\n  0: defect\n"
         )
@@ -193,7 +221,9 @@ def prepare_sv(root: Path, split_key: str, out: Path) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("task", choices=["ksdd2-detect", "ksdd2-classify", "sv-detect"])
+    parser.add_argument(
+        "task", choices=["ksdd2-detect", "ksdd2-segment", "ksdd2-classify", "sv-detect"]
+    )
     parser.add_argument("out", type=Path)
     parser.add_argument(
         "--datasets-root", type=Path, default=Path("services/vision-service/datasets")

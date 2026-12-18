@@ -1,0 +1,102 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-005-LOCAL-20261207T220603Z",
+  "work_package": "WP-AI-005",
+  "source_revision": "17639597d3c56e4fdb4bb56536b1ddbc5f0e0797",
+  "base_revision_included": "6081b979007a1842cf32f5217d95917722b98ffe",
+  "started_at": "20261207T220603Z",
+  "commands": [
+    {
+      "name": "focused_pytest",
+      "command": "ci/.venv/bin/python -m pytest -c services/ai-intelligence/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "32 passed in 0.54s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "ci/.venv/bin/ruff check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests/test_provider_baseline.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "All checks passed!"
+    },
+    {
+      "name": "ruff_format",
+      "command": "ci/.venv/bin/ruff format --check services/ai-intelligence/src/ai_intelligence services/ai-intelligence/tests/test_provider_baseline.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "8 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "ci/.venv/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "static_ratchet",
+      "command": "ci/.venv/bin/python ci/scripts/static_ratchet.py check",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: no new static findings; baseline is tight."
+    },
+    {
+      "name": "architecture_boundaries",
+      "command": "ci/.venv/bin/python ci/scripts/check_architecture_boundaries.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "PASS: architecture boundary rules (producer ownership, private imports, literal credentials, exceptions)"
+    },
+    {
+      "name": "contracts",
+      "command": "ci/.venv/bin/python ci/scripts/check_contracts.py",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "Contracts: 34 schema(s), 12 instance(s) validated."
+    },
+    {
+      "name": "test_strategy",
+      "command": "ci/.venv/bin/python ci/scripts/check_test_strategy.py",
+      "result": "FAIL",
+      "exit_code": 1,
+      "summary": "VIOLATION services/ai-intelligence/tests/test_provider_baseline.py: test file belongs to no declared suite; FAIL: test strategy covers 213 test files in 72 suites; 1 violation(s)"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "ci/.venv/bin/projectctl validate --json",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "validation PASS; 180 work packages; 0 errors"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "ci/.venv/bin/projectctl startability WP-AI-005",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "trace_validate",
+      "command": "ci/.venv/bin/python -m cap_trace validate",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "trace lint (TL-01, TL-02, TL-03, TL-04, TL-05, TL-06, TL-07, TL-08, TL-09, TL-10, TL-11, TL-12): PASS; 306 requirements, 3162 edges (ALLOCATED_TO 582, DECIDED_BY 5, DERIVED_FROM 1006, EVIDENCED_BY 34, EXECUTED_AS 112, EXERCISED_IN 148, EXPOSED_BY 102, GOVERNED_BY 57, MITIGATES 150, REALIZED_BY 351, USES_DATA 53, USES_MODEL 13, VERIFIED_BY 549)"
+    },
+    {
+      "name": "trace_drift",
+      "command": "ci/.venv/bin/python -m cap_trace drift --strict",
+      "result": "PASS",
+      "exit_code": 0,
+      "summary": "no drift between traceability/trace_edges.yaml and docs/03_Requirements_Traceability_Matrix.md \u00a717"
+    }
+  ],
+  "external_provider_call": "NOT_RUN",
+  "real_evaluation_acceptance": "NOT_RUN",
+  "completion_claim": false,
+  "limitations": [
+    "Test strategy registration is pending because open PR #332 owns ci/test-strategy.json.",
+    "AV-SCEN-11 and the NFR-REP-009 30-case by five-generation evaluation were not run.",
+    "No real external provider or operational data was used."
+  ]
+}

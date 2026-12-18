@@ -1,0 +1,19 @@
+{
+  "evidence_class": "DOCUMENTARY",
+  "evidence_id": "dc_fixture_001",
+  "corpus_version_id": "cv_fixture_001",
+  "document_id": "doc_fixture_001",
+  "document_version_id": "dv_fixture_001",
+  "chunk_id": "kc_fixture_001",
+  "section_path": ["maintenance", "vibration"],
+  "source_location": "page:4",
+  "authority_class": "REFERENCE_MANUAL",
+  "effective_status": "ACTIVE",
+  "retrieval_method": "HYBRID",
+  "rank": 1,
+  "relevance_score": 0.81,
+  "score_semantics": "RELEVANCE_ONLY",
+  "content_sha256": "f6f9611a13dd3732476f7524ce60f02bb7d4f3e402c07bb6b435b42f946c7f8f",
+  "excerpt": "Inspect vibration readings against the approved procedure.",
+  "retrieval_profile_id": "rp_fixture_001"
+}

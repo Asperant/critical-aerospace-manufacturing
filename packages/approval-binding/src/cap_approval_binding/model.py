@@ -153,8 +153,14 @@ class ApprovalAuthorityBinding:
             raise ApprovalBindingError("required_approval_count must be positive")
         if (self.decision == "DUAL_APPROVAL_REQUIRED") != (self.dual_approval_required):
             raise ApprovalBindingError("dual approval decision and flag must agree")
-        if self.dual_approval_required and self.required_approval_count < 2:
-            raise ApprovalBindingError("dual approval requires two distinct approvals")
+        if self.dual_approval_required and (
+            not self.hard_human_required
+            or self.required_approval_count < 2
+            or self.required_approval_count != len(self.required_approver_roles)
+        ):
+            raise ApprovalBindingError(
+                "dual approval requires distinct hard-human role slots"
+            )
 
     def to_mapping(self) -> ApprovalAuthorityBindingFields:
         return {
