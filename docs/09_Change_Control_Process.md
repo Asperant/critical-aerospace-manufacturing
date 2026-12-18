@@ -43,6 +43,8 @@ Approved project-owner decision on 2026-12-17, recorded in `09_change/CHG-088.ya
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in `09_change/CHG-089.yaml`. The additive `simulator.operational-history-export.v2` contract gives each seeded run a deterministic identity and binds each event to exact scenario, seed, world, simulator/config revision and simulation tick/unit. Core-owned product-family, lot, route, operation, resource and serialized-component references carry an explicit `BOUND` or `UNBOUND` state; missing source identities are never inferred from Simulator identifiers. Existing v1 exports remain supported. This contract change does not bind absent Core data, create predictive labels, expose Oracle inputs, assert model performance, or change WP/dependency lifecycle state.
 
+Approved project-owner implementation authorization on 2026-12-18, recorded in `09_change/CHG-091.yaml`. The additive `scheduler.schedule-validation-evidence.v1` output binds the independent validator report to its exact plan, candidate, world and snapshot revision. Missing run, branch, active-schedule and content-integrity facts remain explicit and prevent a VALID result. The artifact conveys no approval or activation authority and does not change RecoveryPlan v1 or any lifecycle/readiness state.
+
 
 ## CHG-083 / WP-CORE-001 — World-scoped facility-state snapshot
 
