@@ -42,6 +42,32 @@ class CoreRef(TypedDict):
     revision: str
 
 
+def simulation_run_id_for(
+    scenario: ScenarioVersion,
+    seed_set: SeedSet,
+    *,
+    seed: int,
+    branch_id: str,
+) -> str:
+    """Return the deterministic run identity used by history export v3."""
+    if seed not in seed_set.seeds:
+        raise ScenarioLibraryError("seed is not a member of the declared SeedSet")
+    if not isinstance(branch_id, str) or not branch_id.strip():
+        raise ScenarioLibraryError("branch_id is required")
+    identity: dict[str, str | int] = {
+        "scenario_id": scenario.scenario_id,
+        "scenario_version": scenario.version,
+        "seed_set_id": seed_set.seed_set_id,
+        "seed_set_version": seed_set.version,
+        "seed": seed,
+        "world_id": scenario.facility.world_id,
+        "branch_id": branch_id,
+        "simulator_version": scenario.simulator_version,
+        "scenario_revision_sha256": scenario.config_sha256,
+    }
+    return "simrun-sha256:" + hashlib.sha256(canonical_bytes(identity)).hexdigest()
+
+
 def _dict(value: object, where: str) -> dict[str, Any]:
     if not isinstance(value, Mapping):
         raise ScenarioLibraryError(f"invalid Core snapshot: {where} must be an object")
@@ -148,8 +174,8 @@ def export_operational_history_v3(
             "simulator_version": scenario.simulator_version,
             "scenario_revision_sha256": scenario.config_sha256,
         }
-        run_id = (
-            "simrun-sha256:" + hashlib.sha256(canonical_bytes(identity)).hexdigest()
+        run_id = simulation_run_id_for(
+            scenario, seed_set, seed=seed, branch_id=branch_id
         )
         context = (scenario.facility.world_id, run_id, branch_id)
         run_snapshots = snapshots_by_context.get(context, [])
