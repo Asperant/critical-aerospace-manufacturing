@@ -108,3 +108,28 @@ v3 artifact. A Core query failure aborts export; it does not fall back to a
 fixture, direct Core table read or an inferred identity map. The transport
 does not certify freshness or dataset eligibility; those remain consumer-side
 gates.
+
+The Core-bound v3 export CLI is `cap_demo_runtime.core_history_export_cli`. Run it
+from the `demo-simulator-producer` container, which receives only the
+`cap-simulator-history` client credentials and `core:simulator-identity:read`
+capability. Supply an existing canonical Core order ID; the exporter queries Core
+for each exact generated world/run/branch and fails the entire export if any query
+fails. It never substitutes contract-test fixtures or invents Core identities.
+The output is an immutable `events.jsonl` plus a versioned manifest. Consumers must
+still require exact bindings and their own completeness/eligibility checks; an
+`UNBOUND` artifact is not eligible for M2 or M3.
+
+Example after the Simulator producer service is running:
+
+```text
+docker compose exec demo-simulator-producer python -m cap_demo_runtime.core_history_export_cli \
+  --scenario-id synthetic-rework --scenario-version 1.0.0 \
+  --seed-set-id operational-development --seed-set-version 1.0.0 \
+  --core-order-id "$CORE_ORDER_ID" --branch-id PRIMARY \
+  --output-dir /tmp/sim007-core-history-v3
+```
+
+The command creates the export inside that container's temporary filesystem. Copy
+an artifact to an approved evidence destination only after verifying its manifest,
+contract, exact canonical references and dataset eligibility; do not commit generated
+datasets to Git.
