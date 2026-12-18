@@ -762,7 +762,10 @@ services:
   ingress:
     <<: *hardened
     user: "100:100"
-    image: caddy:2.11.1-alpine
+    image: cap-platform/ingress:2.11.1
+    build:
+      context: ingress
+      dockerfile: Dockerfile
     profiles: *demo-profiles
     configs:
       - source: ingress-caddyfile
