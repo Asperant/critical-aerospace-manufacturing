@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -50,12 +51,27 @@ class M1MlflowTracker:
             ) as response:
                 payload = response.read()
         except urllib.error.HTTPError as error:
+            detail = ""
+            try:
+                payload = json.loads(error.read(2048))
+                if isinstance(payload, dict):
+                    detail = str(
+                        payload.get("message") or payload.get("error_code") or ""
+                    )
+            except (UnicodeError, json.JSONDecodeError):
+                detail = ""
+            detail = re.sub(
+                r"(?i)(password|secret|token)(\s*[:=]\s*)[^\s,;]+",
+                r"\1\2[redacted]",
+                " ".join(detail.split()),
+            )[:300]
             if error.code == 404:
                 raise M1MlflowError(
                     "MLflow resource does not exist (HTTP 404)"
                 ) from error
             raise M1MlflowError(
                 f"MLflow {method} {path} returned HTTP {error.code}"
+                + (f": {detail}" if detail else "")
             ) from error
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             raise M1MlflowError(f"MLflow {method} {path} request failed") from error
