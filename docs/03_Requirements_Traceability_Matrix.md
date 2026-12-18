@@ -4992,7 +4992,7 @@ FR-SCH-002:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-002 L170003"}
   DERIVED_FROM: [ITEM-19, SCH-INV-12]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "rolling-horizon planning loop (Long/Planning workload class)", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "rolling-horizon planning loop (Long/Planning workload class)", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_replanning.py"}
   GOVERNED_BY: ["SchedulerPolicy"]
   VERIFIED_BY: [TEST-SCH-REPLAN, BENCH-SCH-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -5003,7 +5003,7 @@ FR-SCH-003:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-003 L170004"}
   DERIVED_FROM: [ITEM-19, ITEM-18]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "event-triggered replanning for accepted disruption classes", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "event-triggered replanning for accepted disruption classes", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_replanning.py"}
   GOVERNED_BY: ["SchedulerPolicy (disruption classes)"]
   VERIFIED_BY: [TEST-SCH-REPLAN, BENCH-RQ2-001]
   EXERCISED_IN: [AV-SCEN-02]
