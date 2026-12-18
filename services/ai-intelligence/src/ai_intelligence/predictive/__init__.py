@@ -32,12 +32,12 @@ from .m1 import (
     fit_logistic_baseline,
     fit_threshold_baseline,
 )
-from .model_package import M1ModelPackage, ModelPackageError, build_m1_model_package
 from .m1_history import (
     M1HistoryTraining,
     build_m1_dataset,
     train_m1_from_history,
 )
+from .model_package import M1ModelPackage, ModelPackageError, build_m1_model_package
 
 __all__ = [
     "FeatureOrigin",

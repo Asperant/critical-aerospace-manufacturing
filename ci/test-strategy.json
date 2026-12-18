@@ -210,6 +210,8 @@
 
     {"path": "services/ai-intelligence/tests/test_m1_predictive.py", "owner": "Asrın", "work_package": "WP-ML-002", "families": ["TEST-ML-CONTRACT"], "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M1 predictive model contract tests (WP-ML-002)"}]},
+    {"path": "services/ai-intelligence/tests/test_m1_history.py", "owner": "Asrın", "work_package": "WP-ML-001", "families": ["TEST-ML-LEAKAGE", "TEST-DATA-SPLITLEAK"], "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M1 predictive model contract tests (WP-ML-002)"}]},
 
     {"path": "services/command-center-web/src", "owner": "Asrın", "work_package": "WP-UI-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Frontend component tests (WP-UI-001)"}]},
