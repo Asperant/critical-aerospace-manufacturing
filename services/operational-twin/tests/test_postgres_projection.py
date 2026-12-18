@@ -16,7 +16,6 @@ import pytest
 from cap_event_consumer.consumer import DeliveryContext
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from operational_twin import (
-    AdmissionError,
     FacilitySnapshotError,
     FacilitySnapshotStore,
     PostgresProjectionStore,
