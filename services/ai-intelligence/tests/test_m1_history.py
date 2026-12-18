@@ -284,3 +284,54 @@ def test_mlflow_metric_normalization_rejects_name_collisions(tmp_path: Path) -> 
 
     with pytest.raises(M1MlflowError, match="collide after MLflow normalization"):
         M1MlflowTracker._metrics(collision_training)
+
+
+def test_mlflow_readback_rejects_unfinished_run_and_marks_it_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    export_dir = _fixture_export(tmp_path / "export")
+    run_id, experiment_id = "run-test", "42"
+    training = train_m1_from_history(
+        export_dir,
+        code_revision="a" * 40,
+        training_run_id=run_id,
+        model_version="m1-test-v1",
+        artifact_ref=(
+            f"mlflow-artifacts:/{experiment_id}/{run_id}/artifacts/"
+            "m1-model-artifact.bin"
+        ),
+    )
+    tracker = M1MlflowTracker("http://mlflow.test")
+    updates: list[str] = []
+
+    def json_request(method: str, path: str, value: dict[str, Any]) -> dict[str, Any]:
+        if path.endswith("runs/update"):
+            updates.append(value["status"])
+            return {}
+        assert method == "POST" and path.endswith("runs/log-batch")
+        return {}
+
+    def http_request(
+        method: str,
+        path: str,
+        body: bytes | None = None,
+        *,
+        content_type: str,
+    ) -> dict[str, Any]:
+        if method == "GET":
+            assert path == "/api/2.0/mlflow/runs/get?run_id=run-test"
+            return {"run": {"info": {"status": "RUNNING"}}}
+        assert method == "PUT" and content_type == "application/octet-stream"
+        assert body is not None
+        return {}
+
+    monkeypatch.setattr(tracker, "_json", json_request)
+    monkeypatch.setattr(tracker, "_request", http_request)
+    with pytest.raises(M1MlflowError, match="did not persist the completed run status"):
+        tracker.log_training(
+            training,
+            experiment_id=experiment_id,
+            run_id=run_id,
+            model_version="m1-test-v1",
+        )
+    assert updates == ["FINISHED", "FAILED"]
