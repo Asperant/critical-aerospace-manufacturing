@@ -88,3 +88,23 @@ are not in the view. There is no simulation run or branch identity, Core aggrega
 identity or revision, or per-equipment revision; consumers must not fill them in.
 `local_revision` is the Simulator's own and `DispatchGate` rejects any other value.
 The view is a local typed value, not a published or event contract.
+
+## Core-bound operational history v3 (WP-SIM-007)
+
+`manufacturing_simulator.history_binding.export_operational_history_v3` only
+binds references when the Simulator event and authenticated Core snapshot carry
+the same world, run, branch, lot, route visit and equipment identities. It
+attaches a serialized component only when the event itself carries that exact
+component identity and Core confirms that it belongs to the same lot. It never
+fans a lot event out to components or infers product family, operation or
+resource identity. Incomplete joins remain `UNBOUND` and are not dataset
+eligibility evidence.
+
+The demo-runtime `CoreIdentitySnapshotHttpSource` sends the versioned Core
+query with a bearer token from the exact `cap-simulator-history` client
+credential provider (CHG-094). `export_history_with_core_snapshots` obtains one
+snapshot for each deterministic world/run/branch context before creating the
+v3 artifact. A Core query failure aborts export; it does not fall back to a
+fixture, direct Core table read or an inferred identity map. The transport
+does not certify freshness or dataset eligibility; those remain consumer-side
+gates.
