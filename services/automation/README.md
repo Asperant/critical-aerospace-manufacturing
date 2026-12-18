@@ -1,4 +1,4 @@
-# Automation: revalidation, ActionCatalog and gate, outcomes (WP-AUTO-003, WP-AUTO-004, WP-AUTO-005)
+# Automation: revalidation, ActionCatalog and gate, outcomes, workflow design (WP-AUTO-001, WP-AUTO-003..005)
 
 An importable activity boundary: `automation.revalidation_activity(payload, ports, now=...)`
 and `automation.GuardedSubmitter`. It is **not** a service, endpoint, Temporal workflow or
@@ -121,6 +121,34 @@ published, so **no integrity check ships and, until one is supported, nothing is
 one that was judged. A faulty or raising schema, integrity or validation port is a stable NOT_ELIGIBLE reason.
 Which provider is trustworthy is a deployment fact: none ships here and no attestation is invented.
 It is not wired into `GuardedSubmitter`, which still revalidates every action itself.
+
+## Workflow design with stub activities (WP-AUTO-001 preparation, DN-AUTO-DESIGN)
+
+`run_protected_action(workflow_id, binding, command, activities=, runtime=, approval_timeout=,
+verification=)` sequences one action: validate, request approval, wait, revalidate and submit
+once, verify. `GuardActivities` runs the real `ActionGate`, `GuardedSubmitter` and
+`verify_attempt` over injected ports; the clock, timers and signals come from a
+`WorkflowRuntime`. It is engine-neutral: **no Temporal, worker, stored state or deployment**.
+
+A signal only wakes the workflow; the guard reads the approval back before the send. A wake-up
+while the approval is still missing or not yet valid sends nothing and keeps waiting until the
+original deadline; an expired, revoked, self or mismatched approval ends the wait. An action that
+once needed approval keeps needing it even if policy relaxes. Only a verified canonical effect
+gives `COMPLETED`; an unknown one gives `MANUAL_INTERVENTION_REQUIRED` with
+`UNKNOWN_VERIFY_REQUIRED`, with no resend and no reversal. Timeout and verification bounds have no
+defaults. The result keeps the policy revision the instance was validated under and, beside it,
+the revision checked by each submit attempt.
+
+An instance that stops before sending (cancel, timeout, denial, provider failure) reports
+`CANCELLED` or `FAILED`, an `end_reason`, `sent=False` and **no action outcome**: another instance
+or process may have sent the same action. This design therefore cannot finalise an action-level
+cancellation; that needs real engine identity or reconciliation.
+
+Not provided: an approval request or decision-notification contract (IC-AUTO-002), a published
+workflow state (IC-AUTO-001), any real adapter, and durability. The guard's ledger is
+process-local, so a restarted or second process is protected only by Core idempotency, and an
+engine must never automatically retry the submit activity. The tests are design tests, not
+TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001 or AV-SCEN-06.
 
 ## Outcomes and effect verification (WP-AUTO-005)
 
