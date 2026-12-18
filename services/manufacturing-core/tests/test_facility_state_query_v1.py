@@ -33,6 +33,8 @@ class _Connection:
 
     def execute(self, query: str, params: tuple[object, ...] | None = None) -> _Result:
         self.queries.append(query)
+        if "to_regclass" in query:
+            return _Result([{"relation": "simulator.physical_state_snapshot"}])
         if "simulator.physical_state_snapshot" in query:
             return _Result([] if self.physical_row is None else [self.physical_row])
         if "FROM core.lot l" in query:

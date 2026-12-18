@@ -153,7 +153,18 @@ def query_core_facility_state_v1(
             "JOIN core.production_order o ON o.route_id=r.id "
             "JOIN core.lot l ON l.order_id=o.id ORDER BY e.id"
         ).fetchall()
-        if request.branch_id is None:
+        simulator_snapshot_table = connection.execute(  # type: ignore[attr-defined]
+            "SELECT to_regclass('simulator.physical_state_snapshot') AS relation"
+        ).fetchone()
+        # Core and Simulator migrations are independently owned. A Core-only
+        # database has no Simulator relation yet; represent that source as
+        # unknown, while still allowing actual query/permission failures on an
+        # installed relation to fail the facility query.
+        has_simulator_snapshot_table = (
+            simulator_snapshot_table is not None
+            and simulator_snapshot_table["relation"] is not None
+        )
+        if request.branch_id is None or not has_simulator_snapshot_table:
             physical_row = None
         elif request.simulation_run_id is not None:
             physical_row = connection.execute(  # type: ignore[attr-defined]
