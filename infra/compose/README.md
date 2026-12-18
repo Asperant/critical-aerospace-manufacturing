@@ -74,6 +74,24 @@ from `keycloak.env`, generated per host by `stack.sh`. Roles, users, the BFF/UI 
 clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
 
+
+WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.1-alpine`, demo
+profiles, `127.0.0.1:${CAP_INGRESS_PORT:-29443}`): TLS only (HTTP/1.1 and HTTP/2,
+HSTS), routing the UI (and through it the BFF) and the `cap-platform` realm's pages;
+the master realm and the Keycloak admin console are not routed. Open
+`https://localhost:29443/`. The certificate comes from Caddy's local CA, kept in the
+`ingress-data` volume; a browser warns until that CA is trusted
+(`docker compose ... cp ingress:/data/caddy/pki/authorities/local/root.crt .`).
+Because an existing realm is never re-imported, `stack.sh up` then adds the
+browser-client redirect URIs and web origins the realm definition declares
+and creates the declared realm roles it lacks — one per 02 persona (`ops-controller`,
+`scheduling-engineer`, `quality-engineer`, `maintenance-engineer`, `process-engineer`,
+`ops-manager`, `platform-admin`, `auditor`) — (`keycloak_clients.py`; add-only, read
+back, exit 1 on failure). The separately declared `MANUFACTURING_OPERATIONS` role is
+the exact CHG-093 L3 schedule-activation approver role; `ops-manager` does not imply it.
+No human account is assigned by this reconciliation. A role is identity only: the BFF
+and backends authorize.
+
 ## Container posture (WP-SEC-002)
 
 Every service merges `x-hardened` (`cap_drop: [ALL]`, `no-new-privileges`) and runs as
@@ -96,6 +114,7 @@ created as the superuser. NATS accepts no anonymous client: `cap-relay`,
 they make, and host tooling (`stack.sh env` `CAP_NATS_URL`, the AV scenarios) uses
 the read-only `cap-monitor` user from `nats-host.env`. Valkey and the Temporal
 frontend still accept unauthenticated clients; the matrix lists them as open gaps.
+
 
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
