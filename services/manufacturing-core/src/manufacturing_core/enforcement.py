@@ -17,7 +17,7 @@ from functools import wraps
 from types import MappingProxyType
 from typing import Concatenate, ParamSpec, TypeVar
 
-from .authz import PROTECTED_ACTIONS, Decision, evaluate
+from .authz import PROTECTED_ACTIONS, Decision, evaluate, evaluate_core_command
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -55,6 +55,18 @@ def authorize(principal_permissions: Collection[str] | None, action: str) -> Non
         decision = Decision.DENY
     if decision is not Decision.ALLOW:
         raise AuthorizationDenied(action)
+
+
+def authorize_core_command(
+    principal_permissions: Collection[str] | None, command: str
+) -> None:
+    """Enforce the exact RBAC permission for a catalogued Core command."""
+    try:
+        decision = evaluate_core_command(principal_permissions, command)
+    except Exception:
+        decision = Decision.DENY
+    if decision is not Decision.ALLOW:
+        raise AuthorizationDenied(command)
 
 
 def enforce(

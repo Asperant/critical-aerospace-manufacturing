@@ -1,47 +1,58 @@
 CHG-088:
-  title: Define the Approval Center browser query and decision contracts
-  trigger: WP-UI-006 is STARTABLE after DEP-107 COMPONENT_READY; its canonical deliverables require pending/completed approval views, binding and risk context, and authenticated approval/rejection, while the existing BFF contract has no approval query or decision surface.
-  reason: The browser needs a minimal versioned BFF contract to inspect persisted HITL approval facts and record a decision intent. The BFF must not acquire approval, policy, persistence, or protected-action execution authority.
-  class: C3
-  review_risk_class: CR-4
-  raised_in: S5
-  owner: Asrın
+  title: Correct the DEP-048 producer START predicate
+  trigger: The project owner identified that DEP-048 blocks WP-SIM-007 START on ScenarioInstances generated with versioned ScenarioVersion/SeedSet, although those are WP-SIM-007 deliverables, while the edge predecessor is WP-SIM-003.
+  reason: A HARD START edge must require a capability the predecessor can provide before the consumer starts. Requiring generated consumer datasets is circular. The producer must expose repeatable operational execution from an explicitly versioned, seeded scenario config; the scenario registry, ScenarioVersion catalog, SeedSet management and generated history remain WP-SIM-007 deliverables.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-17
+  owner: Batuhan
+  application_control_item: WP-SIM-003
   required_human_approvals: 0
   reviewers: []
   decision: APPROVED
   status: APPROVED
-  decision_basis: "Explicit owner authorization in the Campaign 02 instruction dated 2026-12-11: define and implement the minimum canonical BFF approval query and decision contracts for WP-UI-006, preserving exact proposal/plan binding, expected revision, expiry, authenticated human identity, rejection reason, policy version and non-self-approval. DEP-108 remains an integration gate."
+  decision_basis: Project-owner decision in the S7 Cross-Owner Integration Campaign continuation received 2026-12-17 explicitly authorizing completion of DEP-048 producer prerequisites and requiring any genuine dependency inconsistency to be resolved through governed change control, not a readiness override. CHG-018 requires zero development approvals.
   scope:
-    - Add authenticated, no-store pending/completed/list and approval-detail BFF queries carrying exact persisted action/plan/revision/risk/policy/freshness/expiry and audit facts.
-    - Add a CSRF-protected decision-intent route with exact request revision, idempotency key, approve/reject and required rejection reason; actor identity is attached from the validated server session only.
-    - Delegate decisions to the approval authority, which must recheck exact binding, freshness, expiry, policy, approver role/quorum, dual approval and non-self-approval. A receipt records approval intent only and never means protected execution.
-    - Keep unavailable, malformed, ambiguous, stale, expired and unknown authority responses fail-closed.
+    - Bind DEP-048 START to the WP-SIM-003 operational producer's ability to execute repeatable routing, queues, failures, repair, maintenance, holds and rework from an immutable scenario configuration carrying scenario_id, scenario_version, seed, simulator_version, time_unit and horizon.
+    - Make the facility scenario adapter preserve the caller-supplied scenario_version instead of silently fixing it to "1".
+    - Bind the predicate to producer tests for version/seed propagation, operational disruption behavior and deterministic replay.
+    - Under WP-SIM-007, implement immutable versioned scenario and SeedSet registries and an operational-history JSONL/manifest exporter with deterministic hashes and overwrite protection.
+    - Keep this work limited to controlled synthetic operational events. It does not create DatasetVersion/SplitManifest assignments, serialized-component identities, or model-performance claims.
   invariants_preserved:
-    - The BFF owns no approval policy, durable approval state, canonical manufacturing state or protected-action execution authority.
-    - Browser actor, role, principal, session or identity values are rejected and never forwarded as authority.
-    - Approval records bind the exact proposal revision and, when present, the exact recovery-plan ID and content digest.
-    - The owning authority reauthorizes each decision; backend acceptance is not execution or verified effect.
-    - DEP-108 real Keycloak integration remains an INTEGRATION gate; no WP DONE or integration acceptance is established.
-  affected_requirements: [FR-UI-006, NFR-UX-003]
-  affected_architecture: [ARCH-EDGE-WEB, ARCH-HITL-UI]
-  affected_contracts:
-    - id: bff.operations-bff.v1
-      compatibility: ADDITIVE
-      consumers_reviewed: [command-center-web, operations-bff]
-  affected_work_packages: [WP-UI-006]
-  affected_dependencies: [DEP-107, DEP-108]
+    - DEP-048 remains HARD, START, COMPONENT_READY, from DN-SIM-OPSEM to DN-SIM-SYNTH.
+    - No ScenarioVersion catalog, dataset, ML training artifact, or synthetic-data readiness is fabricated by this producer change.
+    - Simulator determinism, seed provenance, operational state semantics, Core authority, Oracle isolation and existing F4 policy are unchanged.
+    - No WP lifecycle state or Plane state is changed by this record.
+  affected_requirements: [FR-SIM-002, FR-SIM-003, FR-SIM-004, FR-SIM-005, FR-SIM-006, FR-SIM-007]
+  affected_architecture: [ARCH-SIM-ENGINE, ARCH-SIM-SCENARIO]
+  affected_contracts: [KernelScenarioConfig]
+  affected_work_packages: [WP-SIM-003, WP-SIM-007]
+  affected_dependencies: [DEP-048]
   affected_evidence:
-    - services/operations-bff/contracts/v1/approval*.schema.json
-    - services/operations-bff/tests/test_approval_center.py
-    - services/command-center-web/src/routes/ApprovalsPage.tsx
+    - services/manufacturing-simulator/src/manufacturing_simulator/operations/facility.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/scenario_library.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/history_export.py
+    - services/manufacturing-simulator/tests/test_ops_physical.py
+    - services/manufacturing-simulator/tests/test_scenario_library.py
+    - services/manufacturing-simulator/tests/test_ops_failures.py
+    - services/manufacturing-simulator/tests/test_ops_rework.py
+    - services/manufacturing-simulator/tests/test_ops_replay.py
+    - evidence/WP-SIM-003/DEP-048-PRODUCER-PREREQUISITE.md
+    - evidence/WP-SIM-007/README.md
   evidence_staleness:
     question_answered: true
-    stale: []
-    unaffected: [Existing session, login, command and facility-state contracts retain their current meaning.]
-    rerun_required: [BFF contract validation, BFF approval query/decision tests, frontend tests/typecheck, current-head PR CI.]
-  security_authority_impact: Bounded protected-authority browser surface. Approval policy and every decision remain with the owning backend authority; no self-approval, identity spoofing, execution, or canonical-state mutation is introduced.
-  rollout: Merge only after canonical contract validation, focused negative-path tests and required CI pass. Approval routes remain unavailable until a real approval-authority adapter is wired; no in-memory production approval source is permitted.
-  rollback: Revert this additive contract and implementation together; no approval records or canonical state are migrated or replayed.
-  required_rerun: [projectctl validate, operations-bff approval contract and focused tests, command-center-web tests and typecheck]
-  documentation_updates: [09_change/CHG-088.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+    stale: ["The previous DEP-048 predicate required consumer outputs before WP-SIM-007 could start."]
+    unaffected:
+      - M1/M2/M3 feature/label dataset integration and training evidence remain separate WP-ML-001 work.
+      - DEP-039's later Core legality integration and DEP-049's realism evaluation gates are unchanged.
+    rerun_required:
+      - Complete WP-SIM-003 unit suite on the committed integration head and required PR CI.
+      - Re-evaluate projectctl startability WP-SIM-007 against the governed edge and actual readiness evidence.
+    limitation: Passing producer and exporter tests establishes only the DEP-048 upstream prerequisite and the implemented WP-SIM-007 raw event-export slice. It does not establish WP-SIM-003 DONE, WP-SIM-007 DONE, ML readiness, model performance or downstream integration acceptance.
+  security_authority_impact: NONE
+  rollout: Merge with required CI and canonical validation. Evaluate the bound edge using the committed producer evidence; do not infer readiness from merge alone.
+  rollback: Revert the dependency predicate, this record and the version-preserving adapter/test together. Do not reinstate a consumer-output START predicate without a new governed decision.
+  required_rerun: ["services/manufacturing-simulator/tests", "projectctl startability WP-SIM-007"]
+  documentation_updates: [docs/05_Dependency_Graph.md, docs/09_Change_Control_Process.md, 09_change/CHG-088.yaml, 09_change/change_requests.csv]
   freeze_context: PRE_M6

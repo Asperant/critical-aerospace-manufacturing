@@ -7,9 +7,9 @@ approval rule or permission of its own: those stay with the policy and with Core
 there is no second source of truth to drift. The catalog is fixed at construction;
 nothing adds, replaces or removes an entry afterwards.
 
-Not catalogued, on purpose: policy actions that have no Core v1 command yet, and the
-Core ``DispatchLot`` command, which the policy does not classify (the policy denies
-an unclassified action). Neither is guessed into the catalog.
+Not catalogued, on purpose: policy actions that have no Core v1 command yet. The
+DispatchLot entry is included only with the exact v1 policy classification approved
+by CHG-086; its policy default remains denied.
 """
 
 from __future__ import annotations
@@ -94,5 +94,6 @@ DEFAULT_CATALOG = ActionCatalog(
         CatalogEntry("PlaceLotOnHold", 1, "PlaceLotOnHold", 1),
         CatalogEntry("ReleaseMaterialHold", 1, "ReleaseMaterialHold", 1),
         CatalogEntry("CreateMaintenanceWorkOrder", 1, "CreateMaintenanceWorkOrder", 1),
+        CatalogEntry("DispatchLot", 1, "DispatchLot", 1),
     )
 )

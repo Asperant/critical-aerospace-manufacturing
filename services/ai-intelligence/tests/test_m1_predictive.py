@@ -23,6 +23,7 @@ from ai_intelligence.predictive import (
     build_m1_model_package,
     calibrate_on_validation,
     compare_baselines,
+    evaluate_on_partition,
     evaluate_on_test,
     fit_historical_prior,
     fit_logistic_baseline,
@@ -274,6 +275,30 @@ def test_test_evaluation_reports_separate_discrimination_calibration_and_lead_ti
     assert metrics.calibration_error == 0.0
     assert metrics.calibration_curve[0].observed_event_rate == 0.5
     assert metrics.mean_detected_event_lead_time_seconds == 1800.0
+
+
+def test_partition_evaluation_records_validation_and_keeps_final_sealed() -> None:
+    dataset = _dataset(include_final=True)
+    calibrated = calibrate_on_validation(
+        fit_historical_prior(dataset, TARGET), dataset, "calibration-v1"
+    )
+    validation = evaluate_on_partition(
+        calibrated,
+        dataset,
+        partition=Partition.VALIDATION,
+        decision_threshold=0.5,
+        max_false_alarms_per_exposure_unit=0.1,
+    )
+    assert validation.partition is Partition.VALIDATION
+    assert validation.sample_count == 4
+    with pytest.raises(FinalPartitionAccessDenied, match="sealed"):
+        evaluate_on_partition(
+            calibrated,
+            dataset,
+            partition=Partition.FINAL,
+            decision_threshold=0.5,
+            max_false_alarms_per_exposure_unit=0.1,
+        )
 
 
 def test_baseline_comparison_is_descriptive_and_does_not_promote() -> None:

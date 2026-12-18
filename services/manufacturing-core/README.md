@@ -20,11 +20,35 @@ inspectable without mutation:
 CORE_MIGRATION_DSN='postgresql://...' python -m manufacturing_core.migrate --status
 ```
 
+Migration `0008_product_family` adds a Core-owned `product_family` identity and
+nullable `production_order.product_family_id` foreign key. Existing orders are
+not assigned a family during migration. The additive `core.simulator-identity-snapshot.v1`
+query returns the exact referenced family (or explicit null), the order's full
+route/lot/component/equipment closure, caller-supplied world/run/branch context,
+and a reproducible SHA-256 content digest. The digest is not a database revision,
+freshness certificate, signature, or proof that a Simulator run corresponds to
+the queried Core entities. `core.order-query.v1` keeps its existing wire shape.
+The checked-in `simulator-identity-snapshot.contract-test.json` contains synthetic `TEST-*`
+identities solely for schema and serializer compatibility; it is not operational
+data, a model-training dataset or acceptance evidence.
+
 The service package also publishes `role_matrix.json`. It contains only the
 canonical schema and environment-variable bindings; it contains no credentials
 and never creates roles. A deployment must provide explicit restricted roles for
 `core`, `twin`, `automation` and `ai` before applying the matrix. Missing,
 administrative, duplicate or cross-schema bindings fail closed.
+
+The demo Core HTTP boundary exposes the additive
+`POST /v1/simulator/identity-snapshot` operation for
+`core.simulator-identity-snapshot.v1`. It requires a verified token from the
+canonical Keycloak issuer, client `cap-simulator-history`, audience
+`manufacturing-core`, and exactly `core:simulator-identity:read`. The route
+returns only the existing Core identity snapshot contract. It performs no
+mutation, does not read Oracle, and does not attest that the echoed
+world/run/branch context corresponds to physical Simulator state. The
+Simulator must compare those fields and its own source revisions before
+binding history. Runtime access depends on the separate CHG-094 client
+reconciliation and secret injection.
 
 The runner does not provision the platform or claim shared-host/integration
 readiness. CD must execute the migration command and retain the status output.
@@ -110,11 +134,26 @@ while evaluating also denies. `EnforcementRegistry.bind(action)` decorates a han
 `unbound_actions()` / `assert_fully_bound()` report catalogued protected actions that
 have no binding.
 
-No action-specific transition handler is bound here; those handlers bind themselves
-when written. There is no role-to-permission
-mapping, no Automation binding and no HTTP or IdP wiring, and nothing here claims
-API or integration acceptance (TEST-SEC-AUTHZ-NEG at INTEGRATION, AV-SCEN-04 and
-BENCH-RQ3-001 remain unexecuted).
+No action-specific transition handler is bound to the governed action catalog
+here. The demo HTTP command route calls Core, and `DispatchLot` reaches the
+separate exact command-RBAC check. The DispatchLot permission is now derived
+only from a verified `cap-automation-dispatch` Keycloak token with the exact
+`core:lot:dispatch` capability, mapped server-side to `core.lot.dispatch`.
+Caller-supplied permission fields, the Twin principal, and missing scopes are
+denied. Other demo command permissions remain separately configured. This
+identity binding does not prove CHG-086 L2 eligibility: the trusted
+`PolicyContextPort`, active validated-schedule provenance, authenticated
+Keycloak-to-Core acceptance, `AV-SCEN-03/04`, `TEST-SEC-AUTHZ-NEG` and
+`BENCH-RQ3-001` remain unverified.
+
+`CoreTransitionService.dispatch_lot` has a separate exact command-permission
+check: `authorize_core_command` requires `core.lot.dispatch` before command
+acceptance. This RBAC check does not add `DispatchLot` to the governed
+`PROTECTED_ACTIONS`/AuthorityPolicy catalog. Its permission collection remains
+server-derived from the authenticated service principal at the demo HTTP
+boundary; callers of the transport-independent transition service must still
+provide the permission set explicitly. Exact service identity alone does not
+authorize the CHG-086 routine L2 policy variant.
 
 ## Typed command acceptance — WP-CORE-003
 
@@ -305,7 +344,8 @@ and component references must already exist; current component membership is
 never reassigned. No protected action or merge-eligibility decision is added.
 
 The Core migration runner applies this storage as Alembic revision
-`0007_lot_lineage`, after `0006_rework_history`. Apply the complete forward-only
+`0007_lot_lineage`, after `0006_rework_history`; `0008_product_family` follows
+the lineage migration. Apply the complete forward-only
 chain with explicit `CORE_MIGRATION_DSN` and `CORE_RUNTIME_ROLE`:
 
 ```

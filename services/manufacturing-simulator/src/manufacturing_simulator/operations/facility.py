@@ -15,8 +15,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+from manufacturing_simulator.clock import TimeUnit
 from manufacturing_simulator.decision import DispatchIntake
 from manufacturing_simulator.dispatch import DispatchGate
+from manufacturing_simulator.errors import InvalidTimeError
 from manufacturing_simulator.events import EventSpec, ScheduledEvent, make_payload
 from manufacturing_simulator.exposure import make_event
 from manufacturing_simulator.kernel import EventHandler, ExecutionContext
@@ -25,6 +27,13 @@ from manufacturing_simulator.operations.config import (
     ReworkDirectiveSpec,
     RouteSpec,
     VisitSpec,
+)
+from manufacturing_simulator.operations.physical import (
+    MaintenanceActivity,
+    PhysicalEquipment,
+    PhysicalFacilityView,
+    PhysicalLot,
+    RoutePosition,
 )
 from manufacturing_simulator.operations.states import (
     EQUIPMENT_EDGES,
@@ -309,6 +318,72 @@ class OperationalFacility:
             )
             for _, e in sorted(self._equipment.items())
         )
+
+    def physical_view(
+        self,
+        now: int,
+        *,
+        simulation_run_id: str,
+        branch_id: str,
+    ) -> PhysicalFacilityView:
+        """Physical facts at ``now`` under an explicit run and branch binding."""
+        if type(now) is not int or now < 0:
+            raise InvalidTimeError("now must be a non-negative int")
+        if not isinstance(simulation_run_id, str) or not simulation_run_id.strip():
+            raise ValueError("simulation_run_id must be explicit and nonblank")
+        if not isinstance(branch_id, str) or not branch_id.strip():
+            raise ValueError("branch_id must be explicit and nonblank")
+        return PhysicalFacilityView(
+            world_id=self._config.world_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
+            state_revision=self.state_revision,
+            simulation_time=now,
+            lots=tuple(
+                PhysicalLot(
+                    lot_id=name,
+                    order_id=lot.order_id,
+                    local_revision=f"{name}-r{lot.rev}",
+                    lifecycle=lot.lifecycle,
+                    execution_state=lot.execution,
+                    held=lot.held,
+                    rework_count=lot.rework_count,
+                    route_position=self._route_position(lot),
+                )
+                for name, lot in sorted(self._lots.items())
+            ),
+            equipment=tuple(
+                PhysicalEquipment(
+                    equipment_id=name,
+                    operational_state=e.state,
+                    maintenance_activity=self._maintenance_activity(e),
+                    assigned_lot_id=e.lot_id,
+                )
+                for name, e in sorted(self._equipment.items())
+            ),
+        )
+
+    def _route_position(self, lot: _Lot) -> RoutePosition | None:
+        if lot.lifecycle is not LotLifecycle.IN_PRODUCTION:
+            return None
+        route_id, visit = lot.plan[lot.index]
+        route = self._routes[route_id]
+        return RoutePosition(
+            route_id=route_id,
+            route_revision=route.revision,
+            visit_id=visit.visit_id,
+            position=[v.visit_id for v in route.visits].index(visit.visit_id),
+            operation_class=visit.operation_class,
+        )
+
+    @staticmethod
+    def _maintenance_activity(equipment: _Equipment) -> MaintenanceActivity:
+        if equipment.state is not EquipmentState.MAINTENANCE:
+            return MaintenanceActivity.NONE
+        # The model's own distinction: only a failure leaves FAILED until repaired.
+        if equipment.health is Health.FAILED:
+            return MaintenanceActivity.CORRECTIVE
+        return MaintenanceActivity.PLANNED
 
     # ------------------------------------------------------------------ state changes
 
@@ -796,6 +871,8 @@ def scenario_config(
     horizon: int,
     simulator_version: str = "opsem-1",
     scenario_id: str = "facility",
+    scenario_version: str = "1",
+    time_unit: TimeUnit = TimeUnit.MICROSECOND,
 ) -> KernelScenarioConfig:
     """The kernel scenario that releases the lots and injects every configured disruption."""
     events: list[InitialEventSpec] = []
@@ -876,9 +953,10 @@ def scenario_config(
             )
     return KernelScenarioConfig(
         scenario_id=scenario_id,
-        scenario_version="1",
+        scenario_version=scenario_version,
         seed=seed,
         simulator_version=simulator_version,
         horizon=horizon,
+        time_unit=time_unit,
         initial_events=tuple(events),
     )

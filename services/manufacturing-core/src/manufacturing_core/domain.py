@@ -22,8 +22,19 @@ class Entity(BaseModel):
     revision: Revision
 
 
+class ProductFamily(Entity):
+    """Core-owned product-family identity; no product semantics are inferred."""
+
+
 class ProductionOrder(Entity):
     route_id: Identity
+
+
+class ProductionOrderWithFamily(Entity):
+    """Additive order view with an optional canonical ProductFamily reference."""
+
+    route_id: Identity
+    product_family_id: Identity | None = None
 
 
 class Lot(Entity):
@@ -58,7 +69,7 @@ class ManufacturingRoute(Entity):
 
 def validate_references(
     *,
-    orders: Sequence[ProductionOrder],
+    orders: Sequence[ProductionOrder | ProductionOrderWithFamily],
     lots: Sequence[Lot],
     components: Sequence[SerializedComponent],
     routes: Sequence[ManufacturingRoute],
