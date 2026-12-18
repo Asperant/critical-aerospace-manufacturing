@@ -46,6 +46,12 @@ def test_infra_layer_is_complete() -> None:
     assert set(SERVICES) >= INFRA
 
 
+def test_nats_password_environment_expansions_are_string_literals() -> None:
+    config = COMPOSE["configs"]["nats-server-conf"]["content"]
+    for identity in ("RELAY", "TWIN", "BFF", "MONITOR"):
+        assert f'password: "$$CAP_NATS_{identity}_PASSWORD"' in config
+
+
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_profiles_are_canonical(name: str) -> None:
     profiles = set(SERVICES[name].get("profiles", []))
