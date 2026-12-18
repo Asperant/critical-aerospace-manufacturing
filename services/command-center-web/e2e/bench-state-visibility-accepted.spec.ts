@@ -62,7 +62,11 @@ function sha256(file: string): string {
 function dockerReleaseBinding(
   composeProject: string,
   release: ReleaseManifest,
-): { containerIds: string[]; containerImageDigests: string[]; cgroupParents: string[] } {
+): {
+  containerIds: string[];
+  containerImageDigests: string[];
+  cgroupParents: string[];
+} {
   const containerIds = execFileSync(
     "docker",
     [
@@ -114,7 +118,9 @@ function dockerReleaseBinding(
         !container.HostConfig.CgroupParent.includes("cap-eval-16g.slice"),
     )
   )
-    throw new Error("every measured Compose container must be in cap-eval-16g.slice");
+    throw new Error(
+      "every measured Compose container must be in cap-eval-16g.slice",
+    );
 
   return { containerIds, containerImageDigests, cgroupParents };
 }
@@ -211,7 +217,8 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
   const snapshots: FacilitySnapshot[] = [];
   let notifySnapshot: (() => void) | undefined;
   page.on("response", (response) => {
-    if (!new URL(response.url()).pathname.endsWith("/v1/facility-state")) return;
+    if (!new URL(response.url()).pathname.endsWith("/v1/facility-state"))
+      return;
     void response
       .json()
       .then((body: unknown) => {
@@ -228,11 +235,14 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
       .catch(() => undefined);
   });
 
-  const waitForSnapshot = async (timeoutMs: number): Promise<FacilitySnapshot> => {
+  const waitForSnapshot = async (
+    timeoutMs: number,
+  ): Promise<FacilitySnapshot> => {
     const deadline = Date.now() + timeoutMs;
     while (snapshots.length === 0) {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) throw new Error("timed out waiting for BFF facility state");
+      if (remaining <= 0)
+        throw new Error("timed out waiting for BFF facility state");
       await new Promise<void>((resolve) => {
         const timer = setTimeout(() => {
           notifySnapshot = undefined;
@@ -250,12 +260,16 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
 
   try {
     await page.goto(`/overview?world_id=${encodeURIComponent(worldId)}`);
-    await expect(page.getByRole("heading", { name: "Facility state" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Facility state" }),
+    ).toBeVisible();
     await expect(page.getByText("Operator context")).toBeVisible();
     const provenance = page.locator("details.technical-details").first();
     await provenance.locator("summary").click();
     const twinRows = page.locator('table[aria-label="Sources"] tbody tr');
-    const navigationTimeOrigin = await page.evaluate(() => performance.timeOrigin);
+    const navigationTimeOrigin = await page.evaluate(
+      () => performance.timeOrigin,
+    );
 
     let previous: FacilitySnapshot | null = null;
     let lastAcceptedTwinRevision: string | null = null;
@@ -266,19 +280,27 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
       Date.now() + benchmarkDefinition.sampling.maximum_wait_seconds * 1000;
 
     while (samples.length < expectedSamples && Date.now() < deadline) {
-      const snapshot = await waitForSnapshot(Math.max(1, deadline - Date.now()));
+      const snapshot = await waitForSnapshot(
+        Math.max(1, deadline - Date.now()),
+      );
       expect(snapshot.meta.world.world_id).toBe(worldId);
       expect(snapshot.meta.freshness).toBe("FRESH");
       expect(snapshot.contract_version).toBe("bff.facility-state.v1");
       const twin = snapshot.meta.sources.find((source) =>
         source.source.toLowerCase().includes("twin"),
       );
-      expect(twin, "the authenticated BFF response must name its Twin source").toBeDefined();
+      expect(
+        twin,
+        "the authenticated BFF response must name its Twin source",
+      ).toBeDefined();
       expect(twin?.freshness).toBe("FRESH");
       if (initialSnapshot === null) {
         initialSnapshot = snapshot;
         const activeLots = snapshot.facility.lots.filter(
-          (lot) => !["COMPLETED", "SCRAPPED", "CANCELLED"].includes(lot.lifecycle_state),
+          (lot) =>
+            !["COMPLETED", "SCRAPPED", "CANCELLED"].includes(
+              lot.lifecycle_state,
+            ),
         );
         expect(snapshot.facility.equipment.length).toBeGreaterThanOrEqual(100);
         expect(activeLots.length).toBeGreaterThanOrEqual(1000);
@@ -286,9 +308,10 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
 
       if (
         previous === null ||
-        twin?.revision === previous.meta.sources.find((source) =>
-          source.source.toLowerCase().includes("twin"),
-        )?.revision
+        twin?.revision ===
+          previous.meta.sources.find((source) =>
+            source.source.toLowerCase().includes("twin"),
+          )?.revision
       ) {
         previous = snapshot;
         continue;
@@ -299,7 +322,9 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
       );
       const changedLot = snapshot.facility.lots.find((lot) => {
         const prior = priorLots.get(lot.lot_id);
-        return prior !== undefined && stateSignature(prior) !== stateSignature(lot);
+        return (
+          prior !== undefined && stateSignature(prior) !== stateSignature(lot)
+        );
       });
       previous = snapshot;
       if (!changedLot || twin?.revision === lastAcceptedTwinRevision) continue;
@@ -308,15 +333,26 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
       const sourceEpochMs = Date.parse(twin?.as_of ?? "");
       expect(Number.isFinite(sourceEpochMs)).toBe(true);
       const sourceMonotonicMs = sourceEpochMs - navigationTimeOrigin;
-      const card = page.locator(".lot-card").filter({ hasText: changedLot.lot_id });
-      await expect(card.getByText(changedLot.lifecycle_state, { exact: true })).toBeVisible();
-      await expect(card.getByText(changedLot.execution_state, { exact: true })).toBeVisible();
-      await expect(card.getByText(changedLot.hold_state, { exact: true })).toBeVisible();
+      const card = page
+        .locator(".lot-card")
+        .filter({ hasText: changedLot.lot_id });
+      await expect(
+        card.getByText(changedLot.lifecycle_state, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        card.getByText(changedLot.execution_state, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        card.getByText(changedLot.hold_state, { exact: true }),
+      ).toBeVisible();
       const sourceRow = twinRows.filter({ hasText: twin?.source ?? "" });
       await expect(sourceRow).toContainText(twin?.revision ?? "");
       const renderedMonotonicMs = await page.evaluate(() => performance.now());
       const elapsedMs = renderedMonotonicMs - sourceMonotonicMs;
-      expect(elapsedMs, "the source timestamp cannot be in the future").toBeGreaterThanOrEqual(0);
+      expect(
+        elapsedMs,
+        "the source timestamp cannot be in the future",
+      ).toBeGreaterThanOrEqual(0);
 
       const sample = {
         index: samples.length + 1,
@@ -368,7 +404,10 @@ test("accepted WP-NORMAL Twin-current-to-primary-view visibility p95", async ({
         hardware_check: hardwareCheck.trim(),
         envelope_check: envelopeCheck.trim(),
         active_lots: initialSnapshot?.facility.lots.filter(
-          (lot) => !["COMPLETED", "SCRAPPED", "CANCELLED"].includes(lot.lifecycle_state),
+          (lot) =>
+            !["COMPLETED", "SCRAPPED", "CANCELLED"].includes(
+              lot.lifecycle_state,
+            ),
         ).length,
         tools: initialSnapshot?.facility.equipment.length,
         running_container_ids: releaseBinding.containerIds,
