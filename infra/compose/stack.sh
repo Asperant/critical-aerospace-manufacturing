@@ -69,7 +69,9 @@ SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECR
   CAP_TEMPORAL_DB_PASSWORD CAP_MLFLOW_DB_PASSWORD
   CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD
   CAP_KEYCLOAK_TWIN_CLIENT_SECRET CAP_QDRANT_READ_API_KEY
-  CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET CAP_KEYCLOAK_AI_CLIENT_SECRET)
+  CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET CAP_KEYCLOAK_AI_CLIENT_SECRET
+  CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET
+  CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -122,8 +124,9 @@ load_credentials() {
   # WP-SEC-002: Twin -> Core facility-state query with a Keycloak client-credentials
   # token (service_clients.json). Issuer as reached on the platform network.
   local issuer="http://keycloak:8080/realms/cap-platform"
-  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch\n"
+  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history\n"
   local TWIN_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\nCAP_CORE_CLIENT_SCOPE=core:facility-state:read\n"
+  local SIMULATOR_IDENTITY_CORE_CLIENT="CAP_CORE_IDENTITY_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_IDENTITY_CLIENT_ID=cap-simulator-history\nCAP_CORE_IDENTITY_SCOPE=core:simulator-identity:read\n"
   ( umask 077
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
     # WP-SEC-002: the NATS server validates one user per client deployable; host
@@ -140,8 +143,9 @@ load_credentials() {
       "${CAP_CORE_RUNTIME_PASSWORD}" "${SERVICE_AUTH_VERIFIER}" > "${STATE_DIR}/demo-core.env"
     printf 'CAP_CORE_DSN=postgresql://cap_core_runtime:%s@postgres:5432/cap\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-seed.env"
-    printf 'CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n' \
-      "${CAP_SIMULATOR_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-simulator-producer.env"
+    printf 'CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n%bCAP_CORE_IDENTITY_CLIENT_SECRET=%s\n' \
+      "${CAP_SIMULATOR_RUNTIME_PASSWORD}" "${SIMULATOR_IDENTITY_CORE_CLIENT}" \
+      "${CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET}" > "${STATE_DIR}/demo-simulator-producer.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-relay:%s@nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_NATS_RELAY_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_CORE_URL=http://demo-core:8081\nCAP_CORE_PRIVATE_INTERNAL_HTTP=true\nCAP_NATS_URL=nats://cap-twin:%s@nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n%bCAP_CORE_CLIENT_SECRET=%s\n' \
@@ -149,8 +153,11 @@ load_credentials() {
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_NATS_URL=nats://cap-bff:%s@nats:4222\nCAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n' \
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
     # WP-PLAT-003: the platform realm's smoke-client secret, resolved by Keycloak on import.
-    printf 'KC_BOOTSTRAP_ADMIN_PASSWORD=%s\nCAP_KEYCLOAK_SMOKE_CLIENT_SECRET=%s\nCAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET=%s\nCAP_DEMO_USER_PASSWORD=%s\n' \
-      "${CAP_KEYCLOAK_ADMIN_PASSWORD}" "${CAP_KEYCLOAK_SMOKE_CLIENT_SECRET}" "${CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET}" "${CAP_DEMO_USER_PASSWORD}" > "${STATE_DIR}/keycloak.env"
+    printf 'KC_BOOTSTRAP_ADMIN_PASSWORD=%s\nCAP_KEYCLOAK_SMOKE_CLIENT_SECRET=%s\nCAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET=%s\nCAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET=%s\nCAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET=%s\nCAP_DEMO_USER_PASSWORD=%s\n' \
+      "${CAP_KEYCLOAK_ADMIN_PASSWORD}" "${CAP_KEYCLOAK_SMOKE_CLIENT_SECRET}" \
+      "${CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET}" \
+      "${CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET}" \
+      "${CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET}" "${CAP_DEMO_USER_PASSWORD}" > "${STATE_DIR}/keycloak.env"
     # WP-PLAT-003: Temporal server (POSTGRES_PWD) and its schema job (SQL_PASSWORD),
     # both as the cap_temporal role (WP-SEC-002).
     printf 'POSTGRES_PWD=%s\nSQL_PASSWORD=%s\n' "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" > "${STATE_DIR}/temporal.env"
@@ -284,11 +291,23 @@ case "${1:-}" in
     echo "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET=${CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET}"
     echo "CAP_KEYCLOAK_AI_CLIENT_ID=cap-ai-intelligence"
     echo "CAP_KEYCLOAK_AI_CLIENT_SECRET=${CAP_KEYCLOAK_AI_CLIENT_SECRET}"
+    echo "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_ID=cap-automation-schedule-activation"
+    echo "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET=${CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET}"
+    echo "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_ID=cap-simulator-history"
+    echo "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET=${CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET}"
     echo "CAP_CORE_URL=http://127.0.0.1:${CAP_CORE_PORT}"
     echo "CAP_AUTOMATION_CORE_TOKEN_URL=http://keycloak:8080/realms/cap-platform/protocol/openid-connect/token"
     echo "CAP_AUTOMATION_CORE_CLIENT_ID=cap-automation-dispatch"
     echo "CAP_AUTOMATION_CORE_CLIENT_SCOPE=core:lot:dispatch"
     echo "CAP_AUTOMATION_CORE_CLIENT_SECRET=${CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET}"
+    echo "CAP_SCHEDULE_ACTIVATION_CORE_TOKEN_URL=http://keycloak:8080/realms/cap-platform/protocol/openid-connect/token"
+    echo "CAP_SCHEDULE_ACTIVATION_CORE_CLIENT_ID=cap-automation-schedule-activation"
+    echo "CAP_SCHEDULE_ACTIVATION_CORE_CLIENT_SCOPE=core:schedule:activate"
+    echo "CAP_SCHEDULE_ACTIVATION_CORE_CLIENT_SECRET=${CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET}"
+    echo "CAP_SIMULATOR_IDENTITY_TOKEN_URL=http://keycloak:8080/realms/cap-platform/protocol/openid-connect/token"
+    echo "CAP_SIMULATOR_IDENTITY_CLIENT_ID=cap-simulator-history"
+    echo "CAP_SIMULATOR_IDENTITY_SCOPE=core:simulator-identity:read"
+    echo "CAP_SIMULATOR_IDENTITY_CLIENT_SECRET=${CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET}"
     echo "CAP_TEMPORAL_ADDRESS=127.0.0.1:${CAP_TEMPORAL_PORT}"
     echo "CAP_TEMPORAL_HTTP_URL=http://127.0.0.1:${CAP_TEMPORAL_HTTP_PORT}"
     echo "CAP_TEMPORAL_NAMESPACE=${CAP_TEMPORAL_NAMESPACE}"

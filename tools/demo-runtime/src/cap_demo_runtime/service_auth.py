@@ -143,6 +143,33 @@ def automation_dispatch_core_credentials(
     )
 
 
+def simulator_identity_core_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ClientCredentialsProvider:
+    """Simulator's exact read-only Core identity-snapshot capability."""
+    token_url = _required(environ, "CAP_CORE_IDENTITY_TOKEN_URL")
+    client_id = _required(environ, "CAP_CORE_IDENTITY_CLIENT_ID")
+    scopes = frozenset(_required(environ, "CAP_CORE_IDENTITY_SCOPE").split())
+    _required(environ, "CAP_CORE_IDENTITY_CLIENT_SECRET")
+    if token_url != KEYCLOAK_TOKEN_URL:
+        raise ServiceAuthConfigError(
+            "Simulator identity token endpoint is not canonical Keycloak"
+        )
+    if client_id != SIMULATOR_HISTORY_CLIENT_ID or scopes != {
+        SIMULATOR_IDENTITY_READ_SCOPE
+    }:
+        raise ServiceAuthConfigError(
+            "Simulator Core identity capability binding is not exact"
+        )
+    return ClientCredentialsProvider(
+        token_url=token_url,
+        client_id=client_id,
+        scopes=scopes,
+        secret_env="CAP_CORE_IDENTITY_CLIENT_SECRET",
+        environ=environ,
+    )
+
+
 def authenticate_service(
     verifier: ServiceTokenVerifier, authorization: str | None
 ) -> ServicePrincipal:
