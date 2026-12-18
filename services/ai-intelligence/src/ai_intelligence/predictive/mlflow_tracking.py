@@ -313,8 +313,12 @@ class M1MlflowTracker:
                     "end_time": int(time.time() * 1000),
                 },
             )
-            persisted = self._json(
-                "POST", "/api/2.0/mlflow/runs/get", {"run_id": run_id}
+            persisted = self._request(
+                "GET",
+                "/api/2.0/mlflow/runs/get?"
+                + urllib.parse.urlencode({"run_id": run_id}),
+                None,
+                content_type="application/json",
             )
             persisted_run = persisted.get("run")
             persisted_info = (

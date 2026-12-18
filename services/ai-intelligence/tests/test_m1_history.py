@@ -169,8 +169,6 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
                 return {"experiment": {"experiment_id": "42"}}
             if path.endswith("runs/create"):
                 return {"run": {"info": {"run_id": "run-test"}}}
-            if path.endswith("runs/get"):
-                return {"run": {"info": {"status": "FINISHED"}}}
             return {}
 
         def _request(
@@ -182,6 +180,9 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
             content_type: str,
         ) -> dict[str, Any]:
             if method == "GET":
+                if path.startswith("/api/2.0/mlflow/runs/get?run_id="):
+                    assert path.endswith("run_id=run-test")
+                    return {"run": {"info": {"status": "FINISHED"}}}
                 assert path.startswith(
                     "/api/2.0/mlflow/experiments/get-by-name?experiment_name="
                 )
