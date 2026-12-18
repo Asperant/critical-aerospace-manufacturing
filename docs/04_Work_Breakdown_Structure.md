@@ -4321,7 +4321,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-HITL-APPROVAL |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/approval-audit/src/cap_approval_audit/records.py`; `packages/approval-audit/src/cap_approval_audit/store.py`; `packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql`; `packages/approval-audit/tests/` |
 
 **Purpose.** Persist approvals as canonical application data with a complete audit chain from proposal to verified effect.
 
