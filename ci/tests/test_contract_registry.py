@@ -267,6 +267,7 @@ def test_non_object_declaration_is_rejected(value: object) -> None:
 def test_repository_registry_loads_and_verifies() -> None:
     registry = Registry.load(REGISTRY_DIR)
     assert registry.contract_ids() == (
+        "ai.evidence.v1",
         "ai.prediction.v1",
         "ai.root-cause-assessment.v1",
         "ai.tool-interface.v1",
@@ -293,6 +294,25 @@ def test_repository_registry_loads_and_verifies() -> None:
         "vision.inspection-observation.v1",
     )
     registry.verify(REPO)
+
+
+def test_ai_evidence_declaration_preserves_evidence_and_authority_boundaries() -> None:
+    declaration = Registry.load(REGISTRY_DIR).get("ai.evidence.v1")
+
+    assert declaration.contract_type == "ARTIFACT"
+    assert declaration.canonical_producer == "ai-intelligence"
+    assert declaration.authority_level == (
+        "AI RCA evidence representation only; documentary retrieval is not "
+        "operational truth and no evidence grants canonical manufacturing "
+        "mutation or protected-action execution authority"
+    )
+    assert "cannot be relabeled" in declaration.semantics["evidence_classes"]
+    assert "RELEVANCE_ONLY" in declaration.semantics["documentary_binding"]
+    assert "does not promote" in declaration.semantics["operational_binding"]
+    assert {fixture.path for fixture in declaration.fixtures} == {
+        "services/ai-intelligence/contracts/v1/evidence.documentary.json",
+        "services/ai-intelligence/contracts/v1/evidence.operational.json",
+    }
 
 
 def test_file_name_must_equal_the_contract_id(tmp_path: Path) -> None:
