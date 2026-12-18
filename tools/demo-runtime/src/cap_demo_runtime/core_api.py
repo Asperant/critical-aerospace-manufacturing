@@ -38,6 +38,13 @@ from manufacturing_core.facility_state_v1 import (
     FacilitySnapshotQueryError,
     query_core_facility_state_v1,
 )
+from manufacturing_core.identity_snapshot_v1 import (
+    QueryReferenceError as IdentitySnapshotQueryError,
+)
+from manufacturing_core.identity_snapshot_v1 import (
+    SimulatorIdentitySnapshotRequestV1,
+    query_simulator_identity_snapshot_v1,
+)
 from manufacturing_core.observability import (
     CORRELATION_HEADER,
     CoreHealth,
@@ -59,6 +66,8 @@ from .service_auth import (
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
     FACILITY_STATE_READ_SCOPE,
+    SIMULATOR_HISTORY_CLIENT_ID,
+    SIMULATOR_IDENTITY_READ_SCOPE,
     authenticate_service,
     core_service_verifier,
 )
@@ -230,6 +239,59 @@ def create_app() -> FastAPI:
                 status_code=503, detail="facility snapshot unavailable"
             ) from exc
         return result.as_contract()
+
+    @app.post("/v1/simulator/identity-snapshot")
+    def simulator_identity_snapshot(  # pyright: ignore[reportUnusedFunction]
+        body: dict[str, object], request: Request
+    ) -> dict[str, object]:
+        """Read the exact Core identity closure for Simulator history binding.
+
+        This is the single read-only operation granted to cap-simulator-history.
+        The context fields are query selectors, not evidence that a Simulator
+        run corresponds to Core state. Core returns its canonical identities
+        and content digest; the Simulator owns and verifies its own run facts.
+        """
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+            if principal.client_id != SIMULATOR_HISTORY_CLIENT_ID:
+                raise ServiceAuthError("CLIENT_NOT_ALLOWED")
+            principal.require_scope(SIMULATOR_IDENTITY_READ_SCOPE)
+            principal.require_exact_scopes(frozenset({SIMULATOR_IDENTITY_READ_SCOPE}))
+        except ServiceAuthError as exc:
+            status = (
+                503
+                if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                else 401
+                if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                else 403
+            )
+            raise HTTPException(
+                status_code=status, detail="Core identity query denied"
+            ) from exc
+        try:
+            query = SimulatorIdentitySnapshotRequestV1.model_validate(body)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="Core identity query contract rejected"
+            ) from exc
+        if query.world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                result = query_simulator_identity_snapshot_v1(
+                    CoreRepository(connection), query
+                )
+        except IdentitySnapshotQueryError as exc:
+            raise HTTPException(
+                status_code=404, detail="Core identity reference unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="Core identity snapshot unavailable"
+            ) from exc
+        return result.model_dump(mode="json")
 
     @app.post("/v1/commands")
     def command(body: dict[str, object], request: Request) -> dict[str, object]:

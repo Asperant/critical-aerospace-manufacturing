@@ -30,6 +30,8 @@ from cap_service_auth import (
 
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
+SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
+SIMULATOR_HISTORY_CLIENT_ID = "cap-simulator-history"
 DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
 KEYCLOAK_ISSUER = "http://keycloak:8080/realms/cap-platform"
 KEYCLOAK_JWKS_URL = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
