@@ -52,6 +52,29 @@ class RunExport(TypedDict):
     final_state_digest: str
 
 
+class ExportedEvent(TypedDict):
+    kind: str
+    time: int
+    world_id: str
+    correlation_id: str
+    provenance: str
+    attributes: dict[str, str]
+
+
+class HistoryRecord(TypedDict):
+    provenance_class: str
+    scenario_id: str
+    scenario_version: str
+    scenario_family: str
+    scenario_config_sha256: str
+    seed_set_id: str
+    seed_set_version: str
+    seed: int
+    simulator_version: str
+    simulation_time_unit: str
+    event: ExportedEvent
+
+
 class OperationalHistoryBundle(TypedDict):
     schema_version: str
     provenance_class: str
