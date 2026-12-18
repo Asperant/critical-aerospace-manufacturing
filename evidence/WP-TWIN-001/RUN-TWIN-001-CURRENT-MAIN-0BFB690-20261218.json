@@ -65,5 +65,11 @@
     "evidence_state_promotion": false
   },
   "result": "PASS for selected WP-TWIN-001 technical DoD at exact main 0bfb690; broader scenario and downstream readiness remain pending.",
-  "claim_boundary": "No AV-SCEN-01, E2E-01, EV-L5, deployed service-identity acceptance, broader integration readiness, factory or production-performance claim."
+  "claim_boundary": "No AV-SCEN-01, E2E-01, EV-L5, deployed service-identity acceptance, broader integration readiness, factory or production-performance claim.",
+  "latest_main_context": {
+    "revision": "44412a22977c6f8822290b190c623131d7138957",
+    "t1_integration": "SKIPPED by path-scope gate",
+    "relevant_paths_unchanged_from_tested_revision": true,
+    "comparison": "git diff 0bfb690..44412a2 -- services/operational-twin, ci/integration/test_core_outbox_twin.py, services/manufacturing-core produced no changed paths"
+  }
 }

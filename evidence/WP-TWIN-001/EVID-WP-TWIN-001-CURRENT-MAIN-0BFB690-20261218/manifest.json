@@ -22,7 +22,7 @@
     },
     {
       "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-0BFB690-20261218.json",
-      "sha256": "93d4346fc3ea9af5a0115a85645d8d72303bc59b57d14952ad45ab366a99f33c"
+      "sha256": "20a03dca6779059d7011cfc1ce2d2f85a5cfa66aafe97a2edc2815d2cdc95b88"
     },
     {
       "path": "evidence/WP-TWIN-001/CI-RUNS-0BFB690-20261218.json",
@@ -30,7 +30,7 @@
     },
     {
       "path": "evidence/WP-TWIN-001/POST-MERGE-2026-12-08.json",
-      "sha256": "b1fb8b488d4eec62294638aae033a83bed3c416a1d4a5a18cd2e674afb779c94"
+      "sha256": "96dafc9e39364c305388eaea51c4b059c036a9819cbb1808f60865baa2ccacf9"
     },
     {
       "path": "evidence/WP-TWIN-001/POST-MERGE-HISTORY-DB12084-2026-12-08.json.txt",
@@ -110,11 +110,11 @@
     },
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "ec9d9c4306fb74f632f5273abf946b75bd784d25c459ee56fe3531e8749ea999"
+      "sha256": "27ce59aeab0425faf5dadd4ef9912f4f6d16c217ff5ebec081d764e6631cecf9"
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "39d5971e2ddaa79436d717cac12fc8b3a685fca11366a63468101d0d4b14d2f6"
+      "sha256": "ceb12c6b40df48020f176be03812d6b1e6505703a4a213fcfb9a166c57ff3975"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
@@ -122,7 +122,7 @@
     },
     {
       "path": "traceability/generated/requirements.csv",
-      "sha256": "db6a3a2e5e0015b4b0993de058fca386f50f01d55fc86ab9a1375f461ce6d015"
+      "sha256": "e1f71a4e2830206369374c6fe23f60cf85a1b30eb626c9ae3c1f804277362c51"
     }
   ]
 }
