@@ -299,6 +299,8 @@ def test_partition_evaluation_records_validation_and_keeps_final_sealed() -> Non
             decision_threshold=0.5,
             max_false_alarms_per_exposure_unit=0.1,
         )
+
+
 def test_baseline_comparison_is_descriptive_and_does_not_promote() -> None:
     dataset = _dataset()
     prior = calibrate_on_validation(

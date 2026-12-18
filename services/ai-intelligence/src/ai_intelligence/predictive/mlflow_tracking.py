@@ -45,11 +45,15 @@ class M1MlflowTracker:
             headers={"Content-Type": content_type},
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            with urllib.request.urlopen(
+                request, timeout=self.timeout_seconds
+            ) as response:
                 payload = response.read()
         except urllib.error.HTTPError as error:
             if error.code == 404:
-                raise M1MlflowError("MLflow resource does not exist (HTTP 404)") from error
+                raise M1MlflowError(
+                    "MLflow resource does not exist (HTTP 404)"
+                ) from error
             raise M1MlflowError(
                 f"MLflow {method} {path} returned HTTP {error.code}"
             ) from error
@@ -75,10 +79,12 @@ class M1MlflowTracker:
 
     def _experiment_id(self, name: str) -> str:
         try:
-            response = self._json(
-                "POST",
-                "/api/2.0/mlflow/experiments/get-by-name",
-                {"experiment_name": name},
+            response = self._request(
+                "GET",
+                "/api/2.0/mlflow/experiments/get-by-name?"
+                + urllib.parse.urlencode({"experiment_name": name}),
+                None,
+                content_type="application/json",
             )
         except M1MlflowError as error:
             if "HTTP 404" not in str(error):
@@ -132,8 +138,7 @@ class M1MlflowTracker:
 
         for evaluation in training.calibration_evaluations:
             prefix = (
-                f"calibration/{evaluation.algorithm.value}/"
-                f"{evaluation.target_key}"
+                f"calibration/{evaluation.algorithm.value}/" f"{evaluation.target_key}"
             )
             add(prefix, evaluation)
         for comparison in training.comparisons:
@@ -167,7 +172,10 @@ class M1MlflowTracker:
                         "key": "cap.split_manifest_sha256",
                         "value": dataset.split_manifest.manifest_sha256,
                     },
-                    {"key": "cap.feature_set_version", "value": dataset.feature_set_version},
+                    {
+                        "key": "cap.feature_set_version",
+                        "value": dataset.feature_set_version,
+                    },
                     {
                         "key": "cap.label_definition_version",
                         "value": dataset.label_definition_version,
@@ -229,14 +237,23 @@ class M1MlflowTracker:
                         {"key": "model_version", "value": model_version},
                         {"key": "training_algorithm", "value": "B0+B2"},
                         {"key": "calibration_method", "value": "isotonic-validation"},
-                        {"key": "source_run_count", "value": str(len(dataset.source_runs))},
+                        {
+                            "key": "source_run_count",
+                            "value": str(len(dataset.source_runs)),
+                        },
                         {"key": "feature_window_ticks", "value": "50"},
                         {"key": "target_horizons_ticks", "value": "10,30,60"},
                     ],
                     "metrics": self._metrics(training),
                     "tags": [
-                        {"key": "cap.model_package_sha256", "value": package.package_sha256},
-                        {"key": "cap.model_artifact_sha256", "value": package.model_artifact_sha256},
+                        {
+                            "key": "cap.model_package_sha256",
+                            "value": package.package_sha256,
+                        },
+                        {
+                            "key": "cap.model_artifact_sha256",
+                            "value": package.model_artifact_sha256,
+                        },
                     ],
                 },
             )
@@ -269,7 +286,11 @@ class M1MlflowTracker:
             self._json(
                 "POST",
                 "/api/2.0/mlflow/runs/update",
-                {"run_id": run_id, "status": "FINISHED", "end_time": int(time.time() * 1000)},
+                {
+                    "run_id": run_id,
+                    "status": "FINISHED",
+                    "end_time": int(time.time() * 1000),
+                },
             )
             persisted = self._json(
                 "POST", "/api/2.0/mlflow/runs/get", {"run_id": run_id}
@@ -278,7 +299,10 @@ class M1MlflowTracker:
             persisted_info = (
                 persisted_run.get("info") if isinstance(persisted_run, dict) else None
             )
-            if not isinstance(persisted_info, dict) or persisted_info.get("status") != "FINISHED":
+            if (
+                not isinstance(persisted_info, dict)
+                or persisted_info.get("status") != "FINISHED"
+            ):
                 raise M1MlflowError("MLflow did not persist the completed run status")
         except Exception:
             self.fail_run(run_id)

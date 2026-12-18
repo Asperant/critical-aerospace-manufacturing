@@ -34,8 +34,7 @@ def main() -> int:
         code_revision=args.code_revision,
     )
     artifact_ref = (
-        f"mlflow-artifacts:/{experiment_id}/{run_id}/artifacts/"
-        "m1-model-artifact.bin"
+        f"mlflow-artifacts:/{experiment_id}/{run_id}/artifacts/" "m1-model-artifact.bin"
     )
     try:
         training = train_m1_from_history(

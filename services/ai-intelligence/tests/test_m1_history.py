@@ -153,6 +153,7 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
     tmp_path: Path,
 ) -> None:
     export_dir = _fixture_export(tmp_path / "export")
+
     class RecordingTracker(M1MlflowTracker):
         def __init__(self) -> None:
             super().__init__("http://mlflow.test")
@@ -179,6 +180,11 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
             *,
             content_type: str,
         ) -> dict[str, Any]:
+            if method == "GET":
+                assert path.startswith(
+                    "/api/2.0/mlflow/experiments/get-by-name?experiment_name="
+                )
+                return {"experiment": {"experiment_id": "42"}}
             assert method == "PUT"
             assert content_type == "application/octet-stream"
             assert body is not None
@@ -211,22 +217,32 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
     )
     assert run_id == "run-test"
     assert set(tracker.artifacts) == {"m1-model-package.json", "m1-model-artifact.bin"}
-    assert tracker.artifacts["m1-model-artifact.bin"] == training.model_package.model_artifact
+    assert (
+        tracker.artifacts["m1-model-artifact.bin"]
+        == training.model_package.model_artifact
+    )
     assert len(training.calibration_evaluations) == 6
     assert {item.partition.value for item in training.calibration_evaluations} == {
         "VALIDATION"
     }
     log_batch = next(
-        body for _, path, body in tracker.json_requests if path.endswith("runs/log-batch")
+        body
+        for _, path, body in tracker.json_requests
+        if path.endswith("runs/log-batch")
     )
-    assert any(metric["key"].startswith("calibration/") for metric in log_batch["metrics"])
+    assert any(
+        metric["key"].startswith("calibration/") for metric in log_batch["metrics"]
+    )
     assert any(metric["key"].startswith("test/") for metric in log_batch["metrics"])
     create = next(
         body for _, path, body in tracker.json_requests if path.endswith("runs/create")
     )
     tags = {tag["key"]: tag["value"] for tag in create["tags"]}
     assert tags["cap.dataset_version"] == training.dataset.dataset_version
-    assert tags["cap.split_manifest_sha256"] == training.dataset.split_manifest.manifest_sha256
+    assert (
+        tags["cap.split_manifest_sha256"]
+        == training.dataset.split_manifest.manifest_sha256
+    )
     assert tags["cap.oracle_data_included"] == "false"
     assert tags["cap.final_partition_accessed"] == "false"
     assert tags["cap.dataset_version"] == dataset.dataset_version
