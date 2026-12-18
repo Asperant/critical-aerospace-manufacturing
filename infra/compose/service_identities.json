@@ -219,6 +219,10 @@
     "demo-ui": {
       "secrets": [],
       "identities": []
+    },
+    "ingress": {
+      "secrets": [],
+      "identities": []
     }
   },
   "anonymous": {
