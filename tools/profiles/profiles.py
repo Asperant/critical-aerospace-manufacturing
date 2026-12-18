@@ -96,7 +96,10 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
         if record.get("schema") != "cap.benchmark-definition/v1":
             continue
         measurement = records.get(str(record.get("measurement_profile")))
-        if measurement is None or measurement.get("schema") != "cap.measurement-profile/v1":
+        if (
+            measurement is None
+            or measurement.get("schema") != "cap.measurement-profile/v1"
+        ):
             problems.append(
                 f"{name}: measurement profile {record.get('measurement_profile')!r} is not a record"
             )
@@ -111,9 +114,13 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
                 f"{name}: hardware profile {record.get('hardware_profile')!r} is not a record"
             )
         elif record.get("status") == "ACTIVE" and hardware.get("status") != "ACCEPTED":
-            problems.append(f"{name}: active benchmark requires an accepted hardware profile")
+            problems.append(
+                f"{name}: active benchmark requires an accepted hardware profile"
+            )
         if record.get("status") == "ACTIVE" and measurement.get("status") != "ACCEPTED":
-            problems.append(f"{name}: active benchmark requires an accepted measurement profile")
+            problems.append(
+                f"{name}: active benchmark requires an accepted measurement profile"
+            )
     return problems
 
 
