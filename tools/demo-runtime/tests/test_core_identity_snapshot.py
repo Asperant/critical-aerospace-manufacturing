@@ -45,7 +45,9 @@ class _Verifier:
 
 class _Connection:
     def transaction(self):
-        return nullcontext()
+        raise AssertionError(
+            "identity snapshot query owns its consistent-read transaction"
+        )
 
 
 @pytest.fixture
