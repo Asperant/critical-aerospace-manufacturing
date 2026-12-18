@@ -136,7 +136,8 @@ original deadline; an expired, revoked, self or mismatched approval ends the wai
 once needed approval keeps needing it even if policy relaxes. Only a verified canonical effect
 gives `COMPLETED`; an unknown one gives `MANUAL_INTERVENTION_REQUIRED` with
 `UNKNOWN_VERIFY_REQUIRED`, with no resend and no reversal. Timeout and verification bounds have no
-defaults.
+defaults. The result keeps the policy revision the instance was validated under and, beside it,
+the revision checked by each submit attempt.
 
 An instance that stops before sending (cancel, timeout, denial, provider failure) reports
 `CANCELLED` or `FAILED`, an `end_reason`, `sent=False` and **no action outcome**: another instance

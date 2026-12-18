@@ -188,7 +188,8 @@ def test_an_automatic_action_is_sent_once_and_completes_on_the_verified_effect()
         "SINGLE_PROTECTED_ACTION",
         1,
     )
-    assert result.policy_revision
+    assert result.initial_policy_revision == POLICY.policy_version
+    assert result.submit_policy_revisions == (POLICY.policy_version,)
 
 
 def test_an_approved_action_waits_then_revalidates_and_completes() -> None:
@@ -537,14 +538,104 @@ def test_a_malformed_verification_answer_after_a_send_stays_unknown(
 def test_a_submission_without_a_decision_is_treated_as_possibly_sent() -> None:
     class Broken(GuardActivities):
         async def submit(self, *args: Any, **kwargs: Any) -> Any:
-            sent = await super().submit(*args, **kwargs)
-            return replace(sent, decision="ALLOWED")  # pyright: ignore
+            report = await super().submit(*args, **kwargs)
+            broken = replace(report.submission, decision="ALLOWED")  # pyright: ignore
+            return replace(report, submission=broken)
 
     flow = Flow(NARROW)
     flow.core = Script(NOT_FOUND)
     result = flow.run(activities=flow.activities(Broken))
     assert outcome_of(result).state is S.UNKNOWN_VERIFY_REQUIRED
     assert result.sent is None and flow.sends == 1
+
+
+# ---- policy provenance (AUTO-INV-10)
+
+V = POLICY.policy_version
+
+
+class AnyVersion:
+    """The real classification reported under the context's own version."""
+
+    def evaluate(self, context: Any) -> Any:
+        known = dict(context) | {"policy_version": V}
+        return replace(POLICY.evaluate(known), policy_version=context["policy_version"])
+
+
+@pytest.mark.parametrize(
+    ("changed", "checked"),
+    [
+        (context(policy_version="0.0.0"), "0.0.0"),
+        (context(state_fresh=False), V),
+        (None, None),
+        (RuntimeError("down"), None),
+    ],
+    ids=["unknown-version", "denied", "absent", "down"],
+)
+def test_a_policy_change_during_the_wait_keeps_the_original_revision(
+    changed: Any, checked: str | None
+) -> None:
+    flow = Flow()
+
+    def change() -> None:
+        flow.contexts.value = changed
+
+    result = flow.run(decided(hook=change))
+    assert_nothing_sent(flow, result, W.FAILED, E.NOT_ALLOWED_TO_SEND)
+    assert result.initial_policy_revision == V
+    assert result.submit_policy_revisions == (checked,)
+
+
+def test_a_newer_allowing_policy_is_reported_beside_the_original() -> None:
+    flow = Flow()
+
+    def change() -> None:
+        flow.contexts.value = context(policy_version="9.9.9")
+
+    activities = GuardActivities(
+        gate=ActionGate(AnyVersion()),
+        policy_contexts=flow.contexts,
+        command_schema=SCHEMA,
+        state=flow.case.providers,
+        approvals=flow.case.providers,
+        validator=flow.case.providers,
+        submitter=flow.case.submitter,
+        approval_requester=flow,
+        effects=EffectPorts(flow.core, flow.twin),
+    )
+    result = flow.run(decided(hook=change), activities=activities)
+    assert result.state is W.COMPLETED and flow.sends == 1
+    assert (result.initial_policy_revision, result.submit_policy_revisions) == (
+        V,
+        ("9.9.9",),
+    )
+
+
+def test_every_submit_attempt_is_in_the_history_and_no_attempt_is_empty() -> None:
+    early = Flow()
+    facts = early.case.providers.facts
+    genuine, facts["approval"] = facts["approval"], None
+
+    def approve() -> None:
+        facts["approval"] = genuine
+
+    result = early.run(decided(10), decided(60, hook=approve))
+    assert result.submit_policy_revisions == (V, V) and early.sends == 1
+    silent = Flow().run()
+    assert silent.submit_policy_revisions == () and silent.initial_policy_revision == V
+    refused = Flow()
+    refused.contexts.value = context(state_fresh=False)
+    denied = refused.run()
+    assert denied.initial_policy_revision == V and denied.submit_policy_revisions == ()
+
+
+def test_an_attempt_that_never_reaches_the_policy_reports_no_revision() -> None:
+    flow = Flow(NARROW)
+    shared = flow.activities()
+    flow.run(activities=shared)
+    again = flow.run(activities=shared)
+    assert again.initial_policy_revision == V
+    assert again.submit_policy_revisions == (None,) and flow.sends == 1
 
 
 def test_a_failing_submit_activity_is_treated_as_possibly_sent() -> None:

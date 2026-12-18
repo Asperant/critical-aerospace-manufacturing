@@ -20,6 +20,7 @@ from __future__ import annotations
 import contextlib
 import copy
 from collections.abc import Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -136,6 +137,15 @@ class ApprovalRequester(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class SubmitReport:
+    """One submit attempt and the policy revision the guard actually checked in it;
+    ``None`` when no policy answer was obtained."""
+
+    submission: Submission
+    checked_policy_revision: str | None
+
+
 class WorkflowActivities(Protocol):
     async def validate(
         self, binding: ActionBinding, command: Mapping[str, Any]
@@ -150,13 +160,17 @@ class WorkflowActivities(Protocol):
         *,
         approval_required: bool,
         now: datetime,
-    ) -> Submission:
+    ) -> SubmitReport:
         """Revalidate and send. An engine must never retry this automatically; the
         workflow calls it again only after it reported that nothing was sent because
         the approval is still pending."""
         ...
 
     async def verify(self, request: EffectRequest) -> Attempt: ...
+
+
+# The policy revisions answered during the current submit attempt.
+_CHECKED: ContextVar[list[str] | None] = ContextVar("automation_checked", default=None)
 
 
 class _KeepsApproval:
@@ -168,6 +182,9 @@ class _KeepsApproval:
 
     def evaluate(self, binding: ActionBinding) -> PolicyFact | None:
         fact = self._inner.evaluate(binding)
+        checked = _CHECKED.get()
+        if checked is not None and isinstance(fact, PolicyFact) and fact.well_formed():
+            checked.append(fact.policy_revision)
         if fact is None or binding.action_id not in self.required:
             return fact
         return replace(fact, human_approval_required=True)
@@ -219,10 +236,16 @@ class GuardActivities:
         *,
         approval_required: bool,
         now: datetime,
-    ) -> Submission:
+    ) -> SubmitReport:
         if approval_required:
             self._policy.required.add(binding.action_id)
-        return self._guard.submit(binding, command, now=now)
+        checked: list[str] = []
+        token = _CHECKED.set(checked)
+        try:
+            submission = self._guard.submit(binding, command, now=now)
+        finally:
+            _CHECKED.reset(token)
+        return SubmitReport(submission, checked[-1] if checked else None)
 
     async def verify(self, request: EffectRequest) -> Attempt:
         return verify_attempt(request, self._effects)
@@ -236,6 +259,10 @@ class WorkflowResult:
     ``None`` when the submit activity failed so that it cannot be known.
     ``outcome`` is the action's outcome; it is ``None``, with ``end_reason`` set,
     when this instance stopped without anything establishing one.
+
+    ``initial_policy_revision`` is the version this instance was validated under and
+    is never replaced. ``submit_policy_revisions`` has one entry per submit attempt:
+    the version the guard checked, or ``None`` when it obtained no policy answer.
     """
 
     workflow_id: str
@@ -245,7 +272,8 @@ class WorkflowResult:
     outcome: AutomationOutcome | None
     end_reason: WorkflowEndReason | None
     lifecycle: tuple[str, ...]
-    policy_revision: str | None
+    initial_policy_revision: str | None
+    submit_policy_revisions: tuple[str | None, ...]
     sent: bool | None
     cancel_requested: bool
     guard_reasons: tuple[Reason, ...]
@@ -298,7 +326,8 @@ class _Run:
         self.activities = activities
         self.runtime = runtime
         self.lifecycle = [WorkflowState.CREATED.value, WorkflowState.RUNNING.value]
-        self.policy_revision: str | None = None
+        self.initial_policy_revision: str | None = None
+        self.submit_policy_revisions: list[str | None] = []
         self.sent: bool | None = False
         self.cancel_requested = False
         self.guard_reasons: tuple[Reason, ...] = ()
@@ -313,13 +342,11 @@ class _Run:
             )
         except Exception:
             policy = None
-        if (
-            not isinstance(policy, PolicyFact)
-            or not policy.well_formed()
-            or policy.decision != POLICY_ALLOW
-        ):
+        if not isinstance(policy, PolicyFact) or not policy.well_formed():
             return self._not_sent(WorkflowState.FAILED)
-        self.policy_revision = policy.policy_revision
+        self.initial_policy_revision = policy.policy_revision
+        if policy.decision != POLICY_ALLOW:
+            return self._not_sent(WorkflowState.FAILED)
         if policy.human_approval_required:
             return await self._approve_and_submit(approval_timeout, verification)
         if (ended := await self._stop_before_send()) is not None:
@@ -382,14 +409,18 @@ class _Run:
     async def _submit(self, approval_required: bool) -> Submission | None:
         """``None`` when it cannot be known whether the command was sent."""
         try:
-            submission = await self.activities.submit(
+            report = await self.activities.submit(
                 self.binding,
                 copy.deepcopy(self.command),
                 approval_required=approval_required,
                 now=self.runtime.now(),
             )
         except Exception:
-            submission = None
+            report = None
+        submission, checked = None, None
+        if isinstance(report, SubmitReport):
+            submission, checked = report.submission, report.checked_policy_revision
+        self.submit_policy_revisions.append(checked if ident(checked) else None)
         if not isinstance(submission, Submission) or not isinstance(
             submission.decision, Decision
         ):
@@ -397,9 +428,6 @@ class _Run:
             return None
         self.sent = submission.sent
         self.guard_reasons = submission.decision.reasons
-        self.policy_revision = (
-            submission.decision.policy_revision or self.policy_revision
-        )
         return submission
 
     def _resolve(
@@ -511,7 +539,8 @@ class _Run:
             outcome,
             end_reason,
             tuple(self.lifecycle),
-            self.policy_revision,
+            self.initial_policy_revision,
+            tuple(self.submit_policy_revisions),
             self.sent,
             self.cancel_requested,
             self.guard_reasons,
@@ -536,6 +565,7 @@ __all__ = [
     "GuardActivities",
     "Signal",
     "SignalKind",
+    "SubmitReport",
     "WaitReason",
     "WorkflowActivities",
     "WorkflowEndReason",
