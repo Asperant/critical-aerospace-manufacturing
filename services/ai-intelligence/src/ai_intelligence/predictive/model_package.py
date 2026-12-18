@@ -179,6 +179,25 @@ def build_m1_model_package(
         "dataset_version": dataset.dataset_version,
         "split_manifest_id": dataset.split_manifest.split_id,
         "split_manifest_sha256": dataset.split_manifest.manifest_sha256,
+        "source_runs": [
+            {
+                "scenario_id": source.scenario_id,
+                "scenario_version": source.scenario_version,
+                "seed_set_id": source.seed_set_id,
+                "seed_set_version": source.seed_set_version,
+                "seed": source.seed,
+                "world_id": source.world_id,
+                "simulator_version": source.simulator_version,
+                "scenario_revision_sha256": source.scenario_revision_sha256,
+                "simulation_run_id": source.simulation_run_id,
+                "event_history_sha256": source.event_history_sha256,
+                "simulation_time_unit": source.simulation_time_unit,
+                "event_count": source.event_count,
+                "provenance_class": source.provenance_class,
+                "oracle_data_included": source.oracle_data_included,
+            }
+            for source in dataset.source_runs
+        ],
         "feature_set_version": dataset.feature_set_version,
         "label_definition_version": dataset.label_definition_version,
         "calibration_version": calibration_version,

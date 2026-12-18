@@ -436,7 +436,7 @@ All 217 edges. Columns follow Item 66 "Dependency Registry" fields. *Pred owner*
 | DEP-045 | DN-RT-OBJ → DN-SIM-SNAPFORK | RUNTIME | SOFT | INTEGRATION | INTEGRATION_READY | M2 (S4) | Yavuz | Batu | — | snapshot checkpoints stored as object artifacts | DR-3 |
 | DEP-046 | DN-SIM-KERNEL → DN-SIM-ORACLE | CAPABILITY | HARD | START | COMPONENT_READY | S3 | Batu | Batu | F0 | Oracle stream namespace separated | DR-1 |
 | DEP-047 | DN-SEC-BASE → DN-SIM-ORACLE | CAPABILITY | HARD | MILESTONE_EXIT | INTEGRATION_READY | E2E-01 (end S5) | Yavuz | Batu | F0 | normal runtime credentials denied Oracle access (negative test) | DR-3 |
-| DEP-048 | DN-SIM-OPSEM → DN-SIM-SYNTH | CAPABILITY | HARD | START | COMPONENT_READY | S3–S4 | Batu | Batu | F4 | ScenarioInstances generated with versioned ScenarioVersion/SeedSet | DR-4 |
+| DEP-048 | DN-SIM-OPSEM → DN-SIM-SYNTH | CAPABILITY | HARD | START | COMPONENT_READY | S3–S4 | Batu | Batu | F4 | Repeatable versioned-and-seeded operational run from WP-SIM-003 with routing, queues, failures/repair, maintenance, holds and rework exercised; version/seed propagation and deterministic replay tests green | DR-4 |
 | DEP-049 | DN-SIM-OPSEM → DN-SIM-REALISM | EVIDENCE | HARD | FREEZE | EVALUATION_READY | M5→M6 | Batu | Batu | — | RealismReport RL-3 target recorded | DR-7 |
 
 ### 6.4 Vision (14)
@@ -1865,11 +1865,11 @@ DEP-048:
   semantics: {kind: CAPABILITY, strength: HARD, blocking_stage: START, required_readiness: COMPONENT_READY}
   need_by: "S3–S4"   # sprint 4
   fallback: F4
-  unblock_evidence: "ScenarioInstances generated with versioned ScenarioVersion/SeedSet"
-  precise_requirement: null
+  unblock_evidence: "Repeatable versioned-and-seeded operational run from WP-SIM-003 with routing, queues, failures/repair, maintenance, holds and rework exercised; version/seed propagation and deterministic replay tests green"
+  precise_requirement: "The producer operational adapter shall execute an immutable KernelScenarioConfig carrying scenario_id, scenario_version, seed, simulator_version, time_unit and horizon; preserve the supplied version, seed and time unit; and apply configured lot routing/queues, equipment failures and repair, planned maintenance, holds and directive-linked rework. Producer unit tests shall cover each operational behavior, caller-supplied version/seed propagation and deterministic replay. ScenarioVersion definitions/registry, SeedSet management, ScenarioInstances and generated operational-history export remain consumer WP-SIM-007 deliverables."
   risk_class: DR-4
   source: "Item 66 #49"
-  status: NOT_READY
+  status: READY
 DEP-049:
   predecessor: {node: DN-SIM-OPSEM, owner: "Batu"}
   successor: {node: DN-SIM-REALISM, owner: "Batu"}
@@ -2066,7 +2066,7 @@ DEP-065:
   precise_requirement: "AI must not wait for final Vision accuracy"
   risk_class: DR-1
   source: "Item 66 #58, #59, #117; Item 67 table"
-  status: NOT_READY
+  status: READY
 DEP-066:
   predecessor: {node: DN-AI-ORCH, owner: "Asrın"}
   successor: {node: DN-AI-RCA, owner: "Asrın"}
@@ -3835,7 +3835,7 @@ For original window labels Sx–Sy, Mx/My and Mx→My, the already-published §1
 | DEP-044 | DN-SIM-SNAPFORK at START | DN-SIM-KERNEL: DES kernel (event queue, clock, named RNG); COMPONENT_READY; snapshot/restore tests green | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-046 | DN-SIM-ORACLE at START | DN-SIM-KERNEL: DES kernel (event queue, clock, named RNG); COMPONENT_READY; Oracle stream namespace separated | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-047 | DN-SIM-ORACLE at MILESTONE_EXIT | DN-SEC-BASE: Security baseline: service identities, secrets sourcing, backend authz enforcement points; INTEGRATION_READY; normal runtime credentials denied Oracle access (negative test) | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
-| DEP-048 | DN-SIM-SYNTH at START | DN-SIM-OPSEM: Operational semantics (reentrant routing, queues, failures, maintenance, rework); COMPONENT_READY; ScenarioInstances generated with versioned ScenarioVersion/SeedSet | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
+| DEP-048 | DN-SIM-SYNTH at START | DN-SIM-OPSEM: Operational semantics (reentrant routing, queues, failures, maintenance, rework); COMPONENT_READY; repeatable immutable versioned/seeded operational run with routing, queues, failures/repair, maintenance, holds, rework and deterministic replay covered by producer tests | Producer prerequisite is bound by CHG-088 and evidence/WP-SIM-003/DEP-048-PRODUCER-PREREQUISITE.md. ScenarioVersion registry, SeedSet management, ScenarioInstances and history export remain WP-SIM-007 deliverables; this edge does not assert they are ready. |
 | DEP-049 | DN-SIM-REALISM at FREEZE | DN-SIM-OPSEM: Operational semantics (reentrant routing, queues, failures, maintenance, rework); EVALUATION_READY; RealismReport RL-3 target recorded | Existing EVIDENCE planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-051 | DN-VIS-SPLIT at START | DN-VIS-SYNTH: Synthetic Vision generator (owned data); COMPONENT_READY; versioned synthetic DatasetVersion | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-052 | DN-VIS-BASELINES at START | DN-VIS-SPLIT: Vision DatasetVersion / SplitManifest; COMPONENT_READY; SplitManifest committed | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |

@@ -1,0 +1,56 @@
+CHG-091:
+  title: Add bound independent schedule-validation evidence
+  trigger: The independent ScheduleValidator returns internal reports only, while Automation requires a versioned, exact-plan-bound validation fact and the active-schedule campaign needs explicit provenance gaps to remain denied.
+  reason: Publish a deterministic validator evidence artifact without changing RecoveryPlan v1 or elevating a partial result. Missing run, branch, active schedule and content-integrity bindings remain explicit and prevent VALID status.
+  class: C1
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Batuhan
+  application_control_item: WP-VALID-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-owner authorization in the S7 campaign continuation dated 2026-12-18 directs completion of the independent schedule-validation and provenance path under canonical Scheduler, Validator, Core and Automation responsibilities. This record is limited to an additive Validator-owned evidence artifact; CHG-018 requires zero development approvals.
+  scope:
+    - Add scheduler.schedule-validation-evidence.v1 as a versioned, closed Validator output bound to the exact plan, candidate, world and source snapshot revision.
+    - Include explicit nullable Scheduler run, branch and active schedule identity/revision bindings; null or unavailable values are unverified, never inferred.
+    - Make VALID impossible when any canonical constraint or required provenance/integrity binding remains unverified.
+    - Preserve INVALID findings, candidate-level findings, checked-at time and deterministic evidence digest.
+    - Keep RecoveryPlan v1 self-report unauthoritative and preserve the Validator's independence from planning algorithms and Core persistence.
+  invariants_preserved:
+    - ScheduleValidator is independent from the Scheduler candidate generator and never trusts its self-reported validation_result.
+    - Core owns active schedule authority and canonical manufacturing facts; this evidence artifact does not activate, approve or execute a plan.
+    - Missing run, branch, active schedule, resource, route, hold or integrity facts remain unavailable/incomplete and fail closed.
+    - Evidence digests establish content identity only; they are not signatures, authentication or producer authority.
+    - No dependency readiness, WP lifecycle state or Plane status is changed by this record.
+  affected_requirements: [FR-SCH-005]
+  affected_architecture: [ARCH-SCH-VALIDATOR]
+  affected_contracts:
+    - id: scheduler.schedule-validation-evidence.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation]
+  affected_work_packages: [WP-VALID-001]
+  affected_dependencies: [DEP-082]
+  affected_evidence:
+    - services/scheduler-service/src/schedule_validator/
+    - services/scheduler-service/contracts/v1/schedule-validation-evidence.v1.schema.json
+    - packages/contracts/registry/scheduler.schedule-validation-evidence.v1.json
+    - packages/contracts/producer-authorities.json
+    - services/scheduler-service/tests/test_schedule_validator.py
+  evidence_staleness:
+    question_answered: true
+    stale: ["The independent validator report has no versioned consumer contract and cannot bind Scheduler run/branch or Core active-schedule identity."]
+    unaffected:
+      - Existing RecoveryPlan v1 and Core scheduling-snapshot v1 wire shapes and consumers.
+      - Independent canonical constraint checks; partial validation remains INCOMPLETE.
+      - Existing authorization, approval, activation and idempotency rules.
+    rerun_required: ["Validator negative/incomplete binding tests", "contract registry compatibility and schema tests", "strict trace validation", "projectctl validation"]
+    limitation: "The artifact is evidence only, not a certificate or authority. Current v1 inputs leave run, branch, active schedule and several feasibility facts unavailable; no VALID or dispatch eligibility follows until canonical producers bind them."
+  security_authority_impact: NONE
+  rollout: "Add the Validator output contract additively. Consumers continue to deny absent, incomplete, invalid, unauthenticated or mismatched evidence. Later Core and Automation producer/consumer integrations remain under their own canonical WPs."
+  rollback: "Stop emitting scheduler.schedule-validation-evidence.v1 and retain the existing internal report and RecoveryPlan v1 behavior."
+  required_rerun: ["Independent Validator tests", "registry/schema compatibility checks", "Automation exact-plan binding tests when the authenticated consumer is integrated"]
+  documentation_updates: ["09_change/CHG-091.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6

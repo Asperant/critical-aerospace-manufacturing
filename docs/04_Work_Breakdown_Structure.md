@@ -1607,7 +1607,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-SIM-SYNTH |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-simulator/src/manufacturing_simulator/scenario_library.py`; `services/manufacturing-simulator/src/manufacturing_simulator/history_export.py`; `evidence/WP-SIM-007/` |
 
 **Purpose.** Produce versioned, seedable scenario families and the generated history that ML, Scheduler evaluation and RCA cases consume.
 
@@ -5934,6 +5934,8 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - policy enforcement points in Core and Automation
 - unknown-permission deny default
 - authorization negative suite
+- `DispatchLot@v1` ActionCatalog binding: default `UNCLASSIFIED`/`DENIED`; only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` is L2 after exact permission and deterministic canonical eligibility gates.
+- Core dispatch enforcement requires exact `core.lot.dispatch`; authorization input comes from the trusted authenticated service/actor boundary, never caller-supplied permission strings.
 
 **Major tasks.**
 - define enforcement points per protected action
