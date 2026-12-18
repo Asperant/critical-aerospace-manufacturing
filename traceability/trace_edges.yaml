@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: adedb38d72f25b24a324a0ecc85e7079e41b1064baac331f95a5e49aacd7c118
+  sha256: 7e543be4099fc278b993f981de8427f3e8f70b36c32ed8a61b1b53b7728d325a
 requirements:
   FR-GOV-001:
     meta:
@@ -1249,13 +1249,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-005: every InspectionObservation carries pipeline_identity (ModelVersions, PreprocessingVersion, ThresholdPolicyVersion, output schema); a test binds the runtime identity to committed, locked package records, and LOCK.json makes released ModelPackage records immutable (CI check). INSP-VIS-DATASET remains pending.'
     realization:
       surface: provenance fields (ModelVersion, PreprocessingVersion) on InspectionResult
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/provenance.py; services/vision-service/model-packages/LOCK.json; services/vision-service/src/vision_service/pipeline.py
   FR-VIS-008:
     meta:
       class: F1
@@ -1267,13 +1268,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-005: Platt calibration of vision-sv-defect-detector class confidence fitted on CALIBRATION only and pinned to a SYNTHETIC vision-synthetic-sv@1 FINAL_TEST report (ECE 0.198 -> 0.037); confidence_calibration is CALIBRATED only for confidences passed through a committed record; the runtime baseline stays UNCALIBRATED. BENCH-VIS-001 (real/public) remains pending.'
     realization:
       surface: confidence/uncertainty fields + calibration artifact
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/calibration.py; services/vision-service/calibrations/vision-sv-detector-platt/1.0.0.json; services/vision-service/training/calibrate.py
   FR-VIS-009:
     meta:
       class: F1
@@ -6868,7 +6870,9 @@ edges:
 - {"from": "FR-VIS-007", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-MODEL", "applicability": "PLANNED"}
 - {"from": "FR-VIS-007", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-007", "relation": "EXPOSED_BY", "to": "IC-VIS-002 InspectionResult", "applicability": "PLANNED"}
-- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/provenance.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/LOCK.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-007", "relation": "VERIFIED_BY", "to": "TEST-VIS-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-007", "relation": "VERIFIED_BY", "to": "INSP-VIS-DATASET", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "DERIVED_FROM", "to": "ITEM-16", "applicability": "PLANNED"}
@@ -6877,7 +6881,9 @@ edges:
 - {"from": "FR-VIS-008", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "EXPOSED_BY", "to": "IC-VIS-002 InspectionResult", "applicability": "PLANNED"}
-- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/calibration.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "repo:services/vision-service/calibrations/vision-sv-detector-platt/1.0.0.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/calibrate.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-008", "relation": "VERIFIED_BY", "to": "TEST-VIS-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "DERIVED_FROM", "to": "ITEM-16", "applicability": "PLANNED"}
