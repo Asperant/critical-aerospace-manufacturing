@@ -35,6 +35,25 @@ Approved project-owner decision on 2026-11-25, recorded in `09_change/CHG-082.ya
 
 ---
 
+## CHG-088 / WP-SIM-003 — Correct the DEP-048 producer START predicate
+
+Approved project-owner decision on 2026-12-17, recorded in `09_change/CHG-088.yaml`. DEP-048 no longer requires WP-SIM-007's own ScenarioInstances, ScenarioVersion registry and SeedSet deliverables before that consumer can start. Its HARD START predicate now names the repeatable, version-preserving and seeded operational run capability that WP-SIM-003 produces and binds that capability to producer tests. The consumer's scenario catalog, SeedSet management and history export remain open deliverables. This change does not assert either WP DONE or any downstream readiness.
+
+## CHG-089 / WP-SIM-007 + WP-ML-001 — Add explicit Simulator run and canonical-reference provenance
+
+Approved project-owner implementation authorization on 2026-12-18, recorded in `09_change/CHG-089.yaml`. The additive `simulator.operational-history-export.v2` contract gives each seeded run a deterministic identity and binds each event to exact scenario, seed, world, simulator/config revision and simulation tick/unit. Core-owned product-family, lot, route, operation, resource and serialized-component references carry an explicit `BOUND` or `UNBOUND` state; missing source identities are never inferred from Simulator identifiers. Existing v1 exports remain supported. This contract change does not bind absent Core data, create predictive labels, expose Oracle inputs, assert model performance, or change WP/dependency lifecycle state.
+
+Approved project-owner implementation authorization on 2026-12-18, recorded in `09_change/CHG-091.yaml`. The additive `scheduler.schedule-validation-evidence.v1` output binds the independent validator report to its exact plan, candidate, world and snapshot revision. Missing run, branch, active-schedule and content-integrity facts remain explicit and prevent a VALID result. The artifact conveys no approval or activation authority and does not change RecoveryPlan v1 or any lifecycle/readiness state.
+
+
+## CHG-083 / WP-CORE-001 — World-scoped facility-state snapshot
+
+Approved project-owner decision on 2026-12-10, recorded in `09_change/CHG-083.yaml`. The additive `core.facility-state-snapshot.v1` contract provides a provenance-bound, world/run/branch/as-of scoped operational cut for authenticated read-only Core query and rebuildable Twin projection. Core remains the canonical authority for manufacturing state; Simulator remains the authoritative producer of simulated physical execution and equipment observations. Core and Simulator revisions remain distinct and can only be combined under an explicit source binding. Unknown, unavailable, stale or incompatible state cannot be presented as complete. Existing `core.scheduling-snapshot.v1` and browser-facing facility-state v1 remain unchanged. Consumer and transport implementation, real PostgreSQL/NATS/Twin/BFF/browser acceptance, and their negative paths remain required under the named owner WPs; this change record does not claim that acceptance.
+
+## CHG-088 / WP-SIM-003 — Correct the DEP-048 producer START predicate
+
+Approved project-owner decision on 2026-12-17, recorded in `09_change/CHG-088.yaml`. DEP-048 no longer requires WP-SIM-007's own ScenarioInstances, ScenarioVersion registry and SeedSet deliverables before that consumer can start. Its HARD START predicate now names the repeatable, version-preserving and seeded operational run capability that WP-SIM-003 produces and binds that capability to producer tests. The consumer's scenario catalog, SeedSet management and history export remain open deliverables. This change does not assert either WP DONE or any downstream readiness.
+
 ## Table of Contents
 
 1. Doctrine and Scope
@@ -1361,6 +1380,20 @@ READY at CONTRACT_READY. It does not claim rework execution, transition
 commands, route position, persistence, Simulator-side fixture review,
 DEP-037/DEP-039 or any work-package DONE state.
 
+## CHG-086 — classify DispatchLot v1 with exact guarded-automation conditions
+
+CHG-086 / WP-SEC-003 is the approved C2 / CR-2 change for the exact
+`DispatchLot@v1` ActionCatalog binding. Its default is `UNCLASSIFIED` and
+`DENIED`; only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` can receive L2
+`AUTO_ALLOWED` after deterministic checks of authenticated actor/service,
+exact `core.lot.dispatch` permission, active validated schedule and revision,
+fresh expected lot revision, primary WorldID, lifecycle and execution state,
+holds, route operation, resources, policy and idempotency pass. Caller-supplied
+permission strings, wildcards, AI execution and demo permission widening never
+grant authority. Core's exact command permission guard remains before command
+acceptance and side effects. Trusted runtime schedule and actor bindings remain
+an integration requirement; this change does not claim authenticated
+AV-SCEN-03/04 acceptance or WP-SEC-003 DONE.
 ## CHG-087 — approve the initial dense RAG embedding profile
 
 CHG-087 / WP-RAG-002 records the owner-approved BAAI/bge-m3 model at immutable
@@ -1373,3 +1406,39 @@ out of scope until token mapping and profile compatibility are established.
 Resource/indexing/latency measurements and DEV/CAL quality evidence remain
 required; no benchmark, index-promotion or FINAL acceptance is claimed. Other
 OD-RAG-02 parameters remain deferred.
+
+## CHG-090 — govern M1 Simulator-history preparation and lineage
+
+CHG-090 / WP-ML-001 records an additive, versioned consumer mapping from
+`simulator.operational-history-export.v2` to M1 training data. It fixes a 50-tick
+observed feature window and 10/30/60 microsecond simulation-tick failure horizons,
+with source-run verification and DatasetVersion/ModelPackage lineage. The
+development split groups complete scenario seeds into TRAIN, VALIDATION and TEST;
+FINAL is not assigned and remains sealed. M1 machine identities remain explicitly
+Simulator-scoped. M2/M3 remain ineligible until the corresponding Core product,
+route and serialized-component/Vision identities are authoritatively bound. This
+implementation records the MLflow run before packaging, binds its exact run identity
+into the ModelPackage artifact reference, then logs the package, source and split
+lineage, calibration-set diagnostics, and held-out TEST comparisons. VALIDATION
+diagnostics share the partition used for calibration and are not unbiased performance
+estimates. This change does not alter CHG-088 or CHG-089, declare DEP-048 ready,
+promote a model, or claim real-factory performance.
+
+## CHG-092 — bind Simulator training history to canonical Core identities
+
+CHG-092 authorizes additive Core and Simulator contracts for M2/M3 data lineage.
+Core gains a nullable ProductFamily reference and a versioned exact-context query
+for ProductFamily, order, lot, route/visit, operation, resource and serialized
+component identities with their independent revisions. Existing `core.order-query.v1`
+remains unchanged. A missing ProductFamily stays null, and a consumer may bind
+history only to exact references returned by Core. Simulator remains the producer
+of synthetic operational history; it does not create Core identities or equate
+Core and Simulator revisions. Inspection observations remain a distinct Vision
+contract and must join through exact component, run and temporal provenance.
+
+This is a contract and producer capability change only. A digest does not prove
+authorization, freshness or cross-service correspondence. No production identity
+is seeded or inferred, no Oracle data enters predictive features, and M2/M3 remain
+ineligible until canonical source values and component-level operational/inspection
+history are present. CHG-088, CHG-089 and CHG-090 are unchanged; no dependency or
+WP lifecycle state is altered.

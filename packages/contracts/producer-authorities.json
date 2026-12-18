@@ -12,9 +12,24 @@
           "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
+          "family": "core.simulator-identity-snapshot",
+          "contract_type": "QUERY",
+          "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
           "family": "core.scheduling-snapshot",
           "contract_type": "SNAPSHOT",
           "authority_level": "Core/Twin read-only planning snapshot; no command, approval or execution authority"
+        },
+        {
+          "family": "core.facility-state-query",
+          "contract_type": "QUERY",
+          "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
+          "family": "core.facility-state-snapshot",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Core canonical manufacturing state plus attributed Simulator physical observations; read-only projection input"
         },
         {
           "family": "core.lot-held",
@@ -52,6 +67,11 @@
           "family": "ai.prediction",
           "contract_type": "EVENT",
           "authority_level": "AI prediction output only; no canonical manufacturing mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.root-cause-assessment",
+          "contract_type": "ARTIFACT",
+          "authority_level": "AI investigation output only; no canonical manufacturing mutation or protected-action execution authority"
         }
       ]
     },
@@ -64,6 +84,23 @@
           "family": "scheduler.recovery-plan",
           "contract_type": "ARTIFACT",
           "authority_level": "Scheduler PLAN proposal only; no validation certificate, approval, activation or execution authority"
+        },
+        {
+          "family": "scheduler.schedule-validation-evidence",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Independent validation evidence only; no approval, schedule activation or execution authority"
+        }
+      ]
+    },
+    {
+      "producer": "automation-service",
+      "semantic_owner": "Batuhan Kaya",
+      "source_roots": ["services/automation/contracts/"],
+      "contracts": [
+        {
+          "family": "automation.outcome",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry"
         }
       ]
     },
@@ -86,6 +123,11 @@
           "family": "simulator.dispatch-outcome",
           "contract_type": "EVENT",
           "authority_level": "Simulation operational fact about one intake; not Core canonical state and not an effect-verification result"
+        },
+        {
+          "family": "simulator.physical-facility-state",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Simulator-owned physical state only; Core correspondence is independently verified and no canonical manufacturing state or execution authority is conveyed"
         }
       ]
     },

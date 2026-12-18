@@ -1,0 +1,27 @@
+# WP-SEC-002 — service-to-service credentials (02 "Service-to-Service and Database
+# Security": unique service principals, credentials bounded by audience and
+# capability, network location is not authorization). Verifies Keycloak
+# client-credentials access tokens at a resource service and obtains them for a
+# calling service from a mounted secret file.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cap-service-auth"
+version = "0.1.0"
+description = "Service token verification and client-credentials provider (WP-SEC-002)"
+requires-python = ">=3.11"
+dependencies = ["PyJWT[crypto]>=2.15,<3", "httpx>=0.28,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:cacheprovider"
+markers = ["integration: needs a real Keycloak"]

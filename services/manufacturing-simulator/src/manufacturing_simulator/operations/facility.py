@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+from manufacturing_simulator.clock import TimeUnit
 from manufacturing_simulator.decision import DispatchIntake
 from manufacturing_simulator.dispatch import DispatchGate
 from manufacturing_simulator.errors import InvalidTimeError
@@ -318,12 +319,24 @@ class OperationalFacility:
             for _, e in sorted(self._equipment.items())
         )
 
-    def physical_view(self, now: int) -> PhysicalFacilityView:
-        """Physical facts at ``now``, the caller's kernel time. Changes nothing."""
+    def physical_view(
+        self,
+        now: int,
+        *,
+        simulation_run_id: str,
+        branch_id: str,
+    ) -> PhysicalFacilityView:
+        """Physical facts at ``now`` under an explicit run and branch binding."""
         if type(now) is not int or now < 0:
             raise InvalidTimeError("now must be a non-negative int")
+        if not isinstance(simulation_run_id, str) or not simulation_run_id.strip():
+            raise ValueError("simulation_run_id must be explicit and nonblank")
+        if not isinstance(branch_id, str) or not branch_id.strip():
+            raise ValueError("branch_id must be explicit and nonblank")
         return PhysicalFacilityView(
             world_id=self._config.world_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
             state_revision=self.state_revision,
             simulation_time=now,
             lots=tuple(
@@ -858,6 +871,8 @@ def scenario_config(
     horizon: int,
     simulator_version: str = "opsem-1",
     scenario_id: str = "facility",
+    scenario_version: str = "1",
+    time_unit: TimeUnit = TimeUnit.MICROSECOND,
 ) -> KernelScenarioConfig:
     """The kernel scenario that releases the lots and injects every configured disruption."""
     events: list[InitialEventSpec] = []
@@ -938,9 +953,10 @@ def scenario_config(
             )
     return KernelScenarioConfig(
         scenario_id=scenario_id,
-        scenario_version="1",
+        scenario_version=scenario_version,
         seed=seed,
         simulator_version=simulator_version,
         horizon=horizon,
+        time_unit=time_unit,
         initial_events=tuple(events),
     )

@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 import schedule_validator.validator as validator_module
-from cap_contracts.boundary import BoundaryValidator
+from cap_contracts.boundary import BoundaryValidator, ContractViolation
 from cap_contracts.registry import Registry
 from schedule_validator import (
     COVERAGE,
@@ -30,6 +30,7 @@ from schedule_validator import (
     unverified,
     validate,
 )
+from schedule_validator.evidence import encode_evidence
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / "services" / "scheduler-service" / "src"
@@ -104,6 +105,35 @@ def test_the_clean_candidate_is_incomplete_never_valid_and_says_what_is_unverifi
     )
     assert report.plan_content_digest == FIXTURE_PLAN["content_digest"]
     assert report.recommended_candidate_id == "FIXTURE-CAND-A"
+
+
+def test_evidence_is_deterministic_exactly_bound_and_fails_closed() -> None:
+    report = run()
+    evidence = encode_evidence(report)
+    assert evidence == encode_evidence(report)
+    assert evidence["status"] == "INCOMPLETE"
+    binding = evidence["source_binding"]
+    assert binding["world_id"] == "PRIMARY"
+    assert binding["snapshot_revision"] == SNAPSHOT["snapshot_revision"]
+    assert binding["plan_id"] == FIXTURE_PLAN["recovery_plan_id"]
+    assert binding["plan_content_digest"] == FIXTURE_PLAN["content_digest"]
+    assert binding["candidate_id"] == "FIXTURE-CAND-A"
+    assert binding["run_id"] is None
+    assert binding["branch_id"] is None
+    assert binding["active_schedule_id"] is None
+    assert binding["active_schedule_revision"] is None
+    assert evidence["plan_digest_integrity"] == "UNVERIFIED"
+    assert {"run_id", "branch_id", "active_schedule_id"} <= set(evidence["unverified"])
+
+
+def test_evidence_contract_rejects_a_valid_claim_with_missing_bindings() -> None:
+    registry = Registry.load(ROOT / "packages" / "contracts" / "registry")
+    evidence = encode_evidence(run())
+    evidence["status"] = "VALID"
+    with pytest.raises(ContractViolation):
+        BoundaryValidator(
+            registry.get("scheduler.schedule-validation-evidence.v1"), ROOT
+        ).validate(evidence, role="producer")
 
 
 def test_the_whole_fixture_plan_fails_because_one_candidate_is_infeasible() -> None:
