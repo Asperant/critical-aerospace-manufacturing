@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,7 @@ from ai_intelligence.predictive.m1_history import (
     build_m1_dataset,
     train_m1_from_history,
 )
-from ai_intelligence.predictive.mlflow_tracking import M1MlflowTracker
+from ai_intelligence.predictive.mlflow_tracking import M1MlflowError, M1MlflowTracker
 
 
 def _fixture_export(directory: Path) -> Path:
@@ -252,3 +253,34 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
     assert tags["cap.oracle_data_included"] == "false"
     assert tags["cap.final_partition_accessed"] == "false"
     assert tags["cap.dataset_version"] == dataset.dataset_version
+
+
+def test_mlflow_metric_normalization_rejects_name_collisions(tmp_path: Path) -> None:
+    export_dir = _fixture_export(tmp_path / "export")
+    experiment_id, run_id = "42", "run-test"
+    training = train_m1_from_history(
+        export_dir,
+        code_revision="a" * 40,
+        training_run_id=run_id,
+        model_version="m1-test-v1",
+        artifact_ref=(
+            f"mlflow-artifacts:/{experiment_id}/{run_id}/artifacts/"
+            "m1-model-artifact.bin"
+        ),
+    )
+    first = training.calibration_evaluations[0]
+    second = next(
+        evaluation
+        for evaluation in training.calibration_evaluations[1:]
+        if evaluation.algorithm is first.algorithm
+    )
+    collision_training = replace(
+        training,
+        calibration_evaluations=(
+            replace(first, target_key="target@v1"),
+            replace(second, target_key="target-v1"),
+        ),
+    )
+
+    with pytest.raises(M1MlflowError, match="collide after MLflow normalization"):
+        M1MlflowTracker._metrics(collision_training)
