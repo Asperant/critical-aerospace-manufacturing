@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:simulator:physical-facility-state:v1",
+  "title": "Simulator physical facility state v1",
+  "description": "Durable Simulator-owned operational observation with explicit world/run/branch and replay provenance. No Core authority, hidden Oracle state, predictions, health labels, or credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "world_id", "simulation_run_id", "branch_id", "state_revision", "simulation_time", "captured_at", "lots", "equipment", "replay_checkpoint", "canonical_bindings"],
+  "properties": {
+    "contract_version": {"const": "simulator.physical-facility-state.v1"},
+    "world_id": {"type": "string", "minLength": 1},
+    "simulation_run_id": {"type": "string", "minLength": 1},
+    "branch_id": {"type": "string", "minLength": 1},
+    "state_revision": {"type": "string", "minLength": 1},
+    "simulation_time": {"type": "integer", "minimum": 0},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "lots": {"type": "array", "items": {"$ref": "#/$defs/lot"}},
+    "equipment": {"type": "array", "items": {"$ref": "#/$defs/equipment"}},
+    "replay_checkpoint": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scenario", "seed", "processed_events", "event_sequence_digest", "final_state_digest"],
+      "properties": {
+        "scenario": {"type": "object"},
+        "seed": {"type": "integer", "minimum": 0},
+        "processed_events": {"type": "integer", "minimum": 0},
+        "event_sequence_digest": {"type": "string", "minLength": 1},
+        "final_state_digest": {"type": "string", "minLength": 1}
+      }
+    },
+    "canonical_bindings": {"$ref": "#/$defs/canonical_bindings"}
+  },
+  "$defs": {
+    "canonical_bindings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["world_id", "simulation_run_id", "branch_id", "lots", "routes", "equipment", "components"],
+      "properties": {
+        "world_id": {"type": "string", "minLength": 1},
+        "simulation_run_id": {"type": "string", "minLength": 1},
+        "branch_id": {"type": "string", "minLength": 1},
+        "lots": {"type": "array", "items": {"$ref": "#/$defs/lot_binding"}},
+        "routes": {"type": "array", "items": {"$ref": "#/$defs/route_binding"}},
+        "equipment": {"type": "array", "items": {"$ref": "#/$defs/equipment_binding"}},
+        "components": {"type": "array", "items": {"$ref": "#/$defs/component_binding"}}
+      }
+    },
+    "lot_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lot_id", "core_revision", "order_id", "order_revision", "route_id", "component_ids", "active_hold_ids"],
+      "properties": {
+        "lot_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": "string", "minLength": 1},
+        "order_id": {"type": "string", "minLength": 1},
+        "order_revision": {"type": "string", "minLength": 1},
+        "route_id": {"type": "string", "minLength": 1},
+        "component_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "active_hold_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "route_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["route_id", "core_revision", "visits"],
+      "properties": {
+        "route_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": "string", "minLength": 1},
+        "visits": {"type": "array", "items": {"$ref": "#/$defs/visit_binding"}}
+      }
+    },
+    "visit_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["visit_id", "core_revision", "position", "operation_class_id", "equipment_id"],
+      "properties": {
+        "visit_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": "string", "minLength": 1},
+        "position": {"type": "integer", "minimum": 0},
+        "operation_class_id": {"type": "string", "minLength": 1},
+        "equipment_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "equipment_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["equipment_id", "core_revision"],
+      "properties": {
+        "equipment_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "component_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["component_id", "core_revision", "lot_id"],
+      "properties": {
+        "component_id": {"type": "string", "minLength": 1},
+        "core_revision": {"type": "string", "minLength": 1},
+        "lot_id": {"type": "string", "minLength": 1}
+      }
+    }
+  ,
+    "route_position": {
+      "type": "object", "additionalProperties": false,
+      "required": ["route_id", "route_revision", "visit_id", "position", "operation_class"],
+      "properties": {
+        "route_id": {"type": "string", "minLength": 1},
+        "route_revision": {"type": "string", "minLength": 1},
+        "visit_id": {"type": "string", "minLength": 1},
+        "position": {"type": "integer", "minimum": 0},
+        "operation_class": {"type": "string", "minLength": 1}
+      }
+    },
+    "lot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lot_id", "order_id", "local_revision", "lifecycle", "execution_state", "held", "rework_count", "route_position"],
+      "properties": {
+        "lot_id": {"type": "string", "minLength": 1},
+        "order_id": {"type": "string", "minLength": 1},
+        "local_revision": {"type": "string", "minLength": 1},
+        "lifecycle": {"enum": ["CREATED", "RELEASED", "IN_PRODUCTION", "COMPLETED", "SCRAPPED", "CANCELLED"]},
+        "execution_state": {"enum": ["READY", "QUEUED", "RESERVED", "DISPATCHED", "PROCESSING", "STEP_COMPLETED"]},
+        "held": {"type": "boolean"},
+        "rework_count": {"type": "integer", "minimum": 0},
+        "route_position": {"oneOf": [{"$ref": "#/$defs/route_position"}, {"type": "null"}]}
+      }
+    },
+    "equipment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["equipment_id", "operational_state", "maintenance_activity", "assigned_lot_id"],
+      "properties": {
+        "equipment_id": {"type": "string", "minLength": 1},
+        "operational_state": {"enum": ["AVAILABLE", "BUSY", "DOWN", "MAINTENANCE", "QUALIFICATION"]},
+        "maintenance_activity": {"enum": ["NONE", "PLANNED", "CORRECTIVE"]},
+        "assigned_lot_id": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

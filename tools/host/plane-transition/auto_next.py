@@ -52,6 +52,13 @@ ROOT = Path("/etc/cap-plane-queue")
 MERGED_BINDINGS_PATH = "project_control/merged_external_bindings.yaml"
 MERGED_BINDINGS_SCHEMA = "cap-merged-external-bindings-v1"
 MERGED_WAIT_SCHEMA = "cap-merged-external-wait-v1"
+# CHG-037: shared canonical scope documents are validated by each binding's
+# producer/consumer scope projections below. Pinning their whole-file digest
+# would make unrelated WP edits invalidate every legacy binding.
+SCOPE_PROJECTED_PROVENANCE_PATHS = {
+    "docs/03_Requirements_Traceability_Matrix.md",
+    "docs/04_Work_Breakdown_Structure.md",
+}
 
 
 def validate_merged_bindings(config, policy):
@@ -127,7 +134,8 @@ def validate_merged_bindings(config, policy):
                 isinstance(path, str) and path.startswith("docs/") and path in sources
             )
             require(isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest))
-            require(policy.get("source_manifest", {}).get(path) == digest)
+            if path not in SCOPE_PROJECTED_PROVENANCE_PATHS:
+                require(policy.get("source_manifest", {}).get(path) == digest)
 
 
 def merged_external_wait_proof(t, wp, profile, policy, gh):

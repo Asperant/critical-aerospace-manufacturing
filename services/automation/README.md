@@ -1,4 +1,4 @@
-# Automation: pre-execution revalidation (WP-AUTO-003)
+# Automation: revalidation, ActionCatalog and gate, outcomes (WP-AUTO-003, WP-AUTO-004, WP-AUTO-005)
 
 An importable activity boundary: `automation.revalidation_activity(payload, ports, now=...)`
 and `automation.GuardedSubmitter`. It is **not** a service, endpoint, Temporal workflow or
@@ -51,19 +51,125 @@ as a historical duplicate (`duplicate=True`, `sent=False`, decision `ALREADY_SUB
 never allowed); nothing is re-sent. No port, an unavailable, malformed, mismatched or
 `UNKNOWN` answer leaves the action blocked. Re-sending needs a new action identity from
 the workflow. `ACCEPTED` is Core's durable acceptance; effect verification stays
-`NOT_VERIFIED` (a later WP). Cancelling a caller does not undo an accepted effect.
+`NOT_VERIFIED` here and is `automation.outcome` (below). Cancelling a caller does not undo
+an accepted effect.
+
+## ActionCatalog and authorization gate (WP-AUTO-004, FR-AUTO-012/013)
+
+`DEFAULT_CATALOG` is the closed set of actions this package will hand to Core: only an
+action that has both a `HITL-AUTHORITY` classification (`cap_authority_policy`) and a
+typed Core v1 command (`PlaceLotOnHold`, `ReleaseMaterialHold`,
+`CreateMaintenanceWorkOrder`, `DispatchLot`). It holds no risk level, approval rule or permission of
+its own, is fixed at construction, and finds a command only by its exact type and
+integer version. Everything else is `NOT_SUPPORTED`.
+
+Under CHG-086, `DispatchLot@v1` defaults to `UNCLASSIFIED`/`DENIED`; only
+`ROUTINE_ACTIVE_VALIDATED_SCHEDULE` can be L2 `AUTO_ALLOWED` after all seven
+deterministic gates pass. Cataloguing the command does not provide those facts or
+grant `core.lot.dispatch` to a service identity.
+
+`ActionGate.decide` asks the real `AuthorityPolicy` and returns `PERMITTED` (policy
+`AUTO_ALLOWED`), `APPROVAL_REQUIRED` (`HUMAN_REQUIRED`) or `DENIED`. It cannot grant an
+approval: the guard still needs a real human, authenticated, non-self approval fact.
+Break-glass, dual approval, a contradictory or faulty policy answer and a malformed
+context all deny. `GatePolicyPort` puts the gate on the guard's `PolicyPort`. The
+requester supplies no authority claim; variant, world type and the Level 2 gates come
+from a `PolicyContextPort`, which has **no default implementation** here.
+
+Known gaps, not guessed: the policy classifies actions that have no Core v1 command
+(`IsolateMachine`, `ReleaseMachineIsolation`, `ActivateSchedule`, `UpdateLotPriority`,
+`ExecuteApprovedReworkDirective`). The canonical metadata that has no published value
+(permission, timeout, retry, compensation, expected events) is absent rather than
+defaulted. Approval persistence, identity authentication and the context provider belong
+to their owners. Until the context provider binds authenticated Core, Simulator,
+Scheduler and policy facts, the guarded dispatch path remains denied.
 
 ## Not bound yet (`automation.capabilities()`)
 
 The policy, approval, validator and reconciliation facts are **internal ports**, not
 published contracts, and the Scheduler's own validation report is producer-only and never
-counts as independent. Which approvals a protected action needs comes from the policy
-adapter, not from this package. Canonical edges of WP-AUTO-003 still unbound (checked
+counts as independent. Which approvals a protected action needs comes from
+`AuthorityPolicy` through the gate, not from this package. Canonical edges of WP-AUTO-003 still unbound (checked
 against docs/05 by a test): DEP-096 DN-AI-ACTCON and DEP-097 DN-CORE-CMDCON
 (CONTRACT_READY), DEP-098 DN-CORE-CMDEXEC, DEP-099 DN-HITL-APPROVAL and DEP-100
 DN-AUTO-DURABLE (INTEGRATION_READY), DEP-101 DN-SCH-PLANCON (CONTRACT_READY). Also
-absent, and not edges of this WP: the independent plan validator (DN-SCH-VALID), a policy
-adapter, a canonical reconciliation lookup and the action-to-command mapping (WP-AUTO-004).
+absent, and not edges of this WP: the independent plan validator (DN-SCH-VALID), the
+trusted policy-context provider and a canonical reconciliation lookup.
 The tests use test doubles and are development evidence only, not AV-SCEN-04 acceptance.
 
 Run: `python -m pytest -c services/automation/pyproject.toml services/automation/tests`.
+
+## Execution eligibility (WP-VALID-002, FR-SCH-006 / FR-SCH-014)
+
+`decide_eligibility(plan, schema, integrity, validations, now=utc)` says whether a recovery plan may be
+treated as execution-eligible right now. Eligibility is a derived decision, never a field: the
+published `scheduler.recovery-plan.v1` carries none and says a payload cannot activate itself, so
+no wire field is added. The plan is checked against the published schema, must be
+`GENERATOR_OUTPUT` and current, an injected `PlanIntegrityPort` must prove that this exact content matches its
+`content_digest`, and a `PlanValidationPort` must return a fact whose origin is
+`INDEPENDENT_VALIDATOR`, from a validator that is not the plan's generator, `VALID` with nothing
+unverified, and bound to the exact world, plan id, content digest, snapshot revision and
+recommended candidate. `INCOMPLETE` (the best verdict of the current validator), `INVALID`, an absent,
+unavailable, malformed or mismatched fact, a fixture, expired or unknown-field plan and a bad clock
+are never eligible. There is no origin parameter or waiver, so an AI-originated plan, a human edit
+and a fallback take the same path. `EligibilityDecision.permits(binding, now=...)` checks that a decision
+is eligible, current and for exactly that action's plan; it is not a token, so ask again at each use.
+A declared digest proves nothing about the content in front of the gate, and the producer's digest rule is not
+published, so **no integrity check ships and, until one is supported, nothing is ever eligible**
+(`PLAN_INTEGRITY_UNVERIFIED`). The decision also records its own fingerprint of the content it judged
+(distinct from the producer digest) so `decision.covers(plan)` tells a consumer whether the plan it holds is the
+one that was judged. A faulty or raising schema, integrity or validation port is a stable NOT_ELIGIBLE reason.
+Which provider is trustworthy is a deployment fact: none ships here and no attestation is invented.
+It is not wired into `GuardedSubmitter`, which still revalidates every action itself.
+
+## Outcomes and effect verification (WP-AUTO-005)
+
+`automation.outcome` is read-only and never sends. `classify(request, submission.outcome)`
+gives an `AutomationOutcome`: Core `ACCEPTED` is the non-terminal `ACCEPTED` (never success),
+`REJECTED` is final, an idempotency `CONFLICT` is `FAILED_KNOWN`, and `UNRESOLVED` or no answer
+(a lost ACK) is `UNKNOWN_VERIFY_REQUIRED`. `verify_effect(prior, request, EffectPorts(core, twin),
+VerificationPolicy(attempts, delays), sleep)` then advances `ACCEPTED` or
+`UNKNOWN_VERIFY_REQUIRED`: `VERIFIED_SUCCESS` needs a Core event bound to this command (type
+`production.lot-held` v1/v2, same world, `causation_id` equal to `command_id`, same lot, hold id and
+reason) **and** a Twin `VERIFIED` for that same event. Everything else stays
+`UNKNOWN_VERIFY_REQUIRED` with a reason: no event yet, a port that fails or answers malformed
+data, an event that is not this command's, Twin `PENDING`, `MISMATCH`, `SUPERSEDED` or
+`UNSUPPORTED`. Silence is never a failure and never a reason to re-send. Retries only re-read,
+are bounded (at most 10 attempts, delays 0..300 s) and use an injected `sleep`; a durable workflow
+should call `verify_attempt` from a timer-driven activity instead. A final outcome is returned
+unchanged: re-running `verify_effect` on `VERIFIED_SUCCESS`, `REJECTED` or `FAILED_KNOWN` touches no
+port, and an outcome of another request raises `OutcomeBindingError`.
+
+Only `PlaceLotOnHold` has a published Core event Automation may rely on (`core.lot-held`,
+declared consumer "Automation verification"). `DispatchLot`, `ReleaseMaterialHold` and
+`CreateMaintenanceWorkOrder` have none, so they end `UNKNOWN_VERIFY_REQUIRED /
+EFFECT_CONTRACT_UNAVAILABLE` without reading a port.
+
+Not done and not claimed: contract readiness (see below); a real Core effect lookup (DN-CORE-CMDEXEC) and Twin verification adapter (DEP-103,
+DN-TWIN-VERIFY); the durable workflow step (DEP-102, DN-AUTO-EXEC); `CANCELED_BEFORE_EFFECT`
+is a valid state but nothing here produces it (orchestration, WP-AUTO-001); manual
+reconciliation runbook; AV-SCEN-01, RES-DUP-001, RES-WORKER-001, BENCH-E2E-001. The ARCH-INV-052
+vocabulary is used; WBS prose says `FAILED`, which this reads as `FAILED_KNOWN`. Tests use test
+doubles and are development evidence only.
+
+### Published contract: IC-AUTO-004 `automation.outcome.v1`
+
+`contracts/v1/automation-outcome.v1.schema.json` with three example fixtures, registered in
+`packages/contracts/registry/automation.outcome.v1.json` (ARTIFACT, producer
+`automation-service`, owner Batuhan Kaya, declared consumer Command Center; the producer is
+added to `producer-authorities.json` with source root `services/automation/contracts/`).
+`AutomationOutcome.record()` is the payload. docs/02 fixes only the name and ownership and says
+exact schemas are produced during implementation, so this first version needs no change request;
+the fields are the identity the model already carries (the Core command identity and Automation's
+`action_id`), the ARCH-INV-052 states, open Automation-owned reason codes, Core's answer, the Core
+event id and the Twin status as received. The schema enforces the model's invariants (a verified
+effect needs a Core event, Twin `VERIFIED` and no reason; `ACCEPTED` is non-terminal and never a
+verified effect) and a test checks that it accepts exactly what the model can build. Registering it
+is not a CONTRACT_READY declaration, no consumer is bound, and a fixture is an example, not evidence
+of an executed effect. Not defined: the Twin's own status vocabulary (Twin-owned, kept as received),
+any field the Command Center might want beyond this record, and a durable outcome history.
+
+The supported effect check compares the Core `production.lot-held` event with the command's lot,
+hold id and hold reason (Core copies `hold_reason` into the event `reason`), the world and
+`causation_id == command_id`. It does not claim full payload equivalence: the new lot revision and
+aggregate version are not predictable from the command and are not compared.

@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ic-ai-004:recommendation:v1",
+  "title": "IC-AI-004 Recommendation and ActionProposal v1",
+  "type": "object",
+  "properties": {
+    "recommendation_id": {"type": "string", "format": "uuid"},
+    "incident_id": {"type": "string", "pattern": "^\\S+$"},
+    "recommendation_type": {
+      "type": "string",
+      "enum": ["CONTINUE", "HOLD", "ALTERNATE_RESOURCE", "MAINTENANCE", "REWORK"]
+    },
+    "target": {"$ref": "#/$defs/Target"},
+    "evidence_refs": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^\\S+$"},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "counter_evidence_refs": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^\\S+$"},
+      "uniqueItems": true
+    },
+    "expected_benefit": {"type": "string", "minLength": 1},
+    "risks": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "confidence_context": {"type": "string", "minLength": 1},
+    "requires_simulation": {"type": "boolean"},
+    "requires_optimization": {"type": "boolean"},
+    "provenance": {"$ref": "#/$defs/Provenance"},
+    "world_id": {"type": "string", "pattern": "^\\S+$"},
+    "base_revision": {"type": "string", "pattern": "^\\S+$"},
+    "execution_authority": {"const": "PROPOSAL_ONLY"},
+    "action_proposal": {"$ref": "#/$defs/ActionProposal"}
+  },
+  "required": [
+    "recommendation_id", "incident_id", "recommendation_type", "target",
+    "evidence_refs", "counter_evidence_refs", "expected_benefit", "risks",
+    "unknowns", "confidence_context", "requires_simulation",
+    "requires_optimization", "provenance", "world_id", "base_revision",
+    "execution_authority", "action_proposal"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Target": {
+      "type": "object",
+      "properties": {
+        "entity_type": {"type": "string", "pattern": "^\\S+$"},
+        "entity_id": {"type": "string", "pattern": "^\\S+$"}
+      },
+      "required": ["entity_type", "entity_id"],
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "producer": {"const": "ai-intelligence-service"},
+        "initiated_by": {"type": "string", "pattern": "^\\S+$"},
+        "model_version": {"type": "string", "pattern": "^\\S+$"},
+        "generated_at": {"type": "string", "format": "date-time"}
+      },
+      "required": ["producer", "initiated_by", "model_version", "generated_at"],
+      "additionalProperties": false
+    },
+    "RiskContext": {
+      "type": "object",
+      "properties": {
+        "action_id": {"type": "string", "pattern": "^\\S+$"},
+        "action_version": {"type": "integer", "minimum": 1},
+        "variant": {"type": ["string", "null"]}
+      },
+      "required": ["action_id", "action_version", "variant"],
+      "additionalProperties": false
+    },
+    "AuthorityAssessment": {
+      "type": "object",
+      "properties": {
+        "policy_id": {"type": "string", "pattern": "^\\S+$"},
+        "policy_version": {"type": "string", "pattern": "^\\S+$"},
+        "authority_level": {"enum": ["L0", "L1", "L2", "L3", "L4", null]},
+        "decision": {
+          "type": "string",
+          "enum": [
+            "AUTO_ALLOWED", "HUMAN_REQUIRED", "DUAL_APPROVAL_REQUIRED",
+            "DENIED", "BREAK_GLASS_ONLY"
+          ]
+        },
+        "reason_code": {"type": "string", "pattern": "^\\S+$"},
+        "hard_human_required": {"type": "boolean"},
+        "dual_approval_required": {"type": "boolean"}
+      },
+      "required": [
+        "policy_id", "policy_version", "authority_level", "decision",
+        "reason_code", "hard_human_required", "dual_approval_required"
+      ],
+      "additionalProperties": false
+    },
+    "ActionProposal": {
+      "type": "object",
+      "properties": {
+        "proposal_id": {"type": "string", "format": "uuid"},
+        "proposal_revision": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "recommendation_id": {"type": "string", "format": "uuid"},
+        "incident_id": {"type": "string", "pattern": "^\\S+$"},
+        "action_class": {"type": "string", "pattern": "^\\S+$"},
+        "target": {"$ref": "#/$defs/Target"},
+        "intent": {"type": "string", "minLength": 1},
+        "expected_benefit": {"type": "string", "minLength": 1},
+        "known_risks": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "supporting_evidence_refs": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^\\S+$"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "counter_evidence_refs": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^\\S+$"},
+          "uniqueItems": true
+        },
+        "uncertainty": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "requires_simulation": {"type": "boolean"},
+        "requires_optimization": {"type": "boolean"},
+        "suggested_workflow": {"type": ["string", "null"]},
+        "world_id": {"type": "string", "pattern": "^\\S+$"},
+        "base_revision": {"type": "string", "pattern": "^\\S+$"},
+        "evidence_refs": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^\\S+$"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "generated_at": {"type": "string", "format": "date-time"},
+        "valid_until": {"type": "string", "format": "date-time"},
+        "initiated_by": {"type": "string", "pattern": "^\\S+$"},
+        "model_version": {"type": "string", "pattern": "^\\S+$"},
+        "risk_context": {"$ref": "#/$defs/RiskContext"},
+        "authority_assessment": {
+          "description": "Informational policy snapshot only; the receiver independently re-evaluates current policy and authorization.",
+          "$ref": "#/$defs/AuthorityAssessment"
+        },
+        "execution_authority": {"const": "PROPOSAL_ONLY"}
+      },
+      "required": [
+        "proposal_id", "proposal_revision", "recommendation_id", "incident_id",
+        "action_class", "target", "intent", "expected_benefit", "known_risks",
+        "supporting_evidence_refs", "counter_evidence_refs", "uncertainty",
+        "requires_simulation", "requires_optimization", "suggested_workflow",
+        "world_id", "base_revision", "evidence_refs", "generated_at", "valid_until",
+        "initiated_by", "model_version", "risk_context", "authority_assessment",
+        "execution_authority"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

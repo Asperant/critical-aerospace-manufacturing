@@ -38,6 +38,10 @@ class InvalidInstanceConfigError(SchedulerError):
     """An offline instance configuration value is malformed or out of bounds."""
 
 
+class InvalidProblemError(SchedulerError):
+    """A CP-SAT scheduling problem or solver profile is malformed or out of bounds."""
+
+
 class InvalidSeedError(SchedulerError):
     """A generator seed is not an acceptable non-negative integer."""
 

@@ -1,5 +1,19 @@
 """Governed documentary corpus primitives for the AI intelligence service."""
 
+from ai_intelligence.rag.access import (
+    DocumentEligibility,
+    PolicyBoundRetriever,
+    RetrievalEligibilityPolicy,
+    UntrustedDocument,
+    assemble_untrusted_document_data,
+)
+from ai_intelligence.rag.evidence import (
+    DocumentaryEvidence,
+    EvidenceClass,
+    OperationalEvidence,
+    OperationalSourceType,
+    evidence_payload,
+)
 from ai_intelligence.rag.models import (
     AuthorityClass,
     CorpusVersion,
@@ -13,17 +27,50 @@ from ai_intelligence.rag.models import (
     SourceOrigin,
     SourceRights,
 )
+from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
+from ai_intelligence.rag.retrieval import (
+    DenseEncoder,
+    QdrantRetriever,
+    RetrievalEntry,
+    RetrievalError,
+    RetrievalMode,
+    RetrievalProfile,
+    RetrievalResult,
+    SearchHit,
+    SparseVocabulary,
+)
 
 __all__ = [
     "AuthorityClass",
+    "CitationResolver",
     "CorpusVersion",
     "Document",
+    "DocumentEligibility",
     "DocumentLifecycle",
     "DocumentVersion",
+    "DocumentaryCitation",
+    "DocumentaryEvidence",
+    "DenseEncoder",
+    "EvidenceClass",
     "KnowledgeChunk",
     "KnowledgeSource",
+    "OperationalEvidence",
+    "OperationalSourceType",
+    "PolicyBoundRetriever",
+    "QdrantRetriever",
+    "RetrievalEntry",
+    "RetrievalError",
+    "RetrievalEligibilityPolicy",
+    "RetrievalMode",
+    "RetrievalProfile",
+    "RetrievalResult",
     "RightsReviewStatus",
+    "SearchHit",
+    "SparseVocabulary",
     "SourceFamily",
     "SourceOrigin",
     "SourceRights",
+    "UntrustedDocument",
+    "assemble_untrusted_document_data",
+    "evidence_payload",
 ]

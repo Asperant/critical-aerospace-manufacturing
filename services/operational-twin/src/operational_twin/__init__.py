@@ -12,6 +12,7 @@ from .effect_verification import (
     TwinEffectProjection,
     assert_run_converged,
 )
+from .facility_snapshot import FacilitySnapshotError, FacilitySnapshotStore
 from .postgres_projection import PostgresProjectionStore
 from .projector import (
     AdmissionError,
@@ -36,6 +37,8 @@ __all__ = [
     "CanonicalCoreEffect",
     "ConvergenceAssertionError",
     "EFFECT_VERIFICATION_READ",
+    "FacilitySnapshotError",
+    "FacilitySnapshotStore",
     "EffectRunVerification",
     "EffectStatus",
     "EffectVerificationAPI",

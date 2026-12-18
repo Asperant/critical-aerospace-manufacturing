@@ -42,7 +42,8 @@
       "extraPaths": [
         "services/automation/src",
         "services/automation/tests",
-        "packages/contracts/src"
+        "packages/contracts/src",
+        "packages/authority-policy/src"
       ]
     },
     {
@@ -53,7 +54,8 @@
         "services/manufacturing-core/src",
         "services/operational-twin/src",
         "packages/contracts/src",
-        "packages/event-consumer/src"
+        "packages/event-consumer/src",
+        "packages/service-auth/src"
       ]
     }
   ]

@@ -1,0 +1,55 @@
+CHG-089:
+  title: Add canonical lineage to Simulator operational-history exports for ML preparation
+  trigger: The S7 integration identified that the current versioned Simulator history export lacks an explicit deterministic run identity and canonical Core references needed to join M1/M2/M3 preparation without inventing production identities.
+  reason: The producer/consumer contract must preserve exact scenario, seed, world, run, simulator/config revision and simulation-time provenance while keeping each system's authority boundary. Existing v1 history remains readable; the additive v2 contract makes missing Core bindings explicit and prevents downstream training from treating synthetic simulator IDs as canonical Core entities.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Asrın
+  application_control_item: WP-SIM-007
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-owner implementation authorization in the S7 Cross-Owner Integration Campaign continuation dated 2026-12-18 explicitly authorizes additive producer/consumer contract evolution for M1/M2/M3 and requires canonical authority, exact scenario/seed/world/run/revision/temporal provenance, and no invented identities or Oracle predictive inputs. CHG-018 requires zero development approvals.
+  scope:
+    - Add simulator.operational-history-export.v2 as an additive versioned export while preserving the v1 exporter contract.
+    - Bind each v2 event to deterministic simulation_run_id, exact scenario and SeedSet identities, seed, world, simulator version, scenario configuration revision, run history digest and simulation-time unit/tick.
+    - Define optional Core-owned product-family, lot, route, operation, resource and serialized-component references as explicit bound or unbound provenance; only an authoritative Core reference source may populate them.
+    - Keep Vision inspection observations separately identified and join them only by exact Core component/run/time references; never infer component identity from a Simulator lot or inspection event.
+    - Require ML consumers to reject absent, stale, mismatched or incomplete canonical references for M2/M3 and to keep Oracle-only information out of predictive features.
+    - Preserve M1 point-in-time windows, future-horizon labels, group-safe partitions, DatasetVersion/SplitManifest lineage and FINAL sealing; represent simulation ticks and units explicitly without claiming wall-clock time.
+  invariants_preserved:
+    - Core remains authoritative for product-family, lot, route, genealogy, resource and serialized-component identities.
+    - Simulator owns only synthetic operational execution/history and independent simulation revisions.
+    - Vision remains authoritative for inspection observations; ML owns feature extraction, label construction, manifests and evaluation.
+    - Oracle labels remain evaluator-only and never enter runtime or predictive features.
+    - No synthetic identity is asserted to be a Core production identity; absent correspondence stays unbound and downstream-ineligible.
+    - CHG-088 remains unchanged and continues to govern only the DEP-048 producer START predicate.
+    - No WP lifecycle state, dependency readiness, performance result or Plane state is inferred or changed by this record.
+  affected_requirements: [FR-SIM-007, FR-ML-007, FR-ML-008, FR-EVAL-002]
+  affected_architecture: [ARCH-DATA-LINEAGE, ARCH-SIM-ENGINE, ARCH-SIM-SCENARIO]
+  affected_contracts: [simulator.operational-history-export.v2, M1-Simulation-Time-Provenance]
+  affected_work_packages: [WP-SIM-007, WP-ML-001]
+  affected_dependencies: [DEP-048]
+  affected_evidence:
+    - services/manufacturing-simulator/src/manufacturing_simulator/scenario_library.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/history_export.py
+    - services/manufacturing-simulator/contracts/v2/operational-history-export.v2.schema.json
+    - services/manufacturing-simulator/tests/test_scenario_library.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/
+    - evidence/WP-SIM-007/
+    - evidence/WP-ML-001/
+  evidence_staleness:
+    question_answered: true
+    stale: ["The v1 event export does not carry an explicit deterministic simulation run identity or Core identity binding." ]
+    unaffected: ["CHG-088 and DEP-048 semantics; existing Oracle isolation; Core, Simulator, Vision and ML authority boundaries." ]
+    rerun_required: ["v2 producer contract and deterministic replay tests; canonical Core-reference binding tests; M1 dataset/split leakage tests; M2/M3 identity and temporal provenance tests; applicable ML training and lineage checks." ]
+    limitation: "This record authorizes an additive contract only. A binding is usable only when read from an authoritative producer. It does not provide absent Core identity data, create labels, assert model performance, establish dependency readiness, or make any WP DONE."
+  security_authority_impact: NONE
+  rollout: "Implement the producer v2 and consumer adapters under their canonical WPs. Continue emitting v1 where existing consumers require it. Consumers fail closed when required authoritative identity or temporal bindings are absent."
+  rollback: "Stop producing v2 records and continue consuming v1 records. Preserve already written immutable exports and their lineage; do not rewrite them or remove v1 support."
+  required_rerun: ["WP-SIM-007 history export tests", "WP-ML-001 DatasetVersion/SplitManifest leakage tests", "M1/M2/M3 lineage tests", "Oracle and FINAL negative-path tests"]
+  documentation_updates: ["09_change/CHG-089.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6
