@@ -760,6 +760,8 @@ services:
   # Only the platform realm and its static resources are routed: never the master
   # realm or the Keycloak admin console.
   ingress:
+    <<: *hardened
+    user: "100:100"
     image: caddy:2.11.1-alpine
     profiles: *demo-profiles
     configs:
