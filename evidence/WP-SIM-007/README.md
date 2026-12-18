@@ -40,6 +40,19 @@ to `/tmp/cap-sim007-history-20261217-final`: 565 event records, SHA-256
 provenance `SYNTHETIC`, and `oracle_data_included=false`. The export manifest
 records the simulator's exact `us` time unit.
 
+The v2 exporter was also exercised on 2026-12-18 for the governed M1 consumer:
+
+```text
+PYTHONPATH=services/manufacturing-simulator/src:services/manufacturing-core/src:packages/contracts/src uv run --project ci --locked python -m manufacturing_simulator.history_export --contract-version 2 --scenario-id synthetic-rework --scenario-version 1.0.0 --seed-set-id operational-development --seed-set-version 1.0.0 --output-dir /tmp/cap-sim007-v2-m1-20261218
+```
+
+Result: 565 events, aggregate history SHA-256
+`4d3193c173c43c6896e0cda82b03a5c7ba3347109afccfeee4ca4edb34737471`,
+`SYNTHETIC`, with Oracle excluded. The four per-seed records carry deterministic
+run IDs, world IDs, scenario revision digests, exact `us` tick ranges and per-run
+history digests. Canonical Core references remain `UNBOUND`; the M1 consumer uses
+only Simulator-scoped equipment history and does not infer Core identities.
+
 Focused tests exercise all seven registered scenario versions and verify that
 bottleneck/failure, maintenance, hold, excursion and rework families emit the
 declared operational event kinds. They also verify deterministic export hashes,
