@@ -162,6 +162,10 @@ class ServiceTokenVerifier:
             raise ServiceAuthError("TOKEN_EXPIRED") from error
         except jwt.InvalidIssuerError as error:
             raise ServiceAuthError("ISSUER_MISMATCH") from error
+        except jwt.MissingRequiredClaimError as error:
+            if error.claim == "aud":
+                raise ServiceAuthError("AUDIENCE_MISMATCH") from error
+            raise ServiceAuthError("INVALID_TOKEN") from error
         except jwt.PyJWTError as error:
             raise ServiceAuthError("INVALID_TOKEN") from error
         audience: object = claims["aud"]

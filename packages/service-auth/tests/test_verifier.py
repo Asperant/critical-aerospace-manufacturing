@@ -97,9 +97,7 @@ def rejected(v: ServiceTokenVerifier, token: str) -> str:
 
 
 def test_valid_token_yields_principal_with_scopes(keys: Keys) -> None:
-    principal = verifier(keys).verify(
-        keys.sign(aud=AUDIENCE, scope=SCOPE)
-    )
+    principal = verifier(keys).verify(keys.sign(aud=AUDIENCE, scope=SCOPE))
     assert principal.client_id == "cap-twin" and principal.audience == AUDIENCE
     assert SCOPE in principal.scopes
     principal.require_scope(SCOPE)
@@ -113,7 +111,10 @@ def test_single_string_audience_is_accepted(keys: Keys) -> None:
 
 
 def test_extra_audience_is_rejected(keys: Keys) -> None:
-    assert rejected(verifier(keys), keys.sign(aud=[AUDIENCE, "account"])) == "AUDIENCE_MISMATCH"
+    assert (
+        rejected(verifier(keys), keys.sign(aud=[AUDIENCE, "account"]))
+        == "AUDIENCE_MISMATCH"
+    )
 
 
 def test_exact_scope_binding_rejects_extra_capabilities(keys: Keys) -> None:
@@ -128,7 +129,7 @@ def test_exact_scope_binding_rejects_extra_capabilities(keys: Keys) -> None:
         ({"aud": ["operational-twin"]}, "AUDIENCE_MISMATCH"),
         ({"aud": "manufacturing-core-shadow"}, "AUDIENCE_MISMATCH"),
         ({"aud": ["manufacturing"]}, "AUDIENCE_MISMATCH"),
-        ({"aud": None}, "INVALID_TOKEN"),
+        ({"aud": None}, "AUDIENCE_MISMATCH"),
         ({"iss": "http://keycloak:8080/realms/other"}, "ISSUER_MISMATCH"),
         ({"iss": ISSUER + "/"}, "ISSUER_MISMATCH"),
         ({"exp": int(time.time()) - 120}, "TOKEN_EXPIRED"),

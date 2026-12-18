@@ -70,9 +70,10 @@ class FakeKeycloak:
         self.clients[internal] = {**copy.deepcopy(body), "id": internal}
         self.clients[internal].pop("secret", None)
         self.secrets[internal] = secret
-        self.optional[internal], self.default[internal] = set(), {
-            "email", "profile", "roles"
-        }
+        self.optional[internal], self.default[internal] = (
+            set(),
+            {"email", "profile", "roles"},
+        )
         return internal
 
     def call(self, url: str, *, method: str = "GET", body: Any = None) -> Any:
