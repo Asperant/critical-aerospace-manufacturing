@@ -211,7 +211,9 @@ def test_cli_writes_additive_v2_lineage_manifest(tmp_path, monkeypatch, capsys) 
         json.loads(line)
         for line in (output_dir / "events.jsonl").read_text().splitlines()
     ]
+    events = (output_dir / "events.jsonl").read_bytes()
     assert manifest["schema_version"] == "simulator.operational-history-export.v2"
     assert manifest["canonical_binding_status"] == "UNBOUND"
+    assert manifest["event_history_sha256"] == hashlib.sha256(events).hexdigest()
     assert all(record["simulation_run_id"] for record in records)
     assert json.loads(capsys.readouterr().out)["oracle_data_included"] is False
