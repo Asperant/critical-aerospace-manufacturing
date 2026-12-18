@@ -17,8 +17,9 @@ export interface ViolationView {
 }
 
 /**
- * What the independent ScheduleValidator reports. This is not a wire contract:
- * no validation report is published yet, so the BFF will have to adapt into it.
+ * UI-local projection of the independent ScheduleValidator's report, not a wire
+ * contract: the BFF must adapt the published
+ * scheduler.schedule-validation-evidence.v1 into it.
  */
 export interface IndependentReportView {
   status: VerdictStatus;

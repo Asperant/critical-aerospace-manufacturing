@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 2881d8cc9b7a2fa1844a811b3c8b0460260dbac52dc0a895e73e35132d5850c8
+  sha256: fbbb4853f4f7b8c83d0dadba0bfa420e35bc36e361c5a4f3b7fc0419a0bb9cce
 requirements:
   FR-GOV-001:
     meta:
@@ -2826,7 +2826,7 @@ requirements:
       coverage: ALLOCATED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: Presentation of IC-SCH-004 plans, producer claims kept apart from an independent verdict, and unavailable/failure states are implemented and tested on producer fixtures. The Operations BFF publishes no plan or validation query and the validator report has no published contract, so no live plan reaches the page; live binding, TEST-UI-PLAN acceptance, AV-SCEN-01 and DEMO-GS01-001 remain open.
+    note: Presentation of IC-SCH-004 plans, producer claims kept apart from an independent verdict, and unavailable/failure states are implemented and tested on producer fixtures. Validation evidence is published as scheduler.schedule-validation-evidence.v1, but the Operations BFF neither adapts nor exposes it and publishes no plan query, so no live plan reaches the page; live binding, TEST-UI-PLAN acceptance, AV-SCEN-01 and DEMO-GS01-001 remain open.
     realization:
       surface: plan comparison + validation status view
       deployable: command-center-web (Planning views)
