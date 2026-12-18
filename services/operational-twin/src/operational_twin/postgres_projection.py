@@ -343,13 +343,13 @@ class PostgresProjectionStore:
             """,
             (world_id, branch_id),
         )
-        if row is None or row[0] != "DEGRADED":
+        if row is None or row[0] not in {"DEGRADED", "STALE"}:
             return False
         result = connection.execute(
             """
             UPDATE twin.projection_revision
             SET status = 'FRESH', updated_at = now()
-            WHERE world_id = %s AND branch_id = %s AND status = 'DEGRADED'
+            WHERE world_id = %s AND branch_id = %s AND status IN ('DEGRADED', 'STALE')
             """,
             (world_id, branch_id),
         )

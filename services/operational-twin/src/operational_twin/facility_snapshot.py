@@ -236,7 +236,8 @@ class FacilitySnapshotStore:
         if latest_event is not None and snapshot_time <= latest_event["updated_at"]:
             raise FacilitySnapshotError("SNAPSHOT_PREDATES_TWIN_EVENT_CUT")
         current = connection.execute(
-            "SELECT snapshot_revision, snapshot_time, projection_status, document "
+            "SELECT snapshot_revision, snapshot_time, projection_status, "
+            "freshness_status, completeness_status, document "
             "FROM twin.facility_snapshot WHERE world_id=%s AND branch_id=%s FOR UPDATE",
             (expected_world_id, expected_branch_id),
         ).fetchone()
@@ -245,11 +246,36 @@ class FacilitySnapshotStore:
                 current_document = current["document"]
                 if isinstance(current_document, str):
                     current_document = json.loads(current_document)
-                if current_document != snapshot:
-                    raise FacilitySnapshotError("SNAPSHOT_REVISION_CONFLICT")
-                if current["projection_status"] == "FRESH":
-                    return "UNCHANGED"
-                raise FacilitySnapshotError("SNAPSHOT_REQUIRES_NEWER_RECONCILIATION")
+                if current_document == snapshot:
+                    if current["projection_status"] == "FRESH":
+                        return "UNCHANGED"
+                    raise FacilitySnapshotError(
+                        "SNAPSHOT_REQUIRES_NEWER_RECONCILIATION"
+                    )
+                if (
+                    current["projection_status"] == "STALE"
+                    and current["freshness_status"] == "FRESH"
+                    and current["completeness_status"] == "COMPLETE"
+                    and self._same_snapshot_facts(current_document, snapshot)
+                ):
+                    connection.execute(
+                        "UPDATE twin.facility_snapshot SET snapshot_time=%s, "
+                        "freshness_status=%s, completeness_status=%s, "
+                        "projection_status='FRESH', document=%s::jsonb, updated_at=now() "
+                        "WHERE world_id=%s AND branch_id=%s AND snapshot_revision=%s "
+                        "AND projection_status='STALE'",
+                        (
+                            snapshot["snapshot_time"],
+                            snapshot["freshness"]["status"],
+                            snapshot["completeness"]["status"],
+                            json.dumps(snapshot, sort_keys=True, separators=(",", ":")),
+                            expected_world_id,
+                            expected_branch_id,
+                            snapshot["snapshot_revision"],
+                        ),
+                    )
+                    return "APPLIED"
+                raise FacilitySnapshotError("SNAPSHOT_REVISION_CONFLICT")
             if snapshot_time <= current["snapshot_time"]:
                 raise FacilitySnapshotError("SNAPSHOT_ORDER_CONFLICT")
         connection.execute(
@@ -276,6 +302,26 @@ class FacilitySnapshotStore:
             ),
         )
         return "APPLIED"
+
+    @staticmethod
+    def _same_snapshot_facts(current: object, refreshed: Mapping[str, Any]) -> bool:
+        """Compare a revalidated cut while ignoring observation-time metadata.
+
+        A Core query can refresh the validity window and observation timestamps
+        without changing the underlying source revisions. The revision remains
+        authoritative for facts; every other semantic field must still match.
+        """
+        if not isinstance(current, Mapping):
+            return False
+
+        def facts(value: Mapping[str, Any]) -> dict[str, Any]:
+            return {
+                key: item
+                for key, item in value.items()
+                if key not in {"snapshot_time", "as_of", "freshness"}
+            }
+
+        return facts(current) == facts(refreshed)
 
     @staticmethod
     def invalidate(connection: Any, *, world_id: str, branch_id: str) -> None:

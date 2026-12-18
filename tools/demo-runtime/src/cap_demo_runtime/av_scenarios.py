@@ -92,14 +92,21 @@ def _twin_dsn() -> str:
 
 
 def _http(
-    url: str, *, method: str = "GET", body: dict[str, Any] | None = None
+    url: str,
+    *,
+    method: str = "GET",
+    body: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> tuple[int, bytes]:
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         url,
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data else {},
+        headers={
+            **({"Content-Type": "application/json"} if data else {}),
+            **(headers or {}),
+        },
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as response:

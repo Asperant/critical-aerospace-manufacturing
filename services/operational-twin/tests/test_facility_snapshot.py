@@ -206,6 +206,18 @@ class _Connection:
             }
             self.fetchone_value = self.row
             return self
+        if (
+            query.startswith("UPDATE twin.facility_snapshot SET snapshot_time")
+            and self.row
+        ):
+            self.row.update(
+                snapshot_time=params[0],
+                freshness_status=params[1],
+                completeness_status=params[2],
+                document=json.loads(params[3]),
+                projection_status="FRESH",
+            )
+            return self
         if query.startswith("UPDATE twin.facility_snapshot") and self.row:
             self.row["projection_status"] = "STALE"
         return self
@@ -289,7 +301,6 @@ def test_snapshot_bootstrap_is_idempotent_and_events_invalidate_the_cut() -> Non
         )
         == "APPLIED"
     )
-
     assert (
         store.replace(
             connection,
@@ -325,6 +336,54 @@ def test_snapshot_bootstrap_is_idempotent_and_events_invalidate_the_cut() -> Non
         FacilitySnapshotError, match="SNAPSHOT_NOT_COMPLETE_AND_CURRENT"
     ):
         store.read_current(connection, world_id="fixture-world", branch_id="PRIMARY")
+
+
+def test_reconciliation_refreshes_invalidated_cut_only_when_facts_match() -> None:
+    store = FacilitySnapshotStore()
+    connection = _Connection()
+    original = _document()
+    assert (
+        store.replace(
+            connection,
+            original,
+            expected_world_id="fixture-world",
+            expected_branch_id="PRIMARY",
+        )
+        == "APPLIED"
+    )
+
+    store.invalidate(connection, world_id="fixture-world", branch_id="PRIMARY")
+    refreshed = copy.deepcopy(original)
+    refreshed_at = datetime.now(UTC) + timedelta(seconds=1)
+    refreshed["snapshot_time"] = refreshed_at.isoformat()
+    refreshed["as_of"] = refreshed_at.isoformat()
+    refreshed["freshness"]["valid_until"] = (
+        refreshed_at + timedelta(minutes=5)
+    ).isoformat()
+
+    assert (
+        store.replace(
+            connection,
+            refreshed,
+            expected_world_id="fixture-world",
+            expected_branch_id="PRIMARY",
+        )
+        == "APPLIED"
+    )
+    assert connection.row is not None
+    assert connection.row["projection_status"] == "FRESH"
+    assert connection.row["document"] == refreshed
+
+    store.invalidate(connection, world_id="fixture-world", branch_id="PRIMARY")
+    contradictory = copy.deepcopy(refreshed)
+    contradictory["equipment"][0]["equipment_state"] = "DOWN"
+    with pytest.raises(FacilitySnapshotError, match="SNAPSHOT_REVISION_CONFLICT"):
+        store.replace(
+            connection,
+            contradictory,
+            expected_world_id="fixture-world",
+            expected_branch_id="PRIMARY",
+        )
 
 
 @pytest.mark.parametrize("status", ["STALE", "DEGRADED", None])

@@ -41,6 +41,10 @@ class _Verifier:
                 "cap-automation-dispatch", frozenset({"core:lot:dispatch"})
             ),
             "dispatch-no-scope": _Principal("cap-automation-dispatch", frozenset()),
+            "dispatch-extra-scope": _Principal(
+                "cap-automation-dispatch",
+                frozenset({"core:lot:dispatch", "core:facility-state:read"}),
+            ),
             "twin": _Principal("cap-twin", frozenset({"core:lot:dispatch"})),
             "ai-dispatch-scope": _Principal(
                 "cap-ai-intelligence", frozenset({"core:lot:dispatch"})
@@ -126,7 +130,12 @@ def test_wp_ai_006_ai_principal_cannot_dispatch_even_with_the_exact_capability_s
 
 @pytest.mark.parametrize(
     ("token", "status"),
-    [(None, 401), ("Bearer dispatch-no-scope", 403), ("Bearer twin", 403)],
+    [
+        (None, 401),
+        ("Bearer dispatch-no-scope", 403),
+        ("Bearer dispatch-extra-scope", 403),
+        ("Bearer twin", 403),
+    ],
 )
 def test_dispatch_authentication_denial_has_no_core_call_or_caller_grant(
     core_test_client: tuple[TestClient, list[tuple[str, ...]]],

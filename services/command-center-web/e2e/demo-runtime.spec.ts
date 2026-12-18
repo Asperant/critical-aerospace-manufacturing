@@ -98,14 +98,20 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     ).toBeVisible();
     await expect(page.getByText("freshness STALE")).toBeVisible();
     await expect(page.getByText("freshness FRESH")).toHaveCount(0);
+    const directory =
+      process.env["CAP_DEMO_ARTIFACT_DIR"] ?? "../../evidence/demo-presentation";
+    const screenshot = join(directory, "browser-stale.png");
+    await page.screenshot({ path: screenshot, fullPage: true });
     record({
       status: "PASS",
       stage,
       world_id: world,
       lot_id: lot,
+      facility_state_http_status: facility.status(),
       freshness: facilityBody.meta?.freshness,
       stale_warning_visible: true,
       current_freshness_claim_visible: false,
+      screenshot,
     });
     return;
   }
@@ -132,6 +138,7 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
       url: page.url(),
       world_id: world,
       lot_id: lot,
+      facility_state_http_status: facility.status(),
       has_authenticated_actor: true,
       has_lot: true,
       has_healthy_state: true,
@@ -192,6 +199,7 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     url: page.url(),
     world_id: world,
     lot_id: lot,
+    facility_state_http_status: facility.status(),
     has_authenticated_actor: true,
     has_lot: true,
     has_held_state: true,

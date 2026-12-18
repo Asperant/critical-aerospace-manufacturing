@@ -168,9 +168,13 @@ def create_app() -> FastAPI:
                 service_verifier, request.headers.get("authorization")
             )
             principal.require_scope(FACILITY_STATE_READ_SCOPE)
+            if principal.scopes != frozenset({FACILITY_STATE_READ_SCOPE}):
+                raise ServiceAuthError("SCOPE_SET_MISMATCH")
         except ServiceAuthError as exc:
             raise HTTPException(
-                status_code=403 if exc.code == "SCOPE_REQUIRED" else 401,
+                status_code=403
+                if exc.code in {"SCOPE_REQUIRED", "SCOPE_SET_MISMATCH"}
+                else 401,
                 detail="authenticated service required",
             ) from exc
         trusted_context = TrustedFacilityQueryContextV1(
@@ -254,6 +258,8 @@ def create_app() -> FastAPI:
                         status_code=403, detail="Core authorization denied"
                     )
                 principal.require_scope(DISPATCH_LOT_SCOPE)
+                if principal.scopes != frozenset({DISPATCH_LOT_SCOPE}):
+                    raise ServiceAuthError("SCOPE_SET_MISMATCH")
             except ServiceAuthError as exc:
                 status = (
                     503

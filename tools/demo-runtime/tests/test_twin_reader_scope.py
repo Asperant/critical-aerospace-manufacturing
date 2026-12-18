@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 import sys
 from contextlib import AbstractContextManager, nullcontext
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -47,8 +48,16 @@ class _Result:
 
 
 class _Connection:
-    def __init__(self, entity_rows: tuple[dict[str, Any], ...]) -> None:
+    def __init__(
+        self,
+        entity_rows: tuple[dict[str, Any], ...],
+        *,
+        projection_status: str = "FRESH",
+        facility_snapshot: dict[str, Any] | None = None,
+    ) -> None:
         self.entity_rows = entity_rows
+        self.projection_status = projection_status
+        self.facility_snapshot = facility_snapshot
         self.calls: list[tuple[str, object]] = []
 
     def __enter__(self) -> _Connection:
@@ -63,12 +72,12 @@ class _Connection:
     def execute(self, statement: str, params: object = ()) -> _Result:
         self.calls.append((statement, params))
         if "facility_snapshot" in statement:
-            return _Result()
+            return _Result(row=self.facility_snapshot)
         if "projection_revision" in statement:
             return _Result(
                 row={
                     "source_event_id": "EVENT-ALT-12",
-                    "status": "FRESH",
+                    "status": self.projection_status,
                     "updated_at": AS_OF,
                 }
             )
@@ -114,9 +123,17 @@ def _query(
 
 
 def _reader(
-    monkeypatch: Any, rows: tuple[dict[str, Any], ...]
+    monkeypatch: Any,
+    rows: tuple[dict[str, Any], ...],
+    *,
+    projection_status: str = "FRESH",
+    facility_snapshot: dict[str, Any] | None = None,
 ) -> tuple[bff.TwinReader, _Connection]:
-    connection = _Connection(rows)
+    connection = _Connection(
+        rows,
+        projection_status=projection_status,
+        facility_snapshot=facility_snapshot,
+    )
     monkeypatch.setattr(bff, "_connection", lambda _settings: connection)
     return (
         bff.TwinReader(Settings(pg_dsn="postgresql://unused", world_id="DEMO-WORLD")),
@@ -155,6 +172,97 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
     }
     assert meta["as_of"] == AS_OF.isoformat().replace("+00:00", "Z")
     assert lots[0]["lot_id"] == "LOT-ALT-1"
+
+
+def test_stale_twin_projection_is_returned_with_explicit_stale_freshness(
+    monkeypatch: Any,
+) -> None:
+    contract_path = (
+        Path(__file__).resolve().parents[3]
+        / "services/manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
+    )
+    document = json.loads(contract_path.read_text(encoding="utf-8"))
+    future = datetime.now(UTC) + timedelta(minutes=5)
+    timestamp = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    document["world_id"] = "ALT-WORLD"
+    document["simulation_context"].update(run_id="ALT-RUN", branch_id="ALT-BRANCH")
+    document["snapshot_revision"] = "alt-snapshot-r1"
+    document["snapshot_time"] = timestamp
+    document["as_of"] = timestamp
+    document["freshness"]["valid_until"] = future.isoformat().replace("+00:00", "Z")
+    snapshot_row = {
+        "document": document,
+        "projection_status": "STALE",
+        "freshness_status": "FRESH",
+        "completeness_status": "COMPLETE",
+        "snapshot_revision": "alt-snapshot-r1",
+        "simulation_run_id": "ALT-RUN",
+    }
+    reader, connection = _reader(
+        monkeypatch,
+        (_lot(),),
+        projection_status="STALE",
+        facility_snapshot=snapshot_row,
+    )
+    query = _query()
+
+    body = FacilityStateService(reader).get(
+        query, now=AS_OF, correlation_id=query.correlation_id
+    )
+
+    assert body["meta"]["freshness"] == "STALE"
+    assert body["facility"]["lots"][0]["freshness"] == "STALE"
+    assert not any(
+        "projection_entity" in statement for statement, _ in connection.calls
+    )
+    assert (
+        sum("facility_snapshot" in statement for statement, _ in connection.calls) == 1
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"projection_status": "FRESH"},
+        {"completeness_status": "PARTIAL"},
+        {"freshness_status": "STALE"},
+        {"simulation_run_id": "OTHER-RUN"},
+    ],
+)
+def test_stale_projection_rejects_unusable_last_snapshot(
+    monkeypatch: Any, changes: dict[str, str]
+) -> None:
+    contract_path = (
+        Path(__file__).resolve().parents[3]
+        / "services/manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
+    )
+    document = json.loads(contract_path.read_text(encoding="utf-8"))
+    future = datetime.now(UTC) + timedelta(minutes=5)
+    timestamp = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    document["world_id"] = "ALT-WORLD"
+    document["simulation_context"].update(run_id="ALT-RUN", branch_id="ALT-BRANCH")
+    document["snapshot_revision"] = "alt-snapshot-r1"
+    document["snapshot_time"] = timestamp
+    document["as_of"] = timestamp
+    document["freshness"]["valid_until"] = future.isoformat().replace("+00:00", "Z")
+    row: dict[str, Any] = {
+        "document": document,
+        "projection_status": "STALE",
+        "freshness_status": "FRESH",
+        "completeness_status": "COMPLETE",
+        "snapshot_revision": "alt-snapshot-r1",
+        "simulation_run_id": "ALT-RUN",
+    }
+    row.update(changes)
+    reader, _connection = _reader(
+        monkeypatch,
+        (_lot(),),
+        projection_status="STALE",
+        facility_snapshot=row,
+    )
+
+    with pytest.raises(SourceUnavailable):
+        reader.read(_query())
 
 
 def test_overview_reader_uses_requested_world_and_branch(monkeypatch: Any) -> None:

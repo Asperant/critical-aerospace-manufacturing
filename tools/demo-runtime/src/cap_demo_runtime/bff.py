@@ -339,8 +339,67 @@ class TwinReader(FacilityStateReader):
                     connection, world_id=world_id, branch_id=branch_id
                 )
         except FacilitySnapshotError as exc:
+            if exc.code == "SNAPSHOT_TWIN_PROJECTION_NOT_FRESH":
+                return self._last_complete_facility_snapshot(world_id, branch_id)
             if exc.code == "SNAPSHOT_NOT_FOUND":
                 return None
+            raise SourceUnavailable from exc
+
+    def _last_complete_facility_snapshot(
+        self, world_id: str, branch_id: str
+    ) -> dict[str, Any] | None:
+        """Read a validated last-known cut while Twin explicitly reports stale.
+
+        Twin's revision status is the freshness authority. The persisted Core
+        snapshot remains usable only as a complete, unexpired, scope-bound
+        last-known view, and the status is copied onto the response so callers
+        cannot mistake it for current state.
+        """
+        try:
+            with _connection(self.settings) as connection, connection.transaction():
+                connection.execute(
+                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                )
+                revision = connection.execute(
+                    "SELECT status FROM twin.projection_revision "
+                    "WHERE world_id=%s AND branch_id=%s",
+                    (world_id, branch_id),
+                ).fetchone()
+                status = revision.get("status") if revision is not None else None
+                if status not in {"STALE", "DEGRADED"}:
+                    raise SourceUnavailable
+                row = connection.execute(
+                    "SELECT document, projection_status, freshness_status, "
+                    "completeness_status, snapshot_revision, simulation_run_id "
+                    "FROM twin.facility_snapshot WHERE world_id=%s AND branch_id=%s",
+                    (world_id, branch_id),
+                ).fetchone()
+                if (
+                    row is None
+                    or row.get("projection_status") != "STALE"
+                    or row.get("freshness_status") != "FRESH"
+                    or row.get("completeness_status") != "COMPLETE"
+                ):
+                    raise SourceUnavailable
+                value = row.get("document")
+                if isinstance(value, str):
+                    value = json.loads(value)
+                snapshot = self._facility_snapshots.validate(
+                    value,
+                    expected_world_id=world_id,
+                    expected_branch_id=branch_id,
+                    expected_simulation_run_id=row.get("simulation_run_id"),
+                )
+                if (
+                    snapshot["snapshot_revision"] != row.get("snapshot_revision")
+                    or snapshot["completeness"]["status"] != "COMPLETE"
+                    or snapshot["freshness"]["status"] != "FRESH"
+                    or snapshot["freshness"]["valid_until"] is None
+                ):
+                    raise SourceUnavailable
+                snapshot["freshness"] = {**snapshot["freshness"], "status": status}
+                return snapshot
+        except (FacilitySnapshotError, ValueError, TypeError, KeyError) as exc:
             raise SourceUnavailable from exc
 
     @staticmethod

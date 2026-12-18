@@ -115,6 +115,9 @@ def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
     )
     document["world_id"] = "PRIMARY"
     document["snapshot_revision"] = "snapshot-primary-r1"
+    baseline_time = datetime.now(UTC)
+    document["snapshot_time"] = baseline_time.isoformat()
+    document["as_of"] = baseline_time.isoformat()
     document["freshness"]["valid_until"] = (
         datetime.now(UTC) + timedelta(minutes=5)
     ).isoformat()
@@ -123,6 +126,12 @@ def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
 
     with connect_dict(twin_database_dsn) as connection:
         with connection.transaction():
+            connection.execute(
+                "INSERT INTO twin.projection_revision "
+                "(world_id, branch_id, source_event_id, status, updated_at) "
+                "VALUES (%s, %s, %s, 'FRESH', %s)",
+                ("PRIMARY", "PRIMARY", "E-BASE", baseline_time - timedelta(seconds=1)),
+            )
             assert (
                 store.replace(
                     connection,
@@ -344,6 +353,17 @@ def test_recoverable_transport_lag_persists_until_drain_and_never_clears_a_gap(
     monitor.observe(connected=True, pending=0, ack_pending=0)
     assert not monitor.is_degraded()
     assert monitor.event_lag == 0
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "FRESH"
+    )
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        connection.execute(
+            "UPDATE twin.projection_revision SET status='STALE' "
+            "WHERE world_id=%s AND branch_id=%s",
+            ("LAG-WORLD", "PRIMARY"),
+        )
+    monitor.observe(connected=True, pending=0, ack_pending=0)
     assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
         "FRESH"
     )

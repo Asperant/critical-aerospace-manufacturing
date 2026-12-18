@@ -103,10 +103,8 @@ def facility_state_from_core_snapshot(
     the Simulator source while lifecycle/execution and hold dimensions remain
     independent Core facts.
     """
-    if (
-        snapshot["completeness"]["status"] != "COMPLETE"
-        or snapshot["freshness"]["status"] != "FRESH"
-    ):
+    freshness = snapshot["freshness"]["status"]
+    if snapshot["completeness"]["status"] != "COMPLETE" or freshness not in FRESHNESS:
         raise SourceUnavailable
     sources = {source["source_id"]: source for source in snapshot["sources"]}
 
@@ -124,7 +122,7 @@ def facility_state_from_core_snapshot(
             equipment_state=item["equipment_state"],
             maintenance_state=item["maintenance_state"],
             epistemic_class=physical_source(item["provenance"])["epistemic_class"],
-            freshness="FRESH",
+            freshness=freshness,
         )
         for item in snapshot["equipment"]
     )
@@ -152,14 +150,14 @@ def facility_state_from_core_snapshot(
                     operation_class_id=route["operation_class_id"],
                 ),
                 epistemic_class=physical["epistemic_class"],
-                freshness="FRESH",
+                freshness=freshness,
             )
         )
     return FacilityStateSnapshot(
         source=TWIN_SOURCE,
         revision=snapshot["snapshot_revision"],
         as_of=datetime.fromisoformat(snapshot["as_of"].replace("Z", "+00:00")),
-        freshness="FRESH",
+        freshness=freshness,
         equipment=equipment,
         lots=tuple(lots),
     )
