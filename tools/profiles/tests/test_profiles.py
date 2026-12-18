@@ -83,7 +83,7 @@ def test_committed_records_are_valid_and_accepted() -> None:
         ),
         (
             lambda r: r["MP-UI-STATE-VISIBILITY-01"].update(requirements=[]),
-            "is too short",
+            "should be non-empty",
         ),
         (
             lambda r: r["BENCH-PERF-UI"].update(measurement_profile="MP-OTHER-01"),
