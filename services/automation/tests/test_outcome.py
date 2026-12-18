@@ -30,7 +30,9 @@ from automation.model import MalformedRequest
 from automation.outcome import (
     EXPECTED_EFFECTS,
     PENDING_BINDINGS,
+    Attempt,
     OutcomeBindingError,
+    conclude_attempt,
     verify_attempt,
 )
 from doubles import ROOT, Case, binding_for, build
@@ -618,3 +620,58 @@ def test_pending_bindings_match_the_canonical_edges() -> None:
         assert "strength: HARD, blocking_stage: INTEGRATION" in body
         assert f"required_readiness: {binding.readiness}}}" in body
     assert all(b.state == "NOT_BOUND" for b in PENDING_BINDINGS.values())
+
+
+VERIFIED = Attempt(True, False, (), "evt-1", "VERIFIED")
+
+
+def test_conclude_attempt_refuses_another_actions_outcome() -> None:
+    mine = Setup()
+    other = Setup(command_id="cmd-other")
+    foreign = classify(other.request, SubmitOutcome(SubmitStatus.ACCEPTED))
+    with pytest.raises(OutcomeBindingError):
+        conclude_attempt(foreign, mine.request, VERIFIED, 1)
+
+
+@pytest.mark.parametrize(
+    "sent", [SubmitStatus.REJECTED, SubmitStatus.CONFLICT], ids=["rejected", "conflict"]
+)
+def test_conclude_attempt_never_replaces_a_settled_outcome(sent: SubmitStatus) -> None:
+    setup = Setup()
+    settled = classify(setup.request, SubmitOutcome(sent))
+    assert conclude_attempt(settled, setup.request, VERIFIED, 1) is settled
+    accepted = classify(setup.request, SubmitOutcome(SubmitStatus.ACCEPTED))
+    success = conclude_attempt(accepted, setup.request, VERIFIED, 1)
+    assert success.state is S.VERIFIED_SUCCESS
+    unknown = Attempt(False, False, (R.TWIN_MISMATCH,))
+    assert conclude_attempt(success, setup.request, unknown, 2) is success
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        None,
+        "VERIFIED",
+        Attempt(1, False, (), "evt-1", "VERIFIED"),  # pyright: ignore
+        Attempt(True, False, (R.TWIN_PENDING,), "evt-1", "VERIFIED"),
+        Attempt(True, True, (), "evt-1", "VERIFIED"),
+        Attempt(True, False, (), "evt-1", "MISMATCH"),
+        Attempt(True, False, (), " ", "VERIFIED"),
+        Attempt(False, False, ()),
+        Attempt(False, False, ("TWIN_PENDING",)),  # pyright: ignore
+        Attempt(False, False, [R.TWIN_PENDING]),  # pyright: ignore
+    ],
+)
+def test_conclude_attempt_leaves_a_malformed_answer_unknown(answer: Any) -> None:
+    setup = Setup()
+    accepted = classify(setup.request, SubmitOutcome(SubmitStatus.ACCEPTED))
+    outcome = conclude_attempt(accepted, setup.request, answer, 1)
+    assert outcome.state is S.UNKNOWN_VERIFY_REQUIRED
+    assert outcome.reasons == (R.VERIFICATION_INTERRUPTED,)
+
+
+def test_conclude_attempt_has_no_success_without_an_effect_contract() -> None:
+    setup = Setup("dispatch")
+    accepted = classify(setup.request, SubmitOutcome(SubmitStatus.ACCEPTED))
+    outcome = conclude_attempt(accepted, setup.request, VERIFIED, 1)
+    assert outcome.state is S.UNKNOWN_VERIFY_REQUIRED
