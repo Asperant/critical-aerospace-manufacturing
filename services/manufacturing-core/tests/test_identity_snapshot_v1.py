@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -20,6 +21,7 @@ from manufacturing_core.identity_snapshot_v1 import (
     SimulatorIdentitySnapshotV1,
     query_simulator_identity_snapshot_v1,
 )
+from manufacturing_core.repository import CoreRepository
 from pydantic import ValidationError
 
 CONTRACTS = Path(__file__).resolve().parents[1] / "contracts" / "v1"
@@ -84,7 +86,9 @@ def request() -> SimulatorIdentitySnapshotRequestV1:
 
 
 def test_query_returns_exact_core_refs_and_context_with_content_digest() -> None:
-    result = query_simulator_identity_snapshot_v1(Repository(), request())
+    result = query_simulator_identity_snapshot_v1(
+        cast(CoreRepository, Repository()), request()
+    )
     assert (result.world_id, result.simulation_run_id, result.branch_id) == (
         "SYNTHETIC-WORLD-1",
         "simrun-sha256:" + "a" * 64,
@@ -120,7 +124,7 @@ def test_checked_in_fixture_is_test_only_and_schema_valid() -> None:
 
 def test_missing_product_family_is_explicit_and_not_invented() -> None:
     result = query_simulator_identity_snapshot_v1(
-        Repository(with_family=False), request()
+        cast(CoreRepository, Repository(with_family=False)), request()
     )
     assert result.order.product_family_id is None
     assert result.product_family is None
@@ -147,11 +151,15 @@ def test_dangling_family_reference_fails_closed() -> None:
     repository = Repository()
     repository.values.pop((ProductFamily, "FAMILY-1"))
     with pytest.raises(QueryReferenceError, match="MISSING_PRODUCT_FAMILY"):
-        query_simulator_identity_snapshot_v1(repository, request())
+        query_simulator_identity_snapshot_v1(
+            cast(CoreRepository, repository), request()
+        )
 
 
 def test_digest_detects_reference_or_revision_change() -> None:
-    result = query_simulator_identity_snapshot_v1(Repository(), request())
+    result = query_simulator_identity_snapshot_v1(
+        cast(CoreRepository, Repository()), request()
+    )
     data = json.loads(result.model_dump_json())
     data["components"][0]["revision"] = "component-r2"
     with pytest.raises(ValidationError, match="core_snapshot_digest"):
@@ -159,6 +167,10 @@ def test_digest_detects_reference_or_revision_change() -> None:
 
 
 def test_digest_is_reproducible_for_same_query_content() -> None:
-    first = query_simulator_identity_snapshot_v1(Repository(), request())
-    second = query_simulator_identity_snapshot_v1(Repository(), request())
+    first = query_simulator_identity_snapshot_v1(
+        cast(CoreRepository, Repository()), request()
+    )
+    second = query_simulator_identity_snapshot_v1(
+        cast(CoreRepository, Repository()), request()
+    )
     assert first.core_snapshot_digest == second.core_snapshot_digest

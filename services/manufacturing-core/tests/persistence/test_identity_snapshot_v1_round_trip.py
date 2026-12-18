@@ -79,12 +79,12 @@ def test_core_family_identity_snapshot_round_trip(database: Database) -> None:
         assert result.world_id == "TEST-SYNTHETIC-WORLD"
         assert result.branch_id == "PRIMARY"
         assert result.core_snapshot_digest.startswith("sha256:")
-        assert connection.execute("SHOW transaction_isolation").fetchone()[
-            "transaction_isolation"
-        ] == "repeatable read"
-        assert connection.execute("SHOW transaction_read_only").fetchone()[
-            "transaction_read_only"
-        ] == "on"
+        isolation = connection.execute("SHOW transaction_isolation").fetchone()
+        read_only = connection.execute("SHOW transaction_read_only").fetchone()
+        assert isolation is not None
+        assert read_only is not None
+        assert isolation["transaction_isolation"] == "repeatable read"
+        assert read_only["transaction_read_only"] == "on"
 
         # Existing v1 remains readable with its original order shape.
         legacy = query_order_v1(
