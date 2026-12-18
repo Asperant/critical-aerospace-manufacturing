@@ -36,6 +36,9 @@ Change control: CHG-095
 
 `Requirements (stable IDs, or NONE — reason): FR-CORE-004, FR-CORE-005, FR-CORE-006, FR-CORE-016, FR-SCH-005`
 
+The matching PR body now carries that literal field; the next pull-request sync run
+will evaluate this current body payload.
+
 ## Acceptance boundary
 
 This evidence does not claim live schedule activation or positive DispatchLot
