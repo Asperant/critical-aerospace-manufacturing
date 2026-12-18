@@ -38,6 +38,18 @@ and never creates roles. A deployment must provide explicit restricted roles for
 `core`, `twin`, `automation` and `ai` before applying the matrix. Missing,
 administrative, duplicate or cross-schema bindings fail closed.
 
+The demo Core HTTP boundary exposes the additive
+`POST /v1/simulator/identity-snapshot` operation for
+`core.simulator-identity-snapshot.v1`. It requires a verified token from the
+canonical Keycloak issuer, client `cap-simulator-history`, audience
+`manufacturing-core`, and exactly `core:simulator-identity:read`. The route
+returns only the existing Core identity snapshot contract. It performs no
+mutation, does not read Oracle, and does not attest that the echoed
+world/run/branch context corresponds to physical Simulator state. The
+Simulator must compare those fields and its own source revisions before
+binding history. Runtime access depends on the separate CHG-094 client
+reconciliation and secret injection.
+
 The runner does not provision the platform or claim shared-host/integration
 readiness. CD must execute the migration command and retain the status output.
 
