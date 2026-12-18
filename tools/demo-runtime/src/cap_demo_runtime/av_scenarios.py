@@ -189,6 +189,9 @@ def _wait_for_rows(lot_id: str, event_id: str, timeout: float = 20.0) -> dict[st
             and outbox["publication_status"] == "PUBLISHED"
             and applied
             and projection
+            and revision is not None
+            and revision["source_event_id"] == event_id
+            and revision["status"] == "FRESH"
         ):
             return {
                 "outbox": dict(outbox),
