@@ -235,6 +235,13 @@ class FacilitySnapshotStore:
         ).fetchone()
         if latest_event is not None and snapshot_time <= latest_event["updated_at"]:
             raise FacilitySnapshotError("SNAPSHOT_PREDATES_TWIN_EVENT_CUT")
+        pending_gap = connection.execute(
+            "SELECT 1 FROM twin.projection_gap "
+            "WHERE world_id=%s AND branch_id=%s LIMIT 1",
+            (expected_world_id, expected_branch_id),
+        ).fetchone()
+        if pending_gap is not None:
+            raise FacilitySnapshotError("SNAPSHOT_TWIN_PROJECTION_GAP_UNRESOLVED")
         current = connection.execute(
             "SELECT snapshot_revision, snapshot_time, projection_status, "
             "freshness_status, completeness_status, document "
@@ -315,11 +322,23 @@ class FacilitySnapshotStore:
             return False
 
         def facts(value: Mapping[str, Any]) -> dict[str, Any]:
-            return {
+            normalized = {
                 key: item
                 for key, item in value.items()
                 if key not in {"snapshot_time", "as_of", "freshness"}
             }
+            # Core timestamps these source observations at query time. With
+            # unchanged source revisions and correspondence, a refreshed
+            # observation time does not change the represented source facts.
+            sources = normalized.get("sources")
+            if isinstance(sources, list):
+                normalized["sources"] = [
+                    {key: item for key, item in source.items() if key != "effective_at"}
+                    if isinstance(source, Mapping)
+                    else source
+                    for source in sources
+                ]
+            return normalized
 
         return facts(current) == facts(refreshed)
 

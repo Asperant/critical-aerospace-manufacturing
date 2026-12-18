@@ -46,6 +46,24 @@ def test_infra_layer_is_complete() -> None:
     assert set(SERVICES) >= INFRA
 
 
+def test_nats_password_environment_expansions_are_parser_safe() -> None:
+    config = COMPOSE["configs"]["nats-server-conf"]["content"]
+    for identity in ("RELAY", "TWIN", "BFF", "MONITOR"):
+        assert f"password: $$CAP_NATS_{identity}_PASSWORD" in config
+    stack = (HERE / "stack.sh").read_text("utf-8")
+    assert "secret() { printf 's'; od -An -N16 -tx1" in stack
+    assert '[[ "${!var}" =~ ^[0-9.] ]]' in stack
+
+
+def test_temporal_schema_uses_databases_created_by_identity_bootstrap() -> None:
+    temporal_schema = SERVICES["temporal-schema"]
+    command = " ".join(temporal_schema["command"])
+    assert "create-database" not in command
+    assert temporal_schema["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+
+
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_profiles_are_canonical(name: str) -> None:
     profiles = set(SERVICES[name].get("profiles", []))
@@ -362,6 +380,26 @@ def test_platform_realm_carries_no_secret() -> None:
         "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET"
         in script.split("SECRET_VARS=(", 1)[1].split(")")[0]
     )
+
+
+def test_keycloak_service_clients_are_reconciled_before_workers_start() -> None:
+    """WP-SEC-002/WP-PLAT-003: workers may request client credentials at startup."""
+    script = (HERE / "stack.sh").read_text("utf-8")
+    keycloak_start = script.index('"${COMPOSE[@]}" "${args[@]}" up keycloak')
+    reconcile = script.index('python3 "${HERE}/keycloak_service_clients.py"')
+    profile_start = script.index('"${COMPOSE[@]}" "${args[@]}" up --detach')
+    assert keycloak_start < reconcile < profile_start
+
+
+def test_demo_stale_injection_updates_both_twin_projection_records() -> None:
+    """WP-TWIN-002: stale acceptance injects a coherent persisted Twin state."""
+    demo = (HERE.parents[1] / "tools/demo-runtime/demo.sh").read_text("utf-8")
+    freshness = demo.split("set_twin_freshness() {", 1)[1].split("\n}\n", 1)[0]
+    assert "twin.projection_revision AS revision" in freshness
+    assert "twin.facility_snapshot AS snapshot" in freshness
+    assert "FOR UPDATE OF revision, snapshot" in freshness
+    assert "UPDATE twin.projection_revision SET status=%s" in freshness
+    assert "UPDATE twin.facility_snapshot SET projection_status=%s" in freshness
 
 
 # ------------------------------ WP-PLAT-003: runtime readiness checklist ---

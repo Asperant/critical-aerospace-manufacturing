@@ -277,28 +277,65 @@ set_twin_freshness() {
     CAP_TWIN_TEST_FRESHNESS="${status}" \
     uv run --project "${ROOT}/ci" --locked --quiet python -c '
 import os
-from cap_demo_runtime.av_scenarios import BRANCH_ID, WORLD_ID, _connect, _twin_dsn
+from cap_demo_runtime.av_scenarios import (
+    BRANCH_ID, CONSUMER_SCOPE, WORLD_ID, _connect, _twin_dsn,
+)
 
 status = os.environ["CAP_TWIN_TEST_FRESHNESS"]
 with _connect(_twin_dsn()) as connection, connection.transaction():
     row = connection.execute(
-        "SELECT status FROM twin.projection_revision "
-        "WHERE world_id=%s AND branch_id=%s FOR UPDATE",
+        "SELECT revision.status AS revision_status, "
+        "snapshot.projection_status AS snapshot_status "
+        "FROM twin.projection_revision AS revision "
+        "JOIN twin.facility_snapshot AS snapshot USING (world_id, branch_id) "
+        "WHERE world_id=%s AND branch_id=%s "
+        "FOR UPDATE OF revision, snapshot",
         (WORLD_ID, BRANCH_ID),
     ).fetchone()
     if row is None:
-        raise SystemExit("Twin projection revision is absent")
+        raise SystemExit("Twin facility snapshot or projection revision is absent")
     expected = "FRESH" if status == "STALE" else "STALE"
-    if row["status"] != expected:
+    if row["revision_status"] != expected or row["snapshot_status"] != expected:
         raise SystemExit(
-            f"Twin freshness test expected {expected}, found {row['status']}"
+            "Twin freshness test expected matching "
+            f"{expected} projection state, found revision={row['revision_status']} "
+            f"snapshot={row['snapshot_status']}"
+        )
+    if status == "STALE":
+        entity = connection.execute(
+            "SELECT aggregate_type, aggregate_id, aggregate_version "
+            "FROM twin.projection_entity WHERE world_id=%s AND branch_id=%s "
+            "ORDER BY aggregate_type, aggregate_id LIMIT 1 FOR UPDATE",
+            (WORLD_ID, BRANCH_ID),
+        ).fetchone()
+        if entity is None:
+            raise SystemExit("Twin projection entity is absent for gap failure injection")
+        connection.execute(
+            "INSERT INTO twin.projection_gap "
+            "(consumer_scope, world_id, branch_id, aggregate_type, aggregate_id, required_version) "
+            "VALUES (%s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (consumer_scope, world_id, branch_id, aggregate_type, aggregate_id) "
+            "DO UPDATE SET required_version=EXCLUDED.required_version, detected_at=now()",
+            (CONSUMER_SCOPE, WORLD_ID, BRANCH_ID, entity["aggregate_type"], entity["aggregate_id"],
+             entity["aggregate_version"] + 2),
+        )
+    else:
+        connection.execute(
+            "DELETE FROM twin.projection_gap WHERE consumer_scope=%s "
+            "AND world_id=%s AND branch_id=%s",
+            (CONSUMER_SCOPE, WORLD_ID, BRANCH_ID),
         )
     connection.execute(
         "UPDATE twin.projection_revision SET status=%s "
         "WHERE world_id=%s AND branch_id=%s",
         (status, WORLD_ID, BRANCH_ID),
     )
-    print(row["status"])
+    connection.execute(
+        "UPDATE twin.facility_snapshot SET projection_status=%s, updated_at=now() "
+        "WHERE world_id=%s AND branch_id=%s",
+        (status, WORLD_ID, BRANCH_ID),
+    )
+    print(row["revision_status"])
 '
 }
 

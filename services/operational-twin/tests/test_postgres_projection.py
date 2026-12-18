@@ -176,6 +176,21 @@ def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
         ):
             store.read_current(connection, world_id="PRIMARY", branch_id="PRIMARY")
 
+        with connection.transaction():
+            assert projection_store.mark_degraded(
+                connection, world_id="PRIMARY", branch_id="PRIMARY"
+            )
+        with connection.transaction():
+            assert not projection_store.mark_fresh(
+                connection, world_id="PRIMARY", branch_id="PRIMARY"
+            )
+            revision = connection.execute(
+                "SELECT status FROM twin.projection_revision "
+                "WHERE world_id=%s AND branch_id=%s",
+                ("PRIMARY", "PRIMARY"),
+            ).fetchone()
+            assert revision is not None and revision["status"] == "DEGRADED"
+
 
 def connect_dict(dsn: str) -> Connection[DictRow]:
     return cast(
