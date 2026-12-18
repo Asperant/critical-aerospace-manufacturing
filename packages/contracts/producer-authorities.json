@@ -12,6 +12,11 @@
           "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
+          "family": "core.simulator-identity-snapshot",
+          "contract_type": "QUERY",
+          "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
           "family": "core.scheduling-snapshot",
           "contract_type": "SNAPSHOT",
           "authority_level": "Core/Twin read-only planning snapshot; no command, approval or execution authority"

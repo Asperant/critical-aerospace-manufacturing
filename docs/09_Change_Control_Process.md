@@ -1423,3 +1423,22 @@ lineage, calibration-set diagnostics, and held-out TEST comparisons. VALIDATION
 diagnostics share the partition used for calibration and are not unbiased performance
 estimates. This change does not alter CHG-088 or CHG-089, declare DEP-048 ready,
 promote a model, or claim real-factory performance.
+
+## CHG-092 — bind Simulator training history to canonical Core identities
+
+CHG-092 authorizes additive Core and Simulator contracts for M2/M3 data lineage.
+Core gains a nullable ProductFamily reference and a versioned exact-context query
+for ProductFamily, order, lot, route/visit, operation, resource and serialized
+component identities with their independent revisions. Existing `core.order-query.v1`
+remains unchanged. A missing ProductFamily stays null, and a consumer may bind
+history only to exact references returned by Core. Simulator remains the producer
+of synthetic operational history; it does not create Core identities or equate
+Core and Simulator revisions. Inspection observations remain a distinct Vision
+contract and must join through exact component, run and temporal provenance.
+
+This is a contract and producer capability change only. A digest does not prove
+authorization, freshness or cross-service correspondence. No production identity
+is seeded or inferred, no Oracle data enters predictive features, and M2/M3 remain
+ineligible until canonical source values and component-level operational/inspection
+history are present. CHG-088, CHG-089 and CHG-090 are unchanged; no dependency or
+WP lifecycle state is altered.
