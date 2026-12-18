@@ -71,3 +71,4 @@ CHG-081,Scope DONE gates to each work package's own accepted delivery,C2,CR-2,As
 CHG-082,Audited reconciliation of historically completed work to DONE,C2,CR-2,Asrın,APPROVED,APPROVED,CTRL-HOST-052
 CHG-087,Approve pinned CPU BGE-M3 dense retrieval profile,C3,CR-3,Asrın,APPROVED,APPROVED,WP-RAG-002
 CHG-088,Correct the DEP-048 producer START predicate,C2,CR-2,Batuhan,APPROVED,APPROVED,WP-SIM-003
+CHG-090,Govern M1 Simulator-history windows labels and run lineage,C3,CR-3,Asrın,APPROVED,APPROVED,WP-ML-001
