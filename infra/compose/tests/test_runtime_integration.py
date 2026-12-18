@@ -301,7 +301,19 @@ def test_authenticated_keycloak_token_uses_verified_tls_ingress() -> None:
         capture_output=True,
     ).stdout.decode("ascii")
     tls = ssl.create_default_context(cadata=ca)
-    port = required("CAP_INGRESS_PORT")
+    port = subprocess.run(
+        [
+            "docker",
+            "inspect",
+            "--format",
+            '{{(index (index .NetworkSettings.Ports "8443/tcp") 0).HostPort}}',
+            containers[0],
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    assert port.isdecimal(), f"expected a published ingress port, got {port!r}"
     endpoint = (
         f"https://localhost:{port}/realms/cap-platform/" "protocol/openid-connect/token"
     )
