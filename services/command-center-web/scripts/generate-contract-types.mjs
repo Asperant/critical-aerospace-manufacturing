@@ -1,5 +1,6 @@
-// Generates src/contract/generated.ts from the operations-bff JSON Schemas so the
-// browser never hand-duplicates contract types. `--check` fails on drift.
+// Generates src/contract/*.ts from the published JSON Schemas the browser consumes
+// (operations-bff, and the Scheduler RecoveryPlan, whose declared consumers include
+// the Command Center) so it never hand-duplicates contract types. `--check` fails on drift.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { compile } from "json-schema-to-typescript";
@@ -7,6 +8,14 @@ import { compile } from "json-schema-to-typescript";
 const here = import.meta.dirname;
 const contracts = path.resolve(here, "../../operations-bff/contracts/v1");
 const target = path.resolve(here, "../src/contract/generated.ts");
+const recoveryPlanSchema = path.resolve(
+  here,
+  "../../scheduler-service/contracts/v1/recovery-plan.v1.schema.json",
+);
+const recoveryPlanTarget = path.resolve(
+  here,
+  "../src/contract/recoveryPlan.generated.ts",
+);
 const base = "https://contracts.cap.invalid/operations-bff/v1/";
 
 const root = {
@@ -44,15 +53,31 @@ const output = await compile(root, "ContractRoot", {
   $refOptions: { resolve: { http: false, local } },
 });
 
-if (process.argv.includes("--check")) {
-  if (readFileSync(target, "utf8") !== output) {
-    console.error(
-      "src/contract/generated.ts is out of date; run `npm run contract:generate`.",
-    );
+const recoveryPlan = await compile(
+  {
+    ...JSON.parse(readFileSync(recoveryPlanSchema, "utf8")),
+    title: "RecoveryPlan",
+  },
+  "RecoveryPlan",
+  {
+    additionalProperties: false,
+    bannerComment:
+      "/* GENERATED from services/scheduler-service/contracts/v1/recovery-plan.v1.schema.json by scripts/generate-contract-types.mjs.\n * Do not edit; run `npm run contract:generate`. */",
+  },
+);
+
+for (const [file, text] of [
+  [target, output],
+  [recoveryPlanTarget, recoveryPlan],
+]) {
+  const name = path.relative(path.resolve(here, ".."), file);
+  if (!process.argv.includes("--check")) {
+    writeFileSync(file, text);
+    console.log(`wrote ${name}`);
+  } else if (readFileSync(file, "utf8") !== text) {
+    console.error(`${name} is out of date; run \`npm run contract:generate\`.`);
     process.exit(1);
   }
-  console.log("contract types are up to date");
-} else {
-  writeFileSync(target, output);
-  console.log(`wrote ${path.relative(process.cwd(), target)}`);
 }
+if (process.argv.includes("--check"))
+  console.log("contract types are up to date");
