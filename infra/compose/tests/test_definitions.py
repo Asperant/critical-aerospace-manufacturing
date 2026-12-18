@@ -146,10 +146,11 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=", bff_env_index - 250)
     bootstrap_env_index = script.index('> "${STATE_DIR}/demo-simulator-producer.env"')
     assert 0 < bff_env_index - simulator_dsn_index < 250
-    simulator_env_definition = script[
-        bootstrap_env_index - 600 : bootstrap_env_index
-    ]
-    assert "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s" in simulator_env_definition
+    simulator_env_definition = script[bootstrap_env_index - 600 : bootstrap_env_index]
+    assert (
+        "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s"
+        in simulator_env_definition
+    )
     assert "CAP_CORE_IDENTITY_CLIENT_SECRET=%s" in simulator_env_definition
     assert "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET" in simulator_env_definition
     seed_env_definition = script[

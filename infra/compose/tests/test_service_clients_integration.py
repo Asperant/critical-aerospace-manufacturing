@@ -163,7 +163,9 @@ def test_twin_cannot_obtain_or_use_the_dispatch_capability() -> None:
         (simulator_history, SCHEDULE_ACTIVATION_SCOPE),
     ],
 )
-def test_authorized_clients_cannot_request_the_other_principals_capability(client, scope):
+def test_authorized_clients_cannot_request_the_other_principals_capability(
+    client, scope
+):
     status, body = token(*client(), scope)
     assert status == 400 and "access_token" not in body
 

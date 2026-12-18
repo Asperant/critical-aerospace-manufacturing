@@ -155,10 +155,9 @@ def simulator_identity_core_credentials(
         raise ServiceAuthConfigError(
             "Simulator identity token endpoint is not canonical Keycloak"
         )
-    if (
-        client_id != SIMULATOR_HISTORY_CLIENT_ID
-        or scopes != {SIMULATOR_IDENTITY_READ_SCOPE}
-    ):
+    if client_id != SIMULATOR_HISTORY_CLIENT_ID or scopes != {
+        SIMULATOR_IDENTITY_READ_SCOPE
+    }:
         raise ServiceAuthConfigError(
             "Simulator Core identity capability binding is not exact"
         )

@@ -323,11 +323,18 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
 
 
 def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
-    declarations = {c["client_id"]: set(c["optional_scopes"]) for c in DECLARATION["clients"]}
-    assert declarations["cap-automation-schedule-activation"] == {SCHEDULE_ACTIVATION_SCOPE}
+    declarations = {
+        c["client_id"]: set(c["optional_scopes"]) for c in DECLARATION["clients"]
+    }
+    assert declarations["cap-automation-schedule-activation"] == {
+        SCHEDULE_ACTIVATION_SCOPE
+    }
     assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
     assert SCHEDULE_ACTIVATION_SCOPE not in declarations["cap-simulator-history"]
-    assert SIMULATOR_IDENTITY_SCOPE not in declarations["cap-automation-schedule-activation"]
+    assert (
+        SIMULATOR_IDENTITY_SCOPE
+        not in declarations["cap-automation-schedule-activation"]
+    )
 
 
 def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:
