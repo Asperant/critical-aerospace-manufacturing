@@ -12,6 +12,7 @@ from manufacturing_simulator.scenario_library import (
     ScenarioLibraryError,
     export_jsonl,
     export_operational_history,
+    export_operational_history_v2,
 )
 from manufacturing_simulator.serialization import canonical_bytes
 
@@ -23,12 +24,16 @@ def main() -> int:
     parser.add_argument("--seed-set-id", required=True)
     parser.add_argument("--seed-set-version", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--contract-version", choices=("1", "2"), default="1")
     args = parser.parse_args()
 
     try:
         scenario = SCENARIO_REGISTRY.get(args.scenario_id, args.scenario_version)
         seed_set = SEED_SET_REGISTRY.get(args.seed_set_id, args.seed_set_version)
-        bundle = export_operational_history(scenario, seed_set)
+        if args.contract_version == "2":
+            bundle = export_operational_history_v2(scenario, seed_set)
+        else:
+            bundle = export_operational_history(scenario, seed_set)
         event_bytes = export_jsonl(bundle)
         manifest = {key: value for key, value in bundle.items() if key != "records"}
         manifest_bytes = canonical_bytes(manifest) + b"\n"

@@ -86,6 +86,67 @@ class OperationalHistoryBundle(TypedDict):
     records: list[HistoryRecord]
 
 
+class V2SimulationTime(TypedDict):
+    start_tick: int
+    horizon_tick: int
+    unit: str
+
+
+class V2RecordSimulationTime(TypedDict):
+    tick: int
+    unit: str
+
+
+class V2CanonicalReferences(TypedDict):
+    binding_status: str
+    core_revision: str | None
+    product_family: str | None
+    lot: str | None
+    route: str | None
+    operation: str | None
+    resource: str | None
+    serialized_component: str | None
+
+
+class V2Run(TypedDict):
+    scenario_id: str
+    scenario_version: str
+    seed_set_id: str
+    seed_set_version: str
+    seed: int
+    world_id: str
+    simulator_version: str
+    scenario_revision_sha256: str
+    simulation_run_id: str
+    simulation_time: V2SimulationTime
+    event_count: int
+    event_history_sha256: str
+    event_sequence_digest: str
+    final_state_digest: str
+    canonical_binding_status: str
+
+
+class V2HistoryRecord(HistoryRecord):
+    world_id: str
+    simulation_run_id: str
+    scenario_revision_sha256: str
+    event_index: int
+    simulation_time: V2RecordSimulationTime
+    canonical_references: V2CanonicalReferences
+
+
+class OperationalHistoryBundleV2(TypedDict):
+    schema_version: str
+    provenance_class: str
+    oracle_data_included: bool
+    scenario: dict[str, str]
+    seed_set: dict[str, str | list[int]]
+    event_history_sha256: str
+    canonical_binding_status: str
+    runs: list[V2Run]
+    records: list[V2HistoryRecord]
+
+
 @dataclass(frozen=True, slots=True)
 class SeedSet:
     seed_set_id: str
@@ -357,5 +418,99 @@ def export_operational_history(
     }
 
 
-def export_jsonl(bundle: OperationalHistoryBundle) -> bytes:
+def export_operational_history_v2(
+    scenario: ScenarioVersion, seed_set: SeedSet, *, max_events: int = 100_000
+) -> OperationalHistoryBundleV2:
+    """Export additive run-level identity and explicit canonical-reference status.
+
+    The v2 run identity is deterministic for an exact scenario/configuration/seed
+    tuple. Replaying that tuple therefore preserves the identity and makes replay
+    comparison possible. Core references remain UNBOUND until a caller supplies
+    an authoritative Core binding; Simulator identifiers are never promoted to
+    Core identifiers here.
+    """
+    source = export_operational_history(scenario, seed_set, max_events=max_events)
+    source_runs = {int(run["seed"]): run for run in source["runs"]}
+    runs: list[V2Run] = []
+    records: list[V2HistoryRecord] = []
+    for seed in seed_set.seeds:
+        run = source_runs[seed]
+        identity: dict[str, str | int] = {
+            "scenario_id": scenario.scenario_id,
+            "scenario_version": scenario.version,
+            "seed_set_id": seed_set.seed_set_id,
+            "seed_set_version": seed_set.version,
+            "seed": seed,
+            "world_id": scenario.facility.world_id,
+            "simulator_version": scenario.simulator_version,
+            "scenario_revision_sha256": scenario.config_sha256,
+        }
+        simulation_run_id = (
+            "simrun-sha256:" + hashlib.sha256(canonical_bytes(identity)).hexdigest()
+        )
+        run_records: list[V2HistoryRecord] = []
+        for event_index, source_record in enumerate(
+            record for record in source["records"] if int(record["seed"]) == seed
+        ):
+            event = source_record["event"]
+            run_records.append(
+                {
+                    **source_record,
+                    "world_id": scenario.facility.world_id,
+                    "simulation_run_id": simulation_run_id,
+                    "scenario_revision_sha256": scenario.config_sha256,
+                    "event_index": event_index,
+                    "simulation_time": {
+                        "tick": int(event["time"]),
+                        "unit": scenario.time_unit.value,
+                    },
+                    "canonical_references": {
+                        "binding_status": "UNBOUND",
+                        "core_revision": None,
+                        "product_family": None,
+                        "lot": None,
+                        "route": None,
+                        "operation": None,
+                        "resource": None,
+                        "serialized_component": None,
+                    },
+                }  # type: ignore[typeddict-item]
+            )
+        run_history = b"".join(
+            canonical_bytes(record) + b"\n" for record in run_records
+        )
+        records.extend(run_records)
+        runs.append(
+            {
+                **identity,
+                "simulation_run_id": simulation_run_id,
+                "simulation_time": {
+                    "start_tick": 0,
+                    "horizon_tick": scenario.horizon,
+                    "unit": scenario.time_unit.value,
+                },
+                "event_count": len(run_records),
+                "event_history_sha256": hashlib.sha256(run_history).hexdigest(),
+                "event_sequence_digest": run["event_sequence_digest"],
+                "final_state_digest": run["final_state_digest"],
+                "canonical_binding_status": "UNBOUND",
+            }  # type: ignore[typeddict-item]
+        )
+    event_bytes = b"".join(canonical_bytes(record) + b"\n" for record in records)
+    return {
+        "schema_version": "simulator.operational-history-export.v2",
+        "provenance_class": "SYNTHETIC",
+        "oracle_data_included": False,
+        "scenario": source["scenario"],
+        "seed_set": source["seed_set"],
+        "event_history_sha256": hashlib.sha256(event_bytes).hexdigest(),
+        "canonical_binding_status": "UNBOUND",
+        "runs": runs,
+        "records": records,
+    }
+
+
+def export_jsonl(
+    bundle: OperationalHistoryBundle | OperationalHistoryBundleV2,
+) -> bytes:
     return b"".join(canonical_bytes(record) + b"\n" for record in bundle["records"])

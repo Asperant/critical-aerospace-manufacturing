@@ -39,6 +39,10 @@ Approved project-owner decision on 2026-11-25, recorded in `09_change/CHG-082.ya
 
 Approved project-owner decision on 2026-12-17, recorded in `09_change/CHG-088.yaml`. DEP-048 no longer requires WP-SIM-007's own ScenarioInstances, ScenarioVersion registry and SeedSet deliverables before that consumer can start. Its HARD START predicate now names the repeatable, version-preserving and seeded operational run capability that WP-SIM-003 produces and binds that capability to producer tests. The consumer's scenario catalog, SeedSet management and history export remain open deliverables. This change does not assert either WP DONE or any downstream readiness.
 
+## CHG-089 / WP-SIM-007 + WP-ML-001 — Add explicit Simulator run and canonical-reference provenance
+
+Approved project-owner implementation authorization on 2026-12-18, recorded in `09_change/CHG-089.yaml`. The additive `simulator.operational-history-export.v2` contract gives each seeded run a deterministic identity and binds each event to exact scenario, seed, world, simulator/config revision and simulation tick/unit. Core-owned product-family, lot, route, operation, resource and serialized-component references carry an explicit `BOUND` or `UNBOUND` state; missing source identities are never inferred from Simulator identifiers. Existing v1 exports remain supported. This contract change does not bind absent Core data, create predictive labels, expose Oracle inputs, assert model performance, or change WP/dependency lifecycle state.
+
 
 ## Table of Contents
 
