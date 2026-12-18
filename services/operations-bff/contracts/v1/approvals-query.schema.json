@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://contracts.cap.invalid/operations-bff/v1/approvals-query.schema.json", "title": "Approval Center query response", "type": "object", "additionalProperties": false,
+  "required": ["contract_version", "status_filter", "items", "page", "generated_at", "correlation_id"],
+  "properties": {"contract_version": {"const": "bff.approvals-query.v1"}, "status_filter": {"enum": ["PENDING", "COMPLETED", "ALL"]}, "items": {"type": "array", "maxItems": 100, "items": {"$ref": "approval.schema.json#/$defs/Summary"}}, "page": {"type": "object", "additionalProperties": false, "required": ["limit", "next_cursor"], "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 100}, "next_cursor": {"type": ["string", "null"]}}}, "generated_at": {"$ref": "common.schema.json#/$defs/Timestamp"}, "correlation_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}}
+}
