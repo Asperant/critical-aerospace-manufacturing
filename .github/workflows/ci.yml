@@ -77,6 +77,9 @@ jobs:
               "services/operational-twin/",
               "services/operations-bff/",
               "services/vision-service/tests/test_worker_idempotency.py",
+              # WP-VIS-001 serving worker over REAL SeaweedFS + PostgreSQL + JetStream.
+              "services/vision-service/src/vision_service/worker.py",
+              "services/vision-service/tests/test_worker_real_store_broker.py",
               # WP-VIS-009 Oracle-taint guard: changes run TEST-VIS-ORACLE-NEG over REAL SeaweedFS.
               "services/vision-service/src/vision_service/taint.py",
               "services/vision-service/tests/test_oracle_taint_integration.py",
@@ -483,6 +486,8 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_oracle_taint_integration.py -m integration -q -p pytest_quarantine
       - name: Vision idempotent consumer over real PostgreSQL and JetStream (WP-EVT-003)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_worker_idempotency.py -m integration -q -p pytest_quarantine
+      - name: Vision serving worker over REAL SeaweedFS, PostgreSQL and JetStream (WP-VIS-001)
+        run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_worker_real_store_broker.py -m integration -q -p pytest_quarantine
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@v4
         with:
