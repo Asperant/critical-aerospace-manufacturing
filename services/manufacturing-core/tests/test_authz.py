@@ -138,7 +138,10 @@ def test_evaluation_is_pure() -> None:
 
 
 def test_dispatch_permission_uses_separate_core_rbac_map() -> None:
-    assert CORE_COMMAND_PERMISSIONS == {"DispatchLot": "core.lot.dispatch"}
+    assert CORE_COMMAND_PERMISSIONS == {
+        "DispatchLot": "core.lot.dispatch",
+        "ActivateSchedule": "core.schedule.activate",
+    }
     assert evaluate_core_command({"core.lot.dispatch"}, "DispatchLot") is Decision.ALLOW
     assert evaluate_core_command(set(), "DispatchLot") is Decision.DENY
     assert (

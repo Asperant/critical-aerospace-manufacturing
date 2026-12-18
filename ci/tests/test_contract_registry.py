@@ -279,6 +279,8 @@ def test_repository_registry_loads_and_verifies() -> None:
         "core.lot-operational-semantics.v1",
         "core.operational-command.v1",
         EXEMPLAR,
+        "core.schedule-activation.v1",
+        "core.schedule-state-event.v1",
         "core.scheduling-snapshot.v1",
         "core.simulator-identity-snapshot.v1",
         "scheduler.recovery-plan.v1",

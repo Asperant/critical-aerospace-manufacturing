@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:schedule-state-event:v1",
+  "title": "Core schedule state events v1",
+  "type": "object",
+  "oneOf": [{"$ref": "#/$defs/Activated"}, {"$ref": "#/$defs/Invalidated"}],
+  "$defs": {
+    "Id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "Digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "Utc": {"type": "string", "format": "date-time", "pattern": "(Z|\\+00:00)$"},
+    "Envelope": {
+      "type": "object",
+      "required": ["event_id", "producer", "world_id", "correlation_id", "causation_id", "trace_id", "occurred_at", "observed_at", "entity_refs", "event_type", "schema_version", "payload"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {"$ref": "#/$defs/Id"},
+        "producer": {"const": "manufacturing-core"},
+        "world_id": {"$ref": "#/$defs/Id"},
+        "correlation_id": {"$ref": "#/$defs/Id"},
+        "causation_id": {"oneOf": [{"$ref": "#/$defs/Id"}, {"type": "null"}]},
+        "trace_id": {"$ref": "#/$defs/Id"},
+        "occurred_at": {"type": "object", "additionalProperties": false, "required": ["clock", "value"], "properties": {"clock": {"const": "UTC"}, "value": {"$ref": "#/$defs/Utc"}}},
+        "observed_at": {"$ref": "#/$defs/Utc"},
+        "entity_refs": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["entity_type", "id", "revision"], "properties": {"entity_type": {"const": "Schedule"}, "id": {"$ref": "#/$defs/Id"}, "revision": {"$ref": "#/$defs/Id"}}}},
+        "schema_version": {"const": 1},
+        "event_type": {"enum": ["planning.schedule-activated", "planning.schedule-invalidated"]},
+        "payload": {"type": "object"}
+      }
+    },
+    "Activated": {
+      "allOf": [
+        {"$ref": "#/$defs/Envelope"},
+        {"type": "object", "properties": {
+          "event_type": {"const": "planning.schedule-activated"},
+          "payload": {"type": "object", "additionalProperties": false, "required": ["event_type", "schema_version", "aggregate_type", "aggregate_id", "aggregate_version", "world_id", "activation_id", "proposal_id", "schedule_id", "schedule_revision", "run_id", "branch_id", "source_revision", "source_digest", "validator_evidence_id", "validator_evidence_digest", "approval_id", "approver_id", "policy_revision"], "properties": {
+            "event_type": {"const": "planning.schedule-activated"}, "schema_version": {"const": 1}, "aggregate_type": {"const": "Schedule"}, "aggregate_id": {"$ref": "#/$defs/Id"}, "aggregate_version": {"type": "integer", "minimum": 1}, "world_id": {"$ref": "#/$defs/Id"}, "activation_id": {"$ref": "#/$defs/Id"}, "proposal_id": {"$ref": "#/$defs/Id"}, "schedule_id": {"$ref": "#/$defs/Id"}, "schedule_revision": {"$ref": "#/$defs/Id"}, "run_id": {"$ref": "#/$defs/Id"}, "branch_id": {"$ref": "#/$defs/Id"}, "source_revision": {"$ref": "#/$defs/Id"}, "source_digest": {"$ref": "#/$defs/Digest"}, "validator_evidence_id": {"$ref": "#/$defs/Id"}, "validator_evidence_digest": {"$ref": "#/$defs/Digest"}, "approval_id": {"$ref": "#/$defs/Id"}, "approver_id": {"$ref": "#/$defs/Id"}, "policy_revision": {"$ref": "#/$defs/Id"}
+          }}
+        }}
+      ]
+    },
+    "Invalidated": {
+      "allOf": [
+        {"$ref": "#/$defs/Envelope"},
+        {"type": "object", "properties": {
+          "event_type": {"const": "planning.schedule-invalidated"},
+          "payload": {"type": "object", "additionalProperties": false, "required": ["event_type", "schema_version", "aggregate_type", "aggregate_id", "aggregate_version", "world_id", "activation_id", "schedule_id", "schedule_revision", "activated_source_revision", "current_source_revision", "reason"], "properties": {
+            "event_type": {"const": "planning.schedule-invalidated"}, "schema_version": {"const": 1}, "aggregate_type": {"const": "Schedule"}, "aggregate_id": {"$ref": "#/$defs/Id"}, "aggregate_version": {"type": "integer", "minimum": 1}, "world_id": {"$ref": "#/$defs/Id"}, "activation_id": {"$ref": "#/$defs/Id"}, "schedule_id": {"$ref": "#/$defs/Id"}, "schedule_revision": {"$ref": "#/$defs/Id"}, "activated_source_revision": {"$ref": "#/$defs/Id"}, "current_source_revision": {"$ref": "#/$defs/Id"}, "reason": {"$ref": "#/$defs/Id"}
+          }}
+        }}
+      ]
+    }
+  }
+}

@@ -111,6 +111,7 @@ def migrate(dsn: str, runtime_role: str) -> bool:
             ("0006_rework_history", "migrations/0006_rework_history.sql"),
             ("0007_lot_lineage", "migrations/0007_lot_lineage.sql"),
             ("0008_product_family", "migrations/0008_product_family.sql"),
+            ("0009_schedule_activation", "migrations/0009_schedule_activation.sql"),
         )
     )
     expected = [
