@@ -19,7 +19,7 @@
       "sha256": "5936f5e75f64446c33ba8eaa94d8191edd99b001c968e61147ea3f7d8f9ed719"
     }
   ],
-  "authority_level": "Synthetic Simulator operational history; Core identities are references only, no canonical state or component-level observation is created",
+  "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority",
   "sync_semantics": "SYNC",
   "security_classification": "Synthetic operational history with internal canonical identity references; excludes credentials and Oracle data",
   "semantics": {
