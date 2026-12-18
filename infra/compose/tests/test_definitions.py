@@ -391,6 +391,17 @@ def test_keycloak_service_clients_are_reconciled_before_workers_start() -> None:
     assert keycloak_start < reconcile < profile_start
 
 
+def test_demo_stale_injection_updates_both_twin_projection_records() -> None:
+    """WP-TWIN-002: stale acceptance injects a coherent persisted Twin state."""
+    demo = (HERE.parents[1] / "tools/demo-runtime/demo.sh").read_text("utf-8")
+    freshness = demo.split("set_twin_freshness() {", 1)[1].split("\n}\n", 1)[0]
+    assert "twin.projection_revision AS revision" in freshness
+    assert "twin.facility_snapshot AS snapshot" in freshness
+    assert "FOR UPDATE OF revision, snapshot" in freshness
+    assert "UPDATE twin.projection_revision SET status=%s" in freshness
+    assert "UPDATE twin.facility_snapshot SET projection_status=%s" in freshness
+
+
 # ------------------------------ WP-PLAT-003: runtime readiness checklist ---
 
 READINESS = __import__("json").loads((HERE / "readiness.json").read_text("utf-8"))

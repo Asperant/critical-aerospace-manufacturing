@@ -282,19 +282,29 @@ from cap_demo_runtime.av_scenarios import BRANCH_ID, WORLD_ID, _connect, _twin_d
 status = os.environ["CAP_TWIN_TEST_FRESHNESS"]
 with _connect(_twin_dsn()) as connection, connection.transaction():
     row = connection.execute(
-        "SELECT status FROM twin.projection_revision "
-        "WHERE world_id=%s AND branch_id=%s FOR UPDATE",
+        "SELECT revision.status, snapshot.projection_status "
+        "FROM twin.projection_revision AS revision "
+        "JOIN twin.facility_snapshot AS snapshot USING (world_id, branch_id) "
+        "WHERE world_id=%s AND branch_id=%s "
+        "FOR UPDATE OF revision, snapshot",
         (WORLD_ID, BRANCH_ID),
     ).fetchone()
     if row is None:
-        raise SystemExit("Twin projection revision is absent")
+        raise SystemExit("Twin facility snapshot or projection revision is absent")
     expected = "FRESH" if status == "STALE" else "STALE"
-    if row["status"] != expected:
+    if row["status"] != expected or row["projection_status"] != expected:
         raise SystemExit(
-            f"Twin freshness test expected {expected}, found {row['status']}"
+            "Twin freshness test expected matching "
+            f"{expected} projection state, found revision={row['status']} "
+            f"snapshot={row['projection_status']}"
         )
     connection.execute(
         "UPDATE twin.projection_revision SET status=%s "
+        "WHERE world_id=%s AND branch_id=%s",
+        (status, WORLD_ID, BRANCH_ID),
+    )
+    connection.execute(
+        "UPDATE twin.facility_snapshot SET projection_status=%s, updated_at=now() "
         "WHERE world_id=%s AND branch_id=%s",
         (status, WORLD_ID, BRANCH_ID),
     )
