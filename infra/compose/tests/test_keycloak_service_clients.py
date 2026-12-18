@@ -42,6 +42,12 @@ class FakeKeycloak:
                 "protocol": "openid-connect",
                 "attributes": {},
             },
+            "roles": {
+                "id": "s-roles",
+                "name": "roles",
+                "protocol": "openid-connect",
+                "attributes": {},
+            },
             "email": {
                 "id": "s-email",
                 "name": "email",
@@ -64,7 +70,9 @@ class FakeKeycloak:
         self.clients[internal] = {**copy.deepcopy(body), "id": internal}
         self.clients[internal].pop("secret", None)
         self.secrets[internal] = secret
-        self.optional[internal], self.default[internal] = set(), {"email", "profile"}
+        self.optional[internal], self.default[internal] = set(), {
+            "email", "profile", "roles"
+        }
         return internal
 
     def call(self, url: str, *, method: str = "GET", body: Any = None) -> Any:
@@ -131,10 +139,14 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"scope {DISPATCH_SCOPE} created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
+        "client cap-twin removed default email",
+        "client cap-twin removed default profile",
+        "client cap-twin removed default roles",
         "client cap-automation-dispatch created",
         f"client cap-automation-dispatch granted optional {DISPATCH_SCOPE}",
         "client cap-automation-dispatch removed default email",
         "client cap-automation-dispatch removed default profile",
+        "client cap-automation-dispatch removed default roles",
     ]
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -150,7 +162,8 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert kc.secrets[automation] == "dispatch-secret"
     assert kc.optional[automation] == {DISPATCH_SCOPE}
     assert DISPATCH_SCOPE not in kc.default[automation]
-    assert not (kc.default[automation] & {"email", "profile"})
+    assert not (kc.default[automation] & {"email", "profile", "roles"})
+    assert not (kc.default[twin] & {"email", "profile", "roles"})
 
 
 def test_second_run_is_unchanged_and_writes_nothing() -> None:

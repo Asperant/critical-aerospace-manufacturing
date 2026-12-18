@@ -50,11 +50,11 @@ class Keys:
         now = int(time.time())
         claims: dict[str, Any] = {
             "iss": ISSUER,
-            "aud": [AUDIENCE, "account"],
+            "aud": AUDIENCE,
             "azp": "cap-twin",
             "sub": "service-account-cap-twin",
             "typ": "Bearer",
-            "scope": f"profile {SCOPE}",
+            "scope": SCOPE,
             "iat": now,
             "exp": now + 300,
         }
@@ -97,16 +97,29 @@ def rejected(v: ServiceTokenVerifier, token: str) -> str:
 
 
 def test_valid_token_yields_principal_with_scopes(keys: Keys) -> None:
-    principal = verifier(keys).verify(keys.sign())
+    principal = verifier(keys).verify(
+        keys.sign(aud=AUDIENCE, scope=SCOPE)
+    )
     assert principal.client_id == "cap-twin" and principal.audience == AUDIENCE
     assert SCOPE in principal.scopes
     principal.require_scope(SCOPE)
+    principal.require_exact_scopes(frozenset({SCOPE}))
     with pytest.raises(ServiceAuthError, match="SCOPE_REQUIRED"):
         principal.require_scope("core:commands:write")
 
 
 def test_single_string_audience_is_accepted(keys: Keys) -> None:
     assert verifier(keys).verify(keys.sign(aud=AUDIENCE)).audience == AUDIENCE
+
+
+def test_extra_audience_is_rejected(keys: Keys) -> None:
+    assert rejected(verifier(keys), keys.sign(aud=[AUDIENCE, "account"])) == "AUDIENCE_MISMATCH"
+
+
+def test_exact_scope_binding_rejects_extra_capabilities(keys: Keys) -> None:
+    principal = verifier(keys).verify(keys.sign(aud=AUDIENCE, scope=f"{SCOPE} profile"))
+    with pytest.raises(ServiceAuthError, match="SCOPE_SET_MISMATCH"):
+        principal.require_exact_scopes(frozenset({SCOPE}))
 
 
 @pytest.mark.parametrize(
