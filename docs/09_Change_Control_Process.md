@@ -1465,3 +1465,16 @@ scope `core:simulator-identity:read` for the read-only
 access, other query permission or wildcard scope is granted. This reuses the
 additive identity contract from CHG-092; it does not create Core identities,
 bind absent references, or establish M2/M3 dataset eligibility.
+
+# CHG-095 / WP-CORE-003 — Bound Core schedule activation
+
+Approved project-owner implementation authorization on 2026-12-18, recorded in
+`09_change/CHG-095.yaml`. This additive change defines the Core command and durable
+active-schedule facts required for the L3 activation chain. It depends on the exact
+service identity recorded by CHG-093 and preserves the independent Validator,
+Automation and Twin boundaries. A valid validation artifact is not an approval or
+activation grant. Activation requires a distinct authenticated human with the exact
+`MANUFACTURING_OPERATIONS` role, bound to the proposal, schedule revision, world,
+policy and expiry. The current canonical Keycloak configuration does not contain
+that role; no substitute is accepted and live activation remains denied until IAM is
+reconciled. The change does not assert dependency readiness or WP completion.

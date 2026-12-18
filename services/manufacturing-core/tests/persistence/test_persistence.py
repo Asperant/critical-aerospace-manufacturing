@@ -89,6 +89,8 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "lineage_lot",
             "lineage_membership",
             "lineage_parent",
+            "active_schedule_current",
+            "schedule_activation_history",
         }
         assert admin.execute(
             "SELECT pg_catalog.pg_get_userbyid(nspowner) FROM pg_catalog.pg_namespace WHERE nspname = 'core'"

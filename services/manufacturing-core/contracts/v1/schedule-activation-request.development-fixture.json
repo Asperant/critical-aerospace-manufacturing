@@ -1,0 +1,16 @@
+{
+  "contract_version": "core.schedule-activation.v1",
+  "command_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "idempotency_key": "activation-dev-fixture-001",
+  "world_id": "world-primary-fixture",
+  "proposal_id": "proposal-fixture-001",
+  "schedule_id": "schedule-fixture-001",
+  "schedule_revision": "revision-fixture-001",
+  "run_id": "run-fixture-001",
+  "branch_id": "PRIMARY",
+  "validator_evidence_id": "validation-fixture-001",
+  "validator_evidence_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "approval_id": "approval-fixture-001",
+  "policy_revision": "policy-fixture-001",
+  "expires_at": "2026-12-18T13:00:00Z"
+}
