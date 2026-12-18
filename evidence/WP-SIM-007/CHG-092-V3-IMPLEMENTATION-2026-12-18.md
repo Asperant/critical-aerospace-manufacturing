@@ -3,6 +3,7 @@
 Date: 2026-12-18
 Branch: `wp/WP-SIM-007-history-v3`
 Control: CHG-092
+Requirements: FR-SIM-007, FR-ML-007, FR-ML-008, FR-EVAL-002
 
 ## Implemented
 
