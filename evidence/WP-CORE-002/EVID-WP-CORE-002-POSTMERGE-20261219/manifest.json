@@ -38,7 +38,7 @@
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "e68038e69add578d42c26e85f6cf798b0269de012f512b5c1d19d0e51593a508"
+      "sha256": "2a2e1084fe23fe150551b26e9357c1e39a06a00d50ffa33d56a76e5317b9d82f"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
@@ -46,7 +46,7 @@
     },
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "afbd995123bf6c46e6f70fc35f91cdb73a1ad0e6185d44cd8d0ceb74002ed2bc"
+      "sha256": "22a7b87c6ad40d7f172c2d8ab3254632d2cbb0ac2b1fc4af8d45fb65bb2ccad6"
     }
   ]
 }
