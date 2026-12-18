@@ -58,6 +58,17 @@ class TriageResult:
     behavior_mode: str
     behavior_version: str
 
+    def as_dict(self) -> dict[str, object]:
+        """Return the versioned structured output consumed by the orchestrator."""
+        return {
+            "case_id": self.case_id,
+            "status": self.status.value,
+            "reason_code": self.reason_code,
+            "evidence_ids": list(self.evidence_ids),
+            "behavior_mode": self.behavior_mode,
+            "behavior_version": self.behavior_version,
+        }
+
 
 class DeterministicTriageBaseline:
     """Classifies supplied evidence signals; it does not infer root causes."""

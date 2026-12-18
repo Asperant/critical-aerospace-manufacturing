@@ -441,10 +441,14 @@ The pinned `project_control/merged_external_bindings.yaml` uses schema
 scope projection digest), `consumer_wp`, `consumer_owner`, `consumer_scope`,
 `requirement` (precise, not a placeholder), `provenance` (canonical doc paths to
 SHA256 values) and `binding_paths` (concrete producer outputs still absent on main).
-Canonical ownership, both scope digests and source hashes are checked during
-policy generation and proof evaluation. This is a consumer-specific dependency
-mapping, never a global readiness node. The initial registry is deliberately empty;
-adding real mappings requires a reviewed canonical source change and refresh.
+Canonical ownership and both scope digests are checked during policy generation
+and proof evaluation. CHG-037 makes `docs/03_Requirements_Traceability_Matrix.md`
+and `docs/04_Work_Breakdown_Structure.md` scope-projected sources: unrelated rows
+may change without invalidating a binding, while any producer or consumer scope
+change still fails its exact projection check. Other provenance documents retain
+exact source-hash validation. This is a consumer-specific dependency mapping,
+never a global readiness node. The initial registry is deliberately empty; adding
+real mappings requires a reviewed canonical source change and refresh.
 
 The active VERIFIED BLOCKED audit, or an intact UNCHANGED re-assertion of the
 identical blocker, must cite exactly one unedited owner comment and a successful

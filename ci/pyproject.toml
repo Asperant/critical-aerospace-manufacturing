@@ -34,12 +34,21 @@ dependencies = [
     "cryptography==50.0.2",
     "uvicorn==0.54.0",
     "numpy==2.4.6",
+    "ortools==9.15.6755",
     "Pillow==12.3.0",
     "hypothesis==6.168.1",
 ]
 
+[project.optional-dependencies]
+rag-bge-m3 = ["ai-intelligence[rag-bge-m3]"]
+
 [tool.uv]
 package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.uv.sources]
 projectctl = { path = "../tools/projectctl", editable = true }
@@ -54,6 +63,7 @@ manufacturing-simulator = { path = "../services/manufacturing-simulator", editab
 manufacturing-scheduler = { path = "../services/scheduler-service", editable = true }
 vision-service = { path = "../services/vision-service", editable = true }
 ai-intelligence = { path = "../services/ai-intelligence", editable = true }
+torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

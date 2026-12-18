@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import psycopg
 import pytest
-from manufacturing_core.commands import PlaceLotOnHold, ReleaseMaterialHold
+from manufacturing_core.commands import DispatchLot, PlaceLotOnHold, ReleaseMaterialHold
 from manufacturing_core.enforcement import AuthorizationDenied
 from manufacturing_core.transitions import CoreTransitionService
 from psycopg.rows import DictRow
@@ -57,6 +57,20 @@ def _release_command() -> ReleaseMaterialHold:
             "expected": {"expected_revision": "l-r1"},
             "hold_id": "H-SEC",
             "release_reason": "review complete",
+        }
+    )
+
+
+def _dispatch_command() -> DispatchLot:
+    return DispatchLot.model_validate(
+        {
+            "idempotency_key": "sec-dispatch-denied",
+            "world_id": "primary",
+            "correlation_id": "corr-sec-dispatch",
+            "target": {"entity_type": "Lot", "entity_id": "L-SEC"},
+            "expected": {"expected_revision": "l-r1"},
+            "operation_id": "OP-SEC",
+            "resource_id": "E-SEC",
         }
     )
 
@@ -130,3 +144,41 @@ def test_unauthorized_release_preserves_active_hold_and_creates_no_effects(
     ).fetchone()
     assert after_outbox is not None
     assert after_outbox["count"] == before_outbox["count"]
+
+
+def test_unauthorized_dispatch_creates_no_database_effects(
+    connection: psycopg.Connection[DictRow],
+) -> None:
+    _setup_lot(connection)
+    connection.execute(
+        "UPDATE core.lot_state SET execution_state = 'QUEUED' WHERE id = 'L-SEC'"
+    )
+    service = CoreTransitionService(connection)
+
+    for permissions in (set(), {"core.lot.place_hold"}):
+        with pytest.raises(AuthorizationDenied):
+            service.dispatch_lot(
+                permissions, _dispatch_command(), resource_available=True
+            )
+
+    assert (
+        connection.execute(
+            "SELECT 1 FROM core.command_outcome WHERE idempotency_key = %s",
+            ("sec-dispatch-denied",),
+        ).fetchone()
+        is None
+    )
+    state = connection.execute(
+        "SELECT revision, execution_state FROM core.lot_state WHERE id = %s",
+        ("L-SEC",),
+    ).fetchone()
+    assert state is not None
+    assert state["revision"] == "l-r1"
+    assert state["execution_state"] == "QUEUED"
+    assert (
+        connection.execute(
+            "SELECT 1 FROM core.outbox "
+            "WHERE event->>'event_type' = 'production.lot-dispatch-authorized'"
+        ).fetchone()
+        is None
+    )

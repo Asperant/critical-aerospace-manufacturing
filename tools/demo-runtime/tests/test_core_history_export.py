@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+from cap_demo_runtime.core_history_export import export_history_with_core_snapshots
+from manufacturing_core.identity_snapshot_v1 import (
+    SimulatorIdentitySnapshotRequestV1,
+    SimulatorIdentitySnapshotV1,
+)
+from manufacturing_simulator.history_binding import simulation_run_id_for
+from manufacturing_simulator.scenario_library import (
+    SCENARIO_REGISTRY,
+    SeedSet,
+)
+
+CONTRACT = (
+    Path(__file__).resolve().parents[3]
+    / "services/manufacturing-core/contracts/v1/simulator-identity-snapshot.contract-test.json"
+)
+
+
+class CoreQuery:
+    def __init__(self) -> None:
+        self.requests: list[SimulatorIdentitySnapshotRequestV1] = []
+
+    def query(
+        self, request: SimulatorIdentitySnapshotRequestV1
+    ) -> SimulatorIdentitySnapshotV1:
+        self.requests.append(request)
+        raw = json.loads(CONTRACT.read_text("utf-8"))
+        raw.update(
+            {
+                "world_id": request.world_id,
+                "simulation_run_id": request.simulation_run_id,
+                "branch_id": request.branch_id,
+            }
+        )
+        content = {
+            key: raw[key]
+            for key in (
+                "world_id",
+                "simulation_run_id",
+                "branch_id",
+                "order",
+                "product_family",
+                "route",
+                "lots",
+                "components",
+                "equipment",
+            )
+        }
+        raw["core_snapshot_digest"] = (
+            "sha256:"
+            + hashlib.sha256(
+                json.dumps(content, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+        )
+        return SimulatorIdentitySnapshotV1.model_validate(raw)
+
+
+def test_history_queries_each_exact_run_and_keeps_nonmatching_identities_unbound() -> (
+    None
+):
+    scenario = SCENARIO_REGISTRY.get("synthetic-nominal", "1.0.0")
+    seed_set = SeedSet("single-development", "1.0.0", (7,))
+    query = CoreQuery()
+
+    bundle = export_history_with_core_snapshots(
+        scenario,
+        seed_set,
+        core_order_id="TEST-ORDER-1",
+        branch_id="PRIMARY",
+        source=query,
+    )
+
+    assert query.requests == [
+        SimulatorIdentitySnapshotRequestV1(
+            contract_version="core.simulator-identity-snapshot.v1",
+            order_id="TEST-ORDER-1",
+            world_id=scenario.facility.world_id,
+            simulation_run_id=simulation_run_id_for(
+                scenario, seed_set, seed=7, branch_id="PRIMARY"
+            ),
+            branch_id="PRIMARY",
+        )
+    ]
+    assert bundle["schema_version"] == "simulator.operational-history-export.v3"
+    assert bundle["core_binding_status"] == "UNBOUND"
+    assert all(
+        record["canonical_references"]["binding_status"] == "UNBOUND"
+        for record in bundle["records"]
+    )
+    assert bundle["oracle_data_included"] is False
+
+
+def test_missing_canonical_order_is_not_replaced_with_a_generated_identity() -> None:
+    scenario = SCENARIO_REGISTRY.get("synthetic-nominal", "1.0.0")
+    seed_set = SeedSet("single-development", "1.0.0", (7,))
+
+    with pytest.raises(ValueError, match="core_order_id is required"):
+        export_history_with_core_snapshots(
+            scenario,
+            seed_set,
+            core_order_id=" ",
+            branch_id="PRIMARY",
+            source=CoreQuery(),
+        )

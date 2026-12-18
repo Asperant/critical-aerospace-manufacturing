@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from .effect_verification import TwinEffectProjection
+from .facility_snapshot import FacilitySnapshotStore
 from .projector import (
     AdmissionError,
     ApplyResult,
@@ -195,6 +196,9 @@ class PostgresProjectionStore:
                 candidate.state.status,
             ),
         )
+        FacilitySnapshotStore.invalidate(
+            connection, world_id=event.world_id, branch_id=event.branch_id
+        )
         projector.state = candidate.state
         return ApplyResult(
             result.outcome,
@@ -266,6 +270,9 @@ class PostgresProjectionStore:
             """,
             (event.world_id, event.branch_id),
         )
+        FacilitySnapshotStore.invalidate(
+            connection, world_id=event.world_id, branch_id=event.branch_id
+        )
         return True
 
     def mark_degraded(
@@ -297,6 +304,9 @@ class PostgresProjectionStore:
             WHERE world_id = %s AND branch_id = %s AND status = 'FRESH'
             """,
             (world_id, branch_id),
+        )
+        FacilitySnapshotStore.invalidate(
+            connection, world_id=world_id, branch_id=branch_id
         )
         return True
 
@@ -333,13 +343,26 @@ class PostgresProjectionStore:
             """,
             (world_id, branch_id),
         )
-        if row is None or row[0] != "DEGRADED":
+        if row is None or row[0] not in {"DEGRADED", "STALE"}:
+            return False
+        facility_snapshot = _fetchone(
+            connection,
+            """
+            SELECT projection_status FROM twin.facility_snapshot
+            WHERE world_id = %s AND branch_id = %s
+            """,
+            (world_id, branch_id),
+        )
+        if facility_snapshot is not None and facility_snapshot[0] != "FRESH":
+            # Transport recovery cannot certify a last-known facility cut.
+            # It becomes current only after a new authenticated Core query is
+            # reconciled by FacilitySnapshotStore.replace.
             return False
         result = connection.execute(
             """
             UPDATE twin.projection_revision
             SET status = 'FRESH', updated_at = now()
-            WHERE world_id = %s AND branch_id = %s AND status = 'DEGRADED'
+            WHERE world_id = %s AND branch_id = %s AND status IN ('DEGRADED', 'STALE')
             """,
             (world_id, branch_id),
         )

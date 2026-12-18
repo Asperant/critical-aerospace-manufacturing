@@ -1,0 +1,293 @@
+{
+  "$defs": {
+    "Equipment": {
+      "additionalProperties": false,
+      "description": "Equipment reference, without simulated physical state.",
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "title": "Equipment",
+      "type": "object"
+    },
+    "Lot": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "order_id": {
+          "pattern": "\\S",
+          "title": "Order Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "order_id"
+      ],
+      "title": "Lot",
+      "type": "object"
+    },
+    "ManufacturingRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        },
+        "visits": {
+          "items": {
+            "$ref": "#/$defs/RouteVisit"
+          },
+          "title": "Visits",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "visits"
+      ],
+      "title": "ManufacturingRoute",
+      "type": "object"
+    },
+    "ProductFamily": {
+      "additionalProperties": false,
+      "description": "Core-owned product-family identity; no product semantics are inferred.",
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "title": "ProductFamily",
+      "type": "object"
+    },
+    "ProductionOrderWithFamily": {
+      "additionalProperties": false,
+      "description": "Additive order view with an optional canonical ProductFamily reference.",
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "product_family_id": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product Family Id"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        },
+        "route_id": {
+          "pattern": "\\S",
+          "title": "Route Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "route_id"
+      ],
+      "title": "ProductionOrderWithFamily",
+      "type": "object"
+    },
+    "RouteVisit": {
+      "additionalProperties": false,
+      "properties": {
+        "equipment_id": {
+          "pattern": "\\S",
+          "title": "Equipment Id",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "operation_class_id": {
+          "pattern": "\\S",
+          "title": "Operation Class Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        },
+        "route_id": {
+          "pattern": "\\S",
+          "title": "Route Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "route_id",
+        "operation_class_id",
+        "equipment_id"
+      ],
+      "title": "RouteVisit",
+      "type": "object"
+    },
+    "SerializedComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "lot_id": {
+          "pattern": "\\S",
+          "title": "Lot Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "\\S",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "lot_id"
+      ],
+      "title": "SerializedComponent",
+      "type": "object"
+    }
+  },
+  "$id": "urn:cap:core:simulator-identity-snapshot:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "branch_id": {
+      "pattern": "\\S",
+      "title": "Branch Id",
+      "type": "string"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/SerializedComponent"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "contract_version": {
+      "const": "core.simulator-identity-snapshot.v1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "core_snapshot_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Core Snapshot Digest",
+      "type": "string"
+    },
+    "equipment": {
+      "items": {
+        "$ref": "#/$defs/Equipment"
+      },
+      "title": "Equipment",
+      "type": "array"
+    },
+    "lots": {
+      "items": {
+        "$ref": "#/$defs/Lot"
+      },
+      "title": "Lots",
+      "type": "array"
+    },
+    "order": {
+      "$ref": "#/$defs/ProductionOrderWithFamily"
+    },
+    "product_family": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProductFamily"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "route": {
+      "$ref": "#/$defs/ManufacturingRoute"
+    },
+    "simulation_run_id": {
+      "pattern": "\\S",
+      "title": "Simulation Run Id",
+      "type": "string"
+    },
+    "world_id": {
+      "pattern": "\\S",
+      "title": "World Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract_version",
+    "world_id",
+    "simulation_run_id",
+    "branch_id",
+    "core_snapshot_digest",
+    "order",
+    "product_family",
+    "route",
+    "lots",
+    "components",
+    "equipment"
+  ],
+  "title": "SimulatorIdentitySnapshotV1",
+  "type": "object"
+}

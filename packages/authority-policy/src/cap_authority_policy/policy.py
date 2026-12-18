@@ -148,6 +148,8 @@ class PolicyResult:
     variant: str | None = None
     hard_human_required: bool = False
     dual_approval_required: bool = False
+    required_approver_roles: tuple[str, ...] = ()
+    required_approval_count: int | None = None
 
 
 class PolicyArtifactError(ValueError):
@@ -311,6 +313,8 @@ class AuthorityPolicy:
             variant=variant_name,
             hard_human_required=variant["hard_human_required"],
             dual_approval_required=variant["dual_approval_required"],
+            required_approver_roles=tuple(variant.get("required_approver_roles", ())),
+            required_approval_count=variant.get("required_approval_count"),
         )
 
     def _denied(self, action_id: str | None, reason_code: str) -> PolicyResult:
@@ -404,6 +408,10 @@ class AuthorityPolicy:
             "requires_level2_eligibility",
             "requires_verified_trigger_fact",
         }
+        dual_approval_fields = {
+            "required_approver_roles",
+            "required_approval_count",
+        }
         for action in value:
             if not isinstance(action, Mapping) or set(action) != action_fields:
                 raise PolicyArtifactError("AUTHORITY_POLICY_ACTIONS_INVALID")
@@ -433,7 +441,9 @@ class AuthorityPolicy:
                 if (
                     not _require_text(variant_name)
                     or not isinstance(variant, Mapping)
-                    or set(variant) != variant_fields
+                    or not variant_fields.issubset(variant)
+                    or set(variant) - variant_fields
+                    not in (set(), dual_approval_fields)
                     or variant["authority_level"]
                     not in {item.value for item in AuthorityLevel}
                     or variant["decision"] not in {item.value for item in Decision}
@@ -455,15 +465,28 @@ class AuthorityPolicy:
                     or not variant["requires_level2_eligibility"]
                 ):
                     raise PolicyArtifactError("AUTHORITY_POLICY_ACTIONS_INVALID")
-                if (
-                    variant["hard_human_required"]
-                    and decision is not Decision.HUMAN_REQUIRED
-                ):
+                if variant["hard_human_required"] and decision not in {
+                    Decision.HUMAN_REQUIRED,
+                    Decision.DUAL_APPROVAL_REQUIRED,
+                }:
                     raise PolicyArtifactError("AUTHORITY_POLICY_ACTIONS_INVALID")
-                if (
-                    variant["dual_approval_required"]
-                    and decision is not Decision.DUAL_APPROVAL_REQUIRED
-                ):
+                is_dual = decision is Decision.DUAL_APPROVAL_REQUIRED
+                if variant["dual_approval_required"] != is_dual:
+                    raise PolicyArtifactError("AUTHORITY_POLICY_ACTIONS_INVALID")
+                if is_dual:
+                    roles = variant["required_approver_roles"]
+                    count = variant["required_approval_count"]
+                    if (
+                        not variant["hard_human_required"]
+                        or not isinstance(roles, list)
+                        or len(roles) != 2
+                        or any(not _require_text(role) for role in roles)
+                        or len(set(roles)) != len(roles)
+                        or type(count) is not int
+                        or count != 2
+                    ):
+                        raise PolicyArtifactError("AUTHORITY_POLICY_ACTIONS_INVALID")
+                elif dual_approval_fields.intersection(variant):
                     raise PolicyArtifactError("AUTHORITY_POLICY_ACTIONS_INVALID")
                 parsed_variants[variant_name] = MappingProxyType(dict(variant))
             parsed[action_id] = MappingProxyType(

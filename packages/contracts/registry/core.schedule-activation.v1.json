@@ -1,0 +1,32 @@
+{
+  "contract_id": "core.schedule-activation.v1",
+  "name": "Core ActivateSchedule command request",
+  "contract_type": "COMMAND",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": ["Automation"],
+  "purpose": "Request activation of one exact independently validated schedule after current L3 human approval and server-side policy, source and identity checks.",
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/schedule-activation-request.v1.schema.json",
+    "sha256": "d0829f02752cc5bfc3d307a5888708845a11c65608950befcb829322ccee5c48"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/schedule-activation-request.development-fixture.json",
+      "sha256": "0a7df5c1241622019b5bbba92fbc5cc858a22edd2d54e6f46f9f8332a5fbccf0"
+    }
+  ],
+  "authority_level": "Core schedule activation only; exact core.schedule.activate permission and distinct authenticated MANUFACTURING_OPERATIONS approval are both required",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal schedule, approval and source revision metadata; no credentials or Oracle state",
+  "semantics": {
+    "references": "Request fields identify exact proposal, schedule revision, world, run, branch, independent validation evidence, approval and policy revision. Server-side producer queries supply the authoritative facts; request fields are not evidence.",
+    "validation": "Only fresh VALID evidence from the independent Validator, bound to the exact current source and proposal, can proceed.",
+    "approval": "L3 HUMAN_REQUIRED requires one distinct authenticated human holding exactly MANUFACTURING_OPERATIONS. The approval must bind proposal, schedule revision, world, policy and expiry. The service client cannot satisfy this requirement.",
+    "world": "PRIMARY world only. Missing, stale, invalid, expired, revoked or mismatched facts are denied.",
+    "authority": "Scheduler proposes, Validator validates, Automation orchestrates, Core owns active-schedule state, and Twin may project the resulting Core event.",
+    "fixture": "The registered example is a development schema fixture only; it is not approval, runtime or acceptance evidence."
+  },
+  "deprecation": {"status": "ACTIVE", "replacement": null}
+}

@@ -9,6 +9,7 @@ description = "Real Core to JetStream to Twin to BFF demo runtime adapters"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.142,<1",
+    "httpx>=0.28,<1",
     "alembic>=1.14,<2",
     "nats-py>=2.9,<3",
     "psycopg[binary]>=3.2,<4",
@@ -18,6 +19,7 @@ dependencies = [
     "manufacturing-scheduler==0.1.0",
     "vision-service==0.1.0",
     "cap-artifacts",
+    "cap-service-auth",
     "cap-observability[otel]",
     "numpy>=2,<3",
 ]

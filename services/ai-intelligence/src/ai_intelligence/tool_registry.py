@@ -25,6 +25,8 @@ from cap_contracts.registry import FileRef, Registry, load_schema
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
+from .proposals import ProposalContext
+
 
 class ToolAuthority(StrEnum):
     READ = "READ"
@@ -133,6 +135,7 @@ class ToolContext:
     task_type: str
     allowed_tool_ids: frozenset[str]
     actor_context: ActorContext | None = None
+    proposal_context: ProposalContext | None = None
 
     def __post_init__(self) -> None:
         if not self.world_id.strip() or not self.task_type.strip():
@@ -143,6 +146,15 @@ class ToolContext:
             self.actor_context, ActorContext
         ):
             raise ValueError("actor_context must be a trusted ActorContext")
+        if self.proposal_context is not None and not isinstance(
+            self.proposal_context, ProposalContext
+        ):
+            raise ValueError("proposal_context must be trusted ProposalContext")
+        if (
+            self.proposal_context is not None
+            and self.proposal_context.world_id != self.world_id
+        ):
+            raise ValueError("proposal context world must match tool context world")
 
 
 @dataclass(frozen=True)
@@ -437,6 +449,8 @@ class ToolRegistry:
             raise ToolDispatchError(
                 ToolResultStatus.UNAUTHORIZED, "WORLD_SCOPE_MISMATCH"
             )
+        if tool_id == "ai.recovery.propose":
+            self._validate_proposal_request_context(invocation, context)
         if context.world_kind not in definition.allowed_world_kinds:
             raise ToolDispatchError(
                 ToolResultStatus.UNAUTHORIZED, "WORLD_KIND_NOT_ALLOWED"
@@ -480,6 +494,31 @@ class ToolRegistry:
                 ToolResultStatus.FAILED, error_code="TOOL_HANDLER_FAILED"
             )
         return self._result(invocation, handler_result, loaded.output_validator)
+
+    @staticmethod
+    def _validate_proposal_request_context(
+        invocation: ToolInvocation, context: ToolContext
+    ) -> None:
+        proposal_context = context.proposal_context
+        if proposal_context is None:
+            raise ToolDispatchError(
+                ToolResultStatus.INVALID_ARGUMENT, "PROPOSAL_CONTEXT_REQUIRED"
+            )
+        if context.actor_context is None:
+            raise ToolDispatchError(
+                ToolResultStatus.UNAUTHORIZED, "ACTOR_CONTEXT_REQUIRED"
+            )
+        input_refs = invocation.input.get("evidence_refs")
+        if (
+            invocation.input.get("action_kind") != proposal_context.action_kind
+            or invocation.input.get("base_revision") != proposal_context.base_revision
+            or not isinstance(input_refs, list)
+            or len(input_refs) != len(set(input_refs))
+            or tuple(sorted(input_refs)) != proposal_context.evidence_refs
+        ):
+            raise ToolDispatchError(
+                ToolResultStatus.INVALID_ARGUMENT, "PROPOSAL_CONTEXT_MISMATCH"
+            )
 
     def _result(
         self,
@@ -565,6 +604,10 @@ class ToolRegistry:
         invocation: ToolInvocation, payload: Mapping[str, Any]
     ) -> None:
         output_world = payload.get("world_id")
+        if invocation.tool_id == "ai.recovery.propose" and (
+            output_world != invocation.world_id
+        ):
+            raise ValueError("proposal result world mismatch")
         if output_world is not None and output_world != invocation.world_id:
             raise ValueError("tool result world mismatch")
         if invocation.tool_id == "core.order.read":
@@ -576,7 +619,14 @@ class ToolRegistry:
         if invocation.tool_id == "ai.recovery.propose":
             if payload.get("base_revision") != invocation.input.get("base_revision"):
                 raise ValueError("proposal result revision mismatch")
-            if payload.get("evidence_refs") != invocation.input.get("evidence_refs"):
+            output_refs = payload.get("evidence_refs")
+            input_refs = invocation.input.get("evidence_refs")
+            if (
+                not isinstance(output_refs, list)
+                or not isinstance(input_refs, list)
+                or len(output_refs) != len(set(output_refs))
+                or tuple(sorted(output_refs)) != tuple(sorted(input_refs))
+            ):
                 raise ValueError("proposal result evidence mismatch")
 
 
