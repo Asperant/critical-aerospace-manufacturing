@@ -382,6 +382,15 @@ def test_platform_realm_carries_no_secret() -> None:
     )
 
 
+def test_keycloak_service_clients_are_reconciled_before_workers_start() -> None:
+    """WP-SEC-002/WP-PLAT-003: workers may request client credentials at startup."""
+    script = (HERE / "stack.sh").read_text("utf-8")
+    keycloak_start = script.index('"${COMPOSE[@]}" "${args[@]}" up keycloak')
+    reconcile = script.index('python3 "${HERE}/keycloak_service_clients.py"')
+    profile_start = script.index('"${COMPOSE[@]}" "${args[@]}" up --detach')
+    assert keycloak_start < reconcile < profile_start
+
+
 # ------------------------------ WP-PLAT-003: runtime readiness checklist ---
 
 READINESS = __import__("json").loads((HERE / "readiness.json").read_text("utf-8"))

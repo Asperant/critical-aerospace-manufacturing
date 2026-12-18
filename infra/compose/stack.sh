@@ -221,7 +221,22 @@ case "${1:-}" in
       echo "S3 identities changed: restarting seaweedfs" >&2
       "${COMPOSE[@]}" "${args[@]}" restart seaweedfs
     fi
+    # Start identity infrastructure first. Service-account clients and their
+    # capability scopes are reconciled against the live realm before dependent
+    # workers (notably Twin's immediate snapshot reconciliation) are started.
+    # Running the reconciler only after the whole profile is healthy creates a
+    # startup cycle: Twin needs its token to become healthy, while the client
+    # previously was not created until after that health wait completed.
     started=$(date +%s)
+    if ! "${COMPOSE[@]}" "${args[@]}" up keycloak --detach --wait --wait-timeout 660; then
+      "${COMPOSE[@]}" "${args[@]}" ps >&2 || true
+      "${COMPOSE[@]}" "${args[@]}" logs --tail 60 keycloak >&2 || true
+      echo "ERROR: Keycloak did not become healthy" >&2
+      exit 1
+    fi
+    # WP-SEC-002: capability scopes and service-account clients (service_clients.json)
+    # cannot ride the realm import; reconcile them on the live realm and read back.
+    python3 "${HERE}/keycloak_service_clients.py"
     if ! "${COMPOSE[@]}" "${args[@]}" up --detach --wait --wait-timeout 660; then
       "${COMPOSE[@]}" "${args[@]}" ps >&2 || true
       "${COMPOSE[@]}" "${args[@]}" logs --tail 60 >&2 || true
@@ -229,9 +244,6 @@ case "${1:-}" in
       exit 1
     fi
     echo "profiles ${profiles[*]} healthy in $(( $(date +%s) - started )) s (images pre-pulled)"
-    # WP-SEC-002: capability scopes and service-account clients (service_clients.json)
-    # cannot ride the realm import; reconcile them on the live realm and read back.
-    python3 "${HERE}/keycloak_service_clients.py"
     "${COMPOSE[@]}" "${args[@]}" images
     ;;
   down)
