@@ -21,7 +21,8 @@
       "secret_env": "CAP_KEYCLOAK_TWIN_CLIENT_SECRET",
       "optional_scopes": [
         "core:facility-state:read"
-      ]
+      ],
+      "excluded_default_scopes": ["email", "profile"]
     },
     {
       "client_id": "cap-ai-intelligence",

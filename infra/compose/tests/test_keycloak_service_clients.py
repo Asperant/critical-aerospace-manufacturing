@@ -132,6 +132,8 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"scope {DISPATCH_SCOPE} created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
+        "client cap-twin removed default email",
+        "client cap-twin removed default profile",
         "client cap-ai-intelligence created",
         "client cap-ai-intelligence removed default email",
         "client cap-ai-intelligence removed default profile",
@@ -149,6 +151,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[twin][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[twin] == "twin-secret"
     assert kc.optional[twin] == {SCOPE} and SCOPE not in kc.default[twin]
+    assert not (kc.default[twin] & {"email", "profile"})
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai] == "ai-secret"
