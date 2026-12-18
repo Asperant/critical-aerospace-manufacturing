@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 89de2fae00d50322f11e24de54d149891e27b0f9705e29191f0bf2816a2f1bb7
+  sha256: 7927b375fbc87ac02c67b27ca627bc495107e3a0eb1e9136f09d06496d848409
 requirements:
   FR-GOV-001:
     meta:
@@ -2033,7 +2033,7 @@ requirements:
     realization:
       surface: rolling-horizon planning loop (Long/Planning workload class)
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_replanning.py
   FR-SCH-003:
     meta:
       class: F1
@@ -2051,7 +2051,7 @@ requirements:
     realization:
       surface: event-triggered replanning for accepted disruption classes
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_replanning.py
   FR-SCH-004:
     meta:
       class: F1
@@ -2804,13 +2804,14 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: The typed presentation, evidence/counter-evidence panels, abstention state and callback-based evidence reference action are implemented. The current BFF contract has no RCA assessment query or Evidence source resolver; live assessment loading, source navigation binding, AV-SCEN-01 and DEMO-GS01-001 remain integration/evidence work.
     realization:
-      surface: RCA hypothesis/evidence/abstention panels
+      surface: RCA hypothesis/evidence/abstention panels backed by a typed IC-AI-003 view model
       deployable: command-center-web (Incident/Investigation Workspace)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/investigation/InvestigationPage.tsx; services/command-center-web/src/investigation/RootCauseAssessmentView.tsx; services/command-center-web/src/investigation/investigationViewModel.ts
   FR-UI-005:
     meta:
       class: F1
@@ -2825,10 +2826,11 @@ requirements:
       coverage: ALLOCATED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: Presentation of IC-SCH-004 plans, producer claims kept apart from an independent verdict, and unavailable/failure states are implemented and tested on producer fixtures. Validation evidence is published as scheduler.schedule-validation-evidence.v1, but the Operations BFF neither adapts nor exposes it and publishes no plan query, so no live plan reaches the page; live binding, TEST-UI-PLAN acceptance, AV-SCEN-01 and DEMO-GS01-001 remain open.
     realization:
       surface: plan comparison + validation status view
       deployable: command-center-web (Planning views)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/planning/PlanningPage.tsx; services/command-center-web/src/planning/PlanReviewView.tsx; services/command-center-web/src/planning/planReviewViewModel.ts
   FR-UI-006:
     meta:
       class: F1
@@ -7419,14 +7421,16 @@ edges:
 - {"from": "FR-SCH-002", "relation": "DERIVED_FROM", "to": "ITEM-19", "applicability": "PLANNED"}
 - {"from": "FR-SCH-002", "relation": "DERIVED_FROM", "to": "SCH-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-SCH-002", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
-- {"from": "FR-SCH-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-002", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-002", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_replanning.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-002", "relation": "GOVERNED_BY", "to": "SchedulerPolicy", "applicability": "PLANNED"}
 - {"from": "FR-SCH-002", "relation": "VERIFIED_BY", "to": "TEST-SCH-REPLAN", "applicability": "PLANNED"}
 - {"from": "FR-SCH-002", "relation": "VERIFIED_BY", "to": "BENCH-SCH-001", "applicability": "PLANNED"}
 - {"from": "FR-SCH-003", "relation": "DERIVED_FROM", "to": "ITEM-19", "applicability": "PLANNED"}
 - {"from": "FR-SCH-003", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "FR-SCH-003", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
-- {"from": "FR-SCH-003", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-003", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-003", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_replanning.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-003", "relation": "GOVERNED_BY", "to": "SchedulerPolicy (disruption classes)", "applicability": "PLANNED"}
 - {"from": "FR-SCH-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-02", "applicability": "PLANNED"}
 - {"from": "FR-SCH-003", "relation": "VERIFIED_BY", "to": "TEST-SCH-REPLAN", "applicability": "PLANNED"}
@@ -7916,7 +7920,9 @@ edges:
 - {"from": "FR-UI-004", "relation": "DERIVED_FROM", "to": "UI-INV-06", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "EXPOSED_BY", "to": "IC-AI-003 via BFF view model", "applicability": "PLANNED"}
-- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/investigation/InvestigationPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/investigation/RootCauseAssessmentView.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-004", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/investigation/investigationViewModel.ts", "applicability": "RECORDED"}
 - {"from": "FR-UI-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-004", "relation": "VERIFIED_BY", "to": "TEST-UI-BROWSER", "applicability": "PLANNED"}
@@ -7925,7 +7931,9 @@ edges:
 - {"from": "FR-UI-005", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-PLAN", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "EXPOSED_BY", "to": "IC-SCH-003/004 via BFF view model", "applicability": "PLANNED"}
-- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/planning/PlanningPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/planning/PlanReviewView.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-005", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/planning/planReviewViewModel.ts", "applicability": "RECORDED"}
 - {"from": "FR-UI-005", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-005", "relation": "VERIFIED_BY", "to": "TEST-UI-PLAN", "applicability": "PLANNED"}

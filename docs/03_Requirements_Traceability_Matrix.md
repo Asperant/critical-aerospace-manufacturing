@@ -4992,7 +4992,7 @@ FR-SCH-002:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-002 L170003"}
   DERIVED_FROM: [ITEM-19, SCH-INV-12]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "rolling-horizon planning loop (Long/Planning workload class)", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "rolling-horizon planning loop (Long/Planning workload class)", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_replanning.py"}
   GOVERNED_BY: ["SchedulerPolicy"]
   VERIFIED_BY: [TEST-SCH-REPLAN, BENCH-SCH-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -5003,7 +5003,7 @@ FR-SCH-003:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-003 L170004"}
   DERIVED_FROM: [ITEM-19, ITEM-18]
   ALLOCATED_TO: [ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "event-triggered replanning for accepted disruption classes", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "event-triggered replanning for accepted disruption classes", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_replanning.py"}
   GOVERNED_BY: ["SchedulerPolicy (disruption classes)"]
   VERIFIED_BY: [TEST-SCH-REPLAN, BENCH-RQ2-001]
   EXERCISED_IN: [AV-SCEN-02]
@@ -5524,19 +5524,20 @@ FR-UI-004:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-004 L170065"}
   DERIVED_FROM: [ITEM-33, UI-INV-06]
   ALLOCATED_TO: [ARCH-EDGE-WEB]
-  REALIZED_BY: {surface: "RCA hypothesis/evidence/abstention panels", deployable: "command-center-web (Incident/Investigation Workspace)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "RCA hypothesis/evidence/abstention panels backed by a typed IC-AI-003 view model", deployable: "command-center-web (Incident/Investigation Workspace)", ref: "services/command-center-web/src/investigation/InvestigationPage.tsx; services/command-center-web/src/investigation/RootCauseAssessmentView.tsx; services/command-center-web/src/investigation/investigationViewModel.ts"}
   EXPOSED_BY: ["IC-AI-003 via BFF view model"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "The typed presentation, evidence/counter-evidence panels, abstention state and callback-based evidence reference action are implemented. The current BFF contract has no RCA assessment query or Evidence source resolver; live assessment loading, source navigation binding, AV-SCEN-01 and DEMO-GS01-001 remain integration/evidence work."
 FR-UI-005:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-UI-005 L170066"}
   DERIVED_FROM: [ITEM-33, UI-INV-08]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-SCH-PLAN]
-  REALIZED_BY: {surface: "plan comparison + validation status view", deployable: "command-center-web (Planning views)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "plan comparison + validation status view", deployable: "command-center-web (Planning views)", ref: "services/command-center-web/src/planning/PlanningPage.tsx; services/command-center-web/src/planning/PlanReviewView.tsx; services/command-center-web/src/planning/planReviewViewModel.ts"}
   EXPOSED_BY: ["IC-SCH-003/004 via BFF view model"]
   VERIFIED_BY: [TEST-UI-PLAN]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
@@ -5544,6 +5545,7 @@ FR-UI-005:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
   state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Presentation of IC-SCH-004 plans, producer claims kept apart from an independent verdict, and unavailable/failure states are implemented and tested on producer fixtures. Validation evidence is published as scheduler.schedule-validation-evidence.v1, but the Operations BFF neither adapts nor exposes it and publishes no plan query, so no live plan reaches the page; live binding, TEST-UI-PLAN acceptance, AV-SCEN-01 and DEMO-GS01-001 remain open."
 FR-UI-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-006 L170067"}
   DERIVED_FROM: [ITEM-33, ITEM-24, UI-INV-07, NFR-INV-53]
