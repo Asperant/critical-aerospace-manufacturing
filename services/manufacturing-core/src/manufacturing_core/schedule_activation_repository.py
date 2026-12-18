@@ -50,7 +50,7 @@ class ScheduleActivationRepository:
         self._lock_world(fact.world_id)
         already = self.connection.execute(
             "SELECT activation_id, idempotency_key, world_id, schedule_id, "
-            "schedule_revision, source_revision, proposal_id, run_id, branch_id, "
+            "schedule_revision, source_revision, source_digest, proposal_id, run_id, branch_id, "
             "validator_evidence_id, validator_evidence_digest, approval_id, "
             "approver_id, policy_revision "
             "FROM core.schedule_activation_history "
@@ -70,6 +70,7 @@ class ScheduleActivationRepository:
                     "schedule_id",
                     "schedule_revision",
                     "source_revision",
+                    "source_digest",
                     "proposal_id",
                     "run_id",
                     "branch_id",
@@ -87,6 +88,7 @@ class ScheduleActivationRepository:
                     "schedule_id",
                     "schedule_revision",
                     "source_revision",
+                    "source_digest",
                     "proposal_id",
                     "run_id",
                     "branch_id",
@@ -132,6 +134,8 @@ class ScheduleActivationRepository:
             "WHERE world_id=%s AND schedule_id=%s",
             (fact.world_id, fact.schedule_id),
         ).fetchone()
+        if version_row is None:
+            raise RuntimeError("schedule activation version query returned no row")
         aggregate_version = int(version_row["version"])
         event = ScheduleActivatedEventV1(
             event_id=str(event_id),
@@ -212,10 +216,10 @@ class ScheduleActivationRepository:
         self.connection.execute(
             "INSERT INTO core.schedule_activation_history "
             "(history_id, activation_id, idempotency_key, event_type, world_id, "
-            "schedule_id, schedule_revision, source_revision, proposal_id, run_id, "
+            "schedule_id, schedule_revision, source_revision, source_digest, proposal_id, run_id, "
             "branch_id, validator_evidence_id, validator_evidence_digest, approval_id, "
             "approver_id, policy_revision, recorded_at) "
-            "VALUES (%s,%s,%s,'ACTIVATED',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "VALUES (%s,%s,%s,'ACTIVATED',%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 str(event_id),
                 str(activation_id),
@@ -224,6 +228,7 @@ class ScheduleActivationRepository:
                 fact.schedule_id,
                 fact.schedule_revision,
                 fact.source_revision,
+                fact.source_digest,
                 fact.proposal_id,
                 fact.run_id,
                 fact.branch_id,
@@ -274,6 +279,8 @@ class ScheduleActivationRepository:
             "WHERE world_id=%s AND schedule_id=%s",
             (world_id, current["schedule_id"]),
         ).fetchone()
+        if version_row is None:
+            raise RuntimeError("schedule invalidation version query returned no row")
         event = ScheduleInvalidatedEventV1(
             event_id=str(event_id),
             producer="manufacturing-core",

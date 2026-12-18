@@ -31,11 +31,26 @@ CREATE TABLE core.schedule_activation_history (
     schedule_id text NOT NULL CHECK (schedule_id ~ '\S'),
     schedule_revision text NOT NULL CHECK (schedule_revision ~ '\S'),
     source_revision text NOT NULL CHECK (source_revision ~ '\S'),
+    source_digest text CHECK (source_digest IS NULL OR source_digest ~ '^sha256:[0-9a-f]{64}$'),
+    proposal_id text CHECK (proposal_id IS NULL OR proposal_id ~ '\S'),
+    run_id text CHECK (run_id IS NULL OR run_id ~ '\S'),
+    branch_id text CHECK (branch_id IS NULL OR branch_id ~ '\S'),
+    validator_evidence_id text CHECK (validator_evidence_id IS NULL OR validator_evidence_id ~ '\S'),
+    validator_evidence_digest text CHECK (validator_evidence_digest IS NULL OR validator_evidence_digest ~ '^sha256:[0-9a-f]{64}$'),
+    approval_id text CHECK (approval_id IS NULL OR approval_id ~ '\S'),
+    approver_id text CHECK (approver_id IS NULL OR approver_id ~ '\S'),
+    policy_revision text CHECK (policy_revision IS NULL OR policy_revision ~ '\S'),
     current_source_revision text CHECK (current_source_revision IS NULL OR current_source_revision ~ '\S'),
     detail text CHECK (detail IS NULL OR detail ~ '\S'),
     recorded_at timestamptz NOT NULL,
     CHECK ((event_type = 'ACTIVATED' AND idempotency_key IS NOT NULL)
-        OR (event_type <> 'ACTIVATED' AND idempotency_key IS NULL))
+        OR (event_type <> 'ACTIVATED' AND idempotency_key IS NULL)),
+    CHECK (event_type <> 'ACTIVATED' OR (
+        proposal_id IS NOT NULL AND run_id IS NOT NULL AND branch_id IS NOT NULL
+        AND source_digest IS NOT NULL AND validator_evidence_id IS NOT NULL
+        AND validator_evidence_digest IS NOT NULL
+        AND approval_id IS NOT NULL AND approver_id IS NOT NULL AND policy_revision IS NOT NULL
+    ))
 );
 
 CREATE INDEX schedule_activation_history_world_time
