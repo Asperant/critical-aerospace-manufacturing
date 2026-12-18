@@ -37,6 +37,14 @@
       "dockerfile": "services/command-center-web/Dockerfile",
       "compose_file": "infra/compose/compose.yaml",
       "compose_services": ["demo-ui"]
+    },
+    {
+      "name": "ingress",
+      "repository": "cap-platform-ingress",
+      "context": "infra/compose/ingress",
+      "dockerfile": "infra/compose/ingress/Dockerfile",
+      "compose_file": "infra/compose/compose.yaml",
+      "compose_services": ["ingress"]
     }
   ],
   "database_migrations": [
