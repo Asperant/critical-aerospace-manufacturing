@@ -27,7 +27,8 @@ def _digest(payload: Mapping[str, Any]) -> str:
 
 
 def _utc(value: datetime) -> str:
-    if value.utcoffset() is None or value.utcoffset().total_seconds() != 0:
+    offset = value.utcoffset()
+    if offset is None or offset.total_seconds() != 0:
         raise ValueError("checked_at must be UTC")
     return (
         value.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
