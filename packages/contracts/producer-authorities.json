@@ -79,6 +79,11 @@
           "family": "scheduler.recovery-plan",
           "contract_type": "ARTIFACT",
           "authority_level": "Scheduler PLAN proposal only; no validation certificate, approval, activation or execution authority"
+        },
+        {
+          "family": "scheduler.schedule-validation-evidence",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Independent validation evidence only; no approval, schedule activation or execution authority"
         }
       ]
     },
