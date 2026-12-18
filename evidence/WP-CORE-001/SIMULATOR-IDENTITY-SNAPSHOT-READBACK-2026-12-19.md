@@ -6,7 +6,8 @@ The isolated Compose `demo-simulator-producer` made a real authenticated request
 to the isolated Core service using the `cap-simulator-history` client and its
 exact `core:simulator-identity:read` scope. Core returned HTTP 200 for
 `core.simulator-identity-snapshot.v1` after the identity query transaction
-boundary fix.
+boundary fix. A second live request with the same valid context and no bearer
+token returned HTTP 401 before the query had any effect.
 
 ## Binding
 
