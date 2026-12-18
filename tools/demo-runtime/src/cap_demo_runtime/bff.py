@@ -406,7 +406,9 @@ class TwinReader(FacilityStateReader):
     def _snapshot_to_facility_state(
         snapshot: dict[str, Any],
     ) -> FacilityStateSnapshot:
-        return facility_state_from_core_snapshot(snapshot)
+        return facility_state_from_core_snapshot(
+            snapshot, allow_validated_stale=snapshot["freshness"]["status"] != "FRESH"
+        )
 
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
         world_id, branch_id = self._scope(query, allow_run_scope=True)

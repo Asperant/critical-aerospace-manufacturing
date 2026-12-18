@@ -94,7 +94,7 @@ class FacilityStateReader(Protocol):
 
 
 def facility_state_from_core_snapshot(
-    snapshot: Mapping[str, Any],
+    snapshot: Mapping[str, Any], *, allow_validated_stale: bool = False
 ) -> FacilityStateSnapshot:
     """Map a validated, COMPLETE Core snapshot from the Twin read boundary.
 
@@ -104,7 +104,11 @@ def facility_state_from_core_snapshot(
     independent Core facts.
     """
     freshness = snapshot["freshness"]["status"]
-    if snapshot["completeness"]["status"] != "COMPLETE" or freshness not in FRESHNESS:
+    if (
+        snapshot["completeness"]["status"] != "COMPLETE"
+        or freshness not in FRESHNESS
+        or (freshness != "FRESH" and not allow_validated_stale)
+    ):
         raise SourceUnavailable
     sources = {source["source_id"]: source for source in snapshot["sources"]}
 

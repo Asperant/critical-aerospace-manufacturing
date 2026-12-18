@@ -5,7 +5,7 @@ import sys
 from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -145,8 +145,11 @@ def test_facility_reader_uses_requested_world_and_branch(monkeypatch: Any) -> No
     reader, connection = _reader(monkeypatch, (_lot(),))
     query = _query()
 
-    body = FacilityStateService(reader).get(
-        query, now=AS_OF, correlation_id=query.correlation_id
+    body = cast(
+        dict[str, Any],
+        FacilityStateService(reader).get(
+            query, now=AS_OF, correlation_id=query.correlation_id
+        ),
     )
 
     meta = body["meta"]
@@ -206,8 +209,11 @@ def test_stale_twin_projection_is_returned_with_explicit_stale_freshness(
     )
     query = _query()
 
-    body = FacilityStateService(reader).get(
-        query, now=AS_OF, correlation_id=query.correlation_id
+    body = cast(
+        dict[str, Any],
+        FacilityStateService(reader).get(
+            query, now=AS_OF, correlation_id=query.correlation_id
+        ),
     )
 
     assert body["meta"]["freshness"] == "STALE"
