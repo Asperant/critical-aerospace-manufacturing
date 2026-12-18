@@ -24,10 +24,14 @@ from keycloak_service_clients import (  # noqa: E402
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
+SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
+SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
 ENV = {
     "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
     "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
+    "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
+    "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
 }
 BASE = "http://kc/admin/realms/cap-platform"
 
@@ -139,6 +143,8 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert changes == [
         f"scope {SCOPE} created",
         f"scope {DISPATCH_SCOPE} created",
+        f"scope {SCHEDULE_ACTIVATION_SCOPE} created",
+        f"scope {SIMULATOR_IDENTITY_SCOPE} created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
         "client cap-twin removed default email",
@@ -153,6 +159,16 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-automation-dispatch removed default email",
         "client cap-automation-dispatch removed default profile",
         "client cap-automation-dispatch removed default roles",
+        "client cap-automation-schedule-activation created",
+        f"client cap-automation-schedule-activation granted optional {SCHEDULE_ACTIVATION_SCOPE}",
+        "client cap-automation-schedule-activation removed default email",
+        "client cap-automation-schedule-activation removed default profile",
+        "client cap-automation-schedule-activation removed default roles",
+        "client cap-simulator-history created",
+        f"client cap-simulator-history granted optional {SIMULATOR_IDENTITY_SCOPE}",
+        "client cap-simulator-history removed default email",
+        "client cap-simulator-history removed default profile",
+        "client cap-simulator-history removed default roles",
     ]
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -164,6 +180,16 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert kc.secrets[twin] == "twin-secret"
     assert kc.optional[twin] == {SCOPE} and SCOPE not in kc.default[twin]
     assert not (kc.default[twin] & {"email", "profile", "roles"})
+    schedule = kc.by_client_id("cap-automation-schedule-activation")
+    assert {k: kc.clients[schedule][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[schedule] == "schedule-secret"
+    assert kc.optional[schedule] == {SCHEDULE_ACTIVATION_SCOPE}
+    assert not (kc.default[schedule] & {"email", "profile", "roles"})
+    history = kc.by_client_id("cap-simulator-history")
+    assert {k: kc.clients[history][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[history] == "sim-history-secret"
+    assert kc.optional[history] == {SIMULATOR_IDENTITY_SCOPE}
+    assert not (kc.default[history] & {"email", "profile", "roles"})
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai] == "ai-secret"
@@ -294,6 +320,14 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
     assert all(
         client["clientId"] != "cap-ai-intelligence" for client in kc.clients.values()
     )
+
+
+def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
+    declarations = {c["client_id"]: set(c["optional_scopes"]) for c in DECLARATION["clients"]}
+    assert declarations["cap-automation-schedule-activation"] == {SCHEDULE_ACTIVATION_SCOPE}
+    assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
+    assert SCHEDULE_ACTIVATION_SCOPE not in declarations["cap-simulator-history"]
+    assert SIMULATOR_IDENTITY_SCOPE not in declarations["cap-automation-schedule-activation"]
 
 
 def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:
