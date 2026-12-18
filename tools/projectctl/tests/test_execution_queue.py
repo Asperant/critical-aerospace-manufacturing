@@ -84,6 +84,16 @@ def test_startability_ignores_queue_or_plane_diagnostics():
     assert result["blockers"] == []
 
 
+def test_missing_dependency_catalog_fails_closed_without_crash():
+    from projectctl.execution_queue import evaluate_startability
+
+    project = load_project(ROOT)
+    project.catalog.dependencies = None
+    result = evaluate_startability(project, "WP-GOV-001")
+    assert result["result"] == "BLOCK"
+    assert result["blockers"] == ["CANONICAL_CATALOG_INVALID"]
+
+
 def test_startability_blocks_only_unresolved_hard_start():
     result = startability_from_view(
         startability_view(edge("DEP-018", status="NOT_READY")), "WP-TEST-001"

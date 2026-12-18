@@ -8,9 +8,11 @@ import pytest
 from cap_approval_binding import (
     ApprovalAuthorityBinding,
     ApprovalBindingError,
+    ApprovalQuorumStatus,
     ApprovalRequestBinding,
     BindingStatus,
     compare_approval_binding,
+    evaluate_dual_approval_quorum,
 )
 
 
@@ -174,6 +176,7 @@ def test_decision_context_version_invalidates_any_material_context_change() -> N
 def test_dual_approval_requires_two_distinct_approval_slots() -> None:
     result = authority(
         decision="DUAL_APPROVAL_REQUIRED",
+        hard_human_required=True,
         dual_approval_required=True,
         required_approver_roles=("QUALITY", "MANUFACTURING_OPERATIONS"),
         required_approval_count=2,
@@ -181,11 +184,19 @@ def test_dual_approval_requires_two_distinct_approval_slots() -> None:
 
     assert result.dual_approval_required
     assert result.required_approval_count == 2
-    with pytest.raises(ApprovalBindingError, match="two distinct approvals"):
+    with pytest.raises(ApprovalBindingError, match="distinct hard-human role slots"):
         authority(
             decision="DUAL_APPROVAL_REQUIRED",
             dual_approval_required=True,
             required_approval_count=1,
+        )
+    with pytest.raises(ApprovalBindingError, match="distinct hard-human role slots"):
+        authority(
+            decision="DUAL_APPROVAL_REQUIRED",
+            hard_human_required=False,
+            dual_approval_required=True,
+            required_approver_roles=("QUALITY", "MANUFACTURING_OPERATIONS"),
+            required_approval_count=2,
         )
 
 
@@ -195,6 +206,7 @@ def test_changed_policy_decision_and_quorum_supersede_approval() -> None:
         approved,
         authority=authority(
             decision="DUAL_APPROVAL_REQUIRED",
+            hard_human_required=True,
             dual_approval_required=True,
             required_approver_roles=("QUALITY", "MANUFACTURING_OPERATIONS"),
             required_approval_count=2,
@@ -206,6 +218,7 @@ def test_changed_policy_decision_and_quorum_supersede_approval() -> None:
     assert result.status is BindingStatus.SUPERSEDED
     assert result.mismatched_fields == (
         "authority.decision",
+        "authority.hard_human_required",
         "authority.dual_approval_required",
         "authority.required_approver_roles",
         "authority.required_approval_count",
@@ -240,3 +253,158 @@ def test_authority_mapping_rejects_missing_and_unknown_fields() -> None:
         ApprovalAuthorityBinding.from_mapping(
             {key: value for key, value in mapping.items() if key != "policy_version"}
         )
+
+
+def dual_binding() -> ApprovalRequestBinding:
+    return binding(
+        authority=authority(
+            action_id="ReleaseMachineIsolation",
+            policy_version="1.1.0",
+            variant="RETURN_TO_SERVICE",
+            decision="DUAL_APPROVAL_REQUIRED",
+            hard_human_required=True,
+            dual_approval_required=True,
+            required_approver_roles=(
+                "EQUIPMENT_MAINTENANCE",
+                "MANUFACTURING_OPERATIONS",
+            ),
+            required_approval_count=2,
+        )
+    )
+
+
+def approval_record(
+    *,
+    principal_id: str,
+    role: str,
+    actor_type: str = "HUMAN",
+    approval_request_id: str = "request-1",
+    decision: str = "APPROVED",
+    binding_sha256: str = "a" * 64,
+    session_id: str = "session-1",
+) -> object:
+    from types import SimpleNamespace
+
+    actor = SimpleNamespace(
+        principal_id=principal_id,
+        actor_type=actor_type,
+        role=role,
+        session_id=session_id,
+    )
+    return SimpleNamespace(
+        approval_request_id=approval_request_id,
+        decision=decision,
+        actor=actor,
+        revision_binding=SimpleNamespace(sha256=binding_sha256),
+    )
+
+
+def evaluate_quorum(records: list[object]):
+    return evaluate_dual_approval_quorum(
+        binding=dual_binding(),
+        approval_request_id="request-1",
+        requester_principal_id="requester-1",
+        request_binding_sha256="a" * 64,
+        records=records,  # type: ignore[arg-type]
+    )
+
+
+def test_dual_quorum_requires_distinct_humans_in_both_configured_roles() -> None:
+    result = evaluate_quorum(
+        [
+            approval_record(principal_id="approver-1", role="EQUIPMENT_MAINTENANCE"),
+            approval_record(
+                principal_id="approver-2",
+                role="MANUFACTURING_OPERATIONS",
+                session_id="session-2",
+            ),
+        ]
+    )
+
+    assert result.status is ApprovalQuorumStatus.APPROVED
+    assert result.approved_count == 2
+    assert result.satisfied_roles == (
+        "EQUIPMENT_MAINTENANCE",
+        "MANUFACTURING_OPERATIONS",
+    )
+
+
+def test_dual_quorum_is_pending_until_both_roles_approve() -> None:
+    result = evaluate_quorum(
+        [approval_record(principal_id="approver-1", role="EQUIPMENT_MAINTENANCE")]
+    )
+
+    assert result.status is ApprovalQuorumStatus.PENDING
+    assert result.missing_roles == ("MANUFACTURING_OPERATIONS",)
+
+
+def test_same_identity_cannot_fill_both_roles_across_sessions() -> None:
+    result = evaluate_quorum(
+        [
+            approval_record(principal_id="approver-1", role="EQUIPMENT_MAINTENANCE"),
+            approval_record(
+                principal_id="approver-1",
+                role="MANUFACTURING_OPERATIONS",
+                session_id="different-session",
+            ),
+        ]
+    )
+
+    assert result.status is ApprovalQuorumStatus.INVALID
+    assert "DUPLICATE_APPROVER_IDENTITY" in result.reason_codes
+
+
+@pytest.mark.parametrize(
+    ("record_kwargs", "reason"),
+    [
+        (
+            {"principal_id": "requester-1", "role": "EQUIPMENT_MAINTENANCE"},
+            "SELF_APPROVAL_FORBIDDEN",
+        ),
+        (
+            {
+                "principal_id": "service-1",
+                "role": "EQUIPMENT_MAINTENANCE",
+                "actor_type": "SERVICE",
+            },
+            "HUMAN_APPROVER_REQUIRED",
+        ),
+        (
+            {"principal_id": "approver-1", "role": "QUALITY"},
+            "APPROVER_ROLE_UNAUTHORIZED",
+        ),
+        (
+            {
+                "principal_id": "approver-1",
+                "role": "EQUIPMENT_MAINTENANCE",
+                "approval_request_id": "another-request",
+            },
+            "APPROVAL_REQUEST_MISMATCH",
+        ),
+        (
+            {
+                "principal_id": "approver-1",
+                "role": "EQUIPMENT_MAINTENANCE",
+                "binding_sha256": "b" * 64,
+            },
+            "APPROVAL_BINDING_MISMATCH",
+        ),
+        (
+            {
+                "principal_id": "approver-1",
+                "role": "EQUIPMENT_MAINTENANCE",
+                "decision": "REJECTED",
+            },
+            "APPROVAL_NOT_APPROVED",
+        ),
+    ],
+)
+def test_dual_quorum_rejects_invalid_or_unbound_approval_records(
+    record_kwargs: dict[str, str], reason: str
+) -> None:
+    record = approval_record(**record_kwargs)
+
+    result = evaluate_quorum([record])
+
+    assert result.status is ApprovalQuorumStatus.INVALID
+    assert reason in result.reason_codes

@@ -1,0 +1,10 @@
+{
+  "evidence_class": "OPERATIONAL",
+  "evidence_id": "ev_fixture_001",
+  "source_type": "VISION_OBSERVATION",
+  "source_reference": "inspection-observation:fixture-001",
+  "source_revision": "revision-7",
+  "world_id": "world_fixture_001",
+  "observed_at": "2026-12-10T12:00:00Z",
+  "summary": "A structured inspection observation was recorded."
+}

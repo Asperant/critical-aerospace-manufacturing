@@ -92,14 +92,21 @@ def _twin_dsn() -> str:
 
 
 def _http(
-    url: str, *, method: str = "GET", body: dict[str, Any] | None = None
+    url: str,
+    *,
+    method: str = "GET",
+    body: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> tuple[int, bytes]:
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         url,
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data else {},
+        headers={
+            **({"Content-Type": "application/json"} if data else {}),
+            **(headers or {}),
+        },
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
@@ -182,6 +189,9 @@ def _wait_for_rows(lot_id: str, event_id: str, timeout: float = 20.0) -> dict[st
             and outbox["publication_status"] == "PUBLISHED"
             and applied
             and projection
+            and revision is not None
+            and revision["source_event_id"] == event_id
+            and revision["status"] == "FRESH"
         ):
             return {
                 "outbox": dict(outbox),
@@ -193,8 +203,27 @@ def _wait_for_rows(lot_id: str, event_id: str, timeout: float = 20.0) -> dict[st
     raise ScenarioFailure(f"event did not reach published Twin projection: {event_id}")
 
 
+def _nats_url() -> str:
+    """Host URL with the read-only cap-monitor identity (WP-SEC-002: no anonymous NATS)."""
+    explicit = os.environ.get("CAP_AV_NATS_URL", "").strip()
+    if explicit:
+        return explicit
+    state_dir = Path(
+        os.environ.get("CAP_PLATFORM_STATE_DIR", "~/.local/state/cap-platform")
+    ).expanduser()
+    values = _env_file(state_dir / "nats-host.env")
+    user, password = (
+        values.get("CAP_NATS_USER", ""),
+        values.get("CAP_NATS_PASSWORD", ""),
+    )
+    if not (user and password):
+        raise ScenarioFailure("NATS monitor credential is absent from nats-host.env")
+    port = os.environ.get("CAP_NATS_PORT", "24222")
+    return f"nats://{quote(user)}:{quote(password)}@127.0.0.1:{port}"
+
+
 async def _nats_info() -> dict[str, Any]:
-    url = os.environ.get("CAP_AV_NATS_URL", "nats://127.0.0.1:24222")
+    url = _nats_url()
     nc = await nats.connect(url, connect_timeout=10)
     try:
         js = nc.jetstream()

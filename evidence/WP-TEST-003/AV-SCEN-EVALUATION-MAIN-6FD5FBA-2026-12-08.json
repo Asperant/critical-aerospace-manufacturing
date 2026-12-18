@@ -1,0 +1,119 @@
+{
+  "acceptance_claim": "NONE",
+  "evaluator_revision": "ee0e4ac3b55a09aa2a630d66b05467eacea21208",
+  "generated_at": "2026-12-08T18:14:05.492730+00:00",
+  "overall_status": "INCOMPLETE",
+  "scenario_set_ref": "docs/01_Master_Project_Specification.md#canonical-architecture-scenario-set",
+  "scenarios": [
+    {
+      "failed_checks": [],
+      "missing_checks": [
+        "simulator_world",
+        "artifact_ref",
+        "vision_observation",
+        "core_twin_genealogy_evidence",
+        "ai_rca",
+        "action_proposal",
+        "scheduler_plan",
+        "schedule_validation",
+        "hitl_approval",
+        "temporal_workflow",
+        "core_command",
+        "simulator_execution",
+        "domain_events",
+        "twin_projection",
+        "effect_verification",
+        "command_center_audit_trace",
+        "world_isolation",
+        "no_oracle_runtime_access"
+      ],
+      "missing_metadata": [
+        "correlation_id",
+        "environment_ref",
+        "source_revision"
+      ],
+      "reasons": [
+        "report is bound to a different main revision",
+        "scenario source revision is absent or malformed",
+        "report does not claim the full canonical scenario scope",
+        "Oracle isolation was not explicitly verified"
+      ],
+      "report_ref": "evidence/WP-CORE-008/AV-SCEN-01-2026-10-29.json",
+      "run_id": "closure-20261029-04",
+      "scenario_id": "AV-SCEN-01",
+      "status": "PARTIAL"
+    },
+    {
+      "failed_checks": [],
+      "missing_checks": [
+        "equipment_failure",
+        "core_twin_update",
+        "scheduler_replanning",
+        "schedule_validation",
+        "hitl_approval",
+        "governed_automation",
+        "canonical_state_change",
+        "effect_verification",
+        "no_ai_dependency",
+        "world_isolation"
+      ],
+      "missing_metadata": [],
+      "reasons": [
+        "no scenario execution report was supplied"
+      ],
+      "report_ref": null,
+      "run_id": null,
+      "scenario_id": "AV-SCEN-02",
+      "status": "NOT_YET_EXECUTED"
+    },
+    {
+      "failed_checks": [],
+      "missing_checks": [
+        "normal_production",
+        "acceptable_vision_evidence",
+        "no_forced_rca",
+        "no_protected_recovery",
+        "world_isolation",
+        "no_oracle_runtime_access"
+      ],
+      "missing_metadata": [
+        "correlation_id",
+        "environment_ref",
+        "source_revision"
+      ],
+      "reasons": [
+        "report is bound to a different main revision",
+        "scenario source revision is absent or malformed",
+        "report does not claim the full canonical scenario scope",
+        "Oracle isolation was not explicitly verified"
+      ],
+      "report_ref": "evidence/WP-CORE-008/AV-SCEN-03-2026-10-29.json",
+      "run_id": "current-main-dispatch-20261029",
+      "scenario_id": "AV-SCEN-03",
+      "status": "PARTIAL"
+    },
+    {
+      "failed_checks": [],
+      "missing_checks": [
+        "fresh_approval_accepted",
+        "stale_approval_rejected",
+        "expired_approval_rejected",
+        "replayed_approval_rejected",
+        "mismatched_approval_rejected",
+        "rejected_attempt_no_effect",
+        "audit_recorded",
+        "world_isolation"
+      ],
+      "missing_metadata": [],
+      "reasons": [
+        "no scenario execution report was supplied"
+      ],
+      "report_ref": null,
+      "run_id": null,
+      "scenario_id": "AV-SCEN-04",
+      "status": "NOT_YET_EXECUTED"
+    }
+  ],
+  "schema": "cap.wp-test-003.scenario-evaluation/v1",
+  "source_main_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8"
+}

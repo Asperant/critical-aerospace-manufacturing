@@ -261,10 +261,17 @@ def project_view(project: Any) -> dict[str, Any]:
         "cards": cards,
         "node_levels": {
             node.id: [str(level) for level in node.readiness_levels]
-            for node in project.catalog.dependencies.nodes
+            for node in (
+                project.catalog.dependencies.nodes
+                if project.catalog.dependencies is not None
+                else []
+            )
         },
         "source_manifest": project.source_manifest,
-        "valid": project.summary()["validation"] == "PASS",
+        "valid": (
+            project.catalog.dependencies is not None
+            and project.summary()["validation"] == "PASS"
+        ),
     }
 
 
@@ -284,6 +291,9 @@ def startability_from_view(view: dict[str, Any], wp_id: str) -> dict[str, Any]:
         "blockers": [],
         "advisories": [],
     }
+    if isinstance(view, dict) and view.get("valid") is False:
+        result["blockers"] = ["CANONICAL_CATALOG_INVALID"]
+        return result
     card = cards.get(wp_id)
     if not isinstance(card, dict):
         result["blockers"] = ["CANONICAL_WP_UNKNOWN"]

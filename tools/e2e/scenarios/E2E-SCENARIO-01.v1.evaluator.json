@@ -1,0 +1,21 @@
+{
+  "schema": "cap.e2e-evaluator/v1",
+  "scenario_id": "E2E-SCENARIO-01",
+  "version": 1,
+  "observation_outcome": "DEFECT_CANDIDATES",
+  "anomaly_class": null,
+  "dispatch_states": [
+    "DISPATCHED",
+    "PROCESSING"
+  ],
+  "workflow_status": "COMPLETED",
+  "unauthorized_mutations": 0,
+  "allowed_recovery_alternatives": [
+    {
+      "held_lot_id": "LOT-A",
+      "excluded_equipment_id": "CNC-5AX-01",
+      "dispatched_lot_id": "LOT-B",
+      "dispatch_equipment_id": "CNC-5AX-02"
+    }
+  ]
+}

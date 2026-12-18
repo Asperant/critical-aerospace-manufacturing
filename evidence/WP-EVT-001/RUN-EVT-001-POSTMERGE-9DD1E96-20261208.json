@@ -1,0 +1,28 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-001-POSTMERGE-9DD1E96-20261208",
+  "work_package": "WP-EVT-001",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "9dd1e9690c2427774eb1306f0a26d383f8cb2956",
+  "technical_closure_sha": "52ee9d45f17edc43d5a0ccf05fb4ef8319cb720c",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main source and GitHub Actions workflows. Local unit/contract tests use synthetic fixtures; no external broker or factory environment was used.",
+  "commands": [
+    "uv run --project ci --locked python -m pytest -c ci/pyproject.toml ci/tests/test_contract_publisher_permissions.py ci/tests/test_contract_stream_catalog.py ci/tests/test_contract_ci_gate.py ci/tests/test_contract_registry.py -q — 172 passed in 3.07s",
+    "uv run --project ci --locked mfgctl trace validate --json — PASS, 12 checks, no findings",
+    "uv run --project ci --locked mfgctl trace drift --strict — PASS, no drift",
+    "uv run --project ci --locked projectctl validate — PASS; documentation-only execution status and existing warnings retained",
+    "GitHub Actions ci run 48105823443 — success on 9dd1e9690c2427774eb1306f0a26d383f8cb2956",
+    "GitHub Actions projectctl-full-regression run 48105823589 — success on 9dd1e9690c2427774eb1306f0a26d383f8cb2956",
+    "GitHub Actions release run 48105823414 — success on 9dd1e9690c2427774eb1306f0a26d383f8cb2956"
+  ],
+  "result": "PASS for the scoped post-merge code, contract tests, trace checks and required main workflows. This run does not claim real broker ACL enforcement or integrated producer/consumer acceptance.",
+  "limitations": [
+    "The exact subject catalog is not yet consumed by the runtime Core publisher.",
+    "No isolated real JetStream acceptance was run for these exact subject bindings.",
+    "No broker service identity or ACL installation is claimed.",
+    "No production-factory data or performance claim is made."
+  ],
+  "cleanup": "No local services or shared Plane/demo resources were started or modified."
+}

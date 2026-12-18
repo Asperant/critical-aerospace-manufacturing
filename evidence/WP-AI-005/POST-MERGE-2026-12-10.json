@@ -1,0 +1,56 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-AI-005",
+  "main_sha": "b9ff164d322b1a47f398e23b39c76a97ce55016a",
+  "technical_closure_sha": "b9ff164d322b1a47f398e23b39c76a97ce55016a",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48553597036,
+      "conclusion": "success",
+      "main_sha": "b9ff164d322b1a47f398e23b39c76a97ce55016a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48553596796,
+      "conclusion": "success",
+      "main_sha": "b9ff164d322b1a47f398e23b39c76a97ce55016a"
+    },
+    {
+      "name": "release",
+      "run_id": 48553596722,
+      "conclusion": "success",
+      "main_sha": "b9ff164d322b1a47f398e23b39c76a97ce55016a"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-AI-005/ACCEPTANCE-ASSESSMENT-2026-12-10.md",
+    "source_sha256": "68080a248f10e54fe074856d4a28482ea4e303b66e83ca7c9f897bf4fb966dd1",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "Library boundary only; no deployed endpoint or independently operated runtime. Health and metrics belong to service composition.",
+        "evidence_refs": [
+          "repo:services/ai-intelligence/README.md"
+        ]
+      },
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "b9ff164d322b1a47f398e23b39c76a97ce55016a",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-AI-011",
+      "NFR-REP-009",
+      "NFR-SEC-009"
+    ]
+  }
+}

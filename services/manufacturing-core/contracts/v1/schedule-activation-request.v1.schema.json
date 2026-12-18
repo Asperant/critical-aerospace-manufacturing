@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:schedule-activation:v1",
+  "title": "Core ActivateSchedule request v1",
+  "description": "A request naming exact proposal, schedule and evidence references. The request contains no trusted policy, validation, approval, role, or current-state facts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "command_id",
+    "idempotency_key",
+    "world_id",
+    "proposal_id",
+    "schedule_id",
+    "schedule_revision",
+    "run_id",
+    "branch_id",
+    "validator_evidence_id",
+    "validator_evidence_digest",
+    "approval_id",
+    "policy_revision",
+    "expires_at"
+  ],
+  "properties": {
+    "contract_version": {"const": "core.schedule-activation.v1"},
+    "command_id": {"$ref": "#/$defs/Id"},
+    "idempotency_key": {"$ref": "#/$defs/Id"},
+    "world_id": {"$ref": "#/$defs/Id"},
+    "proposal_id": {"$ref": "#/$defs/Id"},
+    "schedule_id": {"$ref": "#/$defs/Id"},
+    "schedule_revision": {"$ref": "#/$defs/Id"},
+    "run_id": {"$ref": "#/$defs/Id"},
+    "branch_id": {"$ref": "#/$defs/Id"},
+    "validator_evidence_id": {"$ref": "#/$defs/Id"},
+    "validator_evidence_digest": {"$ref": "#/$defs/Digest"},
+    "approval_id": {"$ref": "#/$defs/Id"},
+    "policy_revision": {"$ref": "#/$defs/Id"},
+    "expires_at": {"$ref": "#/$defs/Utc"}
+  },
+  "$defs": {
+    "Id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "Digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "Utc": {"type": "string", "format": "date-time", "pattern": "(Z|\\+00:00)$"}
+  }
+}

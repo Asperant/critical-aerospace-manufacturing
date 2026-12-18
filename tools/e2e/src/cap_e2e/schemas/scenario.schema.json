@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.e2e-scenario/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "scenario_id", "version", "freeze_status", "environment_id", "risk_class", "seed", "production_orders", "route", "equipment", "lots", "inspection"],
+  "properties": {
+    "schema": {"const": "cap.e2e-scenario/v1"},
+    "scenario_id": {"const": "E2E-SCENARIO-01"},
+    "version": {"type": "integer", "minimum": 1},
+    "freeze_status": {"enum": ["NOT_FROZEN", "FROZEN"]},
+    "environment_id": {"const": "INTEGRATION"},
+    "risk_class": {"const": "L2"},
+    "seed": {"type": "integer", "minimum": 0},
+    "production_orders": {"type": "integer", "minimum": 1},
+    "route": {"type": "array", "minItems": 3, "items": {"type": "string", "minLength": 1}},
+    "equipment": {"type": "array", "minItems": 3, "items": {"type": "object", "additionalProperties": false, "required": ["equipment_id", "operation_class"], "properties": {"equipment_id": {"type": "string", "minLength": 1}, "operation_class": {"type": "string", "minLength": 1}}}},
+    "lots": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["lot_id", "first_equipment_id", "eligible_equipment_ids"], "properties": {"lot_id": {"type": "string", "minLength": 1}, "first_equipment_id": {"type": ["string", "null"]}, "eligible_equipment_ids": {"type": ["array", "null"], "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}}},
+    "inspection": {"type": "object", "additionalProperties": false, "required": ["subject_lot_id", "generator_version"], "properties": {"subject_lot_id": {"type": "string", "minLength": 1}, "generator_version": {"type": ["string", "null"]}}}
+  }
+}

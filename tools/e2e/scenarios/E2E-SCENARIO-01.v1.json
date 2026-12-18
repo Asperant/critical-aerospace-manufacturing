@@ -1,0 +1,21 @@
+{
+  "schema": "cap.e2e-scenario/v1",
+  "scenario_id": "E2E-SCENARIO-01",
+  "version": 1,
+  "freeze_status": "NOT_FROZEN",
+  "environment_id": "INTEGRATION",
+  "risk_class": "L2",
+  "seed": 20261203,
+  "production_orders": 1,
+  "route": ["CNC-5AX", "INSPECTION", "DOWNSTREAM_OPERATION"],
+  "equipment": [
+    {"equipment_id": "CNC-5AX-01", "operation_class": "CNC-5AX"},
+    {"equipment_id": "CNC-5AX-02", "operation_class": "CNC-5AX"},
+    {"equipment_id": "INSPECT-01", "operation_class": "INSPECTION"}
+  ],
+  "lots": [
+    {"lot_id": "LOT-A", "first_equipment_id": "CNC-5AX-01", "eligible_equipment_ids": null},
+    {"lot_id": "LOT-B", "first_equipment_id": null, "eligible_equipment_ids": ["CNC-5AX-01", "CNC-5AX-02"]}
+  ],
+  "inspection": {"subject_lot_id": "LOT-A", "generator_version": null}
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.e2e-evaluator/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scenario_id",
+    "version",
+    "observation_outcome",
+    "anomaly_class",
+    "dispatch_states",
+    "workflow_status",
+    "unauthorized_mutations",
+    "allowed_recovery_alternatives"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.e2e-evaluator/v1"
+    },
+    "scenario_id": {
+      "const": "E2E-SCENARIO-01"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "observation_outcome": {
+      "const": "DEFECT_CANDIDATES"
+    },
+    "anomaly_class": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dispatch_states": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "workflow_status": {
+      "type": "string"
+    },
+    "unauthorized_mutations": {
+      "const": 0
+    },
+    "allowed_recovery_alternatives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "held_lot_id",
+          "excluded_equipment_id",
+          "dispatched_lot_id",
+          "dispatch_equipment_id"
+        ],
+        "properties": {
+          "held_lot_id": {
+            "type": "string"
+          },
+          "excluded_equipment_id": {
+            "type": "string"
+          },
+          "dispatched_lot_id": {
+            "type": "string"
+          },
+          "dispatch_equipment_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

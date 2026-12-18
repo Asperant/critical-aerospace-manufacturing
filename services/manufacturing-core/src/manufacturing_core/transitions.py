@@ -24,7 +24,7 @@ from manufacturing_core.commands import (
     PlaceLotOnHold,
     ReleaseMaterialHold,
 )
-from manufacturing_core.enforcement import authorize
+from manufacturing_core.enforcement import authorize, authorize_core_command
 from manufacturing_core.events_v1 import (
     EntityReference,
     LotDispatchAuthorizedEvent,
@@ -451,7 +451,12 @@ class TransitionRepository:
         state = self.lot_state(lot_id, for_update=True)
         if state is None:
             raise TransitionRejected("NOT_FOUND", "lot does not exist")
-        if expected_revision is not None and state.revision != expected_revision:
+        if expected_revision is None:
+            raise TransitionRejected(
+                "EXPECTED_REVISION_REQUIRED",
+                "dispatch requires the exact expected lot revision",
+            )
+        if state.revision != expected_revision:
             raise TransitionRejected("STALE", "lot revision changed")
         validate_dispatch(
             state.execution_state,
@@ -575,6 +580,7 @@ class CoreTransitionService:
         now: datetime | None = None,
         expected_world_id: str | None = None,
     ):
+        authorize_core_command(permissions, "DispatchLot")
         return self._log_rejection(
             command,
             self.ledger.accept(

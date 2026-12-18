@@ -1,0 +1,53 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-EVT-003-CURRENT-MAIN-785B797-20261208",
+  "work_package": "WP-EVT-003",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "785b7978df55afc3fbbd726f7a6f943582bd1c80",
+  "technical_closure_sha": "99cfb267af66f765e1c0e182b4b7f5d65eb2ed38",
+  "boundary_mode": "REAL",
+  "environment": "Dedicated loopback PostgreSQL 18 (postgres:18-alpine, sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5) and NATS JetStream 2.10.22 (nats:2.10.22-alpine, sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca); unique container prefix cap-asrin-evt003; loopback ports 55472/54272/58272; disposable database, roles, and streams; containers removed after execution.",
+  "source_comparison": "The test source paths under packages/event-consumer were byte-identical between the checked-out test revision and source_main_sha before execution.",
+  "commands": [
+    "CI_SERVICE_PREFIX=cap-asrin-evt003 CI_POSTGRES_IMAGE=postgres:18-alpine CI_PG_PORT=55472 CI_NATS_PORT=54272 CI_NATS_MON_PORT=58272 ci/scripts/integration_services.sh up",
+    "CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55472/ci CI_NATS_URL=nats://127.0.0.1:54272 EVT_TEST_DISPOSABLE=1 uv run --project ci --locked python -m pytest -c packages/event-consumer/pyproject.toml packages/event-consumer/tests -m integration -q",
+    "CI_SERVICE_PREFIX=cap-asrin-evt003 CI_PG_PORT=55472 CI_NATS_PORT=54272 CI_NATS_MON_PORT=58272 ci/scripts/integration_services.sh down"
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-EVT-003-001",
+      "asset": "packages/event-consumer/tests",
+      "result": "PASS: real PostgreSQL 18 and JetStream integration suite; 33 passed, 6 non-integration tests deselected in 7.98s."
+    }
+  ],
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 48108986456,
+      "conclusion": "success",
+      "main_sha": "785b7978df55afc3fbbd726f7a6f943582bd1c80",
+      "integration_job": "skipped by changed-scope gate; local real integration run above was executed separately"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48108985310,
+      "conclusion": "success",
+      "main_sha": "785b7978df55afc3fbbd726f7a6f943582bd1c80"
+    },
+    {
+      "name": "release",
+      "run_id": 48108985827,
+      "conclusion": "success",
+      "main_sha": "785b7978df55afc3fbbd726f7a6f943582bd1c80"
+    }
+  ],
+  "cleanup": "The dedicated integration_services.sh down command completed; docker ps showed no containers with the unique prefix.",
+  "result": "PASS for the existing common consumer framework's real PostgreSQL/JetStream integration suite at source-identical current-main code.",
+  "limitations": [
+    "This run does not resolve the existing trace evidence coverage binding mismatch for FR-EVT-005.",
+    "No accountable owner certification or current post-merge EvidenceBundle is asserted by this test run.",
+    "Full AV-SCEN-05, RES-DUP-001, broader consumer adoption, and DEP-023/024/025 acceptance remain unverified.",
+    "The integration probes are engineering tests, not real-factory observations or accepted protected manufacturing execution."
+  ]
+}

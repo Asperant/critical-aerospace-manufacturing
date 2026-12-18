@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.e2e-run-record/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "checkpoint_id", "run_id", "environment_manifest_sha256", "service_versions", "contract_catalog", "timeouts", "stage", "driver_id", "scenario", "release", "environment_id", "world_id", "incident_correlation_id", "bindings_sha256", "checkpoint_spec", "runner_source", "started_at", "finished_at", "preflight", "steps", "abandoned_calls", "manual_interventions", "disposition"],
+  "properties": {
+    "schema": {"const": "cap.e2e-run-record/v1"},
+    "checkpoint_id": {"const": "E2E-01"},
+    "environment_manifest_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "service_versions": {"type": ["array", "null"], "items": {"type": "object", "additionalProperties": false, "required": ["name", "digest"], "properties": {"name": {"type": "string"}, "digest": {"type": "string"}}}},
+    "contract_catalog": {"type": ["object", "null"], "required": ["digest", "contracts"], "properties": {"digest": {"type": "string"}, "contracts": {"type": "integer"}}},
+    "timeouts": {"type": "object", "additionalProperties": false, "required": ["stage_s", "approval_s"], "properties": {"stage_s": {"type": "integer", "minimum": 1}, "approval_s": {"type": "integer", "minimum": 1}}},
+    "run_id": {"type": "string", "minLength": 1},
+    "stage": {"enum": ["DRY", "FORMAL_A", "FORMAL_B", "FORMAL_C"]},
+    "driver_id": {"type": ["string", "null"]},
+    "scenario": {"type": "object", "additionalProperties": false, "required": ["scenario_id", "version", "seed", "sha256", "freeze_status"], "properties": {"scenario_id": {"type": "string"}, "version": {"type": "integer"}, "seed": {"type": "integer"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "freeze_status": {"type": "string"}}},
+    "release": {"type": ["object", "null"], "additionalProperties": false, "required": ["release_id", "commit", "manifest_sha256"], "properties": {"release_id": {"type": "string"}, "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}, "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+    "environment_id": {"type": ["string", "null"]},
+    "world_id": {"type": ["string", "null"]},
+    "incident_correlation_id": {"type": ["string", "null"]},
+    "bindings_sha256": {"type": ["string", "null"]},
+    "checkpoint_spec": {"type": ["object", "null"], "additionalProperties": false, "required": ["checkpoint_id", "version", "sha256", "freeze_status"], "properties": {"checkpoint_id": {"type": "string"}, "version": {"type": "integer"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "freeze_status": {"type": "string"}}},
+    "runner_source": {"type": "object", "additionalProperties": false, "required": ["commit", "tree_clean"], "properties": {"commit": {"type": ["string", "null"]}, "tree_clean": {"type": ["boolean", "null"]}}},
+    "started_at": {"type": "string"},
+    "finished_at": {"type": "string"},
+    "preflight": {"type": "array", "items": {"type": "object"}},
+    "steps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["step", "status", "failure_class", "detail", "started_at", "finished_at", "correlation_id", "data", "raw_file", "raw_sha256"], "properties": {"step": {"type": "string"}, "status": {"enum": ["PASS", "FAIL", "UNAVAILABLE", "NOT_EXECUTED"]}, "failure_class": {"type": ["string", "null"]}, "detail": {"type": ["string", "null"]}, "started_at": {"type": ["string", "null"]}, "finished_at": {"type": ["string", "null"]}, "correlation_id": {"type": ["string", "null"]}, "data": {"type": "object"}, "raw_file": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9_.-]+$"}, "raw_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}}}},
+    "abandoned_calls": {"type": "array", "items": {"type": "string"}},
+    "manual_interventions": {"type": "array", "items": {"type": "string"}},
+    "disposition": {"enum": ["PASS", "FAIL", "NOT_EXECUTED"]}
+  }
+}

@@ -16,8 +16,7 @@ matching update to `02` is an incomplete change.
 ## Identity and lifecycle
 
 Every ADR has a stable, global, immutable, never-reused ID: `ADR-0001`,
-`ADR-0002`, and so on. IDs are minted in order. The next unused ID after the
-backfill set is `ADR-0014`. A record file is named `NNNN-short-slug.md`.
+`ADR-0002`, and so on. IDs are minted in order. The next unused ID is `ADR-0015`. A record file is named `NNNN-short-slug.md`.
 
 Lifecycle: `PROPOSED -> ACCEPTED -> REJECTED -> SUPERSEDED -> DEPRECATED`.
 
@@ -141,3 +140,9 @@ all 13 records are now written.
 | ADR-0011 | backfill-11 | Docker Compose as the shared-integration runtime orchestrator | Platform & Deployment Architecture | ACCEPTED | [0011-docker-compose-runtime-orchestrator.md](0011-docker-compose-runtime-orchestrator.md) |
 | ADR-0012 | backfill-12 | Relational genealogy without a mandatory graph database | Data Architecture 10.6 | ACCEPTED | [0012-relational-genealogy-no-mandatory-graph-db.md](0012-relational-genealogy-no-mandatory-graph-db.md) |
 | ADR-0013 | backfill-13 | A custom, explicit AI orchestrator rather than a heavy agent framework | AI Intelligence Service Architecture | ACCEPTED | [0013-custom-explicit-ai-orchestrator.md](0013-custom-explicit-ai-orchestrator.md) |
+
+## Decisions after the backfill set
+
+| ADR ID | Decision | Specification source | Status | Record |
+|---|---|---|---|---|
+| ADR-0014 | SHA-256 over the exact bytes as artifact content identity | Open decision OD-DATA-01 (Data Store, Event Backbone, Object Storage, and Local Development Bindings) | ACCEPTED | [0014-sha256-artifact-content-identity.md](0014-sha256-artifact-content-identity.md) |

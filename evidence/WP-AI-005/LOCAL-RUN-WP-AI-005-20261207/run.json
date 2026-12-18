@@ -1,0 +1,63 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-AI-005-COMPONENT-LOCAL-20261207",
+  "work_package": "WP-AI-005",
+  "source_revision": "80aaeb063307c8f9d00ded0279cd0f48395c1bb5",
+  "base_revision_included": "a4017685f1b392efb154980b328a674697ab5cdf",
+  "environment": "Campaign 02 dedicated CI and projectctl virtual environments",
+  "commands": [
+    {
+      "name": "tool_contract_and_provider_tests",
+      "command": "PYTHONPATH=ci:services/ai-intelligence/src /srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pytest -c ci/pyproject.toml ci/tests/test_ai_tool_contract.py services/ai-intelligence/tests/test_provider_baseline.py -q",
+      "result": "PASS",
+      "summary": "40 passed in 2.64s"
+    },
+    {
+      "name": "ruff_check",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff check services/ai-intelligence/src/ai_intelligence/{behavior,egress,provider,baseline}.py services/ai-intelligence/tests/test_provider_baseline.py",
+      "result": "PASS"
+    },
+    {
+      "name": "ruff_format",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/ruff format --check services/ai-intelligence/src/ai_intelligence/{behavior,egress,provider,baseline}.py services/ai-intelligence/tests/test_provider_baseline.py",
+      "result": "PASS",
+      "summary": "5 files already formatted"
+    },
+    {
+      "name": "pyright",
+      "command": "/srv/ailab/workspaces/asrin/campaign-02/venvs/ci/bin/pyright --project services/ai-intelligence/pyrightconfig.json",
+      "result": "PASS",
+      "summary": "0 errors, 0 warnings, 0 informations"
+    },
+    {
+      "name": "projectctl_startability",
+      "command": "CAP_PROFILE=asrin projectctl startability WP-AI-005",
+      "result": "PASS",
+      "summary": "STARTABLE"
+    },
+    {
+      "name": "projectctl_validate",
+      "command": "CAP_PROFILE=asrin projectctl validate",
+      "result": "PASS",
+      "summary": "Exit 0; existing REQUIREMENT_FIELDS_MISSING advisories emitted."
+    },
+    {
+      "name": "test_strategy_registration",
+      "command": "python ci/scripts/check_test_strategy.py",
+      "result": "BLOCKED",
+      "summary": "Exit 1: test_provider_baseline.py belongs to no declared suite. The shared ci/test-strategy.json has an active conflicting open PR #180; it was left untouched."
+    }
+  ],
+  "integration_acceptance": "NOT_RUN",
+  "github_ci": "NOT_RUN_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "pull_request": "NOT_OPENED_TEST_STRATEGY_REGISTRATION_BLOCKED",
+  "lifecycle": "No DONE claim; local component implementation and tests only",
+  "remaining": [
+    "Register the suite after resolving the shared ci/test-strategy.json conflict, then run required GitHub CI.",
+    "Integrate a trusted source/rights-policy classifier and durable audit sink; component tests verify the gate but cannot prove classification correctness.",
+    "Select and integrate an approved provider adapter; no external provider request was made.",
+    "Run AV-SCEN-11 and E2E-01 integration verification.",
+    "Run BENCH-RQ1-001 / INSP-REP-LLM repeated-trial characterization and report aggregate uncertainty; no such evidence was generated.",
+    "Review zero-egress findings against the actual approved rights policy and secret inventory."
+  ]
+}

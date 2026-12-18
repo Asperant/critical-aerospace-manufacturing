@@ -1,0 +1,57 @@
+CHG-090:
+  title: Govern M1 Simulator-history windows, labels and run lineage
+  trigger: The S7 cross-owner campaign made the additive Simulator v2 operational-history export available, but the M1 consumer had no versioned mapping from its simulation-time events to point-in-time feature windows, failure horizons, group splits or package source lineage.
+  reason: Define repeatable M1 preparation over verified Simulator operational events while preserving exact scenario, seed, world, run, revision, time-unit and history-digest provenance. Keep product/route/component joins unavailable until the v2 Core references are actually bound by their canonical authority.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Asrın
+  application_control_item: WP-ML-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-owner implementation authorization in the S7 Cross-Owner Integration Campaign continuation dated 2026-12-18 explicitly authorizes governed additive Simulator-to-ML contract evolution, M1 dataset integration, model-specific windows and horizons, leakage-safe partitions, lineage, calibration and evaluation. CHG-018 requires zero development approvals.
+  scope:
+    - Consume simulator.operational-history-export.v2 only after its outer and per-run history digests and exact run/world/scenario/seed/revision/time bindings verify.
+    - Define M1 observed-event feature windows of 50 simulator microsecond ticks and failure-within-horizon labels at 10, 30 and 60 simulator microsecond ticks under versioned FeatureSetVersion and LabelDefinitionVersion identifiers.
+    - Derive features only from prior-or-current DISPATCH_STARTED, PROCESS_COMPLETED and EQUIPMENT_REPAIRED events; use EQUIPMENT_FAILED only as a future target; exclude Oracle and inspection outcome data from M1 features.
+    - Split by whole scenario seed run group into TRAIN, VALIDATION and TEST; this development recipe does not assign FINAL and the existing FINAL access guard remains sealed.
+    - Bind DatasetVersion and M1 ModelPackage manifests to every source run identity, world, scenario/config revision, seed, simulator version, time unit, event count and run event-history digest.
+    - Keep M1 machine identities explicitly Simulator-scoped. Require authoritative bound Core product-family/route references for M2 and serialized-component plus Vision observation references for M3; UNBOUND remains ineligible for those consumers.
+    - Train the historical-prior baseline and deterministic logistic candidate, calibrate on VALIDATION, evaluate on TEST and report comparisons without automatic promotion.
+  invariants_preserved:
+    - Core owns product-family, lot, route, genealogy and serialized-component identities.
+    - Simulator owns only synthetic execution history; its resource IDs are not asserted to be canonical Core resources.
+    - Vision owns inspection observations; ML constructs features, labels, DatasetVersions and evaluation.
+    - Oracle-only state is never a feature or predictive label.
+    - Simulation ticks are not wall-clock seconds; no real-factory performance claim follows from these runs.
+    - FINAL remains inaccessible to training, tuning and ordinary evaluation.
+    - CHG-088 retains only the DEP-048 producer START predicate; CHG-089 retains the additive Simulator v2 exporter schema.
+    - No dependency readiness, WP lifecycle state or model promotion is changed by this record.
+  affected_requirements: [FR-ML-007, FR-ML-008, FR-ML-001]
+  affected_architecture: [ARCH-DATA-LINEAGE]
+  affected_contracts: [M1-Simulation-Time-Provenance, M1-DatasetVersion, M1-ModelPackage]
+  affected_work_packages: [WP-ML-001, WP-ML-002, WP-SIM-007]
+  affected_dependencies: [DEP-048]
+  affected_evidence:
+    - services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/dataset.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/model_package.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/mlflow_tracking.py
+    - services/ai-intelligence/scripts/train_m1_history.py
+    - services/ai-intelligence/tests/test_m1_history.py
+    - evidence/WP-ML-001/
+  evidence_staleness:
+    question_answered: true
+    stale: ["The M1 contract code had no verified Simulator v2 history adapter or source-run provenance in its DatasetVersion and ModelPackage lineage."]
+    unaffected: ["CHG-088 DEP-048 predicate; CHG-089 additive v2 producer schema; independent FINAL sealing and Oracle exclusion."]
+    rerun_required: ["M1 source digest and provenance checks; group split/leakage tests; repeatable baseline/candidate training; VALIDATION calibration diagnostics; TEST evaluation; package lineage digest verification; real MLflow run, metric and artifact recording."]
+    limitation: "This record governs synthetic Simulator data preparation only. It does not authorize real-factory claims, bind absent Core identities, establish M2/M3 dataset readiness, promote a model or mark any WP DONE."
+  security_authority_impact: NONE
+  rollout: "Land the M1 consumer on a branch depending on the Simulator v2 producer PR. Keep M2/M3 consumers fail-closed until authoritative references exist. Persist model artifacts outside Git and publish only lineage/evaluation evidence."
+  rollback: "Disable the new M1 v2 adapter and continue preserving immutable source exports and previously versioned model contracts. Do not rewrite prior DatasetVersions or source histories."
+  required_rerun: ["M1 adapter integrity tests", "M1 DatasetVersion/SplitManifest leakage tests", "M1 repeatable training and package lineage", "MLflow run, lineage, metric and artifact integration", "Oracle and FINAL negative-path tests"]
+  documentation_updates: ["09_change/CHG-090.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6

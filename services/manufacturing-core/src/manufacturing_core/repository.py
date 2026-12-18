@@ -8,6 +8,7 @@ from typing import TypeVar
 
 import psycopg
 from psycopg import sql
+from psycopg.pq import TransactionStatus
 from psycopg.rows import DictRow
 
 from manufacturing_core.domain import (
@@ -15,7 +16,9 @@ from manufacturing_core.domain import (
     Equipment,
     Lot,
     ManufacturingRoute,
+    ProductFamily,
     ProductionOrder,
+    ProductionOrderWithFamily,
     RouteVisit,
     SerializedComponent,
 )
@@ -28,8 +31,10 @@ from manufacturing_core.lifecycle import (
 T = TypeVar("T", bound=Entity)
 TABLES: dict[type[Entity], str] = {
     Equipment: "equipment",
+    ProductFamily: "product_family",
     ManufacturingRoute: "manufacturing_route",
     ProductionOrder: "production_order",
+    ProductionOrderWithFamily: "production_order",
     Lot: "lot",
     SerializedComponent: "serialized_component",
 }
@@ -38,6 +43,14 @@ TABLES: dict[type[Entity], str] = {
 class CoreRepository:
     def __init__(self, connection: psycopg.Connection[DictRow]) -> None:
         self.connection = connection
+
+    def begin_consistent_read(self) -> None:
+        """Require a repeatable, read-only transaction before snapshot reads."""
+        if self.connection.info.transaction_status is not TransactionStatus.IDLE:
+            raise RuntimeError("identity snapshot requires an idle Core connection")
+        self.connection.execute(
+            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+        )
 
     def insert(self, entity: Entity) -> None:
         table = TABLES[type(entity)]
@@ -70,7 +83,7 @@ class CoreRepository:
                     )
             else:
                 state_model = None
-                if isinstance(entity, ProductionOrder):
+                if isinstance(entity, ProductionOrder | ProductionOrderWithFamily):
                     state_model = ProductionOrderState
                 elif isinstance(entity, Lot):
                     state_model = LotState
@@ -89,12 +102,18 @@ class CoreRepository:
                     )
 
     def get(self, model: type[T], identity: str) -> T | None:
-        row = self.connection.execute(
-            sql.SQL("SELECT * FROM core.{} WHERE id = %s").format(
-                sql.Identifier(TABLES[model])
-            ),
-            (identity,),
-        ).fetchone()
+        if model is ProductionOrder:
+            row = self.connection.execute(
+                "SELECT id, revision, route_id FROM core.production_order WHERE id = %s",
+                (identity,),
+            ).fetchone()
+        else:
+            row = self.connection.execute(
+                sql.SQL("SELECT * FROM core.{} WHERE id = %s").format(
+                    sql.Identifier(TABLES[model])
+                ),
+                (identity,),
+            ).fetchone()
         if row is None:
             return None
         if model is ManufacturingRoute:

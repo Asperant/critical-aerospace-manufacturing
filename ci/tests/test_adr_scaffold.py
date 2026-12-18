@@ -56,6 +56,11 @@ MAP_ROW = re.compile(
     r"^\| (ADR-\d{4}) \| (backfill-\d{2}) \| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$",
     re.MULTILINE,
 )
+# Decisions minted after the backfill set: | ADR-ID | Decision | Source | Status | Record |
+LATER_ROW = re.compile(
+    r"^\| (ADR-\d{4}) \| (?!backfill-)(.+?) \| (.+?) \| (.+?) \| (.+?) \|$",
+    re.MULTILINE,
+)
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 
 
@@ -108,6 +113,28 @@ def backfill_rows() -> list[tuple[str, ...]]:
     return [m.groups() for m in MAP_ROW.finditer(README.read_text(encoding="utf-8"))]
 
 
+def later_rows() -> list[tuple[str, ...]]:
+    text = README.read_text(encoding="utf-8")
+    return [m.groups() for m in LATER_ROW.finditer(text) if m.group(2) != "Decision"]
+
+
+def index() -> dict[str, tuple[str, str, str]]:
+    """ADR-ID -> (title, status, record) over both tables of the README."""
+    rows = {row[0]: (row[2], row[4], row[5]) for row in backfill_rows()}
+    for row in later_rows():
+        assert row[0] not in rows, f"{row[0]} is indexed twice"
+        rows[row[0]] = (row[1], row[3], row[4])
+    return rows
+
+
+def test_later_ids_continue_the_sequence() -> None:
+    ids = [row[0] for row in later_rows()]
+    assert ids == [f"ADR-{n:04d}" for n in range(14, 14 + len(ids))]
+    assert f"The next unused ID is `ADR-{14 + len(ids):04d}`." in README.read_text(
+        encoding="utf-8"
+    )
+
+
 def test_backfill_map_has_thirteen_unique_ids() -> None:
     rows = backfill_rows()
     ids = [row[0] for row in rows]
@@ -139,17 +166,17 @@ def test_pilot_adr_0003_exists() -> None:
 
 
 def test_every_record_is_in_the_map_and_every_mapped_record_exists() -> None:
-    rows = {row[0]: row for row in backfill_rows()}
+    rows = index()
     on_disk = {path.name[:4]: path for path in records()}
     for number, path in on_disk.items():
-        assert f"ADR-{number}" in rows, f"{path.name} is not in the backfill map"
-    for adr_id, row in rows.items():
-        if row[4] == "Reserved":
+        assert f"ADR-{number}" in rows, f"{path.name} is not in the ADR index"
+    for adr_id, (_, status, record) in rows.items():
+        if status == "Reserved":
             assert adr_id[4:] not in on_disk, f"{adr_id} has a record but is Reserved"
-            assert row[5] == "pending"
+            assert record == "pending"
         else:
             assert adr_id[4:] in on_disk, f"{adr_id} is mapped but has no record"
-            assert on_disk[adr_id[4:]].name in row[5]
+            assert on_disk[adr_id[4:]].name in record
 
 
 @pytest.mark.parametrize("path", records(), ids=lambda p: p.name)
@@ -160,10 +187,10 @@ def test_record_metadata_is_valid_and_matches_the_map(path: Path) -> None:
     meta = metadata(text)
     assert meta["Supersedes"] == "None"
     assert meta["SupersededBy"] == "None"
-    mapped = {row[0]: row for row in backfill_rows()}[adr_id]
-    assert meta["Title"] == mapped[2]
-    assert mapped[4] == meta["Status"]
-    assert path.name in mapped[5]
+    title, status, record = index()[adr_id]
+    assert meta["Title"] == title
+    assert status == meta["Status"]
+    assert path.name in record
 
 
 MUTATIONS = [
@@ -213,6 +240,10 @@ DECIDED_BY_EDGES = {
     "FR-AUTO-002": "ADR-0004",
     "FR-PLAT-001": "ADR-0011",
 }
+# Edges to decisions after the backfill set (no identity column in NFR tables).
+LATER_DECIDED_BY_EDGES = {
+    "NFR-DATA-001": "ADR-0014",
+}
 
 
 def test_rtm_has_no_backfill_placeholders_left() -> None:
@@ -235,8 +266,21 @@ def test_rtm_decided_by_edge_points_at_the_minted_adr(
     assert mapped[4] == "ACCEPTED"
 
 
+@pytest.mark.parametrize(
+    ("requirement", "adr_id"), sorted(LATER_DECIDED_BY_EDGES.items())
+)
+def test_rtm_decided_by_edge_points_at_a_later_accepted_adr(
+    requirement: str, adr_id: str
+) -> None:
+    text = RTM.read_text(encoding="utf-8")
+    block = re.search(rf"^{requirement}:\n((?:  .*\n)+)", text, re.MULTILINE)
+    assert block, f"{requirement} trace block not found"
+    assert f'DECIDED_BY: ["{adr_id}"]' in block.group(1)
+    assert index()[adr_id][1] == "ACCEPTED"
+
+
 def test_every_decided_by_target_in_the_rtm_is_minted() -> None:
     text = RTM.read_text(encoding="utf-8")
     targets = set(re.findall(r'DECIDED_BY: \["(ADR-\d{4})"\]', text))
-    assert targets == set(DECIDED_BY_EDGES.values())
-    assert targets <= {row[0] for row in backfill_rows()}
+    assert targets == {*DECIDED_BY_EDGES.values(), *LATER_DECIDED_BY_EDGES.values()}
+    assert targets <= set(index())

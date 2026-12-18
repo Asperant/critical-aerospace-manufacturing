@@ -1,0 +1,30 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-A0E2BD7-20261208",
+  "work_package": "WP-CORE-001",
+  "date": "2026-12-08",
+  "owner": "Asrın Dündar",
+  "source_main_sha": "a0e2bd713f1d0dc62f3176c60dac19547d3d8d3c",
+  "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
+  "boundary_mode": "REAL",
+  "environment": "Disposable PostgreSQL 18.6 container using postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5, loopback port 57432, no shared volume. The test created and removed its own database and restricted test roles; the container was removed after the run.",
+  "commands": [
+    "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src CORE_TEST_DISPOSABLE=1 CI_PG_DSN=postgresql://ci:ci@127.0.0.1:57432/ci uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_http_context.py services/manufacturing-core/tests/persistence/test_query_round_trip.py -q -p pytest_quarantine",
+    "GitHub Actions ci run 48118891360: success on exact main a0e2bd713f1d0dc62f3176c60dac19547d3d8d3c; the integration tier was skipped by path scope.",
+    "GitHub Actions projectctl-full-regression run 48118891432: success on exact main a0e2bd713f1d0dc62f3176c60dac19547d3d8c.",
+    "GitHub Actions release run 48118891253: success on exact main a0e2bd713f1d0dc62f3176c60dac19547d3d8c."
+  ],
+  "focused_tests": {
+    "result": "17 passed in 8.24s",
+    "coverage": "Core HTTP-context binding negatives and normal/reentrant read-only Core order queries from persisted PostgreSQL rows; exact order-query.v1 response serialization; unrelated order exclusion; missing-order rejection.",
+    "test_data": "Canonical normal/reentrant development fixtures persisted into an isolated real PostgreSQL database; these are synthetic engineering inputs, not factory observations.",
+    "database_and_role_cleanup_verified": true,
+    "container_cleanup_verified": true
+  },
+  "result": "The existing internal Core context binding executes the versioned read-only query through CoreRepository against PostgreSQL 18.6 for normal and reentrant data. No transport route, raw HTTP authentication, BFF-to-Core exchange, or full F0/E2E-01 acceptance is established.",
+  "limitations": [
+    "The trusted context is supplied by the test; this does not authenticate raw HTTP input or establish a deployed ingress boundary.",
+    "No BFF-to-Core cross-service HTTP exchange or AV-SCEN-01/E2E-01 run is claimed. DOD-WP-05 remains pending for that broader acceptance.",
+    "No real-factory data, aerospace production performance, or certification claim is made."
+  ]
+}

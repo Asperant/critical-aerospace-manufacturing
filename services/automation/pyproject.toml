@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cap-automation"
+version = "0.1.0"
+description = "Pre-execution revalidation and command identity guard (WP-AUTO-003)"
+requires-python = ">=3.11"
+dependencies = ["cap-contracts", "cap-authority-policy"]
+
+[tool.uv.sources]
+cap-contracts = { path = "../../packages/contracts", editable = true }
+cap-authority-policy = { path = "../../packages/authority-policy", editable = true }
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [
+  "src",
+  "tests",
+  "../../packages/contracts/src",
+  "../../packages/authority-policy/src",
+]
+addopts = "-p no:cacheprovider"
