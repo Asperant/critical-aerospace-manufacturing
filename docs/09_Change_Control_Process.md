@@ -1404,3 +1404,16 @@ out of scope until token mapping and profile compatibility are established.
 Resource/indexing/latency measurements and DEV/CAL quality evidence remain
 required; no benchmark, index-promotion or FINAL acceptance is claimed. Other
 OD-RAG-02 parameters remain deferred.
+
+## CHG-090 — govern M1 Simulator-history preparation and lineage
+
+CHG-090 / WP-ML-001 records an additive, versioned consumer mapping from
+`simulator.operational-history-export.v2` to M1 training data. It fixes a 50-tick
+observed feature window and 10/30/60 microsecond simulation-tick failure horizons,
+with source-run verification and DatasetVersion/ModelPackage lineage. The
+development split groups complete scenario seeds into TRAIN, VALIDATION and TEST;
+FINAL is not assigned and remains sealed. M1 machine identities remain explicitly
+Simulator-scoped. M2/M3 remain ineligible until the corresponding Core product,
+route and serialized-component/Vision identities are authoritatively bound. This
+change does not alter CHG-088 or CHG-089, declare DEP-048 ready, promote a model,
+or claim real-factory performance.

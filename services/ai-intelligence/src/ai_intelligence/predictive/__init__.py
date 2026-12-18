@@ -8,6 +8,7 @@ from .dataset import (
     M1Dataset,
     M1Example,
     M1Outcome,
+    M1SourceRun,
     M1Target,
     M1TargetKind,
     Partition,
@@ -31,6 +32,11 @@ from .m1 import (
     fit_logistic_baseline,
     fit_threshold_baseline,
 )
+from .m1_history import (
+    M1HistoryTraining,
+    build_m1_dataset,
+    train_m1_from_history,
+)
 from .model_package import M1ModelPackage, ModelPackageError, build_m1_model_package
 
 __all__ = [
@@ -45,8 +51,10 @@ __all__ = [
     "M1Estimator",
     "M1Evaluation",
     "M1Example",
+    "M1HistoryTraining",
     "M1ModelPackage",
     "M1Outcome",
+    "M1SourceRun",
     "M1RiskEstimate",
     "M1RiskPredictor",
     "M1Target",
@@ -58,10 +66,12 @@ __all__ = [
     "ThresholdOperator",
     "ThresholdRule",
     "build_m1_model_package",
+    "build_m1_dataset",
     "calibrate_on_validation",
     "compare_baselines",
     "evaluate_on_test",
     "fit_historical_prior",
     "fit_logistic_baseline",
     "fit_threshold_baseline",
+    "train_m1_from_history",
 ]
