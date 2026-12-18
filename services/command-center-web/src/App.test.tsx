@@ -79,7 +79,7 @@ describe("routes and shell", () => {
       status: "PENDING",
       requester_actor_id: "other-human",
       created_at: "2026-12-11T08:00:00Z",
-      expires_at: "2026-12-12T08:00:00Z",
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
       freshness: "CURRENT",
       binding: {
         action_proposal_id: "PROP-1",
