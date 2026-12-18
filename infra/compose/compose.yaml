@@ -300,9 +300,6 @@ services:
     command:
       - >-
         set -eu;
-        for db in temporal temporal_visibility; do
-        temporal-sql-tool --db "$$db" create-database 2>/dev/null || echo "database $$db exists";
-        done;
         temporal-sql-tool --db temporal setup-schema -v 0.0 2>/dev/null || true;
         temporal-sql-tool --db temporal update-schema -d /etc/temporal/schema/postgresql/v12/temporal/versioned;
         temporal-sql-tool --db temporal_visibility setup-schema -v 0.0 2>/dev/null || true;

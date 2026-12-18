@@ -52,6 +52,15 @@ def test_nats_password_environment_expansions_are_string_literals() -> None:
         assert f'password: "$$CAP_NATS_{identity}_PASSWORD"' in config
 
 
+def test_temporal_schema_uses_databases_created_by_identity_bootstrap() -> None:
+    temporal_schema = SERVICES["temporal-schema"]
+    command = " ".join(temporal_schema["command"])
+    assert "create-database" not in command
+    assert temporal_schema["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+
+
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_profiles_are_canonical(name: str) -> None:
     profiles = set(SERVICES[name].get("profiles", []))
