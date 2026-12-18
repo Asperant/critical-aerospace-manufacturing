@@ -999,7 +999,8 @@ configs:
             {"name": "process-engineer", "description": "Persona: Process/Integration Engineer"},
             {"name": "ops-manager", "description": "Persona: Manufacturing Ops Manager"},
             {"name": "platform-admin", "description": "Persona: Platform Admin/SRE; infrastructure access grants no business authority"},
-            {"name": "auditor", "description": "Persona: Auditor/Read-Only Viewer"}
+            {"name": "auditor", "description": "Persona: Auditor/Read-Only Viewer"},
+            {"name": "MANUFACTURING_OPERATIONS", "description": "CHG-093: exact human approval role for L3 schedule activation; not implied by ops-manager"}
           ]
         },
         "users": [

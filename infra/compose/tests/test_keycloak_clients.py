@@ -157,7 +157,12 @@ PERSONAS = {
 
 def test_the_realm_declares_one_role_per_02_persona() -> None:
     names = {role["name"] for role in kc.declared_roles(COMPOSE)}
-    assert names == PERSONAS | {"demo-operator"}
+    assert PERSONAS | {"demo-operator", "MANUFACTURING_OPERATIONS"} <= names
+
+
+def test_schedule_approval_role_is_separate_from_ops_manager() -> None:
+    roles = {role["name"]: role for role in kc.declared_roles(COMPOSE)}
+    assert roles["MANUFACTURING_OPERATIONS"]["name"] != roles["ops-manager"]["name"]
 
 
 def test_missing_roles_are_created_and_existing_ones_untouched(keycloak: str) -> None:

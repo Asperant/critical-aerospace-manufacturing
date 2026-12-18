@@ -87,7 +87,10 @@ browser-client redirect URIs and web origins the realm definition declares
 and creates the declared realm roles it lacks — one per 02 persona (`ops-controller`,
 `scheduling-engineer`, `quality-engineer`, `maintenance-engineer`, `process-engineer`,
 `ops-manager`, `platform-admin`, `auditor`) — (`keycloak_clients.py`; add-only, read
-back, exit 1 on failure). A role is identity only: the BFF and backends authorize.
+back, exit 1 on failure). The separately declared `MANUFACTURING_OPERATIONS` role is
+the exact CHG-093 L3 schedule-activation approver role; `ops-manager` does not imply it.
+No human account is assigned by this reconciliation. A role is identity only: the BFF
+and backends authorize.
 
 ## Container posture (WP-SEC-002)
 
