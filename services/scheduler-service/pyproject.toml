@@ -22,5 +22,6 @@ pythonpath = [
   "../../packages/contracts/src",
   "../../ci/scripts",
   "../operational-twin/src",
+  "../manufacturing-simulator/src",
 ]
 addopts = "-p no:cacheprovider"

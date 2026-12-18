@@ -149,3 +149,42 @@ nothing is invented to obtain a solution. It does not produce a `RecoveryPlan` c
 status vocabulary differs from the canonical one), choose an operational budget, or measure anything: the
 tests use synthetic problems and are not BENCH-SCH-001 or BENCH-PERF-SCH. OR-Tools is a pinned dependency of the
 locked CI toolchain (`ortools==9.15.6755`).
+
+## Rolling-horizon and event-triggered rescheduling — WP-SCH-004 (FR-SCH-002, FR-SCH-003)
+
+`replanning.replan(observation, baseline, triggers, policy)` answers `NO_ACTION`, `LOCAL_REPAIR`
+or `FULL_RESCHEDULE` and returns a candidate with the reasons, the released and running
+commitments and the change against the baseline. `run_rolling_horizon` repeats it; only a
+candidate the caller's activation owner adopts becomes the next baseline.
+
+- **Progress is stated, never inferred.** `Observation.progress` has exactly one fact for each
+  job's next operation: `NOT_STARTED`, `RUNNING` (machine and actual start) or `INTERRUPTED`.
+  Running work is never moved; a planned start in the past that is `NOT_STARTED` is scheduled
+  again. Occupancy beyond capacity or horizon is refused.
+- **Interrupted work is blocked, not restarted.** Paused, or resumed after a pause, its remaining
+  duration is unknown. Its job is in `blocked_job_ids`, its machine slot is not planned, jobs that
+  could only use such a slot are blocked too, and `scope_complete` is false. With nothing else to
+  plan there is no candidate.
+- **The stated problem decides feasibility.** A commitment that no longer holds (machine,
+  eligibility, duration, window, capacity, precedence, hold) is released whether or not an event
+  arrived. A current failure or hold event that the problem does not reflect is refused.
+- **Repair, then fall back.** Local repair keeps feasible commitments fixed. If that has no
+  solution it solves once more with only running work fixed; if that fails too, the result is not
+  feasible and cannot become a baseline. At most two solves of the policy's budget each.
+- **Stability shapes the choice.** Moving a commitment costs `shift_weight` per tick and
+  `machine_change_weight` per machine, more inside the freeze window (soft, never a hard rule);
+  both weights must be at least 1. Hard constraints are never traded.
+- **Cadence** runs from the last solve. A policy must accept the safety triggers.
+- **Policy** is explicit, without defaults, and reported as `DEVELOPMENT_UNFROZEN`.
+
+Not provided, and not claimed:
+
+- No event subscription. `snapshot_triggers` compares two published snapshot reads (maintenance
+  state, priority, eligibility); a maintenance label is never read as failure or recovery. Those,
+  holds, schedule invalidation and quality excursions are typed inputs from the caller;
+  `UNBOUND_SOURCES` says which producer contract is missing.
+- No resume or remaining-work fact exists, so interrupted work cannot be recovered here.
+- Durations, capacity, windows, holds, progress and the baseline plan are caller inputs; no
+  published contract supplies them to the Scheduler. Priority has no weight in the objective (the problem has no priority).
+- No activation, execution eligibility, independent validation or RecoveryPlan output.
+- Component tests only: not AV-SCEN-02, BENCH-SCH-001, BENCH-RQ2-001 or DEP-079/080/081/086/088.

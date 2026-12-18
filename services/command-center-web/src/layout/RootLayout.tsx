@@ -70,8 +70,10 @@ export function RootLayout() {
           </NavLink>
           <nav aria-label="Primary" className="primary-nav">
             <NavLink to="/overview">OPERATOR VIEW</NavLink>
+            <NavLink to="/planning">PLANNING</NavLink>
             <NavLink to="/demo-lab">Demo Lab</NavLink>
             <NavLink to="/system">SYSTEM VIEW</NavLink>
+            <NavLink to="/investigation">INVESTIGATION</NavLink>
           </nav>
           <div className="topbar-right">
             <span className="environment-badge">DEMO</span>
