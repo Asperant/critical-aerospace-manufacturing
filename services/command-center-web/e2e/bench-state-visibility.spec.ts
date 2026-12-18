@@ -31,6 +31,10 @@ test("Twin current snapshot becomes visible in the primary overview", async ({
   browserName,
   baseURL,
 }) => {
+  test.skip(
+    process.env["BENCH_MODE"] === "acceptance",
+    "The fixture benchmark is engineering-only; acceptance uses the deployed-release observer.",
+  );
   expect(Number.isInteger(WARMUP) && WARMUP >= 0).toBe(true);
   expect(Number.isInteger(SAMPLES) && SAMPLES >= 20).toBe(true);
   const durations: number[] = [];

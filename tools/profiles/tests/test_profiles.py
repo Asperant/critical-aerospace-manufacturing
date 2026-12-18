@@ -45,10 +45,10 @@ def test_committed_records_are_valid_and_accepted() -> None:
     assert BENCH["hardware_profile"] == HP["id"]
     assert BENCH["workload_profile"] == "WP-NORMAL"
     assert BENCH["sampling"] == {
-        "warmup_samples": 10,
+        "warmup_samples": 100,
         "measured_samples": 100,
         "repetitions": 1,
-        "maximum_wait_seconds": 300,
+        "maximum_wait_seconds": 1200,
         "percentile": 95,
         "percentile_method": "nearest-rank",
     }

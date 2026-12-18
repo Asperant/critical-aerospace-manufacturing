@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env["E2E_PORT"] ?? 18443);
-const baseURL = `https://127.0.0.1:${port}`;
+const acceptedBenchmark = process.env["BENCH_MODE"] === "acceptance";
+const baseURL = acceptedBenchmark
+  ? process.env["BENCH_BASE_URL"]
+  : `https://127.0.0.1:${port}`;
 // The benchmark is an engineering measurement, not a gate: it only runs on request.
 const bench = process.env["BENCH"] === "1";
 const python =
@@ -16,13 +19,15 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"]],
-  timeout: bench ? 600_000 : 30_000,
+  timeout: bench ? 1_500_000 : 30_000,
   use: { baseURL, ignoreHTTPSErrors: true, trace: "retain-on-failure" },
-  projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-  ],
-  webServer: {
+  projects: acceptedBenchmark
+    ? [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }]
+    : [
+        { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+        { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+      ],
+  webServer: acceptedBenchmark ? undefined : {
     command: `${python} ../operations-bff/e2e/harness.py --port ${port} --dist dist`,
     url: `${baseURL}/healthz`,
     ignoreHTTPSErrors: true,

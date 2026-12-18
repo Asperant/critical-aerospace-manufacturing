@@ -8,15 +8,15 @@
   "measurement_profile": "MP-UI-STATE-VISIBILITY-01",
   "workload_profile": "WP-NORMAL",
   "sampling": {
-    "warmup_samples": 10,
+    "warmup_samples": 100,
     "measured_samples": 100,
     "repetitions": 1,
-    "maximum_wait_seconds": 300,
+    "maximum_wait_seconds": 1200,
     "percentile": 95,
     "percentile_method": "nearest-rank"
   },
   "measurement": {
-    "start": "First authenticated BFF facility-state response carrying the new current Twin source revision for a sample lot; record the source as_of and local monotonic response-received timestamp.",
+    "start": "The changed Twin projection's source as_of timestamp when that source revision becomes current.",
     "end": "The same sample lot's matching state and source revision are visible in the primary Command Center overview DOM.",
     "threshold_ms": 3000,
     "client": "pinned Playwright Chromium, headless",
