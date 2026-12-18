@@ -2214,7 +2214,7 @@ DEP-078:
   precise_requirement: "FIFO before CP-SAT (F2)"
   risk_class: DR-1
   source: "Item 66 #70"
-  status: NOT_READY
+  status: READY
 DEP-079:
   predecessor: {node: DN-CORE-SNAPCON, owner: "Asrın"}
   successor: {node: DN-SCH-DYN, owner: "Batu"}
