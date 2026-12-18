@@ -115,6 +115,22 @@ wheels = [
 ]
 
 [[package]]
+name = "cap-approval-audit"
+version = "0.1.0"
+source = { editable = "../packages/approval-audit" }
+dependencies = [
+    { name = "cap-approval-binding" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cap-approval-binding" },
+    { name = "psycopg", extras = ["binary"], marker = "extra == 'integration'", specifier = ">=3.2,<4" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
+]
+provides-extras = ["dev", "integration"]
+
+[[package]]
 name = "cap-approval-binding"
 version = "0.1.0"
 source = { editable = "../packages/approval-binding" }
@@ -149,6 +165,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "ai-intelligence" },
     { name = "alembic" },
+    { name = "cap-approval-audit" },
     { name = "cap-approval-binding" },
     { name = "cap-approval-freshness" },
     { name = "cap-artifacts" },
@@ -189,6 +206,7 @@ requires-dist = [
     { name = "ai-intelligence", editable = "../services/ai-intelligence" },
     { name = "ai-intelligence", extras = ["rag-bge-m3"], marker = "extra == 'rag-bge-m3'", editable = "../services/ai-intelligence" },
     { name = "alembic", specifier = "==1.14.1" },
+    { name = "cap-approval-audit", editable = "../packages/approval-audit" },
     { name = "cap-approval-binding", editable = "../packages/approval-binding" },
     { name = "cap-approval-freshness", editable = "../packages/approval-freshness" },
     { name = "cap-artifacts", editable = "../packages/artifacts" },
