@@ -38,11 +38,15 @@
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "866e09225a486ae3da74d42b6eaae09302159d79af7e62001057ac36696d3a0f"
+      "sha256": "e68038e69add578d42c26e85f6cf798b0269de012f512b5c1d19d0e51593a508"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
-      "sha256": "e6ec683b2f867132743d059f0237ade4cd2698a4aeef504958870030cc6035a5"
+      "sha256": "5b47010fadbce17bd5f0048fc1fbef0032630f723e22b2a054626805f948688d"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "afbd995123bf6c46e6f70fc35f91cdb73a1ad0e6185d44cd8d0ceb74002ed2bc"
     }
   ]
 }
