@@ -30,6 +30,8 @@ from cap_service_auth import (
 
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
+SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
+SIMULATOR_HISTORY_CLIENT_ID = "cap-simulator-history"
 DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
 KEYCLOAK_ISSUER = "http://keycloak:8080/realms/cap-platform"
 KEYCLOAK_JWKS_URL = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
@@ -137,6 +139,33 @@ def automation_dispatch_core_credentials(
         client_id=client_id,
         scopes=scopes,
         secret_env="CAP_AUTOMATION_CORE_CLIENT_SECRET",
+        environ=environ,
+    )
+
+
+def simulator_identity_core_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ClientCredentialsProvider:
+    """Simulator's exact read-only Core identity-snapshot capability."""
+    token_url = _required(environ, "CAP_CORE_IDENTITY_TOKEN_URL")
+    client_id = _required(environ, "CAP_CORE_IDENTITY_CLIENT_ID")
+    scopes = frozenset(_required(environ, "CAP_CORE_IDENTITY_SCOPE").split())
+    _required(environ, "CAP_CORE_IDENTITY_CLIENT_SECRET")
+    if token_url != KEYCLOAK_TOKEN_URL:
+        raise ServiceAuthConfigError(
+            "Simulator identity token endpoint is not canonical Keycloak"
+        )
+    if client_id != SIMULATOR_HISTORY_CLIENT_ID or scopes != {
+        SIMULATOR_IDENTITY_READ_SCOPE
+    }:
+        raise ServiceAuthConfigError(
+            "Simulator Core identity capability binding is not exact"
+        )
+    return ClientCredentialsProvider(
+        token_url=token_url,
+        client_id=client_id,
+        scopes=scopes,
+        secret_env="CAP_CORE_IDENTITY_CLIENT_SECRET",
         environ=environ,
     )
 

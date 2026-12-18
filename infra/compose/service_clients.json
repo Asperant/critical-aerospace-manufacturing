@@ -12,6 +12,16 @@
       "name": "core:lot:dispatch",
       "audience": "manufacturing-core",
       "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
+    },
+    {
+      "name": "core:schedule:activate",
+      "audience": "manufacturing-core",
+      "description": "Submit ActivateSchedule@v1 under CHG-093; Core still requires L3 human approval"
+    },
+    {
+      "name": "core:simulator-identity:read",
+      "audience": "manufacturing-core",
+      "description": "Read only core.simulator-identity-snapshot.v1 under CHG-094"
     }
   ],
   "clients": [
@@ -38,6 +48,20 @@
       "optional_scopes": [
         "core:lot:dispatch"
       ],
+      "excluded_default_scopes": ["email", "profile", "roles"]
+    },
+    {
+      "client_id": "cap-automation-schedule-activation",
+      "name": "CHG-093 schedule activation service principal",
+      "secret_env": "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
+      "optional_scopes": ["core:schedule:activate"],
+      "excluded_default_scopes": ["email", "profile", "roles"]
+    },
+    {
+      "client_id": "cap-simulator-history",
+      "name": "CHG-094 read-only Simulator identity query principal",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
+      "optional_scopes": ["core:simulator-identity:read"],
       "excluded_default_scopes": ["email", "profile", "roles"]
     }
   ]
