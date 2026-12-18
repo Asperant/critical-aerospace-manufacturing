@@ -67,3 +67,11 @@ thresholds are chosen on CALIBRATION and recorded in a ThresholdPolicyVersion un
     python services/vision-service/training/ood.py fit $WORK/packages/sv-ood
     python services/vision-service/training/ood.py evaluate $WORK/packages/sv-ood $WORK/packages/sv-detect/model.onnx <out.json>
     python services/vision-service/training/ood.py parity $WORK/packages/sv-ood $BUILD/ort_infer
+
+## Confidence calibration (WP-VIS-005)
+
+Platt calibration of the SV detector's class confidence, fitted on CALIBRATION and
+recorded under `services/vision-service/calibrations/` (checked by
+`python -m vision_service.calibration .`).
+
+    python services/vision-service/training/calibrate.py $WORK/packages/sv-detect/model.onnx <out.json>
