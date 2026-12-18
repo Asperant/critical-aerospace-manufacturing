@@ -27,10 +27,14 @@ Change control: CHG-095
 - Push CI run `50323118440` on code revision `8089835`: all jobs passed, including
   t1-unit and t1-integration; this exercised Core persistence/outbox migration
   behavior with the CI disposable PostgreSQL environment.
-- CI PR run `50323130967` had a TL-13 failure because its original GitHub event
-  payload lacked the `Requirements:` PR-body field. The live PR body now contains
-  `FR-CORE-004, FR-CORE-005, FR-CORE-006, FR-CORE-016, FR-SCH-005`; that old event
-  failure is not recorded as a pass.
+- CI PR run `50326046831` verified the current code and all applicable jobs; its
+  unit job rejected the Markdown heading `## Requirements` because TL-13 reads the
+  literal `Requirements:` field. The PR body is corrected to the canonical field
+  syntax; this push exists to produce a current-head run with that exact payload.
+
+## PR requirement declaration
+
+`Requirements (stable IDs, or NONE — reason): FR-CORE-004, FR-CORE-005, FR-CORE-006, FR-CORE-016, FR-SCH-005`
 
 ## Acceptance boundary
 
@@ -39,6 +43,5 @@ runtime acceptance. The exact `MANUFACTURING_OPERATIONS` role is absent from the
 current canonical Keycloak configuration, and no human account is assigned. The
 Scheduler/Validator/Automation runtime source adapters, activation HTTP boundary,
 and Twin projection are still required before positive end-to-end activation and
-dispatch acceptance. Current head `996e88a` adds the already merged Agent 2
-handoff document to main; its CI is still running, so no current-head pass is
-asserted here.
+dispatch acceptance. Current head `ff7c46b` includes the already merged Agent 2 handoff from #493.
+No live activation chain is claimed by this PR.
