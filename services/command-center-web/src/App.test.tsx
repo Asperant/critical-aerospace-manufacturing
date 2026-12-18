@@ -167,6 +167,23 @@ describe("routes and shell", () => {
     );
     expect(decision?.credentials).toBe("include");
   });
+
+  it("opens the RCA investigation workspace without inventing an assessment", async () => {
+    await renderAt("/investigation?incident_id=INC-17");
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Investigation workspace",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("INC-17")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Assessment unavailable" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No cause is presented as confirmed/),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("sign in", () => {
@@ -612,5 +629,19 @@ describe("browser to BFF only", () => {
     expect(bff.calls.every((call) => !("Authorization" in call.headers))).toBe(
       true,
     );
+  });
+});
+
+describe("planning route", () => {
+  it("is reachable from the navigation and asks the BFF for no plan", async () => {
+    const bff = new FakeBff().install();
+    await renderAt("/overview", bff);
+    fireEvent.click(screen.getByRole("link", { name: "PLANNING" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "No recovery plan available",
+      }),
+    ).toBeInTheDocument();
+    expect(bff.paths().filter((path) => /plan|valid/i.test(path))).toEqual([]);
   });
 });

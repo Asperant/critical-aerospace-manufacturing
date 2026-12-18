@@ -541,6 +541,43 @@ def verify_effect(
     one outcome. ``sleep`` is injected; a durable workflow should instead call
     ``verify_attempt`` from a timer-driven activity.
     """
+    _require_same_action(prior, request)
+    if prior.state not in _UNSETTLED:
+        return prior
+    if request_problem(request) is not None:
+        invalid = _stop(OutcomeReason.REQUEST_INVALID)
+        return conclude_attempt(prior, request, invalid, 0)
+    if request.command_type not in EXPECTED_EFFECTS:
+        no_contract = _stop(OutcomeReason.EFFECT_CONTRACT_UNAVAILABLE)
+        return conclude_attempt(prior, request, no_contract, 0)
+    last = Attempt(False, True, (OutcomeReason.VERIFICATION_INTERRUPTED,))
+    done = 0
+    for index in range(policy.max_attempts):
+        if index:
+            try:
+                sleep(policy.delays_seconds[index - 1])
+            except Exception:
+                last = _stop(OutcomeReason.VERIFICATION_INTERRUPTED)
+                break
+        last = verify_attempt(request, ports)
+        done = index + 1
+        if last.verified or not last.retry:
+            break
+    result = conclude_attempt(prior, request, last, done)
+    LOG.info(
+        "effect verification %s",
+        {
+            k: result.record()[k]
+            for k in ("action_id", "command_id", "state", "reasons")
+        },
+    )
+    return result
+
+
+_UNSETTLED = (OutcomeState.ACCEPTED, OutcomeState.UNKNOWN_VERIFY_REQUIRED)
+
+
+def _require_same_action(prior: AutomationOutcome, request: EffectRequest) -> None:
     if (
         prior.action_id,
         prior.world_id,
@@ -555,44 +592,52 @@ def verify_effect(
         request.command_digest,
     ):
         raise OutcomeBindingError("outcome does not belong to this request")
-    if prior.state not in (
-        OutcomeState.ACCEPTED,
-        OutcomeState.UNKNOWN_VERIFY_REQUIRED,
+
+
+def usable_attempt(request: EffectRequest, attempt: object) -> bool:
+    """Whether ``attempt`` is a well-formed answer for ``request``.
+
+    Flags must be real booleans and a verified answer needs a supported effect, a
+    Core event, Twin ``VERIFIED`` and no reason, so nothing merely truthy succeeds.
+    """
+    if type(attempt) is not Attempt:
+        return False
+    reasons = attempt.reasons
+    if (
+        type(attempt.verified) is not bool
+        or type(attempt.retry) is not bool
+        or type(reasons) is not tuple
+        or not all(isinstance(r, OutcomeReason) for r in reasons)
+        or len(set(reasons)) != len(reasons)
+        or not all(
+            v is None or ident(v) for v in (attempt.core_event_id, attempt.twin_status)
+        )
     ):
-        return prior
-    if request_problem(request) is not None:
-        invalid = _stop(OutcomeReason.REQUEST_INVALID)
-        return _result(prior, request, invalid, 0)
-    if request.command_type not in EXPECTED_EFFECTS:
-        no_contract = _stop(OutcomeReason.EFFECT_CONTRACT_UNAVAILABLE)
-        return _result(prior, request, no_contract, 0)
-    last = Attempt(False, True, (OutcomeReason.VERIFICATION_INTERRUPTED,))
-    done = 0
-    for index in range(policy.max_attempts):
-        if index:
-            try:
-                sleep(policy.delays_seconds[index - 1])
-            except Exception:
-                last = _stop(OutcomeReason.VERIFICATION_INTERRUPTED)
-                break
-        last = verify_attempt(request, ports)
-        done = index + 1
-        if last.verified or not last.retry:
-            break
-    result = _result(prior, request, last, done)
-    LOG.info(
-        "effect verification %s",
-        {
-            k: result.record()[k]
-            for k in ("action_id", "command_id", "state", "reasons")
-        },
+        return False
+    if not attempt.verified:
+        return bool(reasons)
+    return (
+        request.command_type in EXPECTED_EFFECTS
+        and not reasons
+        and not attempt.retry
+        and attempt.core_event_id is not None
+        and attempt.twin_status == "VERIFIED"
     )
-    return result
 
 
-def _result(
+def conclude_attempt(
     prior: AutomationOutcome, request: EffectRequest, last: Attempt, attempts: int
 ) -> AutomationOutcome:
+    """The outcome the last verification attempt supports.
+
+    ``prior`` must be this request's own outcome. A settled one is returned
+    unchanged; a malformed attempt leaves the effect unknown.
+    """
+    _require_same_action(prior, request)
+    if prior.state not in _UNSETTLED:
+        return prior
+    if not usable_attempt(request, last):
+        last = _stop(OutcomeReason.VERIFICATION_INTERRUPTED)
     if last.verified:
         return _outcome(
             request,
@@ -632,7 +677,9 @@ __all__ = [
     "TwinEffectPort",
     "VerificationPolicy",
     "classify",
+    "conclude_attempt",
     "request_problem",
+    "usable_attempt",
     "verify_attempt",
     "verify_effect",
 ]
