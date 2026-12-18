@@ -1,0 +1,34 @@
+{
+  "contract_id": "scheduler.schedule-validation-evidence.v1",
+  "name": "Independent schedule validation evidence",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "scheduler-service",
+  "declared_consumers": ["Automation"],
+  "purpose": "Deterministic evidence for an independent ScheduleValidator report, bound to the exact plan, candidate, world and source snapshot revision with unavailable provenance left explicit.",
+  "output_schema": {
+    "path": "services/scheduler-service/contracts/v1/schedule-validation-evidence.v1.schema.json",
+    "sha256": "2fd139cd593c0cc94293fdefb5951bb69a4d0509e5007c5d69f0f0277ec4d8ff"
+  },
+  "fixtures": [
+    {
+      "path": "services/scheduler-service/contracts/v1/schedule-validation-evidence.development-fixture.json",
+      "sha256": "3b991175391796e7c281cb96641963ec683420934c0946b7206ac6863efc3a10"
+    }
+  ],
+  "authority_level": "Independent validation evidence only; no approval, schedule activation or execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal scheduling evidence; no credentials or hidden Simulator Oracle state",
+  "semantics": {
+    "identity": "evidence_digest is a deterministic content digest, not a signature, authentication or producer authority.",
+    "binding": "Plan, candidate, world and snapshot revision are copied from the independent report. Run, branch and active-schedule bindings are separately supplied only by canonical producers; null means unavailable.",
+    "verdict": "VALID requires every canonical constraint and required provenance binding verified, no violations, and verified plan digest integrity. Missing facts remain INCOMPLETE; findings remain INVALID.",
+    "authority": "This artifact cannot activate, approve or execute a schedule. RecoveryPlan validation_result remains an untrusted producer report.",
+    "fixture": "The registered example is generated from repository development fixtures for schema conformance only; it is not runtime or acceptance evidence."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

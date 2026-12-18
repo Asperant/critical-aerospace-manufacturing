@@ -112,6 +112,8 @@ This architecture resolves the apparent three-way tension as a **three-layer pip
 
 Restated as the canonical authority-map entry used throughout this document (§"Data / Semantic Authority Map"): **Scheduler proposes; Automation activates; Manufacturing Core owns the resulting active `ScheduleVersion` business fact; Digital Twin projects it for readers.** This is not a contradiction of Item 22's "Operational authority via Automation" — it is this architecture's naming of *which* system constitutes "operational authority" and *how* Automation's "via" is realized (Automation is the gate the transition must pass through; Manufacturing Core is where the fact then lives).
 
+**CHG-093 / CHG-095 activation binding.** Automation invokes the Core-owned `ActivateSchedule@v1` command through the exact `cap-automation-schedule-activation` client capability `core:schedule:activate`, which Core binds to `core.schedule.activate`. Core accepts the transition only after resolving fresh independent Validator evidence and a distinct authenticated human approval bound to the exact proposal, schedule revision, PRIMARY world, policy revision and expiry. The approval role is exactly `MANUFACTURING_OPERATIONS`; no alternate role is equivalent. Core writes the active-schedule fact, activation history and `ScheduleActivated` outbox event in one transaction. Every trusted read of the current fact supplies Core's current source revision; a mismatch invalidates the fact and emits `ScheduleInvalidated` before the fact can be returned as active. Twin projects these Core events and never owns activation authority. The current canonical Keycloak realm does not yet contain `MANUFACTURING_OPERATIONS`; activation therefore remains denied until the IAM role mapping is reconciled and verified.
+
 #### Reason
 
 - Item 22 itself never uses the term "Manufacturing Core," and its own phrasing ("Automation/operational execution path," not "Automation" alone) already hedges toward a two-part reading.
@@ -795,6 +797,20 @@ If a real equipment authority (the Simulator) produces the fact `MachineFailed`,
 ### Policy Decision Contract
 
 Every governed action resolves to exactly one of: `AUTO_ALLOWED`, `HUMAN_REQUIRED`, `DUAL_APPROVAL_REQUIRED`, `DENIED`, `BREAK_GLASS_ONLY`. This result is enforced by the Automation workflow engine, not advisory.
+
+`DispatchLot@v1` is catalogued with default classification `UNCLASSIFIED` and
+default outcome `DENIED`. Only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` may receive
+L2 `AUTO_ALLOWED`, and only after deterministic validation confirms an
+authenticated actor/service with exact `core.lot.dispatch` permission, an
+active validated schedule and exact schedule/revision binding, fresh expected
+lot revision, the correct primary WorldID, eligible lifecycle and execution
+state, no prohibited active hold, a valid route operation, eligible resources,
+all applicable preapproved policy checks, and canonical command idempotency.
+Other contexts remain denied. The AuthorityPolicy classification describes
+the required gates; trusted runtime adapters must derive their facts from
+authenticated identity and canonical state. Caller-supplied permission strings
+are not authentication, wildcards are forbidden, demo permissions are not
+widened, and AI principals cannot execute protected manufacturing commands.
 
 ### Hard Human-Required Actions (Cannot Be Guarded-Automated, Ever)
 

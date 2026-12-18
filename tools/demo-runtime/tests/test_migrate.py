@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+from typing import cast
+
 import psycopg
 import pytest
-from cap_demo_runtime.migrate import _retry_database_startup
+from cap_demo_runtime.migrate import (
+    _retry_database_startup,
+    _simulator_sql,
+    migrate_simulator_state,
+)
+from psycopg import sql
+from psycopg.rows import DictRow
 
 
 def test_migration_retries_transient_postgres_startup_and_then_succeeds() -> None:
@@ -32,3 +40,66 @@ def test_migration_fails_closed_after_bounded_retries() -> None:
     with pytest.raises(RuntimeError, match="after 2 attempts"):
         _retry_database_startup(operation, attempts=2, sleep=lambda _: None)
     assert calls == 2
+
+
+def test_simulator_migration_limits_snapshot_and_core_table_grants() -> None:
+    class Connection:
+        def __init__(self) -> None:
+            self.statements: list[str] = []
+
+        def execute(self, statement: str | sql.Composable) -> None:
+            rendered = (
+                statement.as_string(None)
+                if isinstance(statement, sql.Composable)
+                else statement
+            )
+            self.statements.append(rendered)
+
+    connection = Connection()
+    migrate_simulator_state(
+        cast(psycopg.Connection[DictRow], connection),
+        _simulator_sql(),
+        "cap_simulator_runtime",
+        "cap_core_runtime",
+        "cap_twin_runtime",
+    )
+
+    assert (
+        "GRANT SELECT, INSERT ON TABLE simulator.physical_state_snapshot "
+        'TO "cap_simulator_runtime"'
+    ) in connection.statements
+    assert (
+        "GRANT SELECT ON TABLE simulator.physical_state_snapshot "
+        'TO "cap_core_runtime"'
+    ) in connection.statements
+    assert (
+        "GRANT SELECT ON TABLE simulator.physical_state_snapshot "
+        'TO "cap_twin_runtime"'
+    ) in connection.statements
+    assert (
+        'GRANT USAGE ON SCHEMA simulator TO "cap_twin_runtime"' in connection.statements
+    )
+    assert (
+        'GRANT USAGE ON SCHEMA core TO "cap_simulator_runtime"' in connection.statements
+    )
+    assert all(
+        f'GRANT SELECT ON TABLE core."{table}" TO "cap_simulator_runtime"'
+        in connection.statements
+        for table in (
+            "lot",
+            "production_order",
+            "material_hold",
+            "manufacturing_route",
+            "route_visit",
+            "equipment",
+            "serialized_component",
+        )
+    )
+    assert not any(
+        "UPDATE ON TABLE simulator.physical_state_snapshot" in s
+        for s in connection.statements
+    )
+    assert not any(
+        "DELETE ON TABLE simulator.physical_state_snapshot" in s
+        for s in connection.statements
+    )

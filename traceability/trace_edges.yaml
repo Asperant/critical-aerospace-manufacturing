@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 195eec2c67a1df451a5e6f5c775ad84aca79b760607c47ee8f5c53a6e95f42e6
+  sha256: 1d529c2f0e833e5d16aeab67df1d56edbac982f311966116a51dafd55c01ec55
 requirements:
   FR-GOV-001:
     meta:
@@ -1249,13 +1249,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-005: every InspectionObservation carries pipeline_identity (ModelVersions, PreprocessingVersion, ThresholdPolicyVersion, output schema); a test binds the runtime identity to committed, locked package records, and LOCK.json makes released ModelPackage records immutable (CI check). INSP-VIS-DATASET remains pending.'
     realization:
       surface: provenance fields (ModelVersion, PreprocessingVersion) on InspectionResult
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/provenance.py; services/vision-service/model-packages/LOCK.json; services/vision-service/src/vision_service/pipeline.py
   FR-VIS-008:
     meta:
       class: F1
@@ -1267,13 +1268,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-005: Platt calibration of vision-sv-defect-detector class confidence fitted on CALIBRATION only and pinned to a SYNTHETIC vision-synthetic-sv@1 FINAL_TEST report (ECE 0.198 -> 0.037); confidence_calibration is CALIBRATED only for confidences passed through a committed record; the runtime baseline stays UNCALIBRATED. BENCH-VIS-001 (real/public) remains pending.'
     realization:
       surface: confidence/uncertainty fields + calibration artifact
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/calibration.py; services/vision-service/calibrations/vision-sv-detector-platt/1.0.0.json; services/vision-service/training/calibrate.py
   FR-VIS-009:
     meta:
       class: F1
@@ -3135,9 +3137,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: per-service client credentials / DB roles / broker accounts
+      surface: 'per-service client credentials / DB roles / broker accounts: service identity matrix; own PostgreSQL roles for Temporal and MLflow, superuser only in one-shot bootstrap jobs; per-deployable NATS users with subject/JetStream API permissions, no anonymous broker client; Keycloak client-credentials service principals with audience-bound capability scopes (cap-twin -> manufacturing-core core:facility-state:read) verified by cap_service_auth; Qdrant API key (RAG projection writer) separated from a read-only retrieval key'
       deployable: service identity infrastructure
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/compose/service_identities.json; infra/compose/service_clients.json; infra/compose/keycloak_service_clients.py; packages/service-auth; infra/compose/compose.yaml; infra/compose/stack.sh
   FR-SEC-003:
     meta:
       class: F1
@@ -4713,7 +4715,7 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -4722,6 +4724,10 @@ requirements:
       workload: mandatory runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: 'every Compose container: not privileged, cap_drop ALL, no-new-privileges; the one added capability is listed with its reason'
+      deployable: Compose platform composition
+      ref: infra/compose/compose.yaml; infra/compose/posture.py
   NFR-SEC-008:
     meta:
       class: A1
@@ -4733,7 +4739,7 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -4742,6 +4748,10 @@ requirements:
       workload: mandatory runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: team-owned images and Compose users are non-root; the infra images that stay root (nats, qdrant, seaweedfs) are an explicit, reasoned exception table checked by the same posture test
+      deployable: Compose platform composition
+      ref: infra/compose/compose.yaml; infra/compose/posture.py; infra/compose/demo-runtime/Dockerfile; services/command-center-web/Dockerfile
   NFR-SEC-009:
     meta:
       class: H0
@@ -6864,7 +6874,9 @@ edges:
 - {"from": "FR-VIS-007", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-MODEL", "applicability": "PLANNED"}
 - {"from": "FR-VIS-007", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-007", "relation": "EXPOSED_BY", "to": "IC-VIS-002 InspectionResult", "applicability": "PLANNED"}
-- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/provenance.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "repo:services/vision-service/model-packages/LOCK.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-007", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-007", "relation": "VERIFIED_BY", "to": "TEST-VIS-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-007", "relation": "VERIFIED_BY", "to": "INSP-VIS-DATASET", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "DERIVED_FROM", "to": "ITEM-16", "applicability": "PLANNED"}
@@ -6873,7 +6885,9 @@ edges:
 - {"from": "FR-VIS-008", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-OOD", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "EXPOSED_BY", "to": "IC-VIS-002 InspectionResult", "applicability": "PLANNED"}
-- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/calibration.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "repo:services/vision-service/calibrations/vision-sv-detector-platt/1.0.0.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-008", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/calibrate.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-008", "relation": "VERIFIED_BY", "to": "TEST-VIS-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-008", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "DERIVED_FROM", "to": "ITEM-16", "applicability": "PLANNED"}
@@ -8123,7 +8137,12 @@ edges:
 - {"from": "FR-SEC-002", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-IDP", "applicability": "PLANNED"}
 - {"from": "FR-SEC-002", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "FR-SEC-002", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SECRET", "applicability": "PLANNED"}
-- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/service_identities.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/service_clients.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/keycloak_service_clients.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:packages/service-auth", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "FR-SEC-002", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
 - {"from": "FR-SEC-002", "relation": "GOVERNED_BY", "to": "service identity/credential matrix", "applicability": "PLANNED"}
 - {"from": "FR-SEC-002", "relation": "VERIFIED_BY", "to": "TEST-SEC-SVCID", "applicability": "PLANNED"}
 - {"from": "FR-SEC-002", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
@@ -8805,10 +8824,16 @@ edges:
 - {"from": "NFR-SEC-007", "relation": "DERIVED_FROM", "to": "ITEM-39", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-COMPOSE", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-007", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-007", "relation": "REALIZED_BY", "to": "repo:infra/compose/posture.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-007", "relation": "VERIFIED_BY", "to": "TEST-SEC-CONTAINER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-008", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-008", "relation": "DERIVED_FROM", "to": "ITEM-39", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-008", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-COMPOSE", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:infra/compose/posture.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:infra/compose/demo-runtime/Dockerfile", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-008", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/Dockerfile", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-008", "relation": "VERIFIED_BY", "to": "TEST-SEC-CONTAINER", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-009", "relation": "DERIVED_FROM", "to": "ITEM-55", "applicability": "PLANNED"}

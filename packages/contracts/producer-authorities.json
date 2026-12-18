@@ -12,9 +12,24 @@
           "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
+          "family": "core.simulator-identity-snapshot",
+          "contract_type": "QUERY",
+          "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
           "family": "core.scheduling-snapshot",
           "contract_type": "SNAPSHOT",
           "authority_level": "Core/Twin read-only planning snapshot; no command, approval or execution authority"
+        },
+        {
+          "family": "core.facility-state-query",
+          "contract_type": "QUERY",
+          "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
+          "family": "core.facility-state-snapshot",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Core canonical manufacturing state plus attributed Simulator physical observations; read-only projection input"
         },
         {
           "family": "core.lot-held",
@@ -35,6 +50,16 @@
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"
+        },
+        {
+          "family": "core.schedule-activation",
+          "contract_type": "COMMAND",
+          "authority_level": "Core schedule activation only; exact core.schedule.activate permission and distinct authenticated MANUFACTURING_OPERATIONS approval are both required"
+        },
+        {
+          "family": "core.schedule-state-event",
+          "contract_type": "EVENT",
+          "authority_level": "Core canonical active-schedule fact; consumers may project or revalidate, never activate or modify Core state"
         }
       ]
     },
@@ -69,6 +94,11 @@
           "family": "scheduler.recovery-plan",
           "contract_type": "ARTIFACT",
           "authority_level": "Scheduler PLAN proposal only; no validation certificate, approval, activation or execution authority"
+        },
+        {
+          "family": "scheduler.schedule-validation-evidence",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Independent validation evidence only; no approval, schedule activation or execution authority"
         }
       ]
     },
@@ -103,6 +133,16 @@
           "family": "simulator.dispatch-outcome",
           "contract_type": "EVENT",
           "authority_level": "Simulation operational fact about one intake; not Core canonical state and not an effect-verification result"
+        },
+        {
+          "family": "simulator.physical-facility-state",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Simulator-owned physical state only; Core correspondence is independently verified and no canonical manufacturing state or execution authority is conveyed"
+        },
+        {
+          "family": "simulator.operational-history-export",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority"
         }
       ]
     },

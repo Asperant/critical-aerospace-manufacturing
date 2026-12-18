@@ -1,0 +1,63 @@
+CHG-095:
+  title: Add bound Core schedule activation and durable active-schedule facts
+  trigger: The approved S7 campaign requires a single governed activation chain from independently validated Scheduler evidence and exact human approval to Core-owned active-schedule state and a durable event.
+  reason: Define an additive Core activation command, immutable evidence bindings, durable active-schedule history and an invalidatable current fact without making Scheduler, Automation, Twin or AI a competing manufacturing authority.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Asrın
+  application_control_item: WP-CORE-003
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-owner authorization in the S7 campaign continuation dated 2026-12-18 authorizes the additive activation chain under canonical Core, Scheduler, Validator and Automation ownership. The exact cap-automation-schedule-activation service grant is separately recorded by CHG-093. L3 HUMAN_REQUIRED, PRIMARY-only activation and one distinct authenticated human holding the exact MANUFACTURING_OPERATIONS role remain mandatory. Canonical IAM currently has no such role; runtime activation remains denied until IAM reconciliation is completed.
+  scope:
+    - Add a versioned ActivateSchedule@v1 Core command with exact world, proposal, schedule identity/revision, run, branch, independent validation evidence, human approval, policy and expiry bindings.
+    - Require server-side current facts; caller-supplied validation, approval, policy, role, current schedule or freshness assertions are not trusted.
+    - Persist current and historical active-schedule facts in Core and emit ScheduleActivated in the same database transaction through the transactional outbox.
+    - Define explicit invalidation on material source-revision changes and retain the invalidation reason and source revision binding.
+    - Preserve exact core.schedule.activate service permission from CHG-093; require the exact service principal plus the distinct authenticated MANUFACTURING_OPERATIONS human approval.
+    - Keep activation denied when canonical role mapping, Validator evidence, proposal binding, policy, world/run/branch, freshness or current source revision is absent, stale, invalid or mismatched.
+  invariants_preserved:
+    - Core alone owns canonical active-schedule state; Scheduler remains a candidate producer and Validator remains independent.
+    - A valid Validator artifact is evidence, not approval or activation authority.
+    - L3 HUMAN_REQUIRED and PRIMARY-only scope remain mandatory; service principals cannot satisfy the human approval.
+    - Approval is exact-bound to proposal, schedule revision, world, policy and expiry; self-approval is rejected.
+    - No scheduler mutation permission, AI execution permission, wildcard scope, unrelated command permission or authority widening is introduced.
+    - No lifecycle, readiness or DONE status is inferred from merge or local tests.
+  affected_requirements: [FR-CORE-004, FR-CORE-005, FR-CORE-006, FR-CORE-016, FR-SCH-005]
+  affected_architecture: [ARCH-CORE-CMD, ARCH-CORE-DB, ARCH-CTR-API, ARCH-CTR-CMDSCHEMA, ARCH-CTR-VERSIONING, ARCH-SCH-VALIDATOR]
+  affected_contracts:
+    - id: core.schedule-activation.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation, Digital Twin]
+    - id: core.schedule-state-event.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Digital Twin, Automation]
+  affected_work_packages: [WP-CORE-003, WP-AUTO-004, WP-VALID-001]
+  affected_dependencies: [DEP-027, DEP-028, DEP-082]
+  affected_evidence:
+    - docs/02_System_Architecture_Specification.md
+    - services/manufacturing-core/src/manufacturing_core/
+    - services/manufacturing-core/src/manufacturing_core/migrations/
+    - services/manufacturing-core/alembic/versions/
+    - services/manufacturing-core/contracts/v1/
+    - packages/contracts/registry/
+    - services/automation/src/automation/
+  evidence_staleness:
+    question_answered: true
+    stale: ["No Core activation command, durable active-schedule fact, invalidation history or ScheduleActivated event existed before this change."]
+    unaffected:
+      - Existing RecoveryPlan v1, Scheduler candidate and CHG-091 Validator evidence semantics.
+      - Existing CHG-086 DispatchLot authorization and execution requirements.
+      - Existing L3 approval, self-approval prohibition and canonical IAM authority.
+    rerun_required: ["Core command contract, persistence, transaction/outbox, replay and invalidation tests", "Automation trusted-fact and schedule/dispatch positive and negative integration tests", "Core/Scheduler/Validator/Twin producer-consumer integration acceptance", "projectctl validation and strict trace validation"]
+    limitation: "The canonical Keycloak realm currently lacks MANUFACTURING_OPERATIONS and CHG-091 evidence remains incomplete until upstream provenance facts exist. No live activation or positive DispatchLot acceptance is claimed by this record."
+  security_authority_impact: EXACT_NEW_SERVICE_PERMISSION_AND_HUMAN_APPROVAL
+  rollout: "Deploy the additive Core schema and command/event contracts after required CI. Integrate independent Validator and Automation ports. Keep the endpoint fail-closed until canonical IAM role reconciliation and complete current evidence are available. Twin consumes ScheduleActivated as a rebuildable projection only."
+  rollback: "Disable the new command endpoint while retaining append-only activation and invalidation history; do not delete canonical schedule or audit facts."
+  required_rerun: ["Core migration and transaction tests", "exact service/human authentication and authorization negative tests", "stale/expired/mismatched evidence and approval tests", "post-deployment Scheduler-to-Core-to-Twin integration acceptance"]
+  documentation_updates: ["09_change/CHG-095.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6

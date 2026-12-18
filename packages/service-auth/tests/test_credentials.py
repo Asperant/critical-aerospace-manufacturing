@@ -159,3 +159,43 @@ def test_endpoint_failure_is_unavailable_and_does_not_leak_the_secret(
         p.token()
     assert caught.value.code == "TOKEN_ENDPOINT_UNAVAILABLE"
     assert "s3cret" not in str(caught.value)
+
+
+def test_secret_from_environment(tmp_path: Path) -> None:
+    endpoint = Endpoint()
+    p = ClientCredentialsProvider(
+        token_url=URL,
+        client_id="cap-twin",
+        scopes=frozenset({SCOPE}),
+        secret_env="CAP_CORE_CLIENT_SECRET",
+        environ={"CAP_CORE_CLIENT_SECRET": "env-secret"},
+        post=endpoint,
+    )
+    p.token()
+    assert endpoint.forms[0]["client_secret"] == "env-secret"
+    empty = ClientCredentialsProvider(
+        token_url=URL,
+        client_id="cap-twin",
+        scopes=frozenset({SCOPE}),
+        secret_env="X",
+        environ={},
+        post=endpoint,
+    )
+    with pytest.raises(CredentialError, match="CLIENT_SECRET_EMPTY"):
+        empty.token()
+    assert len(endpoint.forms) == 1
+
+
+def test_exactly_one_secret_source(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        ClientCredentialsProvider(
+            token_url=URL, client_id="c", scopes=frozenset({SCOPE})
+        )
+    with pytest.raises(ValueError):
+        ClientCredentialsProvider(
+            token_url=URL,
+            client_id="c",
+            scopes=frozenset({SCOPE}),
+            secret_file=tmp_path / "s",
+            secret_env="X",
+        )
