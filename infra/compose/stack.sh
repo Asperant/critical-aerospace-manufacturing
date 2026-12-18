@@ -60,7 +60,7 @@ export CAP_PG_PORT CAP_NATS_PORT CAP_NATS_MON_PORT CAP_VALKEY_PORT CAP_S3_PORT \
   CAP_CORE_PORT CAP_UI_PORT
 PROFILES_ALL=(infra core vision ai planning platform full e2e)
 
-secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
+secret() { printf 's'; od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
 SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECRET CAP_S3_WRITER_SECRET CAP_S3_READER_SECRET
   CAP_S3_MLFLOW_SECRET CAP_QDRANT_API_KEY CAP_KEYCLOAK_SMOKE_CLIENT_SECRET
@@ -94,6 +94,17 @@ load_credentials() {
   for var in "${SECRET_VARS[@]}"; do
     if [[ -z "${!var:-}" ]]; then
       printf -v "$var" '%s' "$(secret)"
+      changed=1
+    fi
+  done
+  # NATS 2.10's config parser resolves unquoted environment variables as NATS
+  # literals. Prefix legacy hex-only passwords so digit-leading values cannot
+  # be misparsed as numbers; the dependent service env files below are written
+  # from the same updated credentials, and subsequent runs remain stable.
+  for var in CAP_NATS_RELAY_PASSWORD CAP_NATS_TWIN_PASSWORD \
+    CAP_NATS_BFF_PASSWORD CAP_NATS_MONITOR_PASSWORD; do
+    if [[ "${!var}" =~ ^[0-9.] ]]; then
+      printf -v "$var" 's%s' "${!var}"
       changed=1
     fi
   done
