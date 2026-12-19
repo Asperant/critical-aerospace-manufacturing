@@ -1,9 +1,33 @@
-"""Automation pre-execution revalidation and command identity (WP-AUTO-003).
+"""Automation pre-execution revalidation, command identity, action gate and outcomes.
 
-An importable activity boundary, not a running service, workflow or endpoint.
+WP-AUTO-003 (revalidation, identity), WP-AUTO-004 (ActionCatalog, authorization
+gate), WP-AUTO-005 (outcomes, effect verification) and the WP-AUTO-001 workflow
+design. Importable activity boundaries, not a running service, durable workflow or
+endpoint.
 """
 
+from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
 from automation.diagnostics import Capability, capabilities
+from automation.eligibility import (
+    Eligibility,
+    EligibilityDecision,
+    EligibilityReason,
+    PlanIntegrityPort,
+    PlanSchema,
+    PlanValidationFact,
+    PlanValidationPort,
+    RecoveryPlanSchema,
+    decide_eligibility,
+)
+from automation.gate import (
+    ActionGate,
+    GateDecision,
+    GatePolicyPort,
+    GateReason,
+    GateStatus,
+    PolicyContext,
+    PolicyContextPort,
+)
 from automation.model import (
     ActionBinding,
     ApprovalFact,
@@ -17,27 +41,94 @@ from automation.model import (
     SubmitStatus,
     ValidationFact,
 )
+from automation.outcome import (
+    AutomationOutcome,
+    CoreEffectFact,
+    EffectPorts,
+    EffectRequest,
+    OutcomeReason,
+    OutcomeState,
+    TwinEffectFact,
+    VerificationPolicy,
+    classify,
+    verify_effect,
+)
 from automation.revalidation import Ports, revalidate, revalidation_activity
 from automation.submission import GuardedSubmitter, ReconciliationPort, Submission
+from automation.workflow import (
+    ApprovalRequester,
+    GuardActivities,
+    Signal,
+    SignalKind,
+    SubmitReport,
+    WaitReason,
+    WorkflowActivities,
+    WorkflowEndReason,
+    WorkflowResult,
+    WorkflowRuntime,
+    WorkflowState,
+    run_protected_action,
+)
 
 __all__ = [
+    "DEFAULT_CATALOG",
     "ActionBinding",
+    "ActionCatalog",
+    "ActionGate",
     "ApprovalFact",
+    "ApprovalRequester",
+    "AutomationOutcome",
     "Capability",
+    "CatalogEntry",
+    "CoreEffectFact",
     "Decision",
+    "EffectPorts",
+    "EffectRequest",
+    "Eligibility",
+    "EligibilityDecision",
+    "EligibilityReason",
+    "GateDecision",
+    "GatePolicyPort",
+    "GateReason",
+    "GateStatus",
+    "GuardActivities",
     "GuardedSubmitter",
+    "OutcomeReason",
+    "OutcomeState",
+    "PlanIntegrityPort",
+    "PlanSchema",
+    "PlanValidationFact",
+    "PlanValidationPort",
+    "PolicyContext",
+    "PolicyContextPort",
     "PolicyFact",
     "Ports",
     "Reason",
     "ReconciliationFact",
     "ReconciliationPort",
+    "RecoveryPlanSchema",
+    "Signal",
+    "SignalKind",
     "StateFact",
     "Status",
     "Submission",
     "SubmitOutcome",
+    "SubmitReport",
     "SubmitStatus",
+    "TwinEffectFact",
     "ValidationFact",
+    "VerificationPolicy",
+    "WaitReason",
+    "WorkflowActivities",
+    "WorkflowEndReason",
+    "WorkflowResult",
+    "WorkflowRuntime",
+    "WorkflowState",
     "capabilities",
+    "classify",
+    "decide_eligibility",
     "revalidate",
     "revalidation_activity",
+    "run_protected_action",
+    "verify_effect",
 ]

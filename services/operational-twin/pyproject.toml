@@ -7,7 +7,7 @@ name = "operational-twin"
 version = "0.1.0"
 description = "Read-only event-derived operational Twin projection"
 requires-python = ">=3.11"
-dependencies = ["cap-observability[otel]"]
+dependencies = ["cap-observability[otel]", "httpx>=0.27,<1", "jsonschema>=4.22,<5"]
 
 [tool.uv.sources]
 cap-observability = { path = "../../packages/observability", editable = true }

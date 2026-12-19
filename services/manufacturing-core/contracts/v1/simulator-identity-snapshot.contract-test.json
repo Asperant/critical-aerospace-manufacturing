@@ -1,0 +1,50 @@
+{
+  "branch_id": "PRIMARY",
+  "components": [
+    {
+      "id": "TEST-COMPONENT-1",
+      "lot_id": "TEST-LOT-1",
+      "revision": "component-r1"
+    }
+  ],
+  "contract_version": "core.simulator-identity-snapshot.v1",
+  "core_snapshot_digest": "sha256:99fcbe747463f767dfb0547f4a5ea20f23710deae84ac538cddd3019024b5875",
+  "equipment": [
+    {
+      "id": "TEST-CNC-1",
+      "revision": "equipment-r1"
+    }
+  ],
+  "lots": [
+    {
+      "id": "TEST-LOT-1",
+      "order_id": "TEST-ORDER-1",
+      "revision": "lot-r1"
+    }
+  ],
+  "order": {
+    "id": "TEST-ORDER-1",
+    "product_family_id": "TEST-FAMILY-1",
+    "revision": "order-r1",
+    "route_id": "TEST-ROUTE-1"
+  },
+  "product_family": {
+    "id": "TEST-FAMILY-1",
+    "revision": "family-r1"
+  },
+  "route": {
+    "id": "TEST-ROUTE-1",
+    "revision": "route-r1",
+    "visits": [
+      {
+        "equipment_id": "TEST-CNC-1",
+        "id": "TEST-VISIT-1",
+        "operation_class_id": "MILL",
+        "revision": "visit-r1",
+        "route_id": "TEST-ROUTE-1"
+      }
+    ]
+  },
+  "simulation_run_id": "TEST-SIMULATION-RUN-1",
+  "world_id": "TEST-SYNTHETIC-WORLD-1"
+}

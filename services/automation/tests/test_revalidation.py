@@ -208,6 +208,13 @@ def test_malformed_provider_fact_never_allows(
     deny(case, Reason.PROVIDER_MALFORMED, Status.UNAVAILABLE)
 
 
+@pytest.mark.parametrize("name", ["state", "policy", "approval", "validation"])
+def test_a_provider_answer_of_the_wrong_type_never_allows(name: str) -> None:
+    case = build()
+    case.providers.facts[name] = "not a fact"
+    deny(case, Reason.PROVIDER_MALFORMED, Status.UNAVAILABLE)
+
+
 def test_policy_denial_and_optional_approval() -> None:
     case = build()
     case.change("policy", decision="DENY")

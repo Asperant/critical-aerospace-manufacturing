@@ -38,6 +38,10 @@ class InvalidInstanceConfigError(SchedulerError):
     """An offline instance configuration value is malformed or out of bounds."""
 
 
+class InvalidProblemError(SchedulerError):
+    """A CP-SAT scheduling problem or solver profile is malformed or out of bounds."""
+
+
 class InvalidSeedError(SchedulerError):
     """A generator seed is not an acceptable non-negative integer."""
 
@@ -65,3 +69,11 @@ class IncompleteInputError(SchedulerError):
     def __init__(self, missing: tuple[str, ...]) -> None:
         self.missing = missing
         super().__init__("snapshot is not a complete optimizer instance")
+
+
+class ReplanError(SchedulerError):
+    """A replanning request is malformed, stale, cross-world or contradicts itself."""
+
+    def __init__(self, code: str, detail: str = "") -> None:
+        self.code = code
+        super().__init__(f"{code}: {detail}" if detail else code)

@@ -18,11 +18,28 @@ def test_dependency_baseline_and_findings(graph):
     findings = validate_dependencies(graph)
     assert not [d for d in findings if d.severity == Severity.ERROR]
     assert {d.record_id for d in findings if d.code == "READINESS_INCOMPATIBLE"} == set()
-    # CHG-055 and approved precision bindings changed the warning set without
-    # changing graph shape. DEP-076 now has exact COMPONENT_READY precision.
+    # Approved readiness bindings change the warning set without changing
+    # graph shape. DEP-048 (CHG-088), DEP-066, DEP-076, DEP-094 and DEP-107 now
+    # have exact producer/COMPONENT_READY precision.
     precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
-    assert len(precision_missing) == 161
-    assert "DEP-076" not in precision_missing
+    assert len(precision_missing) == 157, (
+        "expected 157 PRECISION_MISSING records after governed DEP-048, "
+        "DEP-066, DEP-076, DEP-094 and DEP-107 readiness bindings; "
+        f"found {sorted(precision_missing)}"
+    )
+    bound = {"DEP-048", "DEP-066", "DEP-076", "DEP-094", "DEP-107"}
+    assert not bound & precision_missing
+    # Binding DEP-094 adds precision only; its predicate stays as approved.
+    design = next(e for e in graph.edges if e.id == "DEP-094")
+    assert design.precise_requirement
+    assert design.semantics.model_dump(mode="json") == {
+        "kind": "CAPABILITY",
+        "strength": "HARD",
+        "blocking_stage": "START",
+        "required_readiness": "COMPONENT_READY",
+    }
+    assert design.unblock_evidence == "workflow tests with stub activities"
+    assert design.fallback is None and design.status == "READY"
     assert {d.record_id for d in findings if d.code == "FIXTURE_SEMANTICS"} == set()
 
 

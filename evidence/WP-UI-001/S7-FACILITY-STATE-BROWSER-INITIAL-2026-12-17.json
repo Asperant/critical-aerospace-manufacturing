@@ -1,0 +1,40 @@
+{
+  "evidence_id": "S7-FACILITY-STATE-BROWSER-INITIAL-2026-12-17",
+  "test": "tools/demo-runtime/demo.sh browser (initial)",
+  "result": {
+    "status": "PASS",
+    "stage": "initial",
+    "url": "http://localhost:49080/overview?world_id=DEMO-WORLD",
+    "world_id": "DEMO-WORLD",
+    "lot_id": "DEMO-LOT-001",
+    "has_authenticated_actor": true,
+    "has_lot": true,
+    "has_healthy_state": true,
+    "bff_authenticated": true,
+    "screenshot": "/artifacts/browser-initial.png"
+  },
+  "screenshot": "S7-FACILITY-STATE-BROWSER-INITIAL-2026-12-17.png",
+  "live_infrastructure": {
+    "postgresql": "healthy isolated Compose service",
+    "nats_jetstream": "healthy; demo stream and consumer passed preflight",
+    "keycloak": "healthy; real cap-platform realm login redirect and browser authentication",
+    "core": "healthy",
+    "simulator": "healthy continuous physical-state producer",
+    "twin": "healthy; FRESH / COMPLETE / FRESH facility projection for DEMO-WORLD / PRIMARY",
+    "bff": "healthy; authenticated facility-state response observed by browser",
+    "browser": "Playwright against localhost UI; 1 test passed"
+  },
+  "physical_state_observation": {
+    "world_id": "DEMO-WORLD",
+    "branch_id": "PRIMARY",
+    "simulation_run_id": "demo-primary-d2fa3b95-593a-45e7-8ecd-8094126b9041",
+    "simulator_revision": "rev-7",
+    "captured_at_utc": "2026-12-17T19:25:28.321679Z",
+    "twin_freshness": "FRESH",
+    "twin_completeness": "COMPLETE",
+    "twin_projection": "FRESH"
+  },
+  "limitations": [
+    "Isolated demo infrastructure; this evidence is not production-factory data."
+  ]
+}
