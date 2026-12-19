@@ -8,6 +8,7 @@ authority.
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -45,6 +46,7 @@ from starlette.types import Lifespan
 SCHEDULING_SNAPSHOT_CLIENT_ID: Final = "cap-ai-intelligence"
 CORRELATION_HEADER: Final = "X-Correlation-ID"
 _CORRELATION_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+_LOGGER = logging.getLogger("digital-twin-service.scheduling-snapshot")
 _HTTP_DURATION = metrics.get_meter("digital-twin-service").create_histogram(
     "twin.scheduling_snapshot.http.duration",
     unit="s",
@@ -108,19 +110,34 @@ def create_twin_scheduling_snapshot_app(
         request.state.correlation_id = correlation_id
         started = time.perf_counter()
         status = 500
+        operation = "unmatched"
         try:
             response = await call_next(request)
             status = response.status_code
+            route = request.scope.get("route")
+            operation = getattr(route, "operation_id", None) or operation
             response.headers[CORRELATION_HEADER] = correlation_id
             response.headers["Cache-Control"] = "no-store"
             return response
         finally:
-            route = request.scope.get("route")
+            duration = max(0.0, time.perf_counter() - started)
+            trace_id = _trace_id(correlation_id)
             _HTTP_DURATION.record(
-                max(0.0, time.perf_counter() - started),
+                duration,
                 {
-                    "operation": getattr(route, "operation_id", None) or "unmatched",
+                    "operation": operation,
                     "status": str(status),
+                },
+            )
+            _LOGGER.info(
+                "Twin scheduling snapshot request completed",
+                extra={
+                    "event_name": "twin.scheduling_snapshot.http.completed",
+                    "correlation_id": correlation_id,
+                    "trace_id": trace_id,
+                    "operation": operation,
+                    "http_status": status,
+                    "duration_seconds": duration,
                 },
             )
 
