@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 import pytest
 from automation.policy_context_runtime import (
@@ -247,15 +248,16 @@ def test_production_guard_factory_wires_only_the_trusted_context_builder(
 
     monkeypatch.setattr(runtime, "build_trusted_dispatch_policy_context", build_context)
     monkeypatch.setattr(activities, "GuardActivities", CapturingGuard)
+    port = cast(Any, object())
     result = activities.build_production_guard_activities(
-        gate=object(),
-        command_schema=object(),
-        state=object(),
-        approvals=object(),
-        validator=object(),
-        submitter=object(),
-        approval_requester=object(),
-        effects=object(),
+        gate=port,
+        command_schema=port,
+        state=port,
+        approvals=port,
+        validator=port,
+        submitter=port,
+        approval_requester=port,
+        effects=port,
         environ=ENV,
         clock=lambda: NOW,
     )

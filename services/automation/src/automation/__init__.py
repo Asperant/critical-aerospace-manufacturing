@@ -10,10 +10,12 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from automation.activities import GuardActivities
+    from automation.activities import (
+        GuardActivities,
+        build_production_guard_activities,
+    )
     from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
     from automation.diagnostics import Capability, capabilities
-    from automation.activities import build_production_guard_activities
     from automation.eligibility import (
         Eligibility,
         EligibilityDecision,
@@ -232,6 +234,7 @@ __all__ = [
     "WorkflowRuntime",
     "WorkflowState",
     "build_trusted_dispatch_policy_context",
+    "build_production_guard_activities",
     "capabilities",
     "classify",
     "decide_eligibility",

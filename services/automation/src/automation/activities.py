@@ -7,11 +7,11 @@ workflow module must not.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from dataclasses import replace
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 
 from automation.command import CommandSchema
 from automation.gate import ActionGate, GatePolicyPort, PolicyContextPort
