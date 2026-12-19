@@ -11,7 +11,12 @@ from .clients import (
     TwinSchedulingSnapshotClient,
     TwinSnapshotReadRequest,
 )
-from .http_clients import CoreOrderQueryHttpClient, CoreOrderQueryTransportError
+from .http_clients import (
+    CoreOrderQueryHttpClient,
+    CoreOrderQueryTransportError,
+    TwinSchedulingSnapshotHttpClient,
+    TwinSchedulingSnapshotTransportError,
+)
 from .orchestrator import (
     AgentBudgetProfile,
     AgentProvider,
@@ -75,6 +80,8 @@ __all__ = [
     "ToolCallRequest",
     "ToolCallTrace",
     "TwinSchedulingSnapshotClient",
+    "TwinSchedulingSnapshotHttpClient",
+    "TwinSchedulingSnapshotTransportError",
     "TwinSnapshotReadRequest",
     "WorldKind",
     "ModelUsage",
