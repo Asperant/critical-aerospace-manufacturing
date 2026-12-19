@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+import asyncio
+import copy
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import httpx
+import pytest
+from ai_intelligence.http_clients import (
+    CORE_ORDER_QUERY_SCOPE,
+    TWIN_SCHEDULING_SNAPSHOT_SCOPE,
+)
+from ai_intelligence.runtime_composition import (
+    compose_authenticated_ai_tool_runtime,
+)
+from ai_intelligence.tool_registry import (
+    ActorContext,
+    ToolContext,
+    ToolDispatchError,
+    ToolResultStatus,
+    WorldKind,
+)
+
+ROOT = Path(__file__).resolve().parents[3]
+ORDER = json.loads(
+    (
+        ROOT / "services/manufacturing-core/contracts/v1/order-query.normal.json"
+    ).read_text(encoding="utf-8")
+)
+SNAPSHOT = json.loads(
+    (
+        ROOT
+        / "services/manufacturing-core/contracts/v1/scheduling-snapshot.normal.json"
+    ).read_text(encoding="utf-8")
+)
+TRACE_HEADERS = {
+    "traceparent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01"
+}
+
+
+class _Tokens:
+    def __init__(self) -> None:
+        self.requests: list[tuple[str, str]] = []
+
+    async def access_token(self, *, audience: str, scope: str) -> str:
+        self.requests.append((audience, scope))
+        return "injected-service-token"
+
+
+def _fresh_snapshot() -> dict[str, object]:
+    snapshot = copy.deepcopy(SNAPSHOT)
+    now = datetime.now(UTC)
+    snapshot["generated_at"] = now.isoformat().replace("+00:00", "Z")
+    snapshot["freshness"]["valid_until"] = (
+        (now + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
+    )
+    return snapshot
+
+
+def _context(world_id: str, allowed_tool: str) -> ToolContext:
+    return ToolContext(
+        world_id=world_id,
+        world_kind=WorldKind.PRIMARY,
+        task_type="RCA",
+        allowed_tool_ids=frozenset({allowed_tool}),
+        actor_context=ActorContext(
+            initiated_by="trusted-user-123",
+            service_identity="cap-ai-intelligence",
+            delegated_actor=None,
+            correlation_id="corr-runtime-001",
+            agent_run_id="19e92f64-81ee-4e2e-b68f-91689ed21045",
+        ),
+    )
+
+
+def test_composition_dispatches_only_through_injected_authenticated_read_adapters() -> (
+    None
+):
+    async def scenario() -> None:
+        tokens = _Tokens()
+        seen: list[httpx.Request] = []
+        snapshot = _fresh_snapshot()
+
+        def route(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            if request.url.host == "core":
+                return httpx.Response(200, json=ORDER)
+            return httpx.Response(200, json=snapshot)
+
+        core_http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+        twin_http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+        authorized: list[str] = []
+        authorization_enabled = [True]
+
+        def authorize(definition, _context: ToolContext) -> bool:
+            authorized.append(definition.tool_id)
+            return authorization_enabled[0] and definition.authority.value == "READ"
+
+        runtime = await compose_authenticated_ai_tool_runtime(
+            ROOT,
+            core_base_url="http://core:8081",
+            twin_base_url="http://twin:8082",
+            twin_audience="twin-runtime",
+            credentials=tokens,
+            trace_headers=lambda: TRACE_HEADERS,
+            authorizer=authorize,
+            core_http_client=core_http,
+            twin_http_client=twin_http,
+        )
+
+        definitions = runtime.registry.definitions
+        assert set(definitions) == {
+            "core.order.read",
+            "twin.scheduling_snapshot.read",
+            "sim.recovery.counterfactual",
+            "ai.recovery.propose",
+        }
+        assert definitions["core.order.read"].authority.value == "READ"
+        assert definitions["twin.scheduling_snapshot.read"].authority.value == "READ"
+
+        core_result = await runtime.registry.dispatch(
+            {
+                "tool_id": "core.order.read",
+                "tool_version": 1,
+                "invocation_id": "11111111-1111-4111-8111-111111111111",
+                "world_id": "primary",
+                "authority": "READ",
+                "input": {"order_id": ORDER["order"]["id"]},
+            },
+            _context("primary", "core.order.read"),
+        )
+        twin_result = await runtime.registry.dispatch(
+            {
+                "tool_id": "twin.scheduling_snapshot.read",
+                "tool_version": 1,
+                "invocation_id": "22222222-2222-4222-8222-222222222222",
+                "world_id": "PRIMARY",
+                "authority": "READ",
+                "input": {"snapshot_revision": snapshot["snapshot_revision"]},
+            },
+            _context("PRIMARY", "twin.scheduling_snapshot.read"),
+        )
+
+        assert core_result.status.value == "SUCCESS"
+        assert core_result.payload == ORDER
+        assert twin_result.status.value == "SUCCESS"
+        assert twin_result.payload == snapshot
+        assert authorized == ["core.order.read", "twin.scheduling_snapshot.read"]
+        assert {request.headers["authorization"] for request in seen} == {
+            "Bearer injected-service-token"
+        }
+        assert {request.headers["x-correlation-id"] for request in seen} == {
+            "corr-runtime-001"
+        }
+        assert seen[1].headers["traceparent"] == TRACE_HEADERS["traceparent"]
+        assert tokens.requests == [
+            ("manufacturing-core", CORE_ORDER_QUERY_SCOPE),
+            ("twin-runtime", TWIN_SCHEDULING_SNAPSHOT_SCOPE),
+        ]
+
+        authorization_enabled[0] = False
+        token_count = len(tokens.requests)
+        with pytest.raises(ToolDispatchError) as denied:
+            await runtime.registry.dispatch(
+                {
+                    "tool_id": "core.order.read",
+                    "tool_version": 1,
+                    "invocation_id": "33333333-3333-4333-8333-333333333333",
+                    "world_id": "primary",
+                    "authority": "READ",
+                    "input": {"order_id": ORDER["order"]["id"]},
+                },
+                _context("primary", "core.order.read"),
+            )
+        assert denied.value.status is ToolResultStatus.UNAUTHORIZED
+        assert len(tokens.requests) == token_count
+        assert len(seen) == 2
+
+        await runtime.aclose()
+        await core_http.aclose()
+        await twin_http.aclose()
+
+    asyncio.run(scenario())

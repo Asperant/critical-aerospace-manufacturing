@@ -36,6 +36,10 @@ from .orchestrator import (
     ToolCallRequest,
     ToolCallTrace,
 )
+from .runtime_composition import (
+    AuthenticatedAiToolRuntime,
+    compose_authenticated_ai_tool_runtime,
+)
 from .tool_registry import (
     ActorContext,
     ToolContext,
@@ -51,6 +55,7 @@ from .tool_registry import (
 
 __all__ = [
     "ActorContext",
+    "AuthenticatedAiToolRuntime",
     "AgentBudgetProfile",
     "AgentProvider",
     "AgentRunRequest",
@@ -84,6 +89,7 @@ __all__ = [
     "TwinSchedulingSnapshotTransportError",
     "TwinSnapshotReadRequest",
     "WorldKind",
+    "compose_authenticated_ai_tool_runtime",
     "ModelUsage",
     "PhaseArtifact",
     "ProviderRequest",
