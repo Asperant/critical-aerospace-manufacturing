@@ -6,9 +6,9 @@ import sqlalchemy as sa
 from alembic import op
 
 # Alembic stores this identifier in its standard VARCHAR(32) version column.
-revision = "0008_hold_release_event"
-ledger_version = "0008_material_hold_released_outbox"
-down_revision = "0007_lot_lineage"
+revision = "0010_hold_release_event"
+ledger_version = "0010_material_hold_released_outbox"
+down_revision = "0009_schedule_activation"
 branch_labels = None
 depends_on = None
 
@@ -16,7 +16,7 @@ depends_on = None
 def upgrade() -> None:
     source_path = (
         Path(__file__).parents[2]
-        / "src/manufacturing_core/migrations/0008_material_hold_released_outbox.sql"
+        / "src/manufacturing_core/migrations/0010_material_hold_released_outbox.sql"
     )
     source = source_path.read_text(encoding="utf-8")
     connection = op.get_bind()
