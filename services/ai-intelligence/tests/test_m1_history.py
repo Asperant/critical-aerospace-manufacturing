@@ -13,6 +13,7 @@ import pytest
 from ai_intelligence.predictive.dataset import M1DataError, Partition
 from ai_intelligence.predictive.m1_history import (
     build_m1_dataset,
+    calibration_evaluation_record,
     train_m1_from_history,
 )
 from ai_intelligence.predictive.mlflow_tracking import M1MlflowError, M1MlflowTracker
@@ -228,6 +229,25 @@ def test_training_logs_lineage_metrics_calibration_and_package_without_final(
     assert {item.partition.value for item in training.calibration_evaluations} == {
         "VALIDATION"
     }
+    calibration_records = [
+        calibration_evaluation_record(item) for item in training.calibration_evaluations
+    ]
+    assert len(calibration_records) == 6
+    assert all(
+        record["scope"] == "VALIDATION_CALIBRATION_ONLY"
+        and record["partition"] == "VALIDATION"
+        and record["dataset_version"] == dataset.dataset_version
+        and record["split_manifest_id"] == dataset.split_manifest.split_id
+        and record["sample_count"]
+        == record["positive_count"]
+        + record["negative_count"]
+        + record["censored_count"]
+        for record in calibration_records
+    )
+    with pytest.raises(M1DataError, match="must use VALIDATION"):
+        calibration_evaluation_record(
+            replace(training.calibration_evaluations[0], partition=Partition.TEST)
+        )
     log_batch = next(
         body
         for _, path, body in tracker.json_requests
