@@ -116,7 +116,9 @@ def load_history_v3_export(export_dir: Path) -> HistoryV3Export:
 
     for record, line in zip(records, lines, strict=True):
         run_id = record.get("simulation_run_id")
-        run = run_by_id.get(run_id) if isinstance(run_id, str) else None
+        if not isinstance(run_id, str):
+            raise HistoryV3Error("RECORD_RUN_UNKNOWN")
+        run = run_by_id.get(run_id)
         if run is None:
             raise HistoryV3Error("RECORD_RUN_UNKNOWN")
         for field in (
