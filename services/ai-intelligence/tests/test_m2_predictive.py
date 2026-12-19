@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from ai_intelligence.predictive.m2 import (
@@ -24,6 +26,7 @@ from ai_intelligence.predictive.m2 import (
     fit_nominal_remaining_work,
     fit_ridge_regression,
 )
+from ai_intelligence.predictive.m2_mlflow import M2MlflowError, M2MlflowTracker
 
 
 def _example(
@@ -113,6 +116,36 @@ def _b2_predictor(dataset) -> M2Predictor:
         version="m2-calibration-v1",
     )
     return M2Predictor(estimator, calibrator)
+
+
+def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
+    packages: list[M2ModelPackage] = []
+    for estimator in (
+        fit_nominal_remaining_work(dataset),
+        fit_historical_route_family_mean(dataset),
+    ):
+        predictor = M2Predictor(
+            estimator,
+            M2IntervalCalibrator.fit(
+                estimator,
+                dataset,
+                coverage_level=0.8,
+                version=f"{estimator.algorithm.value.lower()}-cal-v1",
+            ),
+        )
+        packages.append(
+            M2ModelPackage(
+                model_version=f"{estimator.algorithm.value.lower()}-v1",
+                training_run_id=run_id,
+                source_revision="abc123",
+                runtime_environment="test-runtime",
+                random_seed=None,
+                predictor=predictor,
+                label_definition_version=dataset.target.label_definition_version,
+                evaluation=evaluate_m2(predictor, dataset),
+            )
+        )
+    return tuple(packages)
 
 
 def test_point_in_time_and_oracle_features_are_rejected() -> None:
@@ -246,3 +279,183 @@ def test_test_partition_outcomes_do_not_change_fitted_model_or_calibration() -> 
         original_calibration.residual_distribution
         == changed_calibration.residual_distribution
     )
+
+
+def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    packages = _mlflow_packages(dataset, "mlflow-run-1")
+    report: dict[str, Any] = {
+        "training_run_id": "mlflow-run-1",
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(b'{"source":"manifest"}').hexdigest(),
+            "event_history_sha256": hashlib.sha256(
+                b'{"event":"history"}\n'
+            ).hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 3, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 3, "mae": 0.5},
+        },
+    }
+    split_artifact = {"sha256": dataset.split_manifest.manifest_sha256}
+    dataset_artifact = {"dataset_version": dataset.dataset_version}
+    calls: list[tuple[str, str, bytes | None]] = []
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        calls.append((method, path, body))
+        if method == "GET" and "/runs/get?" in path:
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    tracker.log_m2_training(
+        dataset=dataset,
+        packages=packages,
+        report=report,
+        dataset_artifact=dataset_artifact,
+        split_artifact=split_artifact,
+        source_manifest_bytes=b'{"source":"manifest"}',
+        source_event_history_bytes=b'{"event":"history"}\n',
+        experiment_id="exp-1",
+        run_id="mlflow-run-1",
+        model_version="m2-fixture-v1",
+    )
+
+    uploaded = {
+        path.rsplit("/", 1)[-1]: body
+        for method, path, body in calls
+        if method == "PUT" and body is not None
+    }
+    assert set(uploaded) == {
+        "m2-dataset.json",
+        "m2-split-manifest.json",
+        "m2-training-report.json",
+        "m2-model-package-b0_nominal_remaining_work.json",
+        "m2-model-package-b1_historical_route_family_mean.json",
+        "source-export-manifest.json",
+        "source-event-history.jsonl",
+    }
+    assert (
+        json.loads(uploaded["m2-training-report.json"])["mlflow_recording"]
+        == "RECORDED"
+    )
+    assert uploaded["source-event-history.jsonl"] == b'{"event":"history"}\n'
+    batch = next(
+        json.loads(body)
+        for method, path, body in calls
+        if method == "POST" and path.endswith("runs/log-batch") and body is not None
+    )
+    metric_keys = {metric["key"] for metric in batch["metrics"]}
+    assert "test/reference/B0/mae" in metric_keys
+    assert "test/candidate/B1/sample_count" in metric_keys
+    assert all(math.isfinite(metric["value"]) for metric in batch["metrics"])
+    assert any(
+        method == "POST" and path.endswith("runs/update") for method, path, _ in calls
+    )
+    assert (
+        len([call for call in calls if call[0] == "GET" and "/runs/get?" in call[1]])
+        == 2
+    )
+
+
+def test_m2_mlflow_artifact_failure_marks_run_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    run_id = "mlflow-failing-run"
+    manifest_bytes = b'{"source":"manifest"}'
+    event_bytes = b'{"event":"history"}\n'
+    report = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+            "event_history_sha256": hashlib.sha256(event_bytes).hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 3, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 3, "mae": 0.5},
+        },
+    }
+    updates: list[dict[str, Any]] = []
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        if method == "PUT":
+            raise M2MlflowError("MLflow artifact store unavailable")
+        if method == "POST" and path.endswith("runs/update") and body is not None:
+            updates.append(json.loads(body))
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    with pytest.raises(M2MlflowError, match="artifact store unavailable"):
+        tracker.log_m2_training(
+            dataset=dataset,
+            packages=_mlflow_packages(dataset, run_id),
+            report=report,
+            dataset_artifact={"dataset_version": dataset.dataset_version},
+            split_artifact={"sha256": dataset.split_manifest.manifest_sha256},
+            source_manifest_bytes=manifest_bytes,
+            source_event_history_bytes=event_bytes,
+            experiment_id="exp-1",
+            run_id=run_id,
+            model_version="m2-fixture-v1",
+        )
+
+    assert len(updates) == 1
+    assert updates[0]["status"] == "FAILED"
+    assert updates[0]["run_id"] == run_id
+
+
+def test_m2_mlflow_prepares_run_with_immutable_source_tags(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        parsed = json.loads(body) if body is not None else None
+        calls.append((method, path, parsed))
+        if path.startswith("/api/2.0/mlflow/experiments/get-by-name?"):
+            raise M2MlflowError("MLflow resource does not exist (HTTP 404)")
+        if path == "/api/2.0/mlflow/experiments/create":
+            return {"experiment_id": "exp-1"}
+        if path == "/api/2.0/mlflow/runs/create":
+            return {"run": {"info": {"run_id": "mlflow-run-2"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    experiment_id, run_id = tracker.prepare_m2_run(
+        _dataset(),
+        experiment_name="m2-test",
+        user_id="test-user",
+        model_version="m2-fixture-v1",
+        code_revision="abc123",
+        source_manifest_sha256="a" * 64,
+        source_event_sha256="b" * 64,
+        nominal_work_profile_sha256="c" * 64,
+    )
+
+    assert (experiment_id, run_id) == ("exp-1", "mlflow-run-2")
+    payload = next(body for method, path, body in calls if path.endswith("runs/create"))
+    tags = {tag["key"]: tag["value"] for tag in payload["tags"]}
+    assert tags["cap.dataset_version"] == "sim-fixture-v1"
+    assert tags["cap.source_manifest_sha256"] == "a" * 64
+    assert tags["cap.source_event_history_sha256"] == "b" * 64
+    assert tags["cap.nominal_work_profile_sha256"] == "c" * 64
+    assert tags["cap.oracle_data_included"] == "false"
+    assert tags["cap.final_partition_accessed"] == "false"
+    assert payload["user_id"] == "test-user"
+    assert next(
+        body for _, path, body in calls if path.endswith("experiments/create")
+    ) == {"name": "m2-test"}

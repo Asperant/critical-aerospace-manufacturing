@@ -171,14 +171,21 @@ def load_history_v3_export(export_dir: Path) -> HistoryV3Export:
 
 
 def m2_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
-    """Return exact missing product-family/route bindings required for M2."""
+    """Return missing canonical and authenticated operation bindings for M2."""
     gaps: set[str] = set()
-    bound_lot_records = 0
+    authenticated_process_completions = 0
     for record in export.records:
         references = record.get("canonical_references")
         if not isinstance(references, Mapping) or references.get("lot") is None:
             continue
-        bound_lot_records += 1
+        event = record.get("event")
+        event_kind = event.get("kind") if isinstance(event, Mapping) else None
+        binding_status = references.get("binding_status")
+        if event_kind == "PROCESS_COMPLETED":
+            if binding_status != "BOUND":
+                gaps.add("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING")
+            else:
+                authenticated_process_completions += 1
         for name in ("product_family", "route"):
             reference = references.get(name)
             if (
@@ -189,8 +196,6 @@ def m2_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
                 or not reference.get("revision")
             ):
                 gaps.add(f"M2_{name.upper()}_REFERENCE_MISSING")
-        event = record.get("event")
-        event_kind = event.get("kind") if isinstance(event, Mapping) else None
         attributes = event.get("attributes") if isinstance(event, Mapping) else None
         operation_required = event_kind in {
             "LOT_QUEUED",
@@ -211,23 +216,24 @@ def m2_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
             route_step = attributes.get("route_step")
             if not isinstance(operation, Mapping) or route_step != operation.get("id"):
                 gaps.add("M2_OPERATION_ROUTE_STEP_MISMATCH")
-        digest = record.get("core_snapshot_digest")
-        run = next(
-            (
-                item
-                for item in export.manifest.get("runs", [])
-                if item.get("simulation_run_id") == record.get("simulation_run_id")
-            ),
-            None,
-        )
-        if (
-            run is None
-            or not isinstance(digest, str)
-            or digest not in run.get("core_snapshot_digests", [])
-        ):
-            gaps.add("M2_CORE_SNAPSHOT_BINDING_MISSING")
-    if bound_lot_records == 0:
-        gaps.add("M2_CORE_BOUND_LOT_RECORDS_MISSING")
+        if event_kind == "PROCESS_COMPLETED" and binding_status == "BOUND":
+            digest = record.get("core_snapshot_digest")
+            run = next(
+                (
+                    item
+                    for item in export.manifest.get("runs", [])
+                    if item.get("simulation_run_id") == record.get("simulation_run_id")
+                ),
+                None,
+            )
+            if (
+                run is None
+                or not isinstance(digest, str)
+                or digest not in run.get("core_snapshot_digests", [])
+            ):
+                gaps.add("M2_CORE_SNAPSHOT_BINDING_MISSING")
+    if authenticated_process_completions == 0:
+        gaps.add("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING")
     return tuple(sorted(gaps))
 
 
