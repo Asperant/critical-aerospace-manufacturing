@@ -14,7 +14,6 @@ from urllib.parse import quote
 
 import httpx
 from jsonschema import Draft202012Validator, FormatChecker
-from opentelemetry import propagate
 
 from .clients import CoreOrderReadRequest, TwinSnapshotReadRequest
 from .tool_registry import (
@@ -120,12 +119,6 @@ class TwinSchedulingSnapshotTransportError(ToolFailure):
         super().__init__(status, code)
 
 
-def _trace_headers() -> dict[str, str]:
-    headers: dict[str, str] = {}
-    propagate.inject(headers)
-    return headers
-
-
 def _aware_utc(value: object) -> datetime | None:
     if not isinstance(value, str):
         return None
@@ -147,8 +140,8 @@ class TwinSchedulingSnapshotHttpClient:
         base_url: str,
         audience: str,
         credentials: ScopedTokenIssuer,
+        trace_headers: Callable[[], Mapping[str, str]],
         http_client: httpx.AsyncClient | None = None,
-        trace_headers: Callable[[], Mapping[str, str]] = _trace_headers,
     ) -> None:
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("Twin base_url must be an absolute HTTP URL")
