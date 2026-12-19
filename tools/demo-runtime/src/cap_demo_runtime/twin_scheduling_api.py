@@ -93,6 +93,10 @@ def create_twin_scheduling_snapshot_app(
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
+    @app.get("/healthz")
+    def healthz() -> JSONResponse:
+        return JSONResponse({"status": "LIVE"}, headers={"Cache-Control": "no-store"})
+
     @app.middleware("http")
     async def observe(
         request: Request,
@@ -129,7 +133,7 @@ def create_twin_scheduling_snapshot_app(
             )
         except ServiceAuthError as exc:
             raise HTTPException(
-                status_code=401,
+                status_code=(503 if exc.code == "SIGNING_KEYS_UNAVAILABLE" else 401),
                 detail="authenticated service required",
                 headers={"WWW-Authenticate": "Bearer"},
             ) from exc

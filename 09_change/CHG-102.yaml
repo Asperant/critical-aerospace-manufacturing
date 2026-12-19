@@ -1,56 +1,67 @@
 CHG-102:
-  title: Define immutable bound schedule approval requests
-  trigger: The approved ScheduleActivated chain requires an actual pending human decision bound to the independently validated schedule, world, run, branch, current source revision, policy and expiry, while the canonical ApprovalRequest contract remains unimplemented.
-  reason: Implement the WP-HITL-002 approval binding and material-change invalidation deliverables without assigning approver roles, accepting approvals from untrusted identities or creating activation authority.
+  title: Bind Core scheduling facts to the durable Twin snapshot producer
+  trigger: WP-TWIN-003 implementation requires a separately authorized Core read surface for order priority, due date, route-visit identity, route-visit equipment eligibility and current Core revisions.
+  reason: Assemble a coherent SchedulingSnapshot from authoritative Core facts and the persisted Simulator-backed Twin facility projection without broadening the existing facility-state scope or inventing eligibility.
   class: C3
   review_risk_class: CR-3
-  raised_in: S7
+  raised_in: Campaign 01
   raised_on: 2026-12-19
   owner: Asrın
-  application_control_item: WP-HITL-002
+  application_control_item: WP-TWIN-003
   required_human_approvals: 0
   reviewers: []
   decision: APPROVED
   status: APPROVED
-  decision_basis: Explicit project-owner authorization in the S7 cross-owner integration continuation dated 2026-12-19. Repository development approvals remain zero under CHG-018. Product L3 human approval is unchanged and is not supplied by this change record.
+  decision_basis: Explicit project and control owner decisions on 2026-12-19 approve the exact read-only service binding and route-visit eligibility mapping recorded below. The service catalog and Keycloak reconciliation remain coordinated with WP-SEC-001/WP-SEC-002 ownership.
   conditions:
-    - ApprovalRequest material context is immutable after creation and contains exact proposal and schedule revisions, world, run, branch, source revision and digest, policy revision, requester and expiry.
-    - Only one distinct authenticated human with the exact MANUFACTURING_OPERATIONS role may approve this schedule-activation request; self-approval, service principals, AI identities and other roles are rejected.
-    - A material binding change supersedes the request; it never edits the original binding or transfers a decision to a replacement request.
-    - A versioned request model and deterministic binding evaluator are not a durable store or production authenticated API; no runtime approval is accepted until Automation-owned durable workflow storage and authenticated Approval Center read/decision adapters are implemented.
-    - No role is assigned to Selman or any other account by this change. A real human account assignment remains subject to explicit confirmation and canonical Keycloak read-back.
+    - The only caller is client and authorized client cap-twin using client_credentials at the existing canonical cap-platform Keycloak issuer.
+    - The resource audience is manufacturing-core and the exact optional scope is core:scheduling-facts:read.
+    - The only permitted operation is getCoreSchedulingFactsV1 for core.scheduling-facts.v1 with READ_ONLY access.
+    - The query is world, simulation-run, branch, lot, route-visit and equipment scoped; Core verifies current canonical lot, route-visit, order and equipment facts in one repeatable-read, read-only database transaction.
+    - Core priority and due-date values are explicit canonical ProductionOrder fields. Missing values remain unavailable; no priority or date defaults are allowed.
+    - For each lot's exact current route visit, route_visit.equipment_id is the complete eligible-equipment set by explicit project-owner decision. It is not a current-availability assertion.
+    - Twin preserves exact Core revisions and provenance, joins the persisted Simulator physical cut and committed Core schedule projection, and rejects stale, incomplete, contradictory, changed-during-read or cross-world inputs.
+    - The grant does not permit Core writes, Twin writes, dispatch, schedule activation, approval or protected execution.
   scope:
-    - Add the immutable schedule-activation ApprovalRequest v1 model and decision-binding evaluator under WP-HITL-002.
-    - Reject invalid UTC intervals, non-primary world bindings, malformed evidence digests, wrong role, unauthenticated or non-human identities, self-approval, expired decisions and any proposal/schedule/world/run/branch/source/policy mismatch.
-    - Supersede requests when a material field differs from the current trusted binding while retaining the original request context.
-    - Add deterministic positive and negative unit tests for exact binding and material-change behavior.
+    - Add nullable, forward-only Core priority and due-date columns; legacy rows stay unknown and cannot enter a complete SchedulingSnapshot until explicitly populated through an authorized Core-owned producer.
+    - Add one authenticated Core read endpoint with an exact client, audience, operation and scope check.
+    - Add an authenticated Core HTTP adapter and production Twin API composition that rebuilds SchedulingSnapshot from durable Twin PostgreSQL projections.
+    - Coordinate exact service-client/authorization catalog and Keycloak grant changes with WP-SEC owners without weakening either existing capability.
+    - Exercise revision mismatch, missing facts, stale state, exact entity scope and world isolation in focused tests and integration acceptance.
   invariants_preserved:
-    - Core remains the only owner of active schedule state and ScheduleActivated events.
-    - Scheduler remains a candidate producer; independent Validator evidence is not approval authority.
-    - L3 HUMAN_REQUIRED, PRIMARY-only activation, exact MANUFACTURING_OPERATIONS role and no-self-approval remain mandatory.
-    - Automation creates and manages ApprovalRequest records; the BFF is a presentation boundary and cannot create or decide requests by itself.
-    - No approval, activation, dispatch, service permission, role assignment or readiness claim is created by the pure contract implementation.
-  affected_requirements: [FR-HITL-003, FR-HITL-004, FR-HITL-005]
-  affected_architecture: [ARCH-HITL-APPROVAL, ARCH-HITL-EXPIRY, ARCH-WORLD-SCOPE, ARCH-AUTO-WORKFLOW]
+    - Core remains canonical for order priority, due date, route definition, route-visit equipment eligibility and entity revisions.
+    - Simulator remains canonical for simulated physical observations and route position; Twin remains a rebuildable projection.
+    - Scheduler artifacts remain owned by Scheduler and are read only from the committed active-schedule projection.
+    - AI and other Twin consumers receive no Core/Twin mutation or protected-action capability.
+    - Missing, stale, contradictory or unbound facts fail closed and are never fabricated or assigned defaults.
+  affected_requirements: [FR-TWIN-008, NFR-PERF-001, NFR-PERF-004]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-EDGE-BFF, ARCH-SEC-AUTHZ, ARCH-TWIN-API, ARCH-TWIN-FRESHNESS, ARCH-TWIN-PROJECTOR]
   affected_contracts:
-    - id: automation.schedule-activation-approval-request.v1
-      compatibility: ADDITIVE
-      consumers_reviewed: [Automation workflow, Operations BFF approval presentation, Core activation facts adapter]
-  affected_work_packages: [WP-HITL-002]
-  affected_dependencies: [DEP-090, DEP-091, DEP-092, DEP-093]
+    - id: core.scheduling-facts.v1
+      compatibility: ADDITIVE_READ_ONLY_INTERNAL_QUERY
+      consumers_reviewed: [WP-TWIN-003]
+    - id: core.scheduling-snapshot.v1
+      compatibility: EXISTING_PUBLIC_SHAPE_PRESERVED
+      consumers_reviewed: [WP-TWIN-003, WP-AI-003]
+  affected_work_packages: [WP-TWIN-003, WP-CORE-001, WP-SEC-001, WP-SEC-002]
+  affected_dependencies: [DEP-030]
   affected_evidence:
-    - services/automation/src/automation/approval_request.py
-    - services/automation/tests/test_approval_request.py
-    - services/automation/contracts/v1/
+    - services/manufacturing-core/src/manufacturing_core/scheduling_facts_v1.py
+    - services/manufacturing-core/alembic/versions/0012_scheduling_facts.py
+    - tools/demo-runtime/src/cap_demo_runtime/core_api.py
+    - services/operational-twin/src/operational_twin/core_scheduling_facts_http.py
+    - services/operational-twin/src/operational_twin/scheduling_snapshot_provider.py
+    - tools/demo-runtime/src/cap_demo_runtime/twin_scheduling_server.py
+    - infra/compose/service_clients.json
   evidence_staleness:
     question_answered: true
-    stale: [No typed immutable schedule-activation ApprovalRequest contract or binding evaluator existed.]
-    unaffected: [CHG-093 activation service scope; CHG-095 Core activation facts and persistence; CHG-101 Automation policy read identity; exact Keycloak human role assignment; Automation durable workflow implementation.]
-    rerun_required: [Approval binding unit and contract tests; authenticated role and self-approval integration tests; durable request persistence and material-change event integration; post-deployment pending-approval read-back.]
-    limitation: This change supplies only a pure request/decision contract and evaluator. It does not create a pending runtime request, persist a decision, configure an approver account or enable schedule activation.
-  security_authority_impact: Adds no identity, scope, role assignment or execution authority.
-  rollout: Consume the versioned model from the Automation-owned durable workflow and Approval Center adapters after their producer implementations exist. Keep Core activation fail-closed until authenticated current facts and a genuine bound human approval are available.
-  rollback: Remove the unused versioned contract and pure evaluator without altering requests or decisions; no production store is created by this change.
-  required_rerun: [Contract registry compatibility, exact binding positive and negative tests, authenticated human role and self-approval integration tests after producer adapters are implemented.]
+    stale: [Current Core order schema has no priority or due-date columns; cap-twin has no scheduling-facts grant; Twin has no production durable SchedulingSnapshot provider composition.]
+    unaffected: [Existing core:facility-state:read scope, facility-state and SchedulingSnapshot v1 public shapes, schedule activation ownership, Simulator physical-state authority, and all mutation/protected-action permissions.]
+    rerun_required: [Exact Keycloak/catalog readback; Core-to-Twin authenticated positive and wrong-client/wrong-scope/wrong-world denial tests; persistent PostgreSQL projection/restart/revision-change acceptance; stale/missing/contradictory source rejection; duplicate-event and cross-world tests; current-head projectctl and CI.]
+    limitation: The implementation remains pinned to this approved interface until the WP-SEC-owned catalog grant is available. No authenticated live acceptance or WP-TWIN-003 completion is claimed before that grant and durable integration verification.
+  security_authority_impact: Adds one client-credentials READ_ONLY capability for cap-twin at manufacturing-core, limited to core:scheduling-facts:read and getCoreSchedulingFactsV1. No wildcard or mutation authority is added.
+  rollout: Coordinate catalog/client-scope and Keycloak reconciliation with WP-SEC-001/WP-SEC-002; deploy the additive migration; populate scheduling facts only through canonical Core-owned paths; then verify the authenticated durable Twin query against current source revisions.
+  rollback: Disable the optional Core scheduling-facts scope and Twin endpoint. Keep additive nullable columns and forward-only migration history; snapshots remain unavailable when the source is disabled.
+  required_rerun: [WP-SEC catalog and Keycloak exact readback; Core query authorization and repeatable-read tests; Twin durable projection restart, duplicate-event, revision, freshness, provenance and world-isolation tests; current-head projectctl and CI.]
   documentation_updates: [09_change/CHG-102.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
   freeze_context: PRE_M6

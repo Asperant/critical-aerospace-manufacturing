@@ -688,6 +688,42 @@ services:
           memory: 256m
     restart: unless-stopped
 
+  demo-twin-api:
+    <<: *hardened
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-twin.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      CAP_CORE_URL: http://demo-core:8081
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    command: ["uvicorn", "cap_demo_runtime.twin_scheduling_server:create_app", "--factory", "--host", "0.0.0.0", "--port", "8083"]
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8083/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: unless-stopped
+
   demo-bff:
     <<: *hardened
     user: "10001:10001"

@@ -30,6 +30,7 @@ from cap_service_auth import (
 
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 ORDER_QUERY_READ_SCOPE = "core:order-query:read"
+CORE_SCHEDULING_FACTS_READ_SCOPE = "core:scheduling-facts:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
 SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
@@ -60,6 +61,18 @@ class TwinCoreFacilityQueryCredentials:
     def access_token(self, *, audience: str, scope: str) -> str:
         if audience != "manufacturing-core" or scope != FACILITY_STATE_READ_SCOPE:
             raise ServiceAuthConfigError("CORE_FACILITY_QUERY_BINDING_REJECTED")
+        return self._provider.token()
+
+
+class TwinCoreSchedulingFactsCredentials:
+    """Adapt the second, exact optional Core grant to the Twin query port."""
+
+    def __init__(self, provider: ClientCredentialsProvider) -> None:
+        self._provider = provider
+
+    def access_token(self, *, audience: str, scope: str) -> str:
+        if audience != CORE_AUDIENCE or scope != CORE_SCHEDULING_FACTS_READ_SCOPE:
+            raise ServiceAuthConfigError("CORE_SCHEDULING_FACTS_BINDING_REJECTED")
         return self._provider.token()
 
 
@@ -121,6 +134,36 @@ def twin_core_facility_query_credentials(
 ) -> TwinCoreFacilityQueryCredentials:
     """Return the exact audience/scope-bound Core query credential port."""
     return TwinCoreFacilityQueryCredentials(twin_core_credentials(environ))
+
+
+def twin_core_scheduling_facts_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> TwinCoreSchedulingFactsCredentials:
+    """Request only the separately approved Core scheduling-facts capability."""
+    client_id = _required(environ, "CAP_CORE_CLIENT_ID")
+    _required(environ, "CAP_CORE_CLIENT_SECRET")
+    token_url = _required(environ, "CAP_CORE_TOKEN_URL")
+    if client_id != "cap-twin" or token_url != KEYCLOAK_TOKEN_URL:
+        raise ServiceAuthConfigError("Twin scheduling-facts identity rejected")
+    return TwinCoreSchedulingFactsCredentials(
+        ClientCredentialsProvider(
+            token_url=token_url,
+            client_id=client_id,
+            scopes=frozenset({CORE_SCHEDULING_FACTS_READ_SCOPE}),
+            secret_env="CAP_CORE_CLIENT_SECRET",
+            environ=environ,
+        )
+    )
+
+
+def twin_scheduling_snapshot_verifier() -> ServiceTokenVerifier:
+    """Verify only the AI client against Twin's exact resource audience."""
+    return ServiceTokenVerifier(
+        issuer=KEYCLOAK_ISSUER,
+        audience="digital-twin-service",
+        allowed_clients=frozenset({"cap-ai-intelligence"}),
+        keys=JwksKeySource(KEYCLOAK_JWKS_URL),
+    )
 
 
 def automation_dispatch_core_credentials(

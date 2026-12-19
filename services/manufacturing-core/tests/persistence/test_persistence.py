@@ -1,5 +1,6 @@
 """Real PostgreSQL migration/mapping and scoped-role negative tests."""
 
+from datetime import UTC, datetime
 from typing import LiteralString
 
 import psycopg
@@ -109,6 +110,17 @@ def test_full_round_trip(connection: psycopg.Connection[DictRow]) -> None:
     )
     for entity in entities:
         repo.insert(entity)
+    connection.execute(
+        "UPDATE core.production_order SET priority=%s, due_at=%s WHERE id=%s",
+        (75, datetime(2027, 1, 15, 12, 0, tzinfo=UTC), "O-1"),
+    )
+    schedule_facts = connection.execute(
+        "SELECT priority, due_at FROM core.production_order WHERE id=%s", ("O-1",)
+    ).fetchone()
+    assert schedule_facts == {
+        "priority": 75,
+        "due_at": datetime(2027, 1, 15, 12, 0, tzinfo=UTC),
+    }
     for entity in entities:
         restored = repo.get(type(entity), entity.id)
         assert restored == entity
