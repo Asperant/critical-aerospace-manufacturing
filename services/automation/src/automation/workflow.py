@@ -19,15 +19,13 @@ from __future__ import annotations
 
 import contextlib
 import copy
-from collections.abc import Mapping
-from contextvars import ContextVar
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
-from automation.command import CommandSchema, snapshot
-from automation.gate import ActionGate, GatePolicyPort, PolicyContextPort
+from automation.command import snapshot
 from automation.model import (
     POLICY_ALLOW,
     ActionBinding,
@@ -35,12 +33,12 @@ from automation.model import (
     MalformedRequest,
     PolicyFact,
     Reason,
+    Submission,
     ident,
 )
 from automation.outcome import (
     Attempt,
     AutomationOutcome,
-    EffectPorts,
     EffectRequest,
     OutcomeReason,
     OutcomeState,
@@ -48,16 +46,10 @@ from automation.outcome import (
     classify,
     conclude_attempt,
     usable_attempt,
-    verify_attempt,
 )
-from automation.revalidation import (
-    ApprovalPort,
-    PolicyPort,
-    Ports,
-    StateReader,
-    ValidatorPort,
-)
-from automation.submission import CommandSubmitter, GuardedSubmitter, Submission
+
+if TYPE_CHECKING:
+    from automation.activities import GuardActivities as GuardActivities
 
 DEFINITION_ID = "SINGLE_PROTECTED_ACTION"
 DEFINITION_VERSION = 1
@@ -169,88 +161,6 @@ class WorkflowActivities(Protocol):
     async def verify(self, request: EffectRequest) -> Attempt: ...
 
 
-# The policy revisions answered during the current submit attempt.
-_CHECKED: ContextVar[list[str] | None] = ContextVar("automation_checked", default=None)
-
-
-class _KeepsApproval:
-    """The guard's policy port; it can add the approval requirement, never drop it."""
-
-    def __init__(self, inner: PolicyPort) -> None:
-        self._inner = inner
-        self.required: set[str] = set()
-
-    def evaluate(self, binding: ActionBinding) -> PolicyFact | None:
-        fact = self._inner.evaluate(binding)
-        checked = _CHECKED.get()
-        if checked is not None and isinstance(fact, PolicyFact) and fact.well_formed():
-            checked.append(fact.policy_revision)
-        if fact is None or binding.action_id not in self.required:
-            return fact
-        return replace(fact, human_approval_required=True)
-
-
-class GuardActivities:
-    """Activities over the real gate, guard and effect check, on injected ports.
-
-    One instance shares one ``GuardedSubmitter``, so its process-local ledger
-    covers every workflow that uses it. No port has a default.
-    """
-
-    def __init__(
-        self,
-        *,
-        gate: ActionGate,
-        policy_contexts: PolicyContextPort,
-        command_schema: CommandSchema,
-        state: StateReader,
-        approvals: ApprovalPort,
-        validator: ValidatorPort,
-        submitter: CommandSubmitter,
-        approval_requester: ApprovalRequester,
-        effects: EffectPorts,
-    ) -> None:
-        self._schema = command_schema
-        self._policy = _KeepsApproval(GatePolicyPort(gate, policy_contexts))
-        self._guard = GuardedSubmitter(
-            submitter,
-            Ports(command_schema, state, self._policy, approvals, validator),
-        )
-        self._requester = approval_requester
-        self._effects = effects
-
-    async def validate(
-        self, binding: ActionBinding, command: Mapping[str, Any]
-    ) -> PolicyFact | None:
-        if self._schema.violations(command):
-            raise MalformedRequest("/command")
-        return self._policy.evaluate(binding)
-
-    async def request_approval(self, binding: ActionBinding) -> str:
-        return self._requester.request(binding)
-
-    async def submit(
-        self,
-        binding: ActionBinding,
-        command: Mapping[str, Any],
-        *,
-        approval_required: bool,
-        now: datetime,
-    ) -> SubmitReport:
-        if approval_required:
-            self._policy.required.add(binding.action_id)
-        checked: list[str] = []
-        token = _CHECKED.set(checked)
-        try:
-            submission = self._guard.submit(binding, command, now=now)
-        finally:
-            _CHECKED.reset(token)
-        return SubmitReport(submission, checked[-1] if checked else None)
-
-    async def verify(self, request: EffectRequest) -> Attempt:
-        return verify_attempt(request, self._effects)
-
-
 @dataclass(frozen=True)
 class WorkflowResult:
     """How one instance ended.
@@ -289,6 +199,7 @@ async def run_protected_action(
     runtime: WorkflowRuntime,
     approval_timeout: timedelta,
     verification: VerificationPolicy,
+    observer: Callable[[str], None] | None = None,
 ) -> WorkflowResult:
     """Run one instance for one action.
 
@@ -306,6 +217,8 @@ async def run_protected_action(
         raise MalformedRequest("/command")
     request = EffectRequest.from_command(binding, content)
     run = _Run(workflow_id, binding, content, request, activities, runtime)
+    if observer is not None:
+        run.observe(observer)
     return await run.execute(approval_timeout, verification)
 
 
@@ -332,6 +245,17 @@ class _Run:
         self.cancel_requested = False
         self.guard_reasons: tuple[Reason, ...] = ()
         self.ignored = 0
+        self.observer: Callable[[str], None] | None = None
+
+    def observe(self, observer: Callable[[str], None]) -> None:
+        self.observer = observer
+        for state in self.lifecycle:
+            observer(state)
+
+    def _enter(self, state: str) -> None:
+        self.lifecycle.append(state)
+        if self.observer is not None:
+            self.observer(state)
 
     async def execute(
         self, approval_timeout: timedelta, verification: VerificationPolicy
@@ -359,6 +283,8 @@ class _Run:
         self, timeout: timedelta, verification: VerificationPolicy
     ) -> WorkflowResult:
         """Ask once, then on each matching wake-up let the guard judge the facts."""
+        if (ended := await self._stop_before_send()) is not None:
+            return ended  # cancelled already: ask nobody
         try:
             ref = await self.activities.request_approval(self.binding)
         except Exception:
@@ -387,7 +313,7 @@ class _Run:
                     continue
             except Exception:
                 return self._not_sent(WorkflowState.FAILED)
-            self.lifecycle.append(WorkflowState.RUNNING.value)
+            self._enter(WorkflowState.RUNNING.value)
             if (ended := await self._stop_before_send()) is not None:
                 return ended
             resolved = self._resolve(await self._submit(True), may_wait=True)
@@ -481,7 +407,7 @@ class _Run:
                 except Exception:
                     last = interrupted
                     break
-                self.lifecycle.append(WorkflowState.RUNNING.value)
+                self._enter(WorkflowState.RUNNING.value)
             try:
                 answer = await self.activities.verify(self.request)
             except Exception:
@@ -515,7 +441,7 @@ class _Run:
         )
 
     def _waiting(self, reason: WaitReason) -> None:
-        self.lifecycle.append(f"{WorkflowState.WAITING.value}:{reason.value}")
+        self._enter(f"{WorkflowState.WAITING.value}:{reason.value}")
 
     def _not_sent(
         self,
@@ -530,7 +456,7 @@ class _Run:
         outcome: AutomationOutcome | None,
         end_reason: WorkflowEndReason | None,
     ) -> WorkflowResult:
-        self.lifecycle.append(state.value)
+        self._enter(state.value)
         return WorkflowResult(
             self.workflow_id,
             DEFINITION_ID,
@@ -556,6 +482,14 @@ _STATE_FOR = {
     OutcomeState.REJECTED: WorkflowState.FAILED,
     OutcomeState.FAILED_KNOWN: WorkflowState.FAILED,
 }
+
+
+def __getattr__(name: str) -> Any:
+    if name == "GuardActivities":
+        from automation.activities import GuardActivities
+
+        return GuardActivities
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 __all__ = [

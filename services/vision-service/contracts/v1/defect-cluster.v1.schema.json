@@ -1,0 +1,341 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:cap:vision:defect-cluster:v1",
+ "title": "DefectCluster.v1 payload (IC-VIS-005; DefectClusterUpdated)",
+ "description": "Cross-serialized-component recurrence of one structured or unknown spatial pattern at a similar place within a time window (WP-VIS-006; FR-VIS-010). Each payload is the full current membership snapshot; cluster_id is stable while the cluster grows. Vision perception evidence for RCA: never a quality excursion, hold, disposition or root cause.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "event_type",
+  "schema_version",
+  "cluster_id",
+  "world_id",
+  "representative_pattern",
+  "member_patterns",
+  "member_inspections",
+  "member_serialized_components",
+  "embedding_centroid",
+  "spatial_statistics",
+  "time_window",
+  "review_required",
+  "analysis_identity",
+  "updated_at"
+ ],
+ "properties": {
+  "event_type": {
+   "const": "vision.defect-cluster"
+  },
+  "schema_version": {
+   "const": 1
+  },
+  "cluster_id": {
+   "$ref": "#/$defs/uuid"
+  },
+  "world_id": {
+   "description": "All members belong to this one world; worlds are never mixed.",
+   "$ref": "#/$defs/opaque_id"
+  },
+  "representative_pattern": {
+   "enum": [
+    "LOCAL_CLUSTER",
+    "RING",
+    "LINEAR_SCRATCH",
+    "MIXED",
+    "UNKNOWN_PATTERN"
+   ]
+  },
+  "member_patterns": {
+   "type": "array",
+   "minItems": 2,
+   "maxItems": 4096,
+   "uniqueItems": true,
+   "items": {
+    "$ref": "#/$defs/uuid"
+   }
+  },
+  "member_inspections": {
+   "description": "InspectionObservation ids of the member patterns, in member order.",
+   "type": "array",
+   "minItems": 2,
+   "maxItems": 4096,
+   "items": {
+    "$ref": "#/$defs/uuid"
+   }
+  },
+  "member_serialized_components": {
+   "type": "array",
+   "minItems": 2,
+   "maxItems": 4096,
+   "uniqueItems": true,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "serialized_component_id",
+     "lot_id"
+    ],
+    "properties": {
+     "serialized_component_id": {
+      "$ref": "#/$defs/opaque_id"
+     },
+     "lot_id": {
+      "$ref": "#/$defs/opaque_id"
+     }
+    }
+   }
+  },
+  "embedding_centroid": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "method",
+    "dimension",
+    "vector"
+   ],
+   "properties": {
+    "method": {
+     "const": "occupancy-grid-8x8+class-mix/v1"
+    },
+    "dimension": {
+     "const": 68
+    },
+    "vector": {
+     "type": "array",
+     "minItems": 68,
+     "maxItems": 68,
+     "items": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+     }
+    }
+   }
+  },
+  "spatial_statistics": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "member_count",
+    "component_count",
+    "centroid",
+    "centroid_spread",
+    "min_similarity_to_centroid",
+    "mean_similarity_to_centroid"
+   ],
+   "properties": {
+    "member_count": {
+     "type": "integer",
+     "minimum": 2
+    },
+    "component_count": {
+     "type": "integer",
+     "minimum": 2
+    },
+    "centroid": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "x",
+      "y"
+     ],
+     "properties": {
+      "x": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "y": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    },
+    "centroid_spread": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "min_similarity_to_centroid": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "mean_similarity_to_centroid": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    }
+   }
+  },
+  "time_window": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "start",
+    "end"
+   ],
+   "properties": {
+    "start": {
+     "$ref": "#/$defs/instant"
+    },
+    "end": {
+     "$ref": "#/$defs/instant"
+    }
+   }
+  },
+  "review_required": {
+   "type": "boolean"
+  },
+  "analysis_identity": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "analyzer_version",
+    "spatial_policy_version",
+    "source_pipeline_identities"
+   ],
+   "properties": {
+    "analyzer_version": {
+     "const": "vision-spatial-pattern/1"
+    },
+    "spatial_policy_version": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{1,63}@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "source_pipeline_identities": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "description": "Evaluated pipeline identity (02 VIS-E11): ModelVersion + PreprocessingVersion + ThresholdPolicyVersion + OutputSchemaVersion.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "models",
+       "preprocessing_version",
+       "threshold_policy_version",
+       "output_schema_version"
+      ],
+      "properties": {
+       "models": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 16,
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "task",
+          "model_package_id",
+          "model_version"
+         ],
+         "properties": {
+          "task": {
+           "description": "BASELINE_ALGORITHM is a simple generic algorithm permitted before promoted ModelPackages exist (05 DEP-059, F2).",
+           "enum": [
+            "CLASSIFICATION",
+            "LOCALIZATION",
+            "SEGMENTATION",
+            "ANOMALY_DETECTION",
+            "BASELINE_ALGORITHM"
+           ]
+          },
+          "model_package_id": {
+           "$ref": "#/$defs/opaque_id"
+          },
+          "model_version": {
+           "$ref": "#/$defs/opaque_id"
+          }
+         }
+        }
+       },
+       "preprocessing_version": {
+        "$ref": "#/$defs/opaque_id"
+       },
+       "threshold_policy_version": {
+        "$ref": "#/$defs/opaque_id"
+       },
+       "output_schema_version": {
+        "const": "vision.inspection-observation.v1"
+       }
+      }
+     }
+    }
+   }
+  },
+  "updated_at": {
+   "$ref": "#/$defs/instant"
+  }
+ },
+ "$defs": {
+  "artifact_identity": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ref_schema",
+    "artifact_id",
+    "version",
+    "artifact_type",
+    "checksum"
+   ],
+   "properties": {
+    "ref_schema": {
+     "const": "cap.artifact-ref/v1"
+    },
+    "artifact_id": {
+     "$ref": "#/$defs/uuid"
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "artifact_type": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,63}$"
+    },
+    "checksum": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "algorithm",
+      "value"
+     ],
+     "properties": {
+      "algorithm": {
+       "enum": [
+        "sha256"
+       ]
+      },
+      "value": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    }
+   }
+  },
+  "uuid": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  },
+  "opaque_id": {
+   "type": "string",
+   "pattern": "^\\S+$",
+   "maxLength": 128
+  },
+  "optional_id": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\S+$",
+   "maxLength": 128
+  },
+  "instant": {
+   "description": "UTC RFC 3339 instant.",
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+  }
+ }
+}

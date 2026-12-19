@@ -294,6 +294,8 @@ def test_repository_registry_loads_and_verifies() -> None:
         "simulator.dispatch-outcome.v1",
         "simulator.operational-history-export.v3",
         "simulator.physical-facility-state.v1",
+        "vision.defect-cluster.v1",
+        "vision.defect-pattern.v1",
         "vision.inspection-observation.v1",
     )
     registry.verify(REPO)
