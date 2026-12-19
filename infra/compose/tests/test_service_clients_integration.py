@@ -37,8 +37,7 @@ DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
 POLICY_READER_SCOPE_AUDIENCES = {
-    "core:facility-state:read": "manufacturing-core",
-    "core:active-schedule:read": "manufacturing-core",
+    "core:dispatch-policy-facts:read": "manufacturing-core",
     "scheduler:dispatch-facts:read": "manufacturing-scheduler",
     "validator:schedule-evidence:read": "schedule-validator",
     "simulator:physical-state:read": "manufacturing-simulator",

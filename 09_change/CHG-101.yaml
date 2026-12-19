@@ -16,15 +16,15 @@ CHG-101:
   conditions:
     - The trusted issuer is exactly http://keycloak:8080/realms/cap-platform and is checked against the canonical Keycloak realm configuration.
     - The dedicated client is exactly cap-automation-policy-reader and is read-only.
-    - Reuse the existing core:facility-state:read scope and manufacturing-core audience for core.facility-state-query.v1.
-    - Add core:active-schedule:read with manufacturing-core audience, scheduler:dispatch-facts:read with manufacturing-scheduler audience, validator:schedule-evidence:read with schedule-validator audience, and simulator:physical-state:read with manufacturing-simulator audience only where the owning producer exposes the exact read contract.
+    - The Core policy reader uses only core:dispatch-policy-facts:read with manufacturing-core audience; the narrow additive query returns only the requested lot execution facts and its current active-schedule binding. The broader facility-state contract is not granted to Automation.
+    - Add core:dispatch-policy-facts:read with manufacturing-core audience, scheduler:dispatch-facts:read with manufacturing-scheduler audience, validator:schedule-evidence:read with schedule-validator audience, and simulator:physical-state:read with manufacturing-simulator audience only where the owning producer exposes the exact read contract.
     - One producer token is requested and validated per resource with exactly that resource's scope and audience; callers reject wrong issuer, audience, client, scope, world, run, branch, stale or mismatched revision, missing or contradictory facts, and unavailable producers.
     - Policy revision and rules are loaded from the canonical versioned authority-policy artifact in the trusted Automation deployment; no caller-supplied policy authority is accepted.
     - cap-automation-dispatch remains restricted to core:lot:dispatch and DispatchLot@v1. The policy reader receives no Core mutation capability, schedule activation scope, wildcard, Oracle access or unrelated read.
     - This CHG grants no activation, dispatch or approval by itself and creates no producer readiness claim. Any absent authenticated producer API remains fail-closed until implemented and verified under its canonical owner WP.
   scope:
-    - Declare cap-automation-policy-reader with only the five listed read scopes; generate and distribute its secret only to the trusted Automation runtime.
-    - Preserve the existing Core facility-state contract and add an exact Core active-schedule read contract only under WP-CORE-003 ownership.
+    - Declare cap-automation-policy-reader with only the four listed read scopes; generate and distribute its secret only to the trusted Automation runtime.
+    - Implement the focused core.dispatch-policy-facts.v1 query under WP-CORE-003 ownership; internally reuse Core facility-state and active-schedule authorities without exposing an all-facility snapshot to Automation.
     - Add authenticated current dispatch-fact read contracts under canonical Scheduler, Validator and Simulator producer ownership; each contract is read-only and binds exact world/run/PRIMARY branch, producer revision and freshness provenance.
     - Implement resource-token providers and the production PolicyContextPort composition root under WP-AUTO-003; request separate audience-specific tokens and fail closed on any producer or validation error.
     - Keep policy rules local to the canonical immutable authority-policy revision; do not add a network permission where no separate policy producer exists.
@@ -38,12 +38,12 @@ CHG-101:
   affected_requirements: [FR-SEC-002, FR-AUTO-004, FR-AUTO-010, FR-CORE-004, FR-SCH-005, FR-SIM-006]
   affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-AUTO-WORKFLOW, ARCH-CORE-CMD, ARCH-SCH, ARCH-SIM-ENGINE]
   affected_contracts:
-    - id: core.facility-state-query.v1
-      compatibility: REUSED
-      consumers_reviewed: [Automation policy context]
-    - id: core.active-schedule-query.v1
+    - id: core.dispatch-policy-facts.v1
       compatibility: ADDITIVE
       consumers_reviewed: [Automation policy context]
+    - id: core.facility-state-query.v1
+      compatibility: REUSED
+      consumers_reviewed: [Twin] 
     - id: scheduler.dispatch-facts-query.v1
       compatibility: ADDITIVE
       consumers_reviewed: [Automation policy context]
@@ -72,7 +72,7 @@ CHG-101:
     limitation: "Registering read capabilities does not prove that producer transports exist or that any producer is current. No positive policy context or DispatchLot acceptance is enabled until all authenticated producer interfaces return complete, current, mutually consistent facts."
   security_authority_impact: "Adds one dedicated read-only principal with only resource-specific read scopes. cap-automation-dispatch receives no new scopes and remains DispatchLot@v1 execution-only."
   rollout: Reconcile Keycloak client/scopes, deploy producer endpoints and Automation transports independently under their canonical WPs, then enable the context composition only after exact live token and negative-path verification.
-  rollback: Remove the five optional read-scope assignments and disable cap-automation-policy-reader; retain producer contracts and preserve all existing dispatch/schedule history.
+  rollback: Remove the four optional read-scope assignments and disable cap-automation-policy-reader; retain producer contracts and preserve all existing dispatch/schedule history.
   required_rerun: [Keycloak exact scope/audience integration tests, producer authentication denial suites, Automation trusted-context tests, real authenticated end-to-end dispatch with Simulator correspondence, denied/replay effect checks.]
   documentation_updates: [09_change/CHG-101.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
   freeze_context: PRE_M6

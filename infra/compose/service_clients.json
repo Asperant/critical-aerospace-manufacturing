@@ -24,9 +24,9 @@
       "description": "Read only core.simulator-identity-snapshot.v1 under CHG-094"
     },
     {
-      "name": "core:active-schedule:read",
+      "name": "core:dispatch-policy-facts:read",
       "audience": "manufacturing-core",
-      "description": "Read current Core active-schedule facts under CHG-101"
+      "description": "Read the exact Core lot and active-schedule facts needed for DispatchLot policy under CHG-101"
     },
     {
       "name": "scheduler:dispatch-facts:read",
@@ -89,8 +89,7 @@
       "name": "CHG-101 read-only Automation policy context principal",
       "secret_env": "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
       "optional_scopes": [
-        "core:facility-state:read",
-        "core:active-schedule:read",
+        "core:dispatch-policy-facts:read",
         "scheduler:dispatch-facts:read",
         "validator:schedule-evidence:read",
         "simulator:physical-state:read"

@@ -27,8 +27,7 @@ DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
 POLICY_READER_SCOPES = {
-    "core:facility-state:read",
-    "core:active-schedule:read",
+    "core:dispatch-policy-facts:read",
     "scheduler:dispatch-facts:read",
     "validator:schedule-evidence:read",
     "simulator:physical-state:read",
@@ -153,7 +152,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"scope {DISPATCH_SCOPE} created",
         f"scope {SCHEDULE_ACTIVATION_SCOPE} created",
         f"scope {SIMULATOR_IDENTITY_SCOPE} created",
-        "scope core:active-schedule:read created",
+        "scope core:dispatch-policy-facts:read created",
         "scope scheduler:dispatch-facts:read created",
         "scope validator:schedule-evidence:read created",
         "scope simulator:physical-state:read created",
@@ -182,8 +181,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-simulator-history removed default profile",
         "client cap-simulator-history removed default roles",
         "client cap-automation-policy-reader created",
-        "client cap-automation-policy-reader granted optional core:facility-state:read",
-        "client cap-automation-policy-reader granted optional core:active-schedule:read",
+        "client cap-automation-policy-reader granted optional core:dispatch-policy-facts:read",
         "client cap-automation-policy-reader granted optional scheduler:dispatch-facts:read",
         "client cap-automation-policy-reader granted optional validator:schedule-evidence:read",
         "client cap-automation-policy-reader granted optional simulator:physical-state:read",
@@ -370,8 +368,7 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
 def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
     scopes = {scope["name"]: scope["audience"] for scope in DECLARATION["scopes"]}
     assert {name: scopes[name] for name in POLICY_READER_SCOPES} == {
-        "core:facility-state:read": "manufacturing-core",
-        "core:active-schedule:read": "manufacturing-core",
+        "core:dispatch-policy-facts:read": "manufacturing-core",
         "scheduler:dispatch-facts:read": "manufacturing-scheduler",
         "validator:schedule-evidence:read": "schedule-validator",
         "simulator:physical-state:read": "manufacturing-simulator",
