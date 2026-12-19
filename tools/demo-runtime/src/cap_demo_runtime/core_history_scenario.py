@@ -108,7 +108,9 @@ def _scenario_from_core_snapshot(
                 )
             components_by_lot[component.lot_id].append(component.id)
         if not any(components_by_lot.values()):
-            raise ScenarioLibraryError("canonical Core serialized components are required")
+            raise ScenarioLibraryError(
+                "canonical Core serialized components are required"
+            )
         component_bindings = tuple(
             (lot_id, tuple(sorted(component_ids)))
             for lot_id, component_ids in sorted(components_by_lot.items())

@@ -197,7 +197,10 @@ def test_component_history_uses_exact_core_component_bindings_and_revision() -> 
         source=query,
     )
 
-    assert query.requests[0].simulation_run_id == "core-component-history-input-snapshot-v1"
+    assert (
+        query.requests[0].simulation_run_id
+        == "core-component-history-input-snapshot-v1"
+    )
     assert query.requests[1].simulation_run_id == bundle["runs"][0]["simulation_run_id"]
     assert bundle["scenario"]["scenario_id"] == CORE_BOUND_COMPONENT_HISTORY_SCENARIO_ID
     component_ops = [
@@ -213,7 +216,10 @@ def test_component_history_uses_exact_core_component_bindings_and_revision() -> 
             "id": "TEST-COMPONENT-1",
             "revision": "component-r1",
         }
-        assert record["event"]["attributes"]["serialized_component_id"] == "TEST-COMPONENT-1"
+        assert (
+            record["event"]["attributes"]["serialized_component_id"]
+            == "TEST-COMPONENT-1"
+        )
         assert record["world_id"] == "TEST-WORLD"
         assert record["branch_id"] == "PRIMARY"
         assert record["simulation_time"]["unit"] == "us"
@@ -221,7 +227,9 @@ def test_component_history_uses_exact_core_component_bindings_and_revision() -> 
     assert bundle["oracle_data_included"] is False
 
 
-def test_component_history_requires_core_components_and_keeps_old_scenario_digest() -> None:
+def test_component_history_requires_core_components_and_keeps_old_scenario_digest() -> (
+    None
+):
     query = CoreQuery(no_components=True)
     with pytest.raises(ValueError, match="canonical Core serialized components"):
         export_core_bound_component_history(
@@ -242,7 +250,9 @@ def test_component_history_requires_core_components_and_keeps_old_scenario_diges
     assert new_scenario.component_bindings == (("TEST-LOT-1", ("TEST-COMPONENT-1",)),)
 
 
-def test_component_history_fails_if_core_identity_revisions_change_between_queries() -> None:
+def test_component_history_fails_if_core_identity_revisions_change_between_queries() -> (
+    None
+):
     with pytest.raises(ValueError, match="identity facts changed"):
         export_core_bound_component_history(
             SeedSet("single-development", "1.0.0", (7,)),

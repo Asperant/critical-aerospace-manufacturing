@@ -13,6 +13,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any, TypedDict, cast
 
 from manufacturing_simulator.scenario_library import (
+    ExportedEvent,
+    HistoryRecord,
     ScenarioLibraryError,
     ScenarioVersion,
     SeedSet,
@@ -149,10 +151,10 @@ def export_operational_history_v3(
     source = export_operational_history(scenario, seed_set, max_events=max_events)
     if scenario.component_bindings:
         components_by_lot = dict(scenario.component_bindings)
-        expanded_records: list[dict[str, Any]] = []
+        expanded_records: list[HistoryRecord] = []
         for raw_record in source["records"]:
-            record = cast(dict[str, Any], raw_record)
-            event = cast(dict[str, Any], record["event"])
+            record = cast(HistoryRecord, raw_record)
+            event = cast(ExportedEvent, record["event"])
             attributes = cast(dict[str, str], event.get("attributes", {}))
             lot_id = attributes.get("lot_id")
             component_ids = (
@@ -162,7 +164,7 @@ def export_operational_history_v3(
                 expanded_records.append(record)
                 continue
             for component_id in component_ids:
-                component_event = {
+                component_event: ExportedEvent = {
                     **event,
                     "attributes": {
                         **attributes,
