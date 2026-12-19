@@ -1161,7 +1161,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-SNAPCON |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/operational-twin/` SchedulingSnapshot provider and Core source adapter; `tools/demo-runtime/src/cap_demo_runtime/twin_scheduling_server.py` authenticated runtime composition |
 
 **Purpose.** Provide the stable read surface used by UI, AI and Scheduler, including the SchedulingSnapshot contract.
 
