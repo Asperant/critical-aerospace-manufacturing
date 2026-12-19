@@ -177,8 +177,9 @@ attempt and an explicit timeout; a possibly sent command is reconciled, never re
 `decision_recorded` signal only wakes the workflow. The guard reads the actual approval again.
 Engine cancellation before a possible send stops this instance without an action outcome;
 after a possible send it preserves effect verification. Termination proves no business outcome.
-Unsupported duration/deadline values fail before activities rather than repeatedly failing a
-workflow task. Submit admission uses the injected trusted UTC activity clock, not workflow,
+A duration whose deadline exceeds the calendar fails the workflow before activities. A raw
+payload with a non-positive duration, or one too large for a `timedelta`, is refused while the
+input is decoded: the workflow task keeps failing and the instance stays open. Submit admission uses the injected trusted UTC activity clock, not workflow,
 server or simulation timestamps.
 
 `workflow_context.WorkflowContext` carries exact world, correlation, causation, trace and
@@ -197,6 +198,17 @@ refuses to connect or start because real adapters and authenticated signalling a
 The internal lifecycle query is not published IC-AUTO-001; approval creation/notification and
 IC-AUTO-002 remain unavailable. A lost worker's process-local ledger is not durable idempotency;
 WP-AUTO-002 and real Core reconciliation remain required.
+
+`ProtectedActionInput.verify_attempts` (WP-AUTO-002, default 1) lets the engine retry only the
+read-only VERIFY activity when the activity itself fails or times out, for example after its
+worker is killed. An unavailable or missing effect is not an activity failure:
+`VerificationPolicy` governs it, and each of its attempts may use up to `verify_attempts`.
+Context and malformed-request errors are not retried; backoff is the SDK default. Validate,
+approval and submit keep one attempt, and no retry ever sends. A bad count is refused before the
+start call; from another client it fails the workflow before any activity. Exhausted attempts end
+UNKNOWN with manual intervention. No recovery time is promised: it depends on the caller's
+timeouts and needs runtime measurement. Core lookup, a pre-send effect check and an effect ledger
+do not exist.
 
 SDK tests use the pinned official test-server binary with activity/Core doubles. Both archive
 and binary hashes are checked before execution; a bad/missing download fails. Replay and

@@ -55,6 +55,7 @@ async def start_protected_action(
 ) -> WorkflowHandle[ProtectedActionWorkflow, WorkflowResult]:
     """Start the one instance of this action. A second start is rejected by the
     engine; that is not proof of the action's outcome anywhere else."""
+    request.require_verify_attempts()
     return await client.start_workflow(
         ProtectedActionWorkflow.run,
         request,

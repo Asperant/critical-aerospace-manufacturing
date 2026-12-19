@@ -2,8 +2,14 @@
 
 It runs the engine-neutral sequence in ``automation.workflow`` on Temporal's clock,
 timers and activities. It imports no guard, policy or network code. Every activity
-has one attempt and a bounded timeout, so a lost submit is "possibly sent" and is
+has a bounded timeout and one attempt, so a lost submit is "possibly sent" and is
 verified, never resent.
+
+The one exception is opt-in (WP-AUTO-002): ``verify_attempts`` above one lets the
+engine retry the read-only effect verification when its activity fails or times out,
+for example because its worker died. It reads canonical effects and sends nothing.
+An unavailable or missing effect is not an activity failure and is still governed by
+the ``VerificationPolicy``, each of whose attempts is one such activity.
 
 ``decision_recorded`` only wakes the workflow; the guard reads the approval in the
 submit activity. There is no authenticated cancellation transport, so no cancel
@@ -44,6 +50,10 @@ REQUEST_APPROVAL = "cap.automation.request-approval"
 SUBMIT = "cap.automation.submit"
 VERIFY = "cap.automation.verify"
 _ONCE = RetryPolicy(maximum_attempts=1)
+#: The engine's attempt count is a signed 32-bit integer, and zero means unlimited.
+_MAX_ATTEMPTS = 2**31 - 1
+#: Errors a repeated read cannot cure.
+_NOT_RETRIED = [ContextError.__name__, MalformedRequest.__name__]
 
 
 def _positive_duration(value: object, name: str) -> timedelta:
@@ -71,6 +81,17 @@ class ProtectedActionInput:
     verification: VerificationPolicy
     activity_timeout_seconds: float
     submit_timeout_seconds: float
+    #: Engine attempts of the VERIFY activity only; one keeps no retry. Typed ``Any``
+    #: so the converter cannot turn ``true`` or ``1.5`` into an integer.
+    verify_attempts: Any = 1
+
+    def require_verify_attempts(self) -> None:
+        """Checked at start and in the workflow, not on construction: an error
+        while the engine decodes its input would leave the workflow task failing
+        and the action's instance open."""
+        attempts = self.verify_attempts
+        if type(attempts) is not int or not 1 <= attempts <= _MAX_ATTEMPTS:
+            raise ValueError("verify_attempts: a positive 32-bit integer is required")
 
     def __post_init__(self) -> None:
         for name in (
@@ -165,6 +186,12 @@ class _Activities:
         self._request = request
         self._timeout = timedelta(seconds=request.activity_timeout_seconds)
         self._submit_timeout = timedelta(seconds=request.submit_timeout_seconds)
+        self._verify_retry = _ONCE
+        if request.verify_attempts > 1:
+            self._verify_retry = RetryPolicy(
+                maximum_attempts=request.verify_attempts,
+                non_retryable_error_types=_NOT_RETRIED,
+            )
 
     async def _call(
         self,
@@ -172,13 +199,14 @@ class _Activities:
         argument: object,
         result_type: type,
         timeout: timedelta | None = None,
+        retry: RetryPolicy = _ONCE,
     ) -> Any:
         return await workflow.execute_activity(
             name,
             argument,
             result_type=result_type,
             start_to_close_timeout=timeout or self._timeout,
-            retry_policy=_ONCE,
+            retry_policy=retry,
         )
 
     async def validate(
@@ -207,7 +235,7 @@ class _Activities:
 
     async def verify(self, request: EffectRequest) -> Attempt:
         argument = VerifyInput(self._request.context, self._request.binding, request)
-        return await self._call(VERIFY, argument, Attempt)
+        return await self._call(VERIFY, argument, Attempt, retry=self._verify_retry)
 
 
 @workflow.defn(name=WORKFLOW_NAME)
@@ -219,6 +247,7 @@ class ProtectedActionWorkflow:
     @workflow.run
     async def run(self, request: ProtectedActionInput) -> WorkflowResult:
         try:
+            request.require_verify_attempts()
             _require_deadlines(request, workflow.now())
             if workflow.info().workflow_id != workflow_id_for(request.binding):
                 raise ContextError("workflow id does not match the action")
