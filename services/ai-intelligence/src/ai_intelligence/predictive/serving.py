@@ -22,6 +22,8 @@ from cap_contracts import EventEnvelope
 from ..prediction import PredictionEventPublisher
 from .m2 import M2Example, M2Feature, M2Outcome
 from .m2_model_package import LoadedM2ModelPackage
+from .m3 import M3Input
+from .m3_model_package import LoadedM3ModelPackage
 from .model_package import LoadedM1ModelPackage
 
 
@@ -306,6 +308,70 @@ class M2PredictionAdapter:
             "input_quality": inputs.input_quality,
             "provenance": {
                 "inference_policy_version": inputs.inference_policy_version,
+                "preprocessing_version": None,
+            },
+        }
+
+
+class M3PredictionAdapter:
+    """Serve a digest-verified M3 package through PredictionGenerated v1."""
+
+    def __init__(self, package: LoadedM3ModelPackage) -> None:
+        self._package = package
+
+    def predict(self, inputs: object) -> Mapping[str, object]:
+        if not isinstance(inputs, M3Input):
+            raise PredictionServingError("M3 prediction input must be typed")
+        prediction = self._package.predictor.predict(
+            inputs,
+            model_version=self._package.model_version,
+            model_package_sha256=self._package.package_sha256,
+        )
+        return {
+            "event_type": "PredictionGenerated",
+            "schema_version": 1,
+            "prediction_id": str(uuid4()),
+            "prediction_type": PredictionType.M3.value,
+            "target": "pre-inspection-quality-risk",
+            "target_entity": {
+                "entity_type": "SerializedComponent",
+                "entity_id": prediction.component_id,
+                "entity_revision": prediction.component_revision,
+            },
+            "prediction_time": {
+                "clock": "SIMULATION",
+                "value": prediction.prediction_time,
+                "unit": inputs.simulation_time_unit,
+                "simulation_run_id": prediction.simulation_run_id,
+            },
+            "horizon": prediction.horizon,
+            "result_status": "PREDICTED",
+            "value": {
+                "kind": "PROBABILITY",
+                "value": prediction.risk_probability,
+            },
+            "uncertainty": {
+                "kind": "CALIBRATED_PROBABILITY",
+                "probability": prediction.risk_probability,
+            },
+            "model_identity": {
+                "model_version": prediction.model_version,
+                "model_package_sha256": prediction.model_package_sha256,
+                "feature_set_version": prediction.feature_set_version,
+                "calibration_version": prediction.calibration_version,
+                "prediction_schema_version": "ai.prediction.v1",
+            },
+            "generated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "valid_until": None,
+            "input_context": {
+                "world_id": prediction.world_id,
+                "input_revision": prediction.input_revision,
+                "base_twin_revision": None,
+                "simulation_run_id": prediction.simulation_run_id,
+            },
+            "input_quality": "COMPLETE",
+            "provenance": {
+                "inference_policy_version": None,
                 "preprocessing_version": None,
             },
         }
