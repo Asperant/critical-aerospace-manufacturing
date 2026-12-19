@@ -186,3 +186,25 @@ Resume its dependent integration only when #377's agreed schemas and producer
 are available on main; apply the migration renumbering dictated by the actual
 merge sequence before either colliding branch is merged. No implementation,
 migration, or test files were changed for this checkpoint.
+
+### 2026-12-19 current-main resume
+
+Current main is `2863af13c7edd06e73b10e6ac0fc5fbc3110c968` after PRs #506,
+#507 and #508. PR #377 has merged, and the current branch implements the
+versioned `ExecuteApprovedReworkDirective.v1` handler against its published
+request, verification-result and consumption-receipt schemas. Its exact binding,
+current revision/route/visit/operation checks, expiry, durable idempotency,
+append-only genealogy and transactional Core write are covered in the branch's
+unit, contract and PostgreSQL integration tests; verifier and consumption
+remain distinct from proof of execution, with no cross-service atomicity claim.
+
+The two historical `0008` collisions are resolved by a sequential plan matching
+the current PR work: #426 now carries Alembic revision
+`0010_material_hold_released_outbox` after `0009_schedule_activation`; this
+branch renames only its unmerged additive migration to
+`0011_approved_rework_command`, with down-revision `0010_material_hold_released_outbox`.
+Existing revisions are unchanged and the single-head Alembic graph must be
+verified after #426 merges. PR #426 head `bb02b10ab82d226d9d034041a2915cb98c6289ae`
+is rerunning required CI after the base advanced to #508. This WP-CORE-004
+worktree is at `0fc1525a50550c64e08bb8a477c371cff73ed945`; its implementation
+has not yet been pushed to PR #445 or tested against the merged #426 migration.
