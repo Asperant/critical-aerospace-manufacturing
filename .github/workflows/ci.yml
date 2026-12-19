@@ -182,6 +182,9 @@ jobs:
       - name: M1 predictive model contract tests (WP-ML-002)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py services/ai-intelligence/tests/test_m1_history.py -q -p pytest_quarantine
 
+      - name: M1 model package serving tests (WP-ML-005)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_model_package_serving.py -q -p pytest_quarantine
+
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
       - name: Projectctl changed-scope regressions (PR)
