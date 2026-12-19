@@ -234,7 +234,9 @@ def test_unknown_epistemic_class_fails_before_projection_effect() -> None:
     assert projector.query("Lot", "LOT-1") is None
 
 
-def schedule_event(event_id: str, *, invalidated: bool = False, **changes) -> ProjectionEvent:
+def schedule_event(
+    event_id: str, *, invalidated: bool = False, **changes
+) -> ProjectionEvent:
     activated = {
         "event_type": "planning.schedule-activated",
         "schema_version": 1,

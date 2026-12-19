@@ -123,7 +123,9 @@ def _set_entity(
     epistemic_class: str | None = None,
     **fields: Any,
 ) -> None:
-    epistemic_class = event.payload.get("epistemic_class", epistemic_class or "OBSERVED")
+    epistemic_class = event.payload.get(
+        "epistemic_class", epistemic_class or "OBSERVED"
+    )
     if epistemic_class not in EPISTEMIC_CLASSES:
         raise AdmissionError("epistemic_class: unsupported class")
     key = _entity_key(event)
@@ -194,20 +196,41 @@ def _quality(state: ProjectionState, event: ProjectionEvent) -> None:
 
 _ACTIVATED_KEYS = frozenset(
     {
-        "event_type", "schema_version", "aggregate_type", "aggregate_id",
-        "aggregate_version", "world_id", "activation_id", "proposal_id",
-        "schedule_id", "schedule_revision", "run_id", "branch_id",
-        "source_revision", "source_digest", "validator_evidence_id",
-        "validator_evidence_digest", "approval_id", "approver_id",
+        "event_type",
+        "schema_version",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "world_id",
+        "activation_id",
+        "proposal_id",
+        "schedule_id",
+        "schedule_revision",
+        "run_id",
+        "branch_id",
+        "source_revision",
+        "source_digest",
+        "validator_evidence_id",
+        "validator_evidence_digest",
+        "approval_id",
+        "approver_id",
         "policy_revision",
     }
 )
 _INVALIDATED_KEYS = frozenset(
     {
-        "event_type", "schema_version", "aggregate_type", "aggregate_id",
-        "aggregate_version", "world_id", "activation_id", "schedule_id",
-        "schedule_revision", "activated_source_revision",
-        "current_source_revision", "reason",
+        "event_type",
+        "schema_version",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "world_id",
+        "activation_id",
+        "schedule_id",
+        "schedule_revision",
+        "activated_source_revision",
+        "current_source_revision",
+        "reason",
     }
 )
 
@@ -216,7 +239,9 @@ def _schedule(state: ProjectionState, event: ProjectionEvent) -> None:
     payload = event.payload
     activated = event.event_type == "planning.schedule-activated"
     invalidated = event.event_type == "planning.schedule-invalidated"
-    expected = _ACTIVATED_KEYS if activated else _INVALIDATED_KEYS if invalidated else None
+    expected = (
+        _ACTIVATED_KEYS if activated else _INVALIDATED_KEYS if invalidated else None
+    )
     if expected is None or set(payload) != expected:
         raise AdmissionError("schedule payload: unsupported or incomplete contract")
     if (
@@ -231,8 +256,14 @@ def _schedule(state: ProjectionState, event: ProjectionEvent) -> None:
         or payload.get("branch_id", event.branch_id) != event.branch_id
     ):
         raise AdmissionError("schedule payload: aggregate or scope mismatch")
-    text_fields = (
-        tuple(expected - {"schema_version", "aggregate_version", "source_digest", "validator_evidence_digest"})
+    text_fields = tuple(
+        expected
+        - {
+            "schema_version",
+            "aggregate_version",
+            "source_digest",
+            "validator_evidence_digest",
+        }
     )
     if any(
         not isinstance(payload.get(name), str)
