@@ -247,9 +247,9 @@ class ReworkHistoryRepository:
                 raise CommandRejected(
                     "STALE", "component revision changed during approval"
                 )
-            directive = self._directive(
-                record.directive_id, component_id, for_update=True
-            )
+            # The component advisory lock above serializes executions, while
+            # rework_directive is append-only and has no runtime UPDATE grant.
+            directive = self._directive(record.directive_id, component_id)
             self._validate_binding_directive(binding, directive)
             self._validate_route_context(directive)
             if self._directive_has_command(directive.id):
@@ -366,13 +366,9 @@ class ReworkHistoryRepository:
             ),
         )
 
-    def _directive(
-        self, directive_id: str, component_id: str, *, for_update: bool = False
-    ) -> ReworkDirective:
-        suffix = " FOR UPDATE" if for_update else ""
+    def _directive(self, directive_id: str, component_id: str) -> ReworkDirective:
         row = self.connection.execute(
-            "SELECT * FROM core.rework_directive WHERE id = %s AND component_id = %s"
-            + suffix,
+            "SELECT * FROM core.rework_directive WHERE id = %s AND component_id = %s",
             (directive_id, component_id),
         ).fetchone()
         if row is None:

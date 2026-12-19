@@ -21,6 +21,7 @@ from manufacturing_core.approved_rework import (
 )
 from manufacturing_core.commands import (
     CommandRejected,
+    CommandTarget,
     CommandType,
     FreshnessPrecondition,
     OutcomeStatus,
@@ -320,37 +321,44 @@ class ApprovalTransport:
 
         self.verify_calls += 1
         self.request = ApprovalVerificationRequestV1.model_validate(request)
-        binding_digest = approval_binding_sha256(self.request.binding)
+        verified_request = self.request
+        assert verified_request is not None
+        binding_digest = approval_binding_sha256(verified_request.binding)
         return ApprovalVerificationResultV1(
             schema_version="approval-verification-result.v1",
-            approval_request_id=self.request.approval_request_id,
+            approval_request_id=verified_request.approval_request_id,
             approval_record_ids=("approval-record-1", "approval-record-2"),
             binding_sha256=("0" * 64 if self.bad_digest else binding_digest),
-            authenticated_consumer_id=self.request.authenticated_consumer_id,
+            authenticated_consumer_id=verified_request.authenticated_consumer_id,
             approver_ids=("approver-1", "approver-2"),
-            policy_version=self.request.binding.policy_version,
-            expires_at=self.request.binding.expires_at,
+            policy_version=verified_request.binding.policy_version,
+            expires_at=datetime.fromisoformat(
+                verified_request.binding.expires_at.replace("Z", "+00:00")
+            ),
             verified_at=self.verified_at,
         )
 
     def consume(self, request):
         self.consume_calls += 1
-        assert self.request is not None
-        assert request == self.request
-        binding_digest = approval_binding_sha256(self.request.binding)
+        verified_request = self.request
+        assert verified_request is not None
+        assert request == verified_request
+        binding_digest = approval_binding_sha256(verified_request.binding)
         return ApprovalConsumptionReceiptV1(
             schema_version="approval-consumption-receipt.v1",
             consumption_id="consumption-1",
-            approval_request_id=self.request.approval_request_id,
+            approval_request_id=verified_request.approval_request_id,
             approval_record_ids=("approval-record-1", "approval-record-2"),
             idempotency_key=(
                 "wrong-idempotency"
                 if self.bad_receipt
-                else self.request.binding.idempotency_key
+                else verified_request.binding.idempotency_key
             ),
             binding_sha256=binding_digest,
-            authenticated_consumer_id=self.request.authenticated_consumer_id,
-            expires_at=self.request.binding.expires_at,
+            authenticated_consumer_id=verified_request.authenticated_consumer_id,
+            expires_at=datetime.fromisoformat(
+                verified_request.binding.expires_at.replace("Z", "+00:00")
+            ),
             consumed_at=self.verified_at,
         )
 
@@ -422,11 +430,24 @@ def approved_rework_request(
         idempotency_key=key,
         world_id=binding.world_id,
         correlation_id="corr-" + uuid4().hex,
-        target={"entity_type": "SerializedComponent", "entity_id": component_id},
+        target=CommandTarget(
+            entity_type="SerializedComponent", entity_id=component_id
+        ),
         expected=FreshnessPrecondition(expected_revision=current_revision),
         approval_request_id="approval-request-" + uuid4().hex,
         binding=binding,
     )
+
+
+def assert_query_count(
+    connection: psycopg.Connection[DictRow],
+    query: LiteralString,
+    parameters: tuple[str, ...],
+    expected: int,
+) -> None:
+    row = connection.execute(query, parameters).fetchone()
+    assert row is not None
+    assert row["n"] == expected
 
 
 def test_approved_rework_command_is_durable_idempotent_and_append_only(
@@ -452,26 +473,23 @@ def test_approved_rework_command_is_durable_idempotent_and_append_only(
     assert verifier.request.model_dump(mode="json")[
         "binding"
     ] == request.binding.model_dump(mode="json")
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.command_idempotency WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 1
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.command_idempotency WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        1,
     )
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.command_outcome WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 1
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.command_outcome WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        1,
     )
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 1
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        1,
     )
     history = ReworkHistoryRepository(rework_connection).get(
         request.binding.target_scope.component_id or ""
@@ -489,12 +507,11 @@ def test_approved_rework_command_is_durable_idempotent_and_append_only(
     )
     assert replay.outcome_id == outcome.outcome_id
     assert verifier.verify_calls == verifier.consume_calls == 1
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 1
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        1,
     )
 
     conflicting = request.model_copy(update={"correlation_id": "different-correlation"})
@@ -509,12 +526,11 @@ def test_approved_rework_command_is_durable_idempotent_and_append_only(
     )
     assert conflict.status is OutcomeStatus.CONFLICT
     assert verifier.verify_calls == verifier.consume_calls == 1
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 1
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        1,
     )
 
 
@@ -538,12 +554,11 @@ def test_approved_rework_rejects_wrong_route_operation_before_hitl(
     assert outcome.status is OutcomeStatus.REJECTED
     assert outcome.error_code == "ROUTE_OPERATION_MISMATCH"
     assert verifier.verify_calls == verifier.consume_calls == 0
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 0
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        0,
     )
 
 
@@ -567,12 +582,11 @@ def test_approved_rework_rejects_verifier_binding_and_receipt_mismatch(
     assert outcome.status is OutcomeStatus.REJECTED
     assert outcome.error_code == "APPROVAL_BINDING_MISMATCH"
     assert verifier.verify_calls == 1 and verifier.consume_calls == 0
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 0
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        0,
     )
 
     second = approved_rework_request(rework_connection, now=now)
@@ -591,12 +605,11 @@ def test_approved_rework_rejects_verifier_binding_and_receipt_mismatch(
     assert rejected.status is OutcomeStatus.REJECTED
     assert rejected.error_code == "APPROVAL_RECEIPT_MISMATCH"
     assert bad_receipt.verify_calls == bad_receipt.consume_calls == 1
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (second.idempotency_key,),
-        ).fetchone()["n"]
-        == 0
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (second.idempotency_key,),
+        0,
     )
 
 
@@ -629,12 +642,11 @@ def test_approved_rework_requires_exact_permission_and_authenticated_actor(
             now=now,
         )
     assert verifier.verify_calls == verifier.consume_calls == 0
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.command_idempotency WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 0
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.command_idempotency WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        0,
     )
 
 
@@ -660,12 +672,11 @@ def test_approved_rework_rejects_expiry_before_verification(
     assert outcome.status is OutcomeStatus.REJECTED
     assert outcome.error_code == "APPROVAL_EXPIRED"
     assert verifier.verify_calls == verifier.consume_calls == 0
-    assert (
-        rework_connection.execute(
-            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()["n"]
-        == 0
+    assert_query_count(
+        rework_connection,
+        "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+        (request.idempotency_key,),
+        0,
     )
 
 
