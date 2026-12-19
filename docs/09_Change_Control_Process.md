@@ -1564,10 +1564,10 @@ PostgreSQL 18, NATS, duplicate-delivery and durable Twin integration tests pass.
 
 CHG-101 records the project-owner-approved dedicated read-only
 `cap-automation-policy-reader` principal for Automation's existing
-`TrustedDispatchPolicyContext`. It reuses `core:facility-state:read` and adds
-separate Core active-schedule, Scheduler dispatch-facts, independent Validator
-evidence and Simulator physical-state read capabilities, each with its own
-resource audience. Automation requests and validates one audience-specific token
+`TrustedDispatchPolicyContext`. It uses one focused Core dispatch-policy-facts read scope, plus separate
+Scheduler dispatch-facts, independent Validator evidence and Simulator
+physical-state read capabilities, each with its own resource audience. The broader
+Core facility-state capability is not assigned. Automation requests and validates one audience-specific token
 per producer. The immutable authority-policy artifact remains the source for
 policy revision and rules, so it receives no network credential.
 
