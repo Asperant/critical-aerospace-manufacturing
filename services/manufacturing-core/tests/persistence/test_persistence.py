@@ -137,6 +137,7 @@ def test_order_scheduling_facts_are_insert_only(
     connection: psycopg.Connection[DictRow],
 ) -> None:
     repo = CoreRepository(connection)
+    repo.insert(Equipment(id="E-1", revision="eq-r1"))
     repo.insert(sample_route())
     repo.insert(
         ProductionOrderWithSchedulingFacts(
