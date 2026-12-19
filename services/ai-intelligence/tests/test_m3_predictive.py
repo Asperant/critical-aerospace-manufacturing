@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from ai_intelligence.predictive.m3 import (
@@ -33,6 +34,11 @@ from ai_intelligence.predictive.m3 import (
     fit_machine_recipe_prior,
     fit_route_prior,
 )
+from ai_intelligence.predictive.m3_model_package import (
+    M3ModelPackageError,
+    load_m3_model_package,
+)
+from ai_intelligence.predictive.serving import M3PredictionAdapter
 
 FEATURE_NAMES = ("process_deviation", "telemetry_rms", "prior_inspection_count")
 
@@ -434,4 +440,47 @@ def test_model_package_hash_is_deterministic_and_binds_dataset_and_evaluation() 
     with pytest.raises(M3TrainingError, match="evaluation estimator mismatch"):
         M3ModelPackage.build(
             **{**args, "evaluation": replace(evaluation, estimator_sha256="0" * 64)}
+        )
+
+
+def test_m3_package_load_and_prediction_event_are_digest_and_version_bound() -> None:
+    import jsonschema
+
+    dataset = _dataset()
+    predictor = _b2(dataset)
+    package = M3ModelPackage.build(
+        model_version="m3-serving-fixture-v1",
+        training_run_id="m3-serving-fixture-run",
+        source_revision="d" * 40,
+        runtime_environment="fixture-only deterministic M3 baseline",
+        predictor=predictor,
+        evaluation=evaluate_m3(
+            predictor,
+            dataset,
+            inspection_budget_fraction=0.5,
+        ),
+        dataset=dataset,
+    )
+    loaded = load_m3_model_package(
+        package.to_json().encode(),
+        expected_package_sha256=package.artifact_sha256,
+        expected_model_version=package.model_version,
+    )
+    payload = M3PredictionAdapter(loaded).predict(
+        dataset.rows(M3Partition.TEST)[0].input
+    )
+    schema_path = Path(__file__).parents[1] / "contracts/v1/prediction.v1.schema.json"
+    jsonschema.validate(payload, json.loads(schema_path.read_text()))
+    assert payload["prediction_type"] == "M3"
+    assert payload["target"] == "pre-inspection-quality-risk"
+    assert payload["model_identity"]["model_package_sha256"] == package.artifact_sha256
+
+    tampered_version = package.to_json().replace(
+        package.model_version, "m3-altered-version"
+    )
+    with pytest.raises(M3ModelPackageError, match="model version differs"):
+        load_m3_model_package(
+            tampered_version.encode(),
+            expected_package_sha256=package.artifact_sha256,
+            expected_model_version=package.model_version,
         )
