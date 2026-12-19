@@ -12,7 +12,13 @@ import psycopg
 from cap_service_auth import ServiceAuthError
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from manufacturing_core.authz import CORE_COMMAND_PERMISSIONS
+from manufacturing_core.authz import (
+    CORE_COMMAND_PERMISSIONS,
+    evaluate_core_command,
+)
+from manufacturing_core.authz import (
+    Decision as CoreAuthzDecision,
+)
 from manufacturing_core.commands import (
     DispatchLot,
     OperationalCommandV1,
@@ -384,6 +390,12 @@ def create_app(
             principal.require_scope(SCHEDULE_ACTIVATION_SCOPE)
             if principal.scopes != frozenset({SCHEDULE_ACTIVATION_SCOPE}):
                 raise ServiceAuthError("SCOPE_SET_MISMATCH")
+            command_permission = CORE_COMMAND_PERMISSIONS["ActivateSchedule"]
+            if (
+                evaluate_core_command((command_permission,), "ActivateSchedule")
+                is not CoreAuthzDecision.ALLOW
+            ):
+                raise HTTPException(status_code=403, detail="Core authorization denied")
         except ServiceAuthError as exc:
             status = (
                 503
