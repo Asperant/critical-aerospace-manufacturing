@@ -116,8 +116,14 @@ def _entity_key(event: ProjectionEvent) -> tuple[str, str]:
     return event.aggregate_type, event.aggregate_id
 
 
-def _set_entity(state: ProjectionState, event: ProjectionEvent, **fields: Any) -> None:
-    epistemic_class = event.payload.get("epistemic_class", "OBSERVED")
+def _set_entity(
+    state: ProjectionState,
+    event: ProjectionEvent,
+    *,
+    epistemic_class: str | None = None,
+    **fields: Any,
+) -> None:
+    epistemic_class = event.payload.get("epistemic_class", epistemic_class or "OBSERVED")
     if epistemic_class not in EPISTEMIC_CLASSES:
         raise AdmissionError("epistemic_class: unsupported class")
     key = _entity_key(event)
@@ -186,10 +192,109 @@ def _quality(state: ProjectionState, event: ProjectionEvent) -> None:
     )
 
 
+_ACTIVATED_KEYS = frozenset(
+    {
+        "event_type", "schema_version", "aggregate_type", "aggregate_id",
+        "aggregate_version", "world_id", "activation_id", "proposal_id",
+        "schedule_id", "schedule_revision", "run_id", "branch_id",
+        "source_revision", "source_digest", "validator_evidence_id",
+        "validator_evidence_digest", "approval_id", "approver_id",
+        "policy_revision",
+    }
+)
+_INVALIDATED_KEYS = frozenset(
+    {
+        "event_type", "schema_version", "aggregate_type", "aggregate_id",
+        "aggregate_version", "world_id", "activation_id", "schedule_id",
+        "schedule_revision", "activated_source_revision",
+        "current_source_revision", "reason",
+    }
+)
+
+
+def _schedule(state: ProjectionState, event: ProjectionEvent) -> None:
+    payload = event.payload
+    activated = event.event_type == "planning.schedule-activated"
+    invalidated = event.event_type == "planning.schedule-invalidated"
+    expected = _ACTIVATED_KEYS if activated else _INVALIDATED_KEYS if invalidated else None
+    if expected is None or set(payload) != expected:
+        raise AdmissionError("schedule payload: unsupported or incomplete contract")
+    if (
+        payload.get("schema_version") != 1
+        or type(payload.get("schema_version")) is not int
+        or payload.get("aggregate_type") != "Schedule"
+        or payload.get("aggregate_id") != event.aggregate_id
+        or type(payload.get("aggregate_version")) is not int
+        or payload.get("aggregate_version") != event.aggregate_version
+        or payload.get("world_id") != event.world_id
+        or payload.get("schedule_id") != event.aggregate_id
+        or payload.get("branch_id", event.branch_id) != event.branch_id
+    ):
+        raise AdmissionError("schedule payload: aggregate or scope mismatch")
+    text_fields = (
+        tuple(expected - {"schema_version", "aggregate_version", "source_digest", "validator_evidence_digest"})
+    )
+    if any(
+        not isinstance(payload.get(name), str)
+        or not payload[name].strip()
+        or any(char.isspace() for char in payload[name])
+        for name in text_fields
+    ):
+        raise AdmissionError("schedule payload: nonblank identity required")
+    if activated:
+        for name in ("source_digest", "validator_evidence_digest"):
+            value = payload.get(name)
+            if (
+                not isinstance(value, str)
+                or len(value) != 71
+                or not value.startswith("sha256:")
+                or any(char not in "0123456789abcdef" for char in value[7:])
+            ):
+                raise AdmissionError("schedule payload: digest invalid")
+        _set_entity(
+            state,
+            event,
+            schedule_status="ACTIVE",
+            activation_id=payload["activation_id"],
+            proposal_id=payload["proposal_id"],
+            schedule_revision=payload["schedule_revision"],
+            run_id=payload["run_id"],
+            schedule_branch_id=payload["branch_id"],
+            source_revision=payload["source_revision"],
+            source_digest=payload["source_digest"],
+            validator_evidence_id=payload["validator_evidence_id"],
+            validator_evidence_digest=payload["validator_evidence_digest"],
+            approval_id=payload["approval_id"],
+            approver_id=payload["approver_id"],
+            policy_revision=payload["policy_revision"],
+            epistemic_class="ACTUAL",
+        )
+        return
+    current = state.entities.get(("Schedule", event.aggregate_id))
+    if (
+        current is None
+        or current.get("schedule_status") != "ACTIVE"
+        or current.get("activation_id") != payload.get("activation_id")
+        or current.get("schedule_revision") != payload.get("schedule_revision")
+        or current.get("source_revision") != payload.get("activated_source_revision")
+        or current.get("schedule_branch_id") != event.branch_id
+    ):
+        raise AdmissionError("schedule invalidation: active fact binding mismatch")
+    _set_entity(
+        state,
+        event,
+        schedule_status="INVALIDATED",
+        invalidation_reason=payload["reason"],
+        current_source_revision=payload["current_source_revision"],
+        epistemic_class="ACTUAL",
+    )
+
+
 HANDLERS: dict[str, Handler] = {
     "production": _production,
     "equipment": _equipment,
     "quality": _quality,
+    "planning": _schedule,
 }
 
 
