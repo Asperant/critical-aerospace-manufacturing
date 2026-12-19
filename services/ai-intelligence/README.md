@@ -21,6 +21,16 @@ is outside this boundary. A transport acknowledgement is not a manufacturing
 effect. Each M1/M2/M3 inference and ModelPackage adapter must supply its model
 output and exact input context before the common publisher can emit an event.
 
+`load_m1_model_package` verifies the trusted expected package digest, artifact
+digest, M1 schema version, estimator lineage and calibration binding before it
+reconstructs the calibrated predictor. `M1PredictionAdapter` maps one exact
+target/horizon and caller-supplied revision-bound feature context into the
+common M1 prediction shape. It rejects unknown targets and mismatched
+simulation-run bindings. The adapter does not resolve artifact references or
+choose the trusted package digest; deployment composition supplies those
+inputs, and `PredictionRuntime` plus the event publisher remains the final
+schema and envelope boundary.
+
 The three `prediction.m*.json` registry fixtures are synthetic contract-test
 payloads. They are not model evaluation or factory evidence.
 

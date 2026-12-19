@@ -8,6 +8,7 @@ business effect.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,6 +22,7 @@ from cap_contracts import EventEnvelope
 from ..prediction import PredictionEventPublisher
 from .m2 import M2Example, M2Feature, M2Outcome
 from .m2_model_package import LoadedM2ModelPackage
+from .model_package import LoadedM1ModelPackage
 
 
 class PredictionType(StrEnum):
@@ -39,6 +41,131 @@ class PredictionAdapter(Protocol):
 
 class PredictionServingError(ValueError):
     """A request cannot be safely dispatched or published as a prediction."""
+
+
+@dataclass(frozen=True, slots=True)
+class M1PredictionInput:
+    """Trusted, revision-bound input supplied by the application feature path."""
+
+    target_key: str
+    features: Mapping[str, float]
+    entity_type: Literal["Machine", "Lot", "SerializedComponent"]
+    entity_id: str
+    entity_revision: str
+    world_id: str
+    input_revision: str
+    prediction_time: Mapping[str, str | int | float]
+    simulation_run_id: str | None
+    inference_policy_version: str
+    base_twin_revision: str | None = None
+    valid_until: str | None = None
+    preprocessing_version: str | None = None
+
+    def __post_init__(self) -> None:
+        for field in (
+            "target_key",
+            "entity_id",
+            "entity_revision",
+            "world_id",
+            "input_revision",
+            "inference_policy_version",
+        ):
+            value = getattr(self, field)
+            if not isinstance(value, str) or not value.strip():
+                raise PredictionServingError(f"{field} must be non-empty")
+        if (
+            not isinstance(self.features, Mapping)
+            or not self.features
+            or any(
+                not isinstance(name, str)
+                or not name.strip()
+                or isinstance(value, bool)
+                or not isinstance(value, int | float)
+                or not math.isfinite(float(value))
+                for name, value in self.features.items()
+            )
+        ):
+            raise PredictionServingError("features must be finite named numbers")
+        if not isinstance(self.prediction_time, Mapping):
+            raise PredictionServingError("prediction_time must be a typed clock value")
+        object.__setattr__(self, "features", MappingProxyType(dict(self.features)))
+        object.__setattr__(
+            self, "prediction_time", MappingProxyType(dict(self.prediction_time))
+        )
+        if self.simulation_run_id is not None and not self.simulation_run_id.strip():
+            raise PredictionServingError("simulation_run_id must be non-empty or None")
+
+
+class M1PredictionAdapter:
+    """Adapt a verified M1 ModelPackage to the common prediction payload."""
+
+    def __init__(self, package: LoadedM1ModelPackage) -> None:
+        self._package = package
+
+    def predict(self, inputs: object) -> Mapping[str, object]:
+        if not isinstance(inputs, M1PredictionInput):
+            raise PredictionServingError(
+                "M1 prediction input must be trusted and typed"
+            )
+        estimates = self._package.predictor.predict(inputs.features)
+        matches = [
+            item
+            for item in estimates
+            if f"{item.target_kind.value}@{item.horizon_id}" == inputs.target_key
+        ]
+        if len(matches) != 1:
+            raise PredictionServingError(
+                "M1 target key is not in the loaded ModelPackage"
+            )
+        estimate = matches[0]
+        prediction_time = dict(inputs.prediction_time)
+        if (
+            prediction_time.get("clock") == "SIMULATION"
+            and prediction_time.get("simulation_run_id") != inputs.simulation_run_id
+        ):
+            raise PredictionServingError(
+                "prediction simulation run does not match input context"
+            )
+        return {
+            "event_type": "PredictionGenerated",
+            "schema_version": 1,
+            "prediction_id": str(uuid4()),
+            "prediction_type": PredictionType.M1.value,
+            "target": estimate.target_kind.value,
+            "target_entity": {
+                "entity_type": inputs.entity_type,
+                "entity_id": inputs.entity_id,
+                "entity_revision": inputs.entity_revision,
+            },
+            "prediction_time": prediction_time,
+            "horizon": estimate.horizon_id,
+            "result_status": "PREDICTED",
+            "value": {"kind": "PROBABILITY", "value": estimate.probability},
+            "uncertainty": {
+                "kind": "CALIBRATED_PROBABILITY",
+                "probability": estimate.probability,
+            },
+            "model_identity": {
+                "model_version": self._package.model_version,
+                "model_package_sha256": self._package.package_sha256,
+                "feature_set_version": self._package.feature_set_version,
+                "calibration_version": estimate.calibration_version,
+                "prediction_schema_version": self._package.prediction_schema_version,
+            },
+            "generated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "valid_until": inputs.valid_until,
+            "input_context": {
+                "world_id": inputs.world_id,
+                "input_revision": inputs.input_revision,
+                "base_twin_revision": inputs.base_twin_revision,
+                "simulation_run_id": inputs.simulation_run_id,
+            },
+            "input_quality": "COMPLETE",
+            "provenance": {
+                "inference_policy_version": inputs.inference_policy_version,
+                "preprocessing_version": inputs.preprocessing_version,
+            },
+        }
 
 
 @dataclass(frozen=True, slots=True)
