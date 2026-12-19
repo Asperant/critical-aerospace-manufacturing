@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
@@ -15,6 +16,7 @@ from manufacturing_core.domain import (
     Lot,
     ManufacturingRoute,
     ProductionOrder,
+    ProductionOrderWithSchedulingFacts,
     RouteVisit,
 )
 from manufacturing_core.repository import CoreRepository
@@ -72,10 +74,12 @@ def main() -> None:
                 )
             if repository.get(ProductionOrder, "DEMO-ORDER-001") is None:
                 repository.insert(
-                    ProductionOrder(
+                    ProductionOrderWithSchedulingFacts(
                         id="DEMO-ORDER-001",
                         revision="order-rev-1",
                         route_id="DEMO-ROUTE",
+                        priority=50,
+                        due_at=datetime(2027, 1, 1, tzinfo=UTC),
                     )
                 )
             if repository.get(Lot, "DEMO-LOT-001") is None:

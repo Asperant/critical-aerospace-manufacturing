@@ -1547,6 +1547,26 @@ and authorization catalog updates require coordination with WP-SEC-001/WP-SEC-00
 owners. This grant does not provide missing producer facts or establish DEP-067 or
 WP acceptance; incomplete, stale or cross-world snapshots remain unavailable.
 
+## CHG-103 — bind Core scheduling facts to the durable Twin snapshot producer
+
+CHG-103 records the project-owner-approved Core-to-Twin read capability:
+`cap-twin` at the canonical Keycloak issuer, audience `manufacturing-core`, and
+the exact optional scope `core:scheduling-facts:read`, limited to the
+READ_ONLY `getCoreSchedulingFactsV1` operation. Core accepts priority and due
+date only through its typed `ProductionOrderWithSchedulingFacts` insert path;
+existing unknown values remain NULL, and runtime updates or backfills are not
+granted. Core supplies those explicit order values, canonical
+lot/route-visit/equipment revisions, and route position facts validated against
+the exact lot route. The project owner has
+approved `route_visit.equipment_id` as the complete eligibility set for that
+route visit; this says nothing about current equipment availability. Twin joins
+these facts with its persisted Simulator-backed facility cut and committed
+schedule projection. Missing values, stale sources, revision disagreement,
+world mismatch or changes during reconciliation remain unavailable. Service
+catalog and Keycloak changes require coordination with WP-SEC-001/WP-SEC-002
+owners; this record does not itself claim that binding has been reconciled or
+that WP-TWIN-003 has passed integrated acceptance.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in

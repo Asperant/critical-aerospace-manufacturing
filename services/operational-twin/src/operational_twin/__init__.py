@@ -41,6 +41,12 @@ from .scheduling_snapshot_http import (
     bind_twin_scheduling_snapshot_query_v1,
     execute_twin_scheduling_snapshot_query_v1,
 )
+from .scheduling_snapshot_provider import (
+    CoreSchedulingFactsSource,
+    PostgresSchedulingSnapshotProvider,
+    SchedulingSnapshotProviderError,
+    build_scheduling_snapshot_v1,
+)
 
 __all__ = [
     "AdmissionError",
@@ -66,6 +72,10 @@ __all__ = [
     "SnapshotQueryError",
     "TwinQueryAPI",
     "TwinReadContext",
+    "CoreSchedulingFactsSource",
+    "PostgresSchedulingSnapshotProvider",
+    "SchedulingSnapshotProviderError",
+    "build_scheduling_snapshot_v1",
     "BoundTwinSchedulingSnapshotQueryV1",
     "TWIN_SCHEDULING_SNAPSHOT_ROUTE",
     "TwinQueryBindingError",

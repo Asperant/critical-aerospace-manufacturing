@@ -19,6 +19,7 @@ from manufacturing_core.domain import (
     ProductFamily,
     ProductionOrder,
     ProductionOrderWithFamily,
+    ProductionOrderWithSchedulingFacts,
     RouteVisit,
     SerializedComponent,
 )
@@ -35,6 +36,7 @@ TABLES: dict[type[Entity], str] = {
     ManufacturingRoute: "manufacturing_route",
     ProductionOrder: "production_order",
     ProductionOrderWithFamily: "production_order",
+    ProductionOrderWithSchedulingFacts: "production_order",
     Lot: "lot",
     SerializedComponent: "serialized_component",
 }
@@ -83,7 +85,12 @@ class CoreRepository:
                     )
             else:
                 state_model = None
-                if isinstance(entity, ProductionOrder | ProductionOrderWithFamily):
+                if isinstance(
+                    entity,
+                    ProductionOrder
+                    | ProductionOrderWithFamily
+                    | ProductionOrderWithSchedulingFacts,
+                ):
                     state_model = ProductionOrderState
                 elif isinstance(entity, Lot):
                     state_model = LotState
@@ -103,17 +110,24 @@ class CoreRepository:
 
     def get(self, model: type[T], identity: str) -> T | None:
         if model is ProductionOrder:
-            row = self.connection.execute(
-                "SELECT id, revision, route_id FROM core.production_order WHERE id = %s",
-                (identity,),
-            ).fetchone()
+            query = (
+                "SELECT id, revision, route_id FROM core.production_order WHERE id = %s"
+            )
+        elif model is ProductionOrderWithFamily:
+            query = (
+                "SELECT id, revision, route_id, product_family_id "
+                "FROM core.production_order WHERE id = %s"
+            )
+        elif model is ProductionOrderWithSchedulingFacts:
+            query = (
+                "SELECT id, revision, route_id, priority, due_at "
+                "FROM core.production_order WHERE id = %s"
+            )
         else:
-            row = self.connection.execute(
-                sql.SQL("SELECT * FROM core.{} WHERE id = %s").format(
-                    sql.Identifier(TABLES[model])
-                ),
-                (identity,),
-            ).fetchone()
+            query = sql.SQL("SELECT * FROM core.{} WHERE id = %s").format(
+                sql.Identifier(TABLES[model])
+            )
+        row = self.connection.execute(query, (identity,)).fetchone()
         if row is None:
             return None
         if model is ManufacturingRoute:
