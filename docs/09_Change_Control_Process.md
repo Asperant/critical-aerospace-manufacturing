@@ -1394,6 +1394,16 @@ READY at CONTRACT_READY. It does not claim rework execution, transition
 commands, route position, persistence, Simulator-side fixture review,
 DEP-037/DEP-039 or any work-package DONE state.
 
+## CHG-085 — Apply NFR measurement DoD and define UI state-visibility measurement
+
+Approved project-owner decision on 2026-12-10, recorded in
+`09_change/CHG-085.yaml`. WP-UI-002 explicitly includes DOD-WP-08 because
+NFR-PERF-005 is allocated to it. The benchmark boundary is Twin snapshot current
+to the updated state appearing in the primary Command Center view, with p95
+≤3 seconds on the environment/network profile accepted by WP-PLAT-005. A
+reproducible fixture-backed browser harness records this observation, but cannot
+satisfy accepted measurement until that profile is available and used.
+
 ## CHG-086 — classify DispatchLot v1 with exact guarded-automation conditions
 
 CHG-086 / WP-SEC-003 is the approved C2 / CR-2 change for the exact
