@@ -1,0 +1,73 @@
+{
+  "artifact": {
+    "artifact_format_version": "m2-model-package-v1",
+    "calibration": {
+      "calibration_version": "b1_historical_route_family_mean-calibration-v1",
+      "coverage_level": 0.8,
+      "lower_residual": -1.0,
+      "residual_distribution": [
+        -1.0,
+        0.0
+      ],
+      "upper_residual": 0.0,
+      "validation_sample_count": 2
+    },
+    "estimator": {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "algorithm_config": {},
+      "coefficients": [],
+      "feature_names": [],
+      "global_route_family_mean": 4.0,
+      "means": [],
+      "route_family_means": [
+        {
+          "mean": 4.0,
+          "product_family": "SIM-HISTORY-FAMILY-001",
+          "route_position": "SIM-HISTORY-VISIT-001@visit-r1"
+        }
+      ],
+      "scales": []
+    },
+    "evaluation": {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "calibration_version": "b1_historical_route_family_mean-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5",
+      "feature_set_version": "m2-history-v3-features-v1",
+      "interval_coverage": 0.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.19999999999999996,
+      "mae": 1.0,
+      "mean_interval_width": 1.0,
+      "rmse": 1.0,
+      "sample_count": 1,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-20261219-001",
+      "split_manifest_sha256": "ca290f75c11b3afdf70c5b4a0753167fab1ccc4eb7b0dcde2bc18efdbae29c14",
+      "tardiness_brier_score": null,
+      "tardiness_calibration_error": null,
+      "tardiness_pr_auc": null,
+      "tardiness_precision": null,
+      "tardiness_recall": null,
+      "tardiness_sample_count": 0,
+      "tardy_count": 0,
+      "upper_quantile_loss": 0.9
+    },
+    "lineage": {
+      "dataset_version": "m2-history-v3:65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5",
+      "feature_set_version": "m2-history-v3-features-v1",
+      "label_definition_version": "remaining-cycle-time-v1",
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-20261219-001",
+      "split_manifest_sha256": "ca290f75c11b3afdf70c5b4a0753167fab1ccc4eb7b0dcde2bc18efdbae29c14"
+    },
+    "model_version": "b1_historical_route_family_mean-afda3ea90198c7a5",
+    "training_run": {
+      "random_seed": null,
+      "runtime_environment": "CPython 3.11.16 / Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+      "source_revision": "a9e5952a",
+      "training_run_id": "offline-65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5"
+    }
+  },
+  "artifact_sha256": "7029fa426411d39a9c5d13ca1aa1d3849c28206a0285ad998915c76a46276583"
+}
