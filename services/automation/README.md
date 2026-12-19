@@ -74,7 +74,16 @@ approval: the guard still needs a real human, authenticated, non-self approval f
 Break-glass, dual approval, a contradictory or faulty policy answer and a malformed
 context all deny. `GatePolicyPort` puts the gate on the guard's `PolicyPort`. The
 requester supplies no authority claim; variant, world type and the Level 2 gates come
-from a `PolicyContextPort`, which has **no default implementation** here.
+from a `PolicyContextPort`. `TrustedDispatchPolicyContext` now implements the
+DispatchLot join and returns no context unless server-side Core, Scheduler,
+independent Validator, Simulator and policy ports provide mutually consistent facts.
+It checks the Core active-schedule fact (not a Scheduler self-assertion), exact proposal
+and plan bindings, PRIMARY world/run/branch, lot/route/operation revisions, independently
+validated schedule provenance, fresh physical state and resource eligibility. The
+Core-referenced lot revision is compared with the Simulator snapshot mapping; the
+Simulator's local revision remains an independent opaque value. Missing, stale,
+contradictory or unavailable facts deny. Concrete authenticated service transports and
+deployment wiring remain required before this adapter can be used for live acceptance.
 
 Known gaps, not guessed: the policy classifies actions that have no Core v1 command
 (`IsolateMachine`, `ReleaseMachineIsolation`, `ActivateSchedule`, `UpdateLotPriority`,

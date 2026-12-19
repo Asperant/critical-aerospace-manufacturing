@@ -55,6 +55,15 @@ from automation.outcome import (
 )
 from automation.revalidation import Ports, revalidate, revalidation_activity
 from automation.submission import GuardedSubmitter, ReconciliationPort, Submission
+from automation.trusted_policy_context import (
+    CoreDispatchFacts,
+    DispatchFactPorts,
+    PolicyDispatchFacts,
+    ScheduleDispatchFacts,
+    SimulatorDispatchFacts,
+    TrustedDispatchPolicyContext,
+    ValidationDispatchFacts,
+)
 from automation.workflow import (
     ApprovalRequester,
     GuardActivities,
@@ -81,9 +90,11 @@ __all__ = [
     "Capability",
     "CatalogEntry",
     "CoreEffectFact",
+    "CoreDispatchFacts",
     "Decision",
     "EffectPorts",
     "EffectRequest",
+    "DispatchFactPorts",
     "Eligibility",
     "EligibilityDecision",
     "EligibilityReason",
@@ -101,12 +112,15 @@ __all__ = [
     "PlanValidationPort",
     "PolicyContext",
     "PolicyContextPort",
+    "PolicyDispatchFacts",
     "PolicyFact",
     "Ports",
     "Reason",
     "ReconciliationFact",
     "ReconciliationPort",
     "RecoveryPlanSchema",
+    "ScheduleDispatchFacts",
+    "SimulatorDispatchFacts",
     "Signal",
     "SignalKind",
     "StateFact",
@@ -116,7 +130,9 @@ __all__ = [
     "SubmitReport",
     "SubmitStatus",
     "TwinEffectFact",
+    "TrustedDispatchPolicyContext",
     "ValidationFact",
+    "ValidationDispatchFacts",
     "VerificationPolicy",
     "WaitReason",
     "WorkflowActivities",
