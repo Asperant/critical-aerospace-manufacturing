@@ -82,8 +82,11 @@ and plan bindings, PRIMARY world/run/branch, lot/route/operation revisions, inde
 validated schedule provenance, fresh physical state and resource eligibility. The
 Core-referenced lot revision is compared with the Simulator snapshot mapping; the
 Simulator's local revision remains an independent opaque value. Missing, stale,
-contradictory or unavailable facts deny. Concrete authenticated service transports and
-deployment wiring remain required before this adapter can be used for live acceptance.
+contradictory or unavailable facts deny. CHG-101 provides a dedicated read-only
+identity, and `policy_context_runtime.build_trusted_dispatch_policy_context` builds
+separate authenticated transports that verify the canonical issuer, per-resource
+audience, client and exact singleton scope before parsing strict versioned responses.
+Each response must echo the complete query binding and exact typed fact shape.
 
 The adapter's production ports must be composed from authenticated reads owned by
 their producers: Core provides the current lot and active-schedule revisions,
@@ -91,9 +94,11 @@ Scheduler provides the exact proposal/plan and resource assignment, the independ
 Validator provides evidence for that same plan and source revision, Simulator
 provides current physical availability/eligibility plus an explicit Core lot-revision
 reference, and the policy registry provides the exact `DispatchLot@1` rule. The
-`ActionBinding` is only a lookup key; it cannot fill in any missing fact. No production
-reader composition is currently registered with `GuardActivities`, so the adapter is
-not live-enabled and returns no context when a required source is unavailable.
+`ActionBinding` is only a lookup key; it cannot fill in any missing fact. The four
+producer APIs and a production `GuardActivities` runtime are not yet deployed or
+registered; the composition root is unconfigured in Compose and no live dispatch is
+enabled. Missing endpoints, authentication failures or unavailable producers yield no
+context.
 
 Known gaps, not guessed: the policy classifies actions that have no Core v1 command
 (`IsolateMachine`, `ReleaseMachineIsolation`, `ActivateSchedule`, `UpdateLotPriority`,

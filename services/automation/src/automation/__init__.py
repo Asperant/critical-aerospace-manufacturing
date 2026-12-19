@@ -59,6 +59,7 @@ if TYPE_CHECKING:
         classify,
         verify_effect,
     )
+    from automation.policy_context_runtime import build_trusted_dispatch_policy_context
     from automation.revalidation import Ports, revalidate, revalidation_activity
     from automation.submission import GuardedSubmitter, ReconciliationPort
     from automation.trusted_policy_context import (
@@ -147,6 +148,7 @@ _EXPORTS = {
     "WorkflowResult": "workflow",
     "WorkflowRuntime": "workflow",
     "WorkflowState": "workflow",
+    "build_trusted_dispatch_policy_context": "policy_context_runtime",
     "capabilities": "diagnostics",
     "classify": "outcome",
     "decide_eligibility": "eligibility",
@@ -227,6 +229,7 @@ __all__ = [
     "WorkflowResult",
     "WorkflowRuntime",
     "WorkflowState",
+    "build_trusted_dispatch_policy_context",
     "capabilities",
     "classify",
     "decide_eligibility",
