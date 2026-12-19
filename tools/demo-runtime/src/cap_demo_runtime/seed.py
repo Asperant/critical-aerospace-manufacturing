@@ -38,12 +38,18 @@ from manufacturing_simulator.serialization import (
 )
 from psycopg.rows import DictRow, dict_row
 
+from cap_demo_runtime.history_seed import (
+    HISTORY_LOT_ID,
+    ensure_history_identity_seed,
+)
+
 
 def main() -> None:
     dsn = os.environ["CAP_CORE_DSN"]
     with psycopg.Connection[DictRow].connect(dsn, row_factory=dict_row) as connection:
         repository = CoreRepository(connection)
         with connection.transaction():
+            ensure_history_identity_seed(repository)
             if repository.get(Equipment, "DEMO-CNC-01") is None:
                 repository.insert(
                     Equipment(id="DEMO-CNC-01", revision="equipment-rev-1")
@@ -143,7 +149,9 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             "SELECT l.id AS lot_id, o.id AS order_id, o.route_id, "
             "EXISTS (SELECT 1 FROM core.material_hold h "
             "WHERE h.lot_id=l.id AND h.status='ACTIVE') AS held "
-            "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id ORDER BY l.id"
+            "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id "
+            "WHERE l.id <> %s ORDER BY l.id",
+            (HISTORY_LOT_ID,),
         ).fetchall()
         if not lots or any(row["held"] for row in lots):
             return
@@ -152,7 +160,9 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             "v.operation_class_id, v.equipment_id "
             "FROM core.manufacturing_route r JOIN core.route_visit v ON v.route_id=r.id "
             "WHERE EXISTS (SELECT 1 FROM core.production_order o JOIN core.lot l "
-            "ON l.order_id=o.id WHERE o.route_id=r.id) ORDER BY r.id, v.position"
+            "ON l.order_id=o.id WHERE o.route_id=r.id AND l.id <> %s) "
+            "ORDER BY r.id, v.position",
+            (HISTORY_LOT_ID,),
         ).fetchall()
         if not route_rows:
             return
