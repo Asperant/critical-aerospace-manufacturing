@@ -9,12 +9,18 @@ business effect.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Protocol
+from types import MappingProxyType
+from typing import Literal, Protocol
+from uuid import uuid4
 
 from cap_contracts import EventEnvelope
 
 from ..prediction import PredictionEventPublisher
+from .m2 import M2Example, M2Feature, M2Outcome
+from .m2_model_package import LoadedM2ModelPackage
 
 
 class PredictionType(StrEnum):
@@ -33,6 +39,149 @@ class PredictionAdapter(Protocol):
 
 class PredictionServingError(ValueError):
     """A request cannot be safely dispatched or published as a prediction."""
+
+
+@dataclass(frozen=True, slots=True)
+class M2PredictionInput:
+    """Inference-only M2 input; it carries no completion outcome or label."""
+
+    lot_id: str
+    lot_revision: str
+    world_id: str
+    input_revision: str
+    simulation_run_id: str
+    prediction_time: int
+    feature_cutoff_time: int
+    simulation_time_unit: str
+    route_position: str
+    product_family: str
+    nominal_remaining_work: M2Feature
+    due_date: int | None
+    due_date_known_at: int | None
+    features: Mapping[str, M2Feature]
+    inference_policy_version: str | None = None
+    base_twin_revision: str | None = None
+    valid_until: str | None = None
+    input_quality: Literal["COMPLETE", "DEGRADED"] = "COMPLETE"
+
+    def __post_init__(self) -> None:
+        for field in (
+            "lot_id",
+            "lot_revision",
+            "world_id",
+            "input_revision",
+            "simulation_run_id",
+            "simulation_time_unit",
+            "route_position",
+            "product_family",
+        ):
+            value = getattr(self, field)
+            if not isinstance(value, str) or not value.strip():
+                raise PredictionServingError(f"{field} must be non-empty")
+        if isinstance(self.prediction_time, bool) or not isinstance(
+            self.prediction_time, int
+        ):
+            raise PredictionServingError("prediction_time must be an integer tick")
+        if isinstance(self.feature_cutoff_time, bool) or not isinstance(
+            self.feature_cutoff_time, int
+        ):
+            raise PredictionServingError("feature_cutoff_time must be an integer tick")
+        if self.feature_cutoff_time > self.prediction_time:
+            raise PredictionServingError("feature cutoff cannot exceed prediction time")
+        if not isinstance(self.nominal_remaining_work, M2Feature):
+            raise PredictionServingError("nominal remaining work must be typed")
+        if not isinstance(self.features, Mapping) or any(
+            not isinstance(name, str) or not isinstance(value, M2Feature)
+            for name, value in self.features.items()
+        ):
+            raise PredictionServingError("M2 features must be a typed mapping")
+        if not self.features:
+            raise PredictionServingError("M2 inference requires observed features")
+        if self.input_quality not in {"COMPLETE", "DEGRADED"}:
+            raise PredictionServingError("input_quality is invalid")
+        object.__setattr__(self, "features", MappingProxyType(dict(self.features)))
+
+    def to_example(self) -> M2Example:
+        """Create the model's point-in-time shape with a censored, unused label."""
+        return M2Example(
+            sample_id=f"inference:{self.lot_id}:{self.simulation_run_id}:{self.input_revision}",
+            lot_id=self.lot_id,
+            simulation_run_id=self.simulation_run_id,
+            prediction_time=self.prediction_time,
+            feature_cutoff_time=self.feature_cutoff_time,
+            simulation_time_unit=self.simulation_time_unit,
+            route_position=self.route_position,
+            product_family=self.product_family,
+            nominal_remaining_work=self.nominal_remaining_work,
+            due_date=self.due_date,
+            due_date_known_at=self.due_date_known_at,
+            features=self.features,
+            outcome=M2Outcome(None),
+        )
+
+
+class M2PredictionAdapter:
+    """Serve a digest-verified M2 package through PredictionGenerated v1."""
+
+    def __init__(self, package: LoadedM2ModelPackage) -> None:
+        self._package = package
+
+    def predict(self, inputs: object) -> Mapping[str, object]:
+        if not isinstance(inputs, M2PredictionInput):
+            raise PredictionServingError("M2 prediction input must be typed")
+        prediction = self._package.predictor.predict(inputs.to_example())
+        return {
+            "event_type": "PredictionGenerated",
+            "schema_version": 1,
+            "prediction_id": str(uuid4()),
+            "prediction_type": PredictionType.M2.value,
+            "target": "remaining-cycle-time",
+            "target_entity": {
+                "entity_type": "Lot",
+                "entity_id": inputs.lot_id,
+                "entity_revision": inputs.lot_revision,
+            },
+            "prediction_time": {
+                "clock": "SIMULATION",
+                "value": inputs.prediction_time,
+                "unit": inputs.simulation_time_unit,
+                "simulation_run_id": inputs.simulation_run_id,
+            },
+            "horizon": "until-completion",
+            "result_status": "PREDICTED",
+            "value": {
+                "kind": "SCALAR",
+                "value": prediction.remaining_cycle_time,
+                "unit": inputs.simulation_time_unit,
+            },
+            "uncertainty": {
+                "kind": "PREDICTION_INTERVAL",
+                "lower": prediction.remaining_cycle_time_lower,
+                "upper": prediction.remaining_cycle_time_upper,
+                "coverage_level": prediction.coverage_level,
+                "unit": inputs.simulation_time_unit,
+            },
+            "model_identity": {
+                "model_version": self._package.model_version,
+                "model_package_sha256": self._package.package_sha256,
+                "feature_set_version": self._package.feature_set_version,
+                "calibration_version": self._package.calibration_version,
+                "prediction_schema_version": "ai.prediction.v1",
+            },
+            "generated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "valid_until": inputs.valid_until,
+            "input_context": {
+                "world_id": inputs.world_id,
+                "input_revision": inputs.input_revision,
+                "base_twin_revision": inputs.base_twin_revision,
+                "simulation_run_id": inputs.simulation_run_id,
+            },
+            "input_quality": inputs.input_quality,
+            "provenance": {
+                "inference_policy_version": inputs.inference_policy_version,
+                "preprocessing_version": None,
+            },
+        }
 
 
 class PredictionRuntime:

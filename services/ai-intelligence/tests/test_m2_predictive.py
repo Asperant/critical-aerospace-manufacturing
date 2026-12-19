@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -27,6 +28,14 @@ from ai_intelligence.predictive.m2 import (
     fit_ridge_regression,
 )
 from ai_intelligence.predictive.m2_mlflow import M2MlflowError, M2MlflowTracker
+from ai_intelligence.predictive.m2_model_package import (
+    M2ModelPackageError,
+    load_m2_model_package,
+)
+from ai_intelligence.predictive.serving import (
+    M2PredictionAdapter,
+    M2PredictionInput,
+)
 
 
 def _example(
@@ -146,6 +155,50 @@ def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
             )
         )
     return tuple(packages)
+
+
+def test_m2_package_load_and_prediction_event_are_digest_bound() -> None:
+    import jsonschema
+
+    dataset = _dataset()
+    original = _mlflow_packages(dataset, "m2-serving-run")[0]
+    loaded = load_m2_model_package(
+        original.to_json().encode(),
+        expected_package_sha256=original.artifact_sha256,
+    )
+    row = dataset.rows(M2Partition.TEST)[0]
+    inputs = M2PredictionInput(
+        lot_id=row.lot_id,
+        lot_revision="lot-revision-11",
+        world_id="world-m2-test",
+        input_revision="input-revision-17",
+        simulation_run_id=row.simulation_run_id,
+        prediction_time=row.prediction_time,
+        feature_cutoff_time=row.feature_cutoff_time,
+        simulation_time_unit=row.simulation_time_unit,
+        route_position=row.route_position,
+        product_family=row.product_family,
+        nominal_remaining_work=row.nominal_remaining_work,
+        due_date=row.due_date,
+        due_date_known_at=row.due_date_known_at,
+        features=row.features,
+        inference_policy_version="m2-inference-v1",
+        base_twin_revision="twin-revision-5",
+    )
+
+    payload = M2PredictionAdapter(loaded).predict(inputs)
+    schema_path = Path(__file__).parents[1] / "contracts/v1/prediction.v1.schema.json"
+    jsonschema.validate(payload, json.loads(schema_path.read_text()))
+    assert payload["prediction_type"] == "M2"
+    assert payload["model_identity"]["model_package_sha256"] == original.artifact_sha256
+    assert payload["input_context"]["simulation_run_id"] == row.simulation_run_id
+    assert "outcome" not in payload
+
+    with pytest.raises(M2ModelPackageError, match="digest mismatch"):
+        load_m2_model_package(
+            original.to_json().replace(original.model_version, "tampered").encode(),
+            expected_package_sha256=original.artifact_sha256,
+        )
 
 
 def test_point_in_time_and_oracle_features_are_rejected() -> None:
