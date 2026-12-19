@@ -45,10 +45,18 @@ The model-facing request does not select a backend. The service composition
 layer supplies `ToolClientPorts` implementations for Core order reads, Twin
 scheduling snapshots, counterfactual simulation and AI proposal persistence.
 The ports use typed request dataclasses and preserve `ToolContext` for the
-receiving service's own identity and authorization checks. They deliberately do
-not define HTTP paths or credentials: those producers do not currently expose a
-complete agreed AI-facing transport surface. An unbound port returns
-`DEPENDENCY_UNAVAILABLE` through the registry.
+receiving service's own identity and authorization checks. The authenticated
+Core and Twin HTTP adapters bind the published producer paths and contracts;
+their base URLs and scoped credentials remain explicit runtime inputs. An
+unbound port returns `DEPENDENCY_UNAVAILABLE` through the registry.
+
+`compose_authenticated_ai_tool_runtime` assembles those Core and Twin adapters
+with the fixed catalog. The caller must inject a scoped token issuer,
+trace-header provider and receiver-side authorizer; the helper creates no
+credentials, IAM grants, or authorization policy. Simulator and proposal
+adapters remain optional injected ports. Local tests verify assembly through
+mock HTTP transports; DEP-067 remains open until the required service scopes
+and live authenticated integration evidence are available.
 
 The registry does not retry handlers, and applies each catalog timeout. Policy
 errors fail closed. Handler errors are mapped to the declared status set with
