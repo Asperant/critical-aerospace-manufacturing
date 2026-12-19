@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 92c2eded0d09165f71bf16f9174cfebe8a43b50b6b894f222d6c53855291dfd2
+  sha256: e33222720c9208953e410dce48efde1363f95cb338bed0d1bbcd4652b1ab5a57
 requirements:
   FR-GOV-001:
     meta:
@@ -6157,6 +6157,7 @@ edges:
 - {"from": "FR-CORE-003", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/transitions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
+- {"from": "FR-CORE-003", "relation": "VERIFIED_BY", "to": "TEST-CORE-008-003", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-008-AV-20261029", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-008-TECH-20261029", "applicability": "RECORDED"}
