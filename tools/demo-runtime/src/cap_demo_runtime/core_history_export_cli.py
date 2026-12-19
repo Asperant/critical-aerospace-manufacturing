@@ -20,7 +20,14 @@ from manufacturing_simulator.scenario_library import (
 )
 from manufacturing_simulator.serialization import canonical_bytes
 
-from .core_history_export import export_history_with_core_snapshots
+from .core_history_export import (
+    export_core_bound_history,
+    export_history_with_core_snapshots,
+)
+from .core_history_scenario import (
+    CORE_BOUND_HISTORY_SCENARIO_ID,
+    CORE_BOUND_HISTORY_SCENARIO_VERSION,
+)
 from .core_identity import AccessTokenSource, CoreIdentitySnapshotHttpSource
 from .service_auth import simulator_identity_core_credentials
 
@@ -33,14 +40,26 @@ def export_bundle(
     seed_set_version: str,
     core_order_id: str,
     branch_id: str,
+    world_id: str = "DEMO-WORLD",
     core_url: str,
     tokens: AccessTokenSource,
 ) -> dict[str, Any]:
     """Query Core for each exact run and return the v3 Simulator artifact."""
-    scenario = SCENARIO_REGISTRY.get(scenario_id, scenario_version)
     seed_set = SEED_SET_REGISTRY.get(seed_set_id, seed_set_version)
     source = CoreIdentitySnapshotHttpSource(core_url=core_url, tokens=tokens)
     try:
+        if (
+            scenario_id == CORE_BOUND_HISTORY_SCENARIO_ID
+            and scenario_version == CORE_BOUND_HISTORY_SCENARIO_VERSION
+        ):
+            return export_core_bound_history(
+                seed_set,
+                core_order_id=core_order_id,
+                world_id=world_id,
+                branch_id=branch_id,
+                source=source,
+            )
+        scenario = SCENARIO_REGISTRY.get(scenario_id, scenario_version)
         return export_history_with_core_snapshots(
             scenario,
             seed_set,
@@ -82,6 +101,9 @@ def main() -> int:
     parser.add_argument("--core-order-id", required=True)
     parser.add_argument("--branch-id", default="PRIMARY")
     parser.add_argument(
+        "--world-id", default=os.environ.get("CAP_WORLD_ID", "DEMO-WORLD")
+    )
+    parser.add_argument(
         "--core-url", default=os.environ.get("CAP_CORE_URL", "http://demo-core:8081")
     )
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -94,6 +116,7 @@ def main() -> int:
             seed_set_version=args.seed_set_version,
             core_order_id=args.core_order_id,
             branch_id=args.branch_id,
+            world_id=args.world_id,
             core_url=args.core_url,
             tokens=simulator_identity_core_credentials(),
         )

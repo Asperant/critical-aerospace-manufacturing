@@ -1,0 +1,134 @@
+{
+  "event_type": "vision.defect-cluster",
+  "schema_version": 1,
+  "cluster_id": "3c6116dd-27cc-5071-9094-bac9ea4c269c",
+  "world_id": "world-dev-001",
+  "representative_pattern": "LOCAL_CLUSTER",
+  "member_patterns": [
+    "2b3782a3-9b66-57a3-94eb-db1a42fed642",
+    "e2e9afe9-f861-5f16-b4ad-1d1769bdf9f3"
+  ],
+  "member_inspections": [
+    "2478ea78-3f8f-50cf-bb5f-1f30736a2d40",
+    "292c9872-1468-5aa5-ab36-dded0d38526d"
+  ],
+  "member_serialized_components": [
+    {
+      "serialized_component_id": "SC-1001",
+      "lot_id": "L-REENTRANT-2"
+    },
+    {
+      "serialized_component_id": "SC-1002",
+      "lot_id": "L-REENTRANT-2"
+    }
+  ],
+  "embedding_centroid": {
+    "method": "occupancy-grid-8x8+class-mix/v1",
+    "dimension": 68,
+    "vector": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.706519,
+      0.023525,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.707303,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "spatial_statistics": {
+    "member_count": 2,
+    "component_count": 2,
+    "centroid": {
+      "x": 0.3325,
+      "y": 0.33
+    },
+    "centroid_spread": 0.005,
+    "min_similarity_to_centroid": 0.999723,
+    "mean_similarity_to_centroid": 0.999723
+  },
+  "time_window": {
+    "start": "2026-12-18T08:00:00.000000Z",
+    "end": "2026-12-18T08:30:00.000000Z"
+  },
+  "review_required": false,
+  "analysis_identity": {
+    "analyzer_version": "vision-spatial-pattern/1",
+    "spatial_policy_version": "vision-sv-spatial@1.0.0",
+    "source_pipeline_identities": [
+      {
+        "models": [
+          {
+            "task": "BASELINE_ALGORITHM",
+            "model_package_id": "vision-baseline-generic",
+            "model_version": "0.1.0"
+          }
+        ],
+        "preprocessing_version": "prep-gray-norm-1",
+        "threshold_policy_version": "tp-dev-1",
+        "output_schema_version": "vision.inspection-observation.v1"
+      }
+    ]
+  },
+  "updated_at": "2026-12-19T12:00:00.000000Z"
+}
