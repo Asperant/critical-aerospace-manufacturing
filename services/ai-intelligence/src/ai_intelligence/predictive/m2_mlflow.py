@@ -7,143 +7,30 @@ import json
 import math
 import re
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections.abc import Mapping, Sequence
-from contextlib import suppress
 from typing import Any
 
 from .m2 import M2Dataset, M2ModelPackage, M2Partition
+from .mlflow_tracking import M1MlflowError, M1MlflowTracker
 
 
-class M2MlflowError(RuntimeError):
+class M2MlflowError(M1MlflowError):
     """MLflow could not persist the supplied M2 lineage and evaluation."""
 
-    def __init__(self, message: str, *, error_code: str | None = None) -> None:
-        self.error_code = error_code
-        super().__init__(message)
 
-
-class M2MlflowTracker:
-    """Small pinned-REST client for one completed M2 training lineage."""
-
-    def __init__(self, tracking_uri: str, *, timeout_seconds: float = 15.0) -> None:
-        parsed = urllib.parse.urlsplit(tracking_uri)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise ValueError("MLflow tracking URI must be an HTTP(S) origin")
-        if parsed.query or parsed.fragment:
-            raise ValueError("MLflow tracking URI cannot include a query or fragment")
-        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
-            raise ValueError("MLflow timeout must be positive and finite")
-        self.base_url = tracking_uri.rstrip("/")
-        self.timeout_seconds = timeout_seconds
+class M2MlflowTracker(M1MlflowTracker):
+    """M2-specific lineage logger using the existing pinned MLflow REST client."""
 
     def _request(
         self, method: str, path: str, body: bytes | None = None, *, content_type: str
     ) -> dict[str, Any]:
-        request = urllib.request.Request(
-            self.base_url + path,
-            data=body,
-            method=method,
-            headers={"Content-Type": content_type},
-        )
         try:
-            with urllib.request.urlopen(
-                request, timeout=self.timeout_seconds
-            ) as response:
-                payload = response.read()
-        except urllib.error.HTTPError as error:
-            detail = ""
-            error_code = None
-            try:
-                value = json.loads(error.read(2048))
-                if isinstance(value, dict):
-                    if isinstance(value.get("error_code"), str):
-                        error_code = value["error_code"]
-                    detail = str(value.get("message") or value.get("error_code") or "")
-            except (UnicodeError, json.JSONDecodeError):
-                detail = ""
-            detail = re.sub(
-                r"(?i)(password|secret|token)(\s*[:=]\s*)[^\s,;]+",
-                r"\1\2[redacted]",
-                " ".join(detail.split()),
-            )[:300]
-            raise M2MlflowError(
-                f"MLflow {method} {path} returned HTTP {error.code}"
-                + (f": {detail}" if detail else ""),
-                error_code=error_code,
-            ) from error
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise M2MlflowError(f"MLflow {method} {path} request failed") from error
-        if not payload:
-            return {}
-        try:
-            value = json.loads(payload)
-        except (UnicodeError, json.JSONDecodeError) as error:
-            raise M2MlflowError("MLflow returned malformed JSON") from error
-        if not isinstance(value, dict):
-            raise M2MlflowError("MLflow response must be an object")
-        return value
+            return super()._request(method, path, body, content_type=content_type)
+        except M1MlflowError as error:
+            raise M2MlflowError(str(error)) from error
 
-    def _json(self, method: str, path: str, value: Mapping[str, Any]) -> dict[str, Any]:
-        return self._request(
-            method,
-            path,
-            json.dumps(value, sort_keys=True, separators=(",", ":")).encode(),
-            content_type="application/json",
-        )
-
-    def _experiment_id(self, name: str) -> str:
-        try:
-            response = self._request(
-                "GET",
-                "/api/2.0/mlflow/experiments/get-by-name?"
-                + urllib.parse.urlencode({"experiment_name": name}),
-                None,
-                content_type="application/json",
-            )
-        except M2MlflowError as error:
-            if error.error_code != "RESOURCE_DOES_NOT_EXIST":
-                raise
-            try:
-                response = self._json(
-                    "POST",
-                    "/api/2.0/mlflow/experiments/create",
-                    {"name": name},
-                )
-            except M2MlflowError as create_error:
-                if create_error.error_code != "RESOURCE_ALREADY_EXISTS":
-                    raise
-                response = self._request(
-                    "GET",
-                    "/api/2.0/mlflow/experiments/get-by-name?"
-                    + urllib.parse.urlencode({"experiment_name": name}),
-                    None,
-                    content_type="application/json",
-                )
-            experiment_id = response.get("experiment_id")
-            if experiment_id is None:
-                experiment = response.get("experiment")
-                experiment_id = (
-                    experiment.get("experiment_id")
-                    if isinstance(experiment, dict)
-                    else None
-                )
-            if isinstance(experiment_id, str) and experiment_id:
-                return experiment_id
-            raise M2MlflowError(
-                "MLflow create-experiment response omitted its identity"
-            ) from error
-        experiment = response.get("experiment")
-        experiment_id = (
-            experiment.get("experiment_id") if isinstance(experiment, dict) else None
-        )
-        if experiment_id is None:
-            raise M2MlflowError("MLflow get-experiment response omitted its identity")
-        return str(experiment_id)
-
-    def prepare_run(
+    def prepare_m2_run(
         self,
         dataset: M2Dataset,
         *,
@@ -223,7 +110,7 @@ class M2MlflowTracker:
         return experiment_id, run_id
 
     @staticmethod
-    def _metrics(report: Mapping[str, Any]) -> list[dict[str, Any]]:
+    def _m2_metrics(report: Mapping[str, Any]) -> list[dict[str, Any]]:
         comparison = report.get("baseline_comparison")
         if not isinstance(comparison, Mapping):
             raise M2MlflowError("M2 report omitted its baseline comparison")
@@ -274,7 +161,7 @@ class M2MlflowTracker:
             raise M2MlflowError("M2 MLflow metric names are invalid or duplicated")
         return metrics
 
-    def log_training(
+    def log_m2_training(
         self,
         *,
         dataset: M2Dataset,
@@ -341,7 +228,7 @@ class M2MlflowTracker:
                             "value": str(len(dataset.rows(M2Partition.TEST))),
                         },
                     ],
-                    "metrics": self._metrics(report),
+                    "metrics": self._m2_metrics(report),
                     "tags": [
                         {
                             "key": f"cap.model_package_sha256.{package.predictor.estimator.algorithm.value}",
@@ -410,18 +297,6 @@ class M2MlflowTracker:
         except Exception:
             self.fail_run(run_id)
             raise
-
-    def fail_run(self, run_id: str) -> None:
-        with suppress(M2MlflowError):
-            self._json(
-                "POST",
-                "/api/2.0/mlflow/runs/update",
-                {
-                    "run_id": run_id,
-                    "status": "FAILED",
-                    "end_time": int(time.time() * 1000),
-                },
-            )
 
     def _put_artifact(self, prefix: str, name: str, value: Mapping[str, Any]) -> None:
         body = json.dumps(

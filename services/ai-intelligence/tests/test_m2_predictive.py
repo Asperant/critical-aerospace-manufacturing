@@ -310,7 +310,7 @@ def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
         return {}
 
     monkeypatch.setattr(tracker, "_request", request)
-    tracker.log_training(
+    tracker.log_m2_training(
         dataset=dataset,
         packages=packages,
         report=report,
@@ -363,9 +363,7 @@ def test_m2_mlflow_prepares_run_with_immutable_source_tags(
         parsed = json.loads(body) if body is not None else None
         calls.append((method, path, parsed))
         if path.startswith("/api/2.0/mlflow/experiments/get-by-name?"):
-            raise M2MlflowError(
-                "missing experiment", error_code="RESOURCE_DOES_NOT_EXIST"
-            )
+            raise M2MlflowError("MLflow resource does not exist (HTTP 404)")
         if path == "/api/2.0/mlflow/experiments/create":
             return {"experiment_id": "exp-1"}
         if path == "/api/2.0/mlflow/runs/create":
@@ -373,7 +371,7 @@ def test_m2_mlflow_prepares_run_with_immutable_source_tags(
         return {}
 
     monkeypatch.setattr(tracker, "_request", request)
-    experiment_id, run_id = tracker.prepare_run(
+    experiment_id, run_id = tracker.prepare_m2_run(
         _dataset(),
         experiment_name="m2-test",
         user_id="test-user",

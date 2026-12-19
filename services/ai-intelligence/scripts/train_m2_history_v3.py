@@ -171,7 +171,7 @@ def main() -> int:
     )
     experiment_id = ""
     if tracker is not None:
-        experiment_id, training_run_id = tracker.prepare_run(
+        experiment_id, training_run_id = tracker.prepare_m2_run(
             dataset,
             experiment_name=args.mlflow_experiment,
             user_id=getpass.getuser(),
@@ -315,7 +315,7 @@ def main() -> int:
             package_payload,
         )
     if tracker is not None:
-        tracker.log_training(
+        tracker.log_m2_training(
             dataset=dataset,
             packages=packages,
             report=report,
