@@ -1,0 +1,49 @@
+CHG-098:
+  title: Generate versioned history scenarios from authenticated Core snapshots
+  trigger: The v3 binder preserves exact references but all registered Simulator scenarios use SYN-* identities that do not match the seeded canonical history scenario, so an authenticated export remains UNBOUND.
+  reason: Add a versioned Simulator scenario adapter that reads canonical route, lot, operation, equipment and family references from Core and rechecks the exact identity closure under each final run context before export.
+  class: C2
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-19
+  owner: Batuhan
+  application_control_item: WP-SIM-007
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 campaign continuation to complete the authenticated Simulator-to-Core history producer path for M2/M3. Existing v3 contracts and CHG-092 remain unchanged; development approvals remain zero under CHG-018.
+  scope:
+    - Add the versioned core-bound-history@1.0.0 scenario builder, deriving exact lot, route/visit and equipment identities only from the authenticated Core identity snapshot.
+    - Use fixed, documented synthetic operation-duration assumptions and preserve scenario version, Simulator version, seed, world, run, branch and temporal provenance.
+    - Query Core once to construct the scenario, then query again under each final deterministic run ID and abort if the canonical identity closure changed.
+    - Keep component references null on lot-level events unless the Simulator itself emits a component-specific operation; do not infer component history.
+    - Preserve the existing v1/v2/v3 artifact schemas, CHG-094 read-only scope and Oracle isolation.
+  invariants_preserved:
+    - Core is the sole source of manufacturing identities and revisions; Simulator only consumes exact authenticated references.
+    - Core and Simulator revisions remain independent and the run is not exported if the Core identity closure changes between configuration and final binding.
+    - No identity is inferred from similar strings, fixtures, labels or hidden Oracle state.
+    - The v3 artifact may remain UNBOUND for component-level use; M2/M3 eligibility is determined by their exact required references and evidence, never by this scenario builder alone.
+  affected_requirements: [FR-SIM-007, FR-ML-007, FR-EVAL-002]
+  affected_architecture: [ARCH-DATA-LINEAGE, ARCH-SIM-ENGINE, ARCH-SIM-SCENARIO]
+  affected_contracts:
+    - id: simulator.operational-history-export.v3
+      compatibility: UNCHANGED
+      consumers_reviewed: [WP-ML-003, WP-ML-004]
+  affected_work_packages: [WP-SIM-007]
+  affected_dependencies: [CHG-092, CHG-094, CHG-097]
+  affected_evidence:
+    - tools/demo-runtime/src/cap_demo_runtime/core_history_scenario.py
+    - tools/demo-runtime/src/cap_demo_runtime/core_history_export.py
+    - tools/demo-runtime/tests/test_core_history_export.py
+  evidence_staleness:
+    question_answered: true
+    stale: [The existing exporter has no versioned scenario whose operational IDs are sourced from the authenticated Core identity closure.]
+    unaffected: [Existing synthetic-nominal and other registered scenarios preserve their IDs, behavior and export contract.]
+    rerun_required: [Core history exporter focused tests, authenticated isolated runtime export, current-head CI.]
+  security_authority_impact: No new identity or permission. The producer continues using only cap-simulator-history with core:simulator-identity:read for the exact read-only Core snapshot query.
+  rollout: Use only in the isolated synthetic history run. A v3 export must be inspected for exact reference completeness before a downstream M2 consumer accepts it; M3 remains ineligible without component-level operation and Vision joins.
+  rollback: Stop using core-bound-history@1.0.0 and revert its adapter. Existing history contracts and artifacts remain unchanged.
+  required_rerun: [Demo Runtime tests, Simulator history binding tests, projectctl validation, strict trace drift, current-head CI.]
+  documentation_updates: [09_change/CHG-098.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6
