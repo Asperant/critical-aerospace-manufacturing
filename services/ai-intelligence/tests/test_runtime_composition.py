@@ -183,3 +183,44 @@ def test_composition_dispatches_only_through_injected_authenticated_read_adapter
         await twin_http.aclose()
 
     asyncio.run(scenario())
+
+
+def test_composition_closes_owned_clients_when_registry_loading_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def scenario() -> None:
+        from ai_intelligence import runtime_composition
+
+        created: list[httpx.AsyncClient] = []
+        original_async_client = httpx.AsyncClient
+
+        def track_client(*args: object, **kwargs: object) -> httpx.AsyncClient:
+            client = original_async_client(*args, **kwargs)
+            created.append(client)
+            return client
+
+        def fail_registry_load(*_args: object, **_kwargs: object) -> None:
+            raise ValueError("invalid tool registry")
+
+        monkeypatch.setattr(runtime_composition.httpx, "AsyncClient", track_client)
+        monkeypatch.setattr(
+            runtime_composition.ToolRegistry,
+            "load",
+            staticmethod(fail_registry_load),
+        )
+
+        with pytest.raises(ValueError, match="invalid tool registry"):
+            await compose_authenticated_ai_tool_runtime(
+                ROOT,
+                core_base_url="http://core:8081",
+                twin_base_url="http://twin:8082",
+                twin_audience="twin-runtime",
+                credentials=_Tokens(),
+                trace_headers=lambda: TRACE_HEADERS,
+                authorizer=lambda _definition, _context: True,
+            )
+
+        assert len(created) == 2
+        assert all(client.is_closed for client in created)
+
+    asyncio.run(scenario())
