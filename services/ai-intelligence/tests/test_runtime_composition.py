@@ -25,8 +25,9 @@ from ai_intelligence.tool_registry import (
 
 ROOT = Path(__file__).resolve().parents[3]
 ORDER = json.loads(
-    (ROOT / "services/manufacturing-core/contracts/v1/order-query.normal.json")
-    .read_text(encoding="utf-8")
+    (
+        ROOT / "services/manufacturing-core/contracts/v1/order-query.normal.json"
+    ).read_text(encoding="utf-8")
 )
 SNAPSHOT = json.loads(
     (
@@ -74,7 +75,9 @@ def _context(world_id: str, allowed_tool: str) -> ToolContext:
     )
 
 
-def test_composition_dispatches_only_through_injected_authenticated_read_adapters() -> None:
+def test_composition_dispatches_only_through_injected_authenticated_read_adapters() -> (
+    None
+):
     async def scenario() -> None:
         tokens = _Tokens()
         seen: list[httpx.Request] = []
