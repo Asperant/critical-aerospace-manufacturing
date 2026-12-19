@@ -1518,6 +1518,19 @@ artifact can remain `UNBOUND` for component-level use: no component operation or
 Vision observation is inferred, and M2/M3 eligibility is not implied by this
 scenario adapter.
 
+## CHG-099 — generate component-level Simulator history from canonical Core identities
+
+CHG-099 adds the distinct `core-bound-component-history@1.0.0` scenario. It
+binds serialized components only from the authenticated Core identity snapshot
+and emits one deterministic component-specific operation record for each
+canonical component at each completed route visit. The scenario explicitly
+assumes every component in a lot follows the lot's route sequence, encoded by
+the versioned scenario family `component-follows-canonical-lot-route-v1`; this is
+a synthetic assumption, not observed factory history. The existing
+`core-bound-history@1.0.0` scenario and v3 history schema remain unchanged. No
+Vision observation, inspection result, label, or Oracle data is synthesized, so
+component operations alone do not make an M3 dataset eligible.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in

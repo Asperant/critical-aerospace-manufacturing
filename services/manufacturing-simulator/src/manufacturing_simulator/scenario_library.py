@@ -180,6 +180,7 @@ class ScenarioVersion:
     time_unit: TimeUnit
     horizon: int
     facility: FacilityConfig
+    component_bindings: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("scenario_id", "version", "family", "simulator_version"):
@@ -194,7 +195,20 @@ class ScenarioVersion:
 
     @property
     def config_sha256(self) -> str:
-        return self.facility.digest()
+        facility_digest = self.facility.digest()
+        if not self.component_bindings:
+            return facility_digest
+        return hashlib.sha256(
+            canonical_bytes(
+                {
+                    "facility_sha256": facility_digest,
+                    "component_bindings": [
+                        {"lot_id": lot_id, "component_ids": list(component_ids)}
+                        for lot_id, component_ids in self.component_bindings
+                    ],
+                }
+            )
+        ).hexdigest()
 
 
 class ScenarioRegistry:
