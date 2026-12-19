@@ -40,7 +40,7 @@ from psycopg.rows import DictRow, dict_row
 
 from cap_demo_runtime.history_seed import (
     HISTORY_LOT_ID,
-    ensure_history_identity_seed,
+    ensure_history_identity_seed_if_enabled,
 )
 
 
@@ -49,7 +49,7 @@ def main() -> None:
     with psycopg.Connection[DictRow].connect(dsn, row_factory=dict_row) as connection:
         repository = CoreRepository(connection)
         with connection.transaction():
-            ensure_history_identity_seed(repository)
+            ensure_history_identity_seed_if_enabled(repository)
             if repository.get(Equipment, "DEMO-CNC-01") is None:
                 repository.insert(
                     Equipment(id="DEMO-CNC-01", revision="equipment-rev-1")

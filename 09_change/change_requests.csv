@@ -83,3 +83,4 @@ CHG-094,Grant Simulator history read access to the Core identity snapshot,C1,CR-
 CHG-095,Add bound Core schedule activation and durable active-schedule facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-003
 CHG-096,Define the Approval Center browser query and decision contracts,C3,CR-4,Asrın,APPROVED,APPROVED,WP-UI-006
 CHG-097,Seed canonical Core identities for the isolated synthetic history scenario,C2,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-001
+CHG-098,Generate versioned history scenarios from authenticated Core snapshots,C2,CR-3,Batuhan,APPROVED,APPROVED,WP-SIM-007

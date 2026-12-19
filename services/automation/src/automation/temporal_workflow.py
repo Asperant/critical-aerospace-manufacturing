@@ -1,0 +1,318 @@
+"""Temporal workflow for one protected action (WP-AUTO-001).
+
+It runs the engine-neutral sequence in ``automation.workflow`` on Temporal's clock,
+timers and activities. It imports no guard, policy or network code. Every activity
+has a bounded timeout and one attempt, so a lost submit is "possibly sent" and is
+verified, never resent.
+
+The one exception is opt-in (WP-AUTO-002): ``verify_attempts`` above one lets the
+engine retry the read-only effect verification when its activity fails or times out,
+for example because its worker died. It reads canonical effects and sends nothing.
+An unavailable or missing effect is not an activity failure and is still governed by
+the ``VerificationPolicy``, each of whose attempts is one such activity.
+
+``decision_recorded`` only wakes the workflow; the guard reads the approval in the
+submit activity. There is no authenticated cancellation transport, so no cancel
+signal exists. Engine cancellation is a request to stop this instance: before a
+possible send it ends with no action outcome, afterwards it changes nothing but the
+record. Termination cannot be intercepted and proves nothing about the action.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+from collections import deque
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from temporalio import workflow
+from temporalio.common import RetryPolicy
+from temporalio.exceptions import ApplicationError
+
+from automation.model import ActionBinding, MalformedRequest, PolicyFact
+from automation.outcome import Attempt, EffectRequest, VerificationPolicy
+from automation.workflow import (
+    Signal,
+    SignalKind,
+    SubmitReport,
+    WorkflowResult,
+    run_protected_action,
+)
+from automation.workflow_context import ContextError, WorkflowContext
+
+WORKFLOW_NAME = "cap.automation.protected-action.v1"
+VALIDATE = "cap.automation.validate"
+REQUEST_APPROVAL = "cap.automation.request-approval"
+SUBMIT = "cap.automation.submit"
+VERIFY = "cap.automation.verify"
+_ONCE = RetryPolicy(maximum_attempts=1)
+#: The engine's attempt count is a signed 32-bit integer, and zero means unlimited.
+_MAX_ATTEMPTS = 2**31 - 1
+#: Errors a repeated read cannot cure.
+_NOT_RETRIED = [ContextError.__name__, MalformedRequest.__name__]
+
+
+def _positive_duration(value: object, name: str) -> timedelta:
+    if type(value) not in (int, float) or not isinstance(value, int | float):
+        raise ValueError(f"{name}: a positive representable duration is required")
+    try:
+        duration = timedelta(seconds=value)
+    except (OverflowError, ValueError) as error:
+        raise ValueError(
+            f"{name}: a positive representable duration is required"
+        ) from error
+    if duration <= timedelta(0):
+        raise ValueError(f"{name}: a positive representable duration is required")
+    return duration
+
+
+@dataclass(frozen=True)
+class ProtectedActionInput:
+    """Every bound is the caller's; no action has a published default."""
+
+    context: WorkflowContext
+    binding: ActionBinding
+    command: dict[str, Any]
+    approval_timeout_seconds: float
+    verification: VerificationPolicy
+    activity_timeout_seconds: float
+    submit_timeout_seconds: float
+    #: Engine attempts of the VERIFY activity only; one keeps no retry. Typed ``Any``
+    #: so the converter cannot turn ``true`` or ``1.5`` into an integer.
+    verify_attempts: Any = 1
+
+    def require_verify_attempts(self) -> None:
+        """Checked at start and in the workflow, not on construction: an error
+        while the engine decodes its input would leave the workflow task failing
+        and the action's instance open."""
+        attempts = self.verify_attempts
+        if type(attempts) is not int or not 1 <= attempts <= _MAX_ATTEMPTS:
+            raise ValueError("verify_attempts: a positive 32-bit integer is required")
+
+    def __post_init__(self) -> None:
+        for name in (
+            "approval_timeout_seconds",
+            "activity_timeout_seconds",
+            "submit_timeout_seconds",
+        ):
+            _positive_duration(getattr(self, name), name)
+
+
+def _require_deadlines(request: ProtectedActionInput, now: datetime) -> None:
+    for name in (
+        "approval_timeout_seconds",
+        "activity_timeout_seconds",
+        "submit_timeout_seconds",
+    ):
+        try:
+            _ = now + _positive_duration(getattr(request, name), name)
+        except OverflowError as error:
+            raise ValueError(
+                f"{name}: deadline exceeds the UTC datetime range"
+            ) from error
+
+
+@dataclass(frozen=True)
+class ValidateInput:
+    context: WorkflowContext
+    binding: ActionBinding
+    command: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ValidateOutput:
+    fact: PolicyFact | None
+
+
+@dataclass(frozen=True)
+class ApprovalInput:
+    context: WorkflowContext
+    binding: ActionBinding
+
+
+@dataclass(frozen=True)
+class SubmitInput:
+    context: WorkflowContext
+    binding: ActionBinding
+    command: dict[str, Any]
+    approval_required: bool
+    #: Workflow time when scheduled; diagnostic only, never an authority clock.
+    workflow_time: datetime
+
+
+@dataclass(frozen=True)
+class VerifyInput:
+    context: WorkflowContext
+    binding: ActionBinding
+    request: EffectRequest
+
+
+def workflow_id_for(binding: ActionBinding) -> str:
+    """One engine identity per environment, world and action."""
+    identity = [binding.environment_id, binding.world_id, binding.action_id]
+    encoded = json.dumps(identity, separators=(",", ":")).encode("utf-8")
+    return "cap-action-" + hashlib.sha256(encoded).hexdigest()
+
+
+class _Runtime:
+    """The engine's clock and timers over the signal queue."""
+
+    def __init__(self, signals: deque[Signal]) -> None:
+        self._signals = signals
+
+    def now(self) -> datetime:
+        return workflow.now()
+
+    async def next_signal(self, deadline: datetime) -> Signal | None:
+        if not self._signals:
+            remaining = deadline - workflow.now()
+            if remaining <= timedelta(0):
+                return None
+            try:
+                await workflow.wait_condition(
+                    lambda: bool(self._signals), timeout=remaining
+                )
+            except TimeoutError:
+                return None
+        return self._signals.popleft()
+
+
+class _Activities:
+    def __init__(self, request: ProtectedActionInput) -> None:
+        self._request = request
+        self._timeout = timedelta(seconds=request.activity_timeout_seconds)
+        self._submit_timeout = timedelta(seconds=request.submit_timeout_seconds)
+        self._verify_retry = _ONCE
+        if request.verify_attempts > 1:
+            self._verify_retry = RetryPolicy(
+                maximum_attempts=request.verify_attempts,
+                non_retryable_error_types=_NOT_RETRIED,
+            )
+
+    async def _call(
+        self,
+        name: str,
+        argument: object,
+        result_type: type,
+        timeout: timedelta | None = None,
+        retry: RetryPolicy = _ONCE,
+    ) -> Any:
+        return await workflow.execute_activity(
+            name,
+            argument,
+            result_type=result_type,
+            start_to_close_timeout=timeout or self._timeout,
+            retry_policy=retry,
+        )
+
+    async def validate(
+        self, binding: ActionBinding, command: Mapping[str, Any]
+    ) -> PolicyFact | None:
+        argument = ValidateInput(self._request.context, binding, dict(command))
+        answer = await self._call(VALIDATE, argument, ValidateOutput)
+        return answer.fact
+
+    async def request_approval(self, binding: ActionBinding) -> str:
+        argument = ApprovalInput(self._request.context, binding)
+        return await self._call(REQUEST_APPROVAL, argument, str)
+
+    async def submit(
+        self,
+        binding: ActionBinding,
+        command: Mapping[str, Any],
+        *,
+        approval_required: bool,
+        now: datetime,
+    ) -> SubmitReport:
+        argument = SubmitInput(
+            self._request.context, binding, dict(command), approval_required, now
+        )
+        return await self._call(SUBMIT, argument, SubmitReport, self._submit_timeout)
+
+    async def verify(self, request: EffectRequest) -> Attempt:
+        argument = VerifyInput(self._request.context, self._request.binding, request)
+        return await self._call(VERIFY, argument, Attempt, retry=self._verify_retry)
+
+
+@workflow.defn(name=WORKFLOW_NAME)
+class ProtectedActionWorkflow:
+    def __init__(self) -> None:
+        self._signals: deque[Signal] = deque()
+        self._lifecycle: list[str] = []
+
+    @workflow.run
+    async def run(self, request: ProtectedActionInput) -> WorkflowResult:
+        try:
+            request.require_verify_attempts()
+            _require_deadlines(request, workflow.now())
+            if workflow.info().workflow_id != workflow_id_for(request.binding):
+                raise ContextError("workflow id does not match the action")
+            request.context.require_matches(request.binding, request.command)
+        except ValueError as error:
+            raise ApplicationError(
+                str(error), type=type(error).__name__, non_retryable=True
+            ) from error
+        action = asyncio.ensure_future(self._action(request))
+        while True:
+            try:
+                return await asyncio.shield(action)
+            except asyncio.CancelledError:
+                if action.done():
+                    return action.result()
+                self._signals.append(
+                    Signal(SignalKind.CANCEL, workflow.info().workflow_id)
+                )
+
+    async def _action(self, request: ProtectedActionInput) -> WorkflowResult:
+        try:
+            return await run_protected_action(
+                workflow.info().workflow_id,
+                request.binding,
+                request.command,
+                activities=_Activities(request),
+                runtime=_Runtime(self._signals),
+                approval_timeout=timedelta(seconds=request.approval_timeout_seconds),
+                verification=request.verification,
+                observer=self._lifecycle.append,
+            )
+        except MalformedRequest as error:
+            raise ApplicationError(
+                str(error), type="MalformedRequest", non_retryable=True
+            ) from error
+
+    @workflow.signal(name="decision_recorded")
+    def decision_recorded(self, request_ref: str) -> None:
+        """A wake-up only: it carries no decision and no authority."""
+        self._signals.append(
+            Signal(
+                SignalKind.DECISION_RECORDED,
+                workflow.info().workflow_id,
+                request_ref,
+            )
+        )
+
+    @workflow.query(name="lifecycle")
+    def lifecycle(self) -> list[str]:
+        """Internal read-only view; not the IC-AUTO-001 contract."""
+        return list(self._lifecycle)
+
+
+__all__ = [
+    "REQUEST_APPROVAL",
+    "SUBMIT",
+    "VALIDATE",
+    "VERIFY",
+    "WORKFLOW_NAME",
+    "ApprovalInput",
+    "ProtectedActionInput",
+    "ProtectedActionWorkflow",
+    "SubmitInput",
+    "ValidateInput",
+    "ValidateOutput",
+    "VerifyInput",
+    "workflow_id_for",
+]

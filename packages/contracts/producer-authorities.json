@@ -175,6 +175,16 @@
           "family": "vision.inspection-observation",
           "contract_type": "EVENT",
           "authority_level": "Vision perception evidence only; no quality disposition, hold, root-cause or acceptance authority"
+        },
+        {
+          "family": "vision.defect-pattern",
+          "contract_type": "EVENT",
+          "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority"
+        },
+        {
+          "family": "vision.defect-cluster",
+          "contract_type": "EVENT",
+          "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority"
         }
       ]
     }

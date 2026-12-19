@@ -539,6 +539,8 @@ services:
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-seed.env
         required: false
+    environment:
+      CAP_ENABLE_SYNTHETIC_HISTORY_SEED: ${CAP_ENABLE_SYNTHETIC_HISTORY_SEED:-0}
     command: ["python", "-m", "cap_demo_runtime.seed"]
     depends_on:
       demo-migrate:
