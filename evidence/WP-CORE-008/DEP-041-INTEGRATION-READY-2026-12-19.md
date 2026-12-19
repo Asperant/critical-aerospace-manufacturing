@@ -1,8 +1,8 @@
 # DEP-041 integration readiness assessment
 
-Date: 2026-12-19  
-Dependency: `DEP-041` (`DN-CORE-CMDEXEC` → `DN-SIM-COREINT`)  
-Required readiness: `INTEGRATION_READY`  
+Date: 2026-12-19
+Dependency: `DEP-041` (`DN-CORE-CMDEXEC` → `DN-SIM-COREINT`)
+Required readiness: `INTEGRATION_READY`
 Canonical acceptance: “Core-validated physical commands executed by Simulator.”
 
 ## Verified producer/consumer path
