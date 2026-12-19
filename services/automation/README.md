@@ -74,7 +74,26 @@ approval: the guard still needs a real human, authenticated, non-self approval f
 Break-glass, dual approval, a contradictory or faulty policy answer and a malformed
 context all deny. `GatePolicyPort` puts the gate on the guard's `PolicyPort`. The
 requester supplies no authority claim; variant, world type and the Level 2 gates come
-from a `PolicyContextPort`, which has **no default implementation** here.
+from a `PolicyContextPort`. `TrustedDispatchPolicyContext` now implements the
+DispatchLot join and returns no context unless server-side Core, Scheduler,
+independent Validator, Simulator and policy ports provide mutually consistent facts.
+It checks the Core active-schedule fact (not a Scheduler self-assertion), exact proposal
+and plan bindings, PRIMARY world/run/branch, lot/route/operation revisions, independently
+validated schedule provenance, fresh physical state and resource eligibility. The
+Core-referenced lot revision is compared with the Simulator snapshot mapping; the
+Simulator's local revision remains an independent opaque value. Missing, stale,
+contradictory or unavailable facts deny. Concrete authenticated service transports and
+deployment wiring remain required before this adapter can be used for live acceptance.
+
+The adapter's production ports must be composed from authenticated reads owned by
+their producers: Core provides the current lot and active-schedule revisions,
+Scheduler provides the exact proposal/plan and resource assignment, the independent
+Validator provides evidence for that same plan and source revision, Simulator
+provides current physical availability/eligibility plus an explicit Core lot-revision
+reference, and the policy registry provides the exact `DispatchLot@1` rule. The
+`ActionBinding` is only a lookup key; it cannot fill in any missing fact. No production
+reader composition is currently registered with `GuardActivities`, so the adapter is
+not live-enabled and returns no context when a required source is unavailable.
 
 Known gaps, not guessed: the policy classifies actions that have no Core v1 command
 (`IsolateMachine`, `ReleaseMachineIsolation`, `ActivateSchedule`, `UpdateLotPriority`,

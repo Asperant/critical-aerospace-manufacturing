@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-001",
-  "main_sha": "e79d3156288b099a795440ce28cf633406941b53",
+  "main_sha": "9a01b890ca7c61b591f5341585402f06b79eb2ec",
   "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
-  "run_id": "RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208",
-  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219",
+  "evidence_bundle": "EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 48025382952,
+      "run_id": 50427573641,
       "conclusion": "success",
-      "main_sha": "e79d3156288b099a795440ce28cf633406941b53"
+      "main_sha": "9a01b890ca7c61b591f5341585402f06b79eb2ec"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 48025382842,
+      "run_id": 50427573680,
       "conclusion": "success",
-      "main_sha": "e79d3156288b099a795440ce28cf633406941b53"
+      "main_sha": "9a01b890ca7c61b591f5341585402f06b79eb2ec"
     },
     {
       "name": "release",
-      "run_id": 48025382887,
+      "run_id": 50427573724,
       "conclusion": "success",
-      "main_sha": "e79d3156288b099a795440ce28cf633406941b53"
+      "main_sha": "9a01b890ca7c61b591f5341585402f06b79eb2ec"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-E79D315-2026-12-08.md",
-    "source_sha256": "d2fbe57359a5741bf136242d5c5edd5b9ba3d5eef965e2e5b4650d16d274ad09",
+    "source": "evidence/WP-TWIN-001/DOD-ASSESSMENT-9A01B89-2026-12-19.md",
+    "source_sha256": "9cabe32a1fc1c97f3cb47a3ae334d85fa74f5b55cc969835331cb3846c8ada84",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -39,7 +39,7 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "e79d3156288b099a795440ce28cf633406941b53",
+    "validated_main_sha": "9a01b890ca7c61b591f5341585402f06b79eb2ec",
     "validation_scope": "Trace registry validation and strict drift passed after updating WP-TWIN-001 evidence bindings; no evidence state promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
@@ -54,5 +54,14 @@
     "FR-TWIN-002": "CURRENT; only the scoped operational projection slice is evidenced.",
     "FR-TWIN-009": "EVIDENCE_PENDING where broader scenario or integration acceptance remains open."
   },
-  "current_main_t1_integration": "t1-integration skipped at exact main e79d3156288b099a795440ce28cf633406941b53 by path-scope gate; REAL integration passed at ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a. Scoped Twin implementation and integration test files are byte-identical from ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a through e79d3156288b099a795440ce28cf633406941b53; no exact-e79d3156288b099a795440ce28cf633406941b53 integration run is claimed."
+  "current_main_t1_integration": "Exact-main ci run 50427573641 completed t1-integration successfully at 9a01b890ca7c61b591f5341585402f06b79eb2ec. REAL PostgreSQL 18 + NATS JetStream tests passed: ci/integration/test_core_outbox_twin.py (2 passed) and services/operational-twin/tests/test_postgres_projection.py (7 passed). The run includes merged PR #513's WP-TWIN-001 schedule activation projector.",
+  "latest_main_context": {
+    "revision": "9a01b890ca7c61b591f5341585402f06b79eb2ec",
+    "ci_run": 50427573641,
+    "projectctl_full_regression_run": 50427573680,
+    "release_run": 50427573724,
+    "t1_integration_job": 155592873516,
+    "t1_unit_job": 155592816459,
+    "relevant_acceptance": "Core outbox to durable Twin projection: 2 passed; Twin durable PostgreSQL projection: 7 passed."
+  }
 }

@@ -1370,6 +1370,20 @@ readiness or lifecycle state is changed.
 
 ## CHG-078 — publish the Core lot operational-semantics contract and bind it to DEP-038
 
+## CHG-096 — define the Approval Center BFF query and decision contracts
+
+The approved WP-UI-006 contract adds authenticated, no-store approval list and
+detail queries plus a CSRF-protected decision-intent route. Query responses
+preserve the exact proposal and optional recovery-plan binding, expected
+revision, risk, policy version, freshness, expiry, consequence context and audit
+records. The BFF derives actor identity from its validated session and delegates
+decisions to the owning authority. That authority must recheck exact binding,
+revision, expiry, freshness, policy, role/quorum, dual approval and
+non-self-approval. A decision receipt records approval intent only; it cannot
+claim protected execution or canonical state change. Missing or invalid
+authority data fails closed. DEP-108 real Keycloak integration remains a later
+integration gate, and this change does not establish WP DONE.
+
 CHG-078 / CTRL-HOST-050 is a C1 additive Core contract and edge reconciliation
 for DEP-038. The merged WP-CORE-002/004 hold, re-entrant execution and rework
 semantics had no versioned consumer-facing schema or fixture, and PR existence
@@ -1466,6 +1480,18 @@ access, other query permission or wildcard scope is granted. This reuses the
 additive identity contract from CHG-092; it does not create Core identities,
 bind absent references, or establish M2/M3 dataset eligibility.
 
+## CHG-097 — seed canonical identities for the isolated synthetic history scenario
+
+CHG-097 adds a deterministic, Core-owned identity closure to the existing local
+Compose demo bootstrap: one synthetic ProductFamily, order, route/visit, equipment,
+lot and two SerializedComponents. The seed inserts only absent records and fails
+closed if a deterministic identity already has different facts; it never rewrites
+existing manufacturing state. These IDs are available to Simulator only through
+the exact authenticated read-only identity snapshot authorized by CHG-094. The
+seed does not manufacture Simulator/Core correspondence, create labels, expose
+Oracle data, or make an export M2/M3 eligible. CHG-092 remains unchanged for all
+other environments and consumers; no WP readiness or lifecycle status is altered.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in
@@ -1478,3 +1504,14 @@ activation grant. Activation requires a distinct authenticated human with the ex
 policy and expiry. The current canonical Keycloak configuration does not contain
 that role; no substitute is accepted and live activation remains denied until IAM is
 reconciled. The change does not assert dependency readiness or WP completion.
+
+## CHG-084 — publish the committed MaterialHoldReleased.v1 fact through Core outbox
+
+CHG-084 records the owner-authorized additive release event. Core emits
+`production.material-hold-released` only after the named active lot-scoped hold
+has been committed as RELEASED, in the same transaction as the hold mutation.
+The event carries its hold/lot/revision/world identity and command, correlation,
+trace and event-time provenance. Twin clears only the matching hold projection;
+a mismatch requires reconciliation, and lifecycle/execution remain untouched.
+This does not claim full WP-CORE-005/WP-EVT-002 acceptance until the required
+PostgreSQL 18, NATS, duplicate-delivery and durable Twin integration tests pass.

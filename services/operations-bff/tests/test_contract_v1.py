@@ -24,6 +24,11 @@ SCHEMA_FILES = (
     "command.schema.json",
     "stream-message.schema.json",
     "session.schema.json",
+    "approval.schema.json",
+    "approvals-query.schema.json",
+    "approval-detail.schema.json",
+    "approval-decision.schema.json",
+    "approval-decision-receipt.schema.json",
 )
 FRESHNESS_ORDER = {"FRESH": 0, "DEGRADED": 1, "STALE": 2}
 FORBIDDEN_NAME_PARTS = {
@@ -153,6 +158,9 @@ def test_openapi_structure() -> None:
     assert set(doc["paths"]) == {
         "/v1/overview",
         "/v1/facility-state",
+        "/v1/approvals",
+        "/v1/approvals/{approval_request_id}",
+        "/v1/approvals/{approval_request_id}/decision",
         "/v1/commands",
         "/v1/session",
         "/v1/session/login",
@@ -163,6 +171,9 @@ def test_openapi_structure() -> None:
     assert set(ops) == {
         "getManufacturingOverview",
         "getFacilityState",
+        "listApprovals",
+        "getApproval",
+        "decideApproval",
         "submitCommand",
         "getSession",
         "startLogin",

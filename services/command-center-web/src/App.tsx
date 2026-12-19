@@ -6,6 +6,7 @@ import { OverviewPage } from "./routes/OverviewPage";
 import { PlanningPage } from "./planning/PlanningPage";
 import { DemoLabPage } from "./routes/DemoLabPage";
 import { SystemViewPage } from "./routes/SystemViewPage";
+import { ApprovalsPage } from "./routes/ApprovalsPage";
 import { InvestigationPage } from "./investigation/InvestigationPage";
 
 export function App() {
@@ -14,6 +15,7 @@ export function App() {
       <Route element={<RootLayout />}>
         <Route index element={<Navigate to="/overview" replace />} />
         <Route path="overview" element={<OverviewPage />} />
+        <Route path="approvals" element={<ApprovalsPage />} />
         <Route path="planning" element={<PlanningPage />} />
         <Route path="demo-lab" element={<DemoLabPage />} />
         <Route path="system" element={<SystemViewPage />} />

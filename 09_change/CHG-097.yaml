@@ -1,0 +1,47 @@
+CHG-097:
+  title: Seed canonical Core identities for the isolated synthetic history scenario
+  trigger: The CHG-092 authenticated identity snapshot contract is implemented, but the existing isolated history scenario has no ProductFamily or SerializedComponent identities to return, so Simulator history cannot bind those references.
+  reason: Provide one deterministic, Core-owned synthetic identity closure for repeatable S7 history preparation without changing CHG-092, inferring identity mappings, or inserting synthetic records into non-demo environments.
+  class: C2
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-19
+  owner: Asrın
+  application_control_item: WP-CORE-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 campaign continuation to implement deterministic Core identity seeding for governed M2/M3 history production. CHG-092 remains unchanged; development approvals remain zero under CHG-018.
+  scope:
+    - Seed one isolated synthetic ProductFamily, order, route, route visit, equipment, lot and two SerializedComponents through CoreRepository in the existing local Compose demo bootstrap.
+    - Insert only absent identities and fail closed if any deterministic ID already exists with different canonical facts.
+    - Keep the data in the configured synthetic DEMO-WORLD and label the seed as research/simulation data; it is not real-factory data, a predictive label or Oracle-derived input.
+    - Make the resulting identities available only through the existing authenticated read-only core.simulator-identity-snapshot.v1 query.
+  invariants_preserved:
+    - Core remains the sole owner of product-family, route, lot and serialized-component identities.
+    - Simulator does not create Core identities or infer identity correspondence; consumers bind only the exact IDs and revisions returned by Core.
+    - Existing Core records are never updated or assigned a family/component mapping by this seed.
+    - Simulator, Vision and Oracle data ownership and access boundaries remain unchanged.
+  affected_requirements: [FR-CORE-001, FR-CORE-013]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-CORE-DB]
+  affected_contracts:
+    - id: core.simulator-identity-snapshot.v1
+      compatibility: UNCHANGED
+      consumers_reviewed: [manufacturing-simulator]
+  affected_work_packages: [WP-CORE-001]
+  affected_dependencies: [CHG-092]
+  affected_evidence:
+    - tools/demo-runtime/src/cap_demo_runtime/history_seed.py
+    - tools/demo-runtime/tests/test_history_seed.py
+  evidence_staleness:
+    question_answered: true
+    stale: [The current synthetic history scenario has no canonical ProductFamily or SerializedComponent seed identities.]
+    unaffected: [The Core identity query contract and simulator history v3 contract retain their existing wire shapes.]
+    rerun_required: [Demo Runtime seed unit tests, Core identity snapshot PostgreSQL integration test, required current-head CI.]
+  security_authority_impact: Adds no permission, API or identity grant. Existing CHG-094 remains the only Simulator history read capability and stays read-only.
+  rollout: Seed only through the existing isolated demo runtime bootstrap. No M2/M3 eligibility is claimed until current authenticated v3 history is exported and its exact references and provenance are verified.
+  rollback: Revert the demo-only seed call and helper. Do not delete or rewrite existing Core identities or history.
+  required_rerun: [Demo Runtime tests, Core identity snapshot tests, projectctl validation, current-head required CI.]
+  documentation_updates: [09_change/CHG-097.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

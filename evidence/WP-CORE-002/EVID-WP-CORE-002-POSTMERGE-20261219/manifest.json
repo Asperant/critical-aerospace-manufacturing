@@ -1,0 +1,56 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-002-POSTMERGE-20261219",
+  "work_package": "WP-CORE-002",
+  "run_id": "RUN-CORE-002-POSTMERGE-20261219",
+  "source_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
+  "technical_closure_pr": 149,
+  "technical_closure_merge_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+  "current_main_sha_at_refresh": "63747325eab5823783135bebbef3d7339c2c583d",
+  "boundary_mode": "REAL",
+  "environment": "isolated loopback PostgreSQL 18-alpine; disposable per-test database and roles",
+  "status": "WP_SCOPED_TRANSITION_PERSISTENCE_EVIDENCE_WITH_DOWNSTREAM_ACCEPTANCE_PENDING",
+  "claim_boundary": "Current-main Core transition, hold/release/dispatch and PostgreSQL persistence tests only; does not claim AV-SCEN-01, E2E-01, downstream consumer acceptance or INTEGRATION_READY.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-002/RUN-CORE-002-POSTMERGE-20261219.json",
+      "sha256": "323c011115494c95cc1fb2169d01994ed6cc6cdd5783fd3f67a8a3cba53b4b7b"
+    },
+    {
+      "path": "evidence/WP-CORE-002/TEST-CORE-STATEMACHINE.md",
+      "sha256": "76aa98c95aaf478b13198b4726a7519335622331d45cba109f90dab395c1355b"
+    },
+    {
+      "path": "evidence/WP-CORE-002/ACCEPTANCE-ASSESSMENT-2026-12-19.md",
+      "sha256": "5eaa1cec3b70462e16cee099f7d0004bf2b968cfa83999c30427c35d0f6912ac"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
+      "sha256": "6d38c6c50017c3266727ab332d342c275b90ac82adea423f5ad9130d7e01b5cf"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_transitions.py",
+      "sha256": "8961cb93c68e30bf79df156f3d2dbb713e112a72759d666971dbae54a99d5bf2"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "100f7afc8ce3e27c56477e8b50596779bd85b58df5c423f01e91b4a1fb6fdd16"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "e2818ed03e9b0d4470e1dc77e3a5e1d9ea4e0308fa41b29e1f6c0f533de80fef"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "46e3c424e3223cdcb993af7115883a866be1fa16e41ebf1e33a3285c3d963e34"
+    },
+    {
+      "path": "docs/03_Requirements_Traceability_Matrix.md",
+      "sha256": "354a9723f3f9a8367ee794367996b7cd58e07a04b8018188a963f6f25b23b3d9"
+    },
+    {
+      "path": "evidence/WP-CORE-002/RUN-CORE-002-CURRENT-MAIN-4E484AD-20261219.json",
+      "sha256": "94f2e8c70b6e3a6e1c91e617250641bd412886249ece66b88dff9c1c0e21732d"
+    }
+  ]
+}

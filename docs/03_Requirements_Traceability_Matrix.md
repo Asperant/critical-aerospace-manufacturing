@@ -2312,7 +2312,7 @@ Backward trace (Item 83 #44): every acceptance-relevant family maps to ≥1 requ
 | TEST-HITL-BINDING | Asrın | Exact Proposal/Plan revision + WorldID + freshness binding; material plan change invalidates approval | ENG-C | CI | EV-L2 | ITEM-24 | — | 3 | FR-HITL-003, FR-HITL-004, FR-HITL-005 |
 | TEST-HITL-REPLAY-NEG | Asrın | Stale/expired/replayed/cross-world approval rejection (negative) | ENG-C | CI | EV-L2 | ITEM-24, ITEM-48 | — | 3 | FR-CORE-004, FR-HITL-006, NFR-REL-002 |
 | TEST-HITL-DUAL | Asrın | Dual approval requires two distinct authorized identities | ENG-C | CI | EV-L2 | ITEM-24 | — | 1 | FR-HITL-009 |
-| TEST-HITL-RECORD | Asrın | Approval record fields: decision, subject, revision binding, actor, timestamp | ENG-C | CI | EV-L2 | ITEM-24, ITEM-47 | — | 2 | FR-HITL-008, NFR-SEC-005 |
+| TEST-HITL-RECORD | Asrın | Approval record fields and durable append semantics: decision, subject, exact revision binding, actor, timestamp, idempotent retry, immutable record conflict and append-only PostgreSQL storage | ENG-C | CI | EV-L2 | ITEM-24, ITEM-47 | — | 2 | FR-HITL-008, NFR-SEC-005 |
 | TEST-SEC-BREAKGLASS | Yavuz | Break-glass path distinction, audit emission, no hard-invariant bypass | ENG-C | INTEGRATION | EV-L3 | ITEM-24, ITEM-48 | — | 2 | FR-HITL-010, NFR-SEC-012 |
 | TEST-UI-BROWSER | Asrın | Browser E2E against real BFF/API (DX-INV-40): primary flows, Chromium-family + Firefox | ENG-A | INTEGRATION | EV-L3 | ITEM-33, ITEM-50 | — | 6 | FR-UI-001, FR-UI-002, FR-UI-004, FR-UI-006, FR-UI-010, NFR-UX-005 |
 | TEST-UI-VISION | Selman | Inspection viewer: artifacts, localization/segmentation overlays | ENG-A | INTEGRATION | EV-L3 | ITEM-33 | — | 1 | FR-UI-003 |
@@ -3738,8 +3738,8 @@ FR-CORE-003:
   EXPOSED_BY: ["Core Command Acceptance API"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261207]
+  EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261219]
+  EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261219]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "WP-CORE-009 contributes lifecycle-state records and PostgreSQL persistence; WP-CORE-002 contributes legal transition guards. Current-main PostgreSQL tests cover hold/release/dispatch while full AV-SCEN-01 and E2E-01 consumer acceptance remains pending."
@@ -3788,8 +3788,8 @@ FR-CORE-007:
   EXPOSED_BY: ["PlaceLotOnHold / CMD-PlaceLotOnHold-v1"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
-  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261207]
+  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261219]
+  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261219]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING, flags: []}
   note: "Real PostgreSQL 18.6 hold, dispatch, negative and rollback tests passed; AV-SCEN-01/E2E-01 consumer acceptance remains pending."
@@ -3800,8 +3800,8 @@ FR-CORE-008:
   REALIZED_BY: {surface: "ReleaseMaterialHold eligibility handler", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/transitions.py:CoreTransitionService.release_material_hold"}
   EXPOSED_BY: ["ReleaseMaterialHold command"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE, TEST-AUTH-NEG]
-  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261207]
+  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261219]
+  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261219]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "Authorized release and retained-history tests passed on the current-main PostgreSQL suite; remaining package state is kept evidence-pending."
@@ -4117,11 +4117,11 @@ FR-TWIN-001:
   VERIFIED_BY: [TEST-TWIN-PROJECTION, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
-  note: "Exact-main CI, projectctl regression and release at db12084 pass Twin local projection tests. Real PostgreSQL 18 + JetStream Core outbox → durable Twin projection integration passed at exact main db12084. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
+  note: "Exact-main CI, projectctl regression and release at 9a01b89 pass Twin local projection tests. Real PostgreSQL 18 + JetStream Core outbox → durable Twin projection integration passed at exact main 9a01b89. Formal AV-SCEN-01/E2E-01 and EV-L5 evaluation remain pending; no factory or overall readiness claim is made."
 FR-TWIN-002:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-002 L169894"}
   DERIVED_FROM: [ITEM-11, DT-INV-01, DA-INV-02, ARCH-INV-04]
@@ -4130,11 +4130,11 @@ FR-TWIN-002:
   EXPOSED_BY: ["consumed domain event schemas"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION, TEST-TWIN-READONLY]
   MITIGATES: [ARCH-R06]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Exact-main CI at db12084 verifies event-derived projection and the no-mutation boundary; real PostgreSQL 18 + JetStream Core-to-Twin integration passed at exact main db12084."
+  note: "Exact-main CI at 9a01b89 verifies event-derived projection and the no-mutation boundary; real PostgreSQL 18 + JetStream Core-to-Twin integration passed at exact main 9a01b89."
 FR-TWIN-003:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-003 L169895"}
   DERIVED_FROM: [ITEM-11, DT-INV-03, INT-INV-04, UI-INV-04]
@@ -4188,7 +4188,7 @@ FR-TWIN-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-007 L169899"}
   DERIVED_FROM: [ITEM-11, DT-INV-04, EV-INV-05]
   ALLOCATED_TO: [ARCH-TWIN-STATE, ARCH-WORLD-ISOLATION]
-  REALIZED_BY: {surface: "what-if stream family separated from primary projection", deployable: "digital-twin-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Twin projections bind state to WorldID and BranchID, persist each world's event ledger independently, and reject cross-world writes before persistence; the WP-TWIN-005 PostgreSQL tests cover five-world restoration and cross-world write rejection", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/postgres_projection.py; services/operational-twin/tests/test_counterfactual_isolation.py"}
   GOVERNED_BY: ["World-Scope Model"]
   VERIFIED_BY: [TEST-TWIN-EPISTEMIC]
   EXERCISED_IN: [AV-SCEN-09]
@@ -4216,11 +4216,11 @@ FR-TWIN-009:
   REALIZED_BY: {surface: "projection revision ↔ source EventID/revision ledger", deployable: "digital-twin-service", ref: "services/operational-twin/src/operational_twin/projector.py; services/operational-twin/migrations/0001_twin.sql"}
   EXPOSED_BY: ["Twin Query API (source revision)"]
   VERIFIED_BY: [TEST-TWIN-PROJECTION]
-  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-E79D315-20261208]
-  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-E79D315-20261208]
+  EXECUTED_AS: [RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219]
+  EVIDENCED_BY: [EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: CURRENT}
-  note: "Exact-main Twin local projection tests and real PostgreSQL projection/source-revision integration passed at db12084. The broader F0 scenario remains pending under FR-TWIN-001."
+  note: "Exact-main Twin local projection tests and real PostgreSQL projection/source-revision integration passed at 9a01b89. The broader F0 scenario remains pending under FR-TWIN-001."
 FR-TWIN-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-TWIN-010 L169902"}
   DERIVED_FROM: [ITEM-07, ITEM-18, ITEM-84, RES-INV-15]
@@ -5449,7 +5449,7 @@ FR-HITL-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-HITL-008 L170052"}
   DERIVED_FROM: [ITEM-24, ITEM-47, SEC-INV-25]
   ALLOCATED_TO: [ARCH-HITL-APPROVAL, ARCH-OBS-AUDIT]
-  REALIZED_BY: {surface: "ApprovalRecord schema (decision, subject, binding, actor, timestamp)", deployable: "approval binding service + audit log", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Typed ApprovalRecord and append-only PostgreSQL storage component; records proposal/plan/command/effect references without claiming those workflow hops are integrated", deployable: "approval audit component; application integration pending", ref: "packages/approval-audit/src/cap_approval_audit/records.py; packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql"}
   EXPOSED_BY: ["ApprovalRecord"]
   VERIFIED_BY: [TEST-HITL-RECORD, TEST-SEC-AUDIT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -5745,14 +5745,14 @@ FR-SEC-001:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-001 L170096"}
   DERIVED_FROM: [ITEM-48, ITEM-61, DX-INV-14, SEC-INV-01]
   ALLOCATED_TO: [ARCH-SEC-IDP, ARCH-EDGE-AUTH]
-  REALIZED_BY: {surface: "OIDC login/session for formal environments (backfill ADR 9)", deployable: "Keycloak + operations-bff", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "OIDC login/session for formal environments (backfill ADR 9): platform realm as code with one realm role per 02 persona, browser client and roles reconciled to it, login through the TLS ingress", deployable: "Keycloak + operations-bff + ingress", ref: "infra/compose/compose.yaml; infra/compose/keycloak_clients.py; services/operations-bff/src/operations_bff/oidc.py"}
   GOVERNED_BY: ["Keycloak realm configuration"]
   VERIFIED_BY: [TEST-SEC-AUTHN]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 FR-SEC-002:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-002 L170097"}
   DERIVED_FROM: [ITEM-48, SEC-INV-10, SEC-INV-09]
@@ -6614,12 +6614,13 @@ NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]
   ALLOCATED_TO: [ARCH-EDGE-BFF, ARCH-SEC-AUTHZ]
+  REALIZED_BY: {surface: "Caddy browser ingress: TLS only (HTTP/1.1, HTTP/2, HSTS), routes the UI and the platform realm, never the master realm or admin console", deployable: "ingress (Compose demo profiles)", ref: "infra/compose/compose.yaml"}  # the loopback-only plain UI port still exists; the TLS count is measured at INTEGRATION
   MEASUREMENT: {metric: "browser ingress without TLS in INTEGRATION/EVALUATION/DEMO", threshold: "= 0 endpoints", workload: "formal environments", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-TLS]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 NFR-SEC-004:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-004 L171800"}
   DERIVED_FROM: [ITEM-48, ITEM-23, BENCH-INV-35, SEC-INV-04]
@@ -6691,6 +6692,7 @@ NFR-SEC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-010 L171872"}
   DERIVED_FROM: [ITEM-48, ITEM-24, NFR-INV-31]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-HITL-APPROVAL, ARCH-AUTO-VERIFY]
+  REALIZED_BY: {surface: "Append-only ApprovalRecord storage primitive; does not establish formal protected-action audit coverage", deployable: "approval audit component; application integration pending", ref: "packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql"}
   MEASUREMENT: {metric: "audit coverage of proposal/plan binding, actor, approval, command, effect verification", threshold: "100%", workload: "formal protected actions", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-AUDIT]
   EXERCISED_IN: [AV-SCEN-01]
@@ -7682,7 +7684,21 @@ contract is declared for `ReleaseMaterialHold`, and no release event is inferred
 All promised event families, AV-SCEN-07 and NFR-REL-006 under WP-NORMAL remain
 open; FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 
-### 19.19 WP-EVT-003 concrete current-main consumer idempotency assets
+### 19.19 WP-CORE-008 concrete Core/Simulator/Twin verification assets
+
+| TestID | Concrete asset | Family | Source requirements |
+|---|---|---|---|
+| TEST-CORE-008-001 | `ci/integration/test_core_simulator_twin.py`: real Core dispatch outbox event is delivered by JetStream, projected through the real Twin consumer, and offered to the Simulator operational `DispatchGate`; current Core/Simulator revision mismatch is classified `BLOCKED_BY_DEP-041`, never accepted as physical execution | AV-SCEN-01, TEST-CORE-STATEMACHINE | FR-CORE-003, FR-CORE-006, FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-002 | `tools/demo-runtime/tests/test_core_008_consistency.py`: semantic Core/Twin hold and dispatch bindings, revision equality, and independent lifecycle/execution dimensions fail closed on mismatch | AV-SCEN-01 | FR-CORE-003, FR-TWIN-010, NFR-REL-010 |
+
+These assets add a real cross-boundary attempt and a fail-closed semantic
+consistency check. A current `LOT_REVISION_MISMATCH` at Simulator admission is
+classified against DEP-041; it is not integrated dispatch acceptance. AV-SCEN-01,
+AV-SCEN-03, E2E-01 and the full Core/Simulator/Twin acceptance remain pending
+until the canonical revision binding is supplied and the real execution path is
+verified.
+
+### 19.20 WP-EVT-003 concrete current-main consumer idempotency assets
 
 | TestID | Concrete asset | Family | Source requirement |
 |---|---|---|---|
@@ -7703,6 +7719,7 @@ unverified; FR-EVT-005 remains `EVIDENCE_PENDING`.
 | TestID | Concrete asset | Family | Source requirement |
 |---|---|---|---|
 | TEST-ML-005-001 | `ci/tests/test_ml_prediction_contract.py`: synthetic M1/M2/M3 schema fixtures, producer/consumer validation, model package and input revision identity, abstention/malformed uncertainty rejection, envelope binding, and JetStream message-ID adapter test double | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
+| TEST-ML-005-002 | `ci/integration/test_prediction_publication.py`: publish a schema-valid `PredictionGenerated` event through real NATS JetStream and verify message-ID deduplication persists one event | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
 
 The three registry fixtures are synthetic contract examples, not model inference
 or evaluation outputs. CI runs this asset in the "CI tooling tests" unit step
@@ -7711,6 +7728,9 @@ and does not establish live NATS delivery, durable outbox behavior, model-servin
 integration, or M4/M5 dependency acceptance. EvidenceState remains
 EVIDENCE_PENDING.
 
+The real-JetStream integration test verifies the event publisher transport
+boundary and message-ID deduplication only. It does not establish durable outbox
+behavior, model inference, serving integration, or M4/M5 dependency acceptance.
 ### 19.21 WP-AI-004 concrete Recommendation and binding assets
 
 | TestID | Concrete asset | Family | Source requirements |
