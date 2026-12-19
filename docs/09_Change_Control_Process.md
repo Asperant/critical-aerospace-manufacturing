@@ -1533,6 +1533,20 @@ a synthetic assumption, not observed factory history. The existing
 Vision observation, inspection result, label, or Oracle data is synthesized, so
 component operations alone do not make an M3 dataset eligible.
 
+## CHG-100 — grant exact AI scheduling-snapshot read access to Digital Twin
+
+CHG-100 records the project-owner-authorized inbound AI capability: the existing
+`cap-platform` Keycloak issuer, client/authorized client `cap-ai-intelligence`,
+audience `digital-twin-service`, and the only optional scope
+`twin:scheduling-snapshot:read`. It permits only the READ_ONLY
+`TwinQueryAPI.get_scheduling_snapshot_v1` operation using client credentials.
+The Twin boundary must validate issuer, audience, client, exact scope, expiry,
+world, freshness and source provenance. No wildcard, Twin write, Core mutation,
+dispatch, approval or protected execution permission is included. Service-client
+and authorization catalog updates require coordination with WP-SEC-001/WP-SEC-002
+owners. This grant does not provide missing producer facts or establish DEP-067 or
+WP acceptance; incomplete, stale or cross-world snapshots remain unavailable.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in
