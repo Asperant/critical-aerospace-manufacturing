@@ -9,6 +9,7 @@ from cap_demo_runtime.history_seed import (
     HISTORY_LOT_ID,
     HISTORY_ORDER_ID,
     HISTORY_ROUTE_ID,
+    HISTORY_SEED_ENV,
     HistoryIdentityConflict,
     ensure_history_identity_seed,
     ensure_history_identity_seed_if_enabled,
@@ -22,10 +23,18 @@ EntityModel = TypeVar("EntityModel", bound=Entity)
 
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [(None, False), ("0", False), ("1", True)],
+    [("0", False), ("1", True)],
 )
-def test_history_seed_is_opt_in(value: str | None, expected: bool) -> None:
+def test_history_seed_flag_values(value: str, expected: bool) -> None:
     assert synthetic_history_seed_enabled(value) is expected
+
+
+def test_history_seed_defaults_off_when_environment_is_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(HISTORY_SEED_ENV, raising=False)
+
+    assert not synthetic_history_seed_enabled()
 
 
 def test_disabled_history_seed_does_not_insert_into_general_demo_core() -> None:
