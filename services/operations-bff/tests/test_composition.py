@@ -6,9 +6,11 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -19,6 +21,11 @@ from cap_observability.telemetry import configure
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from operations_bff import composition
+from operations_bff.approval_center import (
+    ApprovalCenterService,
+    ApprovalDecision,
+    ApprovalQuery,
+)
 from operations_bff.composition import (
     ConfigurationError,
     RuntimeSettings,
@@ -206,6 +213,41 @@ def test_routes_are_registered_exactly_once() -> None:
     ]
     paths = [r.path for r in app.routes if getattr(r, "operation_id", None)]  # type: ignore[attr-defined]
     assert len(paths) == len(set(paths)) == 4
+
+
+def test_approval_center_routes_are_composed_only_with_an_authority_adapter() -> None:
+    class Reader:
+        def list_approvals(self, query: ApprovalQuery) -> Mapping[str, Any]:
+            del query
+            raise RuntimeError("not called while composing")
+
+        def get_approval(
+            self, approval_request_id: str, query: ApprovalQuery
+        ) -> Mapping[str, Any] | None:
+            del approval_request_id, query
+            raise RuntimeError("not called while composing")
+
+        def decide(self, decision: ApprovalDecision) -> Mapping[str, Any]:
+            del decision
+            raise RuntimeError("not called while composing")
+
+    provider = oidc_helpers.Provider()
+    client = httpx.Client(transport=httpx.MockTransport(provider.handle))
+    app = build_app(
+        RuntimeSettings.from_environ(env()),
+        http_client=client,
+        approval_center=ApprovalCenterService(Reader()),
+    )
+    operations = {
+        getattr(route, "operation_id", None): getattr(route, "path", None)
+        for route in app.routes
+        if getattr(route, "operation_id", None)
+    }
+    assert operations["listApprovals"] == "/v1/approvals"
+    assert operations["getApproval"] == "/v1/approvals/{approval_request_id}"
+    assert (
+        operations["decideApproval"] == "/v1/approvals/{approval_request_id}/decision"
+    )
 
 
 @pytest.mark.parametrize("same_site", ["strict", "lax"])
