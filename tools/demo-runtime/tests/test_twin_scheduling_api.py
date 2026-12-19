@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -157,6 +158,40 @@ def test_snapshot_route_uses_verified_identity_scope_and_bound_world() -> None:
     assert response.json() == SNAPSHOT
     assert response.headers[CORRELATION_HEADER] == "req-1"
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_snapshot_request_emits_correlated_structured_completion_log(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    correlation_id = "request-correlation-17"
+    with caplog.at_level(
+        logging.INFO, logger="digital-twin-service.scheduling-snapshot"
+    ):
+        response = _client().get(
+            _url(),
+            headers={
+                "Authorization": "Bearer valid-token",
+                CORRELATION_HEADER: correlation_id,
+            },
+        )
+
+    assert response.status_code == 200
+    records = [
+        record
+        for record in caplog.records
+        if getattr(record, "event_name", None)
+        == "twin.scheduling_snapshot.http.completed"
+    ]
+    assert len(records) == 1
+    record = records[0]
+    assert getattr(record, "correlation_id", None) == correlation_id
+    assert getattr(record, "trace_id", None) == correlation_id
+    assert getattr(record, "operation", None) == "getTwinSchedulingSnapshotV1"
+    assert getattr(record, "http_status", None) == 200
+    duration = getattr(record, "duration_seconds", None)
+    assert isinstance(duration, float) and duration >= 0
+    assert not hasattr(record, "world_id")
+    assert not hasattr(record, "authorization")
 
 
 def test_snapshot_app_uses_fastapi_lifespan_for_resource_cleanup() -> None:
