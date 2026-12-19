@@ -1573,3 +1573,21 @@ trace and event-time provenance. Twin clears only the matching hold projection;
 a mismatch requires reconciliation, and lifecycle/execution remain untouched.
 This does not claim full WP-CORE-005/WP-EVT-002 acceptance until the required
 PostgreSQL 18, NATS, duplicate-delivery and durable Twin integration tests pass.
+
+## CHG-101 — add a resource-scoped read identity for trusted DispatchLot policy context
+
+CHG-101 records the project-owner-approved dedicated read-only
+`cap-automation-policy-reader` principal for Automation's existing
+`TrustedDispatchPolicyContext`. It uses one focused Core dispatch-policy-facts read scope, plus separate
+Scheduler dispatch-facts, independent Validator evidence and Simulator
+physical-state read capabilities, each with its own resource audience. The broader
+Core facility-state capability is not assigned. Automation requests and validates one audience-specific token
+per producer. The immutable authority-policy artifact remains the source for
+policy revision and rules, so it receives no network credential.
+
+The grant does not enable policy context or positive dispatch by itself. Every
+producer contract and server-side authorization still belongs to its canonical
+owner WP and remains deny-by-default until its exact facts can be fetched and
+checked for issuer, audience, client, scope, world, run, PRIMARY branch, revision,
+freshness and mutual consistency. `cap-automation-dispatch` remains limited to
+`core:lot:dispatch` and `DispatchLot@v1`; it receives no read or activation scope.

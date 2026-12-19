@@ -36,6 +36,12 @@ SCOPE = "core:facility-state:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+POLICY_READER_SCOPE_AUDIENCES = {
+    "core:dispatch-policy-facts:read": "manufacturing-core",
+    "scheduler:dispatch-facts:read": "manufacturing-scheduler",
+    "validator:schedule-evidence:read": "schedule-validator",
+    "simulator:physical-state:read": "manufacturing-simulator",
+}
 NETWORK_ISSUER = "http://keycloak:8080/realms/cap-platform"
 
 
@@ -78,18 +84,23 @@ def token(
         return error.code, {}
 
 
-def verifier(issuer: str = NETWORK_ISSUER) -> ServiceTokenVerifier:
+def verifier(
+    issuer: str = NETWORK_ISSUER,
+    *,
+    audience: str = "manufacturing-core",
+    allowed_clients: frozenset[str] = frozenset(
+        {
+            "cap-twin",
+            "cap-automation-dispatch",
+            "cap-automation-schedule-activation",
+            "cap-simulator-history",
+        }
+    ),
+) -> ServiceTokenVerifier:
     return ServiceTokenVerifier(
         issuer=issuer,
-        audience="manufacturing-core",
-        allowed_clients=frozenset(
-            {
-                "cap-twin",
-                "cap-automation-dispatch",
-                "cap-automation-schedule-activation",
-                "cap-simulator-history",
-            }
-        ),
+        audience=audience,
+        allowed_clients=allowed_clients,
         keys=JwksKeySource(f"{realm_url()}/protocol/openid-connect/certs"),
     )
 
@@ -115,6 +126,12 @@ def schedule_activation() -> tuple[str, str]:
 def simulator_history() -> tuple[str, str]:
     return required("CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_ID"), required(
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET"
+    )
+
+
+def automation_policy_reader() -> tuple[str, str]:
+    return required("CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_ID"), required(
+        "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
     )
 
 
@@ -149,6 +166,26 @@ def test_simulator_history_token_carries_only_its_read_capability() -> None:
     principal = verifier().verify(body["access_token"])
     assert principal.client_id == "cap-simulator-history"
     assert principal.scopes == frozenset({SIMULATOR_IDENTITY_SCOPE})
+
+
+@pytest.mark.parametrize(("scope", "audience"), POLICY_READER_SCOPE_AUDIENCES.items())
+def test_policy_reader_uses_one_resource_scoped_read_capability(
+    scope: str, audience: str
+) -> None:
+    status, body = token(*automation_policy_reader(), scope)
+    assert status == 200
+    principal = verifier(
+        audience=audience,
+        allowed_clients=frozenset({"cap-automation-policy-reader"}),
+    ).verify(body["access_token"])
+    assert principal.client_id == "cap-automation-policy-reader"
+    assert principal.scopes == frozenset({scope})
+
+
+def test_policy_reader_cannot_obtain_dispatch_or_schedule_mutation_scopes() -> None:
+    for scope in (DISPATCH_SCOPE, SCHEDULE_ACTIVATION_SCOPE):
+        status, body = token(*automation_policy_reader(), scope)
+        assert status == 400 and "access_token" not in body
 
 
 def test_twin_cannot_obtain_or_use_the_dispatch_capability() -> None:
