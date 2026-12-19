@@ -1476,9 +1476,11 @@ client binding: issuer `http://keycloak:8080/realms/cap-platform`, audience
 `HUMAN_REQUIRED`, PRIMARY-world only. One distinct authenticated human must hold
 the canonical `MANUFACTURING_OPERATIONS` role and approve the exact proposal,
 schedule revision, world, policy and expiry. The service token cannot satisfy
-that approval. The current IAM configuration does not yet provide a verified
-mapping for that exact role, so activation remains denied until role mapping
-read-back and runtime acceptance succeed.
+that approval. PR #494 declares this exact realm role and PR #502 verifies its
+readback in the isolated S7 Keycloak realm. No human account is assigned that
+role, so authenticated approval and activation remain unavailable until an
+authorized distinct human assignment is made and read back. All other activation
+evidence and runtime checks remain mandatory.
 
 ## CHG-094 — grant Simulator history read access to the Core identity snapshot
 
@@ -1540,9 +1542,12 @@ service identity recorded by CHG-093 and preserves the independent Validator,
 Automation and Twin boundaries. A valid validation artifact is not an approval or
 activation grant. Activation requires a distinct authenticated human with the exact
 `MANUFACTURING_OPERATIONS` role, bound to the proposal, schedule revision, world,
-policy and expiry. The current canonical Keycloak configuration does not contain
-that role; no substitute is accepted and live activation remains denied until IAM is
-reconciled. The change does not assert dependency readiness or WP completion.
+policy and expiry. The exact realm role is present in canonical configuration and
+was read back in the isolated S7 Keycloak realm (PRs #494 and #502), but no human
+account is assigned it. Live activation remains denied until an authorized,
+distinct human assignment is verified and all producer facts and runtime
+acceptance are complete. No substitute role is accepted and no dependency
+readiness or WP completion is implied.
 
 ## CHG-084 — publish the committed MaterialHoldReleased.v1 fact through Core outbox
 
