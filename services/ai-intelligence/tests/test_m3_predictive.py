@@ -484,3 +484,12 @@ def test_m3_package_load_and_prediction_event_are_digest_and_version_bound() -> 
             expected_package_sha256=package.artifact_sha256,
             expected_model_version=package.model_version,
         )
+    tampered_artifact = package.to_json().replace(
+        "m3-serving-fixture-run", "m3-altered-run"
+    )
+    with pytest.raises(M3ModelPackageError, match="digest mismatch"):
+        load_m3_model_package(
+            tampered_artifact.encode(),
+            expected_package_sha256=package.artifact_sha256,
+            expected_model_version=package.model_version,
+        )
