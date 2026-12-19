@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -17,6 +19,7 @@ from cap_service_auth import (
     ServiceTokenVerifier,
 )
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from jwt.algorithms import RSAAlgorithm
 from operational_twin.scheduling_snapshot import (
@@ -154,6 +157,34 @@ def test_snapshot_route_uses_verified_identity_scope_and_bound_world() -> None:
     assert response.json() == SNAPSHOT
     assert response.headers[CORRELATION_HEADER] == "req-1"
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_snapshot_app_uses_fastapi_lifespan_for_resource_cleanup() -> None:
+    closed = False
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        nonlocal closed
+        try:
+            yield
+        finally:
+            closed = True
+
+    api = TwinQueryAPI(
+        lambda world_id: {**SNAPSHOT, "world_id": world_id},
+        {"cap-ai-intelligence": frozenset({SCHEDULING_SNAPSHOT_READ})},
+    )
+    app = create_twin_scheduling_snapshot_app(
+        api=api,
+        token_verifier=cast(ServiceTokenVerifier, StubVerifier()),
+        expected_audience=AUDIENCE,
+        lifespan=lifespan,
+    )
+
+    with TestClient(app):
+        assert not closed
+
+    assert closed
 
 
 def test_snapshot_route_accepts_a_real_signed_client_credentials_token() -> None:

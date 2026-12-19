@@ -286,6 +286,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         EXEMPLAR,
         "core.schedule-activation.v1",
         "core.schedule-state-event.v1",
+        "core.scheduling-facts.v1",
         "core.scheduling-snapshot.v1",
         "core.simulator-identity-snapshot.v1",
         "scheduler.recovery-plan.v1",

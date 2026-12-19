@@ -205,6 +205,16 @@
         "keycloak cap-twin (client credentials; optional scope core:facility-state:read, audience manufacturing-core)"
       ]
     },
+    "demo-twin-api": {
+      "secrets": [
+        "CAP_TWIN_RUNTIME_PASSWORD",
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET"
+      ],
+      "identities": [
+        "postgres cap_twin_runtime",
+        "keycloak cap-twin (client credentials; scheduling-facts scope pending its WP-SEC-001 binding, audience manufacturing-core)"
+      ]
+    },
     "demo-bff": {
       "secrets": [
         "CAP_TWIN_RUNTIME_PASSWORD",

@@ -88,6 +88,21 @@ from manufacturing_core.schedule_activation import (
 from manufacturing_core.schedule_activation_repository import (
     ScheduleActivationRepository,
 )
+from manufacturing_core.scheduling_facts_v1 import (
+    OPERATION_ID as SCHEDULING_FACTS_OPERATION_ID,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    OPERATION_VERSION as SCHEDULING_FACTS_OPERATION_VERSION,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    ROUTE_PATH as SCHEDULING_FACTS_ROUTE_PATH,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    SchedulingFactsError,
+    SchedulingFactsQueryV1,
+    SchedulingFactsRequestV1,
+    validate_scheduling_facts_context,
+)
 from manufacturing_core.transitions import CoreTransitionService
 from psycopg.rows import DictRow, dict_row
 from pydantic import (
@@ -331,6 +346,65 @@ def create_app(
                 status_code=503, detail="facility snapshot unavailable"
             ) from exc
         return result.as_contract()
+
+    @app.post(
+        SCHEDULING_FACTS_ROUTE_PATH,
+        operation_id=SCHEDULING_FACTS_OPERATION_ID,
+    )
+    def scheduling_facts_v1(  # pyright: ignore[reportUnusedFunction]
+        world_id: str, body: dict[str, object], request: Request
+    ) -> dict[str, object]:
+        """Return the exact Core facts needed to rebuild SchedulingSnapshot.
+
+        This is a read-only query over a repeatable-read transaction. Only the
+        authenticated Twin service with its exact optional read grant can use
+        it; request identity and scope headers are never trusted.
+        """
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+        except ServiceAuthError as exc:
+            raise HTTPException(
+                status_code=(503 if exc.code == "SIGNING_KEYS_UNAVAILABLE" else 401),
+                detail="authenticated Twin service required",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+        try:
+            query = SchedulingFactsRequestV1.model_validate(body)
+            validate_scheduling_facts_context(
+                query,
+                operation_id=SCHEDULING_FACTS_OPERATION_ID,
+                operation_version=SCHEDULING_FACTS_OPERATION_VERSION,
+                path_world_id=world_id,
+                expected_world_id=settings.world_id,
+                service_identity=principal.client_id,
+                authorized_scopes=principal.scopes,
+            )
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="scheduling facts query rejected"
+            ) from exc
+        except SchedulingFactsError as exc:
+            status = 409 if exc.code == "WORLD_SCOPE_MISMATCH" else 403
+            raise HTTPException(
+                status_code=status, detail="scheduling facts query denied"
+            ) from exc
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                connection.execute(
+                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                )
+                result = SchedulingFactsQueryV1(connection).read(query)
+        except SchedulingFactsError as exc:
+            raise HTTPException(
+                status_code=503, detail="scheduling facts unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="scheduling facts unavailable"
+            ) from exc
+        return result
 
     @app.get(
         "/internal/v1/worlds/{world_id}/orders/{order_id}",
