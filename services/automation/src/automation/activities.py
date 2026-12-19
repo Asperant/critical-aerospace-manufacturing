@@ -6,11 +6,12 @@ workflow module must not.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import replace
 from datetime import datetime
-from typing import Any
+from typing import Any, Callable
 
 from automation.command import CommandSchema
 from automation.gate import ActionGate, GatePolicyPort, PolicyContextPort
@@ -113,3 +114,49 @@ class GuardActivities:
 
 
 __all__ = ["GuardActivities"]
+
+
+def build_production_guard_activities(
+    *,
+    gate: ActionGate,
+    command_schema: CommandSchema,
+    state: StateReader,
+    approvals: ApprovalPort,
+    validator: ValidatorPort,
+    submitter: CommandSubmitter,
+    approval_requester: ApprovalRequester,
+    effects: EffectPorts,
+    environ: Mapping[str, str] | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> GuardActivities:
+    """Bind the trusted authenticated producer reads into the production guard.
+
+    No policy-context port is accepted from a workflow or command caller. Missing
+    endpoint configuration fails at construction; unavailable producers fail closed
+    when the returned port is evaluated.
+    """
+    from automation.policy_context_runtime import (
+        build_trusted_dispatch_policy_context,
+    )
+
+    options: dict[str, Any] = {}
+    if clock is not None:
+        options["clock"] = clock
+    contexts = build_trusted_dispatch_policy_context(
+        os.environ if environ is None else environ,
+        **options,
+    )
+    return GuardActivities(
+        gate=gate,
+        policy_contexts=contexts,
+        command_schema=command_schema,
+        state=state,
+        approvals=approvals,
+        validator=validator,
+        submitter=submitter,
+        approval_requester=approval_requester,
+        effects=effects,
+    )
+
+
+__all__.append("build_production_guard_activities")

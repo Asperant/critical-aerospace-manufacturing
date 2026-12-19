@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from automation.activities import GuardActivities
     from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
     from automation.diagnostics import Capability, capabilities
+    from automation.activities import build_production_guard_activities
     from automation.eligibility import (
         Eligibility,
         EligibilityDecision,
@@ -149,6 +150,7 @@ _EXPORTS = {
     "WorkflowRuntime": "workflow",
     "WorkflowState": "workflow",
     "build_trusted_dispatch_policy_context": "policy_context_runtime",
+    "build_production_guard_activities": "activities",
     "capabilities": "diagnostics",
     "classify": "outcome",
     "decide_eligibility": "eligibility",

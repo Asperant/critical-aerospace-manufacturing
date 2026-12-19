@@ -225,3 +225,40 @@ def test_composition_root_fails_closed_without_all_authenticated_producers():
     missing = {**ENV}
     with pytest.raises(PolicyReaderConfigError):
         build_trusted_dispatch_policy_context(missing)
+
+
+def test_production_guard_factory_wires_only_the_trusted_context_builder(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import automation.activities as activities
+    import automation.policy_context_runtime as runtime
+
+    context = object()
+    seen: dict[str, object] = {}
+
+    class CapturingGuard:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    def build_context(environ, **kwargs):
+        assert environ is ENV
+        assert set(kwargs) == {"clock"}
+        return context
+
+    monkeypatch.setattr(runtime, "build_trusted_dispatch_policy_context", build_context)
+    monkeypatch.setattr(activities, "GuardActivities", CapturingGuard)
+    result = activities.build_production_guard_activities(
+        gate=object(),
+        command_schema=object(),
+        state=object(),
+        approvals=object(),
+        validator=object(),
+        submitter=object(),
+        approval_requester=object(),
+        effects=object(),
+        environ=ENV,
+        clock=lambda: NOW,
+    )
+
+    assert isinstance(result, CapturingGuard)
+    assert seen["policy_contexts"] is context
