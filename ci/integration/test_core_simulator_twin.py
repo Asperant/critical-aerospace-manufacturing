@@ -155,7 +155,7 @@ async def _run_core_simulator_twin(database: OutboxTwinDatabase, nats_url: str) 
 
         with connect_dict(database.core_runtime_dsn) as connection:
             core_row = connection.execute(
-                "SELECT l.revision, s.revision AS state_revision, "
+                "SELECT l.order_id, l.revision, s.revision AS state_revision, "
                 "s.lifecycle_state, s.execution_state, "
                 "EXISTS (SELECT 1 FROM core.material_hold h "
                 "WHERE h.lot_id=l.id AND h.status='ACTIVE') AS held "
@@ -207,7 +207,7 @@ async def _run_core_simulator_twin(database: OutboxTwinDatabase, nats_url: str) 
             lots=(
                 LotSpec(
                     payload.lot_id,
-                    f"ORDER-{run_id}",
+                    str(core_row["order_id"]),
                     "ROUTE-CORE008",
                     release_at=0,
                 ),
