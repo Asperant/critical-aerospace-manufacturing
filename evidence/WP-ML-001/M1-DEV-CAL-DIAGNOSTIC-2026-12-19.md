@@ -1,8 +1,8 @@
 # M1 DEV/CAL diagnostic
 
-Date: 2026-12-19  
-WP: WP-ML-001  
-Dataset: `m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a`  
+Date: 2026-12-19
+WP: WP-ML-001
+Dataset: `m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a`
 Split: `m1-simulator-seed-split-v1`, SHA-256 `f77e431137ceaf65828aa7acf1e3f2e9879e97a6535d317e43a67e88e400a129`
 
 ## Reproducible source
