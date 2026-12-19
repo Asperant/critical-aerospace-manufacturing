@@ -71,14 +71,19 @@ def simulator_run() -> tuple[str, str]:
     return str(row[0]), str(row[1])
 
 
-def query_core(token: str, *, world_id: str = WORLD_ID) -> tuple[int, dict[str, Any]]:
+def query_core(
+    token: str,
+    *,
+    world_id: str = WORLD_ID,
+    lot_visit_ids: dict[str, str] | None = None,
+) -> tuple[int, dict[str, Any]]:
     run_id, branch_id = simulator_run()
     payload = {
         "contract_version": "core.scheduling-facts.v1",
         "world_id": world_id,
         "branch_id": branch_id,
         "simulation_run_id": run_id,
-        "lot_visit_ids": {"DEMO-LOT-001": "DEMO-VISIT-1"},
+        "lot_visit_ids": lot_visit_ids or {"DEMO-LOT-001": "DEMO-VISIT-1"},
         "equipment_ids": ["DEMO-CNC-01"],
     }
     request = urllib.request.Request(
@@ -146,3 +151,16 @@ def test_live_core_rejects_world_outside_runtime_binding() -> None:
     status, body = query_core(token_body["access_token"], world_id="OTHER-WORLD")
     assert status == 409
     assert body == {"detail": "scheduling facts query denied"}
+
+
+def test_live_core_fails_closed_when_requested_lot_fact_is_missing() -> None:
+    token_status, token_body = issue_twin_token(SCOPE)
+    assert token_status == 200
+    assert token_body.get("scope", "").split() == [SCOPE]
+
+    status, body = query_core(
+        token_body["access_token"],
+        lot_visit_ids={"UNKNOWN-LOT": "DEMO-VISIT-1"},
+    )
+    assert status == 503
+    assert body == {"detail": "scheduling facts unavailable"}
