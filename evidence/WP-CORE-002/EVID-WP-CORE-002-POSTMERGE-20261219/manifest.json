@@ -37,18 +37,6 @@
       "sha256": "100f7afc8ce3e27c56477e8b50596779bd85b58df5c423f01e91b4a1fb6fdd16"
     },
     {
-      "path": "traceability/trace_edges.yaml",
-      "sha256": "e2818ed03e9b0d4470e1dc77e3a5e1d9ea4e0308fa41b29e1f6c0f533de80fef"
-    },
-    {
-      "path": "traceability/generated/evidence_coverage.csv",
-      "sha256": "46e3c424e3223cdcb993af7115883a866be1fa16e41ebf1e33a3285c3d963e34"
-    },
-    {
-      "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "354a9723f3f9a8367ee794367996b7cd58e07a04b8018188a963f6f25b23b3d9"
-    },
-    {
       "path": "evidence/WP-CORE-002/RUN-CORE-002-CURRENT-MAIN-4E484AD-20261219.json",
       "sha256": "94f2e8c70b6e3a6e1c91e617250641bd412886249ece66b88dff9c1c0e21732d"
     }
