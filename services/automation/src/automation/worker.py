@@ -20,6 +20,7 @@ from temporalio.worker import Worker
 from automation.diagnostics import capabilities
 from automation.temporal_activities import Clock, ProtectedActionActivities
 from automation.temporal_workflow import (
+    WORKFLOW_NAME,
     ProtectedActionInput,
     ProtectedActionWorkflow,
     workflow_id_for,
@@ -57,8 +58,9 @@ async def start_protected_action(
     engine; that is not proof of the action's outcome anywhere else."""
     request.require_verify_attempts()
     return await client.start_workflow(
-        ProtectedActionWorkflow.run,
+        WORKFLOW_NAME,  # by name: ``run`` takes the argument undecoded
         request,
+        result_type=WorkflowResult,
         id=workflow_id_for(request.binding),
         task_queue=task_queue,
         id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,

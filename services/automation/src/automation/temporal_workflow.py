@@ -16,6 +16,12 @@ submit activity. There is no authenticated cancellation transport, so no cancel
 signal exists. Engine cancellation is a request to stop this instance: before a
 possible send it ends with no action outcome, afterwards it changes nothing but the
 record. Termination cannot be intercepted and proves nothing about the action.
+
+The start input is taken undecoded and decoded inside ``run``: the SDK would decode
+a typed argument before ``run``, where an error fails the workflow task for ever.
+An input that cannot be decoded ends the workflow as ``MalformedInput``. This covers
+the single argument the start helper sends; a start with two or more arguments, and
+signal and activity arguments, are still decoded by the SDK.
 """
 
 from __future__ import annotations
@@ -30,7 +36,8 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from temporalio import workflow
-from temporalio.common import RetryPolicy
+from temporalio.api.common.v1 import Payload
+from temporalio.common import RawValue, RetryPolicy
 from temporalio.exceptions import ApplicationError
 
 from automation.model import ActionBinding, MalformedRequest, PolicyFact
@@ -54,6 +61,14 @@ _ONCE = RetryPolicy(maximum_attempts=1)
 _MAX_ATTEMPTS = 2**31 - 1
 #: Errors a repeated read cannot cure.
 _NOT_RETRIED = [ContextError.__name__, MalformedRequest.__name__]
+#: Stands for a start with no argument: it has no encoding, so it cannot be decoded.
+_NO_INPUT = RawValue(Payload())
+#: Durations the converter would read ``true`` as one second.
+_DURATIONS = (
+    "approval_timeout_seconds",
+    "activity_timeout_seconds",
+    "submit_timeout_seconds",
+)
 
 
 def _positive_duration(value: object, name: str) -> timedelta:
@@ -100,6 +115,42 @@ class ProtectedActionInput:
             "submit_timeout_seconds",
         ):
             _positive_duration(getattr(self, name), name)
+
+
+def _decode_input(payload: RawValue) -> ProtectedActionInput:
+    """The single start argument, decoded by the workflow's configured converter.
+
+    The failure carries a fixed message and no cause: a decode error can quote the
+    input.
+    """
+    converter = workflow.payload_converter()
+    try:
+        value = converter.from_payload(payload.payload)
+        if isinstance(value, Mapping):
+            context = value.get("context")
+            numbers = [value.get(name) for name in _DURATIONS]
+            if isinstance(context, Mapping):
+                numbers.append(context.get("simulation_seconds"))
+            policy = value.get("verification")
+            if isinstance(policy, Mapping):
+                # An exact integer: the converter truncates 1.5 and takes true or 2.0.
+                if type(policy.get("max_attempts", 1)) is not int:
+                    raise TypeError("max_attempts must be an integer")
+                delays = policy.get("delays_seconds")
+                if isinstance(delays, list):
+                    numbers.extend(delays)
+            if any(isinstance(number, bool) for number in numbers):
+                raise TypeError("a number cannot be a boolean")
+        request = converter.from_payload(payload.payload, ProtectedActionInput)
+        if not isinstance(request, ProtectedActionInput):  # null decodes to None
+            raise TypeError("the input is not an object")
+    except (KeyError, RuntimeError, TypeError, ValueError):
+        raise ApplicationError(
+            "workflow input cannot be admitted",
+            type="MalformedInput",
+            non_retryable=True,
+        ) from None
+    return request
 
 
 def _require_deadlines(request: ProtectedActionInput, now: datetime) -> None:
@@ -245,7 +296,8 @@ class ProtectedActionWorkflow:
         self._lifecycle: list[str] = []
 
     @workflow.run
-    async def run(self, request: ProtectedActionInput) -> WorkflowResult:
+    async def run(self, payload: RawValue = _NO_INPUT) -> WorkflowResult:
+        request = _decode_input(payload)
         try:
             request.require_verify_attempts()
             _require_deadlines(request, workflow.now())
