@@ -23,6 +23,7 @@ from keycloak_service_clients import (  # noqa: E402
 
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
+SCHEDULING_FACTS_SCOPE = "core:scheduling-facts:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
@@ -149,6 +150,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     changes = run(kc)
     assert changes == [
         f"scope {SCOPE} created",
+        f"scope {SCHEDULING_FACTS_SCOPE} created",
         f"scope {DISPATCH_SCOPE} created",
         f"scope {SCHEDULE_ACTIVATION_SCOPE} created",
         f"scope {SIMULATOR_IDENTITY_SCOPE} created",
@@ -158,6 +160,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "scope simulator:physical-state:read created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
+        f"client cap-twin granted optional {SCHEDULING_FACTS_SCOPE}",
         "client cap-twin removed default email",
         "client cap-twin removed default profile",
         "client cap-twin removed default roles",
@@ -197,7 +200,9 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     twin = kc.by_client_id("cap-twin")
     assert {k: kc.clients[twin][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[twin] == "twin-secret"
-    assert kc.optional[twin] == {SCOPE} and SCOPE not in kc.default[twin]
+    assert kc.optional[twin] == {SCOPE, SCHEDULING_FACTS_SCOPE}
+    assert SCOPE not in kc.default[twin]
+    assert SCHEDULING_FACTS_SCOPE not in kc.default[twin]
     assert not (kc.default[twin] & {"email", "profile", "roles"})
     schedule = kc.by_client_id("cap-automation-schedule-activation")
     assert {k: kc.clients[schedule][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
@@ -213,6 +218,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[policy_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[policy_reader] == "policy-reader-secret"
     assert kc.optional[policy_reader] == POLICY_READER_SCOPES
+    assert SCHEDULING_FACTS_SCOPE not in kc.optional[policy_reader]
     assert not (kc.default[policy_reader] & {"email", "profile", "roles"})
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS

@@ -9,6 +9,11 @@
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
     },
     {
+      "name": "core:scheduling-facts:read",
+      "audience": "manufacturing-core",
+      "description": "Read only core.scheduling-facts.v1 under CHG-103"
+    },
+    {
       "name": "core:lot:dispatch",
       "audience": "manufacturing-core",
       "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
@@ -50,7 +55,8 @@
       "name": "Digital Twin service principal",
       "secret_env": "CAP_KEYCLOAK_TWIN_CLIENT_SECRET",
       "optional_scopes": [
-        "core:facility-state:read"
+        "core:facility-state:read",
+        "core:scheduling-facts:read"
       ],
       "excluded_default_scopes": ["email", "profile", "roles"]
     },
