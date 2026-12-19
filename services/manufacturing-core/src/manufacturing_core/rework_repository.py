@@ -397,8 +397,10 @@ class ReworkHistoryRepository:
             )
 
     def _validate_route_context(self, directive: ReworkDirective) -> None:
+        # Restricted Core runtime has SELECT/INSERT but no UPDATE grant on the
+        # immutable route catalog; SELECT FOR SHARE would require UPDATE rights.
         route = self.connection.execute(
-            "SELECT revision FROM core.manufacturing_route WHERE id = %s FOR SHARE",
+            "SELECT revision FROM core.manufacturing_route WHERE id = %s",
             (directive.rework_route_id,),
         ).fetchone()
         if route is None or route["revision"] != directive.rework_route_revision:
@@ -411,7 +413,7 @@ class ReworkHistoryRepository:
     ) -> None:
         route = history.original.route
         current = self.connection.execute(
-            "SELECT revision FROM core.manufacturing_route WHERE id = %s FOR SHARE",
+            "SELECT revision FROM core.manufacturing_route WHERE id = %s",
             (route.id,),
         ).fetchone()
         if current is None or current["revision"] != route.revision:
@@ -424,7 +426,7 @@ class ReworkHistoryRepository:
         )
         visit = self.connection.execute(
             "SELECT revision, operation_class_id FROM core.route_visit "
-            "WHERE route_id = %s AND id = %s FOR SHARE",
+            "WHERE route_id = %s AND id = %s",
             (route.id, visit_id),
         ).fetchone()
         if (

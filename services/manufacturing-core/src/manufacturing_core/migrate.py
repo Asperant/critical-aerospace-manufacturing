@@ -117,7 +117,10 @@ def migrate(dsn: str, runtime_role: str) -> bool:
                 "0010_material_hold_released_outbox",
                 "migrations/0010_material_hold_released_outbox.sql",
             ),
-            ("0011_approved_rework_command", "migrations/0011_approved_rework_command.sql"),
+            (
+                "0011_approved_rework_command",
+                "migrations/0011_approved_rework_command.sql",
+            ),
         )
     )
     expected = [
