@@ -8,6 +8,7 @@ identity snapshot returns the same IDs and revisions.
 
 from __future__ import annotations
 
+import os
 from typing import Protocol, TypeVar
 
 from manufacturing_core.domain import (
@@ -44,6 +45,25 @@ HISTORY_COMPONENT_IDS = (
     "SIM-HISTORY-COMPONENT-001",
     "SIM-HISTORY-COMPONENT-002",
 )
+HISTORY_SEED_ENV = "CAP_ENABLE_SYNTHETIC_HISTORY_SEED"
+
+
+def synthetic_history_seed_enabled(value: str | None = None) -> bool:
+    """Enable history identities only for an explicitly selected demo scenario."""
+    selected = os.environ.get(HISTORY_SEED_ENV, "0") if value is None else value
+    if selected not in {"0", "1"}:
+        raise ValueError(f"{HISTORY_SEED_ENV} must be exactly 0 or 1")
+    return selected == "1"
+
+
+def ensure_history_identity_seed_if_enabled(
+    repository: CoreIdentityRepository, value: str | None = None
+) -> bool:
+    """Seed only when the isolated synthetic-history scenario opts in."""
+    if not synthetic_history_seed_enabled(value):
+        return False
+    ensure_history_identity_seed(repository)
+    return True
 
 
 def history_identity_entities() -> tuple[Entity, ...]:

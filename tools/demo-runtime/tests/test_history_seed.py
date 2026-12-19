@@ -11,11 +11,41 @@ from cap_demo_runtime.history_seed import (
     HISTORY_ROUTE_ID,
     HistoryIdentityConflict,
     ensure_history_identity_seed,
+    ensure_history_identity_seed_if_enabled,
     history_identity_entities,
+    synthetic_history_seed_enabled,
 )
 from manufacturing_core.domain import Entity
 
 EntityModel = TypeVar("EntityModel", bound=Entity)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, False), ("0", False), ("1", True)],
+)
+def test_history_seed_is_opt_in(value: str | None, expected: bool) -> None:
+    assert synthetic_history_seed_enabled(value) is expected
+
+
+def test_disabled_history_seed_does_not_insert_into_general_demo_core() -> None:
+    repository = Repository()
+
+    assert not ensure_history_identity_seed_if_enabled(repository, "0")
+    assert repository.inserts == 0
+
+
+def test_enabled_history_seed_inserts_only_for_explicit_history_scenario() -> None:
+    repository = Repository()
+
+    assert ensure_history_identity_seed_if_enabled(repository, "1")
+    assert repository.inserts == 7
+
+
+@pytest.mark.parametrize("value", ["", "true", "yes", "2"])
+def test_history_seed_rejects_ambiguous_configuration(value: str) -> None:
+    with pytest.raises(ValueError, match="must be exactly 0 or 1"):
+        synthetic_history_seed_enabled(value)
 
 
 class Repository:
