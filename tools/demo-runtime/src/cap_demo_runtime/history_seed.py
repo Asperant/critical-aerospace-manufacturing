@@ -3,7 +3,9 @@
 These rows are deterministic bootstrap data for the local Compose research
 scenario. They are not production records and do not contain labels or Oracle
 data. The Simulator may reference them only after the authenticated Core
-identity snapshot returns the same IDs and revisions.
+identity snapshot returns the same IDs and revisions. The general demo bootstrap
+leaves these rows disabled by default; the isolated history scenario opts in
+with ``CAP_ENABLE_SYNTHETIC_HISTORY_SEED=1``. Other flag values fail closed.
 """
 
 from __future__ import annotations
