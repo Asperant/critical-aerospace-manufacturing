@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: a1b67b2065c63b786b0e6f460684265eea04e3a3b691776637bde7d0996c75cc
+  sha256: f5df1a907fed5c7b5db081259b4fdfd903faf399ff90ef0f6af0589b43ff2093
 requirements:
   FR-GOV-001:
     meta:
@@ -1306,13 +1306,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VIS-006: InspectionObservation -> DefectPattern (IC-VIS-004) and cross-component DefectCluster (IC-VIS-005) contracts and analyzer; parameters selected on CALIBRATION and pinned to a SYNTHETIC vision-synthetic-sv@1 FINAL_TEST report (pattern accuracy 0.947, structured-pattern hallucination 0/26; cluster pairwise recall 0/4). BENCH-VIS-001 and BENCH-RQ4-001 (real/public, integrated) remain pending.'
     realization:
       surface: serialized component spatial-pattern / cluster analysis module
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/spatial.py; services/vision-service/spatial-policies/vision-sv-spatial/1.0.0.json; services/vision-service/training/patterns.py
   FR-VIS-011:
     meta:
       class: F1
@@ -6915,7 +6916,9 @@ edges:
 - {"from": "FR-VIS-010", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-EVAL", "applicability": "PLANNED"}
 - {"from": "FR-VIS-010", "relation": "EXPOSED_BY", "to": "IC-VIS-004 DefectPattern", "applicability": "PLANNED"}
 - {"from": "FR-VIS-010", "relation": "EXPOSED_BY", "to": "IC-VIS-005 DefectCluster", "applicability": "PLANNED"}
-- {"from": "FR-VIS-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/spatial.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/spatial-policies/vision-sv-spatial/1.0.0.json", "applicability": "RECORDED"}
+- {"from": "FR-VIS-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/patterns.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-010", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-010", "relation": "VERIFIED_BY", "to": "BENCH-VIS-001", "applicability": "PLANNED"}
 - {"from": "FR-VIS-010", "relation": "VERIFIED_BY", "to": "BENCH-RQ4-001", "applicability": "PLANNED"}

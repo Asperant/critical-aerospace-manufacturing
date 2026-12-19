@@ -75,3 +75,11 @@ recorded under `services/vision-service/calibrations/` (checked by
 `python -m vision_service.calibration .`).
 
     python services/vision-service/training/calibrate.py $WORK/packages/sv-detect/model.onnx <out.json>
+
+## Spatial patterns and clusters (WP-VIS-006)
+
+Selects SpatialPolicyVersion parameters on CALIBRATION and evaluates the pattern and
+cluster analyzer end to end on FINAL_TEST. Policy records live under
+`services/vision-service/spatial-policies/` (checked by `python -m vision_service.spatial .`).
+
+    python services/vision-service/training/patterns.py $WORK/packages/sv-detect/model.onnx $WORK/packages/sv-ood/model.onnx <out.json>
