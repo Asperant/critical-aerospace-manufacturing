@@ -110,24 +110,22 @@ def test_live_twin_scope_reads_revision_bound_core_scheduling_facts() -> None:
     assert facts["branch_id"] == "PRIMARY"
     assert facts["freshness"]["status"] == "FRESH"
     assert facts["snapshot_revision"].startswith("sha256:")
-    assert facts["lots"] == [
-        {
-            "id": "DEMO-LOT-001",
-            "revision": facts["lots"][0]["revision"],
-            "route_position": {
-                "route_id": "DEMO-ROUTE",
-                "visit_id": "DEMO-VISIT-1",
-                "position": 0,
-                "operation_class_id": "ROUGH-MACHINING",
-            },
-            "priority": 50,
-            "due_at": "2027-01-01T00:00:00Z",
-            "eligible_equipment_ids": ["DEMO-CNC-01"],
-        }
-    ]
-    assert facts["equipment"] == [
-        {"id": "DEMO-CNC-01", "revision": facts["equipment"][0]["revision"]}
-    ]
+    assert len(facts["lots"]) == 1
+    lot = facts["lots"][0]
+    assert lot["id"] == "DEMO-LOT-001"
+    assert lot["revision"]
+    assert lot["route_position"] == {
+        "route_id": "DEMO-ROUTE",
+        "visit_id": "DEMO-VISIT-1",
+        "position": 0,
+        "operation_class_id": "ROUGH-MACHINING",
+    }
+    assert lot["priority"] == 50
+    assert lot["due_at"] == "2027-01-01T00:00:00Z"
+    assert lot["eligible_equipment_ids"] == ["DEMO-CNC-01"]
+    assert len(facts["equipment"]) == 1
+    assert facts["equipment"][0]["id"] == "DEMO-CNC-01"
+    assert facts["equipment"][0]["revision"]
 
 
 def test_live_core_rejects_twin_token_with_unrelated_scope() -> None:
