@@ -1547,9 +1547,9 @@ and authorization catalog updates require coordination with WP-SEC-001/WP-SEC-00
 owners. This grant does not provide missing producer facts or establish DEP-067 or
 WP acceptance; incomplete, stale or cross-world snapshots remain unavailable.
 
-## CHG-102 — bind Core scheduling facts to the durable Twin snapshot producer
+## CHG-103 — bind Core scheduling facts to the durable Twin snapshot producer
 
-CHG-102 records the project-owner-approved Core-to-Twin read capability:
+CHG-103 records the project-owner-approved Core-to-Twin read capability:
 `cap-twin` at the canonical Keycloak issuer, audience `manufacturing-core`, and
 the exact optional scope `core:scheduling-facts:read`, limited to the
 READ_ONLY `getCoreSchedulingFactsV1` operation. Core supplies explicit order

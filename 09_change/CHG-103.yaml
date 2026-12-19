@@ -1,4 +1,4 @@
-CHG-102:
+CHG-103:
   title: Bind Core scheduling facts to the durable Twin snapshot producer
   trigger: WP-TWIN-003 implementation requires a separately authorized Core read surface for order priority, due date, route-visit identity, route-visit equipment eligibility and current Core revisions.
   reason: Assemble a coherent SchedulingSnapshot from authoritative Core facts and the persisted Simulator-backed Twin facility projection without broadening the existing facility-state scope or inventing eligibility.
@@ -63,5 +63,5 @@ CHG-102:
   rollout: Coordinate catalog/client-scope and Keycloak reconciliation with WP-SEC-001/WP-SEC-002; deploy the additive migration; populate scheduling facts only through canonical Core-owned paths; then verify the authenticated durable Twin query against current source revisions.
   rollback: Disable the optional Core scheduling-facts scope and Twin endpoint. Keep additive nullable columns and forward-only migration history; snapshots remain unavailable when the source is disabled.
   required_rerun: [WP-SEC catalog and Keycloak exact readback; Core query authorization and repeatable-read tests; Twin durable projection restart, duplicate-event, revision, freshness, provenance and world-isolation tests; current-head projectctl and CI.]
-  documentation_updates: [09_change/CHG-102.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  documentation_updates: [09_change/CHG-103.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
   freeze_context: PRE_M6
