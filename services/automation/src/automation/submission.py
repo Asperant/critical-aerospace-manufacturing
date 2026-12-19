@@ -26,17 +26,17 @@ from typing import Any, Protocol
 
 from automation.command import command_digest, snapshot
 from automation.model import (
+    NOT_VERIFIED,
     ActionBinding,
-    Decision,
     Reason,
     ReconciliationFact,
+    Submission,
     SubmitOutcome,
     SubmitStatus,
 )
 from automation.revalidation import Ports, fetch, make_decision, revalidate
 
 LOG = logging.getLogger("automation.submission")
-NOT_VERIFIED = "NOT_VERIFIED"
 _IN_FLIGHT = "IN_FLIGHT"
 _TERMINAL = {SubmitStatus.ACCEPTED, SubmitStatus.REJECTED, SubmitStatus.CONFLICT}
 _LOOKUP = "LOOKUP_CANONICAL_EFFECT"
@@ -56,22 +56,6 @@ class ReconciliationPort(Protocol):
     def lookup(
         self, binding: ActionBinding, command_id: str, idempotency_key: str
     ) -> ReconciliationFact | None: ...
-
-
-@dataclass(frozen=True)
-class Submission:
-    """``sent`` is true only when this call handed a command to the submitter.
-
-    ``duplicate`` marks a historical, recorded outcome: it grants no permission
-    and nothing was sent.
-    """
-
-    decision: Decision
-    sent: bool
-    duplicate: bool = False
-    outcome: SubmitOutcome | None = None
-    effect_verification: str = NOT_VERIFIED
-    next_step: str | None = None
 
 
 @dataclass
