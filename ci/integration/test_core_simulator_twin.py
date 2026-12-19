@@ -20,8 +20,10 @@ from cap_event_consumer.consumer import DeliveryContext, Event
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from manufacturing_core.events_v1 import LotDispatchAuthorizedPayloadV1
+from manufacturing_core.lifecycle import LotLifecycle
 from manufacturing_core.outbox import OutboxRelay
 from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
+from manufacturing_core.transitions import TransitionRejected, TransitionRepository
 from manufacturing_simulator import (
     ExecutionContext,
     Kernel,
@@ -178,6 +180,32 @@ async def _run_core_simulator_twin(database: OutboxTwinDatabase, nats_url: str) 
                 (scope, envelope.event_id),
             ).fetchone()
         assert core_row is not None and twin_row is not None and applied_row is not None
+        # FR-CORE-003 requires Core to reject an illegal lifecycle transition at
+        # its persisted boundary.  The dispatch fixture is CREATED lifecycle
+        # state; COMPLETED is not reachable directly from CREATED.
+        with connect_dict(database.core_runtime_dsn) as connection:
+            before_transition = connection.execute(
+                "SELECT l.revision, s.revision AS state_revision, "
+                "s.lifecycle_state, s.execution_state "
+                "FROM core.lot l JOIN core.lot_state s ON s.id=l.id "
+                "WHERE l.id=%s",
+                (payload.lot_id,),
+            ).fetchone()
+            assert before_transition is not None
+            with pytest.raises(TransitionRejected, match="INVALID_TRANSITION"):
+                TransitionRepository(connection).transition_lot(
+                    payload.lot_id,
+                    LotLifecycle.COMPLETED,
+                    str(before_transition["state_revision"]),
+                )
+            after_transition = connection.execute(
+                "SELECT l.revision, s.revision AS state_revision, "
+                "s.lifecycle_state, s.execution_state "
+                "FROM core.lot l JOIN core.lot_state s ON s.id=l.id "
+                "WHERE l.id=%s",
+                (payload.lot_id,),
+            ).fetchone()
+        assert after_transition == before_transition
         core_state = dict(core_row)
         twin_projection = dict(twin_row)
         semantic = check_semantic_convergence(
