@@ -43,7 +43,7 @@ CHG-101:
       consumers_reviewed: [Automation policy context]
     - id: core.facility-state-query.v1
       compatibility: REUSED
-      consumers_reviewed: [Twin] 
+      consumers_reviewed: [Twin]
     - id: scheduler.dispatch-facts-query.v1
       compatibility: ADDITIVE
       consumers_reviewed: [Automation policy context]
