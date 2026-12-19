@@ -29,7 +29,6 @@ CORE_AUDIENCE = "manufacturing-core"
 CORE_CLIENT_ID = "cap-ai-intelligence"
 _ORDER_SCHEMA = Path("services/manufacturing-core/contracts/v1/order-query.schema.json")
 TWIN_SCHEDULING_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
-TWIN_AUDIENCE = "operational-twin"
 TWIN_CLIENT_ID = "cap-ai-intelligence"
 _TWIN_SNAPSHOT_SCHEMA = Path(
     "services/manufacturing-core/contracts/v1/scheduling-snapshot.v1.schema.json"
@@ -146,13 +145,17 @@ class TwinSchedulingSnapshotHttpClient:
         self,
         *,
         base_url: str,
+        audience: str,
         credentials: ScopedTokenIssuer,
         http_client: httpx.AsyncClient | None = None,
         trace_headers: Callable[[], Mapping[str, str]] = _trace_headers,
     ) -> None:
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("Twin base_url must be an absolute HTTP URL")
+        if not audience.strip():
+            raise ValueError("Twin token audience must be configured")
         self._base_url = base_url.rstrip("/")
+        self._audience = audience
         self._credentials = credentials
         self._client = http_client or httpx.AsyncClient(timeout=3.0)
         self._owns_client = http_client is None
@@ -182,7 +185,7 @@ class TwinSchedulingSnapshotHttpClient:
             raise TwinSchedulingSnapshotTransportError("TWIN_TRACE_CONTEXT_REQUIRED")
         try:
             token = await self._credentials.access_token(
-                audience=TWIN_AUDIENCE, scope=TWIN_SCHEDULING_SNAPSHOT_SCOPE
+                audience=self._audience, scope=TWIN_SCHEDULING_SNAPSHOT_SCOPE
             )
         except Exception as exc:
             raise TwinSchedulingSnapshotTransportError(

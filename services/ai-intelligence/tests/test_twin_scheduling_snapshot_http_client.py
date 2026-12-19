@@ -10,7 +10,6 @@ import httpx
 import pytest
 from ai_intelligence.clients import TwinSnapshotReadRequest
 from ai_intelligence.http_clients import (
-    TWIN_AUDIENCE,
     TWIN_SCHEDULING_SNAPSHOT_SCOPE,
     TwinSchedulingSnapshotHttpClient,
     TwinSchedulingSnapshotTransportError,
@@ -69,6 +68,7 @@ def _client(
 ) -> TwinSchedulingSnapshotHttpClient:
     return TwinSchedulingSnapshotHttpClient(
         base_url="http://twin:8082",
+        audience="configured-twin-runtime-audience",
         credentials=tokens,
         http_client=httpx.AsyncClient(transport=handler),
         trace_headers=lambda: trace_headers,
@@ -91,7 +91,9 @@ def test_twin_client_binds_service_scope_trace_world_revision_and_freshness() ->
         )
 
         assert result == snapshot
-        assert tokens.requests == [(TWIN_AUDIENCE, TWIN_SCHEDULING_SNAPSHOT_SCOPE)]
+        assert tokens.requests == [
+            ("configured-twin-runtime-audience", TWIN_SCHEDULING_SNAPSHOT_SCOPE)
+        ]
         assert str(seen[0].url) == (
             "http://twin:8082/internal/v1/scheduling-snapshots/PRIMARY"
         )
