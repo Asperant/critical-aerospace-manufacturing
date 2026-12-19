@@ -15,7 +15,7 @@ CHG-098:
   decision_basis: Explicit project-owner authorization in the S7 campaign continuation to complete the authenticated Simulator-to-Core history producer path for M2/M3. Existing v3 contracts and CHG-092 remain unchanged; development approvals remain zero under CHG-018.
   scope:
     - Add the versioned core-bound-history@1.0.0 scenario builder, deriving exact lot, route/visit and equipment identities only from the authenticated Core identity snapshot.
-    - Use fixed, documented synthetic operation-duration assumptions and preserve scenario version, Simulator version, seed, world, run, branch and temporal provenance.
+    - Use a mean operation duration of 4 MICROSECOND ticks per route visit, a 600-tick horizon, release_at=0 and due_at=599; preserve these inputs with scenario version, Simulator version, seed, world, run, branch and temporal provenance.
     - Query Core once to construct the scenario, then query again under each final deterministic run ID and abort if the canonical identity closure changed.
     - Keep component references null on lot-level events unless the Simulator itself emits a component-specific operation; do not infer component history.
     - Preserve the existing v1/v2/v3 artifact schemas, CHG-094 read-only scope and Oracle isolation.

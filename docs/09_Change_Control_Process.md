@@ -1499,8 +1499,10 @@ scenario builder derives exact lot, route/visit and equipment IDs from the
 authenticated Core identity snapshot; it does not translate the existing `SYN-*`
 scenario IDs. After constructing the immutable Simulator configuration, the
 producer re-queries Core under each final deterministic run ID and refuses to
-export if any canonical identity or revision changed. Synthetic duration
-assumptions are explicit scenario inputs. The v1/v2/v3 schemas, Core authority,
+export if any canonical identity or revision changed. Each route visit uses a fixed
+mean duration of 4 MICROSECOND ticks; the scenario horizon is 600 ticks, with
+lot release at tick 0 and due time at tick 599. These are synthetic scenario
+inputs, not observed manufacturing durations. The v1/v2/v3 schemas, Core authority,
 CHG-094 read-only permission and Oracle isolation remain unchanged. The v3
 artifact can remain `UNBOUND` for component-level use: no component operation or
 Vision observation is inferred, and M2/M3 eligibility is not implied by this
