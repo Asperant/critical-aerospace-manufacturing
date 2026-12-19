@@ -422,6 +422,8 @@ jobs:
           'import os, psycopg; conn = psycopg.connect(os.environ["CI_PG_DSN"], autocommit=True); conn.execute("CREATE DATABASE cap_wp_hitl005"); conn.close()'
       - name: Integration smoke (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest ci/integration -m integration -p pytest_quarantine
+      - name: AI PredictionGenerated real JetStream publication (WP-ML-005)
+        run: uv run --project ci --locked python -m pytest ci/integration/test_prediction_publication.py -m integration -q -p pytest_quarantine
       - name: Core initial migration and persistence (real PostgreSQL 18)
         run: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence -m integration -q -p pytest_quarantine
       - name: Approval audit PostgreSQL store tests (WP-HITL-005)
