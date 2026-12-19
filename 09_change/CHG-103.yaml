@@ -18,12 +18,12 @@ CHG-103:
     - The resource audience is manufacturing-core and the exact optional scope is core:scheduling-facts:read.
     - The only permitted operation is getCoreSchedulingFactsV1 for core.scheduling-facts.v1 with READ_ONLY access.
     - The query is world, simulation-run, branch, lot, route-visit and equipment scoped; Core verifies current canonical lot, route-visit, order and equipment facts in one repeatable-read, read-only database transaction.
-    - Core priority and due-date values are explicit canonical ProductionOrder fields. Missing values remain unavailable; no priority or date defaults are allowed.
+    - Core priority and due-date values are accepted only through the typed Core ProductionOrderWithSchedulingFacts insert path. Legacy orders keep NULL values; no priority or due-date defaults, backfills or runtime updates are allowed.
     - For each lot's exact current route visit, route_visit.equipment_id is the complete eligible-equipment set by explicit project-owner decision. It is not a current-availability assertion.
     - Twin preserves exact Core revisions and provenance, joins the persisted Simulator physical cut and committed Core schedule projection, and rejects stale, incomplete, contradictory, changed-during-read or cross-world inputs.
     - The grant does not permit Core writes, Twin writes, dispatch, schedule activation, approval or protected execution.
   scope:
-    - Add nullable, forward-only Core priority and due-date columns; legacy rows stay unknown and cannot enter a complete SchedulingSnapshot until explicitly populated through an authorized Core-owned producer.
+    - Add nullable, forward-only Core priority and due-date columns and an insert-only typed Core producer; legacy rows stay unknown and cannot enter a complete SchedulingSnapshot until explicitly created through that producer.
     - Add one authenticated Core read endpoint with an exact client, audience, operation and scope check.
     - Add an authenticated Core HTTP adapter and production Twin API composition that rebuilds SchedulingSnapshot from durable Twin PostgreSQL projections.
     - Coordinate exact service-client/authorization catalog and Keycloak grant changes with WP-SEC owners without weakening either existing capability.

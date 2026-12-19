@@ -12,6 +12,7 @@ from manufacturing_core.domain import (
     Lot,
     ManufacturingRoute,
     ProductionOrder,
+    ProductionOrderWithSchedulingFacts,
     RouteVisit,
     SerializedComponent,
 )
@@ -104,23 +105,18 @@ def test_full_round_trip(connection: psycopg.Connection[DictRow]) -> None:
     entities = (
         Equipment(id="E-1", revision="eq-r1"),
         sample_route(),
-        ProductionOrder(id="O-1", revision="order-r3", route_id="R-1"),
+        ProductionOrderWithSchedulingFacts(
+            id="O-1",
+            revision="order-r3",
+            route_id="R-1",
+            priority=75,
+            due_at=datetime(2027, 1, 15, 12, 0, tzinfo=UTC),
+        ),
         Lot(id="L-1", revision="lot-r4", order_id="O-1"),
         SerializedComponent(id="C-1", revision="component-r5", lot_id="L-1"),
     )
     for entity in entities:
         repo.insert(entity)
-    connection.execute(
-        "UPDATE core.production_order SET priority=%s, due_at=%s WHERE id=%s",
-        (75, datetime(2027, 1, 15, 12, 0, tzinfo=UTC), "O-1"),
-    )
-    schedule_facts = connection.execute(
-        "SELECT priority, due_at FROM core.production_order WHERE id=%s", ("O-1",)
-    ).fetchone()
-    assert schedule_facts == {
-        "priority": 75,
-        "due_at": datetime(2027, 1, 15, 12, 0, tzinfo=UTC),
-    }
     for entity in entities:
         restored = repo.get(type(entity), entity.id)
         assert restored == entity
@@ -135,6 +131,28 @@ def test_full_round_trip(connection: psycopg.Connection[DictRow]) -> None:
         "CNC",
     ]
     assert repo.get(Lot, "absent") is None
+
+
+def test_order_scheduling_facts_are_insert_only(
+    connection: psycopg.Connection[DictRow],
+) -> None:
+    repo = CoreRepository(connection)
+    repo.insert(sample_route())
+    repo.insert(
+        ProductionOrderWithSchedulingFacts(
+            id="O-SCHED-1",
+            revision="order-r1",
+            route_id="R-1",
+            priority=10,
+            due_at=datetime(2027, 1, 15, tzinfo=UTC),
+        )
+    )
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+        connection.execute(
+            "UPDATE core.production_order SET priority=20 WHERE id='O-SCHED-1'"
+        )
+    scheduled = repo.get(ProductionOrderWithSchedulingFacts, "O-SCHED-1")
+    assert scheduled is not None and scheduled.priority == 10
 
 
 def test_lifecycle_state_round_trip(connection: psycopg.Connection[DictRow]) -> None:

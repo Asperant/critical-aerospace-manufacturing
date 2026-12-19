@@ -1552,9 +1552,12 @@ WP acceptance; incomplete, stale or cross-world snapshots remain unavailable.
 CHG-103 records the project-owner-approved Core-to-Twin read capability:
 `cap-twin` at the canonical Keycloak issuer, audience `manufacturing-core`, and
 the exact optional scope `core:scheduling-facts:read`, limited to the
-READ_ONLY `getCoreSchedulingFactsV1` operation. Core supplies explicit order
-priority and due date, canonical lot/route-visit/equipment revisions, and route
-position facts validated against the exact lot route. The project owner has
+READ_ONLY `getCoreSchedulingFactsV1` operation. Core accepts priority and due
+date only through its typed `ProductionOrderWithSchedulingFacts` insert path;
+existing unknown values remain NULL, and runtime updates or backfills are not
+granted. Core supplies those explicit order values, canonical
+lot/route-visit/equipment revisions, and route position facts validated against
+the exact lot route. The project owner has
 approved `route_visit.equipment_id` as the complete eligibility set for that
 route visit; this says nothing about current equipment availability. Twin joins
 these facts with its persisted Simulator-backed facility cut and committed

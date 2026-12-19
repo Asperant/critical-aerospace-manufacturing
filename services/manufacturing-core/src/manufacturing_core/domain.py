@@ -7,9 +7,17 @@ but each visit has its own identity. These models do not execute transitions.
 """
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 Identity = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
 Revision = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
@@ -28,6 +36,20 @@ class ProductFamily(Entity):
 
 class ProductionOrder(Entity):
     route_id: Identity
+
+
+class ProductionOrderWithSchedulingFacts(ProductionOrder):
+    """Core order creation with explicit canonical scheduling inputs."""
+
+    priority: int = Field(strict=True, ge=0)
+    due_at: datetime
+
+    @field_validator("due_at")
+    @classmethod
+    def due_date_must_be_timezone_aware(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("due_at must include a timezone")
+        return value
 
 
 class ProductionOrderWithFamily(Entity):
