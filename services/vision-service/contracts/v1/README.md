@@ -79,3 +79,36 @@ broker subject binding, persistence and runtime publication are later WP-VIS-001
 slices. Spatial pattern, embedding and cluster references (WP-VIS-006) and
 human-review observations are not part of v1; they require a governed contract
 change.
+
+# Vision DefectPattern v1 and DefectCluster v1 (IC-VIS-004 / IC-VIS-005)
+
+| Registry field | `vision.defect-pattern.v1` | `vision.defect-cluster.v1` |
+|---|---|---|
+| Event | `DefectPatternDetected.v1` | `DefectClusterUpdated.v1` |
+| Schema / fixtures | `defect-pattern.v1.schema.json`; `defect-pattern.{local-cluster,random,not-evaluated}.json` | `defect-cluster.v1.schema.json`; `defect-cluster.local-cluster.json` |
+| Producer / owner | vision-service only / Selman Özdemir | same |
+| Partition key | `subject.serialized_component_id` | `cluster_id` |
+| Authority | Vision perception evidence only; no excursion, hold, disposition, root cause or acceptance | same |
+| Status | Published by WP-VIS-006 | same |
+
+- A **DefectPattern** is derived from exactly one InspectionObservation v1. Its
+  coordinates are that observation's IMAGE_NORMALIZED frame of one view
+  (`IMAGE_NORMALIZED_SINGLE_VIEW`). v1 does not register several views onto a
+  component model. Subject, context, artifact and pipeline identity are copied
+  unchanged. `pattern_id` derives from the observation id and the
+  SpatialPolicyVersion, so re-analysis is idempotent.
+- The v1 `pattern_class` values are `NO_DEFECT_CANDIDATES`, `RANDOM`,
+  `LOCAL_CLUSTER`, `RING`, `LINEAR_SCRATCH`, `MIXED`, `UNKNOWN_PATTERN` and
+  `NOT_EVALUATED`. 02 marks these names as non-final.
+  - `RANDOM` and `NO_DEFECT_CANDIDATES` are explicit no-structure results.
+  - `NOT_EVALUATED` is never reported as no defect.
+  - `UNKNOWN_PATTERN` and `NOT_EVALUATED` force `review_required`.
+- A **DefectCluster** links patterns of the same structured or unknown class
+  (embedding cosine ≥ policy) within one world and time window. It covers at least
+  two distinct serialized components.
+  - RANDOM and no-defect maps are never clustered.
+  - Each event is the full membership snapshot. `cluster_id` derives from the
+    earliest member and stays stable while the cluster grows.
+- Producer code is `vision_service.spatial`. Parameters live in a
+  SpatialPolicyVersion under `services/vision-service/spatial-policies/`, checked
+  in CI.
