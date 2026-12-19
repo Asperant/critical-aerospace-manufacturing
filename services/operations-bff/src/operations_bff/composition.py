@@ -19,6 +19,7 @@ from cap_observability.telemetry import configure
 from fastapi import FastAPI
 
 from .api import create_app, utc_now
+from .approval_center import ApprovalCenterService
 from .config import CookieSettings, LoginConfig, SessionConfig
 from .facility_state import FacilityStateService
 from .login import InMemoryLoginStore, LoginService
@@ -129,6 +130,7 @@ def build_app(
     clock: Callable[[], datetime] = utc_now,
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
+    approval_center: ApprovalCenterService | None = None,
 ) -> FastAPI:
     """Wire settings, OIDC adapter, stores, services and the transport adapter.
 
@@ -168,5 +170,6 @@ def build_app(
         lifespan=lifespan,
         overview=overview,
         facility_state=facility_state,
+        approval_center=approval_center,
         health_environment_id=telemetry.resource["deployment.environment.name"],
     )
