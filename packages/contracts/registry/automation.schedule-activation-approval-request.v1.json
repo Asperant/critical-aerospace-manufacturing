@@ -3,7 +3,7 @@
   "name": "Bound human approval request for ActivateSchedule@v1",
   "contract_type": "ARTIFACT",
   "version": 1,
-  "semantic_owner": "Asrın Dündar",
+  "semantic_owner": "Batuhan Kaya",
   "canonical_producer": "automation-service",
   "declared_consumers": ["Operations BFF Approval Center", "Core schedule activation facts adapter"],
   "purpose": "Expose the immutable exact context of one pending L3 schedule activation approval.",
