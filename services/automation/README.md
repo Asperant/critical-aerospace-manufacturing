@@ -85,6 +85,16 @@ Simulator's local revision remains an independent opaque value. Missing, stale,
 contradictory or unavailable facts deny. Concrete authenticated service transports and
 deployment wiring remain required before this adapter can be used for live acceptance.
 
+The adapter's production ports must be composed from authenticated reads owned by
+their producers: Core provides the current lot and active-schedule revisions,
+Scheduler provides the exact proposal/plan and resource assignment, the independent
+Validator provides evidence for that same plan and source revision, Simulator
+provides current physical availability/eligibility plus an explicit Core lot-revision
+reference, and the policy registry provides the exact `DispatchLot@1` rule. The
+`ActionBinding` is only a lookup key; it cannot fill in any missing fact. No production
+reader composition is currently registered with `GuardActivities`, so the adapter is
+not live-enabled and returns no context when a required source is unavailable.
+
 Known gaps, not guessed: the policy classifies actions that have no Core v1 command
 (`IsolateMachine`, `ReleaseMachineIsolation`, `ActivateSchedule`, `UpdateLotPriority`,
 `ExecuteApprovedReworkDirective`). The canonical metadata that has no published value
