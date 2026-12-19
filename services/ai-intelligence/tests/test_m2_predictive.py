@@ -309,7 +309,7 @@ def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
             return {"run": {"info": {"status": "FINISHED"}}}
         return {}
 
-    monkeypatch.setattr(tracker, "_request", request)
+    monkeypatch.setattr(tracker._client, "_request", request)
     tracker.log_m2_training(
         dataset=dataset,
         packages=packages,
@@ -370,7 +370,7 @@ def test_m2_mlflow_prepares_run_with_immutable_source_tags(
             return {"run": {"info": {"run_id": "mlflow-run-2"}}}
         return {}
 
-    monkeypatch.setattr(tracker, "_request", request)
+    monkeypatch.setattr(tracker._client, "_request", request)
     experiment_id, run_id = tracker.prepare_m2_run(
         _dataset(),
         experiment_name="m2-test",

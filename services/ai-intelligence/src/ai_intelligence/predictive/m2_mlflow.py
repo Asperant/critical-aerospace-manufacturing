@@ -19,16 +19,36 @@ class M2MlflowError(M1MlflowError):
     """MLflow could not persist the supplied M2 lineage and evaluation."""
 
 
-class M2MlflowTracker(M1MlflowTracker):
+class M2MlflowTracker:
     """M2-specific lineage logger using the existing pinned MLflow REST client."""
+
+    def __init__(self, tracking_uri: str, *, timeout_seconds: float = 15.0) -> None:
+        self._client = M1MlflowTracker(tracking_uri, timeout_seconds=timeout_seconds)
 
     def _request(
         self, method: str, path: str, body: bytes | None = None, *, content_type: str
     ) -> dict[str, Any]:
         try:
-            return super()._request(method, path, body, content_type=content_type)
+            return self._client._request(method, path, body, content_type=content_type)
         except M1MlflowError as error:
             raise M2MlflowError(str(error)) from error
+
+    def _json(self, method: str, path: str, value: Mapping[str, Any]) -> dict[str, Any]:
+        return self._request(
+            method,
+            path,
+            json.dumps(value, sort_keys=True, separators=(",", ":")).encode(),
+            content_type="application/json",
+        )
+
+    def _experiment_id(self, name: str) -> str:
+        try:
+            return self._client._experiment_id(name)
+        except M1MlflowError as error:
+            raise M2MlflowError(str(error)) from error
+
+    def fail_run(self, run_id: str) -> None:
+        self._client.fail_run(run_id)
 
     def prepare_m2_run(
         self,
