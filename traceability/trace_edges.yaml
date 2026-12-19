@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 34e2bb78bf1ba8d374e4518c5dd4b97723ce1045aff6fa80722331856edec760
+  sha256: a1b67b2065c63b786b0e6f460684265eea04e3a3b691776637bde7d0996c75cc
 requirements:
   FR-GOV-001:
     meta:
@@ -2368,7 +2368,7 @@ requirements:
     realization:
       surface: activity idempotency keys propagated to Core commands
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_verify_retry.py
   FR-AUTO-006:
     meta:
       class: F1
@@ -7647,7 +7647,8 @@ edges:
 - {"from": "FR-AUTO-005", "relation": "DERIVED_FROM", "to": "RES-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-005", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-IDEMPOTENCY", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-005", "relation": "EXPOSED_BY", "to": "IC-AUTO-003 Typed Operational Command (idempotency key)", "applicability": "PLANNED"}
-- {"from": "FR-AUTO-005", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-005", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/temporal_workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-005", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_verify_retry.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-005", "relation": "VERIFIED_BY", "to": "TEST-AUTO-RESTART-001", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-005", "relation": "VERIFIED_BY", "to": "RES-DUP-001", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-005", "relation": "MITIGATES", "to": "AUTO-R01", "applicability": "PLANNED"}

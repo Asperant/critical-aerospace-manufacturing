@@ -5227,7 +5227,7 @@ FR-AUTO-005:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-005 L170028"}
   DERIVED_FROM: [ITEM-18, AUTO-INV-04, RES-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-IDEMPOTENCY]
-  REALIZED_BY: {surface: "activity idempotency keys propagated to Core commands", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "activity idempotency keys propagated to Core commands", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_verify_retry.py"}
   EXPOSED_BY: ["IC-AUTO-003 Typed Operational Command (idempotency key)"]
   VERIFIED_BY: [TEST-AUTO-RESTART-001, RES-DUP-001]
   MITIGATES: [AUTO-R01]

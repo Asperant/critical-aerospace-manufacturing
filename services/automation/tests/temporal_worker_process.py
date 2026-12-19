@@ -2,7 +2,8 @@
 
 Usage: host task_queue state_dir mode action_id. Sends are appended to ``state_dir/sends``,
 which stands for Core across processes. ``hang-before-send`` and
-``hang-after-send`` never return from the submit.
+``hang-after-send`` never return from the submit; ``hang-in-verify`` sends, then
+never returns from the effect read.
 """
 
 from __future__ import annotations
@@ -40,10 +41,14 @@ class FileCore:
 
 
 class FileEffects:
-    def __init__(self, state: Path) -> None:
+    def __init__(self, state: Path, mode: str = "") -> None:
         self.state = state
+        self.mode = mode
 
     def find(self, request: Any) -> Any:
+        if self.mode == "hang-in-verify":
+            (self.state / "reached").touch()
+            time.sleep(600)
         return found(request) if (self.state / "sends").exists() else NOT_FOUND
 
 
@@ -66,7 +71,7 @@ async def main() -> None:
     flow = bound_flow(action)
     core = FileCore(Path(state), mode)
     flow.case.submitter = core  # pyright: ignore[reportAttributeAccessIssue]
-    flow.core = FileEffects(Path(state))  # pyright: ignore
+    flow.core = FileEffects(Path(state), mode)  # pyright: ignore
     flow.twin = type("Twin", (), {"verify": lambda _s, r, e: twin_for(r)})()  # pyright: ignore
     client = await Client.connect(host)
     worker = build_worker(
