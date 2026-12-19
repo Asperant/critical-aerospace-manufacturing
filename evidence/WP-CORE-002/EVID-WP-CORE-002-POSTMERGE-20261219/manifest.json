@@ -26,7 +26,7 @@
     },
     {
       "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
-      "sha256": "e0922b4a42df8121b0f7159c7dc9042d2d81ae96dcef3a715d5c0981c7e8887a"
+      "sha256": "6d38c6c50017c3266727ab332d342c275b90ac82adea423f5ad9130d7e01b5cf"
     },
     {
       "path": "services/manufacturing-core/tests/test_transitions.py",
@@ -38,7 +38,7 @@
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "2a2e1084fe23fe150551b26e9357c1e39a06a00d50ffa33d56a76e5317b9d82f"
+      "sha256": "4d8a21f3dd39d0e6c98360f0143eca3637a24f4b5260c86c187245ca3e95761c"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
@@ -46,7 +46,7 @@
     },
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "22a7b87c6ad40d7f172c2d8ab3254632d2cbb0ac2b1fc4af8d45fb65bb2ccad6"
+      "sha256": "bc7d333b2c7a30fda4f622793e158d963be2a7c5703715a310207dd3756c2f50"
     }
   ]
 }
