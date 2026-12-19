@@ -37,6 +37,14 @@ def test_history_seed_defaults_off_when_environment_is_unset(
     assert not synthetic_history_seed_enabled()
 
 
+def test_history_seed_reads_explicit_compose_environment_opt_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(HISTORY_SEED_ENV, "1")
+
+    assert synthetic_history_seed_enabled()
+
+
 def test_disabled_history_seed_does_not_insert_into_general_demo_core() -> None:
     repository = Repository()
 
