@@ -1,7 +1,7 @@
 # DEP-077 contract readiness evidence
 
-Date: 2026-12-19  
-Work package: WP-AI-003  
+Date: 2026-12-19
+Work package: WP-AI-003
 Readiness level: `CONTRACT_READY` only
 
 ## Canonical contract proof
