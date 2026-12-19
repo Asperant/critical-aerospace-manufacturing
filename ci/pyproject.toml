@@ -38,6 +38,7 @@ dependencies = [
     "ortools==9.15.6755",
     "Pillow==12.3.0",
     "hypothesis==6.168.1",
+    "temporalio==1.38.0",
 ]
 
 [project.optional-dependencies]

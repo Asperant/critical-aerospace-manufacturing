@@ -169,6 +169,43 @@ process-local, so a restarted or second process is protected only by Core idempo
 engine must never automatically retry the submit activity. The tests are design tests, not
 TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001 or AV-SCEN-06.
 
+## Temporal SDK component (WP-AUTO-001, CHG-035)
+
+`temporal_workflow.ProtectedActionWorkflow` registers `cap.automation.protected-action.v1`.
+It runs the design sequence on Temporal timers, signals and activities. Each activity has one
+attempt and an explicit timeout; a possibly sent command is reconciled, never resent. The
+`decision_recorded` signal only wakes the workflow. The guard reads the actual approval again.
+Engine cancellation before a possible send stops this instance without an action outcome;
+after a possible send it preserves effect verification. Termination proves no business outcome.
+Unsupported duration/deadline values fail before activities rather than repeatedly failing a
+workflow task. Submit admission uses the injected trusted UTC activity clock, not workflow,
+server or simulation timestamps.
+
+`workflow_context.WorkflowContext` carries exact world, correlation, causation, trace and
+UTC-or-simulation metadata as replayable input. `activity_context.restored` adds engine workflow,
+run, activity and configured worker identity, exposes it within the activity, and clears it
+on exit. The worker identity is the same value registered with the SDK, not a claimed caller
+identity. It preserves
+causal hops separately and adds no identity, authorization or transport header. The workflow
+import graph loads no guard, policy loader or contract registry; existing package exports remain.
+
+`worker.build_worker` requires bound activities and a trusted clock. Its explicit component
+profile uses `max_cached_workflows=0`: full process SIGKILL tests use this same history-replay
+profile. SDK test-server 1.42.0 stalled on a dead sticky queue with default and 2-second sticky
+profiles; cached failover is not validated. No throughput claim is made. `python -m automation.worker`
+refuses to connect or start because real adapters and authenticated signalling are still missing.
+The internal lifecycle query is not published IC-AUTO-001; approval creation/notification and
+IC-AUTO-002 remain unavailable. A lost worker's process-local ledger is not durable idempotency;
+WP-AUTO-002 and real Core reconciliation remain required.
+
+SDK tests use the pinned official test-server binary with activity/Core doubles. Both archive
+and binary hashes are checked before execution; a bad/missing download fails. Replay and
+uncached worker restart tests are component evidence, not shared-server 1.32.1 compatibility,
+DEP-095, full TEST-AUTO-RESTART-001, AV-SCEN-06 or E2E acceptance. They run as component tests
+within the existing Automation CI step; parser/clock/download-verifier tests remain unit tests.
+No shared service, deployment or protected business action was started. The original design
+tests above remain in-process tests; this SDK adapter does not turn them into formal evidence.
+
 ## Outcomes and effect verification (WP-AUTO-005)
 
 `automation.outcome` is read-only and never sends. `classify(request, submission.outcome)`

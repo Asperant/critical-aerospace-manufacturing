@@ -2,6 +2,9 @@
 # NATS publisher/consumer outputs now exist; their WP acceptance/readiness remains
 # separate and unclaimed by this missing-output map.
 # WP-EVT-002 consumer projection refreshed from its canonical RTM evidence rows; the reviewed binding requirement and producer/consumer identities are unchanged.
+# WP-AUTO-001 producer projection refreshed for new RTM implementation references (REALIZED_BY of
+# FR-AUTO-001/002/003) only; requirement, identities, provenance and binding paths are unchanged.
+# This refresh claims no readiness, acceptance or owner decision.
 schema: cap-merged-external-bindings-v1
 bindings:
 - id: BIND-EVT002-HTTP-BFF
@@ -20,7 +23,7 @@ bindings:
 - id: BIND-EVT002-TEMPORAL
   producer_wp: WP-AUTO-001
   producer_owner: batuhan
-  producer_scope: d989e5e426e7ce8e592b5ea5e7dca2d0090c28ced6719e81807563bb52a2da0c
+  producer_scope: 23ccbc7a898ab1e3cb3cb6db33abc02fb68bb96424a7b595ce1fa54b4965ad41
   consumer_wp: WP-EVT-002
   consumer_owner: asrin
   consumer_scope: 49fe84a278639d83013048011b417ba0c2857e4566a91b226a93d930fd6855b7
