@@ -350,7 +350,11 @@ never reassigned. No protected action or merge-eligibility decision is added.
 
 The Core migration runner applies this storage as Alembic revision
 `0007_lot_lineage`, after `0006_rework_history`; `0008_product_family` follows
-the lineage migration. Apply the complete forward-only
+the lineage migration. The approved-rework command migration is reserved as
+`0011_approved_rework_command` after the WP-CORE-005 Alembic revision
+`0010_hold_release_event` (its Core ledger/SQL name is
+`0010_material_hold_released_outbox`); the dependent branch must be
+rebased and its complete chain tested after that migration is merged. Apply the complete forward-only
 chain with explicit `CORE_MIGRATION_DSN` and `CORE_RUNTIME_ROLE`:
 
 ```
@@ -422,7 +426,12 @@ component identity and has no world field; these queries do not invent world
 binding for it. RecipeVersion, inspection/hold/maintenance and protected producer
 fields are not synthesized. This interface supports stored WP-CORE-004 facts;
 it does not certify the broader Item 25 integration families as implemented.
-`ExecuteApprovedReworkDirective` command execution remains unimplemented.
+This relational lineage interface does not itself execute an approved rework
+command. The command is implemented separately by the versioned
+`ExecuteApprovedReworkDirective.v1` Core handler, which validates the trusted
+approval verifier result and consumption receipt and records command genealogy
+transactionally in the dependent migration described above. HITL verification
+and consumption are separate service calls and do not prove command execution.
 
 `health(correlation_id=...)` checks SELECT access to both storage surfaces and
 reports READY/UNAVAILABLE as read-access health only. Query methods accept an

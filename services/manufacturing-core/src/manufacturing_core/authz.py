@@ -7,10 +7,9 @@ and changes nothing; the caller supplies the permissions it already holds.
 The action identifiers are the candidate Action Catalog members of
 02_System_Architecture_Specification. The exact RBAC permission matrix is still
 an open question (01 Item 5), so every permission string below is a
-provisional, action-scoped name, and each ``core_entrypoint`` is a reserved
-reference to a Core command handler that does not exist yet. Neither is bound
-to code or certified by this module, and this module is not an HTTP, IdP or
-Automation enforcement point.
+provisional, action-scoped name. WP-CORE-004 now implements the approved-rework
+Core command boundary; this module is not an HTTP, IdP or Automation enforcement
+point.
 """
 
 from collections.abc import Collection, Mapping

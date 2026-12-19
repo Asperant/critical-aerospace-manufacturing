@@ -273,6 +273,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.root-cause-assessment.v1",
         "ai.tool-interface.v1",
         "automation.outcome.v1",
+        "core.execute-approved-rework-directive.v1",
         "core.facility-state-query.v1",
         "core.facility-state-snapshot.v1",
         "core.lot-dispatch-authorized.v1",
