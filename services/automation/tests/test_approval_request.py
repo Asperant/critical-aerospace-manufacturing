@@ -121,6 +121,7 @@ def test_material_binding_change_supersedes_without_editing_original(changed):
     )
     assert superseded.status == "SUPERSEDED"
     assert superseded.binding == original.binding
+    assert superseded.superseded_reason is not None
     assert superseded.superseded_reason.startswith("MATERIAL_BINDING_CHANGED:")
     assert original.status == "PENDING"
     result = evaluate_schedule_approval(
