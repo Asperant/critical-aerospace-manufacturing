@@ -7,8 +7,10 @@ promote, or deploy a model and never reads FINAL or Oracle data.
 from __future__ import annotations
 
 import argparse
+import getpass
 import hashlib
 import json
+import os
 import platform
 from collections.abc import Mapping
 from pathlib import Path
@@ -30,6 +32,7 @@ from ai_intelligence.predictive.m2 import (
     fit_historical_route_family_mean,
     fit_nominal_remaining_work,
 )
+from ai_intelligence.predictive.m2_mlflow import M2MlflowTracker
 
 
 def _read_profile(
@@ -107,10 +110,14 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
     parser.add_argument(
-        "--mlflow-status",
-        choices=("NOT_CONFIGURED", "UNAVAILABLE"),
-        default="NOT_CONFIGURED",
-        help="Record the actual tracking boundary; this offline runner does not write MLflow.",
+        "--mlflow-tracking-uri",
+        default=os.environ.get("MLFLOW_TRACKING_URI"),
+        help="Optional MLflow tracking origin; when configured, failures stop the run.",
+    )
+    parser.add_argument(
+        "--mlflow-experiment",
+        default="cap-m2-history-v3",
+        help="Existing MLflow experiment name for M2 lineage.",
     )
     args = parser.parse_args()
 
@@ -154,9 +161,30 @@ def main() -> int:
     )
     comparison = compare_m2_baselines(predictors[0], predictors[1], dataset)
     evaluations = tuple(evaluate_m2(predictor, dataset) for predictor in predictors)
-    training_run_id = "offline-" + dataset.dataset_version.removeprefix(
-        "m2-history-v3:"
+    source_manifest_bytes = (args.export_dir / "manifest.json").read_bytes()
+    source_event_history_bytes = (args.export_dir / "events.jsonl").read_bytes()
+    source_manifest_sha256 = hashlib.sha256(source_manifest_bytes).hexdigest()
+    source_event_sha256 = str(export.manifest["event_history_sha256"])
+    model_version = f"m2-baselines-{dataset.dataset_version[-16:]}"
+    tracker = (
+        M2MlflowTracker(args.mlflow_tracking_uri) if args.mlflow_tracking_uri else None
     )
+    experiment_id = ""
+    if tracker is not None:
+        experiment_id, training_run_id = tracker.prepare_run(
+            dataset,
+            experiment_name=args.mlflow_experiment,
+            user_id=getpass.getuser(),
+            model_version=model_version,
+            code_revision=args.source_revision,
+            source_manifest_sha256=source_manifest_sha256,
+            source_event_sha256=source_event_sha256,
+            nominal_work_profile_sha256=profile_sha256,
+        )
+    else:
+        training_run_id = "offline-" + dataset.dataset_version.removeprefix(
+            "m2-history-v3:"
+        )
     packages = tuple(
         M2ModelPackage(
             model_version=f"{estimator.algorithm.value.lower()}-{dataset.dataset_version[-16:]}",
@@ -189,10 +217,8 @@ def main() -> int:
     dataset_payload = {
         "schema_version": "m2-history-v3-dataset-evidence.v1",
         "dataset_version": dataset.dataset_version,
-        "source_manifest_sha256": hashlib.sha256(
-            (args.export_dir / "manifest.json").read_bytes()
-        ).hexdigest(),
-        "source_event_history_sha256": export.manifest["event_history_sha256"],
+        "source_manifest_sha256": source_manifest_sha256,
+        "source_event_history_sha256": source_event_sha256,
         "nominal_work_profile_id": profile["profile_id"],
         "nominal_work_profile_sha256": profile_sha256,
         "feature_set_version": dataset.feature_set_version,
@@ -260,7 +286,7 @@ def main() -> int:
             "profile_sha256": profile_sha256,
             "source_revision": args.source_revision,
         },
-        "mlflow_recording": args.mlflow_status,
+        "mlflow_recording": "PENDING" if tracker is not None else "NOT_CONFIGURED",
         "provenance_class": "SYNTHETIC",
         "oracle_data_included": False,
         "final_partition_accessed": False,
@@ -277,18 +303,44 @@ def main() -> int:
     write_json("dataset.json", dataset_payload)
     write_json("split-manifest.json", split_payload)
     write_json("training-report.json", report)
+    package_payloads: list[tuple[str, dict[str, Any]]] = []
     for package in packages:
-        write_json(
-            f"model-package-{package.predictor.estimator.algorithm.value.lower()}.json",
-            json.loads(package.to_json()),
+        package_payload = json.loads(package.to_json())
+        package_path = (
+            f"model-package-{package.predictor.estimator.algorithm.value.lower()}.json"
         )
+        package_payloads.append((package_path, package_payload))
+        write_json(
+            package_path,
+            package_payload,
+        )
+    if tracker is not None:
+        tracker.log_training(
+            dataset=dataset,
+            packages=packages,
+            report=report,
+            dataset_artifact=dataset_payload,
+            split_artifact=split_payload,
+            source_manifest_bytes=source_manifest_bytes,
+            source_event_history_bytes=source_event_history_bytes,
+            experiment_id=experiment_id,
+            run_id=training_run_id,
+            model_version=model_version,
+        )
+        report["mlflow_recording"] = "RECORDED"
+        write_json("training-report.json", report)
     (output_dir / "README.md").write_text(
         "# M2 v3 history preparation and baseline run\n\n"
         "This is a reproducible synthetic-simulator research run over the four-run "
         "authenticated Core-reference export. It is not factory performance evidence. "
         "The single held-out TEST lot and absent due-date labels do not support generalization, "
-        "tardiness, or model-acceptance claims. MLflow recording was not performed. FINAL and "
-        "Oracle data were not accessed.\n",
+        "tardiness, or model-acceptance claims. "
+        + (
+            "MLflow lineage was recorded and read back. "
+            if tracker is not None
+            else "MLflow recording was not configured. "
+        )
+        + "FINAL and Oracle data were not accessed.\n",
         encoding="utf-8",
     )
     print(

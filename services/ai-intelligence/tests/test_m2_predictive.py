@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from ai_intelligence.predictive.m2 import (
@@ -24,6 +25,7 @@ from ai_intelligence.predictive.m2 import (
     fit_nominal_remaining_work,
     fit_ridge_regression,
 )
+from ai_intelligence.predictive.m2_mlflow import M2MlflowTracker
 
 
 def _example(
@@ -246,3 +248,145 @@ def test_test_partition_outcomes_do_not_change_fitted_model_or_calibration() -> 
         original_calibration.residual_distribution
         == changed_calibration.residual_distribution
     )
+
+
+def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    estimators = (
+        fit_nominal_remaining_work(dataset),
+        fit_historical_route_family_mean(dataset),
+    )
+    packages_list: list[M2ModelPackage] = []
+    for estimator in estimators:
+        predictor = M2Predictor(
+            estimator,
+            M2IntervalCalibrator.fit(
+                estimator,
+                dataset,
+                coverage_level=0.8,
+                version=f"{estimator.algorithm.value.lower()}-cal-v1",
+            ),
+        )
+        packages_list.append(
+            M2ModelPackage(
+                model_version=f"{estimator.algorithm.value.lower()}-v1",
+                training_run_id="mlflow-run-1",
+                source_revision="abc123",
+                runtime_environment="test-runtime",
+                random_seed=None,
+                predictor=predictor,
+                label_definition_version=dataset.target.label_definition_version,
+                evaluation=evaluate_m2(predictor, dataset),
+            )
+        )
+    packages = tuple(packages_list)
+    report: dict[str, Any] = {
+        "training_run_id": "mlflow-run-1",
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(b'{"source":"manifest"}').hexdigest(),
+            "event_history_sha256": hashlib.sha256(
+                b'{"event":"history"}\n'
+            ).hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 3, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 3, "mae": 0.5},
+        },
+    }
+    split_artifact = {"sha256": dataset.split_manifest.manifest_sha256}
+    dataset_artifact = {"dataset_version": dataset.dataset_version}
+    calls: list[tuple[str, str, bytes | None]] = []
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        calls.append((method, path, body))
+        if method == "GET" and "/runs/get?" in path:
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker, "_request", request)
+    tracker.log_training(
+        dataset=dataset,
+        packages=packages,
+        report=report,
+        dataset_artifact=dataset_artifact,
+        split_artifact=split_artifact,
+        source_manifest_bytes=b'{"source":"manifest"}',
+        source_event_history_bytes=b'{"event":"history"}\n',
+        experiment_id="exp-1",
+        run_id="mlflow-run-1",
+        model_version="m2-fixture-v1",
+    )
+
+    uploaded = {
+        path.rsplit("/", 1)[-1]: body
+        for method, path, body in calls
+        if method == "PUT" and body is not None
+    }
+    assert set(uploaded) == {
+        "m2-dataset.json",
+        "m2-split-manifest.json",
+        "m2-training-report.json",
+        "m2-model-package-b0_nominal_remaining_work.json",
+        "m2-model-package-b1_historical_route_family_mean.json",
+        "source-export-manifest.json",
+        "source-event-history.jsonl",
+    }
+    assert (
+        json.loads(uploaded["m2-training-report.json"])["mlflow_recording"]
+        == "RECORDED"
+    )
+    assert uploaded["source-event-history.jsonl"] == b'{"event":"history"}\n'
+    assert any(
+        method == "POST" and path.endswith("runs/update") for method, path, _ in calls
+    )
+    assert (
+        len([call for call in calls if call[0] == "GET" and "/runs/get?" in call[1]])
+        == 2
+    )
+
+
+def test_m2_mlflow_prepares_run_with_immutable_source_tags(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        parsed = json.loads(body) if body is not None else None
+        calls.append((method, path, parsed))
+        if path.startswith("/api/2.0/mlflow/experiments/get-by-name?"):
+            return {"experiment": {"experiment_id": "exp-1"}}
+        if path == "/api/2.0/mlflow/runs/create":
+            return {"run": {"info": {"run_id": "mlflow-run-2"}}}
+        return {}
+
+    monkeypatch.setattr(tracker, "_request", request)
+    experiment_id, run_id = tracker.prepare_run(
+        _dataset(),
+        experiment_name="m2-test",
+        user_id="test-user",
+        model_version="m2-fixture-v1",
+        code_revision="abc123",
+        source_manifest_sha256="a" * 64,
+        source_event_sha256="b" * 64,
+        nominal_work_profile_sha256="c" * 64,
+    )
+
+    assert (experiment_id, run_id) == ("exp-1", "mlflow-run-2")
+    payload = next(body for method, path, body in calls if path.endswith("runs/create"))
+    tags = {tag["key"]: tag["value"] for tag in payload["tags"]}
+    assert tags["cap.dataset_version"] == "sim-fixture-v1"
+    assert tags["cap.source_manifest_sha256"] == "a" * 64
+    assert tags["cap.source_event_history_sha256"] == "b" * 64
+    assert tags["cap.nominal_work_profile_sha256"] == "c" * 64
+    assert tags["cap.oracle_data_included"] == "false"
+    assert tags["cap.final_partition_accessed"] == "false"
+    assert payload["user_id"] == "test-user"
