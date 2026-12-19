@@ -5,6 +5,7 @@ Produced on 2026-12-19 by the current WP-SIM-007 exporter image in a one-shot, n
 ## Artifact identity
 
 - Change: CHG-099
+- Exporter source commit: `59f04528` (`feat(sim): export canonical component operation history`)
 - Contract: `simulator.operational-history-export.v3`
 - Scenario: `core-bound-component-history@1.0.0`
 - Scenario family: `component-follows-canonical-lot-route-v1` (synthetic assumption: every component follows its lot's route)
