@@ -122,7 +122,11 @@ def facts():
 def provider(core, schedule, validation, simulator, policy):
     return TrustedDispatchPolicyContext(
         DispatchFactPorts(
-            Reader(core), Reader(schedule), Reader(validation), Reader(simulator), Reader(policy)
+            Reader(core),
+            Reader(schedule),
+            Reader(validation),
+            Reader(simulator),
+            Reader(policy),
         ),
         clock=lambda: NOW,
     )
@@ -142,13 +146,49 @@ def test_dispatch_policy_context_uses_all_exact_trusted_producer_facts():
 def test_dispatch_context_fails_closed_for_missing_or_stale_authoritative_facts():
     binding, core, schedule, validation, simulator, policy = facts()
     cases = (
-        (replace(core, active_schedule_status="INVALIDATED"), schedule, validation, simulator, policy),
+        (
+            replace(core, active_schedule_status="INVALIDATED"),
+            schedule,
+            validation,
+            simulator,
+            policy,
+        ),
         (core, replace(schedule, valid_until=NOW), validation, simulator, policy),
-        (core, schedule, replace(validation, origin="PRODUCER_SELF_REPORT"), simulator, policy),
-        (core, schedule, validation, replace(simulator, captured_at=NOW - timedelta(seconds=31)), policy),
-        (core, schedule, validation, replace(simulator, resource_eligible=False), policy),
-        (core, schedule, validation, replace(simulator, simulator_lot_revision=""), policy),
-        (core, schedule, validation, simulator, replace(policy, allowed_world_types=frozenset({"PRIMARY", "TEST"}))),
+        (
+            core,
+            schedule,
+            replace(validation, origin="PRODUCER_SELF_REPORT"),
+            simulator,
+            policy,
+        ),
+        (
+            core,
+            schedule,
+            validation,
+            replace(simulator, captured_at=NOW - timedelta(seconds=31)),
+            policy,
+        ),
+        (
+            core,
+            schedule,
+            validation,
+            replace(simulator, resource_eligible=False),
+            policy,
+        ),
+        (
+            core,
+            schedule,
+            validation,
+            replace(simulator, simulator_lot_revision=""),
+            policy,
+        ),
+        (
+            core,
+            schedule,
+            validation,
+            simulator,
+            replace(policy, allowed_world_types=frozenset({"PRIMARY", "TEST"})),
+        ),
     )
 
     for values in cases:
@@ -167,4 +207,7 @@ def test_core_and_simulator_revisions_are_independent_opaque_values():
     binding, core, schedule, validation, simulator, policy = facts()
     same_value = replace(simulator, simulator_lot_revision=core.lot_revision)
 
-    assert provider(core, schedule, validation, same_value, policy).context(binding) is not None
+    assert (
+        provider(core, schedule, validation, same_value, policy).context(binding)
+        is not None
+    )

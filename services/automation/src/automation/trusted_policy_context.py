@@ -190,7 +190,11 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             policy = self._ports.policy.read(binding)
         except Exception:
             return None
-        if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+        if (
+            not isinstance(now, datetime)
+            or now.tzinfo is None
+            or now.utcoffset() is None
+        ):
             return None
         now = now.astimezone(UTC)
         if not all(
@@ -206,7 +210,9 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             return None
         assert core is not None and schedule is not None
         assert validation is not None and simulator is not None and policy is not None
-        if not self._identities_valid(binding, core, schedule, validation, simulator, policy):
+        if not self._identities_valid(
+            binding, core, schedule, validation, simulator, policy
+        ):
             return None
         if core.world_kind != _PRIMARY:
             return None
@@ -216,7 +222,10 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             return None
         if validation.status != _VALID or validation.origin != _INDEPENDENT:
             return None
-        if type(simulator.resource_available) is not bool or type(simulator.resource_eligible) is not bool:
+        if (
+            type(simulator.resource_available) is not bool
+            or type(simulator.resource_eligible) is not bool
+        ):
             return None
         if not simulator.resource_available or not simulator.resource_eligible:
             return None
@@ -259,29 +268,70 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
         policy: PolicyDispatchFacts,
     ) -> bool:
         strings = (
-            core.world_id, core.environment_id, core.world_kind, core.run_id,
-            core.branch_id, core.lot_id, core.lot_revision, core.lot_status,
-            core.route_id, core.route_revision, core.operation_id,
-            core.operation_revision, core.active_schedule_status,
-            core.current_source_revision, core.active_schedule_id,
-            core.active_schedule_revision, core.active_schedule_source_revision,
-            core.active_schedule_policy_revision, schedule.schedule_id, schedule.schedule_revision,
-            schedule.proposal_id, schedule.proposal_revision, schedule.plan_id,
-            schedule.plan_digest, schedule.world_id, schedule.run_id,
-            schedule.branch_id, schedule.source_revision, schedule.lot_id,
-            schedule.lot_revision, schedule.route_id, schedule.route_revision,
-            schedule.operation_id, schedule.operation_revision,
-            schedule.resource_id, schedule.producer_id, validation.validator_id, validation.plan_id,
-            validation.plan_digest, validation.world_id, validation.run_id,
-            validation.branch_id, validation.source_revision, validation.schedule_id,
-            validation.schedule_revision, validation.route_revision,
-            validation.operation_revision, simulator.contract_version,
-            simulator.world_id, simulator.run_id, simulator.branch_id,
-            simulator.state_revision, simulator.lot_id, simulator.core_lot_revision,
-            simulator.simulator_lot_revision, simulator.route_id,
-            simulator.route_revision, simulator.operation_id,
-            simulator.operation_revision, simulator.resource_id, simulator.resource_revision,
-            policy.policy_version, policy.policy_revision, policy.action_id,
+            core.world_id,
+            core.environment_id,
+            core.world_kind,
+            core.run_id,
+            core.branch_id,
+            core.lot_id,
+            core.lot_revision,
+            core.lot_status,
+            core.route_id,
+            core.route_revision,
+            core.operation_id,
+            core.operation_revision,
+            core.active_schedule_status,
+            core.current_source_revision,
+            core.active_schedule_id,
+            core.active_schedule_revision,
+            core.active_schedule_source_revision,
+            core.active_schedule_policy_revision,
+            schedule.schedule_id,
+            schedule.schedule_revision,
+            schedule.proposal_id,
+            schedule.proposal_revision,
+            schedule.plan_id,
+            schedule.plan_digest,
+            schedule.world_id,
+            schedule.run_id,
+            schedule.branch_id,
+            schedule.source_revision,
+            schedule.lot_id,
+            schedule.lot_revision,
+            schedule.route_id,
+            schedule.route_revision,
+            schedule.operation_id,
+            schedule.operation_revision,
+            schedule.resource_id,
+            schedule.producer_id,
+            validation.validator_id,
+            validation.plan_id,
+            validation.plan_digest,
+            validation.world_id,
+            validation.run_id,
+            validation.branch_id,
+            validation.source_revision,
+            validation.schedule_id,
+            validation.schedule_revision,
+            validation.route_revision,
+            validation.operation_revision,
+            simulator.contract_version,
+            simulator.world_id,
+            simulator.run_id,
+            simulator.branch_id,
+            simulator.state_revision,
+            simulator.lot_id,
+            simulator.core_lot_revision,
+            simulator.simulator_lot_revision,
+            simulator.route_id,
+            simulator.route_revision,
+            simulator.operation_id,
+            simulator.operation_revision,
+            simulator.resource_id,
+            simulator.resource_revision,
+            policy.policy_version,
+            policy.policy_revision,
+            policy.action_id,
         )
         if not all(ident(value) for value in strings):
             return False
@@ -333,8 +383,7 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
         ):
             return False
         if any(
-            type(value) is not int or value < 1
-            for value in (policy.action_version,)
+            type(value) is not int or value < 1 for value in (policy.action_version,)
         ):
             return False
         # Revisions are deliberately opaque and independent. Correspondence is an
@@ -348,7 +397,11 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
         now: datetime,
         max_age: int | None = None,
     ) -> bool:
-        if not isinstance(observed, datetime) or observed.tzinfo is None or observed.utcoffset() is None:
+        if (
+            not isinstance(observed, datetime)
+            or observed.tzinfo is None
+            or observed.utcoffset() is None
+        ):
             return False
         observed = observed.astimezone(UTC)
         age = (now - observed).total_seconds()
