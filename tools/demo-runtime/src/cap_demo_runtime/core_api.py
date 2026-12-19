@@ -5,14 +5,20 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 import psycopg
 from cap_service_auth import ServiceAuthError
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from manufacturing_core.authz import CORE_COMMAND_PERMISSIONS
+from manufacturing_core.authz import (
+    CORE_COMMAND_PERMISSIONS,
+    evaluate_core_command,
+)
+from manufacturing_core.authz import (
+    Decision as CoreAuthzDecision,
+)
 from manufacturing_core.commands import (
     DispatchLot,
     OperationalCommandV1,
@@ -57,15 +63,34 @@ from manufacturing_core.observability import (
     health as core_health,
 )
 from manufacturing_core.repository import CoreRepository
+from manufacturing_core.schedule_activation import (
+    ActivateScheduleRequest,
+    ScheduleActivationFactsPort,
+    ScheduleActivationRejected,
+    TrustedScheduleActivationPrincipal,
+    accept_schedule_activation,
+)
+from manufacturing_core.schedule_activation_repository import (
+    ScheduleActivationRepository,
+)
 from manufacturing_core.transitions import CoreTransitionService
 from psycopg.rows import DictRow, dict_row
-from pydantic import TypeAdapter, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+)
 
 from .config import Settings
 from .service_auth import (
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
     FACILITY_STATE_READ_SCOPE,
+    SCHEDULE_ACTIVATION_CLIENT_ID,
+    SCHEDULE_ACTIVATION_SCOPE,
     SIMULATOR_HISTORY_CLIENT_ID,
     SIMULATOR_IDENTITY_READ_SCOPE,
     authenticate_service,
@@ -88,7 +113,57 @@ def _event_id(connection: psycopg.Connection[Any], command_id: str) -> str | Non
     return None if row is None else row["event_id"]
 
 
-def create_app() -> FastAPI:
+class _ScheduleActivationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    contract_version: Literal["core.schedule-activation.v1"]
+    command_id: str = Field(min_length=1, pattern=r"^\S+$")
+    idempotency_key: str = Field(min_length=1, pattern=r"^\S+$")
+    world_id: str = Field(min_length=1, pattern=r"^\S+$")
+    proposal_id: str = Field(min_length=1, pattern=r"^\S+$")
+    schedule_id: str = Field(min_length=1, pattern=r"^\S+$")
+    schedule_revision: str = Field(min_length=1, pattern=r"^\S+$")
+    run_id: str = Field(min_length=1, pattern=r"^\S+$")
+    branch_id: str = Field(min_length=1, pattern=r"^\S+$")
+    validator_evidence_id: str = Field(min_length=1, pattern=r"^\S+$")
+    validator_evidence_digest: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    approval_id: str = Field(min_length=1, pattern=r"^\S+$")
+    policy_revision: str = Field(min_length=1, pattern=r"^\S+$")
+    expires_at: datetime
+
+    @field_validator("expires_at")
+    @classmethod
+    def require_utc_expiry(cls, value: datetime) -> datetime:
+        offset = value.utcoffset()
+        if value.tzinfo is None or offset is None or offset.total_seconds() != 0:
+            raise ValueError("expires_at must be UTC")
+        return value
+
+    def to_request(self) -> ActivateScheduleRequest:
+        return ActivateScheduleRequest(
+            command_id=self.command_id,
+            idempotency_key=self.idempotency_key,
+            world_id=self.world_id,
+            proposal_id=self.proposal_id,
+            schedule_id=self.schedule_id,
+            schedule_revision=self.schedule_revision,
+            run_id=self.run_id,
+            branch_id=self.branch_id,
+            validator_evidence_id=self.validator_evidence_id,
+            validator_evidence_digest=self.validator_evidence_digest,
+            approval_id=self.approval_id,
+            policy_revision=self.policy_revision,
+            expires_at=self.expires_at,
+        )
+
+
+def create_app(
+    *,
+    schedule_activation_facts_factory: Callable[
+        [psycopg.Connection[DictRow]], ScheduleActivationFactsPort
+    ]
+    | None = None,
+) -> FastAPI:
     settings = Settings.from_env()
     service_verifier = core_service_verifier()
     permissions = tuple(
@@ -294,6 +369,84 @@ def create_app() -> FastAPI:
                 status_code=503, detail="Core identity snapshot unavailable"
             ) from exc
         return result.model_dump(mode="json")
+
+    @app.post("/v1/schedules/activate", operation_id="activateSchedule")
+    def activate_schedule(
+        body: _ScheduleActivationBody, request: Request, response: Response
+    ) -> dict[str, object]:
+        """Authenticate the exact activation service, then resolve server facts.
+
+        The endpoint has no fallback fact source. Until the deployment composes
+        Scheduler, Validator, HITL and policy readers, it fails closed with 503.
+        No validation, role, policy or current-state assertion from the request
+        body is treated as evidence.
+        """
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+            if principal.client_id != SCHEDULE_ACTIVATION_CLIENT_ID:
+                raise HTTPException(status_code=403, detail="Core authorization denied")
+            principal.require_scope(SCHEDULE_ACTIVATION_SCOPE)
+            if principal.scopes != frozenset({SCHEDULE_ACTIVATION_SCOPE}):
+                raise ServiceAuthError("SCOPE_SET_MISMATCH")
+            command_permission = CORE_COMMAND_PERMISSIONS["ActivateSchedule"]
+            if (
+                evaluate_core_command((command_permission,), "ActivateSchedule")
+                is not CoreAuthzDecision.ALLOW
+            ):
+                raise HTTPException(status_code=403, detail="Core authorization denied")
+        except ServiceAuthError as exc:
+            status = (
+                503
+                if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                else 401
+                if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                else 403
+            )
+            raise HTTPException(
+                status_code=status, detail="Core authorization denied"
+            ) from exc
+        if body.world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
+        if schedule_activation_facts_factory is None:
+            raise HTTPException(
+                status_code=503, detail="schedule activation facts unavailable"
+            )
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                fact, created = accept_schedule_activation(
+                    body.to_request(),
+                    principal=TrustedScheduleActivationPrincipal(
+                        client_id=principal.client_id,
+                        scopes=principal.scopes,
+                    ),
+                    facts=schedule_activation_facts_factory(connection),
+                    writer=ScheduleActivationRepository(connection),
+                    correlation_id=request.state.correlation_id,
+                    now=datetime.now(UTC),
+                )
+        except ScheduleActivationRejected as exc:
+            raise HTTPException(
+                status_code=409, detail="schedule activation rejected"
+            ) from exc
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=409, detail="schedule activation conflict"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="schedule activation unavailable"
+            ) from exc
+        response.status_code = 201 if created else 200
+        return {
+            "created": created,
+            "world_id": fact.world_id,
+            "schedule_id": fact.schedule_id,
+            "schedule_revision": fact.schedule_revision,
+            "activation_id": body.command_id,
+            "correlation_id": request.state.correlation_id,
+        }
 
     @app.post("/v1/commands")
     def command(body: dict[str, object], request: Request) -> dict[str, object]:
