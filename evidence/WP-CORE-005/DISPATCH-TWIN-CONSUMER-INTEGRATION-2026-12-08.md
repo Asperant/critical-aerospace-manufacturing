@@ -48,9 +48,11 @@ This proves the dispatch event can pass through the existing Twin consumer
 adapter and projection in a test-only real infrastructure path. The stream and
 subject are generated for the test; this does not assert a deployed production
 subject/durable registration, a production broker ACL, AV-SCEN-07, or the
-Yavuz-owned WP-NORMAL broker recovery acceptance. `ReleaseMaterialHold` still
-has no canonical event name/payload in the selected Core contract, so no release
-event was invented. WP-CORE-005 remains incomplete and no DONE claim is made.
+Yavuz-owned WP-NORMAL broker recovery acceptance. Since PR #426 merged the
+canonical `production.material-hold-released` outbox event and its test path,
+this suite now covers both hold-release and dispatch projections. WP-CORE-005
+still requires the latest PR CI and exact post-merge acceptance; no DONE claim
+is made.
 
 This run is on the implementation branch. Required PR CI and exact post-merge
 main validation remain pending.
