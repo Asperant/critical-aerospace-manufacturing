@@ -1792,7 +1792,7 @@ DEP-041:
   precise_requirement: null
   risk_class: DR-1
   source: "Item 67 #136–#138"
-  status: NOT_READY
+  status: READY
 DEP-042:
   predecessor: {node: DN-EVT-SPINE, owner: "Asrın"}
   successor: {node: DN-SIM-COREINT, owner: "Batu"}
