@@ -5,13 +5,11 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import uuid
 from collections.abc import Mapping
 from contextlib import suppress
-from datetime import UTC, datetime
-from pathlib import Path
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import nats
@@ -27,9 +25,9 @@ from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
 from manufacturing_simulator import (
     ExecutionContext,
     Kernel,
-    RejectReason,
     ScenarioEngine,
 )
+from manufacturing_simulator.core_dispatch_binding import CoreDispatchBindingError
 from manufacturing_simulator.decision import OutcomeStatus as SimulatorOutcomeStatus
 from manufacturing_simulator.operations import (
     KINDS,
@@ -37,9 +35,16 @@ from manufacturing_simulator.operations import (
     FacilityConfig,
     LotSpec,
     OperationalFacility,
+    ReplayCheckpointV1,
     RouteSpec,
     VisitSpec,
+    publish_physical_state_v1,
+    read_latest_physical_state_v1,
     scenario_config,
+)
+from manufacturing_simulator.serialization import (
+    event_sequence_digest,
+    final_state_digest,
 )
 from nats.js.api import DeliverPolicy
 from nats.js.errors import NotFoundError
@@ -70,9 +75,6 @@ async def _run_core_simulator_twin(database: OutboxTwinDatabase, nats_url: str) 
     record = core_dispatch_outbox_record(database.core_runtime_dsn, run_id)
     world_id = record.event.world_id
     assert world_id == "OUTBOX-TEST-WORLD"
-    with connect_dict(database.admin_dsn) as connection:
-        postgres_version = connection.info.server_version
-
     nc = await nats.connect(nats_url, connect_timeout=10)
     js = nc.jetstream()
     stream = f"CORE_SIM_TWIN_{run_id.upper()}"
@@ -218,83 +220,108 @@ async def _run_core_simulator_twin(database: OutboxTwinDatabase, nats_url: str) 
             horizon=100,
             scenario_id=f"core-sim-twin-{run_id}",
         )
-        kernel = Kernel(
-            ScenarioEngine(KINDS).initialize(scenario), sim_facility.handlers()
-        )
+        world = ScenarioEngine(KINDS).initialize(scenario)
+        kernel = Kernel(world, sim_facility.handlers())
         kernel.step()  # release the lot into its real operational route
-        sim_facility.gate.authorize(payload.model_dump())
         context = ExecutionContext(kernel)
+        branch_id = "PRIMARY"
+        state_view = sim_facility.physical_view(
+            context.now,
+            simulation_run_id=run_id,
+            branch_id=branch_id,
+        )
+        checkpoint = ReplayCheckpointV1(
+            scenario={"id": scenario.scenario_id, "version": 1},
+            seed=7,
+            processed_events=len(kernel.records()),
+            event_sequence_digest=event_sequence_digest(kernel.records()),
+            final_state_digest=final_state_digest(world),
+        )
+        with (
+            connect_dict(database.simulator_runtime_dsn) as connection,
+            connection.transaction(),
+        ):
+            snapshot_digest = publish_physical_state_v1(
+                connection,
+                state_view,
+                checkpoint,
+            )
+        with connect_dict(database.simulator_runtime_dsn) as connection:
+            snapshot = read_latest_physical_state_v1(
+                connection,
+                world_id=world_id,
+                simulation_run_id=run_id,
+                branch_id=branch_id,
+            )
+        assert snapshot is not None
+        assert snapshot["state_revision"] == sim_facility.state_revision
+        with pytest.raises(CoreDispatchBindingError, match="BINDING_CONTEXT_MISMATCH"):
+            sim_facility.gate.authorize(
+                payload.model_dump(),
+                snapshot=snapshot,
+                world_id=world_id,
+                simulation_run_id=run_id,
+                branch_id="OTHER-BRANCH",
+                now=datetime.now(UTC),
+                max_age_seconds=60,
+            )
+        with pytest.raises(CoreDispatchBindingError, match="SIMULATOR_SNAPSHOT_STALE"):
+            sim_facility.gate.authorize(
+                payload.model_dump(),
+                snapshot=snapshot,
+                world_id=world_id,
+                simulation_run_id=run_id,
+                branch_id=branch_id,
+                now=datetime.now(UTC) + timedelta(seconds=61),
+                max_age_seconds=60,
+            )
+        changed_core_event = payload.model_dump()
+        changed_core_event["lot_revision"] += "-mismatch"
+        with pytest.raises(
+            CoreDispatchBindingError,
+            match="CORE_REVISION_CORRESPONDENCE_MISMATCH",
+        ):
+            sim_facility.gate.authorize(
+                changed_core_event,
+                snapshot=snapshot,
+                world_id=world_id,
+                simulation_run_id=run_id,
+                branch_id=branch_id,
+                now=datetime.now(UTC),
+                max_age_seconds=60,
+            )
+        binding = sim_facility.gate.authorize(
+            payload.model_dump(),
+            snapshot=snapshot,
+            world_id=world_id,
+            simulation_run_id=run_id,
+            branch_id=branch_id,
+            now=datetime.now(UTC),
+            max_age_seconds=60,
+        )
+        assert binding.dispatch_id == payload.dispatch_id
+        assert binding.lot_id == payload.lot_id
+        assert binding.core_revision == payload.lot_revision
+        assert binding.simulator_revision == snapshot["lots"][0]["local_revision"]
+        assert binding.core_revision != binding.simulator_revision
+        assert snapshot_digest
         intake = {
             "contract_version": "simulator.dispatch-intake.v1",
             "dispatch_id": payload.dispatch_id,
             "world_id": world_id,
             "request_id": None,
             "lot_id": payload.lot_id,
-            "lot_revision": payload.lot_revision,
+            "lot_revision": binding.simulator_revision,
             "route_step": "V1",
             "machine_id": "M1",
             "decision_time": {"value": context.now, "unit": "us"},
             "rule": {"id": "CORE_AUTHORIZED", "version": "1"},
             "schedule_version": None,
-            "base_state_revision": sim_facility.state_revision,
+            "base_state_revision": binding.simulator_state_revision,
             "source": "CORE_AUTHORIZED",
             "reason": "Core-authorized simulated operation acceptance",
         }
         outcome = sim_facility.gate.submit(intake, context)
-        if outcome.status is SimulatorOutcomeStatus.REJECTED:
-            assert outcome.reason_code is RejectReason.LOT_REVISION_MISMATCH
-            finding = {
-                "schema": "cap.wp-core-008.integration-finding/v1",
-                "status": "BLOCKED",
-                "classification": "BLOCKED_BY_DEP-041",
-                "dependency": "DEP-041",
-                "run_id": run_id,
-                "recorded_at": datetime.now(UTC).isoformat(),
-                "test_command": "uv run --project ci --locked python -m pytest "
-                "ci/integration/test_core_simulator_twin.py -m integration -q "
-                "-p pytest_quarantine -rs",
-                "reason_code": outcome.reason_code.value,
-                "core_lot_revision": payload.lot_revision,
-                "simulator_lot_revision": sim_facility.lots()[0].revision,
-                "world_id": world_id,
-                "event_id": envelope.event_id,
-                "dispatch_id": payload.dispatch_id,
-                "core_state": core_state,
-                "twin_projection": twin_projection,
-                "semantic_convergence": semantic,
-                "runtime": {
-                    "postgres_major": postgres_version // 10000,
-                    "nats_jetstream_stream": stream,
-                    "nats_test_subject": subject,
-                    "twin_consumer": durable,
-                    "provenance": "TEST_RUNTIME_ONLY",
-                },
-            }
-            evidence_path = os.environ.get("CAP_CORE008_FINDING_PATH")
-            if evidence_path:
-                source_main_sha = os.environ.get("CAP_CORE008_SOURCE_MAIN_SHA", "")
-                implementation_sha = os.environ.get(
-                    "CAP_CORE008_IMPLEMENTATION_SHA", ""
-                )
-                if (
-                    len(source_main_sha) != 40
-                    or len(implementation_sha) != 40
-                    or any(c not in "0123456789abcdef" for c in source_main_sha)
-                    or any(c not in "0123456789abcdef" for c in implementation_sha)
-                ):
-                    pytest.fail(
-                        "evidence output requires exact source-main and implementation SHAs"
-                    )
-                finding["source_main_sha"] = source_main_sha
-                finding["implementation_sha"] = implementation_sha
-                target = Path(evidence_path)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(
-                    json.dumps(finding, indent=2, sort_keys=True, default=str) + "\n",
-                    encoding="utf-8",
-                )
-            pytest.skip(json.dumps(finding, sort_keys=True))
-
         assert outcome.status is SimulatorOutcomeStatus.ACCEPTED
         kernel.run_to_horizon(100_000)
         assert sim_facility.gate.executions == ((payload.dispatch_id, None),)

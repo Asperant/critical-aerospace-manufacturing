@@ -21,7 +21,12 @@ import nats
 import psycopg
 import pytest
 from cap_contracts.envelope import EventEnvelope
-from cap_demo_runtime.migrate import _twin_sql, migrate_twin_state
+from cap_demo_runtime.migrate import (
+    _simulator_sql,
+    _twin_sql,
+    migrate_simulator_state,
+    migrate_twin_state,
+)
 from cap_event_consumer.consumer import DeliveryContext, Event
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
@@ -51,6 +56,7 @@ pytestmark = pytest.mark.integration
 class OutboxTwinDatabase:
     admin_dsn: str
     core_runtime_dsn: str
+    simulator_runtime_dsn: str
     twin_runtime_dsn: str
 
 
@@ -63,9 +69,11 @@ def outbox_twin_dsn() -> Iterator[OutboxTwinDatabase]:
     name = "outbox_twin_" + suffix
     migration_role = name + "_migration"
     core_runtime_role = name + "_core_runtime"
+    simulator_runtime_role = name + "_simulator_runtime"
     twin_runtime_role = name + "_twin_runtime"
     migration_password = secrets.token_urlsafe(32)
     core_runtime_password = secrets.token_urlsafe(32)
+    simulator_runtime_password = secrets.token_urlsafe(32)
     twin_runtime_password = secrets.token_urlsafe(32)
     with psycopg.connect(admin_dsn, autocommit=True) as admin:
         if admin.info.server_version < 180000:
@@ -73,6 +81,7 @@ def outbox_twin_dsn() -> Iterator[OutboxTwinDatabase]:
         for role, password in (
             (migration_role, migration_password),
             (core_runtime_role, core_runtime_password),
+            (simulator_runtime_role, simulator_runtime_password),
             (twin_runtime_role, twin_runtime_password),
         ):
             admin.execute(
@@ -96,6 +105,12 @@ def outbox_twin_dsn() -> Iterator[OutboxTwinDatabase]:
         user=core_runtime_role,
         password=core_runtime_password,
     )
+    simulator_runtime_dsn = make_conninfo(
+        admin_dsn,
+        dbname=name,
+        user=simulator_runtime_role,
+        password=simulator_runtime_password,
+    )
     twin_runtime_dsn = make_conninfo(
         admin_dsn,
         dbname=name,
@@ -117,6 +132,13 @@ def outbox_twin_dsn() -> Iterator[OutboxTwinDatabase]:
                 migration_role,
                 twin_runtime_role,
             )
+            migrate_simulator_state(
+                connection,
+                _simulator_sql(),
+                simulator_runtime_role,
+                core_runtime_role,
+                twin_runtime_role,
+            )
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
             admin.execute(
                 SQL("REVOKE CREATE ON DATABASE {} FROM {}").format(
@@ -126,12 +148,18 @@ def outbox_twin_dsn() -> Iterator[OutboxTwinDatabase]:
         yield OutboxTwinDatabase(
             admin_dsn=admin_database_dsn,
             core_runtime_dsn=core_runtime_dsn,
+            simulator_runtime_dsn=simulator_runtime_dsn,
             twin_runtime_dsn=twin_runtime_dsn,
         )
     finally:
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
             admin.execute(SQL("DROP DATABASE {} WITH (FORCE)").format(Identifier(name)))
-            for role in (core_runtime_role, twin_runtime_role, migration_role):
+            for role in (
+                core_runtime_role,
+                simulator_runtime_role,
+                twin_runtime_role,
+                migration_role,
+            ):
                 admin.execute(SQL("DROP ROLE {}").format(Identifier(role)))
 
 
@@ -200,14 +228,24 @@ def core_hold_outbox_record(dsn: str, suffix: str = "1") -> OutboxRecord:
 
 def core_dispatch_outbox_record(dsn: str, suffix: str) -> OutboxRecord:
     occurred = datetime.now(UTC)
-    route_id = f"ROUTE-DISPATCH-OUTBOX-{suffix}"
+    route_id = "ROUTE-CORE008"
     order_id = f"ORDER-DISPATCH-OUTBOX-{suffix}"
     lot_id = f"LOT-DISPATCH-OUTBOX-{suffix}"
     revision = f"CORE-DISPATCH-REV-{suffix}"
     with connect_runtime(dsn) as connection, connection.transaction():
         connection.execute(
+            "INSERT INTO core.equipment(id, revision) VALUES (%s, %s)",
+            ("M1", "equipment-r1"),
+        )
+        connection.execute(
             "INSERT INTO core.manufacturing_route(id, revision) VALUES (%s, %s)",
-            (route_id, f"route-dispatch-r{suffix}"),
+            (route_id, "ROUTE-CORE008-r1"),
+        )
+        connection.execute(
+            "INSERT INTO core.route_visit "
+            "(route_id, id, revision, position, operation_class_id, equipment_id) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (route_id, "V1", "VISIT-CORE008-r1", 0, "MILL", "M1"),
         )
         connection.execute(
             "INSERT INTO core.production_order(id, revision, route_id) VALUES (%s, %s, %s)",
@@ -233,7 +271,7 @@ def core_dispatch_outbox_record(dsn: str, suffix: str) -> OutboxRecord:
                 "target": {"entity_type": "Lot", "entity_id": lot_id},
                 "expected": {"expected_revision": revision},
                 "operation_id": f"OP-DISPATCH-{suffix}",
-                "resource_id": f"RESOURCE-DISPATCH-{suffix}",
+                "resource_id": "M1",
             }
         )
         outcome = CoreTransitionService(connection).dispatch_lot(
