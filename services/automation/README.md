@@ -177,9 +177,13 @@ attempt and an explicit timeout; a possibly sent command is reconciled, never re
 `decision_recorded` signal only wakes the workflow. The guard reads the actual approval again.
 Engine cancellation before a possible send stops this instance without an action outcome;
 after a possible send it preserves effect verification. Termination proves no business outcome.
-A duration whose deadline exceeds the calendar fails the workflow before activities. A raw
-payload with a non-positive duration, or one too large for a `timedelta`, is refused while the
-input is decoded: the workflow task keeps failing and the instance stays open. Submit admission uses the injected trusted UTC activity clock, not workflow,
+A duration whose deadline exceeds the calendar fails the workflow before activities. The start
+argument is taken as an undecoded payload and decoded inside the workflow: a payload that cannot
+be decoded, has a boolean for a duration or a verification delay, or a `max_attempts` that is not
+an integer, ends it as a non-retryable `MalformedInput` with no
+activity, instead of a workflow task that fails for ever. A failed start still occupies the
+action's workflow id. Not covered: a start with two or more arguments still stalls, signal and
+activity arguments are decoded by the SDK. Submit admission uses the injected trusted UTC activity clock, not workflow,
 server or simulation timestamps.
 
 `workflow_context.WorkflowContext` carries exact world, correlation, causation, trace and
