@@ -4659,25 +4659,25 @@ FR-ML-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-007 L169956"}
   DERIVED_FROM: [ITEM-27, ITEM-45, ITEM-46, DA-INV-10, DATA-INV-24]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "DatasetVersion/SplitManifest binding in training/eval runs", deployable: "MLOps/data pipeline — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "History-derived feature and time-aware label builders bound to DatasetVersion and SplitManifest across M1 and versioned M2/M3 inputs", deployable: "services/ai-intelligence predictive data pipeline", ref: "repo:services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/history_v3.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py"}
   USES_DATA: ["DatasetVersion", "SplitManifest"]
   VERIFIED_BY: [INSP-DATA-PROVENANCE, BENCH-ML-M1-001, BENCH-ML-M2-001, BENCH-ML-M3-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: []  # M2/M3 eligible exports and complete evaluation evidence are pending
+  EVIDENCED_BY: []  # M1 artifacts are diagnostic and do not establish full three-model acceptance
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
 FR-ML-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-008 L169957"}
   DERIVED_FROM: [ITEM-27, ITEM-60, MLOPS-INV-09, EXP-INV-04, ML-INV-04]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "FINAL-partition access guard in training/tuning jobs", deployable: "MLOps/data pipeline — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Partition-aware training and evaluation APIs reject FINAL rows and enforce frozen split membership", deployable: "services/ai-intelligence predictive data pipeline", ref: "repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py"}
   USES_DATA: ["SplitManifest (FINAL sealed)"]
   VERIFIED_BY: [TEST-ML-LEAKAGE, TEST-DATA-SPLITLEAK, INSP-EVAL-PARTITION, BENCH-ML-M1-001, BENCH-ML-M2-001, BENCH-ML-M3-001]
   MITIGATES: [DATA-R04, RES-R01, AI-R12]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: []  # FINAL remains sealed; M2/M3 evaluation evidence is pending
+  EVIDENCED_BY: []  # no FINAL evaluation or evidence is claimed
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
 ```
 
 ### 17.FH FR-RAG

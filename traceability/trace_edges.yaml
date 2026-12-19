@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e33222720c9208953e410dce48efde1363f95cb338bed0d1bbcd4652b1ab5a57
+  sha256: 56c82bf60f692a534cb40417134cba66c735df172cc0c642d67a558ae9aaa5b7
 requirements:
   FR-GOV-001:
     meta:
@@ -1550,14 +1550,14 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
     realization:
-      surface: DatasetVersion/SplitManifest binding in training/eval runs
-      deployable: MLOps/data pipeline — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: History-derived feature and time-aware label builders bound to DatasetVersion and SplitManifest across M1 and versioned M2/M3 inputs
+      deployable: services/ai-intelligence predictive data pipeline
+      ref: repo:services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/history_v3.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py
   FR-ML-008:
     meta:
       class: F1
@@ -1569,14 +1569,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
     realization:
-      surface: FINAL-partition access guard in training/tuning jobs
-      deployable: MLOps/data pipeline — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: Partition-aware training and evaluation APIs reject FINAL rows and enforce frozen split membership
+      deployable: services/ai-intelligence predictive data pipeline
+      ref: repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py
   FR-RAG-001:
     meta:
       class: F1
