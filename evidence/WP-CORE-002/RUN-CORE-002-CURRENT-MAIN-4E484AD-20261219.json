@@ -1,0 +1,50 @@
+{
+  "schema": "cap.run-record-supplement/v1",
+  "run_id": "RUN-CORE-002-CURRENT-MAIN-4E484AD-20261219",
+  "work_package": "WP-CORE-002",
+  "source_main_sha": "4e484ad1bfd74eaeff947d536314b863f366dd9b",
+  "technical_closure_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions disposable PostgreSQL 18 and NATS JetStream integration environment",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 50430172709,
+      "conclusion": "success",
+      "main_sha": "4e484ad1bfd74eaeff947d536314b863f366dd9b"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50430172725,
+      "conclusion": "success",
+      "main_sha": "4e484ad1bfd74eaeff947d536314b863f366dd9b"
+    },
+    {
+      "name": "release",
+      "run_id": 50430172717,
+      "conclusion": "success",
+      "main_sha": "4e484ad1bfd74eaeff947d536314b863f366dd9b"
+    }
+  ],
+  "focused_tests": [
+    {
+      "job_id": 155601411262,
+      "job_name": "t1-unit",
+      "asset": "services/manufacturing-core/tests",
+      "result": "PASS: 496 passed, 136 deselected; Core pure domain tests and typing at exact main."
+    },
+    {
+      "job_id": 155601476754,
+      "job_name": "t1-integration",
+      "asset": "services/manufacturing-core/tests/persistence",
+      "result": "PASS: 136 integration tests passed against disposable PostgreSQL 18; includes Core transition persistence tests."
+    },
+    {
+      "job_id": 155601476754,
+      "job_name": "t1-integration",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "result": "PASS: 2 passed against real PostgreSQL 18 and NATS JetStream; reported as complementary current-main Core runtime validation."
+    }
+  ],
+  "validation_boundary": "This supplement binds existing successful exact-main workflow evidence at 4e484ad. It does not replace or alter the accountable-owner certification in RUN-CORE-002-POSTMERGE-20261219, and does not claim AV-SCEN-01, E2E-01, downstream consumer acceptance, or INTEGRATION_READY."
+}

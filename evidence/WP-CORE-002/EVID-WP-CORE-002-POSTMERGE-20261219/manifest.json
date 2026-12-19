@@ -6,7 +6,7 @@
   "source_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
   "technical_closure_pr": 149,
   "technical_closure_merge_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
-  "current_main_sha_at_refresh": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
+  "current_main_sha_at_refresh": "63747325eab5823783135bebbef3d7339c2c583d",
   "boundary_mode": "REAL",
   "environment": "isolated loopback PostgreSQL 18-alpine; disposable per-test database and roles",
   "status": "WP_SCOPED_TRANSITION_PERSISTENCE_EVIDENCE_WITH_DOWNSTREAM_ACCEPTANCE_PENDING",
@@ -26,7 +26,7 @@
     },
     {
       "path": "services/manufacturing-core/src/manufacturing_core/transitions.py",
-      "sha256": "e0922b4a42df8121b0f7159c7dc9042d2d81ae96dcef3a715d5c0981c7e8887a"
+      "sha256": "6d38c6c50017c3266727ab332d342c275b90ac82adea423f5ad9130d7e01b5cf"
     },
     {
       "path": "services/manufacturing-core/tests/test_transitions.py",
@@ -38,15 +38,19 @@
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "2a2e1084fe23fe150551b26e9357c1e39a06a00d50ffa33d56a76e5317b9d82f"
+      "sha256": "e2818ed03e9b0d4470e1dc77e3a5e1d9ea4e0308fa41b29e1f6c0f533de80fef"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
-      "sha256": "5b47010fadbce17bd5f0048fc1fbef0032630f723e22b2a054626805f948688d"
+      "sha256": "46e3c424e3223cdcb993af7115883a866be1fa16e41ebf1e33a3285c3d963e34"
     },
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "22a7b87c6ad40d7f172c2d8ab3254632d2cbb0ac2b1fc4af8d45fb65bb2ccad6"
+      "sha256": "354a9723f3f9a8367ee794367996b7cd58e07a04b8018188a963f6f25b23b3d9"
+    },
+    {
+      "path": "evidence/WP-CORE-002/RUN-CORE-002-CURRENT-MAIN-4E484AD-20261219.json",
+      "sha256": "94f2e8c70b6e3a6e1c91e617250641bd412886249ece66b88dff9c1c0e21732d"
     }
   ]
 }
