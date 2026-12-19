@@ -1,0 +1,96 @@
+{
+  "schema": "cap.evidence-bundle/v1",
+  "evidence_id": "EVID-WP-CORE-009-CURRENT-MAIN-9D387021",
+  "work_package": "WP-CORE-009",
+  "run_id": "RUN-CORE-009-CURRENT-MAIN-9D387021",
+  "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+  "technical_closure_pr": 146,
+  "technical_closure_merge_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
+  "current_main_sha_at_refresh": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main GitHub CI with disposable PostgreSQL 18 and NATS JetStream in the isolated integration workflow.",
+  "status": "WP_SCOPED_CURRENT_MAIN_COMPONENT_AND_POSTGRESQL_ACCEPTANCE_WITH_DEP019_INTEGRATION_PENDING",
+  "claim_boundary": "WP-CORE-009 lifecycle/state component and current-main persistence integration only. DEP-019, broader FR-CORE-003, AV-SCEN-01 and E2E-01 remain pending.",
+  "artifacts": [
+    {
+      "path": "evidence/WP-CORE-009/RUN-CORE-009-CURRENT-MAIN-9D387021.json",
+      "sha256": "787b5f855ee6c7c265fe853d3dd1fc3f0c737b59a8de616a0b623abb990db9b3"
+    },
+    {
+      "path": "evidence/WP-CORE-009/CURRENT-MAIN-VALIDATION-9D387021-2026-12-19.md",
+      "sha256": "16fdfc916c20f947ea157a277d71996f7cbfb26ea544bbd250950c5d470e8855"
+    },
+    {
+      "path": "evidence/WP-CORE-009/DOD-ASSESSMENT-9D387021-2026-12-19.md",
+      "sha256": "d3ba0eec3d4db3ef7724fb84a25356ce71e50979fd9c4f3a7dce1e0b3055f3d9"
+    },
+    {
+      "path": "evidence/WP-CORE-009/POST-MERGE-2026-12-07.json",
+      "sha256": "6589cd69bfafb311a2a2fbd3e3bacf236466c03f3c5d7ad944f6b0148ed48c4e"
+    },
+    {
+      "path": "evidence/WP-CORE-009/COMPONENT-READY.md",
+      "sha256": "4028b8885f26022f114cbae8d0aa48c62390bd371b9f386d7f37dfc14a9fa4a2"
+    },
+    {
+      "path": "evidence/WP-CORE-009/TEST-CORE-LIFECYCLE.md",
+      "sha256": "e06d60a17aebda8df3ca088da5b7ded59ca5fbda5495750784d152bb41e14ebd"
+    },
+    {
+      "path": "evidence/readiness/DN-CORE-LIFECYCLE.json",
+      "sha256": "7f9fc6cdd465f0ccabe43920ce64971acbde4549d96899fd00b5838c2eea8557"
+    },
+    {
+      "path": "services/manufacturing-core/README.md",
+      "sha256": "12275371577da806fa26e79486d200c335f87d6763a5767810c225d25424647a"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/lifecycle.py",
+      "sha256": "15061cb9fbd02b6afd711f4b0836333e9b268a72dd210bd3d4a1f205f3701a9b"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/repository.py",
+      "sha256": "d9a687a9bc7091c4cf11628566f475e854d9882f788752f3ae522740e10df609"
+    },
+    {
+      "path": "services/manufacturing-core/src/manufacturing_core/migrations/0003_lifecycle.sql",
+      "sha256": "2b209583f6ce324e3aafdb40f34143082fbfe6dedfeb16b542af4aae29a20034"
+    },
+    {
+      "path": "services/manufacturing-core/alembic/versions/0003_lifecycle.py",
+      "sha256": "1baa377fb6ab61078c90e83ed2d90a4b53a67d9b463e89a3b395167812e8da21"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_lifecycle.py",
+      "sha256": "b7f9627a91a46c5c0f4328598db4e239887408e4110f200f7e4518244d102ed5"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_persistence.py",
+      "sha256": "0844c2c3e0c1bf6780174e86fd4c4d342d2f3e76c504b7646dadaa3f5ff0de5e"
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_transitions.py",
+      "sha256": "8961cb93c68e30bf79df156f3d2dbb713e112a72759d666971dbae54a99d5bf2"
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "sha256": "100f7afc8ce3e27c56477e8b50596779bd85b58df5c423f01e91b4a1fb6fdd16"
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "sha256": "c7cc76afc09814d46171593cd2493c4bff773224f64df8a39a16c44e8aaee1e4"
+    },
+    {
+      "path": "traceability/trace_edges.yaml",
+      "sha256": "6ad787516f979ca3ebe9eefdef04c85b4ddfb0c06ccecc0b39848d4df3bd0fd2"
+    },
+    {
+      "path": "traceability/generated/evidence_coverage.csv",
+      "sha256": "274516b457ba35c45c93541d18409d35b8eac058eb1998be2152eecafad824b9"
+    },
+    {
+      "path": "traceability/generated/requirements.csv",
+      "sha256": "407d6d789cf069fd669e26fd6bccb2e14ed47acb8e93e73ee49f924fc5141418"
+    }
+  ]
+}
