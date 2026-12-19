@@ -1492,3 +1492,14 @@ activation grant. Activation requires a distinct authenticated human with the ex
 policy and expiry. The current canonical Keycloak configuration does not contain
 that role; no substitute is accepted and live activation remains denied until IAM is
 reconciled. The change does not assert dependency readiness or WP completion.
+
+## CHG-084 — publish the committed MaterialHoldReleased.v1 fact through Core outbox
+
+CHG-084 records the owner-authorized additive release event. Core emits
+`production.material-hold-released` only after the named active lot-scoped hold
+has been committed as RELEASED, in the same transaction as the hold mutation.
+The event carries its hold/lot/revision/world identity and command, correlation,
+trace and event-time provenance. Twin clears only the matching hold projection;
+a mismatch requires reconciliation, and lifecycle/execution remain untouched.
+This does not claim full WP-CORE-005/WP-EVT-002 acceptance until the required
+PostgreSQL 18, NATS, duplicate-delivery and durable Twin integration tests pass.
