@@ -184,11 +184,12 @@ def test_snapshot_request_emits_correlated_structured_completion_log(
     ]
     assert len(records) == 1
     record = records[0]
-    assert record.correlation_id == correlation_id
-    assert record.trace_id == correlation_id
-    assert record.operation == "getTwinSchedulingSnapshotV1"
-    assert record.http_status == 200
-    assert record.duration_seconds >= 0
+    assert getattr(record, "correlation_id", None) == correlation_id
+    assert getattr(record, "trace_id", None) == correlation_id
+    assert getattr(record, "operation", None) == "getTwinSchedulingSnapshotV1"
+    assert getattr(record, "http_status", None) == 200
+    duration = getattr(record, "duration_seconds", None)
+    assert isinstance(duration, float) and duration >= 0
     assert not hasattr(record, "world_id")
     assert not hasattr(record, "authorization")
 
