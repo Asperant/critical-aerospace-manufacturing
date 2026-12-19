@@ -5,7 +5,14 @@ import json
 from pathlib import Path
 
 import pytest
-from cap_demo_runtime.core_history_export import export_history_with_core_snapshots
+from cap_demo_runtime.core_history_export import (
+    export_core_bound_history,
+    export_history_with_core_snapshots,
+)
+from cap_demo_runtime.core_history_scenario import (
+    CORE_BOUND_HISTORY_SCENARIO_ID,
+    CORE_BOUND_HISTORY_SCENARIO_VERSION,
+)
 from manufacturing_core.identity_snapshot_v1 import (
     SimulatorIdentitySnapshotRequestV1,
     SimulatorIdentitySnapshotV1,
@@ -23,8 +30,9 @@ CONTRACT = (
 
 
 class CoreQuery:
-    def __init__(self) -> None:
+    def __init__(self, *, change_after_first: bool = False) -> None:
         self.requests: list[SimulatorIdentitySnapshotRequestV1] = []
+        self.change_after_first = change_after_first
 
     def query(
         self, request: SimulatorIdentitySnapshotRequestV1
@@ -38,6 +46,8 @@ class CoreQuery:
                 "branch_id": request.branch_id,
             }
         )
+        if self.change_after_first and len(self.requests) > 1:
+            raw["route"]["revision"] = "route-r2"
         content = {
             key: raw[key]
             for key in (
@@ -108,3 +118,59 @@ def test_missing_canonical_order_is_not_replaced_with_a_generated_identity() -> 
             branch_id="PRIMARY",
             source=CoreQuery(),
         )
+
+
+def test_core_bound_scenario_uses_exact_snapshot_ids_and_final_run_context() -> None:
+    seed_set = SeedSet("single-development", "1.0.0", (7,))
+    query = CoreQuery()
+
+    bundle = export_core_bound_history(
+        seed_set,
+        core_order_id="TEST-ORDER-1",
+        world_id="TEST-WORLD",
+        branch_id="PRIMARY",
+        source=query,
+    )
+
+    assert query.requests[0].simulation_run_id == "core-history-input-snapshot-v1"
+    final_request = query.requests[1]
+    assert final_request.world_id == "TEST-WORLD"
+    assert final_request.branch_id == "PRIMARY"
+    assert final_request.simulation_run_id == bundle["runs"][0]["simulation_run_id"]
+    assert bundle["scenario"]["scenario_id"] == CORE_BOUND_HISTORY_SCENARIO_ID
+    assert bundle["scenario"]["scenario_version"] == CORE_BOUND_HISTORY_SCENARIO_VERSION
+    assert bundle["oracle_data_included"] is False
+
+    lot_records = [
+        record
+        for record in bundle["records"]
+        if "machine_id" in record["event"]["attributes"]
+    ]
+    assert lot_records
+    for record in lot_records:
+        refs = record["canonical_references"]
+        assert refs["product_family"] == {
+            "id": "TEST-FAMILY-1",
+            "revision": "family-r1",
+        }
+        assert refs["route"] == {"id": "TEST-ROUTE-1", "revision": "route-r1"}
+        assert refs["lot"] == {"id": "TEST-LOT-1", "revision": "lot-r1"}
+        assert refs["operation"] == {"id": "TEST-VISIT-1", "revision": "visit-r1"}
+        assert refs["resource"] == {"id": "TEST-CNC-1", "revision": "equipment-r1"}
+        # Lot-level events do not acquire component identity by inference.
+        assert refs["serialized_component"] is None
+
+
+def test_core_bound_scenario_refuses_core_revision_change_before_export() -> None:
+    query = CoreQuery(change_after_first=True)
+
+    with pytest.raises(ValueError, match="identity facts changed"):
+        export_core_bound_history(
+            SeedSet("single-development", "1.0.0", (7,)),
+            core_order_id="TEST-ORDER-1",
+            world_id="TEST-WORLD",
+            branch_id="PRIMARY",
+            source=query,
+        )
+
+    assert len(query.requests) == 2
