@@ -57,6 +57,8 @@
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
     {"path": "infra/compose/tests/test_ai_core_authority_integration.py", "owner": "Asrın", "work_package": "WP-AI-006", "families": ["TEST-AUTH-NEG", "TEST-SEC-AUTHZ-NEG", "TEST-SEC-SVCID"], "test_ids": [],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
+    {"path": "infra/compose/tests/test_twin_scheduling_facts_integration.py", "owner": "Asrın", "work_package": "WP-TWIN-003", "families": ["TEST-TWIN-READONLY", "TEST-AUTH-NEG"], "test_ids": [], "family_note": "Live Core scheduling-facts source acceptance with exact Twin client scope, revision-bound Simulator context, canonical facts, wrong-scope denial and cross-world rejection.",
+     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
     {"path": "tools/demo-runtime/tests/test_service_auth_wiring.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-005"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
     {"path": "tools/profiles/tests", "owner": "Yavuz", "work_package": "WP-PLAT-005", "families": ["INSP-DEP-HOST"], "test_ids": ["TEST-PLAT-005-001"],
