@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TypeVar, cast
+
 import pytest
 from cap_demo_runtime.history_seed import (
     HISTORY_COMPONENT_IDS,
@@ -13,14 +15,16 @@ from cap_demo_runtime.history_seed import (
 )
 from manufacturing_core.domain import Entity
 
+EntityModel = TypeVar("EntityModel", bound=Entity)
+
 
 class Repository:
     def __init__(self) -> None:
         self.entities: dict[tuple[type[Entity], str], Entity] = {}
         self.inserts = 0
 
-    def get(self, model: type[Entity], identity: str) -> Entity | None:
-        return self.entities.get((model, identity))
+    def get(self, model: type[EntityModel], identity: str) -> EntityModel | None:
+        return cast(EntityModel | None, self.entities.get((model, identity)))
 
     def insert(self, entity: Entity) -> None:
         self.entities[(type(entity), entity.id)] = entity
