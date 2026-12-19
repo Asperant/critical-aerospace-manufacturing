@@ -21,6 +21,11 @@ from ai_intelligence.prediction import (
     PredictionPublicationError,
     validate_prediction_semantics,
 )
+from ai_intelligence.predictive.serving import (
+    PredictionRuntime,
+    PredictionServingError,
+    PredictionType,
+)
 from cap_contracts import (
     BoundaryValidator,
     ContractViolation,
@@ -98,6 +103,18 @@ class CaptureJetStream:
         self, subject: str, payload: bytes, *, headers: Mapping[str, str]
     ) -> None:
         self.calls.append((subject, payload, headers))
+
+
+class FixtureAdapter:
+    """Contract fixture adapter; it does not represent trained model behavior."""
+
+    def __init__(self, output: Mapping[str, object]) -> None:
+        self.output = output
+        self.inputs: object | None = None
+
+    def predict(self, inputs: object) -> Mapping[str, object]:
+        self.inputs = inputs
+        return self.output
 
 
 def test_contract_is_registered_to_ai_prediction_producer() -> None:
@@ -249,3 +266,65 @@ def test_publisher_requires_prediction_contract_validator() -> None:
     other = BoundaryValidator(REGISTRY.get("ai.tool-interface.v1"), ROOT)
     with pytest.raises(ValueError, match="ai.prediction.v1"):
         PredictionEventPublisher(CapturePublisher(), other)
+
+
+@pytest.mark.parametrize(
+    ("name", "model_type"),
+    [
+        ("prediction.m1.json", PredictionType.M1),
+        ("prediction.m2.json", PredictionType.M2),
+        ("prediction.m3.json", PredictionType.M3),
+    ],
+)
+def test_all_model_adapters_share_the_validated_publication_boundary(
+    name: str, model_type: PredictionType
+) -> None:
+    payload = fixture(name)
+    adapter = FixtureAdapter(payload)
+    transport = CapturePublisher()
+    runtime = PredictionRuntime(
+        {model_type: adapter},
+        PredictionEventPublisher(transport, validator()),
+    )
+    request_input = object()
+
+    result = asyncio.run(
+        runtime.predict_and_publish(model_type, request_input, envelope(payload))
+    )
+
+    assert adapter.inputs is request_input
+    assert result == payload
+    assert len(transport.calls) == 1
+    subject, data, message_id = transport.calls[0]
+    assert subject == PREDICTION_SUBJECT
+    assert message_id == "event-prediction-001"
+    assert json.loads(data)["payload"] == payload
+
+
+def test_missing_model_adapter_fails_closed_without_publication() -> None:
+    payload = fixture("prediction.m2.json")
+    transport = CapturePublisher()
+    runtime = PredictionRuntime({}, PredictionEventPublisher(transport, validator()))
+
+    with pytest.raises(PredictionServingError, match="no governed inference adapter"):
+        asyncio.run(
+            runtime.predict_and_publish(PredictionType.M2, object(), envelope(payload))
+        )
+
+    assert transport.calls == []
+
+
+def test_model_adapter_cannot_publish_another_family_prediction() -> None:
+    payload = fixture("prediction.m3.json")
+    transport = CapturePublisher()
+    runtime = PredictionRuntime(
+        {PredictionType.M1: FixtureAdapter(payload)},
+        PredictionEventPublisher(transport, validator()),
+    )
+
+    with pytest.raises(PredictionServingError, match="does not match"):
+        asyncio.run(
+            runtime.predict_and_publish(PredictionType.M1, object(), envelope(payload))
+        )
+
+    assert transport.calls == []
