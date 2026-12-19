@@ -1,0 +1,70 @@
+{
+  "artifact_sha256": {
+    "events.jsonl": "b4ea064bd72cc2fdfc42ff6283e05ca3ccad48aefc6b8fd9394e3897eb904370",
+    "manifest.json": "cda0982567c4f99dc502fc82597a83d30dca1c1f35a88ce47b497e11befa966a"
+  },
+  "assessment_version": "s7-component-history-eligibility.v1",
+  "binding_status_explanation": "The v3 exporter marks a whole run UNBOUND because release, queue, dispatch and terminal lifecycle events do not have a complete operation/resource/component closure. All 8 PROCESS_COMPLETED component records are BOUND to exact Core revisions and per-run snapshot digests.",
+  "branch_id": "PRIMARY",
+  "canonical_component_ids": [
+    "SIM-HISTORY-COMPONENT-001",
+    "SIM-HISTORY-COMPONENT-002"
+  ],
+  "change_control": "CHG-099",
+  "component_operation_record_count": 8,
+  "component_operation_records_all_bound": true,
+  "core_snapshot_digests_by_run": {
+    "101": [
+      "sha256:d5096af70172e259c06c174421e4302c41ecee171f3798f0ab5a5b3f1a9df7dd"
+    ],
+    "19": [
+      "sha256:faa0c568e56486d29c3257884bed7a55839a0bc57c48076d955b082ec28e5309"
+    ],
+    "43": [
+      "sha256:9e4a04c3bcad37f45acba0140b7c012a5336ddd67a4d39e681c4918be39c09e7"
+    ],
+    "7": [
+      "sha256:6a6a13d136c151d64e1841eb19f340b13356859ca78a495c129fb8a5403a567c"
+    ]
+  },
+  "evidence_method": "authenticated live Core identity snapshot via isolated cap-simulator-history client; current exporter image; no fixture input",
+  "exact_revisions_present_for_each_required_reference": true,
+  "export_contract": "simulator.operational-history-export.v3",
+  "labels_or_inspection_results_synthesized": false,
+  "m2": "eligible as authenticated lot and operation history input; dataset construction, targets, leakage-safe splits and evaluation remain Agent 2 work",
+  "m3_component_history_input": "eligible for component-level history preparation; exact Core component identities and operation joins are present",
+  "m3_dataset": "INELIGIBLE until Agent 2 has exact applicable Vision InspectionObservation joins and produces its governed DatasetVersion/SplitManifest",
+  "oracle_data_included": false,
+  "overall_core_binding_status": "UNBOUND",
+  "producer_wp": "WP-SIM-007",
+  "required_reference_kinds": [
+    "product_family",
+    "lot",
+    "route",
+    "operation",
+    "resource",
+    "serialized_component"
+  ],
+  "run_world_branch_scenario_revision_and_temporal_provenance_complete": true,
+  "scenario": {
+    "config_sha256": "c1c6015f762014b8fe7cf2075c39e9e33117969dd340f36b022f35d46faafcbc",
+    "scenario_family": "component-follows-canonical-lot-route-v1",
+    "scenario_id": "core-bound-component-history",
+    "scenario_version": "1.0.0",
+    "simulation_time_unit": "us",
+    "simulator_version": "opsem-1"
+  },
+  "seed_set": {
+    "seed_set_id": "operational-development",
+    "seed_set_version": "1.0.0",
+    "seeds": [
+      7,
+      19,
+      43,
+      101
+    ]
+  },
+  "simulator_run_count": 4,
+  "vision_observations_included": false,
+  "world_id": "DEMO-WORLD"
+}

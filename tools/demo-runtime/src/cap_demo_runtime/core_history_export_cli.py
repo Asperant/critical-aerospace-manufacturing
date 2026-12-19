@@ -21,10 +21,13 @@ from manufacturing_simulator.scenario_library import (
 from manufacturing_simulator.serialization import canonical_bytes
 
 from .core_history_export import (
+    export_core_bound_component_history,
     export_core_bound_history,
     export_history_with_core_snapshots,
 )
 from .core_history_scenario import (
+    CORE_BOUND_COMPONENT_HISTORY_SCENARIO_ID,
+    CORE_BOUND_COMPONENT_HISTORY_SCENARIO_VERSION,
     CORE_BOUND_HISTORY_SCENARIO_ID,
     CORE_BOUND_HISTORY_SCENARIO_VERSION,
 )
@@ -53,6 +56,17 @@ def export_bundle(
             and scenario_version == CORE_BOUND_HISTORY_SCENARIO_VERSION
         ):
             return export_core_bound_history(
+                seed_set,
+                core_order_id=core_order_id,
+                world_id=world_id,
+                branch_id=branch_id,
+                source=source,
+            )
+        if (
+            scenario_id == CORE_BOUND_COMPONENT_HISTORY_SCENARIO_ID
+            and scenario_version == CORE_BOUND_COMPONENT_HISTORY_SCENARIO_VERSION
+        ):
+            return export_core_bound_component_history(
                 seed_set,
                 core_order_id=core_order_id,
                 world_id=world_id,
