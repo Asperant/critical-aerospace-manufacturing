@@ -29,12 +29,14 @@ from cap_service_auth import (
 )
 
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
+ORDER_QUERY_READ_SCOPE = "core:order-query:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
 SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_HISTORY_CLIENT_ID = "cap-simulator-history"
 DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
 SCHEDULE_ACTIVATION_CLIENT_ID = "cap-automation-schedule-activation"
+AI_ORDER_QUERY_CLIENT_ID = "cap-ai-intelligence"
 KEYCLOAK_ISSUER = "http://keycloak:8080/realms/cap-platform"
 KEYCLOAK_JWKS_URL = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
 KEYCLOAK_TOKEN_URL = f"{KEYCLOAK_ISSUER}/protocol/openid-connect/token"

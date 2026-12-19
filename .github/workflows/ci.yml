@@ -165,6 +165,10 @@ jobs:
 
       - name: AI evidence-grounded RCA tests (WP-AI-003)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_root_cause_assessment.py -m 'not integration' -q -p pytest_quarantine
+      - name: AI Core order query capability tests (WP-AI-003)
+        env:
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/manufacturing-core/src:packages/service-auth/src:packages/contracts/src
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_core_order_query_http_client.py services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py tools/demo-runtime/tests/test_core_order_query_http.py -q -p pytest_quarantine
 
       - name: AI deterministic baseline composition tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
