@@ -2198,7 +2198,7 @@ DEP-077:
   precise_requirement: "AI cannot propose undefined actions"
   risk_class: DR-1
   source: "Item 66 #69, #119; Item 67 table (ActionProposal CONTRACT_READY)"
-  status: NOT_READY
+  status: READY
 ```
 
 ### 23.6 Scheduler (12)
