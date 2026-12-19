@@ -212,10 +212,10 @@ has not yet been pushed to PR #445 or tested against the merged #426 migration.
 
 ## 2026-12-19 current-main resume checkpoint
 
-Current `origin/main` is `62da460fb2f3c3314efa21746edd3269057ef0b6` and includes
+Current `origin/main` is `f0fc8035c9feeb84ff449be8a82f0dda43d54d4d` and includes
 PR #377 (trusted HITL verifier), #426 (hold-release outbox), #384 (durable
 Twin projection), and #383 (Core simulator/Twin integration). PR #445 was rebased
-on this current main. Its migration now follows the
+on this current main, including #514. Its migration now follows the
 actual merged Alembic chain: #426 revision `0010_hold_release_event` follows
 `0009_schedule_activation`; #445 revision `0011_approved_rework_command` has
 `down_revision = 0010_hold_release_event`. No applied migration was rewritten.
