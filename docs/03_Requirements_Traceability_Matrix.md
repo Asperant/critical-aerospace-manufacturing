@@ -3736,7 +3736,7 @@ FR-CORE-003:
   ALLOCATED_TO: [ARCH-CORE-DOMAIN, ARCH-CORE-CMD]
   REALIZED_BY: {surface: "manufacturing state machine / transition guard module", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/transitions.py"}
   EXPOSED_BY: ["Core Command Acceptance API"]
-  VERIFIED_BY: [TEST-CORE-STATEMACHINE]
+  VERIFIED_BY: [TEST-CORE-STATEMACHINE, TEST-CORE-008-003]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261219]
   EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261219]
@@ -7689,15 +7689,17 @@ open; FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 
 | TestID | Concrete asset | Family | Source requirements |
 |---|---|---|---|
-| TEST-CORE-008-001 | `ci/integration/test_core_simulator_twin.py`: real Core dispatch outbox event is delivered by JetStream, projected through the real Twin consumer, and offered to the Simulator operational `DispatchGate`; current Core/Simulator revision mismatch is classified `BLOCKED_BY_DEP-041`, never accepted as physical execution | AV-SCEN-01, TEST-CORE-STATEMACHINE | FR-CORE-003, FR-CORE-006, FR-TWIN-010, NFR-REL-010 |
-| TEST-CORE-008-002 | `tools/demo-runtime/tests/test_core_008_consistency.py`: semantic Core/Twin hold and dispatch bindings, revision equality, and independent lifecycle/execution dimensions fail closed on mismatch | AV-SCEN-01 | FR-CORE-003, FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-001 | `ci/integration/test_core_simulator_twin.py`: real Core dispatch outbox event is delivered by JetStream, projected through the real Twin consumer, and admitted by the Simulator operational `DispatchGate` using the persisted snapshot correspondence; wrong world/run/branch, stale snapshot and mismatched Core revision bindings are rejected | AV-SCEN-01 | FR-CORE-006, FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-002 | `tools/demo-runtime/tests/test_core_008_consistency.py`: semantic Core/Twin hold and dispatch bindings, revision equality, and independent lifecycle/execution dimensions fail closed on mismatch | AV-SCEN-01 | FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-003 | `ci/integration/test_core_simulator_twin.py`: real PostgreSQL Core state rejects an illegal lifecycle transition through `TransitionRepository` and retains the pre-attempt state and revisions | TEST-CORE-STATEMACHINE | FR-CORE-003 |
 
-These assets add a real cross-boundary attempt and a fail-closed semantic
-consistency check. A current `LOT_REVISION_MISMATCH` at Simulator admission is
-classified against DEP-041; it is not integrated dispatch acceptance. AV-SCEN-01,
-AV-SCEN-03, E2E-01 and the full Core/Simulator/Twin acceptance remain pending
-until the canonical revision binding is supplied and the real execution path is
-verified.
+These assets add a real persisted-state transition rejection, a real positive
+Core → JetStream → Twin → Simulator dispatch, and a fail-closed semantic
+consistency check. The integrated dispatch test binds the persisted Simulator
+snapshot and accepts only when its canonical Core revision correspondence,
+world/run/branch and freshness match. This closes the specific transition-test
+coverage gap; AV-SCEN-01 recovery, AV-SCEN-03, E2E-01 and full WP acceptance
+remain pending.
 
 ### 19.20 WP-EVT-003 concrete current-main consumer idempotency assets
 
