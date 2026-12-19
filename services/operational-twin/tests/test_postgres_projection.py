@@ -245,6 +245,7 @@ def test_scheduling_snapshot_provider_rebuilds_from_durable_cut_after_restart(
                 "branch_id": branch_id,
                 "run_id": "fixture-run",
                 "snapshot_revision": self.revision,
+                "generated_at": now.isoformat(),
                 "freshness": {"status": "FRESH"},
                 "valid_until": (datetime.now(UTC) + timedelta(seconds=30)).isoformat(),
                 "lots": [
@@ -293,6 +294,7 @@ def test_scheduling_snapshot_provider_rebuilds_from_durable_cut_after_restart(
                 json.dumps(
                     {
                         "aggregate_id": "SCHED-1",
+                        "aggregate_version": 1,
                         "world_id": world_id,
                         "schedule_branch_id": branch_id,
                         "schedule_status": "ACTIVE",
