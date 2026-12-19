@@ -136,3 +136,13 @@ def test_live_core_rejects_twin_token_with_unrelated_scope() -> None:
     status, body = query_core(token_body["access_token"])
     assert status == 403
     assert body == {"detail": "scheduling facts query denied"}
+
+
+def test_live_core_rejects_world_outside_runtime_binding() -> None:
+    token_status, token_body = issue_twin_token(SCOPE)
+    assert token_status == 200
+    assert token_body.get("scope", "").split() == [SCOPE]
+
+    status, body = query_core(token_body["access_token"], world_id="OTHER-WORLD")
+    assert status == 409
+    assert body == {"detail": "scheduling facts query denied"}
