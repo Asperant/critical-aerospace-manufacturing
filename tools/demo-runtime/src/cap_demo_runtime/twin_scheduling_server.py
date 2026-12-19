@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 import psycopg
+from cap_observability.telemetry import configure
 from fastapi import FastAPI
 from operational_twin.core_scheduling_facts_http import (
     CoreSchedulingFactsHttpSource,
@@ -31,6 +32,7 @@ from .twin_scheduling_api import create_twin_scheduling_snapshot_app
 
 def create_app():
     """Build the authenticated API over durable Twin projections."""
+    configure("digital-twin-service", "0.1.0")
     settings = Settings.from_env()
     client = httpx.Client(base_url=settings.core_url, timeout=5.0)
 
