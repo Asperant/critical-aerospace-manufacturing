@@ -351,8 +351,9 @@ never reassigned. No protected action or merge-eligibility decision is added.
 The Core migration runner applies this storage as Alembic revision
 `0007_lot_lineage`, after `0006_rework_history`; `0008_product_family` follows
 the lineage migration. The approved-rework command migration is reserved as
-`0011_approved_rework_command` after the WP-CORE-005 hold-release outbox
-migration `0010_material_hold_released_outbox`; the dependent branch must be
+`0011_approved_rework_command` after the WP-CORE-005 Alembic revision
+`0010_hold_release_event` (its Core ledger/SQL name is
+`0010_material_hold_released_outbox`); the dependent branch must be
 rebased and its complete chain tested after that migration is merged. Apply the complete forward-only
 chain with explicit `CORE_MIGRATION_DSN` and `CORE_RUNTIME_ROLE`:
 

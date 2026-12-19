@@ -199,10 +199,11 @@ unit, contract and PostgreSQL integration tests; verifier and consumption
 remain distinct from proof of execution, with no cross-service atomicity claim.
 
 The two historical `0008` collisions are resolved by a sequential plan matching
-the current PR work: #426 now carries Alembic revision
-`0010_material_hold_released_outbox` after `0009_schedule_activation`; this
-branch renames only its unmerged additive migration to
-`0011_approved_rework_command`, with down-revision `0010_material_hold_released_outbox`.
+the current PR work: #426 carries Alembic revision `0010_hold_release_event`
+after `0009_schedule_activation` (its Core ledger/SQL name is
+`0010_material_hold_released_outbox`); this branch renames only its unmerged
+additive migration to `0011_approved_rework_command`, with down-revision
+`0010_hold_release_event`.
 Existing revisions are unchanged and the single-head Alembic graph must be
 verified after #426 merges. PR #426 head `bb02b10ab82d226d9d034041a2915cb98c6289ae`
 is rerunning required CI after the base advanced to #508. This WP-CORE-004
