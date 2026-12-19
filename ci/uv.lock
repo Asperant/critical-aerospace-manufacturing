@@ -176,6 +176,7 @@ dependencies = [
     { name = "cap-contracts" },
     { name = "cap-observability", extra = ["dev"] },
     { name = "cap-rag-corpus-registry" },
+    { name = "cap-service-auth" },
     { name = "cryptography" },
     { name = "fastapi" },
     { name = "httpx" },
@@ -218,6 +219,7 @@ requires-dist = [
     { name = "cap-contracts", editable = "../packages/contracts" },
     { name = "cap-observability", extras = ["dev"], editable = "../packages/observability" },
     { name = "cap-rag-corpus-registry", editable = "../packages/rag-corpus-registry" },
+    { name = "cap-service-auth", editable = "../packages/service-auth" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "fastapi", specifier = "==0.142.4" },
     { name = "httpx", specifier = "==0.28.1" },
@@ -306,6 +308,23 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
+]
+provides-extras = ["dev"]
+
+[[package]]
+name = "cap-service-auth"
+version = "0.1.0"
+source = { editable = "../packages/service-auth" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pyjwt", extra = ["crypto"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28,<1" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
 ]
 provides-extras = ["dev"]
