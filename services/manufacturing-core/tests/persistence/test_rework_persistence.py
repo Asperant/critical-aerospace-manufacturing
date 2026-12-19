@@ -430,9 +430,7 @@ def approved_rework_request(
         idempotency_key=key,
         world_id=binding.world_id,
         correlation_id="corr-" + uuid4().hex,
-        target=CommandTarget(
-            entity_type="SerializedComponent", entity_id=component_id
-        ),
+        target=CommandTarget(entity_type="SerializedComponent", entity_id=component_id),
         expected=FreshnessPrecondition(expected_revision=current_revision),
         approval_request_id="approval-request-" + uuid4().hex,
         binding=binding,
