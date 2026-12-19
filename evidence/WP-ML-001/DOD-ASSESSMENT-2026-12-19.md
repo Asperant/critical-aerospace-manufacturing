@@ -1,6 +1,6 @@
 # WP-ML-001 post-merge DoD assessment
 
-Date: 2026-12-19  
+Date: 2026-12-19
 Merged technical closure: `bf6387ea8f82add3801b62a389c68b4fed6c262a` (PR #550)
 
 ## Selected DoD
