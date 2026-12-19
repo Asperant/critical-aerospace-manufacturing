@@ -1492,6 +1492,22 @@ seed does not manufacture Simulator/Core correspondence, create labels, expose
 Oracle data, or make an export M2/M3 eligible. CHG-092 remains unchanged for all
 other environments and consumers; no WP readiness or lifecycle status is altered.
 
+## CHG-098 — generate versioned history scenarios from authenticated Core snapshots
+
+CHG-098 adds `core-bound-history@1.0.0` to the existing v3 producer path. The
+scenario builder derives exact lot, route/visit and equipment IDs from the
+authenticated Core identity snapshot; it does not translate the existing `SYN-*`
+scenario IDs. After constructing the immutable Simulator configuration, the
+producer re-queries Core under each final deterministic run ID and refuses to
+export if any canonical identity or revision changed. Each route visit uses a fixed
+mean duration of 4 MICROSECOND ticks; the scenario horizon is 600 ticks, with
+lot release at tick 0 and due time at tick 599. These are synthetic scenario
+inputs, not observed manufacturing durations. The v1/v2/v3 schemas, Core authority,
+CHG-094 read-only permission and Oracle isolation remain unchanged. The v3
+artifact can remain `UNBOUND` for component-level use: no component operation or
+Vision observation is inferred, and M2/M3 eligibility is not implied by this
+scenario adapter.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in
