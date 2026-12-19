@@ -63,6 +63,47 @@ class M1HistoryTraining:
     model_package: M1ModelPackage
 
 
+def calibration_evaluation_record(evaluation: M1Evaluation) -> dict[str, Any]:
+    """Serialize validation-fit calibration diagnostics without implying holdout.
+
+    The calibrator was fitted on this same validation partition. These values
+    support DEV/CAL diagnosis and must not be treated as unbiased estimates or a
+    promotion result.
+    """
+    if evaluation.partition is not Partition.VALIDATION:
+        raise M1DataError("calibration diagnostics must use VALIDATION")
+    return {
+        "scope": "VALIDATION_CALIBRATION_ONLY",
+        "target_key": evaluation.target_key,
+        "algorithm": evaluation.algorithm.value,
+        "dataset_version": evaluation.dataset_version,
+        "split_manifest_id": evaluation.split_manifest_id,
+        "partition": evaluation.partition.value,
+        "sample_count": evaluation.sample_count,
+        "positive_count": evaluation.positive_count,
+        "negative_count": evaluation.negative_count,
+        "censored_count": evaluation.censored_count,
+        "pr_auc": evaluation.pr_auc,
+        "brier_score": evaluation.brier_score,
+        "calibration_error": evaluation.calibration_error,
+        "calibration_curve": [
+            {
+                "predicted_probability": point.predicted_probability,
+                "observed_event_rate": point.observed_event_rate,
+                "sample_count": point.sample_count,
+            }
+            for point in evaluation.calibration_curve
+        ],
+        "precision": evaluation.precision,
+        "recall": evaluation.recall,
+        "recall_at_false_alarm_rate_limit": evaluation.recall_at_false_alarm_rate_limit,
+        "max_false_alarms_per_exposure_unit": evaluation.max_false_alarms_per_exposure_unit,
+        "exposure_unit": evaluation.exposure_unit,
+        "false_alarms_per_exposure_unit": evaluation.false_alarms_per_exposure_unit,
+        "mean_detected_event_lead_time_seconds": evaluation.mean_detected_event_lead_time_seconds,
+    }
+
+
 def _read_document(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
