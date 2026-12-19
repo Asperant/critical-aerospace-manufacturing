@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import httpx
 import psycopg
+from fastapi import FastAPI
 from operational_twin.core_scheduling_facts_http import (
     CoreSchedulingFactsHttpSource,
 )
@@ -30,6 +33,13 @@ def create_app():
     """Build the authenticated API over durable Twin projections."""
     settings = Settings.from_env()
     client = httpx.Client(base_url=settings.core_url, timeout=5.0)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            client.close()
 
     def connect() -> psycopg.Connection[DictRow]:
         return psycopg.Connection[DictRow].connect(
@@ -59,8 +69,8 @@ def create_app():
         api=api,
         token_verifier=twin_scheduling_snapshot_verifier(),
         expected_audience="digital-twin-service",
+        lifespan=lifespan,
     )
-    app.add_event_handler("shutdown", client.close)  # pyright: ignore[reportAttributeAccessIssue]
     return app
 
 

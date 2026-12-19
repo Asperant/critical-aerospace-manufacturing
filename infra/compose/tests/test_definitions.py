@@ -293,6 +293,7 @@ STARTUP_LAYERS = {
     "demo-simulator-producer": 4,
     "demo-core": 4,
     "demo-twin": 4,
+    "demo-twin-api": 4,
     "demo-bff": 4,
     "demo-ui": 4,
     "ingress": 5,

@@ -697,7 +697,7 @@ services:
       dockerfile: infra/compose/demo-runtime/Dockerfile
     profiles: *demo-profiles
     env_file:
-      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-twin.env
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-twin-api.env
         required: false
     environment:
       CAP_ENVIRONMENT: demo

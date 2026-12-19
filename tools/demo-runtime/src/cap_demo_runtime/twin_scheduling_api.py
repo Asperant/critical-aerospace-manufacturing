@@ -40,6 +40,7 @@ from operational_twin.scheduling_snapshot_http import (
     bind_twin_scheduling_snapshot_query_v1,
     execute_twin_scheduling_snapshot_query_v1,
 )
+from starlette.types import Lifespan
 
 SCHEDULING_SNAPSHOT_CLIENT_ID: Final = "cap-ai-intelligence"
 CORRELATION_HEADER: Final = "X-Correlation-ID"
@@ -81,6 +82,7 @@ def create_twin_scheduling_snapshot_app(
     api: TwinQueryAPI,
     token_verifier: ServiceTokenVerifier,
     expected_audience: str,
+    lifespan: Lifespan[FastAPI] | None = None,
 ) -> FastAPI:
     """Create the internal read-only route around the approved query contract.
 
@@ -91,7 +93,7 @@ def create_twin_scheduling_snapshot_app(
     if not isinstance(expected_audience, str) or not expected_audience.strip():
         raise ValueError("Twin service audience is required")
 
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.get("/healthz")
     def healthz() -> JSONResponse:
