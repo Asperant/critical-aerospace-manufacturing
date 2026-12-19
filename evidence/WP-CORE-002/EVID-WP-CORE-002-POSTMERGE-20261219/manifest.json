@@ -6,7 +6,7 @@
   "source_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
   "technical_closure_pr": 149,
   "technical_closure_merge_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
-  "current_main_sha_at_refresh": "c4b180bf37163d7123f29f413989ff879f95c3a4",
+  "current_main_sha_at_refresh": "63747325eab5823783135bebbef3d7339c2c583d",
   "boundary_mode": "REAL",
   "environment": "isolated loopback PostgreSQL 18-alpine; disposable per-test database and roles",
   "status": "WP_SCOPED_TRANSITION_PERSISTENCE_EVIDENCE_WITH_DOWNSTREAM_ACCEPTANCE_PENDING",
