@@ -26,12 +26,19 @@ SCOPE = "core:facility-state:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+POLICY_READER_SCOPES = {
+    "core:dispatch-policy-facts:read",
+    "scheduler:dispatch-facts:read",
+    "validator:schedule-evidence:read",
+    "simulator:physical-state:read",
+}
 ENV = {
     "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
     "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
+    "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET": "policy-reader-secret",
 }
 BASE = "http://kc/admin/realms/cap-platform"
 
@@ -145,6 +152,10 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"scope {DISPATCH_SCOPE} created",
         f"scope {SCHEDULE_ACTIVATION_SCOPE} created",
         f"scope {SIMULATOR_IDENTITY_SCOPE} created",
+        "scope core:dispatch-policy-facts:read created",
+        "scope scheduler:dispatch-facts:read created",
+        "scope validator:schedule-evidence:read created",
+        "scope simulator:physical-state:read created",
         "client cap-twin created",
         f"client cap-twin granted optional {SCOPE}",
         "client cap-twin removed default email",
@@ -169,6 +180,14 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-simulator-history removed default email",
         "client cap-simulator-history removed default profile",
         "client cap-simulator-history removed default roles",
+        "client cap-automation-policy-reader created",
+        "client cap-automation-policy-reader granted optional core:dispatch-policy-facts:read",
+        "client cap-automation-policy-reader granted optional scheduler:dispatch-facts:read",
+        "client cap-automation-policy-reader granted optional validator:schedule-evidence:read",
+        "client cap-automation-policy-reader granted optional simulator:physical-state:read",
+        "client cap-automation-policy-reader removed default email",
+        "client cap-automation-policy-reader removed default profile",
+        "client cap-automation-policy-reader removed default roles",
     ]
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -190,6 +209,11 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert kc.secrets[history] == "sim-history-secret"
     assert kc.optional[history] == {SIMULATOR_IDENTITY_SCOPE}
     assert not (kc.default[history] & {"email", "profile", "roles"})
+    policy_reader = kc.by_client_id("cap-automation-policy-reader")
+    assert {k: kc.clients[policy_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[policy_reader] == "policy-reader-secret"
+    assert kc.optional[policy_reader] == POLICY_READER_SCOPES
+    assert not (kc.default[policy_reader] & {"email", "profile", "roles"})
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai] == "ai-secret"
@@ -335,6 +359,20 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
         SIMULATOR_IDENTITY_SCOPE
         not in declarations["cap-automation-schedule-activation"]
     )
+    assert declarations["cap-automation-policy-reader"] == POLICY_READER_SCOPES
+    assert "core:lot:dispatch" not in declarations["cap-automation-policy-reader"]
+    assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
+    assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
+
+
+def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
+    scopes = {scope["name"]: scope["audience"] for scope in DECLARATION["scopes"]}
+    assert {name: scopes[name] for name in POLICY_READER_SCOPES} == {
+        "core:dispatch-policy-facts:read": "manufacturing-core",
+        "scheduler:dispatch-facts:read": "manufacturing-scheduler",
+        "validator:schedule-evidence:read": "schedule-validator",
+        "simulator:physical-state:read": "manufacturing-simulator",
+    }
 
 
 def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:
