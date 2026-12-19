@@ -1480,6 +1480,18 @@ access, other query permission or wildcard scope is granted. This reuses the
 additive identity contract from CHG-092; it does not create Core identities,
 bind absent references, or establish M2/M3 dataset eligibility.
 
+## CHG-097 — seed canonical identities for the isolated synthetic history scenario
+
+CHG-097 adds a deterministic, Core-owned identity closure to the existing local
+Compose demo bootstrap: one synthetic ProductFamily, order, route/visit, equipment,
+lot and two SerializedComponents. The seed inserts only absent records and fails
+closed if a deterministic identity already has different facts; it never rewrites
+existing manufacturing state. These IDs are available to Simulator only through
+the exact authenticated read-only identity snapshot authorized by CHG-094. The
+seed does not manufacture Simulator/Core correspondence, create labels, expose
+Oracle data, or make an export M2/M3 eligible. CHG-092 remains unchanged for all
+other environments and consumers; no WP readiness or lifecycle status is altered.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in
