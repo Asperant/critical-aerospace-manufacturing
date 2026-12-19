@@ -1,0 +1,113 @@
+{
+  "artifact_type": "rag.candidate-corpus-provenance.v1",
+  "status": "CANDIDATE_PENDING_OWNER_REVIEW",
+  "purpose": "Prepare a rights-verifiable candidate source set and DEV/CAL query judgments; this is not an approved CorpusVersion or retrieval evaluation.",
+  "final_partition_accessed": false,
+  "eligibility_requirements": {
+    "source_rights": "An attributable owner rights review must record APPROVED, a license or terms reference, evidence reference, reviewer and review time. Public visibility alone does not satisfy this requirement.",
+    "document_version": "Immutable source/document version, effective dates, raw artifact reference, SHA-256, parser/normalizer/chunk-policy versions and reviewed lifecycle state are required.",
+    "corpus_version": "Registry admits only the exact sorted set of currently rights-approved, reviewed document versions; Qdrant and lexical indexes are rebuildable projections.",
+    "judgments": "An owner-reviewed DEV/CAL query and relevance set must use exact versioned chunk IDs. Queries and judgments below are candidates; chunk IDs and relevance are not approved.",
+    "isolation": "FINAL remains sealed and is not used for preparation, tuning, corpus construction or retrieval.",
+    "canonical_sources": [
+      "packages/rag-corpus-registry/README.md",
+      "services/ai-intelligence/src/ai_intelligence/rag/models.py",
+      "services/ai-intelligence/src/ai_intelligence/rag/rebuild.py"
+    ]
+  },
+  "rights_review": {
+    "status": "PENDING_OWNER_REVIEW",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "review_evidence_reference": null,
+    "note": "No approval is asserted. NTRS source metadata and NASA site terms below are evidence for the accountable rights reviewer to assess."
+  },
+  "sources": [
+    {
+      "source_id": "ntrs:19740010017",
+      "document_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "title": "An investigation of chatter and tool wear when machining titanium",
+      "ntrs_metadata_url": "https://ntrs.nasa.gov/api/citations/19740010017",
+      "metadata_snapshot": "ntrs-19740010017-metadata.json",
+      "metadata_snapshot_sha256": "550716c922bdbc172bab62a9cc674c0d17cf0ba917b59b75cbc0ec422d88b7ac",
+      "download_url": "https://ntrs.nasa.gov/api/citations/19740010017/downloads/19740010017.pdf",
+      "distribution": "PUBLIC",
+      "sti_type": "TECHNICAL_MEMORANDUM",
+      "copyright_metadata": {
+        "determination_type": "GOV_PUBLIC_USE_PERMITTED",
+        "contains_third_party_material": false,
+        "contains_indication": false,
+        "belongs_to_contractor": false,
+        "belongs_to_publisher": false,
+        "belongs_to_authors": false
+      },
+      "license_or_terms_reference": "https://sti.nasa.gov/disclaimers/ (Use of NASA STI, Documents and Terms and Conditions of Use; NASA advises that document-specific copyright metadata controls)",
+      "document_sha256": "45802e731a08e096420e320ebee00e15c082a2960664b2f499ec1295860c9b9d",
+      "document_bytes": 2188401,
+      "rights_review_status": "PENDING_OWNER_REVIEW",
+      "ingestion_status": "NOT_INGESTED",
+      "downloaded_date": "2026-12-19"
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "title": "Machining and grinding of ultrahigh-strength steels and stainless steel alloys",
+      "ntrs_metadata_url": "https://ntrs.nasa.gov/api/citations/19660016987",
+      "metadata_snapshot": "ntrs-19660016987-metadata.json",
+      "metadata_snapshot_sha256": "a4517edd29d38bc7268dacfd557aaa0f6900c51db88343b46b37fa32cda1e6ac",
+      "download_url": "https://ntrs.nasa.gov/api/citations/19660016987/downloads/19660016987.pdf",
+      "distribution": "PUBLIC",
+      "sti_type": "TECHNICAL_MEMORANDUM",
+      "copyright_metadata": {
+        "determination_type": "GOV_PUBLIC_USE_PERMITTED",
+        "contains_third_party_material": false,
+        "contains_indication": false,
+        "belongs_to_contractor": false,
+        "belongs_to_publisher": false,
+        "belongs_to_authors": false
+      },
+      "license_or_terms_reference": "https://sti.nasa.gov/disclaimers/ (Use of NASA STI, Documents and Terms and Conditions of Use; NASA advises that document-specific copyright metadata controls)",
+      "document_sha256": "0cb2d8147813a73946630e68e04cb61d959f9a1eccc91dfc34950dee19651148",
+      "document_bytes": 9236641,
+      "rights_review_status": "PENDING_OWNER_REVIEW",
+      "ingestion_status": "NOT_INGESTED",
+      "downloaded_date": "2026-12-19"
+    }
+  ],
+  "candidate_judgments": [
+    {
+      "query_id": "candidate-dev-001",
+      "partition": "DEV",
+      "query": "What machining conditions and observations are discussed for chatter and tool wear when cutting titanium?",
+      "candidate_relevant_documents": [
+        "ntrs:19740010017"
+      ],
+      "candidate_relevant_chunk_ids": [],
+      "review_status": "PENDING_DOMAIN_REVIEW",
+      "reviewed_by": null,
+      "relevance_source": "Document title and NTRS abstract only; exact chunk support has not been checked."
+    },
+    {
+      "query_id": "candidate-cal-001",
+      "partition": "CAL",
+      "query": "Which machining and grinding topics are covered for ultrahigh-strength steels and stainless steel alloys?",
+      "candidate_relevant_documents": [
+        "ntrs:19660016987"
+      ],
+      "candidate_relevant_chunk_ids": [],
+      "review_status": "PENDING_DOMAIN_REVIEW",
+      "reviewed_by": null,
+      "relevance_source": "Document title and NTRS abstract only; exact chunk support has not been checked."
+    }
+  ],
+  "evaluation_status": "NOT_RUN",
+  "limitations": [
+    "No formal KnowledgeSource, DocumentVersion, KnowledgeChunk or CorpusVersion is created by this artifact.",
+    "No candidate has passed accountable rights or domain review.",
+    "No parser/chunker output or chunk-level relevance judgment exists yet.",
+    "No retrieval scores, quality claims, or benchmark acceptance are reported."
+  ],
+  "created_date": "2026-12-19"
+}
