@@ -279,7 +279,9 @@ def create_app() -> FastAPI:
         if query.world_id != settings.world_id:
             raise HTTPException(status_code=409, detail="world scope rejected")
         try:
-            with _connect(settings) as connection, connection.transaction():
+            # The query port begins its own repeatable-read transaction so it can
+            # verify and read the exact Core identity closure on one idle connection.
+            with _connect(settings) as connection:
                 result = query_simulator_identity_snapshot_v1(
                     CoreRepository(connection), query
                 )

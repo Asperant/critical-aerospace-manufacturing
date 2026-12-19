@@ -3738,8 +3738,8 @@ FR-CORE-003:
   EXPOSED_BY: ["Core Command Acceptance API"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE]
   EXERCISED_IN: [AV-SCEN-01]
-  EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261207]
+  EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261219]
+  EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261219]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "WP-CORE-009 contributes lifecycle-state records and PostgreSQL persistence; WP-CORE-002 contributes legal transition guards. Current-main PostgreSQL tests cover hold/release/dispatch while full AV-SCEN-01 and E2E-01 consumer acceptance remains pending."
@@ -3788,8 +3788,8 @@ FR-CORE-007:
   EXPOSED_BY: ["PlaceLotOnHold / CMD-PlaceLotOnHold-v1"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
-  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261207]
+  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261219]
+  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261219]
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING, flags: []}
   note: "Real PostgreSQL 18.6 hold, dispatch, negative and rollback tests passed; AV-SCEN-01/E2E-01 consumer acceptance remains pending."
@@ -3800,8 +3800,8 @@ FR-CORE-008:
   REALIZED_BY: {surface: "ReleaseMaterialHold eligibility handler", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/transitions.py:CoreTransitionService.release_material_hold"}
   EXPOSED_BY: ["ReleaseMaterialHold command"]
   VERIFIED_BY: [TEST-CORE-STATEMACHINE, TEST-AUTH-NEG]
-  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261207]
-  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261207]
+  EXECUTED_AS: [RUN-CORE-002-POSTMERGE-20261219]
+  EVIDENCED_BY: [EVID-WP-CORE-002-POSTMERGE-20261219]
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
   note: "Authorized release and retained-history tests passed on the current-main PostgreSQL suite; remaining package state is kept evidence-pending."
@@ -7705,6 +7705,7 @@ unverified; FR-EVT-005 remains `EVIDENCE_PENDING`.
 | TestID | Concrete asset | Family | Source requirement |
 |---|---|---|---|
 | TEST-ML-005-001 | `ci/tests/test_ml_prediction_contract.py`: synthetic M1/M2/M3 schema fixtures, producer/consumer validation, model package and input revision identity, abstention/malformed uncertainty rejection, envelope binding, and JetStream message-ID adapter test double | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
+| TEST-ML-005-002 | `ci/integration/test_prediction_publication.py`: publish a schema-valid `PredictionGenerated` event through real NATS JetStream and verify message-ID deduplication persists one event | TEST-ML-CONTRACT, TEST-EVT-SCHEMA | FR-ML-004, FR-ML-005 |
 
 The three registry fixtures are synthetic contract examples, not model inference
 or evaluation outputs. CI runs this asset in the "CI tooling tests" unit step
@@ -7713,6 +7714,9 @@ and does not establish live NATS delivery, durable outbox behavior, model-servin
 integration, or M4/M5 dependency acceptance. EvidenceState remains
 EVIDENCE_PENDING.
 
+The real-JetStream integration test verifies the event publisher transport
+boundary and message-ID deduplication only. It does not establish durable outbox
+behavior, model inference, serving integration, or M4/M5 dependency acceptance.
 ### 19.21 WP-AI-004 concrete Recommendation and binding assets
 
 | TestID | Concrete asset | Family | Source requirements |
