@@ -41,9 +41,11 @@ class CoreDispatchFacts:
     operation_revision: str
     held: bool
     captured_at: datetime
+    current_source_revision: str
     active_schedule_status: str
     active_schedule_id: str
     active_schedule_revision: str
+    active_schedule_source_revision: str
     active_schedule_policy_revision: str
 
 
@@ -62,7 +64,9 @@ class ScheduleDispatchFacts:
     lot_id: str
     lot_revision: str
     route_id: str
+    route_revision: str
     operation_id: str
+    operation_revision: str
     resource_id: str
     producer_id: str
     generated_at: datetime
@@ -82,6 +86,8 @@ class ValidationDispatchFacts:
     source_revision: str
     schedule_id: str
     schedule_revision: str
+    route_revision: str
+    operation_revision: str
     checked_at: datetime
 
 
@@ -97,7 +103,9 @@ class SimulatorDispatchFacts:
     core_lot_revision: str
     simulator_lot_revision: str
     route_id: str
+    route_revision: str
     operation_id: str
+    operation_revision: str
     resource_id: str
     resource_revision: str
     resource_available: bool
@@ -223,6 +231,8 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             self._max_validation_age,
         ):
             return None
+        if core.current_source_revision != core.active_schedule_source_revision:
+            return None
         # All flags mean a specific producer predicate was checked above. No flag is
         # set from a caller field or a missing fact.
         return PolicyContext(
@@ -253,20 +263,24 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             core.branch_id, core.lot_id, core.lot_revision, core.lot_status,
             core.route_id, core.route_revision, core.operation_id,
             core.operation_revision, core.active_schedule_status,
-            core.active_schedule_id, core.active_schedule_revision,
+            core.current_source_revision, core.active_schedule_id,
+            core.active_schedule_revision, core.active_schedule_source_revision,
             core.active_schedule_policy_revision, schedule.schedule_id, schedule.schedule_revision,
             schedule.proposal_id, schedule.proposal_revision, schedule.plan_id,
             schedule.plan_digest, schedule.world_id, schedule.run_id,
             schedule.branch_id, schedule.source_revision, schedule.lot_id,
-            schedule.lot_revision, schedule.route_id, schedule.operation_id,
+            schedule.lot_revision, schedule.route_id, schedule.route_revision,
+            schedule.operation_id, schedule.operation_revision,
             schedule.resource_id, schedule.producer_id, validation.validator_id, validation.plan_id,
             validation.plan_digest, validation.world_id, validation.run_id,
             validation.branch_id, validation.source_revision, validation.schedule_id,
-            validation.schedule_revision, simulator.contract_version,
+            validation.schedule_revision, validation.route_revision,
+            validation.operation_revision, simulator.contract_version,
             simulator.world_id, simulator.run_id, simulator.branch_id,
             simulator.state_revision, simulator.lot_id, simulator.core_lot_revision,
             simulator.simulator_lot_revision, simulator.route_id,
-            simulator.operation_id, simulator.resource_id, simulator.resource_revision,
+            simulator.route_revision, simulator.operation_id,
+            simulator.operation_revision, simulator.resource_id, simulator.resource_revision,
             policy.policy_version, policy.policy_revision, policy.action_id,
         )
         if not all(ident(value) for value in strings):
@@ -292,15 +306,23 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             or (schedule.plan_id, schedule.plan_digest)
             != (validation.plan_id, validation.plan_digest)
             or schedule.source_revision != validation.source_revision
+            or schedule.source_revision != core.current_source_revision
+            or core.current_source_revision != core.active_schedule_source_revision
             or core.active_schedule_policy_revision != policy.policy_revision
             or schedule.lot_id != core.lot_id
             or schedule.lot_revision != core.lot_revision
             or schedule.route_id != core.route_id
+            or schedule.route_revision != core.route_revision
             or schedule.operation_id != core.operation_id
+            or schedule.operation_revision != core.operation_revision
+            or validation.route_revision != core.route_revision
+            or validation.operation_revision != core.operation_revision
             or simulator.lot_id != core.lot_id
             or simulator.core_lot_revision != core.lot_revision
             or simulator.route_id != core.route_id
+            or simulator.route_revision != core.route_revision
             or simulator.operation_id != core.operation_id
+            or simulator.operation_revision != core.operation_revision
             or simulator.resource_id != schedule.resource_id
             or simulator.contract_version != "simulator.physical-facility-state.v1"
             or policy.action_id != "DispatchLot"

@@ -45,9 +45,11 @@ def facts():
         operation_revision="op-r2",
         held=False,
         captured_at=NOW - timedelta(seconds=1),
+        current_source_revision="source-r11",
         active_schedule_status="ACTIVE",
         active_schedule_id="schedule-1",
         active_schedule_revision="schedule-r4",
+        active_schedule_source_revision="source-r11",
         active_schedule_policy_revision="1.2.0",
     )
     schedule = ScheduleDispatchFacts(
@@ -64,7 +66,9 @@ def facts():
         lot_id=binding.target_id,
         lot_revision="lot-r3",
         route_id="route-7",
+        route_revision="route-r8",
         operation_id="op-3",
+        operation_revision="op-r2",
         resource_id="CNC-001",
         producer_id=binding.plan_producer_id,
         generated_at=NOW - timedelta(seconds=20),
@@ -82,6 +86,8 @@ def facts():
         source_revision="source-r11",
         schedule_id="schedule-1",
         schedule_revision="schedule-r4",
+        route_revision="route-r8",
+        operation_revision="op-r2",
         checked_at=NOW - timedelta(seconds=15),
     )
     simulator = SimulatorDispatchFacts(
@@ -95,7 +101,9 @@ def facts():
         core_lot_revision="lot-r3",
         simulator_lot_revision="physical-lot-r9",
         route_id="route-7",
+        route_revision="route-r8",
         operation_id="op-3",
+        operation_revision="op-r2",
         resource_id="CNC-001",
         resource_revision="physical-resource-r6",
         resource_available=True,
