@@ -1,0 +1,40 @@
+{
+  "assessment_schema": "s7.history-export-eligibility.v1",
+  "m2": {
+    "limitations": [
+      "Model-specific prediction windows, label construction, partitioning and DatasetVersion remain Agent 2 work.",
+      "Only the registered four-seed, one-lot-per-seed scenario is present.",
+      "M2 dataset eligibility and target coverage must be re-evaluated by the consuming pipeline."
+    ],
+    "lot_level_reference_join": "ELIGIBLE_FOR_AGENT_2_PREPARATION",
+    "scope": "Exact Core product-family, lot, route, operation and resource references for synthetic lot-level operational history; not a trained dataset or performance claim."
+  },
+  "m3": {
+    "component_record_count": 0,
+    "eligibility": "INELIGIBLE",
+    "reason": "The simulator emitted no component-specific operation records and this export contains no applicable Vision InspectionObservation joins. No component mapping or label was inferred.",
+    "vision_observation_join_count": 0
+  },
+  "no_fixture_or_oracle_substitution": true,
+  "source_artifacts": {
+    "core_binding_status": "UNBOUND",
+    "event_count": 24,
+    "events_sha256": "e0a5c2ec8a3aa1374fc55f96e0cfaa16470b9ed3900f98074ad7738f8bdd3920",
+    "lot_event_count": 24,
+    "manifest_sha256": "e068a31b1c138aa1054af05117ce118dc95d6283b9dea5b6610e868588612466",
+    "scenario_config_sha256": "sha256:6600a3b840b147df72101a06ba1545c8300a5d212041382086a8844d4c54aa8d",
+    "scenario_id": "core-bound-history",
+    "scenario_version": "1.0.0",
+    "seed_count": 4,
+    "seed_set_id": "operational-development",
+    "seed_set_version": "1.0.0"
+  },
+  "verification": {
+    "completion_record_per_seed": true,
+    "lot_product_family_route_refs_present": true,
+    "operation_refs_match_route_step": true,
+    "oracle_excluded": true,
+    "resource_refs_match_machine_id": true,
+    "scenario_seed_world_branch_run_consistent": true
+  }
+}
