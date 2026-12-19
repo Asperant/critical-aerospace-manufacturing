@@ -4491,13 +4491,14 @@ FR-VIS-010:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-010 L169936"}
   DERIVED_FROM: [ITEM-16, CV-INV-07]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-VIS-EVAL]
-  REALIZED_BY: {surface: "serialized component spatial-pattern / cluster analysis module", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "serialized component spatial-pattern / cluster analysis module", deployable: "vision-service", ref: "services/vision-service/src/vision_service/spatial.py; services/vision-service/spatial-policies/vision-sv-spatial/1.0.0.json; services/vision-service/training/patterns.py"}
   EXPOSED_BY: ["IC-VIS-004 DefectPattern", "IC-VIS-005 DefectCluster"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-VIS-001, BENCH-RQ4-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VIS-006: InspectionObservation -> DefectPattern (IC-VIS-004) and cross-component DefectCluster (IC-VIS-005) contracts and analyzer; parameters selected on CALIBRATION and pinned to a SYNTHETIC vision-synthetic-sv@1 FINAL_TEST report (pattern accuracy 0.947, structured-pattern hallucination 0/26; cluster pairwise recall 0/4). BENCH-VIS-001 and BENCH-RQ4-001 (real/public, integrated) remain pending."
 FR-VIS-011:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-011 L169937"}
   DERIVED_FROM: [ITEM-17, ITEM-55, ITEM-56, VMLOPS-INV-03, SYN-INV-01]
