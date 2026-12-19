@@ -248,6 +248,12 @@
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic orchestrator tests (WP-AI-001)"}]},
     {"path": "services/ai-intelligence/tests/test_root_cause_assessment.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AI-OUTPUT"], "test_ids": ["TEST-AI-003-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI evidence-grounded RCA tests (WP-AI-003)"}]},
+    {"path": "services/ai-intelligence/tests/test_core_order_query_http_client.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Core order-query consumer scope, world binding and fail-closed response contract; mocked transport, no live Keycloak acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
+    {"path": "services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Twin SchedulingSnapshot consumer scope, trace/world/revision binding and fail-closed freshness checks; mocked transport, no live Keycloak acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
+    {"path": "tools/demo-runtime/tests/test_core_order_query_http.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Core order-query producer auth, world and unavailable-response boundary; injected verifier, no live Keycloak acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
     {"path": "services/ai-intelligence/tests/test_vision_rca_integration.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": [], "family_note": "Live SeaweedFS-backed Vision Observation to RCA evidence boundary integration; no performance claim", "test_ids": [],
      "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision observation to RCA evidence over REAL SeaweedFS (WP-AI-003)"}]},
 
