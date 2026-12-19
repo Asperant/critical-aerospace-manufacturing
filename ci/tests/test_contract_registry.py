@@ -269,6 +269,7 @@ def test_repository_registry_loads_and_verifies() -> None:
     assert registry.contract_ids() == (
         "ai.evidence.v1",
         "ai.prediction.v1",
+        "ai.recommendation.v1",
         "ai.root-cause-assessment.v1",
         "ai.tool-interface.v1",
         "automation.outcome.v1",

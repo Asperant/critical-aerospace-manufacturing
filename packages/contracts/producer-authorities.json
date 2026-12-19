@@ -87,6 +87,11 @@
           "family": "ai.evidence",
           "contract_type": "ARTIFACT",
           "authority_level": "AI RCA evidence representation only; documentary retrieval is not operational truth and no evidence grants canonical manufacturing mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.recommendation",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Proposal only. AI has no approval, canonical mutation, command execution or protected-action authority; receivers re-evaluate current action catalog, policy and authorization."
         }
       ]
     },
