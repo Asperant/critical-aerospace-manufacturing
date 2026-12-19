@@ -9,6 +9,22 @@ from uuid import uuid4
 import psycopg
 import pytest
 from conftest import Database
+from manufacturing_core.approved_rework import (
+    ApprovalConsumptionReceiptV1,
+    ApprovalVerificationResultV1,
+    CoreReworkCommandService,
+    ExecuteApprovedReworkDirectiveRequestV1,
+    ReworkApprovalBindingV1,
+    ReworkAuthorityBindingV1,
+    ReworkTargetScopeV1,
+    approval_binding_sha256,
+)
+from manufacturing_core.commands import (
+    CommandRejected,
+    CommandType,
+    FreshnessPrecondition,
+    OutcomeStatus,
+)
 from manufacturing_core.database import connect_runtime
 from manufacturing_core.domain import (
     Equipment,
@@ -18,6 +34,7 @@ from manufacturing_core.domain import (
     RouteVisit,
     SerializedComponent,
 )
+from manufacturing_core.enforcement import AuthorizationDenied
 from manufacturing_core.migrate import REWORK_TABLES, migrate
 from manufacturing_core.repository import CoreRepository
 from manufacturing_core.rework import (
@@ -287,6 +304,349 @@ def test_outer_rollback_leaves_no_history(
         assert repo.get(original.component_id) == original.append_rework(segment)
     assert repo.get(original.component_id) is None
     assert counts(rework_connection) == before
+
+
+class ApprovalTransport:
+    def __init__(self, *, bad_digest: bool = False, bad_receipt: bool = False) -> None:
+        self.bad_digest = bad_digest
+        self.bad_receipt = bad_receipt
+        self.verify_calls = 0
+        self.consume_calls = 0
+        self.request = None
+        self.verified_at = datetime(2026, 10, 24, 12, tzinfo=UTC)
+
+    def verify(self, request):
+        from manufacturing_core.approved_rework import ApprovalVerificationRequestV1
+
+        self.verify_calls += 1
+        self.request = ApprovalVerificationRequestV1.model_validate(request)
+        binding_digest = approval_binding_sha256(self.request.binding)
+        return ApprovalVerificationResultV1(
+            schema_version="approval-verification-result.v1",
+            approval_request_id=self.request.approval_request_id,
+            approval_record_ids=("approval-record-1", "approval-record-2"),
+            binding_sha256=("0" * 64 if self.bad_digest else binding_digest),
+            authenticated_consumer_id=self.request.authenticated_consumer_id,
+            approver_ids=("approver-1", "approver-2"),
+            policy_version=self.request.binding.policy_version,
+            expires_at=self.request.binding.expires_at,
+            verified_at=self.verified_at,
+        )
+
+    def consume(self, request):
+        self.consume_calls += 1
+        assert self.request is not None
+        assert request == self.request
+        binding_digest = approval_binding_sha256(self.request.binding)
+        return ApprovalConsumptionReceiptV1(
+            schema_version="approval-consumption-receipt.v1",
+            consumption_id="consumption-1",
+            approval_request_id=self.request.approval_request_id,
+            approval_record_ids=("approval-record-1", "approval-record-2"),
+            idempotency_key=(
+                "wrong-idempotency"
+                if self.bad_receipt
+                else self.request.binding.idempotency_key
+            ),
+            binding_sha256=binding_digest,
+            authenticated_consumer_id=self.request.authenticated_consumer_id,
+            expires_at=self.request.binding.expires_at,
+            consumed_at=self.verified_at,
+        )
+
+
+def approved_rework_request(
+    conn: psycopg.Connection[DictRow],
+    *,
+    now: datetime,
+    operation_id: str = "CNC",
+    expires_at: datetime | None = None,
+    idempotency_key: str | None = None,
+) -> ExecuteApprovedReworkDirectiveRequestV1:
+    original, segment = seed(conn)
+    repo = ReworkHistoryRepository(conn)
+    repo.create(original)
+    directive = segment.directive.model_copy(
+        update={"rework_route_revision": original.original.route.revision}
+    )
+    repo.create_directive(directive)
+    assert original.original.route.visits[0].id == directive.return_visit_id
+    component_id = original.component_id
+    lot_id = segment.executions[0].lot_id
+    key = idempotency_key or "idem-" + uuid4().hex
+    current_revision = repo.current_component_revision(component_id, lot_id)
+    assert current_revision is not None
+    instant_expiry = expires_at or now + timedelta(hours=1)
+    authority = ReworkAuthorityBindingV1(
+        risk_class="R1",
+        policy_id="POLICY-REWORK",
+        policy_version="policy-v1",
+        action_id="ExecuteApprovedReworkDirective",
+        action_version=1,
+        variant=None,
+        authority_level="PROTECTED",
+        decision="DUAL_APPROVAL_REQUIRED",
+        reason_code="REWORK_REQUIRES_DUAL_APPROVAL",
+        hard_human_required=True,
+        dual_approval_required=True,
+        required_approver_roles=("QUALITY", "ENGINEERING"),
+        required_approval_count=2,
+    )
+    binding = ReworkApprovalBindingV1(
+        action_type="ExecuteApprovedReworkDirective.v1",
+        directive_id=directive.id,
+        directive_revision=directive.revision,
+        action_proposal_id="proposal-" + uuid4().hex,
+        proposal_revision="proposal-r1",
+        recovery_plan_id=None,
+        recovery_plan_content_digest=None,
+        schedule_candidate_id=None,
+        target=component_id,
+        world_id="WORLD-REWORK-1",
+        base_revision=current_revision,
+        decision_context_version="decision-context-v1",
+        authority=authority,
+        target_scope=ReworkTargetScopeV1(
+            target_id=component_id, lot_id=lot_id, component_id=component_id
+        ),
+        expected_revision=current_revision,
+        policy_version=authority.policy_version,
+        expires_at=instant_expiry.isoformat(),
+        idempotency_key=key,
+        route_visit_id=directive.return_visit_id,
+        operation_id=operation_id,
+        requested_by="requester-1",
+    )
+    return ExecuteApprovedReworkDirectiveRequestV1(
+        command_type=CommandType.EXECUTE_APPROVED_REWORK_DIRECTIVE,
+        idempotency_key=key,
+        world_id=binding.world_id,
+        correlation_id="corr-" + uuid4().hex,
+        target={"entity_type": "SerializedComponent", "entity_id": component_id},
+        expected=FreshnessPrecondition(expected_revision=current_revision),
+        approval_request_id="approval-request-" + uuid4().hex,
+        binding=binding,
+    )
+
+
+def test_approved_rework_command_is_durable_idempotent_and_append_only(
+    rework_connection: psycopg.Connection[DictRow],
+) -> None:
+    now = datetime(2026, 10, 24, 12, tzinfo=UTC)
+    request = approved_rework_request(rework_connection, now=now)
+    verifier = ApprovalTransport()
+    service = CoreReworkCommandService(rework_connection)
+
+    outcome = service.execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        request,
+        authenticated_actor_id=request.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=verifier,
+        expected_world_id=request.world_id,
+        now=now,
+    )
+    assert outcome.status is OutcomeStatus.ACCEPTED
+    assert verifier.verify_calls == verifier.consume_calls == 1
+    assert verifier.request is not None
+    assert verifier.request.model_dump(mode="json")[
+        "binding"
+    ] == request.binding.model_dump(mode="json")
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.command_idempotency WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 1
+    )
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.command_outcome WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 1
+    )
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 1
+    )
+    history = ReworkHistoryRepository(rework_connection).get(
+        request.binding.target_scope.component_id or ""
+    )
+    assert history is not None and history.rework == ()
+
+    replay = service.execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        request,
+        authenticated_actor_id=request.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=verifier,
+        expected_world_id=request.world_id,
+        now=now + timedelta(days=2),
+    )
+    assert replay.outcome_id == outcome.outcome_id
+    assert verifier.verify_calls == verifier.consume_calls == 1
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 1
+    )
+
+
+def test_approved_rework_rejects_wrong_route_operation_before_hitl(
+    rework_connection: psycopg.Connection[DictRow],
+) -> None:
+    now = datetime(2026, 10, 24, 12, tzinfo=UTC)
+    request = approved_rework_request(rework_connection, now=now, operation_id="LATHE")
+    verifier = ApprovalTransport()
+    outcome = CoreReworkCommandService(
+        rework_connection
+    ).execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        request,
+        authenticated_actor_id=request.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=verifier,
+        expected_world_id=request.world_id,
+        now=now,
+    )
+    assert outcome.status is OutcomeStatus.REJECTED
+    assert outcome.error_code == "ROUTE_OPERATION_MISMATCH"
+    assert verifier.verify_calls == verifier.consume_calls == 0
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+def test_approved_rework_rejects_verifier_binding_and_receipt_mismatch(
+    rework_connection: psycopg.Connection[DictRow],
+) -> None:
+    now = datetime(2026, 10, 24, 12, tzinfo=UTC)
+    request = approved_rework_request(rework_connection, now=now)
+    verifier = ApprovalTransport(bad_digest=True)
+    outcome = CoreReworkCommandService(
+        rework_connection
+    ).execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        request,
+        authenticated_actor_id=request.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=verifier,
+        expected_world_id=request.world_id,
+        now=now,
+    )
+    assert outcome.status is OutcomeStatus.REJECTED
+    assert outcome.error_code == "APPROVAL_BINDING_MISMATCH"
+    assert verifier.verify_calls == 1 and verifier.consume_calls == 0
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 0
+    )
+
+    second = approved_rework_request(rework_connection, now=now)
+    bad_receipt = ApprovalTransport(bad_receipt=True)
+    rejected = CoreReworkCommandService(
+        rework_connection
+    ).execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        second,
+        authenticated_actor_id=second.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=bad_receipt,
+        expected_world_id=second.world_id,
+        now=now,
+    )
+    assert rejected.status is OutcomeStatus.REJECTED
+    assert rejected.error_code == "APPROVAL_RECEIPT_MISMATCH"
+    assert bad_receipt.verify_calls == bad_receipt.consume_calls == 1
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (second.idempotency_key,),
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+def test_approved_rework_requires_exact_permission_and_authenticated_actor(
+    rework_connection: psycopg.Connection[DictRow],
+) -> None:
+    now = datetime(2026, 10, 24, 12, tzinfo=UTC)
+    request = approved_rework_request(rework_connection, now=now)
+    verifier = ApprovalTransport()
+    service = CoreReworkCommandService(rework_connection)
+
+    with pytest.raises(AuthorizationDenied):
+        service.execute_approved_rework_directive(
+            {"core.rework.*"},
+            request,
+            authenticated_actor_id=request.binding.requested_by,
+            authenticated_consumer_id="manufacturing-core-service",
+            verifier=verifier,
+            expected_world_id=request.world_id,
+            now=now,
+        )
+    with pytest.raises(CommandRejected, match="ACTOR_BINDING_MISMATCH"):
+        service.execute_approved_rework_directive(
+            {"core.rework.execute_approved"},
+            request,
+            authenticated_actor_id="different-authenticated-actor",
+            authenticated_consumer_id="manufacturing-core-service",
+            verifier=verifier,
+            expected_world_id=request.world_id,
+            now=now,
+        )
+    assert verifier.verify_calls == verifier.consume_calls == 0
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.command_idempotency WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+def test_approved_rework_rejects_expiry_before_verification(
+    rework_connection: psycopg.Connection[DictRow],
+) -> None:
+    now = datetime(2026, 10, 24, 12, tzinfo=UTC)
+    request = approved_rework_request(
+        rework_connection, now=now, expires_at=now - timedelta(seconds=1)
+    )
+    verifier = ApprovalTransport()
+    outcome = CoreReworkCommandService(
+        rework_connection
+    ).execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        request,
+        authenticated_actor_id=request.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=verifier,
+        expected_world_id=request.world_id,
+        now=now,
+    )
+    assert outcome.status is OutcomeStatus.REJECTED
+    assert outcome.error_code == "APPROVAL_EXPIRED"
+    assert verifier.verify_calls == verifier.consume_calls == 0
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 0
+    )
 
 
 @pytest.mark.parametrize("table", REWORK_TABLES)
