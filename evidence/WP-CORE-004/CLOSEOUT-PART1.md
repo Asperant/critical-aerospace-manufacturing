@@ -209,3 +209,28 @@ verified after #426 merges. PR #426 head `bb02b10ab82d226d9d034041a2915cb98c6289
 is rerunning required CI after the base advanced to #508. This WP-CORE-004
 worktree is at `0fc1525a50550c64e08bb8a477c371cff73ed945`; its implementation
 has not yet been pushed to PR #445 or tested against the merged #426 migration.
+
+## 2026-12-19 current-main resume checkpoint
+
+Current `origin/main` is `80792ec1d702d2e170ad1f0c9e2ae25e8d47f6cb` and includes
+PR #377 (trusted HITL verifier), #426 (hold-release outbox), and #384 (durable
+Twin projection). PR #445 was rebased on that main. Its migration now follows the
+actual merged Alembic chain: #426 revision `0010_hold_release_event` follows
+`0009_schedule_activation`; #445 revision `0011_approved_rework_command` has
+`down_revision = 0010_hold_release_event`. No applied migration was rewritten.
+
+The implementation's transport models are checked against the three versioned
+schemas merged by #377: `approval-verification-request.v1`,
+`approval-verification-result.v1`, and `approval-consumption-receipt.v1`. Core
+checks the exact canonical binding digest, request and authenticated consumer,
+policy version, expiry, approval quorum and distinct approvers, then matches the
+consumption receipt to the same approval records, idempotency key, digest,
+consumer and expiry. It does not treat the receipt as Core execution evidence.
+Core's command idempotency outcome and append-only genealogy insert remain in one
+PostgreSQL transaction; the code makes no cross-service atomicity claim.
+
+PR #445's last full PostgreSQL integration job passed. Its prior static job failed
+only because `test_rework_persistence.py` was not Ruff-formatted; that file is now
+formatted. The branch has been rebased on `80792ec`; a new current-head workflow
+is required before merge. This checkpoint does not claim current-head CI, merge,
+post-merge validation, DEP-029 integration acceptance, or WP DONE.
