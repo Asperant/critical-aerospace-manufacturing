@@ -1591,3 +1591,19 @@ owner WP and remains deny-by-default until its exact facts can be fetched and
 checked for issuer, audience, client, scope, world, run, PRIMARY branch, revision,
 freshness and mutual consistency. `cap-automation-dispatch` remains limited to
 `core:lot:dispatch` and `DispatchLot@v1`; it receives no read or activation scope.
+
+## CHG-102 — define immutable bound schedule approval requests
+
+CHG-102 records the additive `automation.schedule-activation-approval-request.v1`
+request shape for the existing L3 `ActivateSchedule@v1` path. It binds the exact
+proposal and schedule revisions, PRIMARY world kind, run, branch, source revision
+and digest, independent Validator evidence, policy revision, requester and expiry.
+Only one distinct authenticated human with `MANUFACTURING_OPERATIONS` may approve;
+service principals, AI identities and the requester are rejected. A material
+binding change supersedes the original request while preserving its binding.
+
+The implementation is a pure model and deterministic evaluator. It does not
+create or persist a pending request, authenticate the Approval Center, assign a
+role, or enable activation. Automation-owned durable workflow storage and
+authenticated request/decision adapters remain required before a real pending
+approval can be surfaced to a human.
