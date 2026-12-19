@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f5df1a907fed5c7b5db081259b4fdfd903faf399ff90ef0f6af0589b43ff2093
+  sha256: 92c2eded0d09165f71bf16f9174cfebe8a43b50b6b894f222d6c53855291dfd2
 requirements:
   FR-GOV-001:
     meta:
@@ -207,7 +207,7 @@ requirements:
     realization:
       surface: canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder
       deployable: manufacturing-core
-      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json
+      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py
   FR-CORE-002:
     meta:
       class: F0
@@ -6112,6 +6112,8 @@ edges:
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/http_context.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/order-query.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/order-query-request.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/history_seed.py", "applicability": "RECORDED"}
+- {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/seed.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "VERIFIED_BY", "to": "TEST-CORE-DOMAIN", "applicability": "PLANNED"}
