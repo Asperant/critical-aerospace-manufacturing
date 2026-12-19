@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://contracts.cap.invalid/operations-bff/v1/approval-decision-receipt.schema.json", "title": "Approval decision record receipt", "type": "object", "additionalProperties": false,
+  "required": ["contract_version", "approval_request_id", "outcome", "revision", "acted_as", "policy_version", "recorded_at", "correlation_id"],
+  "properties": {"contract_version": {"const": "bff.approval-decision-receipt.v1"}, "approval_request_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "outcome": {"enum": ["RECORDED", "REJECTED", "STALE", "EXPIRED", "FORBIDDEN", "CONFLICT"]}, "revision": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "acted_as": {"$ref": "common.schema.json#/$defs/ActorRef"}, "policy_version": {"$ref": "common.schema.json#/$defs/OpaqueId"}, "recorded_at": {"$ref": "common.schema.json#/$defs/Timestamp"}, "correlation_id": {"$ref": "common.schema.json#/$defs/OpaqueId"}}
+}
