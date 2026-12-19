@@ -66,4 +66,3 @@ Until both decision sets are recorded by accountable reviewers:
 - sources remain `NOT_INGESTED`;
 - no approved `CorpusVersion`, retrieval score, quality claim, or acceptance
   result exists.
-
