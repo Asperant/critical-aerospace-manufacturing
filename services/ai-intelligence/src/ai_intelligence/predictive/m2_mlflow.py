@@ -20,6 +20,10 @@ from .m2 import M2Dataset, M2ModelPackage, M2Partition
 class M2MlflowError(RuntimeError):
     """MLflow could not persist the supplied M2 lineage and evaluation."""
 
+    def __init__(self, message: str, *, error_code: str | None = None) -> None:
+        self.error_code = error_code
+        super().__init__(message)
+
 
 class M2MlflowTracker:
     """Small pinned-REST client for one completed M2 training lineage."""
@@ -51,9 +55,12 @@ class M2MlflowTracker:
                 payload = response.read()
         except urllib.error.HTTPError as error:
             detail = ""
+            error_code = None
             try:
                 value = json.loads(error.read(2048))
                 if isinstance(value, dict):
+                    if isinstance(value.get("error_code"), str):
+                        error_code = value["error_code"]
                     detail = str(value.get("message") or value.get("error_code") or "")
             except (UnicodeError, json.JSONDecodeError):
                 detail = ""
@@ -64,7 +71,8 @@ class M2MlflowTracker:
             )[:300]
             raise M2MlflowError(
                 f"MLflow {method} {path} returned HTTP {error.code}"
-                + (f": {detail}" if detail else "")
+                + (f": {detail}" if detail else ""),
+                error_code=error_code,
             ) from error
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             raise M2MlflowError(f"MLflow {method} {path} request failed") from error
@@ -87,13 +95,46 @@ class M2MlflowTracker:
         )
 
     def _experiment_id(self, name: str) -> str:
-        response = self._request(
-            "GET",
-            "/api/2.0/mlflow/experiments/get-by-name?"
-            + urllib.parse.urlencode({"experiment_name": name}),
-            None,
-            content_type="application/json",
-        )
+        try:
+            response = self._request(
+                "GET",
+                "/api/2.0/mlflow/experiments/get-by-name?"
+                + urllib.parse.urlencode({"experiment_name": name}),
+                None,
+                content_type="application/json",
+            )
+        except M2MlflowError as error:
+            if error.error_code != "RESOURCE_DOES_NOT_EXIST":
+                raise
+            try:
+                response = self._json(
+                    "POST",
+                    "/api/2.0/mlflow/experiments/create",
+                    {"name": name},
+                )
+            except M2MlflowError as create_error:
+                if create_error.error_code != "RESOURCE_ALREADY_EXISTS":
+                    raise
+                response = self._request(
+                    "GET",
+                    "/api/2.0/mlflow/experiments/get-by-name?"
+                    + urllib.parse.urlencode({"experiment_name": name}),
+                    None,
+                    content_type="application/json",
+                )
+            experiment_id = response.get("experiment_id")
+            if experiment_id is None:
+                experiment = response.get("experiment")
+                experiment_id = (
+                    experiment.get("experiment_id")
+                    if isinstance(experiment, dict)
+                    else None
+                )
+            if isinstance(experiment_id, str) and experiment_id:
+                return experiment_id
+            raise M2MlflowError(
+                "MLflow create-experiment response omitted its identity"
+            ) from error
         experiment = response.get("experiment")
         experiment_id = (
             experiment.get("experiment_id") if isinstance(experiment, dict) else None

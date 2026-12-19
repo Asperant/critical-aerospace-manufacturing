@@ -25,7 +25,7 @@ from ai_intelligence.predictive.m2 import (
     fit_nominal_remaining_work,
     fit_ridge_regression,
 )
-from ai_intelligence.predictive.m2_mlflow import M2MlflowTracker
+from ai_intelligence.predictive.m2_mlflow import M2MlflowError, M2MlflowTracker
 
 
 def _example(
@@ -363,7 +363,11 @@ def test_m2_mlflow_prepares_run_with_immutable_source_tags(
         parsed = json.loads(body) if body is not None else None
         calls.append((method, path, parsed))
         if path.startswith("/api/2.0/mlflow/experiments/get-by-name?"):
-            return {"experiment": {"experiment_id": "exp-1"}}
+            raise M2MlflowError(
+                "missing experiment", error_code="RESOURCE_DOES_NOT_EXIST"
+            )
+        if path == "/api/2.0/mlflow/experiments/create":
+            return {"experiment_id": "exp-1"}
         if path == "/api/2.0/mlflow/runs/create":
             return {"run": {"info": {"run_id": "mlflow-run-2"}}}
         return {}
@@ -390,3 +394,6 @@ def test_m2_mlflow_prepares_run_with_immutable_source_tags(
     assert tags["cap.oracle_data_included"] == "false"
     assert tags["cap.final_partition_accessed"] == "false"
     assert payload["user_id"] == "test-user"
+    assert next(
+        body for _, path, body in calls if path.endswith("experiments/create")
+    ) == {"name": "m2-test"}
