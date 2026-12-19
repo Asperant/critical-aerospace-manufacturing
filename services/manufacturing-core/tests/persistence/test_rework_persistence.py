@@ -497,6 +497,26 @@ def test_approved_rework_command_is_durable_idempotent_and_append_only(
         == 1
     )
 
+    conflicting = request.model_copy(update={"correlation_id": "different-correlation"})
+    conflict = service.execute_approved_rework_directive(
+        {"core.rework.execute_approved"},
+        conflicting,
+        authenticated_actor_id=request.binding.requested_by,
+        authenticated_consumer_id="manufacturing-core-service",
+        verifier=verifier,
+        expected_world_id=request.world_id,
+        now=now,
+    )
+    assert conflict.status is OutcomeStatus.CONFLICT
+    assert verifier.verify_calls == verifier.consume_calls == 1
+    assert (
+        rework_connection.execute(
+            "SELECT count(*) AS n FROM core.rework_command WHERE idempotency_key = %s",
+            (request.idempotency_key,),
+        ).fetchone()["n"]
+        == 1
+    )
+
 
 def test_approved_rework_rejects_wrong_route_operation_before_hitl(
     rework_connection: psycopg.Connection[DictRow],
