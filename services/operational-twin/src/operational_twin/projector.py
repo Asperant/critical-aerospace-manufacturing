@@ -144,6 +144,15 @@ def _production(state: ProjectionState, event: ProjectionEvent) -> None:
             hold_id=event.payload.get("material_hold_id"),
             hold_reason=event.payload.get("reason"),
         )
+    elif event.event_type == "production.material-hold-released":
+        current = state.entities.get(_entity_key(event), {})
+        if current.get("hold_id") != event.payload.get("hold_id"):
+            state.status = "STALE"
+            state.degraded_reason = "released hold mismatch requires reconciliation"
+            raise ProjectionGap(
+                "released hold does not match projected hold; reconciliation required"
+            )
+        _set_entity(state, event, hold_id=None, hold_reason=None)
     elif event.event_type == "production.lot-dispatch-authorized":
         _set_entity(
             state,

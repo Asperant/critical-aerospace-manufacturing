@@ -31,9 +31,16 @@ from cap_event_consumer.consumer import DeliveryContext, Event
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from jsonschema import Draft202012Validator
-from manufacturing_core.commands import DispatchLot, OutcomeStatus, PlaceLotOnHold
+from manufacturing_core.commands import (
+    DispatchLot,
+    OutcomeStatus,
+    PlaceLotOnHold,
+    ReleaseMaterialHold,
+)
 from manufacturing_core.database import connect_runtime
+from manufacturing_core.events_hold_release_v1 import MaterialHoldReleasedEventV1
 from manufacturing_core.events_v1 import LotDispatchAuthorizedPayloadV1
+from manufacturing_core.events_v2 import LotHeldEventV2
 from manufacturing_core.migrate import migrate
 from manufacturing_core.outbox import OutboxRecord, OutboxRelay, OutboxRepository
 from manufacturing_core.outbox_publisher import JetStreamOutboxPublisher
@@ -296,6 +303,53 @@ def core_dispatch_outbox_record(dsn: str, suffix: str) -> OutboxRecord:
         return record
 
 
+def core_release_outbox_record(
+    dsn: str, held_record: OutboxRecord, suffix: str = "1"
+) -> OutboxRecord:
+    event = held_record.event
+    assert isinstance(event, LotHeldEventV2)
+    payload = event.payload
+    lot_id = event.entity_refs[0].id
+    revision = payload.lot_revision
+    hold_id = payload.material_hold_id
+    occurred = datetime(2026, 11, 23, 15, tzinfo=UTC)
+    command = ReleaseMaterialHold.model_validate(
+        {
+            "idempotency_key": f"release-outbox-{suffix}",
+            "world_id": event.world_id,
+            "correlation_id": f"CORR-RELEASE-OUTBOX-{suffix}",
+            "target": {"entity_type": "Lot", "entity_id": lot_id},
+            "expected": {"expected_revision": revision},
+            "hold_id": hold_id,
+            "release_reason": "reinspection accepted",
+        }
+    )
+    with connect_runtime(dsn) as connection, connection.transaction():
+        outcome = CoreTransitionService(connection).release_material_hold(
+            {"core.material.release_hold"}, command, now=occurred
+        )
+        assert outcome.status is OutcomeStatus.ACCEPTED
+        matches = [
+            record
+            for record in OutboxRepository(connection).pending()
+            if record.event.causation_id == str(command.command_id)
+        ]
+        assert len(matches) == 1
+        record = matches[0]
+        released = connection.execute(
+            "SELECT status, released_command_id FROM core.material_hold WHERE id = %s",
+            (hold_id,),
+        ).fetchone()
+        assert released is not None and released["status"] == "RELEASED"
+        assert str(released["released_command_id"]) == str(command.command_id)
+        assert record.event.event_type == "production.material-hold-released"
+        assert isinstance(record.event, MaterialHoldReleasedEventV1)
+        assert record.event.causation_id == str(command.command_id)
+        assert record.event.world_id == event.world_id
+        assert record.event.payload.actor_id is None
+        return record
+
+
 async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> None:
     first_record = core_hold_outbox_record(database.core_runtime_dsn, "1")
     nc = await nats.connect(nats_url, connect_timeout=10)
@@ -343,11 +397,14 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         assert failed_attempt.ack_seq is not None
 
         second_record = core_hold_outbox_record(database.core_runtime_dsn, "2")
-        records = (first_record, second_record)
+        release_record = core_release_outbox_record(
+            database.core_runtime_dsn, first_record
+        )
+        records = (first_record, second_record, release_record)
         with connect_dict(database.core_runtime_dsn) as connection:
             assert (
                 await OutboxRelay(connection).publish_pending_async(publisher, limit=25)
-                == 2
+                == 3
             )
         with connect_dict(database.admin_dsn) as connection, connection.transaction():
             published = [
@@ -360,7 +417,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         assert published[1] is not None
         assert published[1].publication_status == "PUBLISHED"
         info = await js.stream_info(stream)
-        assert info.state.last_seq == failed_attempt.ack_seq + 1
+        assert info.state.last_seq == failed_attempt.ack_seq + 2
 
         store = PostgresProjectionStore(scope)
         projector = Projector(ProjectionState("OUTBOX-TEST-WORLD"))
@@ -420,7 +477,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             ack_timeout=5,
         )
         info = await js.consumer_info(stream, durable)
-        assert info.num_pending == 2
+        assert info.num_pending == 3
         freshness.observe(
             connected=nc.is_connected,
             pending=info.num_pending,
@@ -428,7 +485,7 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
         )
         assert freshness.is_degraded()
 
-        for pending_after_receive in (1, 0):
+        for pending_after_receive in (2, 1, 0):
             assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
             info = await js.consumer_info(stream, durable)
             assert info.num_pending == pending_after_receive
@@ -464,6 +521,27 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
 
         with pytest.raises(NatsTimeoutError):
             await subscription.receive_once(timeout=0.25)
+
+        # A distinct JetStream message carrying the original release EventID is
+        # ACKed as a duplicate without applying the hold removal twice.
+        release_wire_record = release_record.event.model_dump(mode="json")
+        release_payload = release_wire_record.pop("payload")
+        release_envelope = EventEnvelope.from_mapping(release_wire_record)
+        duplicate_wire = json.dumps(
+            {
+                "envelope": release_envelope.to_mapping(),
+                "payload": release_payload,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        await js.publish(
+            subject,
+            duplicate_wire,
+            headers={"Nats-Msg-Id": f"duplicate-{release_record.event.event_id}"},
+        )
+        assert await subscription.receive_once(timeout=10) is Outcome.DUPLICATE
 
         # Exercise admission with a real broker delivery whose envelope is
         # internally valid but scoped to another world. It must NAK and leave
@@ -518,24 +596,30 @@ async def _publish_and_project(database: OutboxTwinDatabase, nats_url: str) -> N
             outbox_rows = [
                 OutboxRepository(connection).get(record.outbox_id) for record in records
             ]
-        assert len(applied) == 2
         assert (
             rejected_delivery is not None and rejected_delivery["rejected_count"] == 0
         )
+        assert len(applied) == 3
         assert {row["event_id"] for row in applied} == {
             record.event.event_id for record in records
         }
-        assert {row["aggregate_version"] for row in applied} == {1}
+        assert {row["aggregate_version"] for row in applied} == {1, 2}
         assert len(entities) == 2
-        assert {row["hold_id"] for row in entities} == {
-            "HOLD-OUTBOX-1",
-            "HOLD-OUTBOX-2",
+        projected_holds = {row["aggregate_id"]: row["hold_id"] for row in entities}
+        assert projected_holds == {
+            "LOT-OUTBOX-1": None,
+            "LOT-OUTBOX-2": "HOLD-OUTBOX-2",
         }
-        assert all(row["hold_reason"] == "inspection anomaly" for row in entities)
+        reasons = {row["aggregate_id"]: row["hold_reason"] for row in entities}
+        assert reasons == {"LOT-OUTBOX-1": None, "LOT-OUTBOX-2": "inspection anomaly"}
         assert all(row["lifecycle"] is None for row in entities)
         assert all(row["execution_state"] is None for row in entities)
-        assert {row["source_event_id"] for row in entities} == {
-            record.event.event_id for record in records
+        source_by_lot = {
+            row["aggregate_id"]: row["source_event_id"] for row in entities
+        }
+        assert source_by_lot == {
+            "LOT-OUTBOX-1": release_record.event.event_id,
+            "LOT-OUTBOX-2": second_record.event.event_id,
         }
         assert revision is not None and revision["status"] == "FRESH"
         assert revision["source_event_id"] == records[-1].event.event_id
@@ -560,7 +644,7 @@ def test_real_core_outbox_to_durable_twin_projection(
     asyncio.run(_publish_and_project(outbox_twin_dsn, nats_url))
 
 
-async def _publish_dispatch_and_verify_durable_message(
+async def _publish_dispatch_and_project_to_twin(
     database: OutboxTwinDatabase, nats_url: str
 ) -> None:
     run_id = uuid.uuid4().hex[:10]
@@ -572,7 +656,7 @@ async def _publish_dispatch_and_verify_durable_message(
     subject = f"cap.test.core.dispatch.{run_id}"
     durable = f"core-dispatch-test-{run_id}"
     stream_created = False
-    subscription = None
+    subscription: JetStreamConsumer | None = None
     try:
         await js.add_stream(name=stream, subjects=[subject])
         stream_created = True
@@ -611,11 +695,43 @@ async def _publish_dispatch_and_verify_durable_message(
 
         info = await js.stream_info(stream)
         assert info.state.last_seq == failed_attempt.ack_seq
-        subscription = await js.pull_subscribe(subject, durable=durable, stream=stream)
-        messages = await subscription.fetch(batch=1, timeout=10)
-        assert len(messages) == 1
-        message = messages[0]
-        wire = json.loads(message.data)
+        scope = f"twin-dispatch-test-{run_id}"
+        store = PostgresProjectionStore(scope)
+        projector = Projector(ProjectionState("OUTBOX-TEST-WORLD"))
+        consumer = build_consumer(
+            ledger=ProcessedMessageLedger("twin_consumer"),
+            scope=scope,
+            connect=lambda: connect_dict(database.twin_runtime_dsn),
+            projector=projector,
+            projection_store=store,
+            expected_world_id="OUTBOX-TEST-WORLD",
+        )
+        delivered: list[Event] = []
+        identify = consumer.identify
+
+        def capture_delivery(data: bytes) -> Event:
+            event = identify(data)
+            delivered.append(event)
+            return event
+
+        consumer.identify = capture_delivery
+        subscription = await JetStreamConsumer.bind(
+            js,
+            Binding(
+                stream=stream,
+                subject=subject,
+                durable=durable,
+                ack_wait=30,
+                max_deliver=10,
+                deliver_policy=DeliverPolicy.ALL,
+            ),
+            consumer,
+            DeliveryContext(),
+            ack_timeout=5,
+        )
+        assert await subscription.receive_once(timeout=10) is Outcome.PROCESSED
+        assert len(delivered) == 1
+        wire = delivered[0].body
         assert isinstance(wire, dict)
         envelope_value = wire.get("envelope")
         payload_value = wire.get("payload")
@@ -638,7 +754,6 @@ async def _publish_dispatch_and_verify_durable_message(
         assert payload.lot_id == record.event.entity_refs[0].id
         assert payload.lot_revision == record.event.entity_refs[0].revision
         assert payload.dispatch_id == record.event.causation_id
-        await message.ack()
         consumer_info = await js.consumer_info(stream, durable)
         for _ in range(20):
             if consumer_info.num_pending == 0 and consumer_info.num_ack_pending == 0:
@@ -647,9 +762,41 @@ async def _publish_dispatch_and_verify_durable_message(
             consumer_info = await js.consumer_info(stream, durable)
         assert consumer_info.num_pending == 0
         assert consumer_info.num_ack_pending == 0
+
+        with connect_dict(database.admin_dsn) as connection:
+            applied = connection.execute(
+                "SELECT event_id, world_id, aggregate_version "
+                "FROM twin.applied_event WHERE consumer_scope=%s",
+                (scope,),
+            ).fetchall()
+            entity = connection.execute(
+                "SELECT aggregate_id, state->>'dispatch_id' AS dispatch_id, "
+                "state->>'dispatchable' AS dispatchable, source_event_id "
+                "FROM twin.projection_entity WHERE world_id=%s AND branch_id='PRIMARY'",
+                ("OUTBOX-TEST-WORLD",),
+            ).fetchone()
+            revision = connection.execute(
+                "SELECT source_event_id, status FROM twin.projection_revision "
+                "WHERE world_id=%s AND branch_id='PRIMARY'",
+                ("OUTBOX-TEST-WORLD",),
+            ).fetchone()
+            published = OutboxRepository(connection).get(record.outbox_id)
+        assert len(applied) == 1
+        assert applied[0]["event_id"] == record.event.event_id
+        assert applied[0]["world_id"] == "OUTBOX-TEST-WORLD"
+        assert applied[0]["aggregate_version"] == payload.aggregate_version
+        assert entity is not None
+        assert entity["aggregate_id"] == payload.lot_id
+        assert entity["dispatch_id"] == payload.dispatch_id
+        assert entity["dispatchable"] == "true"
+        assert entity["source_event_id"] == record.event.event_id
+        assert revision is not None
+        assert revision["source_event_id"] == record.event.event_id
+        assert revision["status"] == "FRESH"
+        assert published is not None and published.publication_status == "PUBLISHED"
     finally:
         if subscription is not None:
-            await subscription.unsubscribe()
+            await subscription.close()
         with suppress(NotFoundError):
             await js.delete_consumer(stream, durable)
         if stream_created:
@@ -657,10 +804,10 @@ async def _publish_dispatch_and_verify_durable_message(
         await nc.drain()
 
 
-def test_real_core_dispatch_outbox_to_durable_jetstream(
+def test_real_core_dispatch_outbox_to_durable_twin_projection(
     outbox_twin_dsn: OutboxTwinDatabase,
 ) -> None:
     nats_url = os.environ.get("CI_NATS_URL")
     if not nats_url:
         pytest.fail("CI_NATS_URL is required for real JetStream acceptance")
-    asyncio.run(_publish_dispatch_and_verify_durable_message(outbox_twin_dsn, nats_url))
+    asyncio.run(_publish_dispatch_and_project_to_twin(outbox_twin_dsn, nats_url))
