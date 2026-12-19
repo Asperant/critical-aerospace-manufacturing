@@ -272,7 +272,8 @@ def test_scheduling_snapshot_provider_rebuilds_from_durable_cut_after_restart(
             "INSERT INTO twin.projection_revision "
             "(world_id, branch_id, source_event_id, status, updated_at) "
             "VALUES (%s, %s, %s, 'FRESH', %s)",
-            (world_id, branch_id, "E-SCHED-1", now),
+            # The facility snapshot must be newer than the projection event cut.
+            (world_id, branch_id, "E-SCHED-1", now - timedelta(seconds=1)),
         )
         assert (
             FacilitySnapshotStore().replace(
