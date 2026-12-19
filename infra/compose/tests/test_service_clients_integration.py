@@ -169,9 +169,7 @@ def test_simulator_history_token_carries_only_its_read_capability() -> None:
     assert principal.scopes == frozenset({SIMULATOR_IDENTITY_SCOPE})
 
 
-@pytest.mark.parametrize(
-    ("scope", "audience"), POLICY_READER_SCOPE_AUDIENCES.items()
-)
+@pytest.mark.parametrize(("scope", "audience"), POLICY_READER_SCOPE_AUDIENCES.items())
 def test_policy_reader_uses_one_resource_scoped_read_capability(
     scope: str, audience: str
 ) -> None:
