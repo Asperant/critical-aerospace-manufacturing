@@ -5176,7 +5176,7 @@ FR-AUTO-001:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-AUTO-001 L170024"}
   DERIVED_FROM: [ITEM-18, ITEM-68, AUTO-INV-11]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-AUTO-ACTIONCAT]
-  REALIZED_BY: {surface: "durable recovery WorkflowDefinitions (WorkflowBundle)", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "durable recovery WorkflowDefinitions (WorkflowBundle)", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py"}
   EXPOSED_BY: ["IC-AUTO-001 WorkflowState"]
   GOVERNED_BY: ["WorkflowBundle"]
   VERIFIED_BY: [TEST-AUTO-WORKFLOW, BENCH-AUTO-001, BENCH-E2E-001]
@@ -5189,7 +5189,7 @@ FR-AUTO-002:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-002 L170025"}
   DERIVED_FROM: [ITEM-61, ITEM-18, TECH-INV-11, E2E-INV-13]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW]
-  REALIZED_BY: {surface: "Temporal workers/workflows (backfill ADR 4)", deployable: "automation-service + Temporal runtime", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Temporal workers/workflows (backfill ADR 4)", deployable: "automation-service + Temporal runtime", ref: "services/automation/src/automation/worker.py; services/automation/tests/test_temporal_restart.py"}
   DECIDED_BY: ["ADR-0004"]
   VERIFIED_BY: [TEST-AUTO-WORKFLOW]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
@@ -5201,7 +5201,7 @@ FR-AUTO-003:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-003 L170026"}
   DERIVED_FROM: [ITEM-18, ITEM-24, RES-INV-13]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "durable approval-wait signal handling", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "durable approval-wait signal handling", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001]
   EXERCISED_IN: [AV-SCEN-06]
@@ -5227,7 +5227,7 @@ FR-AUTO-005:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-005 L170028"}
   DERIVED_FROM: [ITEM-18, AUTO-INV-04, RES-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-IDEMPOTENCY]
-  REALIZED_BY: {surface: "activity idempotency keys propagated to Core commands", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "activity idempotency keys propagated to Core commands", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_verify_retry.py"}
   EXPOSED_BY: ["IC-AUTO-003 Typed Operational Command (idempotency key)"]
   VERIFIED_BY: [TEST-AUTO-RESTART-001, RES-DUP-001]
   MITIGATES: [AUTO-R01]

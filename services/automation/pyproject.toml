@@ -7,7 +7,7 @@ name = "cap-automation"
 version = "0.1.0"
 description = "Pre-execution revalidation and command identity guard (WP-AUTO-003)"
 requires-python = ">=3.11"
-dependencies = ["cap-contracts", "cap-authority-policy"]
+dependencies = ["cap-contracts", "cap-authority-policy", "temporalio==1.38.0"]
 
 [tool.uv.sources]
 cap-contracts = { path = "../../packages/contracts", editable = true }
