@@ -1627,3 +1627,24 @@ create or persist a pending request, authenticate the Approval Center, assign a
 role, or enable activation. Automation-owned durable workflow storage and
 authenticated request/decision adapters remain required before a real pending
 approval can be surfaced to a human.
+
+## CHG-104 — assign serving of promoted Vision ModelPackages to WP-VIS-007
+
+CHG-104 makes WP-VIS-007 the work package that produces DEP-060's unblock
+evidence, "required Vision modes served from promoted ModelPackages". Until now,
+no DN-VIS-SERVING work package delivered it. No WP, node or dependency is added,
+and DEP-060 is unchanged.
+
+The acceptance criteria AC-1 to AC-8 are recorded in `09_change/CHG-104.yaml`:
+
+- only promoted, locked packages are loaded;
+- the artifact sha256 is verified, and failure yields NOT_EVALUATED;
+- every observation carries the package identity;
+- served output agrees with the evaluation path;
+- threshold and open-set routing are applied;
+- a real-infrastructure integration test passes;
+- CPU latency is recorded for WP-VIS-010;
+- rollback happens through a superseding register entry.
+
+WP-VIS-008's smoke package stays distinct from promoted models. Vision still
+never mutates canonical state.
