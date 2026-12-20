@@ -44,6 +44,11 @@
       "description": "Read independent schedule validation evidence under CHG-101"
     },
     {
+      "name": "hitl:approval:read",
+      "audience": "approval-authority",
+      "description": "Read persisted schedule approval decisions and exact bindings under CHG-106; no approval mutation"
+    },
+    {
       "name": "simulator:physical-state:read",
       "audience": "manufacturing-simulator",
       "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
@@ -99,6 +104,17 @@
         "scheduler:dispatch-facts:read",
         "validator:schedule-evidence:read",
         "simulator:physical-state:read"
+      ],
+      "excluded_default_scopes": ["email", "profile", "roles"]
+    },
+    {
+      "client_id": "cap-core-schedule-activation-facts-reader",
+      "name": "CHG-106 Core schedule activation facts read principal",
+      "secret_env": "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "scheduler:dispatch-facts:read",
+        "validator:schedule-evidence:read",
+        "hitl:approval:read"
       ],
       "excluded_default_scopes": ["email", "profile", "roles"]
     }

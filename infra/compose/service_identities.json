@@ -18,7 +18,8 @@
       "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
       "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
       "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
-      "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
+      "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
+      "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -89,10 +90,11 @@
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
         "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
-        "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
       ],
       "identities": [
-        "identity provider (bootstrap admin, smoke client, demo user)"
+        "identity provider (bootstrap admin, smoke client, demo user, and declared service principals)"
       ]
     },
     "temporal-schema": {
@@ -177,10 +179,12 @@
     },
     "demo-core": {
       "secrets": [
-        "CAP_CORE_RUNTIME_PASSWORD"
+        "CAP_CORE_RUNTIME_PASSWORD",
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
       ],
       "identities": [
-        "postgres cap_core_runtime"
+        "postgres cap_core_runtime",
+        "keycloak cap-core-schedule-activation-facts-reader (CHG-106 read-only Scheduler, Validator and Approval Authority facts; no approval mutations)"
       ]
     },
     "demo-relay": {
@@ -248,6 +252,7 @@
     "cap-automation-schedule-activation": "Keycloak service principal for CHG-093 ActivateSchedule@v1 only; exact optional scope core:schedule:activate with manufacturing-core audience. Core still requires bound L3 human approval and the canonical approver role.",
     "cap-simulator-history": "Keycloak read-only service principal for CHG-094 core.simulator-identity-snapshot.v1 only; exact optional scope core:simulator-identity:read with manufacturing-core audience.",
     "cap-automation-policy-reader": "Keycloak read-only Automation policy-context principal under CHG-101; requests only the resource-specific read scopes declared in service_clients.json. It has no mutation capability and is separate from cap-automation-dispatch.",
+    "cap-core-schedule-activation-facts-reader": "Keycloak read-only Core schedule-activation facts principal under CHG-106; its secret is held only by demo-core and requests only Scheduler assignment, independent Validator evidence, and persisted HITL approval read scopes. It cannot mutate or consume approvals.",
     "cap-ai-intelligence": "AI service principal with no optional capability scopes; Core mutation authority is denied."
   }
 }

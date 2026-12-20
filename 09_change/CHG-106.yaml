@@ -1,0 +1,74 @@
+CHG-106:
+  title: Authorize Core's least-privilege schedule activation fact reader
+  trigger: The authenticated Core schedule activation boundary has no production composition of authoritative Scheduler candidate and assignment facts, independent Validator evidence, and persisted human approval decisions. Reusing the Automation policy-reader credential inside Core would cross service ownership and credential boundaries.
+  reason: Authorize a dedicated Core-held read-only service identity and the narrowly scoped Approval Authority read capability required to assemble schedule activation facts without granting approval mutation or execution authority.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın
+  application_control_item: WP-SEC-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 cross-service integration continuation dated 2026-12-21. Repository development approvals remain zero under CHG-018.
+  conditions:
+    - The trusted issuer is exactly http://keycloak:8080/realms/cap-platform and must match the canonical Keycloak realm configuration.
+    - Register the dedicated client cap-core-schedule-activation-facts-reader as a confidential service-account identity. Its secret is generated and delivered only to the Core runtime; it is never shared with Automation or other services.
+    - Reuse scheduler:dispatch-facts:read with audience manufacturing-scheduler and validator:schedule-evidence:read with audience schedule-validator. Register approval-authority as the resource audience and hitl:approval:read as its sole read capability because the current canonical IAM catalog has no Approval Authority audience or scope.
+    - Bind only those three optional scopes to cap-core-schedule-activation-facts-reader. No other client receives hitl:approval:read through this change.
+    - Core may read Scheduler candidate/assignment facts, independent Validator evidence, and persisted HITL decision records with exact approval bindings. The identity cannot create, approve, reject, consume, or modify approval records and cannot invoke schedule activation or DispatchLot.
+    - Every source result must be authenticated and checked for exact issuer, audience, client, capability scope, proposal, schedule revision, PRIMARY world, run, branch, policy revision, expiry and provenance. Missing, stale, contradictory, mismatched, unavailable or incomplete facts fail closed.
+    - Human approval remains a separate authenticated action by one distinct human with the exact MANUFACTURING_OPERATIONS role. This change does not assign a human role or create an approval.
+    - cap-automation-policy-reader remains exclusive to Automation and cap-automation-dispatch remains restricted to core:lot:dispatch.
+  scope:
+    - Add the approval-authority audience and hitl:approval:read read capability to the canonical Keycloak service-client catalog and bind it only to cap-core-schedule-activation-facts-reader.
+    - Add a Core-only credential and runtime configuration path for the dedicated service identity; do not expose the credential to Automation, Scheduler, Validator, HITL or Twin.
+    - Implement authenticated Core transports for the three approved read sources in the owning service contracts and connect them to Core's schedule_activation_facts_factory.
+    - Keep Scheduler candidate and assignment production under Scheduler ownership, independent validation under Validator ownership, and persisted approval-decision production under HITL/Approval Authority ownership.
+    - Do not change the existing L3 policy, human role, activation command authority, DispatchLot permission, lifecycle semantics or WP completion evidence.
+  invariants_preserved:
+    - Core alone performs authoritative schedule activation and commits active schedule state.
+    - Scheduler produces candidate and assignment facts but cannot activate schedules.
+    - Validator evidence is independently produced and exactly bound to the schedule and source revisions.
+    - Approval decisions are persisted by the canonical Approval Authority and bind the exact proposal, schedule revision, world, run, branch, policy revision and expiry.
+    - Approval read authority cannot mutate or consume approval records.
+    - Human approver and request initiator are distinct authenticated identities; no self-approval is allowed.
+    - Service credentials remain isolated by deployable and resource audience.
+  affected_requirements: [FR-SEC-002, FR-CORE-004, FR-SCH-005, FR-HITL-002, FR-AUTO-004]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-CORE-CMD, ARCH-SCH, ARCH-HITL, ARCH-AUTO-WORKFLOW]
+  affected_contracts:
+    - id: scheduler.dispatch-facts-query.v1
+      compatibility: REUSED
+      consumers_reviewed: [Core schedule activation facts]
+    - id: scheduler.schedule-validation-evidence.v1
+      compatibility: REUSED
+      consumers_reviewed: [Core schedule activation facts]
+    - id: approval-authority.schedule-approval-decision-query.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Core schedule activation facts]
+  affected_work_packages: [WP-SEC-002, WP-CORE-003, WP-SCH-002, WP-VALID-001, WP-HITL-005]
+  affected_dependencies: [DEP-016, DEP-017, DEP-041, DEP-096, DEP-101]
+  affected_evidence:
+    - infra/compose/service_clients.json
+    - infra/compose/stack.sh
+    - infra/compose/tests/test_keycloak_service_clients.py
+    - infra/compose/tests/test_service_clients_integration.py
+    - services/manufacturing-core/
+    - evidence/WP-SEC-002/
+  evidence_staleness:
+    question_answered: true
+    stale: [Core has no dedicated read-only identity for schedule activation facts; no canonical Approval Authority audience or read capability exists.]
+    remains_valid: [Existing CHG-093 activation principal and Core L3 checks; CHG-101 Automation policy reader and its credential isolation; CHG-102 approval binding model; CHG-103 active-schedule projection contract.]
+  traceability:
+    requirements: [FR-SEC-002, FR-CORE-004, FR-SCH-005, FR-HITL-002, FR-AUTO-004]
+    architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-CORE-CMD, ARCH-SCH, ARCH-HITL, ARCH-AUTO-WORKFLOW]
+    work_packages: [WP-SEC-002, WP-CORE-003, WP-SCH-002, WP-VALID-001, WP-HITL-005]
+  implementation_status: IN_PROGRESS
+  verification_status: NOT_YET_EXECUTED
+  closure_conditions:
+    - Keycloak reconciliation proves the new client has exactly the three approved scopes and resource audiences.
+    - Runtime credentials are present only in Core's isolated environment and authenticate against the canonical issuer.
+    - Negative tests reject any approval mutation capability, wrong identity, wrong scope/audience, or mismatched binding.
+    - Required WP-specific producer, transport, runtime, integration and post-merge evidence is complete before any WP is marked DONE.

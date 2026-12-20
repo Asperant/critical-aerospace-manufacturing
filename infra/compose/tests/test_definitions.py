@@ -165,6 +165,10 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
         )
     ]
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
+    assert "CAP_CORE_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET=%s" in script
+    assert (
+        "CAP_CORE_SCHEDULE_ACTIVATION_FACTS_APPROVAL_SCOPE=hitl:approval:read" in script
+    )
 
 
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
