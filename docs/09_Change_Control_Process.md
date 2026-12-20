@@ -1684,8 +1684,18 @@ WorldID, run, branch, policy, required authority/quorum, expiry and idempotency.
 Decisions are append-only and replay protected. Verification, consumption, Core
 execution and effect verification remain separate facts.
 
-No broad service grant or role assignment is implied. Exact client, audience and
-scope bindings are recorded in the affected service-client registries and must
-pass live identity-provider readback before integration acceptance. CHG-106's
-Core reader boundary remains intact. The change enables independent consumer
-implementation but does not declare any dependency or WP accepted.
+Browser requests enter through Operations BFF. It signs a short-lived
+Ed25519 `cap.actor-context.v1` assertion only from a current server-side
+Keycloak-authenticated session. The signed assertion binds subject, verified
+roles, service audience, WorldID, run, branch, correlation ID, issue/expiry and
+one-time jti; AI and HITL verify the BFF public key and their exact audience.
+Raw Keycloak tokens and request-body identity claims are not forwarded.
+
+Exact grants are: Operations BFF → AI Intelligence (`ai:agent-run:create`);
+Operations BFF → HITL (`hitl:approval:read`, `hitl:approval:decide`);
+Automation → HITL (`hitl:approval:create`); Core → HITL
+(`hitl:approval:verify`, `hitl:approval:consume`). Existing
+`cap-ai-intelligence` receives no HITL grant. These exact client, audience and
+scope bindings must pass live identity-provider readback before acceptance.
+CHG-106's Core reader boundary remains intact. The change enables independent
+consumer implementation but does not declare any dependency or WP accepted.

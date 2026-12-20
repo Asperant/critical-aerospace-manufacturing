@@ -15,16 +15,19 @@ CHG-107:
   decision_basis: Explicit owner authorization in the Campaign 02 continuation dated 2026-12-21. The authorization covers design and implementation of these interfaces and application services. CHG-018 development approval policy remains in force; this does not certify runtime acceptance or DONE.
   conditions:
     - AI invocation accepts authenticated application requests only. Trusted ActorContext is constructed from an IdP-verified principal or a separately verified, audience-bound BFF delegation assertion; actor IDs, roles, permissions and approval claims in request bodies are never authoritative.
+    - Browser requests enter only through operations-bff. It may sign a short-lived Ed25519 `cap.actor-context.v1` assertion only from its current server-side Keycloak-authenticated session; assertions bind issuer, subject, verified roles, exact audience, WorldID, run, branch, correlation ID, issue/expiry times and one-time jti. AI and HITL verify the BFF public key and their exact audience; no shared signing secret is used.
     - AI capabilities remain READ, SIMULATE and PROPOSE. No endpoint or service capability authorizes approval, protected command execution or canonical manufacturing mutation.
     - Every AI run binds WorldID, run and branch scope, correlation/causation and trace context, caller identity, policy/toolset versions, request digest, deterministic idempotency identity and durable state history.
     - Approval requests are created by an authenticated Automation producer with verified initiating actor context. The BFF is presentation and decision transport, not request authority.
     - Approval decisions derive approver identity and roles from a verified human principal; self-approval, wrong role, expiry, stale/mismatched binding and duplicate/replayed decisions fail closed.
     - Core verification and one-time HITL consumption remain distinct. A HITL consumption receipt does not imply command acceptance, durable Core execution or verified effect; Core owns command idempotency and execution.
     - Service credentials, scopes, audiences, database roles, migration access and resource limits remain exact and least privilege. No broad role or capability assignment is authorized.
+    - Exact optional scopes are: `operations-bff` → `ai-intelligence` / `ai:agent-run:create`; `operations-bff` → `hitl-approval-service` / `hitl:approval:read` and `hitl:approval:decide`; `automation-approval` → `hitl-approval-service` / `hitl:approval:create`; `manufacturing-core` → `hitl-approval-service` / `hitl:approval:verify` and `hitl:approval:consume`.
     - Contract publication enables independent consumers to implement against stable schemas; it does not declare any dependency or WP accepted.
   scope:
     - Define versioned authenticated AI invocation, AI run response and safe error contracts, plus exact actor-context provenance rules.
     - Implement AI HTTP application entrypoint, health/readiness, input validation, durable AgentRun store, idempotency handling and existing bounded orchestrator composition.
+    - Implement BFF-signed, audience-bound Ed25519 actor-context assertions and their AI/HITL verification, without putting raw Keycloak tokens or caller-provided identity claims in application requests.
     - Define immutable approval request, human decision and Core verification/consumption HTTP contracts reusing existing approval binding, ApprovalRecord, verifier and receipt semantics.
     - Implement authenticated HITL request, decision, detail/list and trusted Core verification/consumption service operations with persistence and migration registration.
     - Compose the AI and HITL services in the existing Compose profiles with bounded resources, health dependencies, protected credentials and telemetry propagation.
@@ -38,6 +41,9 @@ CHG-107:
   affected_requirements: [FR-AI-003, FR-AI-004, FR-AI-006, FR-AI-007, FR-AI-010, FR-HITL-001, FR-HITL-003, FR-HITL-004, FR-HITL-005, FR-HITL-008, FR-SEC-002, FR-SEC-003, FR-UI-006]
   affected_architecture: [ARCH-AI-ORCH, ARCH-AI-TOOLS, ARCH-AI-PROPOSAL, ARCH-HITL-APPROVAL, ARCH-HITL-POLICY, ARCH-HITL-EXPIRY, ARCH-HITL-DUAL, ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-PLAT-COMPOSE]
   affected_contracts:
+    - id: cap.actor-context.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [AI Intelligence Service, HITL Approval Service]
     - id: ai.application-invocation.v1
       compatibility: ADDITIVE
       consumers_reviewed: [Operations BFF, AI Intelligence Service]
@@ -55,7 +61,7 @@ CHG-107:
     unaffected: [Existing AI tool and ActionProposal component contracts; existing approval binding, immutable ApprovalRecord store, trusted verifier and consumption receipt; Core's approved rework reader and command boundary.]
     rerun_required: [Contract registry validation; positive and negative IdP/delegation tests; exact service audience/scope readback; durable persistence, idempotency and replay tests; full Core/HITL verification integration; authenticated browser and AI-to-Core/Twin acceptance; current-main CI and projectctl validation.]
     limitation: This decision permits implementation only. It does not claim live identity, complete operational acceptance, dependency readiness, human approval or WP DONE.
-  security_authority_impact: Adds only authenticated AI invocation, Automation-owned approval request submission, BFF-mediated human decision submission, and Core-scoped approval verification/consumption surfaces. Exact service principals, audiences and optional scopes must be reconciled before enabling each route. No direct browser-to-AI/HITL access, AI approval authority, protected command permission or manufacturing mutation capability is granted.
+  security_authority_impact: Adds service principals `cap-operations-bff`, `cap-automation-approval`, and `cap-core-approval` with only the exact audiences/scopes listed above, plus a BFF-generated short-lived Ed25519 actor assertion. The existing `cap-ai-intelligence` identity remains read-only and receives no HITL scope. No direct browser-to-AI/HITL access, AI approval authority, protected command permission or manufacturing mutation capability is granted.
   rollout: Publish schemas and registry entries first; implement the AI and HITL services on their owner-scoped WP branches; reconcile exact IAM and protected credentials; merge the Compose slice after service builds and contracts are stable; then use a coordinated isolated integration window for real acceptance.
   rollback: Disable the newly added scopes and service routes, stop only the new isolated services, and retain append-only approval/AgentRun records. Existing Core verification remains fail-closed.
   required_rerun: [Schemas and central registry; unit/contract/negative security tests; persistence migrations and replay tests; resource and Compose static checks; real Keycloak and Core/Twin/HITL/BFF/browser integration; DEP-067 and applicable WP acceptance reassessment.]

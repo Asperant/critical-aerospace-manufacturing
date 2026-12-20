@@ -3,7 +3,7 @@
   "name": "Immutable approval request",
   "contract_type": "ARTIFACT",
   "version": 1,
-  "semantic_owner": "Asrın Dündar",
+  "semantic_owner": "Asr\u0131n D\u00fcndar",
   "canonical_producer": "hitl-approval-service",
   "declared_consumers": [
     "Automation service",
@@ -12,16 +12,16 @@
   "purpose": "Immutable approval request",
   "input_schema": {
     "path": "packages/approval-audit/contracts/v1/approval-request-create.v1.schema.json",
-    "sha256": "20c5a33da451fda8014f0e0fd274c70414974f6a30e4ac88b6d7bc9d9586ce99"
+    "sha256": "ddd526f35d8ffc55aee263dea2bfd16e5c94a791d143a5a7a5c481a70ba41d9f"
   },
   "output_schema": {
     "path": "packages/approval-audit/contracts/v1/approval-request.v1.schema.json",
-    "sha256": "dc29f61af2c93d5d4ea7b3cd3df1c910b74ccbea784ce47220aa4c7705efac47"
+    "sha256": "b20fff8ba6b2c1c5b90017727869a9f7418a6006a90187d2c5e71691382787e8"
   },
   "fixtures": [
     {
       "path": "packages/approval-audit/contracts/v1/approval-request.synthetic.json",
-      "sha256": "5bd008126c2b5444e711af9ed37813d2e6aaa776fb0d6f0b81f1761e16e0df11"
+      "sha256": "cb9750ab5fe34fa85de406025e5e7bc74fa9eb6aa774efa621c39b68ad969360"
     }
   ],
   "authority_level": "Automation request only; no approval or execution authority",

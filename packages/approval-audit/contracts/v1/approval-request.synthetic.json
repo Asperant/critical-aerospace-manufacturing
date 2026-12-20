@@ -18,6 +18,7 @@
     "target": "fixture-component",
     "target_revision": "fixture-target-rev",
     "target_scope": {
+      "target_id": "fixture-component",
       "lot_id": "fixture-lot",
       "component_id": "fixture-component"
     },
@@ -28,7 +29,17 @@
     "expected_revision": "fixture-core-rev",
     "decision_context_version": "fixture-context-v1",
     "authority": {
+      "risk_class": "R2",
+      "policy_id": "fixture-policy",
       "policy_version": "fixture-policy-v1",
+      "action_id": "ExecuteApprovedReworkDirective",
+      "action_version": 1,
+      "variant": null,
+      "authority_level": "L2",
+      "decision": "HUMAN_REQUIRED",
+      "reason_code": "fixture-reason",
+      "hard_human_required": true,
+      "dual_approval_required": false,
       "required_approver_roles": [
         "fixture-role"
       ],
