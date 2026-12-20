@@ -17,7 +17,8 @@
       "CAP_DEMO_USER_PASSWORD",
       "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
       "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
-      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET"
+      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
+      "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -87,7 +88,8 @@
         "CAP_DEMO_USER_PASSWORD",
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
         "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET"
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
+        "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -200,7 +202,17 @@
       "identities": [
         "postgres cap_twin_runtime",
         "nats cap-twin (its twin-primary durable only)",
-        "keycloak cap-twin (client credentials; optional scope core:facility-state:read, audience manufacturing-core)"
+        "keycloak cap-twin shared by Twin deployables (client credentials; optional read-only scopes core:facility-state:read and core:scheduling-facts:read, audience manufacturing-core)"
+      ]
+    },
+    "demo-twin-api": {
+      "secrets": [
+        "CAP_TWIN_RUNTIME_PASSWORD",
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET"
+      ],
+      "identities": [
+        "postgres cap_twin_runtime",
+        "keycloak cap-twin (client credentials; optional core:scheduling-facts:read, audience manufacturing-core; CHG-103 read-only getCoreSchedulingFactsV1)"
       ]
     },
     "demo-bff": {
@@ -235,6 +247,7 @@
     "cap-automation-dispatch": "Keycloak service principal for CHG-086 DispatchLot@v1 only; exact optional scope core:lot:dispatch with manufacturing-core audience. No runtime permission is granted by this identity declaration.",
     "cap-automation-schedule-activation": "Keycloak service principal for CHG-093 ActivateSchedule@v1 only; exact optional scope core:schedule:activate with manufacturing-core audience. Core still requires bound L3 human approval and the canonical approver role.",
     "cap-simulator-history": "Keycloak read-only service principal for CHG-094 core.simulator-identity-snapshot.v1 only; exact optional scope core:simulator-identity:read with manufacturing-core audience.",
+    "cap-automation-policy-reader": "Keycloak read-only Automation policy-context principal under CHG-101; requests only the resource-specific read scopes declared in service_clients.json. It has no mutation capability and is separate from cap-automation-dispatch.",
     "cap-ai-intelligence": "AI service principal with no optional capability scopes; Core mutation authority is denied."
   }
 }

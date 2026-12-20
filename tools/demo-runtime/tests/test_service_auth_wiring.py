@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from cap_demo_runtime.service_auth import (
     CORE_AUDIENCE,
+    CORE_SCHEDULING_FACTS_READ_SCOPE,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
     FACILITY_STATE_READ_SCOPE,
@@ -15,11 +16,13 @@ from cap_demo_runtime.service_auth import (
     SIMULATOR_IDENTITY_READ_SCOPE,
     ServiceAuthConfigError,
     TwinCoreFacilityQueryCredentials,
+    TwinCoreSchedulingFactsCredentials,
     authenticate_service,
     automation_dispatch_core_credentials,
     core_service_verifier,
     simulator_identity_core_credentials,
     twin_core_credentials,
+    twin_core_scheduling_facts_credentials,
 )
 from cap_service_auth import ServiceAuthError
 
@@ -77,6 +80,38 @@ def test_twin_core_query_credentials_enforce_exact_scope_and_audience() -> None:
         ServiceAuthConfigError, match="CORE_FACILITY_QUERY_BINDING_REJECTED"
     ):
         adapter.access_token(audience="manufacturing-core", scope="core:*")
+
+
+def test_twin_scheduling_facts_credentials_request_only_the_separate_grant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import cap_demo_runtime.service_auth as service_auth
+
+    captured = {}
+
+    class Provider:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def token(self):
+            return "scheduling-facts-token"
+
+    monkeypatch.setattr(service_auth, "ClientCredentialsProvider", Provider)
+    adapter = twin_core_scheduling_facts_credentials(TWIN_ENV)
+    assert isinstance(adapter, TwinCoreSchedulingFactsCredentials)
+    assert captured["client_id"] == "cap-twin"
+    assert captured["token_url"] == KEYCLOAK_TOKEN_URL
+    assert captured["scopes"] == frozenset({CORE_SCHEDULING_FACTS_READ_SCOPE})
+    assert (
+        adapter.access_token(
+            audience=CORE_AUDIENCE, scope=CORE_SCHEDULING_FACTS_READ_SCOPE
+        )
+        == "scheduling-facts-token"
+    )
+    with pytest.raises(
+        ServiceAuthConfigError, match="SCHEDULING_FACTS_BINDING_REJECTED"
+    ):
+        adapter.access_token(audience=CORE_AUDIENCE, scope=FACILITY_STATE_READ_SCOPE)
 
 
 @pytest.mark.parametrize("name", sorted(CORE_ENV))

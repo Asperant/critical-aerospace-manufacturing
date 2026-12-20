@@ -237,7 +237,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 
 **Risk hooks (Item 69).** —
 
-**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.
+**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 08, 12. DOD-WP-08 applies because NFR-PERF-005 is allocated to this WP. Its measurement is the p95 interval from the Twin snapshot becoming current to that updated state appearing in the primary Command Center view; the threshold is ≤3 seconds on the environment and network profile accepted by WP-PLAT-005. A local or fixture-backed run is engineering evidence only and does not satisfy acceptance without that accepted profile.
 
 **Cut / fallback semantics.** No cut. Without it no downstream generation is trustworthy; manual spreadsheets are explicitly rejected.
 
@@ -1161,7 +1161,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-SNAPCON |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/operational-twin/` SchedulingSnapshot provider and Core source adapter; `tools/demo-runtime/src/cap_demo_runtime/twin_scheduling_server.py` authenticated runtime composition |
 
 **Purpose.** Provide the stable read surface used by UI, AI and Scheduler, including the SchedulingSnapshot contract.
 

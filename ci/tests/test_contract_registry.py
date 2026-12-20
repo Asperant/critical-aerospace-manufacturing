@@ -273,6 +273,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.root-cause-assessment.v1",
         "ai.tool-interface.v1",
         "automation.outcome.v1",
+        "automation.schedule-activation-approval-request.v1",
         "core.execute-approved-rework-directive.v1",
         "core.facility-state-query.v1",
         "core.facility-state-snapshot.v1",
@@ -285,6 +286,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         EXEMPLAR,
         "core.schedule-activation.v1",
         "core.schedule-state-event.v1",
+        "core.scheduling-facts.v1",
         "core.scheduling-snapshot.v1",
         "core.simulator-identity-snapshot.v1",
         "scheduler.recovery-plan.v1",
@@ -294,6 +296,8 @@ def test_repository_registry_loads_and_verifies() -> None:
         "simulator.dispatch-outcome.v1",
         "simulator.operational-history-export.v3",
         "simulator.physical-facility-state.v1",
+        "vision.defect-cluster.v1",
+        "vision.defect-pattern.v1",
         "vision.inspection-observation.v1",
     )
     registry.verify(REPO)

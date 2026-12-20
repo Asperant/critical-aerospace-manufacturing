@@ -165,6 +165,10 @@ jobs:
 
       - name: AI evidence-grounded RCA tests (WP-AI-003)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_root_cause_assessment.py -m 'not integration' -q -p pytest_quarantine
+      - name: AI Core order query capability tests (WP-AI-003)
+        env:
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/manufacturing-core/src:packages/service-auth/src:packages/contracts/src
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_core_order_query_http_client.py services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py services/ai-intelligence/tests/test_runtime_composition.py tools/demo-runtime/tests/test_core_order_query_http.py -q -p pytest_quarantine
 
       - name: AI deterministic baseline composition tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
@@ -177,6 +181,9 @@ jobs:
 
       - name: M1 predictive model contract tests (WP-ML-002)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py services/ai-intelligence/tests/test_m1_history.py -q -p pytest_quarantine
+
+      - name: M1 model package serving tests (WP-ML-005)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_model_package_serving.py -q -p pytest_quarantine
 
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
@@ -240,7 +247,7 @@ jobs:
           uv run --project ci --locked python -m pytest evidence/WP-SCH-001/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project services/scheduler-service/pyrightconfig.json
       - name: M2 predictive model contract and leakage tests (WP-ML-003)
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m2_predictive.py -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m2_predictive.py services/ai-intelligence/tests/test_history_v3.py -q -p pytest_quarantine
       - name: Automation pre-execution revalidation tests and typing (WP-AUTO-003)
         run: |
           uv run --project ci --locked python -m pytest -c services/automation/pyproject.toml services/automation/tests -q -p pytest_quarantine
@@ -301,6 +308,20 @@ jobs:
         env:
           PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
         run: uv run --project ci --locked python -m vision_service.calibration .
+      - name: Vision ModelPackage promotion gate (WP-VDATA-004)
+        env:
+          PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+        run: |
+          BASE="$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD^)"
+          REGISTER=services/vision-service/model-packages/PROMOTIONS.json
+          if ! git show "${BASE}:${REGISTER}" > "${RUNNER_TEMP}/base-promotions.json" 2>/dev/null; then
+            rm -f "${RUNNER_TEMP}/base-promotions.json"
+          fi
+          uv run --project ci --locked python -m vision_service.promotion . --base "${RUNNER_TEMP}/base-promotions.json"
+      - name: Vision SpatialPolicyVersion binding check (WP-VIS-006)
+        env:
+          PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+        run: uv run --project ci --locked python -m vision_service.spatial .
       - name: Trace registry lint and tests (WP-GOV-002)
         env:
           PYTHONPATH: ci:ci/scripts:tools/trace/src

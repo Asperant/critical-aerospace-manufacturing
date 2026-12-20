@@ -42,9 +42,11 @@ will evaluate this current body payload.
 ## Acceptance boundary
 
 This evidence does not claim live schedule activation or positive DispatchLot
-runtime acceptance. The exact `MANUFACTURING_OPERATIONS` role is absent from the
-current canonical Keycloak configuration, and no human account is assigned. The
-Scheduler/Validator/Automation runtime source adapters, activation HTTP boundary,
-and Twin projection are still required before positive end-to-end activation and
-dispatch acceptance. Current head `ff7c46b` includes the already merged Agent 2 handoff from #493.
+runtime acceptance. PR #494 declares the exact `MANUFACTURING_OPERATIONS` role
+separately in the canonical Keycloak realm configuration, and PR #502 records
+its readback from the isolated S7 Keycloak realm. No human account is assigned,
+so a distinct authenticated approver remains unavailable. The
+Scheduler/Validator/Automation runtime source adapters and complete positive
+end-to-end acceptance remain outstanding. Current head `ff7c46b` includes the
+already merged Agent 2 handoff from #493.
 No live activation chain is claimed by this PR.
