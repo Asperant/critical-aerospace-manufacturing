@@ -25,6 +25,7 @@ from automation import (
 from automation.activity_context import ActivityContext, current
 from automation.temporal_activities import ProtectedActionActivities
 from automation.temporal_workflow import (
+    WORKFLOW_NAME,
     ProtectedActionInput,
     ProtectedActionWorkflow,
     workflow_id_for,
@@ -408,8 +409,9 @@ def test_the_engine_allows_one_instance_per_action(engine: Engine) -> None:
             with pytest.raises(WorkflowAlreadyStartedError):
                 await run.start()  # nor after it finished
             other = await run.client.start_workflow(
-                ProtectedActionWorkflow.run,
+                WORKFLOW_NAME,
                 request_for(run.flow),
+                result_type=WorkflowResult,
                 id="not-the-action-id",
                 task_queue=run.queue,
             )
