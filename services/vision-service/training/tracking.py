@@ -95,12 +95,20 @@ def training_run(
             {
                 "task": task,
                 "work_package": "WP-VDATA-004",
+                "split_manifest": str(params.get("split_manifest", "")),
                 "base_commit": base_commit(),
                 **{f"code_sha256.{Path(p).name}": h for p, h in code_hashes().items()},
                 **tags,
             }
         )
-        yield run.info.run_id
+        try:
+            yield run.info.run_id
+        except BaseException as exc:
+            # Failed runs are results (CHG-105): the run ends FAILED with its cause.
+            mlflow.set_tags(
+                {"failure": type(exc).__name__, "failure_detail": str(exc)[:500]}
+            )
+            raise
 
 
 def log_epochs(results_csv: Path) -> int:

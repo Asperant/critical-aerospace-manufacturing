@@ -57,10 +57,21 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--name", help="run directory name; default: task")
     parser.add_argument("--track", action="store_true", help="record in MLflow")
+    parser.add_argument("--imgsz", type=int, help="override the recipe resolution")
+    parser.add_argument("--batch", type=int, help="override the recipe batch size")
+    parser.add_argument(
+        "--campaign",
+        help="campaign id (CHG-105): MLflow experiment vision/<campaign>/<task>",
+    )
+    parser.add_argument("--row", help="campaign matrix row id, recorded as a tag")
     args = parser.parse_args()
     recipe = dict(RECIPES[args.task])
     if args.weights:
         recipe["weights"] = args.weights
+    if args.imgsz:
+        recipe["imgsz"] = args.imgsz
+    if args.batch:
+        recipe["batch"] = args.batch
     seed: int = args.seed
     name: str = args.name or args.task
     prepared: Path = args.prepared
@@ -86,7 +97,12 @@ def main() -> None:
         "prepare_manifest_sha256": sha256(prepared / "prepare.json"),
     }
     tags = {"data_lane": "SYNTHETIC" if args.task.startswith("sv-") else "PUBLIC"}
-    with training_run(args.task, name, params, tags) as run_id:
+    experiment = f"{args.campaign}/{args.task}" if args.campaign else args.task
+    if args.campaign:
+        tags.update(work_package="WP-VDATA-005", campaign=args.campaign)
+    if args.row:
+        tags["matrix_row"] = args.row
+    with training_run(experiment, name, params, tags) as run_id:
         record = _train(args, recipe, seed, name, prepared, prepare, run_id)
         save_dir = Path(record["run_dir"])
         log_epochs(save_dir / "results.csv")
@@ -151,7 +167,8 @@ def _train(
         if run_id is None
         else {
             "system": "mlflow",
-            "experiment": f"vision/{args.task}",
+            "experiment": "vision/"
+            + (f"{args.campaign}/{args.task}" if args.campaign else args.task),
             "run_id": run_id,
         },
     }

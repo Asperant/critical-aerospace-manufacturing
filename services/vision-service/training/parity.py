@@ -85,8 +85,9 @@ def _anomaly_parity(args: argparse.Namespace) -> None:
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     bank = torch.load(args.weights)["bank"]
     torch_model = PatchCore(PatchFeatures(), bank).eval()
-    paths = sorted((args.prepared / "final_eval" / "images" / "final").glob("*.png"))
-    labels = args.prepared / "final_eval" / "labels" / "final"
+    _, base, role = parity_source(args.prepared)
+    paths = sorted((base / "images" / role).glob("*.png"))
+    labels = base / "labels" / role
     positive = [p for p in paths if (labels / f"{p.stem}.txt").read_text().strip()]
     negative = [p for p in paths if p not in set(positive)]
     half = args.images // 2
@@ -167,6 +168,19 @@ def _anomaly_parity(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+def parity_source(prepared: Path) -> tuple[str, Path, str]:
+    """(partition, base directory, role) of the parity images.
+
+    A prepared directory with a DEV partition (CHG-105) uses DEV and never reads
+    FINAL_TEST; the released version-1 directories keep their FINAL_TEST images.
+    """
+    if (prepared / "data" / "images" / "dev").is_dir() or (
+        prepared / "data" / "dev"
+    ).is_dir():
+        return "DEV", prepared / "data", "dev"
+    return "FINAL_TEST", prepared / "final_eval", "final"
+
+
 def export(weights: Path, imgsz: int, out: Path) -> Path:
     model = YOLO(str(weights))
     produced = Path(
@@ -210,17 +224,16 @@ def main() -> None:
     torch_model = YOLO(str(args.weights)).model.float().eval()
 
     classify = args.task == "ksdd2-classify"
+    partition, base, role = parity_source(args.prepared)
     if classify:
-        paths = sorted((args.prepared / "final_eval" / "final").glob("*/*.png"))
+        paths = sorted((base / role).glob("*/*.png"))
     else:
-        paths = sorted(
-            (args.prepared / "final_eval" / "images" / "final").glob("*.png")
-        )
+        paths = sorted((base / "images" / role).glob("*.png"))
     # Deterministic, stratified: half images with a ground-truth defect, half without.
     if classify:
         positive = [p for p in paths if p.parent.name == "defect"]
     else:
-        labels = args.prepared / "final_eval" / "labels" / "final"
+        labels = base / "labels" / role
         positive = [p for p in paths if (labels / f"{p.stem}.txt").read_text().strip()]
     negative = [p for p in paths if p not in set(positive)]
     half = args.images // 2
@@ -376,6 +389,7 @@ def main() -> None:
                 else {}
             ),
         },
+        "image_partition": partition,
         "images": len(rows),
         "max_raw_score_diff": max(r["raw_max_abs_diff_torch_vs_ort"] for r in rows),
         "max_raw_box_diff_px": max(r["raw_box_max_abs_diff_px"] for r in rows),
