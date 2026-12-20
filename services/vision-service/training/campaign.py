@@ -13,8 +13,9 @@ its MLflow run id (the run itself ends FAILED with its cause) and the campaign
 continues. A run already COMPLETED in the ledger is skipped, so the runner can be
 restarted. FINAL_TEST is never read: the prepared directories have none.
 
-Only Ultralytics rows are executable here; other trainers are recorded as
-``TRAINER_NOT_IMPLEMENTED`` until they exist.
+Rows with ``trainer: torch`` run ``torch_train.py`` and rows with ``trainer:
+classical`` run ``classical.py``; other rows are Ultralytics. Rows without an
+implemented trainer are recorded as ``TRAINER_NOT_IMPLEMENTED``.
 """
 
 from __future__ import annotations
@@ -53,6 +54,8 @@ VRAM_HEAVY = ("m", "l", "x")  # model sizes that run at half batch at >= 512 px
 
 
 def _models(row: dict[str, Any]) -> list[str]:
+    if row.get("trainer_models"):
+        return [str(m) for m in row["trainer_models"]]
     model = row["model"]
     return list(model) if isinstance(model, list) else [str(model)]
 
@@ -86,9 +89,18 @@ def expand(
                             "model": model,
                             "res": res,
                             "seed": seed,
+                            "trainer": row.get("trainer", "ultralytics"),
                             "executable": row["task"] in TASKS
-                            and _supported(model)
-                            and res != "native",
+                            and (
+                                row.get("trainer") == "classical"
+                                or (
+                                    res != "native"
+                                    and (
+                                        row.get("trainer") == "torch"
+                                        or _supported(model)
+                                    )
+                                )
+                            ),
                         }
                     )
     return runs
@@ -124,7 +136,62 @@ def _step(cmd: list[str], log: Path, env: dict[str, str]) -> int:
         ).returncode
 
 
+def execute_own(run: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    """torch_train.py / classical.py: one tracked run that trains, exports, checks and evaluates."""
+    work: Path = args.work
+    spec = TASKS[run["task"]]
+    name = f"{run['row']}-{run['model']}-{run['res']}-s{run['seed']}"
+    run_dir = work / "runs" / name
+    log = work / "logs" / f"{name}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    entry: dict[str, Any] = {
+        **run,
+        "name": name,
+        "started": time.strftime("%FT%TZ", time.gmtime()),
+    }
+    t0 = time.time()
+    prepared = work.parent / "v2" / spec["prep"]
+    script = "torch_train.py" if run["trainer"] == "torch" else "classical.py"
+    cmd = [
+        sys.executable,
+        str(HERE / script),
+        run["model"],
+        str(prepared),
+        str(work / "runs"),
+        "--seed",
+        str(run["seed"]),
+        "--name",
+        name,
+        "--track",
+        "--campaign",
+        args.campaign,
+        "--row",
+        run["row"],
+    ]
+    if run["trainer"] == "torch":
+        cmd += ["--res", str(run["res"]), "--cpp", str(args.cpp)]
+    rc = _step(cmd, log, dict(os.environ))
+    seconds = round(time.time() - t0)
+    record = run_dir / "train-record.json"
+    if rc != 0 or not (run_dir / "dev-eval.json").exists():
+        return {**entry, "status": "TRAIN_FAILED", "seconds": seconds}
+    data = json.loads(record.read_text())
+    parity = run_dir / "parity.json"
+    return {
+        **entry,
+        "status": "COMPLETED",
+        "run_id": (data.get("tracking") or {}).get("run_id"),
+        "parity": json.loads(parity.read_text())["verdict"]
+        if parity.exists()
+        else "N/A (no ONNX)",
+        "dev_report": str(run_dir / "dev-eval.json"),
+        "seconds": seconds,
+    }
+
+
 def execute(run: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    if run.get("trainer", "ultralytics") != "ultralytics":
+        return execute_own(run, args)
     from ultralytics.utils.downloads import attempt_download_asset
 
     work: Path = args.work
