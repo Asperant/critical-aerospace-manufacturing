@@ -41,11 +41,62 @@ The detector, classifier and segmenter were retrained on KolektorSDD2 under MLfl
 
 - **Verdict (`repro/ksdd2-*.json`): BITWISE for all three.** The per-epoch curves are identical except for wall time, and the operating thresholds selected on CALIBRATION are unchanged.
 - **Code hashes.** The `prepare.py`, `train.py` and `tracking.py` hashes are the ones the MLflow run recorded. The other scripts are the committed, unchanged files.
-- **Training host load.** The shared host was heavily loaded (load ~20), so the detector took about 3.5 h instead of 24 min. The result was not affected.
+- **Training host load.** The shared host was heavily loaded (load ~20), so the detector took 67 min instead of 24 min and the classifier 45 min instead of 8 min; the table below gives the measured times. The result was not affected. An earlier version of this note said "about 3.5 h", which was wrong.
 - **Data and rights.** KolektorSDD2 is public real data (Lane A) under CC BY-NC-SA 4.0. Its use is non-commercial research only.
 - **Scope of this check.** It confirms that the 1.0.0 results reproduce. It is not a new evaluation.
 
 With the SV detector, all four YOLO models of WP-VIS-002/003 now reproduce bitwise under MLflow tracking.
+
+## Version comparison 1.0.0 vs 1.1.0 (`compare/*.json`)
+
+`training/compare.py` produces these reports from the committed packages, their pinned evaluation and parity reports, and both runs' `results.csv` and training logs. Every shared numeric metric is diffed. All metrics are on the FINAL_TEST partition (see the FINAL_TEST note below).
+
+**Recipe.** The recipe and seed are the same for both versions: seed 20261207, deterministic, patience 30, opset 17. GPU: RTX 2060 SUPER 8 GB.
+
+| Model | Weights | imgsz | Epochs | Batch | Operating threshold |
+|---|---|---|---|---|---|
+| SV detector | yolo11n.pt | 256 | 120 | 32 | spot 0.4201, scratch 0.0687, ring 0.25 |
+| KSDD2 detector | yolo11n.pt | 640 | 120 | 16 | defect 0.4514 |
+| KSDD2 classifier | yolo11n-cls.pt | 320 | 60 | 32 | p(defect) 0.3718 |
+| KSDD2 segmenter | yolo11n-seg.pt | 640 | 120 | 16 | defect 0.24 |
+
+**Metrics.** The values are identical in both versions (old = new):
+
+| Model | Key metrics (old = new) | Δ | Metrics compared |
+|---|---|---|---|
+| SV detector | class-agnostic AP50 0.9292; AP50:95 0.6878; image AUROC 1.0000 | 0.0000 | 63, max \|Δ\| 0.0 |
+| KSDD2 detector | defect AP50 0.6291; AP50:95 0.2916; F1 at threshold 0.6442; image AUROC 0.9650 | 0.0000 | 30, max \|Δ\| 0.0 |
+| KSDD2 classifier | AUROC 0.9753; AP 0.9290; defect F1 0.8900 | 0.0000 | 19, max \|Δ\| 0.0 |
+| KSDD2 segmenter | pixel Dice 0.6585; IoU 0.4909; pixel AP 0.6646; image AUROC 0.9652 | 0.0000 | 27, max \|Δ\| 0.0 |
+
+**Training, VRAM, ONNX size and parity.**
+
+| Model | Train time 1.0.0 → 1.1.0 | Best epoch | Peak GPU mem (reserved) | ONNX bytes 1.0.0 → 1.1.0 | Parity max score diff / box diff (50 images) |
+|---|---|---|---|---|---|
+| SV detector | 315 s → 283 s | 120/120 | 0.775 GB | 10 524 174 → 10 524 174 | 2.35e-6 / 0.0032 px |
+| KSDD2 detector | 1 425 s → 4 024 s | 117/120 | 2.28 GB | 10 663 442 → 10 663 442 | 1.85e-6 / 0.0018 px |
+| KSDD2 classifier | 477 s → 2 695 s | 56/60 | 0.836 GB | 6 161 076 → 6 161 076 | 1.19e-6 / — |
+| KSDD2 segmenter | 1 685 s → 1 688 s | 113/120 | 2.63 GB | 11 685 790 → 11 685 829 (+39) | 1.55e-6 / 0.0027 px |
+
+Notes on the table:
+- **Training time.** The longer 1.1.0 times come from load on the shared host; the tensors are identical.
+- **ONNX size.** The 39-byte difference in the segmenter ONNX is exporter metadata.
+- **Parity runtimes.** Parity compares PyTorch fp32, Python ONNX Runtime and the C++ ONNX Runtime. It passes when the differences stay within the tolerances fixed in `training/parity.py`.
+
+## FINAL_TEST exposure before the freeze
+
+01 and 07 §9.1 require the following:
+- FINAL_TEST is sealed confirmatory evidence. It may *measure* a decision, but it may not *make* one.
+- Final-test execution starts only after F3 and F4.
+- WP-VDATA-005 produces DEV/CAL results before the freeze. FINAL belongs to FBC-01.
+
+The Vision WPs did not follow that order:
+- **Measurements on FINAL_TEST.** WP-VIS-002/003/004/005/006 and this WP measured their models on the FINAL_TEST partitions of `kolektorsdd2-official@1` and `vision-synthetic-sv-split@1` before F3. The 50 parity images were also taken from FINAL_TEST.
+- **Demo predictions.** The SV detector was run once on the 57 SV FINAL_TEST images to produce demo predictions.
+- **Selection.** No threshold, hyperparameter, open-set or spatial policy, or early-stopping decision was taken on FINAL_TEST; those used CALIBRATION.
+- **Exception: the first promotion.** The promotion criteria (AP50 ≥ 0.85, AUROC ≥ 0.95) were fixed after the FINAL_TEST numbers were known, and then checked on that report. That is a decision taken on FINAL_TEST.
+
+**Risk.** No labels from FINAL_TEST entered training or selection. However, the partitions are no longer untouched, so FBC-01 claims on them must disclose this exposure. The remedy is in WP-VDATA-005: model selection must use a DEV partition carved from TRAIN, and FINAL_TEST must not be evaluated again before F3 and F4.
 
 ## Promotion gate
 
