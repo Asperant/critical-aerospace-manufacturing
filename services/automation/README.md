@@ -219,6 +219,20 @@ UNKNOWN with manual intervention. No recovery time is promised: it depends on th
 timeouts and needs runtime measurement. Core lookup, a pre-send effect check and an effect ledger
 do not exist.
 
+**Concurrency and timing (WP-AUTO-007).** When an instance that ran the action sequence ends,
+the workflow logs one `automation_timing` record on the `temporalio.workflow` logger:
+`end_state`, `observed_seconds` from the first to the last lifecycle change, `approval_wait_seconds`,
+`approval_wait_intervals` and `other_seconds`. It reads the workflow's clock, not the engine's
+start time, adds no command or history event and is silent on replay; a re-executed workflow task can log it again. If that clock
+steps back, `timing_valid` is false and the three durations are omitted. An error while observing or
+logging drops the record without touching the action; a log handler that blocks is not isolated. A wait
+includes any time no worker was available, so it is not human think time. `other_seconds`
+includes verification delays and is not the control-plane overhead of NFR-PERF-011/013, which
+needs the authorization-ready step, the canonical effect, inspection evidence and the declared
+exclusions. An instance refused at admission or terminated by the engine logs nothing. The
+concurrency test holds 50 actions waiting on one worker with doubles, replaces the worker and
+checks each action's state, context and single send; it is not an NFR-CAP-008 result.
+
 SDK tests use the pinned official test-server binary with activity/Core doubles. Both archive
 and binary hashes are checked before execution; a bad/missing download fails. Replay and
 uncached worker restart tests are component evidence, not shared-server 1.32.1 compatibility,
