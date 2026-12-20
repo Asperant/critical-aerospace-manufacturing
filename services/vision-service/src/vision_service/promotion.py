@@ -13,11 +13,20 @@ below — not MLflow — decides.
   committed training record matches the package's weights;
 - is locked in ``LOCK.json`` (the promoted bytes cannot change afterwards);
 - pins the same evaluation report sha256 as the package;
-- states at least one acceptance criterion, and every criterion holds on that
-  evaluation report (JSON pointer, comparison, threshold);
+- names a *selection* report (``selection``: path, sha256, partition) measured on
+  CALIBRATION or DEV for the same ONNX and split, and states at least one acceptance
+  criterion that holds on that selection report (JSON pointer, comparison,
+  threshold). FINAL_TEST may measure a decision but never make it (01; 07 §9.1), so
+  the package's FINAL_TEST evaluation is pinned as a measurement only and criteria
+  are never checked against it;
 - is not a second promotion of the same package; a ``supersedes`` entry must name an
   earlier promoted version of the same package id;
 - names an MLflow registration bound to the package's training run.
+
+The one promotion recorded before this rule (``PRE_PROTOCOL_INTERIM``) has no
+selection report; it was decided on FINAL_TEST numbers and stays valid only as an
+interim, serving-only promotion (``Promotion.interim``) until a selection-based
+promotion supersedes it.
 
 Entries are only appended: ``check_register`` also refuses a register that is not a
 prefix-extension of the baseline register given with ``--base`` (CI passes the merge
@@ -55,6 +64,10 @@ ENTRY_FIELDS = frozenset(
         "supersedes",
     }
 )
+SELECTION_PARTITIONS = frozenset({"CALIBRATION", "DEV"})
+# Promoted before the selection rule; criteria were fixed after its FINAL_TEST
+# numbers were known (evidence/WP-VDATA-004/README.md). Never extend this set.
+PRE_PROTOCOL_INTERIM = frozenset({"vision-sv-defect-detector@1.1.0"})
 OPS: dict[str, Callable[[float, float], bool]] = {
     ">=": operator.ge,
     "<=": operator.le,
@@ -74,6 +87,7 @@ class Promotion:
     promoted_at: str
     registered_model: str
     registered_version: int
+    interim: bool = False
 
 
 def _fail(message: str) -> PromotionError:
@@ -126,6 +140,32 @@ def _criteria(entry: dict[str, Any], evaluation: dict[str, Any]) -> None:
             raise _fail(f"criteria: {item['metric']} {item['op']} {threshold} not met")
 
 
+def _selection(
+    entry: dict[str, Any], record: dict[str, Any], repo: Path, key: str
+) -> dict[str, Any]:
+    ref = _obj(entry["selection"], "selection")
+    if set(ref) != {"path", "sha256", "partition"}:
+        raise _fail(f"{key}: selection {{path, sha256, partition}} required")
+    if ref["partition"] not in SELECTION_PARTITIONS:
+        raise _fail(f"{key}: selection must be measured on CALIBRATION or DEV")
+    try:
+        report = _report(repo, ref, "selection")
+    except ModelPackageError as exc:
+        raise _fail(f"{key}: {exc}") from None
+    artifact = _obj(record["artifact"], "artifact")
+    lineage = _obj(record["lineage"], "lineage")
+    if (
+        report.get("partition") != ref["partition"]
+        or report.get("model_onnx_sha256") != artifact.get("sha256")
+        or report.get("split") != lineage.get("split_manifest")
+    ):
+        raise _fail(
+            f"{key}: selection report must measure this ONNX on the stated partition"
+            " of the package split"
+        )
+    return report
+
+
 def _training_run(record: dict[str, Any], repo: Path) -> str:
     run = _obj(record.get("training_run"), "training_run")
     if run.get("system") != "mlflow" or not _RUN.match(str(run.get("run_id", ""))):
@@ -174,9 +214,12 @@ def check_register(
     seen: dict[str, str] = {}
     out: list[Promotion] = []
     for entry in entries:
-        if frozenset(entry) != ENTRY_FIELDS:
-            raise _fail("promotion: fields invalid")
-        key = str(entry["package"])
+        key = str(entry.get("package"))
+        interim = key in PRE_PROTOCOL_INTERIM and "selection" not in entry
+        if frozenset(entry) != (
+            ENTRY_FIELDS if interim else ENTRY_FIELDS | {"selection"}
+        ):
+            raise _fail("promotion: fields invalid (selection report required)")
         record = packages.get(key)
         if record is None or record.get("schema") != "vision.model-package/v2":
             raise _fail(f"{key}: a committed v2 ModelPackage is required")
@@ -192,7 +235,9 @@ def check_register(
         if entry["evaluation_sha256"] != ev_ref.get("sha256"):
             raise _fail(f"{key}: evaluation_sha256 differs from the package")
         evaluation = _report(repo, ev_ref, "evaluation")
-        _criteria(entry, evaluation)
+        _criteria(
+            entry, evaluation if interim else _selection(entry, record, repo, key)
+        )
         run_id = _training_run(record, repo)
         mlflow = _obj(entry["mlflow"], "mlflow")
         version = mlflow.get("registered_version")
@@ -217,7 +262,11 @@ def check_register(
         seen[key] = str(entry["promoted_at"])
         out.append(
             Promotion(
-                key, str(entry["promoted_at"]), str(mlflow["registered_model"]), version
+                key,
+                str(entry["promoted_at"]),
+                str(mlflow["registered_model"]),
+                version,
+                interim,
             )
         )
     return out
@@ -246,7 +295,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps({"status": "FAILED", "error": str(exc)}))
         return 1
     print(
-        json.dumps({"status": "OK", "promoted": [e.package for e in entries]}, indent=1)
+        json.dumps(
+            {
+                "status": "OK",
+                "promoted": [e.package for e in entries],
+                "interim": [e.package for e in entries if e.interim],
+            },
+            indent=1,
+        )
     )
     return 0
 
