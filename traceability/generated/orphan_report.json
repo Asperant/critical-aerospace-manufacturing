@@ -9,8 +9,8 @@
   "without_recorded_realization": 161,
   "without_run": 217,
   "coverage_states": {
-    "ALLOCATED": 183,
+    "ALLOCATED": 181,
     "EVIDENCE_PENDING": 67,
-    "IMPLEMENTED": 56
+    "IMPLEMENTED": 58
   }
 }

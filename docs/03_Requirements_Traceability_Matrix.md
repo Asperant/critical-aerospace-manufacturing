@@ -3708,7 +3708,7 @@ FR-CORE-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-CORE-001 L169849"}
   DERIVED_FROM: [ITEM-08, ITEM-09, ITEM-15, WL-INV-01, ITEM-68]
   ALLOCATED_TO: [ARCH-CORE-DOMAIN, ARCH-CORE-DB]
-  REALIZED_BY: {surface: "canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json"}
+  REALIZED_BY: {surface: "canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py"}
   EXPOSED_BY: ["Core Query API (versioned)"]
   VERIFIED_BY: [TEST-CORE-DOMAIN, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
@@ -3736,7 +3736,7 @@ FR-CORE-003:
   ALLOCATED_TO: [ARCH-CORE-DOMAIN, ARCH-CORE-CMD]
   REALIZED_BY: {surface: "manufacturing state machine / transition guard module", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/transitions.py"}
   EXPOSED_BY: ["Core Command Acceptance API"]
-  VERIFIED_BY: [TEST-CORE-STATEMACHINE]
+  VERIFIED_BY: [TEST-CORE-STATEMACHINE, TEST-CORE-008-003]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: [RUN-CORE-008-AV-20261029, RUN-CORE-002-POSTMERGE-20261219]
   EVIDENCED_BY: [EVID-WP-CORE-008-TECH-20261029, EVID-WP-CORE-002-POSTMERGE-20261219]
@@ -4660,25 +4660,25 @@ FR-ML-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-007 L169956"}
   DERIVED_FROM: [ITEM-27, ITEM-45, ITEM-46, DA-INV-10, DATA-INV-24]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "DatasetVersion/SplitManifest binding in training/eval runs", deployable: "MLOps/data pipeline — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "History-derived feature and time-aware label builders bound to DatasetVersion and SplitManifest across M1 and versioned M2/M3 inputs", deployable: "services/ai-intelligence predictive data pipeline", ref: "repo:services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/history_v3.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py"}
   USES_DATA: ["DatasetVersion", "SplitManifest"]
   VERIFIED_BY: [INSP-DATA-PROVENANCE, BENCH-ML-M1-001, BENCH-ML-M2-001, BENCH-ML-M3-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: []  # M2/M3 eligible exports and complete evaluation evidence are pending
+  EVIDENCED_BY: []  # M1 artifacts are diagnostic and do not establish full three-model acceptance
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
 FR-ML-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-ML-008 L169957"}
   DERIVED_FROM: [ITEM-27, ITEM-60, MLOPS-INV-09, EXP-INV-04, ML-INV-04]
   ALLOCATED_TO: [ARCH-DATA-LINEAGE, ARCH-AI-ML, ARCH-AI-MLOPS]
-  REALIZED_BY: {surface: "FINAL-partition access guard in training/tuning jobs", deployable: "MLOps/data pipeline — GAP-RTM-001", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "Partition-aware training and evaluation APIs reject FINAL rows and enforce frozen split membership", deployable: "services/ai-intelligence predictive data pipeline", ref: "repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py"}
   USES_DATA: ["SplitManifest (FINAL sealed)"]
   VERIFIED_BY: [TEST-ML-LEAKAGE, TEST-DATA-SPLITLEAK, INSP-EVAL-PARTITION, BENCH-ML-M1-001, BENCH-ML-M2-001, BENCH-ML-M3-001]
   MITIGATES: [DATA-R04, RES-R01, AI-R12]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
-  EVIDENCED_BY: []  # no EvidenceID may be invented
+  EXECUTED_AS: []  # FINAL remains sealed; M2/M3 evaluation evidence is pending
+  EVIDENCED_BY: []  # no FINAL evaluation or evidence is claimed
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}
 ```
 
 ### 17.FH FR-RAG
@@ -7690,15 +7690,17 @@ open; FR-CORE-014 and FR-CORE-015 therefore remain EVIDENCE_PENDING.
 
 | TestID | Concrete asset | Family | Source requirements |
 |---|---|---|---|
-| TEST-CORE-008-001 | `ci/integration/test_core_simulator_twin.py`: real Core dispatch outbox event is delivered by JetStream, projected through the real Twin consumer, and offered to the Simulator operational `DispatchGate`; current Core/Simulator revision mismatch is classified `BLOCKED_BY_DEP-041`, never accepted as physical execution | AV-SCEN-01, TEST-CORE-STATEMACHINE | FR-CORE-003, FR-CORE-006, FR-TWIN-010, NFR-REL-010 |
-| TEST-CORE-008-002 | `tools/demo-runtime/tests/test_core_008_consistency.py`: semantic Core/Twin hold and dispatch bindings, revision equality, and independent lifecycle/execution dimensions fail closed on mismatch | AV-SCEN-01 | FR-CORE-003, FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-001 | `ci/integration/test_core_simulator_twin.py`: real Core dispatch outbox event is delivered by JetStream, projected through the real Twin consumer, and admitted by the Simulator operational `DispatchGate` using the persisted snapshot correspondence; wrong world/run/branch, stale snapshot and mismatched Core revision bindings are rejected | AV-SCEN-01 | FR-CORE-006, FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-002 | `tools/demo-runtime/tests/test_core_008_consistency.py`: semantic Core/Twin hold and dispatch bindings, revision equality, and independent lifecycle/execution dimensions fail closed on mismatch | AV-SCEN-01 | FR-TWIN-010, NFR-REL-010 |
+| TEST-CORE-008-003 | `ci/integration/test_core_simulator_twin.py`: real PostgreSQL Core state rejects an illegal lifecycle transition through `TransitionRepository` and retains the pre-attempt state and revisions | TEST-CORE-STATEMACHINE | FR-CORE-003 |
 
-These assets add a real cross-boundary attempt and a fail-closed semantic
-consistency check. A current `LOT_REVISION_MISMATCH` at Simulator admission is
-classified against DEP-041; it is not integrated dispatch acceptance. AV-SCEN-01,
-AV-SCEN-03, E2E-01 and the full Core/Simulator/Twin acceptance remain pending
-until the canonical revision binding is supplied and the real execution path is
-verified.
+These assets add a real persisted-state transition rejection, a real positive
+Core → JetStream → Twin → Simulator dispatch, and a fail-closed semantic
+consistency check. The integrated dispatch test binds the persisted Simulator
+snapshot and accepts only when its canonical Core revision correspondence,
+world/run/branch and freshness match. This closes the specific transition-test
+coverage gap; AV-SCEN-01 recovery, AV-SCEN-03, E2E-01 and full WP acceptance
+remain pending.
 
 ### 19.20 WP-EVT-003 concrete current-main consumer idempotency assets
 

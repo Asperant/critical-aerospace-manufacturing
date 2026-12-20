@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e8c64542c5b3074b0c2dba8ba5895909b3dfab789113eadc066f40efe571349d
+  sha256: 6f11854ceeaa13f73366387ccc4abea0b72c8baeb518346b9b922055d94cafd1
 requirements:
   FR-GOV-001:
     meta:
@@ -207,7 +207,7 @@ requirements:
     realization:
       surface: canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder
       deployable: manufacturing-core
-      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json
+      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py
   FR-CORE-002:
     meta:
       class: F0
@@ -1551,14 +1551,14 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
     realization:
-      surface: DatasetVersion/SplitManifest binding in training/eval runs
-      deployable: MLOps/data pipeline — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: History-derived feature and time-aware label builders bound to DatasetVersion and SplitManifest across M1 and versioned M2/M3 inputs
+      deployable: services/ai-intelligence predictive data pipeline
+      ref: repo:services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/history_v3.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py
   FR-ML-008:
     meta:
       class: F1
@@ -1570,14 +1570,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
     realization:
-      surface: FINAL-partition access guard in training/tuning jobs
-      deployable: MLOps/data pipeline — GAP-RTM-001
-      ref: TBD_BY_IMPLEMENTATION
+      surface: Partition-aware training and evaluation APIs reject FINAL rows and enforce frozen split membership
+      deployable: services/ai-intelligence predictive data pipeline
+      ref: repo:services/ai-intelligence/src/ai_intelligence/predictive/dataset.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m1.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m2.py; repo:services/ai-intelligence/src/ai_intelligence/predictive/m3.py
   FR-RAG-001:
     meta:
       class: F1
@@ -6113,6 +6113,8 @@ edges:
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/http_context.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/order-query.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/order-query-request.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/history_seed.py", "applicability": "RECORDED"}
+- {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/seed.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "VERIFIED_BY", "to": "TEST-CORE-DOMAIN", "applicability": "PLANNED"}
@@ -6156,6 +6158,7 @@ edges:
 - {"from": "FR-CORE-003", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/transitions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "VERIFIED_BY", "to": "TEST-CORE-STATEMACHINE", "applicability": "PLANNED"}
+- {"from": "FR-CORE-003", "relation": "VERIFIED_BY", "to": "TEST-CORE-008-003", "applicability": "PLANNED"}
 - {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-008-AV-20261029", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EXECUTED_AS", "to": "RUN-CORE-002-POSTMERGE-20261219", "applicability": "RECORDED"}
 - {"from": "FR-CORE-003", "relation": "EVIDENCED_BY", "to": "EVID-WP-CORE-008-TECH-20261029", "applicability": "RECORDED"}

@@ -12,6 +12,11 @@
           "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
+          "family": "core.scheduling-facts",
+          "contract_type": "QUERY",
+          "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
           "family": "core.simulator-identity-snapshot",
           "contract_type": "QUERY",
           "authority_level": "Core domain read; no command, approval or execution authority"
@@ -131,6 +136,11 @@
           "family": "automation.outcome",
           "contract_type": "ARTIFACT",
           "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry"
+        },
+        {
+          "family": "automation.schedule-activation-approval-request",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Approval request only; not a decision, active schedule or execution authority"
         }
       ]
     },

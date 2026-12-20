@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
@@ -15,6 +16,7 @@ from manufacturing_core.domain import (
     Lot,
     ManufacturingRoute,
     ProductionOrder,
+    ProductionOrderWithSchedulingFacts,
     RouteVisit,
 )
 from manufacturing_core.repository import CoreRepository
@@ -40,7 +42,7 @@ from psycopg.rows import DictRow, dict_row
 
 from cap_demo_runtime.history_seed import (
     HISTORY_LOT_ID,
-    ensure_history_identity_seed,
+    ensure_history_identity_seed_if_enabled,
 )
 
 
@@ -49,7 +51,7 @@ def main() -> None:
     with psycopg.Connection[DictRow].connect(dsn, row_factory=dict_row) as connection:
         repository = CoreRepository(connection)
         with connection.transaction():
-            ensure_history_identity_seed(repository)
+            ensure_history_identity_seed_if_enabled(repository)
             if repository.get(Equipment, "DEMO-CNC-01") is None:
                 repository.insert(
                     Equipment(id="DEMO-CNC-01", revision="equipment-rev-1")
@@ -72,10 +74,12 @@ def main() -> None:
                 )
             if repository.get(ProductionOrder, "DEMO-ORDER-001") is None:
                 repository.insert(
-                    ProductionOrder(
+                    ProductionOrderWithSchedulingFacts(
                         id="DEMO-ORDER-001",
                         revision="order-rev-1",
                         route_id="DEMO-ROUTE",
+                        priority=50,
+                        due_at=datetime(2027, 1, 1, tzinfo=UTC),
                     )
                 )
             if repository.get(Lot, "DEMO-LOT-001") is None:

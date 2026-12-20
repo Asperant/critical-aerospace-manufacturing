@@ -1394,6 +1394,16 @@ READY at CONTRACT_READY. It does not claim rework execution, transition
 commands, route position, persistence, Simulator-side fixture review,
 DEP-037/DEP-039 or any work-package DONE state.
 
+## CHG-085 — Apply NFR measurement DoD and define UI state-visibility measurement
+
+Approved project-owner decision on 2026-12-10, recorded in
+`09_change/CHG-085.yaml`. WP-UI-002 explicitly includes DOD-WP-08 because
+NFR-PERF-005 is allocated to it. The benchmark boundary is Twin snapshot current
+to the updated state appearing in the primary Command Center view, with p95
+≤3 seconds on the environment/network profile accepted by WP-PLAT-005. A
+reproducible fixture-backed browser harness records this observation, but cannot
+satisfy accepted measurement until that profile is available and used.
+
 ## CHG-086 — classify DispatchLot v1 with exact guarded-automation conditions
 
 CHG-086 / WP-SEC-003 is the approved C2 / CR-2 change for the exact
@@ -1466,9 +1476,11 @@ client binding: issuer `http://keycloak:8080/realms/cap-platform`, audience
 `HUMAN_REQUIRED`, PRIMARY-world only. One distinct authenticated human must hold
 the canonical `MANUFACTURING_OPERATIONS` role and approve the exact proposal,
 schedule revision, world, policy and expiry. The service token cannot satisfy
-that approval. The current IAM configuration does not yet provide a verified
-mapping for that exact role, so activation remains denied until role mapping
-read-back and runtime acceptance succeed.
+that approval. PR #494 declares this exact realm role and PR #502 verifies its
+readback in the isolated S7 Keycloak realm. No human account is assigned that
+role, so authenticated approval and activation remain unavailable until an
+authorized distinct human assignment is made and read back. All other activation
+evidence and runtime checks remain mandatory.
 
 ## CHG-094 — grant Simulator history read access to the Core identity snapshot
 
@@ -1508,6 +1520,53 @@ artifact can remain `UNBOUND` for component-level use: no component operation or
 Vision observation is inferred, and M2/M3 eligibility is not implied by this
 scenario adapter.
 
+## CHG-099 — generate component-level Simulator history from canonical Core identities
+
+CHG-099 adds the distinct `core-bound-component-history@1.0.0` scenario. It
+binds serialized components only from the authenticated Core identity snapshot
+and emits one deterministic component-specific operation record for each
+canonical component at each completed route visit. The scenario explicitly
+assumes every component in a lot follows the lot's route sequence, encoded by
+the versioned scenario family `component-follows-canonical-lot-route-v1`; this is
+a synthetic assumption, not observed factory history. The existing
+`core-bound-history@1.0.0` scenario and v3 history schema remain unchanged. No
+Vision observation, inspection result, label, or Oracle data is synthesized, so
+component operations alone do not make an M3 dataset eligible.
+
+## CHG-100 — grant exact AI scheduling-snapshot read access to Digital Twin
+
+CHG-100 records the project-owner-authorized inbound AI capability: the existing
+`cap-platform` Keycloak issuer, client/authorized client `cap-ai-intelligence`,
+audience `digital-twin-service`, and the only optional scope
+`twin:scheduling-snapshot:read`. It permits only the READ_ONLY
+`TwinQueryAPI.get_scheduling_snapshot_v1` operation using client credentials.
+The Twin boundary must validate issuer, audience, client, exact scope, expiry,
+world, freshness and source provenance. No wildcard, Twin write, Core mutation,
+dispatch, approval or protected execution permission is included. Service-client
+and authorization catalog updates require coordination with WP-SEC-001/WP-SEC-002
+owners. This grant does not provide missing producer facts or establish DEP-067 or
+WP acceptance; incomplete, stale or cross-world snapshots remain unavailable.
+
+## CHG-103 — bind Core scheduling facts to the durable Twin snapshot producer
+
+CHG-103 records the project-owner-approved Core-to-Twin read capability:
+`cap-twin` at the canonical Keycloak issuer, audience `manufacturing-core`, and
+the exact optional scope `core:scheduling-facts:read`, limited to the
+READ_ONLY `getCoreSchedulingFactsV1` operation. Core accepts priority and due
+date only through its typed `ProductionOrderWithSchedulingFacts` insert path;
+existing unknown values remain NULL, and runtime updates or backfills are not
+granted. Core supplies those explicit order values, canonical
+lot/route-visit/equipment revisions, and route position facts validated against
+the exact lot route. The project owner has
+approved `route_visit.equipment_id` as the complete eligibility set for that
+route visit; this says nothing about current equipment availability. Twin joins
+these facts with its persisted Simulator-backed facility cut and committed
+schedule projection. Missing values, stale sources, revision disagreement,
+world mismatch or changes during reconciliation remain unavailable. Service
+catalog and Keycloak changes require coordination with WP-SEC-001/WP-SEC-002
+owners; this record does not itself claim that binding has been reconciled or
+that WP-TWIN-003 has passed integrated acceptance.
+
 # CHG-095 / WP-CORE-003 — Bound Core schedule activation
 
 Approved project-owner implementation authorization on 2026-12-18, recorded in
@@ -1517,9 +1576,12 @@ service identity recorded by CHG-093 and preserves the independent Validator,
 Automation and Twin boundaries. A valid validation artifact is not an approval or
 activation grant. Activation requires a distinct authenticated human with the exact
 `MANUFACTURING_OPERATIONS` role, bound to the proposal, schedule revision, world,
-policy and expiry. The current canonical Keycloak configuration does not contain
-that role; no substitute is accepted and live activation remains denied until IAM is
-reconciled. The change does not assert dependency readiness or WP completion.
+policy and expiry. The exact realm role is present in canonical configuration and
+was read back in the isolated S7 Keycloak realm (PRs #494 and #502), but no human
+account is assigned it. Live activation remains denied until an authorized,
+distinct human assignment is verified and all producer facts and runtime
+acceptance are complete. No substitute role is accepted and no dependency
+readiness or WP completion is implied.
 
 ## CHG-084 — publish the committed MaterialHoldReleased.v1 fact through Core outbox
 
@@ -1531,3 +1593,37 @@ trace and event-time provenance. Twin clears only the matching hold projection;
 a mismatch requires reconciliation, and lifecycle/execution remain untouched.
 This does not claim full WP-CORE-005/WP-EVT-002 acceptance until the required
 PostgreSQL 18, NATS, duplicate-delivery and durable Twin integration tests pass.
+
+## CHG-101 — add a resource-scoped read identity for trusted DispatchLot policy context
+
+CHG-101 records the project-owner-approved dedicated read-only
+`cap-automation-policy-reader` principal for Automation's existing
+`TrustedDispatchPolicyContext`. It uses one focused Core dispatch-policy-facts read scope, plus separate
+Scheduler dispatch-facts, independent Validator evidence and Simulator
+physical-state read capabilities, each with its own resource audience. The broader
+Core facility-state capability is not assigned. Automation requests and validates one audience-specific token
+per producer. The immutable authority-policy artifact remains the source for
+policy revision and rules, so it receives no network credential.
+
+The grant does not enable policy context or positive dispatch by itself. Every
+producer contract and server-side authorization still belongs to its canonical
+owner WP and remains deny-by-default until its exact facts can be fetched and
+checked for issuer, audience, client, scope, world, run, PRIMARY branch, revision,
+freshness and mutual consistency. `cap-automation-dispatch` remains limited to
+`core:lot:dispatch` and `DispatchLot@v1`; it receives no read or activation scope.
+
+## CHG-102 — define immutable bound schedule approval requests
+
+CHG-102 records the additive `automation.schedule-activation-approval-request.v1`
+request shape for the existing L3 `ActivateSchedule@v1` path. It binds the exact
+proposal and schedule revisions, PRIMARY world kind, run, branch, source revision
+and digest, independent Validator evidence, policy revision, requester and expiry.
+Only one distinct authenticated human with `MANUFACTURING_OPERATIONS` may approve;
+service principals, AI identities and the requester are rejected. A material
+binding change supersedes the original request while preserving its binding.
+
+The implementation is a pure model and deterministic evaluator. It does not
+create or persist a pending request, authenticate the Approval Center, assign a
+role, or enable activation. Automation-owned durable workflow storage and
+authenticated request/decision adapters remain required before a real pending
+approval can be surfaced to a human.

@@ -9,6 +9,11 @@
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
     },
     {
+      "name": "core:scheduling-facts:read",
+      "audience": "manufacturing-core",
+      "description": "Read only core.scheduling-facts.v1 under CHG-103"
+    },
+    {
       "name": "core:lot:dispatch",
       "audience": "manufacturing-core",
       "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
@@ -22,6 +27,26 @@
       "name": "core:simulator-identity:read",
       "audience": "manufacturing-core",
       "description": "Read only core.simulator-identity-snapshot.v1 under CHG-094"
+    },
+    {
+      "name": "core:dispatch-policy-facts:read",
+      "audience": "manufacturing-core",
+      "description": "Read the exact Core lot and active-schedule facts needed for DispatchLot policy under CHG-101"
+    },
+    {
+      "name": "scheduler:dispatch-facts:read",
+      "audience": "manufacturing-scheduler",
+      "description": "Read current Scheduler dispatch assignments and resource facts under CHG-101"
+    },
+    {
+      "name": "validator:schedule-evidence:read",
+      "audience": "schedule-validator",
+      "description": "Read independent schedule validation evidence under CHG-101"
+    },
+    {
+      "name": "simulator:physical-state:read",
+      "audience": "manufacturing-simulator",
+      "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
     }
   ],
   "clients": [
@@ -30,7 +55,8 @@
       "name": "Digital Twin service principal",
       "secret_env": "CAP_KEYCLOAK_TWIN_CLIENT_SECRET",
       "optional_scopes": [
-        "core:facility-state:read"
+        "core:facility-state:read",
+        "core:scheduling-facts:read"
       ],
       "excluded_default_scopes": ["email", "profile", "roles"]
     },
@@ -62,6 +88,18 @@
       "name": "CHG-094 read-only Simulator identity query principal",
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
       "optional_scopes": ["core:simulator-identity:read"],
+      "excluded_default_scopes": ["email", "profile", "roles"]
+    },
+    {
+      "client_id": "cap-automation-policy-reader",
+      "name": "CHG-101 read-only Automation policy context principal",
+      "secret_env": "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:dispatch-policy-facts:read",
+        "scheduler:dispatch-facts:read",
+        "validator:schedule-evidence:read",
+        "simulator:physical-state:read"
+      ],
       "excluded_default_scopes": ["email", "profile", "roles"]
     }
   ]

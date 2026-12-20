@@ -38,7 +38,14 @@ from .m1_history import (
     build_m1_dataset,
     train_m1_from_history,
 )
-from .model_package import M1ModelPackage, ModelPackageError, build_m1_model_package
+from .model_package import (
+    LoadedM1ModelPackage,
+    M1ModelPackage,
+    ModelPackageError,
+    build_m1_model_package,
+    load_m1_model_package,
+)
+from .serving import M1PredictionAdapter, M1PredictionInput
 
 __all__ = [
     "FeatureOrigin",
@@ -54,6 +61,9 @@ __all__ = [
     "M1Example",
     "M1HistoryTraining",
     "M1ModelPackage",
+    "M1PredictionAdapter",
+    "M1PredictionInput",
+    "LoadedM1ModelPackage",
     "M1Outcome",
     "M1SourceRun",
     "M1RiskEstimate",
@@ -67,6 +77,7 @@ __all__ = [
     "ThresholdOperator",
     "ThresholdRule",
     "build_m1_model_package",
+    "load_m1_model_package",
     "build_m1_dataset",
     "calibrate_on_validation",
     "compare_baselines",

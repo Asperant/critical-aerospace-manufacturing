@@ -44,6 +44,14 @@ from manufacturing_core.facility_state_v1 import (
     FacilitySnapshotQueryError,
     query_core_facility_state_v1,
 )
+from manufacturing_core.http_context import (
+    CORE_ORDER_QUERY_OPERATION,
+    CORE_ORDER_QUERY_VERSION,
+    CoreHttpContextError,
+    TrustedCoreHttpContext,
+    bind_core_order_query_v1,
+    execute_core_order_query_v1,
+)
 from manufacturing_core.identity_snapshot_v1 import (
     QueryReferenceError as IdentitySnapshotQueryError,
 )
@@ -62,6 +70,13 @@ from manufacturing_core.observability import (
 from manufacturing_core.observability import (
     health as core_health,
 )
+from manufacturing_core.query_v1 import (
+    CONTRACT_VERSION as ORDER_QUERY_CONTRACT_VERSION,
+)
+from manufacturing_core.query_v1 import (
+    OrderQueryRequestV1,
+    QueryReferenceError,
+)
 from manufacturing_core.repository import CoreRepository
 from manufacturing_core.schedule_activation import (
     ActivateScheduleRequest,
@@ -72,6 +87,21 @@ from manufacturing_core.schedule_activation import (
 )
 from manufacturing_core.schedule_activation_repository import (
     ScheduleActivationRepository,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    OPERATION_ID as SCHEDULING_FACTS_OPERATION_ID,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    OPERATION_VERSION as SCHEDULING_FACTS_OPERATION_VERSION,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    ROUTE_PATH as SCHEDULING_FACTS_ROUTE_PATH,
+)
+from manufacturing_core.scheduling_facts_v1 import (
+    SchedulingFactsError,
+    SchedulingFactsQueryV1,
+    SchedulingFactsRequestV1,
+    validate_scheduling_facts_context,
 )
 from manufacturing_core.transitions import CoreTransitionService
 from psycopg.rows import DictRow, dict_row
@@ -86,9 +116,11 @@ from pydantic import (
 
 from .config import Settings
 from .service_auth import (
+    AI_ORDER_QUERY_CLIENT_ID,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
     FACILITY_STATE_READ_SCOPE,
+    ORDER_QUERY_READ_SCOPE,
     SCHEDULE_ACTIVATION_CLIENT_ID,
     SCHEDULE_ACTIVATION_SCOPE,
     SIMULATOR_HISTORY_CLIENT_ID,
@@ -314,6 +346,137 @@ def create_app(
                 status_code=503, detail="facility snapshot unavailable"
             ) from exc
         return result.as_contract()
+
+    @app.post(
+        SCHEDULING_FACTS_ROUTE_PATH,
+        operation_id=SCHEDULING_FACTS_OPERATION_ID,
+    )
+    def scheduling_facts_v1(  # pyright: ignore[reportUnusedFunction]
+        world_id: str, body: dict[str, object], request: Request
+    ) -> dict[str, object]:
+        """Return the exact Core facts needed to rebuild SchedulingSnapshot.
+
+        This is a read-only query over a repeatable-read transaction. Only the
+        authenticated Twin service with its exact optional read grant can use
+        it; request identity and scope headers are never trusted.
+        """
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+        except ServiceAuthError as exc:
+            raise HTTPException(
+                status_code=(503 if exc.code == "SIGNING_KEYS_UNAVAILABLE" else 401),
+                detail="authenticated Twin service required",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+        try:
+            query = SchedulingFactsRequestV1.model_validate(body)
+            validate_scheduling_facts_context(
+                query,
+                operation_id=SCHEDULING_FACTS_OPERATION_ID,
+                operation_version=SCHEDULING_FACTS_OPERATION_VERSION,
+                path_world_id=world_id,
+                expected_world_id=settings.world_id,
+                service_identity=principal.client_id,
+                authorized_scopes=principal.scopes,
+            )
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="scheduling facts query rejected"
+            ) from exc
+        except SchedulingFactsError as exc:
+            status = 409 if exc.code == "WORLD_SCOPE_MISMATCH" else 403
+            raise HTTPException(
+                status_code=status, detail="scheduling facts query denied"
+            ) from exc
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                connection.execute(
+                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                )
+                result = SchedulingFactsQueryV1(connection).read(query)
+        except SchedulingFactsError as exc:
+            raise HTTPException(
+                status_code=503, detail="scheduling facts unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="scheduling facts unavailable"
+            ) from exc
+        return result
+
+    @app.get(
+        "/internal/v1/worlds/{world_id}/orders/{order_id}",
+        operation_id="coreOrderQueryV1",
+    )
+    def order_query_v1(  # pyright: ignore[reportUnusedFunction]
+        world_id: str, order_id: str, request: Request
+    ) -> dict[str, object]:
+        """Expose the canonical read-only order closure to one AI read client.
+
+        World is an explicit route scope and is checked against both the
+        deployment and authenticated request context. The canonical order
+        query has no Simulator run/branch selector; its entities remain Core
+        state and keep their own revisions. A dedicated capability is required
+        so facility-state reads do not implicitly grant order/genealogy access.
+        """
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+            if principal.client_id != AI_ORDER_QUERY_CLIENT_ID:
+                raise ServiceAuthError("CLIENT_NOT_ALLOWED")
+            principal.require_scope(ORDER_QUERY_READ_SCOPE)
+            principal.require_exact_scopes(frozenset({ORDER_QUERY_READ_SCOPE}))
+        except ServiceAuthError as exc:
+            status = (
+                503
+                if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                else 401
+                if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                else 403
+            )
+            raise HTTPException(
+                status_code=status, detail="Core order query denied"
+            ) from exc
+        if world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
+        try:
+            query = OrderQueryRequestV1(
+                contract_version=ORDER_QUERY_CONTRACT_VERSION,
+                order_id=order_id,
+            )
+            bound = bind_core_order_query_v1(
+                operation_id=CORE_ORDER_QUERY_OPERATION,
+                operation_version=CORE_ORDER_QUERY_VERSION,
+                request=query,
+                request_world_id=world_id,
+                trusted_context=TrustedCoreHttpContext(
+                    world_id=world_id,
+                    correlation_id=request.state.correlation_id,
+                    causation_id=None,
+                    trace_id=request.state.correlation_id,
+                    time_context=datetime.now(UTC),
+                ),
+            )
+        except (ValidationError, CoreHttpContextError) as exc:
+            raise HTTPException(
+                status_code=422, detail="Core order query contract rejected"
+            ) from exc
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                result = execute_core_order_query_v1(CoreRepository(connection), bound)
+        except QueryReferenceError as exc:
+            status = 404 if exc.code == "ORDER_NOT_FOUND" else 503
+            raise HTTPException(
+                status_code=status, detail="Core order query unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="Core order query unavailable"
+            ) from exc
+        return result.model_dump(mode="json")
 
     @app.post("/v1/simulator/identity-snapshot")
     def simulator_identity_snapshot(  # pyright: ignore[reportUnusedFunction]

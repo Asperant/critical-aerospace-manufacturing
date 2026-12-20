@@ -1,0 +1,29 @@
+{
+  "contract_version": "automation.schedule-activation-approval-request.v1",
+  "request_id": "development-example-request",
+  "workflow_id": "development-example-workflow",
+  "action_class": "ActivateSchedule",
+  "requested_by": "development-example-requester",
+  "requested_at": "2026-12-19T14:00:00Z",
+  "expires_at": "2026-12-19T14:15:00Z",
+  "required_approver_role": "MANUFACTURING_OPERATIONS",
+  "required_approval_count": 1,
+  "status": "PENDING",
+  "superseded_at": null,
+  "superseded_reason": null,
+  "binding": {
+    "proposal_id": "development-example-proposal",
+    "proposal_revision": "proposal-r1",
+    "schedule_id": "development-example-schedule",
+    "schedule_revision": "schedule-r1",
+    "world_id": "development-example-world",
+    "world_kind": "PRIMARY",
+    "run_id": "development-example-run",
+    "branch_id": "development-example-branch",
+    "source_revision": "source-r1",
+    "source_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "validator_evidence_id": "development-example-validation",
+    "validator_evidence_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "policy_revision": "development-policy-r1"
+  }
+}

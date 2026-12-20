@@ -167,6 +167,14 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
 
 
+def test_synthetic_history_identity_seed_is_opt_in() -> None:
+    environment = SERVICES["demo-seed"].get("environment", {})
+    assert (
+        environment.get("CAP_ENABLE_SYNTHETIC_HISTORY_SEED")
+        == "${CAP_ENABLE_SYNTHETIC_HISTORY_SEED:-0}"
+    )
+
+
 def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     probe = SERVICES["temporal-namespace"]["healthcheck"]["test"]
     assert probe[0] == "CMD-SHELL"
@@ -285,6 +293,7 @@ STARTUP_LAYERS = {
     "demo-simulator-producer": 4,
     "demo-core": 4,
     "demo-twin": 4,
+    "demo-twin-api": 4,
     "demo-bff": 4,
     "demo-ui": 4,
     "ingress": 5,

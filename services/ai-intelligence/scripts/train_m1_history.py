@@ -10,6 +10,7 @@ from typing import Any
 from ai_intelligence.predictive.dataset import Partition
 from ai_intelligence.predictive.m1_history import (
     build_m1_dataset,
+    calibration_evaluation_record,
     train_m1_from_history,
 )
 from ai_intelligence.predictive.mlflow_tracking import M1MlflowTracker
@@ -90,6 +91,10 @@ def main() -> int:
         "calibration_partition": "VALIDATION",
         "calibration_evaluation_sample_counts": [
             result.sample_count for result in training.calibration_evaluations
+        ],
+        "calibration_evaluations": [
+            calibration_evaluation_record(result)
+            for result in training.calibration_evaluations
         ],
         "test_metrics": [
             {

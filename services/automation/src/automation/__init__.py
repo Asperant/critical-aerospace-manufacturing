@@ -10,7 +10,10 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from automation.activities import GuardActivities
+    from automation.activities import (
+        GuardActivities,
+        build_production_guard_activities,
+    )
     from automation.catalog import DEFAULT_CATALOG, ActionCatalog, CatalogEntry
     from automation.diagnostics import Capability, capabilities
     from automation.eligibility import (
@@ -59,6 +62,7 @@ if TYPE_CHECKING:
         classify,
         verify_effect,
     )
+    from automation.policy_context_runtime import build_trusted_dispatch_policy_context
     from automation.revalidation import Ports, revalidate, revalidation_activity
     from automation.submission import GuardedSubmitter, ReconciliationPort
     from automation.trusted_policy_context import (
@@ -147,6 +151,8 @@ _EXPORTS = {
     "WorkflowResult": "workflow",
     "WorkflowRuntime": "workflow",
     "WorkflowState": "workflow",
+    "build_trusted_dispatch_policy_context": "policy_context_runtime",
+    "build_production_guard_activities": "activities",
     "capabilities": "diagnostics",
     "classify": "outcome",
     "decide_eligibility": "eligibility",
@@ -227,6 +233,8 @@ __all__ = [
     "WorkflowResult",
     "WorkflowRuntime",
     "WorkflowState",
+    "build_trusted_dispatch_policy_context",
+    "build_production_guard_activities",
     "capabilities",
     "classify",
     "decide_eligibility",
