@@ -1,0 +1,62 @@
+{
+  "schema_version": "approval-request.v1",
+  "approval_request_id": "00000000-0000-4000-8000-000000000001",
+  "request_revision": 1,
+  "requester_id": "fixture-service-principal",
+  "created_at": "2026-12-21T12:00:00Z",
+  "status": "PENDING",
+  "idempotency_key": "fixture-request-key",
+  "binding": {
+    "action_type": "ExecuteApprovedReworkDirective.v1",
+    "directive_id": "fixture-directive",
+    "directive_revision": "fixture-rev-1",
+    "action_proposal_id": "fixture-proposal",
+    "proposal_revision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "recovery_plan_id": "fixture-plan",
+    "recovery_plan_content_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "schedule_candidate_id": null,
+    "target": "fixture-component",
+    "target_revision": "fixture-target-rev",
+    "target_scope": {
+      "lot_id": "fixture-lot",
+      "component_id": "fixture-component"
+    },
+    "world_id": "fixture-world",
+    "run_id": "fixture-run",
+    "branch_id": "fixture-branch",
+    "base_revision": "fixture-core-rev",
+    "expected_revision": "fixture-core-rev",
+    "decision_context_version": "fixture-context-v1",
+    "authority": {
+      "policy_version": "fixture-policy-v1",
+      "required_approver_roles": [
+        "fixture-role"
+      ],
+      "required_approval_count": 1
+    },
+    "policy_version": "fixture-policy-v1",
+    "expires_at": "2026-12-22T00:00:00Z",
+    "idempotency_key": "fixture-command-key",
+    "route_visit_id": "fixture-visit",
+    "operation_id": "fixture-operation",
+    "requested_by": "fixture-principal"
+  },
+  "presentation": {
+    "summary": "Synthetic contract fixture only",
+    "reason": "No real approval request exists.",
+    "evidence_refs": [
+      "fixture-evidence"
+    ],
+    "counter_evidence_refs": [],
+    "alternatives": [
+      "hold"
+    ],
+    "unknowns": [
+      "fixture-only"
+    ],
+    "risk_summary": "Fixture risk summary",
+    "reversibility": "COMPENSATABLE"
+  },
+  "binding_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "decisions": []
+}

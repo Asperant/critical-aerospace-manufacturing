@@ -1666,3 +1666,26 @@ Selection rules:
 - Every run, including failed runs, is tracked in MLflow.
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
+
+## CHG-107 — authenticated AI invocation and durable approval application boundaries
+
+CHG-107 authorizes versioned inbound application contracts and implementations
+for the existing AI and HITL components. AI callers must be authenticated by the
+existing Keycloak issuer. Human ActorContext is derived only from a verified
+human principal or a separately verified, audience-bound delegation assertion;
+request-body identities, roles, permissions and approval claims are never trusted.
+AI remains READ, SIMULATE and PROPOSE only.
+
+The HITL service exposes immutable approval requests, human decisions and
+Core-scoped verification/consumption interfaces. Automation is the only request
+producer. Human identity and roles are verified at the BFF/HITL boundary; the BFF
+is not the request producer. Requests bind exact proposal/action/target revisions,
+WorldID, run, branch, policy, required authority/quorum, expiry and idempotency.
+Decisions are append-only and replay protected. Verification, consumption, Core
+execution and effect verification remain separate facts.
+
+No broad service grant or role assignment is implied. Exact client, audience and
+scope bindings are recorded in the affected service-client registries and must
+pass live identity-provider readback before integration acceptance. CHG-106's
+Core reader boundary remains intact. The change enables independent consumer
+implementation but does not declare any dependency or WP accepted.

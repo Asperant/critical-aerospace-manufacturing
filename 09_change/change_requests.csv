@@ -92,3 +92,4 @@ CHG-102,Define immutable bound schedule approval requests,C3,CR-3,Asrın,APPROVE
 CHG-103,Bind Core scheduling facts to the durable Twin snapshot producer,C3,CR-3,Asrın,APPROVED,APPROVED,WP-TWIN-003
 CHG-104,Assign serving of promoted Vision ModelPackages to WP-VIS-007,C2,CR-2,Selman,APPROVED,APPROVED,WP-VIS-007
 CHG-105,Govern the WP-VDATA-005 Vision model-selection campaign and a model-agnostic serving runtime,C2,CR-2,Selman,APPROVED,APPROVED,WP-VDATA-005
+CHG-107,Define authenticated AI invocation and durable approval application boundaries,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AI-006 / WP-HITL-005

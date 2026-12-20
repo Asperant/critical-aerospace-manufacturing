@@ -15,11 +15,14 @@ append result is within the caller's transaction; the protected effect must wait
 until that transaction commits. The store does not replace observability logs
 and stores no secret credentials.
 
-This is a component contract and storage adapter. The repository has no
-integrated approval service or complete producer/command/effect verifier wiring
-on the current main revision. Authentication, authorization, policy evaluation,
-protected-action catalog coverage, service migration registration, and the
-AV-SCEN-01 / TEST-SEC-AUDIT real-runtime checks remain integration obligations.
+This is a component contract and storage adapter. CHG-107 defines versioned
+approval-request, human-decision, and trusted Core verification v2 schemas in
+`contracts/`; they are registered centrally. The repository still has no
+integrated approval application service or complete producer/command/effect
+verifier wiring on this revision. Authentication, authorization, policy
+evaluation, protected-action catalog coverage, service migration registration,
+and the AV-SCEN-01 / TEST-SEC-AUDIT real-runtime checks remain implementation
+and integration obligations.
 The migration is not applied to a shared database here, and this component does
 not claim 100% system-wide protected-action coverage.
 The owning deployment must grant the designated service role only the required
@@ -59,3 +62,16 @@ receipt's expiry; a retry after expiry may only return an already-persisted
 Core outcome under the same idempotency key. No distributed transaction or
 cross-service atomicity is implied. The owning service must commit the database
 transaction before it transmits the consumption receipt to its caller.
+
+## CHG-107 application contracts
+
+The create contract does not accept requester or approver identity fields. The
+application service must derive the Automation requester from verified service
+authentication plus verified actor delegation, and derive a human decision
+actor from a verified human principal plus the BFF's authenticated delegation.
+The response binds exact action, proposal, target revision, world, run, branch,
+policy, quorum, expiry and idempotency. These schemas do not turn an approval
+into command execution.
+
+Files named `*.synthetic.json` are registry schema fixtures only. They represent
+no actual request, human decision, verification, or acceptance evidence.

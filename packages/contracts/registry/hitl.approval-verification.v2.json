@@ -1,0 +1,38 @@
+{
+  "contract_id": "hitl.approval-verification.v2",
+  "name": "Exact Core approval verification v2",
+  "contract_type": "QUERY",
+  "version": 2,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "hitl-approval-service",
+  "declared_consumers": [
+    "Manufacturing Core"
+  ],
+  "purpose": "Exact Core approval verification v2",
+  "input_schema": {
+    "path": "packages/approval-audit/contracts/v2/approval-verification-request.v2.schema.json",
+    "sha256": "4fa8bf9767bb45cc60ef06607cfd7a5a8048eba4313eef68e175e158ac5f9cff"
+  },
+  "output_schema": {
+    "path": "packages/approval-audit/contracts/v2/approval-verification-result.v2.schema.json",
+    "sha256": "da3df5955d86abf19ac8229c005c6e34a5c3d748564b241f86b998b8ae7eb70f"
+  },
+  "fixtures": [
+    {
+      "path": "packages/approval-audit/contracts/v2/approval-verification-result.synthetic.json",
+      "sha256": "532e79b1a94b00717568daad4aac79c4977fc539bef738fc4251679cf8d63c72"
+    }
+  ],
+  "authority_level": "Read-only verified human quorum; not consumption or command execution",
+  "sync_semantics": "SYNC",
+  "security_classification": "Protected approval binding and actor IDs; no credentials or Oracle state",
+  "semantics": {
+    "identity": "authenticated_consumer_id is derived from verified Core service authentication, never from the body.",
+    "binding": "Exact action, proposal, target, revision, WorldID, run, branch, policy, expiry and idempotency binding.",
+    "semantics": "Verification is read-only. The separate consumption receipt proves only HITL consumption; Core owns command idempotency and effect verification."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

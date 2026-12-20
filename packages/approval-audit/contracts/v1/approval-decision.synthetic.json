@@ -1,0 +1,14 @@
+{
+  "schema_version": "approval-decision.v1",
+  "decision_id": "00000000-0000-4000-8000-000000000002",
+  "approval_request_id": "00000000-0000-4000-8000-000000000001",
+  "request_revision": 1,
+  "binding_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "decision": "REJECTED",
+  "reason": "Synthetic schema fixture; not a human decision.",
+  "idempotency_key": "fixture-decision-key",
+  "approver_id": "fixture-human",
+  "approver_role": "fixture-role",
+  "policy_version": "fixture-policy-v1",
+  "decided_at": "2026-12-21T12:01:00Z"
+}
