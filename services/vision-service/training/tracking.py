@@ -169,9 +169,16 @@ def register(run_id: str, package_id: str, version: str) -> int:
     onnx = run.data.tags.get("onnx_sha256")
     if not onnx:
         raise TrackingError("run has no logged ONNX artifact")
-    mv = mlflow.register_model(
-        f"runs:/{run_id}/onnx/model.onnx",
+    # MLflow 3 resolves ``runs:/`` sources only for logged models; the ONNX is a
+    # plain run artifact, so the version is created from its artifact URI.
+    try:
+        client.get_registered_model(package_id)
+    except mlflow.exceptions.MlflowException:
+        client.create_registered_model(package_id)
+    mv = client.create_model_version(
         package_id,
+        f"{run.info.artifact_uri}/onnx/model.onnx",
+        run_id=run_id,
         tags={"package_version": version, "onnx_sha256": onnx},
     )
     client.set_registered_model_alias(package_id, "promoted", mv.version)

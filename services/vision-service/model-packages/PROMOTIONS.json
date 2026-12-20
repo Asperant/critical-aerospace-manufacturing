@@ -1,0 +1,21 @@
+{
+  "schema": "vision.model-promotion-register/v1",
+  "promotions": [
+    {
+      "package": "vision-sv-defect-detector@1.1.0",
+      "promoted_at": "2026-12-20T11:16:42Z",
+      "promoted_by": "Selman Özdemir",
+      "criteria": [
+        {"metric": "/metrics/class_agnostic/ap50", "op": ">=", "value": 0.85},
+        {"metric": "/metrics/image_level/auroc", "op": ">=", "value": 0.95}
+      ],
+      "evaluation_sha256": "5a2c3bf99047db36454c7d353f38d3f8d86bc8514829621f0725a32cf3edb000",
+      "mlflow": {
+        "registered_model": "vision-sv-defect-detector",
+        "registered_version": 1,
+        "run_id": "8259ac8d97064dea968bbc27d5b59809"
+      },
+      "supersedes": null
+    }
+  ]
+}
