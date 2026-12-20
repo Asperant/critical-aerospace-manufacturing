@@ -5,8 +5,11 @@
     "vision-baseline-local-deviation@1.1.0": "763766b791f224498cb9c90fcbbeff8af59f94c1bd92f3652cd65e049e5711cc",
     "vision-ksdd2-anomaly-patchcore@1.0.0": "cb020499c85c1a774246f1619839ccf42d6ba404bb04fc1187587814af782cd7",
     "vision-ksdd2-defect-classifier@1.0.0": "5679164e5542fc282f5ed486b09e48b688d9a872c9a9b204c59ebe994ddd4029",
+    "vision-ksdd2-defect-classifier@1.1.0": "8cd1bc35641f4813ad44d2025fb1129b17c3faa93529d09f09898a5e06339c1a",
     "vision-ksdd2-defect-detector@1.0.0": "7050460b052e381c12d2d91ff4c8123da1c9f4a78a0b814a14372bd97a93f267",
+    "vision-ksdd2-defect-detector@1.1.0": "3fecaa777a0a5a2a3f74f9b1fb46f85aba51ab02d97113b99b8357625c57a007",
     "vision-ksdd2-defect-segmenter@1.0.0": "bf4f5de2ecd834391e85f1e8cf65e3f9296b98a17780ed314bcc2ad089ede044",
+    "vision-ksdd2-defect-segmenter@1.1.0": "3fc6b18437fed3699ad5dd05f8da0f38d523700e10015f1ab3de9ddcc7e58c5a",
     "vision-sv-defect-detector@1.0.0": "8bcb31ea40dfa3f15ec6b6126ea89153d35cdf5c40e1a5aa82f5a5a4a580a4b8",
     "vision-sv-defect-detector@1.1.0": "8caaf1e277f5e0448d6a77115a3f7536156da88f0028210f23e27570ae6874e3",
     "vision-sv-ood-knn@1.0.0": "46e8b7d99e87f497cba2800984cc526a77065a5eee12e2065fd5bdf0cc10cbe6"
