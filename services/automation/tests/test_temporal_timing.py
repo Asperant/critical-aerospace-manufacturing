@@ -9,12 +9,14 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from automation import WorkflowState
 from automation.temporal_activities import ProtectedActionActivities
 from automation.temporal_workflow import ApprovalWaits, ProtectedActionWorkflow
+from google.protobuf.timestamp_pb2 import Timestamp
 from temporal_server import Engine
 from temporalio import workflow
 from temporalio.api.enums.v1 import EventType
@@ -41,7 +43,7 @@ def _capture(caplog: pytest.LogCaptureFixture) -> None:
 def assert_adds_up(timing: dict[str, Any]) -> None:
     assert timing["timing_valid"] is True
     assert timing["approval_wait_seconds"] >= 0 and timing["other_seconds"] >= 0
-    assert timing["elapsed_seconds"] == pytest.approx(
+    assert timing["observed_seconds"] == pytest.approx(
         timing["approval_wait_seconds"] + timing["other_seconds"]
     )
 
@@ -56,9 +58,9 @@ def observed(*changes: tuple[str, int]) -> ApprovalWaits:
     return waits
 
 
-def test_each_wait_is_counted_once_and_elapsed_is_wait_plus_the_rest() -> None:
+def test_each_wait_is_counted_once_and_observed_is_wait_plus_the_rest() -> None:
     waits = observed(
-        ("RUNNING", 0),
+        ("RUNNING", 7),  # the sequence is measured from here
         (WAITING, 10),
         ("RUNNING", 40),
         ("WAITING:WAITING_FOR_TIMER", 50),  # a verification delay
@@ -67,31 +69,71 @@ def test_each_wait_is_counted_once_and_elapsed_is_wait_plus_the_rest() -> None:
         (WAITING, 105),  # re-entering closes before it opens
         ("COMPLETED", 125),
     )
-    assert waits.report(START) == {
+    assert waits.report() == {
         "timing_valid": True,
         "approval_wait_intervals": 3,
-        "elapsed_seconds": 125.0,
+        "observed_seconds": 118.0,
         "approval_wait_seconds": 55.0,
-        "other_seconds": 70.0,
+        "other_seconds": 63.0,
     }
 
 
 @pytest.mark.parametrize(
-    ("changes", "started"),
+    "changes",
     [
-        # Counted as it is, this would be 60 seconds of waiting in 50 elapsed.
-        (((WAITING, 10), ("RUNNING", 40), (WAITING, 20), ("COMPLETED", 50)), 0),
-        (((WAITING, 10), ("COMPLETED", 5)), 0),
-        ((("RUNNING", 10), ("COMPLETED", 20)), 15),  # before the start itself
+        # Counted as it is, this would be 60 seconds of waiting in 40 observed.
+        ((WAITING, 10), ("RUNNING", 40), (WAITING, 20), ("COMPLETED", 50)),
+        ((WAITING, 10), ("COMPLETED", 5)),
+        (("RUNNING", 10), ("COMPLETED", 5)),
     ],
-    ids=["overlapping-waits", "inside-a-wait", "before-the-start"],
+    ids=["overlapping-waits", "inside-a-wait", "outside-a-wait"],
 )
 def test_a_clock_that_steps_back_gives_no_durations(
-    changes: tuple[tuple[str, int], ...], started: int
+    changes: tuple[tuple[str, int], ...],
 ) -> None:
-    timing = observed(*changes).report(START + timedelta(seconds=started))
+    timing = observed(*changes).report()
     assert set(timing) == {"timing_valid", "approval_wait_intervals"}
     assert timing["timing_valid"] is False
+
+
+#: 3000-01-01T00:00:00.001Z. The shared test server reaches such years by skipping time.
+FAR_FUTURE_NS = 32_503_680_000_001_000_000
+
+
+def test_a_far_future_clock_is_not_read_as_a_step_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The SDK makes ``Info.start_time`` and ``now()`` from the same nanoseconds by
+    two conversions, which disagree by microseconds at such values."""
+    stamp = Timestamp()
+    stamp.FromNanoseconds(FAR_FUTURE_NS)
+    start_time = stamp.ToDatetime().replace(tzinfo=UTC)  # as Info.start_time
+    first = datetime.fromtimestamp(FAR_FUTURE_NS / 1e9, UTC)  # as workflow.now()
+    assert first < start_time  # the clock condition under test
+    later = [first + timedelta(seconds=seconds) for seconds in (0, 0, 1, 31)]
+    records: list[dict[str, Any]] = []
+
+    def info(*_: object, extra: dict[str, Any]) -> None:
+        records.append(extra["automation_timing"])
+
+    monkeypatch.setattr(workflow, "now", iter(later).__next__)
+    monkeypatch.setattr(
+        workflow, "info", lambda: SimpleNamespace(start_time=start_time)
+    )
+    monkeypatch.setattr(workflow, "logger", SimpleNamespace(info=info))
+    instance = ProtectedActionWorkflow()
+    for state in ("CREATED", "RUNNING", WAITING, "CANCELLED"):
+        instance._observe(state)
+    assert records == [
+        {
+            "end_state": "CANCELLED",
+            "timing_valid": True,
+            "approval_wait_intervals": 1,
+            "observed_seconds": 31.0,
+            "approval_wait_seconds": 30.0,
+            "other_seconds": 1.0,
+        }
+    ]
 
 
 class Raises(logging.Filter):

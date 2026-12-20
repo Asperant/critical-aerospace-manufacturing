@@ -221,9 +221,9 @@ do not exist.
 
 **Concurrency and timing (WP-AUTO-007).** When an instance that ran the action sequence ends,
 the workflow logs one `automation_timing` record on the `temporalio.workflow` logger:
-`end_state`, `elapsed_seconds` since the engine started the instance, `approval_wait_seconds`,
-`approval_wait_intervals` and `other_seconds`. It reads the engine's clock, adds no command or
-history event and is silent on replay; a re-executed workflow task can log it again. If that clock
+`end_state`, `observed_seconds` from the first to the last lifecycle change, `approval_wait_seconds`,
+`approval_wait_intervals` and `other_seconds`. It reads the workflow's clock, not the engine's
+start time, adds no command or history event and is silent on replay; a re-executed workflow task can log it again. If that clock
 steps back, `timing_valid` is false and the three durations are omitted. An error while observing or
 logging drops the record without touching the action; a log handler that blocks is not isolated. A wait
 includes any time no worker was available, so it is not human think time. `other_seconds`

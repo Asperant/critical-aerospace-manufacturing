@@ -24,10 +24,11 @@ the single argument the start helper sends; a start with two or more arguments, 
 signal and activity arguments, are still decoded by the SDK.
 
 When an instance that ran the action sequence ends, one log record states how long
-it took and how much of that was spent waiting for approval (WP-AUTO-007). It is
-an observation on the engine's clock: it schedules nothing, adds no history event
-and is silent on replay. The wait also holds any time the worker was down, so it is
-not human think time, and the rest is not a control-plane overhead figure. An
+that sequence was observed, from its first to its last lifecycle change, and how much
+of that was spent waiting for approval (WP-AUTO-007). It is an observation on the
+workflow's clock, not the engine's start time: it schedules nothing, adds no history
+event and is silent on replay. The wait also holds any time the worker was down, so
+it is not human think time, and the rest is not a control-plane overhead figure. An
 error while observing or logging drops the record and changes nothing else; a log
 handler that blocks is not isolated. A clock that steps back omits the durations.
 """
@@ -96,8 +97,10 @@ _ENDED = frozenset(
 class ApprovalWaits:
     """Time spent in the approval-wait state, on the caller's clock.
 
-    Every state change closes an open interval. A clock that steps back makes the
-    durations unreliable for good: they are dropped, not corrected or estimated.
+    Every state change closes an open interval. A clock that steps back between two
+    changes makes the durations unreliable for good: they are dropped, not corrected
+    or estimated. All instants must come from one source; the SDK's ``start_time``
+    and ``now`` convert the same instant differently by a few microseconds.
     """
 
     def __init__(self) -> None:
@@ -121,23 +124,21 @@ class ApprovalWaits:
             self.intervals += 1
             self._since = now
 
-    def report(self, started: datetime) -> dict[str, Any]:
-        """Durations up to the last state change, only while the clock never
-        stepped back; elapsed is then the approval wait plus the rest."""
+    def report(self) -> dict[str, Any]:
+        """Durations from the first to the last state change, only while the clock
+        never stepped back; observed is then the approval wait plus the rest."""
         timing: dict[str, Any] = {
             "timing_valid": False,
             "approval_wait_intervals": self.intervals,
         }
         if self._stepped_back or self._first is None or self._last is None:
             return timing
-        if self._first < started:
-            return timing
-        elapsed = self._last - started
+        observed = self._last - self._first
         return timing | {
             "timing_valid": True,
-            "elapsed_seconds": elapsed.total_seconds(),
+            "observed_seconds": observed.total_seconds(),
             "approval_wait_seconds": self._total.total_seconds(),
-            "other_seconds": (elapsed - self._total).total_seconds(),
+            "other_seconds": (observed - self._total).total_seconds(),
         }
 
 
@@ -374,9 +375,7 @@ class ProtectedActionWorkflow:
         try:
             self._waits.enter(state, workflow.now())
             if state in _ENDED:
-                timing = {"end_state": state} | self._waits.report(
-                    workflow.info().start_time
-                )
+                timing = {"end_state": state} | self._waits.report()
                 workflow.logger.info(
                     "protected action timing %s",
                     timing,
