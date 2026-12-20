@@ -14,3 +14,10 @@ jsonschema==4.26.0
 pyyaml==6.0.4
 psycopg[binary]==3.3.9
 nats-py==2.17.0
+mlflow==3.16.1  # tracking.py (WP-VDATA-004)
+# WP-VDATA-005 campaign (CHG-105)
+scikit-learn==1.9.1  # classical.py gradient-boosted trees
+# anomalib (Apache-2.0) for EfficientAD-S; install with an override that drops its
+# opencv-python-headless dependency (it would overwrite the cv2 of opencv-python):
+#   uv pip install anomalib==2.9.1 --override <(echo "opencv-python-headless; sys_platform == 'never'")
+anomalib==2.9.1

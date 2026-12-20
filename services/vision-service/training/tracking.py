@@ -53,6 +53,8 @@ TRAINING_CODE = (
     "services/vision-service/training/nets.py",
     "services/vision-service/training/torch_train.py",
     "services/vision-service/training/classical.py",
+    "services/vision-service/training/anomaly_train.py",
+    "services/vision-service/training/anomaly.py",
     "services/vision-service/training/evaluate.py",
     "services/vision-service/training/segment.py",
 )
