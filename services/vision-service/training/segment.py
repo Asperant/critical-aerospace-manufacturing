@@ -178,7 +178,9 @@ def _iou(c: np.ndarray[Any, Any]) -> float:
 
 
 def evaluate(
-    prepared: Path, runner: Callable[[np.ndarray[Any, Any]], np.ndarray[Any, Any]]
+    prepared: Path,
+    runner: Callable[[np.ndarray[Any, Any]], np.ndarray[Any, Any]],
+    partition: str = "FINAL_TEST",
 ) -> dict[str, Any]:
     def load(
         role: str,
@@ -190,7 +192,8 @@ def evaluate(
         return smaps, masks
 
     cal_s, cal_m = load("val")
-    fin_s, fin_m = load("final")
+    # DEV is the model-selection partition (CHG-105); FINAL_TEST is sealed (FBC-01).
+    fin_s, fin_m = load("final" if partition == "FINAL_TEST" else "dev")
     grid = sorted(
         {round(float(v), 2) for s in cal_s for v in np.unique(s) if v > 0} | {0.25}
     )
@@ -234,7 +237,7 @@ def evaluate(
             "defect_pixels": int(px_y.sum()),
         },
         "image_level": image_level,
-        "final_images": len(fin_s),
+        ("final_images" if partition == "FINAL_TEST" else "dev_images"): len(fin_s),
         "calibration_images": len(cal_s),
     }
 
@@ -245,6 +248,9 @@ def main() -> None:
     parser.add_argument("model", help="ONNX path, or 'baseline'")
     parser.add_argument("out", type=Path)
     parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument(
+        "--partition", choices=["DEV", "FINAL_TEST"], default="FINAL_TEST"
+    )
     args = parser.parse_args()
     manifest = json.loads((args.prepared / "prepare.json").read_text())
     if args.model == "baseline":
@@ -264,11 +270,14 @@ def main() -> None:
         "task": "ksdd2-segment",
         **model_id,
         "split": manifest["split"],
+        "partition": args.partition,
         "dataset_version": manifest["dataset_version"],
         "final_test_digest": manifest["final_test_digest"],
         "classes": ["defect"],
-        "threshold_selection": "max pixel Dice on CALIBRATION, applied unchanged to FINAL_TEST",
-        **evaluate(args.prepared, runner),
+        "threshold_selection": (
+            f"max pixel Dice on CALIBRATION, applied unchanged to {args.partition}"
+        ),
+        **evaluate(args.prepared, runner, args.partition),
     }
     args.out.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))

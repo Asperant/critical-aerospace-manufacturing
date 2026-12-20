@@ -5,8 +5,11 @@ Partitions are read only through ``vision_service.splits.samples_for``:
 
 - ``train`` <- TRAIN (purpose TRAINING)
 - ``val``   <- CALIBRATION (purpose CALIBRATION; early stopping/threshold choice)
+- ``dev``   <- DEV (purpose MODEL_SELECTION), only for split versions that have a
+  DEV partition (CHG-105); model, size and resolution selection reads it.
 - ``final`` <- FINAL_TEST (purpose FINAL_EVALUATION), written to a separate
-  directory that no training config references.
+  directory that no training config references. For a split with DEV it is not
+  written at all unless ``--with-final`` is given (FBC-01, after F3/F4).
 
 ``require_no_final`` is called on the train+val list. Every source file is checked
 against its DatasetVersion sample hash before use, so a changed or substituted
@@ -38,7 +41,12 @@ import cv2
 import numpy as np
 from vision_service.datasets import load_catalog
 from vision_service.public_import import pair_digest
-from vision_service.splits import load_splits, require_no_final, samples_for
+from vision_service.splits import (
+    SplitManifest,
+    load_splits,
+    require_no_final,
+    samples_for,
+)
 from vision_service.synthetic import OOD_FAMILIES, TRAINING_CLASSES, generate
 
 ROLES = (("train", "TRAINING", "TRAIN"), ("val", "CALIBRATION", "CALIBRATION"))
@@ -96,17 +104,38 @@ def _yolo_polygon(polygon: np.ndarray[Any, Any], width: int, height: int) -> str
     return f"0 {points}"
 
 
+def _roles(split: SplitManifest, with_final: bool) -> dict[str, tuple[str, ...]]:
+    """Partition members per output role; FINAL_TEST only when it may be written."""
+    roles = {role: samples_for(split, purpose, part) for role, purpose, part in ROLES}
+    if split.members("DEV"):
+        roles["dev"] = samples_for(split, "MODEL_SELECTION", "DEV")
+    require_no_final(split, [m for names in roles.values() for m in names])
+    if with_final or not split.members("DEV"):
+        roles["final"] = samples_for(split, "FINAL_EVALUATION", "FINAL_TEST")
+    return roles
+
+
+def _data_yaml(out: Path, roles: dict[str, tuple[str, ...]], names: str) -> None:
+    dev = "test: images/dev\n" if "dev" in roles else ""
+    (out / "data.yaml").write_text(
+        f"path: {out / 'data'}\ntrain: images/train\nval: images/val\n{dev}names:\n{names}"
+    )
+
+
 def prepare_ksdd2(
-    root: Path, split_key: str, source: Path, out: Path, task: str
+    root: Path,
+    split_key: str,
+    source: Path,
+    out: Path,
+    task: str,
+    with_final: bool = False,
 ) -> dict[str, Any]:
     splits = load_splits(root)
     split = splits[split_key]
     _, versions = load_catalog(root)
     hashes = {s["name"]: s["sha256"] for s in versions[split.dataset_version].samples}
     labels = {s["name"]: s["label"] for s in versions[split.dataset_version].samples}
-    roles = {role: samples_for(split, purpose, part) for role, purpose, part in ROLES}
-    require_no_final(split, [*roles["train"], *roles["val"]])
-    roles["final"] = samples_for(split, "FINAL_EVALUATION", "FINAL_TEST")
+    roles = _roles(split, with_final)
     counts: dict[str, dict[str, int]] = {}
     for role, names in roles.items():
         base = out / ("final_eval" if role == "final" else "data")
@@ -154,9 +183,7 @@ def prepare_ksdd2(
                 counts[role]["boxes"] += len(lines)
             counts[role]["images"] += 1
     if task in ("ksdd2-detect", "ksdd2-segment"):
-        (out / "data.yaml").write_text(
-            f"path: {out / 'data'}\ntrain: images/train\nval: images/val\nnames:\n  0: defect\n"
-        )
+        _data_yaml(out, roles, "  0: defect\n")
     return {
         "task": task,
         "split": split_key,
@@ -166,7 +193,9 @@ def prepare_ksdd2(
     }
 
 
-def prepare_sv(root: Path, split_key: str, out: Path) -> dict[str, Any]:
+def prepare_sv(
+    root: Path, split_key: str, out: Path, with_final: bool = False
+) -> dict[str, Any]:
     splits = load_splits(root)
     split = splits[split_key]
     _, versions = load_catalog(root)
@@ -174,9 +203,7 @@ def prepare_sv(root: Path, split_key: str, out: Path) -> dict[str, Any]:
     assert version.generator is not None
     images = {i.name: i for i in generate(**version.generator["config"])}
     expected = {s["name"]: s["sha256"] for s in version.samples}
-    roles = {role: samples_for(split, purpose, part) for role, purpose, part in ROLES}
-    require_no_final(split, [*roles["train"], *roles["val"]])
-    roles["final"] = samples_for(split, "FINAL_EVALUATION", "FINAL_TEST")
+    roles = _roles(split, with_final)
     counts: dict[str, dict[str, int]] = {}
     for role, names in roles.items():
         base = out / ("final_eval" if role == "final" else "data")
@@ -207,9 +234,7 @@ def prepare_sv(root: Path, split_key: str, out: Path) -> dict[str, Any]:
                 json.dumps({n: images[n].family for n in names}, indent=0)
             )
     names = "".join(f"  {i}: {c}\n" for i, c in enumerate(TRAINING_CLASSES))
-    (out / "data.yaml").write_text(
-        f"path: {out / 'data'}\ntrain: images/train\nval: images/val\nnames:\n{names}"
-    )
+    _data_yaml(out, roles, names)
     return {
         "task": "sv-detect",
         "split": split_key,
@@ -229,19 +254,34 @@ def main() -> None:
         "--datasets-root", type=Path, default=Path("services/vision-service/datasets")
     )
     parser.add_argument("--source", type=Path, help="extracted KolektorSDD2 directory")
+    parser.add_argument(
+        "--split",
+        help="SplitManifest key (default: version 1 of the task's split, as released)",
+    )
+    parser.add_argument(
+        "--with-final",
+        action="store_true",
+        help="also write FINAL_TEST for a split with DEV (FBC-01 only, after F3/F4)",
+    )
     args = parser.parse_args()
     if args.out.exists():
         shutil.rmtree(args.out)
     args.out.mkdir(parents=True)
     if args.task == "sv-detect":
-        result = prepare_sv(args.datasets_root, "vision-synthetic-sv-split@1", args.out)
+        result = prepare_sv(
+            args.datasets_root,
+            args.split or "vision-synthetic-sv-split@1",
+            args.out,
+            args.with_final,
+        )
     else:
         result = prepare_ksdd2(
             args.datasets_root,
-            "kolektorsdd2-official@1",
+            args.split or "kolektorsdd2-official@1",
             args.source,
             args.out,
             args.task,
+            args.with_final,
         )
     manifest = json.dumps(result, indent=1, sort_keys=True)
     (args.out / "prepare.json").write_text(manifest + "\n")
