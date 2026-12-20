@@ -103,12 +103,17 @@ The Vision WPs did not follow that order:
 - `vision_service.promotion` checks the append-only register `model-packages/PROMOTIONS.json`. A promotion entry passes only if:
   - the package is a committed, locked v2 package with a closed lineage and passing parity;
   - the evaluation sha256 is the same one the package pins;
-  - at least one explicit criterion is given, and every criterion holds on that report;
+  - it names a *selection* report measured on CALIBRATION or DEV, for the same ONNX and package split;
+  - at least one explicit criterion is given, and every criterion holds on the selection report;
+  - the FINAL_TEST evaluation report is pinned as a measurement only, and no criterion is checked against it (01: FINAL_TEST may measure a decision, not make it);
   - the package has not been promoted before, and `supersedes` names an earlier promotion of the same package;
   - the MLflow registration mirrors the same package and training run.
 - CI compares the register with the merge base, so entries can only be appended.
 - `tracking.py register` mirrors a promotion into the MLflow Model Registry, under the `promoted` alias.
 - Tests: `services/vision-service/tests/test_promotion.py` (TEST-VDATA-004-001).
+- **Interim exception.** `vision-sv-defect-detector@1.1.0` (the first promotion) has no selection report: its criteria were decided on FINAL_TEST numbers.
+  - The gate names it in `PRE_PROTOCOL_INTERIM`, and the set is never extended.
+  - The entry reports `interim: true`. It is valid for serving only, until a selection-based promotion supersedes it.
 
 ## First promotion: vision-sv-defect-detector@1.1.0
 
