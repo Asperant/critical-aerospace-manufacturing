@@ -29,6 +29,24 @@ still pending.
   - The gate checks that this record names the same run and the same best-weight sha256.
   - The package is added to `LOCK.json`.
 
+## KSDD2 models retrained under MLflow (1.1.0)
+
+The detector, classifier and segmenter were retrained on KolektorSDD2 under MLflow with the 1.0.0 recipe and seed. The training records are `training/ksdd2-*.json`.
+
+| Package | MLflow run | Tensors | FINAL_TEST metrics | Parity |
+|---|---|---|---|---|
+| vision-ksdd2-defect-detector@1.1.0 | `dc141dc0…` | 499/499 bitwise equal | 28 compared, max diff 0.0 | PASS |
+| vision-ksdd2-defect-classifier@1.1.0 | `6fa8fd9a…` | 236/236 bitwise equal | 17 compared, max diff 0.0 | PASS |
+| vision-ksdd2-defect-segmenter@1.1.0 | `e4d186c7…` | 561/561 bitwise equal | 27 compared, max diff 0.0 | PASS |
+
+- **Verdict (`repro/ksdd2-*.json`): BITWISE for all three.** The per-epoch curves are identical except for wall time, and the operating thresholds selected on CALIBRATION are unchanged.
+- **Code hashes.** The `prepare.py`, `train.py` and `tracking.py` hashes are the ones the MLflow run recorded. The other scripts are the committed, unchanged files.
+- **Training host load.** The shared host was heavily loaded (load ~20), so the detector took about 3.5 h instead of 24 min. The result was not affected.
+- **Data and rights.** KolektorSDD2 is public real data (Lane A) under CC BY-NC-SA 4.0. Its use is non-commercial research only.
+- **Scope of this check.** It confirms that the 1.0.0 results reproduce. It is not a new evaluation.
+
+With the SV detector, all four YOLO models of WP-VIS-002/003 now reproduce bitwise under MLflow tracking.
+
 ## Promotion gate
 
 - `vision_service.promotion` checks the append-only register `model-packages/PROMOTIONS.json`. A promotion entry passes only if:

@@ -20,10 +20,13 @@ REPO = Path(__file__).resolve().parents[3]
 DETECTOR = "vision-ksdd2-defect-detector"
 PACKAGES = {
     "vision-ksdd2-defect-classifier@1.0.0",
+    "vision-ksdd2-defect-classifier@1.1.0",
     "vision-ksdd2-defect-detector@1.0.0",
+    "vision-ksdd2-defect-detector@1.1.0",
     "vision-sv-defect-detector@1.0.0",
     "vision-sv-defect-detector@1.1.0",
     "vision-ksdd2-defect-segmenter@1.0.0",
+    "vision-ksdd2-defect-segmenter@1.1.0",
     "vision-ksdd2-anomaly-patchcore@1.0.0",
     "vision-sv-ood-knn@1.0.0",
 }
