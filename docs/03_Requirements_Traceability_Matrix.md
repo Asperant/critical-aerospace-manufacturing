@@ -6327,6 +6327,7 @@ NFR-CAP-008:
   meta: {class: A1, owner: Batu, anchor: "01 Item82 NFR-CAP-008 L171441"}
   DERIVED_FROM: [ITEM-18, ITEM-51]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW]
+  REALIZED_BY: {surface: "concurrent durable protected-action workflow instances", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_concurrency.py"}
   MEASUREMENT: {metric: "simultaneously active/waiting workflows; lost state; duplicate effects", threshold: "50 workflows; lost = 0; duplicates = 0", workload: "workflow concurrency profile", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
   VERIFIED_BY: [BENCH-PERF-WF, RES-DUP-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED

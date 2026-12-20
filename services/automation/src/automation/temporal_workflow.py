@@ -22,6 +22,14 @@ a typed argument before ``run``, where an error fails the workflow task for ever
 An input that cannot be decoded ends the workflow as ``MalformedInput``. This covers
 the single argument the start helper sends; a start with two or more arguments, and
 signal and activity arguments, are still decoded by the SDK.
+
+When an instance that ran the action sequence ends, one log record states how long
+it took and how much of that was spent waiting for approval (WP-AUTO-007). It is
+an observation on the engine's clock: it schedules nothing, adds no history event
+and is silent on replay. The wait also holds any time the worker was down, so it is
+not human think time, and the rest is not a control-plane overhead figure. An
+error while observing or logging drops the record and changes nothing else; a log
+handler that blocks is not isolated. A clock that steps back omits the durations.
 """
 
 from __future__ import annotations
@@ -46,7 +54,9 @@ from automation.workflow import (
     Signal,
     SignalKind,
     SubmitReport,
+    WaitReason,
     WorkflowResult,
+    WorkflowState,
     run_protected_action,
 )
 from automation.workflow_context import ContextError, WorkflowContext
@@ -69,6 +79,66 @@ _DURATIONS = (
     "activity_timeout_seconds",
     "submit_timeout_seconds",
 )
+_APPROVAL_WAIT = (
+    f"{WorkflowState.WAITING.value}:{WaitReason.WAITING_FOR_APPROVAL.value}"
+)
+_ENDED = frozenset(
+    state.value
+    for state in (
+        WorkflowState.COMPLETED,
+        WorkflowState.FAILED,
+        WorkflowState.CANCELLED,
+        WorkflowState.MANUAL_INTERVENTION_REQUIRED,
+    )
+)
+
+
+class ApprovalWaits:
+    """Time spent in the approval-wait state, on the caller's clock.
+
+    Every state change closes an open interval. A clock that steps back makes the
+    durations unreliable for good: they are dropped, not corrected or estimated.
+    """
+
+    def __init__(self) -> None:
+        self.intervals = 0
+        self._total = timedelta(0)
+        self._stepped_back = False
+        self._first: datetime | None = None
+        self._last: datetime | None = None
+        self._since: datetime | None = None
+
+    def enter(self, state: str, now: datetime) -> None:
+        if self._last is None:
+            self._first = now
+        elif now < self._last:
+            self._stepped_back = True
+        self._last = now
+        if self._since is not None:
+            self._total += now - self._since
+            self._since = None
+        if state == _APPROVAL_WAIT:
+            self.intervals += 1
+            self._since = now
+
+    def report(self, started: datetime) -> dict[str, Any]:
+        """Durations up to the last state change, only while the clock never
+        stepped back; elapsed is then the approval wait plus the rest."""
+        timing: dict[str, Any] = {
+            "timing_valid": False,
+            "approval_wait_intervals": self.intervals,
+        }
+        if self._stepped_back or self._first is None or self._last is None:
+            return timing
+        if self._first < started:
+            return timing
+        elapsed = self._last - started
+        return timing | {
+            "timing_valid": True,
+            "elapsed_seconds": elapsed.total_seconds(),
+            "approval_wait_seconds": self._total.total_seconds(),
+            "other_seconds": (elapsed - self._total).total_seconds(),
+        }
 
 
 def _positive_duration(value: object, name: str) -> timedelta:
@@ -294,6 +364,26 @@ class ProtectedActionWorkflow:
     def __init__(self) -> None:
         self._signals: deque[Signal] = deque()
         self._lifecycle: list[str] = []
+        self._waits: ApprovalWaits | None = ApprovalWaits()
+
+    def _observe(self, state: str) -> None:
+        self._lifecycle.append(state)
+        if self._waits is None:
+            return
+        # Diagnostics only: a failure here must not touch the action.
+        try:
+            self._waits.enter(state, workflow.now())
+            if state in _ENDED:
+                timing = {"end_state": state} | self._waits.report(
+                    workflow.info().start_time
+                )
+                workflow.logger.info(
+                    "protected action timing %s",
+                    timing,
+                    extra={"automation_timing": timing},
+                )
+        except Exception:
+            self._waits = None  # a missed change would make the durations wrong
 
     @workflow.run
     async def run(self, payload: RawValue = _NO_INPUT) -> WorkflowResult:
@@ -329,7 +419,7 @@ class ProtectedActionWorkflow:
                 runtime=_Runtime(self._signals),
                 approval_timeout=timedelta(seconds=request.approval_timeout_seconds),
                 verification=request.verification,
-                observer=self._lifecycle.append,
+                observer=self._observe,
             )
         except MalformedRequest as error:
             raise ApplicationError(
