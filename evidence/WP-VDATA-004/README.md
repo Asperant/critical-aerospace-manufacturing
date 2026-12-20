@@ -40,4 +40,16 @@ still pending.
 - CI compares the register with the merge base, so entries can only be appended.
 - `tracking.py register` mirrors a promotion into the MLflow Model Registry, under the `promoted` alias.
 - Tests: `services/vision-service/tests/test_promotion.py` (TEST-VDATA-004-001).
-- No package is promoted yet. The first promotion needs owner-approved criteria.
+
+## First promotion: vision-sv-defect-detector@1.1.0
+
+- **Decision.** The WP owner approved the promotion on 2026-12-20 with two criteria, both on the committed FINAL_TEST report `eval/sv-detect-yolo.json`:
+  - class-agnostic AP50 ≥ 0.85 (measured 0.929);
+  - image-level AUROC ≥ 0.95 (measured 1.0).
+- **Register.** `model-packages/PROMOTIONS.json` holds the first entry, with `supersedes: null`. `python -m vision_service.promotion .` returns OK.
+- **MLflow registry.** Registered model `vision-sv-defect-detector`, version 1, alias `promoted`.
+  - Source: run `8259ac8d…` artifact `onnx/model.onnx`.
+  - Tags: `package_version 1.1.0` and the package's ONNX sha256.
+  - This is on the local tracking server. Mirroring it on the shared-host MLflow (DEP-055) is still pending.
+- **Scope of the claim.** The criteria are met on synthetic SV data only. This is not real/public held-out evaluation.
+- **Serving.** Promotion is a catalog decision. Loading promoted packages in the worker is outside this WP.

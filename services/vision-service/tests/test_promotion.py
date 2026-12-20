@@ -61,6 +61,8 @@ def repo(tmp_path: Path) -> Path:
         "evidence/WP-VDATA-004",
     ):
         shutil.copytree(REPO / rel, root / rel)
+    # Each test writes its own register; the committed one is checked separately.
+    (root / REGISTER).unlink(missing_ok=True)
     record = json.loads((REPO / SOURCE).read_text())
     training = {
         "schema": "vision.training-record/v1",
@@ -153,6 +155,12 @@ def test_promotion_passes_the_gate(repo: Path) -> None:
 
 def test_no_register_means_nothing_promoted(repo: Path) -> None:
     assert check_register(repo) == []
+
+
+def test_committed_register_passes_the_gate() -> None:
+    current = promoted(REPO)["vision-sv-defect-detector"]
+    assert current.package == "vision-sv-defect-detector@1.1.0"
+    assert current.registered_model == "vision-sv-defect-detector"
 
 
 @pytest.mark.parametrize(
