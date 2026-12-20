@@ -1,0 +1,118 @@
+# WP-VDATA-005 Vision model-selection campaign (CHG-105). Machine-readable matrix.
+#
+# Status of every row starts PLANNED; runs append results in MLflow (experiment
+# vision/vdata005/<task>), never here. Failed and OOM runs are results and are kept.
+#
+# Partitions (01 FINAL_TEST rules; 07 section 9.1):
+#   TRAIN  fit only
+#   CALIBRATION  early stopping and operating-threshold selection
+#   DEV  model / size / resolution selection (new split versions, see splits below)
+#   FINAL_TEST  sealed; NOT evaluated by this campaign. Only the F2-selected packages
+#     and the strongest baselines run on it, in FBC-01 after F3 and F4.
+#
+# Roles follow the 01 Vision baseline ladder (items 164-174): the mandatory set is
+# classical, simple deep, strong standard deep and final proposed (no architecture
+# zoo). Size, version and resolution sweeps of a proposed family are a declared
+# tuning budget of that family, not extra comparators.
+
+schema: vision.campaign-matrix/v1
+campaign: vdata005
+work_package: WP-VDATA-005
+change: CHG-105
+hardware:
+  gpu: NVIDIA GeForce RTX 2060 SUPER 8 GB
+  host: shared, 8 CPU, 30 GB RAM; loaded host slows the CPU dataloader 1.0-2.8x (WP-VDATA-004 measured)
+  vram_budget_gb: 7.5
+seed_protocol:
+  screen: [20261207]
+  shortlist: [20261207, 20261208, 20261209]
+  final: [20261207, 20261208, 20261209, 20261210, 20261211]
+  rule: >-
+    Every row runs the screen seed. The top two rows per task and role by DEV primary
+    metric (plus any row whose DEV 95% CI overlaps the best) get the shortlist seeds.
+    The final proposed model and the strongest deep baseline per task get five seeds
+    (01 RQ-4 minimum); comparisons use a group-aware paired bootstrap with 10000
+    resamples.
+splits:
+  kolektorsdd2-official@2:
+    from: kolektorsdd2-official@1
+    rule: >-
+      TRAIN of @1 split by group hash into TRAIN 85% / DEV 15% per label stratum;
+      CALIBRATION and FINAL_TEST unchanged byte for byte; zero overlap. Models trained
+      on @1 TRAIN (all 1.x packages) contain DEV samples and are never measured on DEV.
+  vision-synthetic-sv-split@2:
+    from: vision-synthetic-sv-split@1
+    rule: same as above; SV-10 OOD elements keep their partition.
+datasets:
+  kolektorsdd2@1: {lane: A (public real), licence: CC-BY-NC-SA-4.0, rights: VERIFIED (WP-VDATA-001), use: non-commercial research}
+  vision-synthetic-sv@1: {lane: C (synthetic), licence: PROJECT-OWNED-SYNTHETIC, rights: owned}
+  mvtec-ad: {lane: A (public real), licence: CC-BY-NC-SA-4.0, rights: VERIFIED (WP-VDATA-001), use: anomaly lane cross-dataset check only}
+model_licences:
+  ultralytics-yolo11: AGPL-3.0 (code and weights; ultralytics 8.4.230)
+  ultralytics-yolo26: AGPL-3.0 (code and weights; released 2026-01 in ultralytics 8.4.0; cfg present in 8.4.230)
+  anomalib: Apache-2.0 (2.9.1, 2026-12-11; PatchCore and EfficientAD included)
+  torchvision: BSD-3-Clause code; ImageNet-pretrained weights used for research only
+  opencv: Apache-2.0 (5.1.0)
+  project-owned: Small CNN, CustomDefectNet, U-Net implementation, classical features
+tasks:
+  T1-ksdd2-cls:   {dataset: kolektorsdd2@1, split: kolektorsdd2-official@2, primary: macro_f1@cal_threshold, secondary: [auroc, ap_defect]}
+  T2-ksdd2-det:   {dataset: kolektorsdd2@1, split: kolektorsdd2-official@2, primary: ap50_class_agnostic, secondary: [ap50_95, f1@cal_threshold, image_auroc]}
+  T3-ksdd2-seg:   {dataset: kolektorsdd2@1, split: kolektorsdd2-official@2, primary: pixel_dice_micro@cal_threshold, secondary: [pixel_iou_micro, pixel_ap, image_auroc]}
+  T4-ksdd2-anom:  {dataset: kolektorsdd2@1, split: kolektorsdd2-official@2, primary: image_auroc, secondary: [pixel_auroc, pixel_aupro], note: unsupervised anomaly localization; reported separately from T3 (01 item 174)}
+  T5-sv-det:      {dataset: vision-synthetic-sv@1, split: vision-synthetic-sv-split@2, primary: ap50_class_agnostic, secondary: [macro_ap50, image_auroc], note: synthetic; never reported as real held-out}
+  T6-sv-ood:      {dataset: vision-synthetic-sv@1, split: vision-synthetic-sv-split@2, primary: auroc_known_vs_unknown, secondary: [fpr_at_95tpr]}
+# est_gpu_h: one screen-seed run on an unloaded host, extrapolated from the measured
+# WP-VIS-002/003 runs (yolo11n det 640: 0.40 h; seg 640: 0.47 h; cls 320: 0.13 h)
+# with size factors n 1.0 / s 1.8 / m 3.5 and resolution factors 256 0.3 / 512 0.65 / 640 1.0.
+# vram_gb: expected peak reserved; rows above the budget run with batch halved.
+experiments:
+  # T2 detection: final-proposed candidate families (declared tuning budget 18 runs)
+  - {id: T2-Y11-n, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo11n, res: [256, 512, 640], est_gpu_h: 0.8, vram_gb: 2.3, priority: VERY_HIGH, status: PLANNED, note: 640 already trained (1.0.0/1.1.0); rerun on @2 split}
+  - {id: T2-Y11-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo11s, res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
+  - {id: T2-Y11-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo11m, res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED, note: 640 at batch 8 if above budget}
+  - {id: T2-Y26-n, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26n, res: [256, 512, 640], est_gpu_h: 0.8, vram_gb: 2.3, priority: VERY_HIGH, status: PLANNED}
+  - {id: T2-Y26-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26s, res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
+  - {id: T2-Y26-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26m, res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED}
+  - {id: T2-Y26-p2, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26n-p2, res: [640], est_gpu_h: 0.6, vram_gb: 3.0, priority: MEDIUM, status: PLANNED, note: extra stride-4 head for small defects; yolo26-p2.yaml}
+  - {id: T2-CC, task: T2-ksdd2-det, role: CLASSICAL, model: opencv-local-deviation + connected components, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: existing F2 baseline vision-baseline-local-deviation is training-free, so it may be measured on DEV directly}
+  # T3 supervised segmentation
+  - {id: T3-Y11seg, task: T3-ksdd2-seg, role: PROPOSED_CANDIDATE, model: [yolo11n-seg, yolo11s-seg, yolo11m-seg], res: [512, 640], est_gpu_h: 4.8, vram_gb: 7.0, priority: VERY_HIGH, status: PLANNED}
+  - {id: T3-Y26seg, task: T3-ksdd2-seg, role: PROPOSED_CANDIDATE, model: [yolo26n-seg, yolo26s-seg, yolo26m-seg], res: [512, 640], est_gpu_h: 4.8, vram_gb: 7.0, priority: VERY_HIGH, status: PLANNED}
+  - {id: T3-UNET, task: T3-ksdd2-seg, role: STRONG_STANDARD_DEEP, model: U-Net (ResNet18 encoder, project implementation), res: [512, 640], est_gpu_h: 1.3, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-SEG-B1 mandatory}
+  - {id: T3-THR, task: T3-ksdd2-seg, role: CLASSICAL, model: threshold + connected components (OpenCV), res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: MEDIUM, status: PLANNED, note: 01 VIS-SEG-B0}
+  # T1 image classification
+  - {id: T1-Y11cls, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: [yolo11n-cls, yolo11s-cls], res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: HIGH, status: PLANNED}
+  - {id: T1-Y26cls, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: [yolo26n-cls, yolo26s-cls], res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: HIGH, status: PLANNED}
+  - {id: T1-CDN, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: CustomDefectNet (project-original; strip-aware CNN with classical-feature fusion), res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: hybrid variants are its ablations (with/without classical features)}
+  - {id: T1-RN18, task: T1-ksdd2-cls, role: STRONG_STANDARD_DEEP, model: ResNet18 (torchvision, ImageNet init), res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-CLS-B3 mandatory}
+  - {id: T1-SCNN, task: T1-ksdd2-cls, role: SIMPLE_DEEP, model: Small CNN from scratch (project), res: [256, 512], est_gpu_h: 0.6, vram_gb: 1.5, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-CLS-B2 mandatory}
+  - {id: T1-CLASSIC, task: T1-ksdd2-cls, role: CLASSICAL, model: OpenCV engineered features + gradient-boosted trees, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-CLS-B1 mandatory (XGBoost-class)}
+  - {id: T1-PRIOR, task: T1-ksdd2-cls, role: SANITY, model: majority / prior, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: 01 VIS-CLS-B0}
+  # T4 unsupervised anomaly
+  - {id: T4-PC, task: T4-ksdd2-anom, role: STRONG_ANOMALY_BASELINE, model: PatchCore (existing vision-ksdd2-anomaly-patchcore; anomalib cross-check), res: [256, 512], est_gpu_h: 0.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-ANOM-B1 mandatory}
+  - {id: T4-EAD, task: T4-ksdd2-anom, role: OPTIONAL_ANOMALY, model: EfficientAD-S (anomalib), res: [256, 512], est_gpu_h: 3.0, vram_gb: 5.0, priority: MEDIUM, status: PLANNED, note: 01 VIS-ANOM-B2 optional}
+  - {id: T4-AE, task: T4-ksdd2-anom, role: SIMPLE_DEEP, model: reconstruction autoencoder (project), res: [256], est_gpu_h: 0.5, vram_gb: 1.5, priority: MEDIUM, status: PLANNED, note: 01 VIS-ANOM-B0}
+  - {id: T4-MVTEC, task: T4-ksdd2-anom, role: CROSS_DATASET_CHECK, model: [PatchCore, EfficientAD-S], res: [256], est_gpu_h: 2.0, vram_gb: 5.0, priority: LOW, status: PLANNED, note: MVTec AD categories; generalisation sanity only}
+  # T5 synthetic detection and T6 OOD
+  - {id: T5-YOLO, task: T5-sv-det, role: PROPOSED_CANDIDATE, model: [yolo11n, yolo11s, yolo11m, yolo26n, yolo26s, yolo26m], res: [256], est_gpu_h: 1.0, vram_gb: 3.0, priority: HIGH, status: PLANNED, note: SV images are rendered at 256 px; upsampling to 512/640 adds no information}
+  - {id: T6-KNN, task: T6-sv-ood, role: PROPOSED_CANDIDATE, model: kNN on detector embeddings (existing vision-sv-ood-knn), res: [256], est_gpu_h: 0.2, vram_gb: 1.0, priority: HIGH, status: PLANNED, note: re-fit on the selected T5 detector}
+excluded:
+  - {model: C++/LibTorch training, reason: outside the approved Python-first baseline; owner decision 2026-12-20. C++ stays for ONNX Runtime inference and parity.}
+  - {model: DETR family (RT-DETR, D-FINE, DEIM, RF-DETR; Apache-2.0), reason: 01 item 169 forbids an architecture zoo; revisit only if every YOLO family fails T2 acceptance.}
+acceptance:
+  per_run:
+    - run completes or its failure is classified (METHOD_FAILURE kept as a result; INFRA_INVALID may rerun)
+    - MLflow run holds params, seed, split, per-epoch metrics, best weights, DEV report and code hashes
+    - DEV report with 95% bootstrap CIs for the task metrics
+  shortlist_entry:
+    - ONNX export and PyTorch / ORT Python / ORT C++ parity PASS
+    - peak VRAM within budget at the recorded batch
+  final_selection_F2:
+    - five seeds; mean and CI of the DEV primary metric; paired bootstrap against the strongest baseline
+    - CPU latency (cold/warm) recorded for WP-VIS-010
+    - promotion through a CALIBRATION/DEV selection report (WP-VDATA-004 gate); FINAL_TEST untouched
+budget:
+  screen_gpu_h_unloaded: 40
+  shortlist_and_final_gpu_h_unloaded: 30
+  expected_wall_h_on_shared_host: 90-150
+  window: S9 to end S10 (F2 by S11; M6 freeze end S11)
