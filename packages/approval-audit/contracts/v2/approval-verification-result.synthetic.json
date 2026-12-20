@@ -14,5 +14,13 @@
   "verified_at": "2026-12-21T12:02:00Z",
   "world_id": "fixture-world",
   "run_id": "fixture-run",
-  "branch_id": "fixture-branch"
+  "branch_id": "fixture-branch",
+  "requester_id": "fixture-requester",
+  "approvers": [
+    {
+      "principal_id": "fixture-human",
+      "actor_type": "HUMAN",
+      "role": "manufacturing-operations"
+    }
+  ]
 }
