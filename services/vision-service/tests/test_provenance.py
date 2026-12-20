@@ -91,6 +91,7 @@ def repo(tmp_path: Path) -> Path:
         "evidence/WP-VIS-002",
         "evidence/WP-VIS-003",
         "evidence/WP-VIS-004",
+        "evidence/WP-VDATA-004",
         "evidence/WP-VIS-005",
     ):
         shutil.copytree(REPO / rel, tmp_path / rel)

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f5df1a907fed5c7b5db081259b4fdfd903faf399ff90ef0f6af0589b43ff2093
+  sha256: e8c64542c5b3074b0c2dba8ba5895909b3dfab789113eadc066f40efe571349d
 requirements:
   FR-GOV-001:
     meta:
@@ -1402,13 +1402,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'WP-VDATA-004: ModelPackage v2 binds the MLflow training run and its committed training record to the package weights; promotion is an append-only, CI-gated register (locked package, pinned evaluation, explicit criteria, MLflow registration of the same run). Retraining of vision-sv-defect-detector under MLflow reproduced 1.0.0 bitwise. Promotion on the shared-host MLflow (DEP-055) remains pending.'
     realization:
       surface: ModelPackage manifest (bytes digest, dataset/experiment lineage)
       deployable: vision-service + MLflow support tooling
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/model_packages.py; services/vision-service/src/vision_service/promotion.py; services/vision-service/training/tracking.py
   FR-VIS-016:
     meta:
       class: F0
@@ -6988,7 +6989,9 @@ edges:
 - {"from": "FR-VIS-015", "relation": "DERIVED_FROM", "to": "ART-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-VIS-015", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-MODEL", "applicability": "PLANNED"}
 - {"from": "FR-VIS-015", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
-- {"from": "FR-VIS-015", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-015", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/model_packages.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-015", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/promotion.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-015", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/tracking.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-015", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-015", "relation": "VERIFIED_BY", "to": "TEST-VIS-PROVENANCE", "applicability": "PLANNED"}
 - {"from": "FR-VIS-015", "relation": "VERIFIED_BY", "to": "TEST-DATA-CHECKSUM", "applicability": "PLANNED"}

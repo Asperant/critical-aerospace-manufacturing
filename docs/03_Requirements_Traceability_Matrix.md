@@ -4555,14 +4555,15 @@ FR-VIS-015:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-015 L169941"}
   DERIVED_FROM: [ITEM-17, ITEM-45, MLOPS-INV-07, ART-INV-09]
   ALLOCATED_TO: [ARCH-VIS-MODEL, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "ModelPackage manifest (bytes digest, dataset/experiment lineage)", deployable: "vision-service + MLflow support tooling", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ModelPackage manifest (bytes digest, dataset/experiment lineage)", deployable: "vision-service + MLflow support tooling", ref: "services/vision-service/src/vision_service/model_packages.py; services/vision-service/src/vision_service/promotion.py; services/vision-service/training/tracking.py"}
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PROVENANCE, TEST-DATA-CHECKSUM]
   MITIGATES: [VIS-R07]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "WP-VDATA-004: ModelPackage v2 binds the MLflow training run and its committed training record to the package weights; promotion is an append-only, CI-gated register (locked package, pinned evaluation, explicit criteria, MLflow registration of the same run). Retraining of vision-sv-defect-detector under MLflow reproduced 1.0.0 bitwise. Promotion on the shared-host MLflow (DEP-055) remains pending."
 FR-VIS-016:
   meta: {class: F0, owner: Selman, anchor: "01 Item81 FR-VIS-016 L169942"}
   DERIVED_FROM: [ITEM-07, ITEM-67, ITEM-68, E2E-INV-05, E2E-INV-06]

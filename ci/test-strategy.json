@@ -101,6 +101,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
     {"path": "services/vision-service/tests/test_spatial.py", "owner": "Selman", "work_package": "WP-VIS-006", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-006-001"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
+    {"path": "services/vision-service/tests/test_promotion.py", "owner": "Selman", "work_package": "WP-VDATA-004", "families": ["TEST-VIS-PROVENANCE"], "test_ids": ["TEST-VDATA-004-001"],
+     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
     {"path": "services/vision-service/tests/test_provenance.py", "owner": "Selman", "work_package": "WP-VIS-005", "families": ["TEST-VIS-PROVENANCE"], "test_ids": ["TEST-VIS-005-001"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
     {"path": "services/vision-service/tests/test_open_set.py", "owner": "Selman", "work_package": "WP-VIS-004", "families": ["TEST-VIS-OOD"], "test_ids": ["TEST-VIS-004-001"],

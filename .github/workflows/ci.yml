@@ -301,6 +301,16 @@ jobs:
         env:
           PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
         run: uv run --project ci --locked python -m vision_service.calibration .
+      - name: Vision ModelPackage promotion gate (WP-VDATA-004)
+        env:
+          PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
+        run: |
+          BASE="$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD^)"
+          REGISTER=services/vision-service/model-packages/PROMOTIONS.json
+          if ! git show "${BASE}:${REGISTER}" > "${RUNNER_TEMP}/base-promotions.json" 2>/dev/null; then
+            rm -f "${RUNNER_TEMP}/base-promotions.json"
+          fi
+          uv run --project ci --locked python -m vision_service.promotion . --base "${RUNNER_TEMP}/base-promotions.json"
       - name: Vision SpatialPolicyVersion binding check (WP-VIS-006)
         env:
           PYTHONPATH: services/vision-service/src:packages/artifacts/src:packages/contracts/src:packages/observability/src:packages/event-consumer/src
