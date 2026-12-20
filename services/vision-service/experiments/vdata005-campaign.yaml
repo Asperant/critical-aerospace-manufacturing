@@ -67,38 +67,38 @@ tasks:
 # vram_gb: expected peak reserved; rows above the budget run with batch halved.
 experiments:
   # T2 detection: final-proposed candidate families (declared tuning budget 18 runs)
-  - {id: T2-Y11-n, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo11n, res: [256, 512, 640], est_gpu_h: 0.8, vram_gb: 2.3, priority: VERY_HIGH, status: PLANNED, note: 640 already trained (1.0.0/1.1.0); rerun on @2 split}
-  - {id: T2-Y11-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo11s, res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
-  - {id: T2-Y11-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo11m, res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED, note: 640 at batch 8 if above budget}
-  - {id: T2-Y26-n, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26n, res: [256, 512, 640], est_gpu_h: 0.8, vram_gb: 2.3, priority: VERY_HIGH, status: PLANNED}
-  - {id: T2-Y26-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26s, res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
-  - {id: T2-Y26-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26m, res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED}
-  - {id: T2-Y26-p2, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26n-p2, res: [640], est_gpu_h: 0.6, vram_gb: 3.0, priority: MEDIUM, status: PLANNED, note: extra stride-4 head for small defects; yolo26-p2.yaml}
-  - {id: T2-CC, task: T2-ksdd2-det, role: CLASSICAL, model: opencv-local-deviation + connected components, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: existing F2 baseline vision-baseline-local-deviation is training-free, so it may be measured on DEV directly}
+  - {id: T2-Y11-n, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo11n", res: [256, 512, 640], est_gpu_h: 0.8, vram_gb: 2.3, priority: VERY_HIGH, status: PLANNED, note: "640 already trained (1.0.0/1.1.0); rerun on @2 split"}
+  - {id: T2-Y11-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo11s", res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
+  - {id: T2-Y11-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo11m", res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED, note: "640 at batch 8 if above budget"}
+  - {id: T2-Y26-n, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo26n", res: [256, 512, 640], est_gpu_h: 0.8, vram_gb: 2.3, priority: VERY_HIGH, status: PLANNED}
+  - {id: T2-Y26-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo26s", res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
+  - {id: T2-Y26-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo26m", res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED}
+  - {id: T2-Y26-p2, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: "yolo26n-p2", res: [640], est_gpu_h: 0.6, vram_gb: 3.0, priority: MEDIUM, status: PLANNED, note: "extra stride-4 head for small defects; yolo26-p2.yaml"}
+  - {id: T2-CC, task: T2-ksdd2-det, role: CLASSICAL, model: "opencv-local-deviation + connected components", trainer: classical, trainer_models: [local-deviation], res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: "existing F2 baseline vision-baseline-local-deviation is training-free, so it may be measured on DEV directly"}
   # T3 supervised segmentation
   - {id: T3-Y11seg, task: T3-ksdd2-seg, role: PROPOSED_CANDIDATE, model: [yolo11n-seg, yolo11s-seg, yolo11m-seg], res: [512, 640], est_gpu_h: 4.8, vram_gb: 7.0, priority: VERY_HIGH, status: PLANNED}
   - {id: T3-Y26seg, task: T3-ksdd2-seg, role: PROPOSED_CANDIDATE, model: [yolo26n-seg, yolo26s-seg, yolo26m-seg], res: [512, 640], est_gpu_h: 4.8, vram_gb: 7.0, priority: VERY_HIGH, status: PLANNED}
-  - {id: T3-UNET, task: T3-ksdd2-seg, role: STRONG_STANDARD_DEEP, model: U-Net (ResNet18 encoder, project implementation), res: [512, 640], est_gpu_h: 1.3, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-SEG-B1 mandatory}
-  - {id: T3-THR, task: T3-ksdd2-seg, role: CLASSICAL, model: threshold + connected components (OpenCV), res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: MEDIUM, status: PLANNED, note: 01 VIS-SEG-B0}
+  - {id: T3-UNET, task: T3-ksdd2-seg, role: STRONG_STANDARD_DEEP, model: "U-Net (ResNet18 encoder, project implementation)", trainer: torch, trainer_models: [unet-r18], res: [512, 640], est_gpu_h: 1.3, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED, note: "01 VIS-SEG-B1 mandatory"}
+  - {id: T3-THR, task: T3-ksdd2-seg, role: CLASSICAL, model: "threshold + connected components (OpenCV)", trainer: classical, trainer_models: [threshold], res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: MEDIUM, status: PLANNED, note: "01 VIS-SEG-B0"}
   # T1 image classification
   - {id: T1-Y11cls, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: [yolo11n-cls, yolo11s-cls], res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: HIGH, status: PLANNED}
   - {id: T1-Y26cls, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: [yolo26n-cls, yolo26s-cls], res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: HIGH, status: PLANNED}
-  - {id: T1-CDN, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: CustomDefectNet (project-original; strip-aware CNN with classical-feature fusion), res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: hybrid variants are its ablations (with/without classical features)}
-  - {id: T1-RN18, task: T1-ksdd2-cls, role: STRONG_STANDARD_DEEP, model: ResNet18 (torchvision, ImageNet init), res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-CLS-B3 mandatory}
-  - {id: T1-SCNN, task: T1-ksdd2-cls, role: SIMPLE_DEEP, model: Small CNN from scratch (project), res: [256, 512], est_gpu_h: 0.6, vram_gb: 1.5, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-CLS-B2 mandatory}
-  - {id: T1-CLASSIC, task: T1-ksdd2-cls, role: CLASSICAL, model: OpenCV engineered features + gradient-boosted trees, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-CLS-B1 mandatory (XGBoost-class)}
-  - {id: T1-PRIOR, task: T1-ksdd2-cls, role: SANITY, model: majority / prior, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: 01 VIS-CLS-B0}
+  - {id: T1-CDN, task: T1-ksdd2-cls, role: PROPOSED_CANDIDATE, model: "CustomDefectNet (project-original; strip-aware CNN with classical-feature fusion)", trainer: torch, trainer_models: [cdn, cdn-noclassic], res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: "hybrid variants are its ablations (with/without classical features)"}
+  - {id: T1-RN18, task: T1-ksdd2-cls, role: STRONG_STANDARD_DEEP, model: "ResNet18 (torchvision, ImageNet init)", trainer: torch, trainer_models: [resnet18], res: [256, 512, 640], est_gpu_h: 1.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: "01 VIS-CLS-B3 mandatory"}
+  - {id: T1-SCNN, task: T1-ksdd2-cls, role: SIMPLE_DEEP, model: "Small CNN from scratch (project)", trainer: torch, trainer_models: [smallcnn], res: [256, 512], est_gpu_h: 0.6, vram_gb: 1.5, priority: VERY_HIGH, status: PLANNED, note: "01 VIS-CLS-B2 mandatory"}
+  - {id: T1-CLASSIC, task: T1-ksdd2-cls, role: CLASSICAL, model: "OpenCV engineered features + gradient-boosted trees", trainer: classical, trainer_models: [features], res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: VERY_HIGH, status: PLANNED, note: "01 VIS-CLS-B1 mandatory (XGBoost-class)"}
+  - {id: T1-PRIOR, task: T1-ksdd2-cls, role: SANITY, model: "majority / prior", trainer: classical, trainer_models: [prior], res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: "01 VIS-CLS-B0"}
   # T4 unsupervised anomaly
-  - {id: T4-PC, task: T4-ksdd2-anom, role: STRONG_ANOMALY_BASELINE, model: PatchCore (existing vision-ksdd2-anomaly-patchcore; anomalib cross-check), res: [256, 512], est_gpu_h: 0.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: 01 VIS-ANOM-B1 mandatory}
-  - {id: T4-EAD, task: T4-ksdd2-anom, role: OPTIONAL_ANOMALY, model: EfficientAD-S (anomalib), res: [256, 512], est_gpu_h: 3.0, vram_gb: 5.0, priority: MEDIUM, status: PLANNED, note: 01 VIS-ANOM-B2 optional}
-  - {id: T4-AE, task: T4-ksdd2-anom, role: SIMPLE_DEEP, model: reconstruction autoencoder (project), res: [256], est_gpu_h: 0.5, vram_gb: 1.5, priority: MEDIUM, status: PLANNED, note: 01 VIS-ANOM-B0}
-  - {id: T4-MVTEC, task: T4-ksdd2-anom, role: CROSS_DATASET_CHECK, model: [PatchCore, EfficientAD-S], res: [256], est_gpu_h: 2.0, vram_gb: 5.0, priority: LOW, status: PLANNED, note: MVTec AD categories; generalisation sanity only}
+  - {id: T4-PC, task: T4-ksdd2-anom, role: STRONG_ANOMALY_BASELINE, model: "PatchCore (existing vision-ksdd2-anomaly-patchcore; anomalib cross-check)", res: [256, 512], est_gpu_h: 0.5, vram_gb: 3.0, priority: VERY_HIGH, status: PLANNED, note: "01 VIS-ANOM-B1 mandatory"}
+  - {id: T4-EAD, task: T4-ksdd2-anom, role: OPTIONAL_ANOMALY, model: "EfficientAD-S (anomalib)", res: [256, 512], est_gpu_h: 3.0, vram_gb: 5.0, priority: MEDIUM, status: PLANNED, note: "01 VIS-ANOM-B2 optional"}
+  - {id: T4-AE, task: T4-ksdd2-anom, role: SIMPLE_DEEP, model: "reconstruction autoencoder (project)", res: [256], est_gpu_h: 0.5, vram_gb: 1.5, priority: MEDIUM, status: PLANNED, note: "01 VIS-ANOM-B0"}
+  - {id: T4-MVTEC, task: T4-ksdd2-anom, role: CROSS_DATASET_CHECK, model: [PatchCore, EfficientAD-S], res: [256], est_gpu_h: 2.0, vram_gb: 5.0, priority: LOW, status: PLANNED, note: "MVTec AD categories; generalisation sanity only"}
   # T5 synthetic detection and T6 OOD
-  - {id: T5-YOLO, task: T5-sv-det, role: PROPOSED_CANDIDATE, model: [yolo11n, yolo11s, yolo11m, yolo26n, yolo26s, yolo26m], res: [256], est_gpu_h: 1.0, vram_gb: 3.0, priority: HIGH, status: PLANNED, note: SV images are rendered at 256 px; upsampling to 512/640 adds no information}
-  - {id: T6-KNN, task: T6-sv-ood, role: PROPOSED_CANDIDATE, model: kNN on detector embeddings (existing vision-sv-ood-knn), res: [256], est_gpu_h: 0.2, vram_gb: 1.0, priority: HIGH, status: PLANNED, note: re-fit on the selected T5 detector}
+  - {id: T5-YOLO, task: T5-sv-det, role: PROPOSED_CANDIDATE, model: [yolo11n, yolo11s, yolo11m, yolo26n, yolo26s, yolo26m], res: [256], est_gpu_h: 1.0, vram_gb: 3.0, priority: HIGH, status: PLANNED, note: "SV images are rendered at 256 px; upsampling to 512/640 adds no information"}
+  - {id: T6-KNN, task: T6-sv-ood, role: PROPOSED_CANDIDATE, model: "kNN on detector embeddings (existing vision-sv-ood-knn)", res: [256], est_gpu_h: 0.2, vram_gb: 1.0, priority: HIGH, status: PLANNED, note: "re-fit on the selected T5 detector"}
 excluded:
-  - {model: C++/LibTorch training, reason: outside the approved Python-first baseline; owner decision 2026-12-20. C++ stays for ONNX Runtime inference and parity.}
-  - {model: DETR family (RT-DETR, D-FINE, DEIM, RF-DETR; Apache-2.0), reason: 01 item 169 forbids an architecture zoo; revisit only if every YOLO family fails T2 acceptance.}
+  - {model: "C++/LibTorch training", reason: "outside the approved Python-first baseline; owner decision 2026-12-20. C++ stays for ONNX Runtime inference and parity."}
+  - {model: "DETR family (RT-DETR, D-FINE, DEIM, RF-DETR; Apache-2.0)", reason: "01 item 169 forbids an architecture zoo; revisit only if every YOLO family fails T2 acceptance."}
 acceptance:
   per_run:
     - run completes or its failure is classified (METHOD_FAILURE kept as a result; INFRA_INVALID may rerun)

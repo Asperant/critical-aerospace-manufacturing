@@ -461,6 +461,17 @@ def evaluate_classification(
     cal_s, cal_y = score(prepared / "data" / "val")
     base, role = TARGETS[partition](prepared)
     fin_s, fin_y = score(base / role)
+    return classification_metrics(cal_s, cal_y, fin_s, fin_y, partition)
+
+
+def classification_metrics(
+    cal_s: list[float],
+    cal_y: list[bool],
+    fin_s: list[float],
+    fin_y: list[bool],
+    partition: str,
+) -> dict[str, Any]:
+    """Image-level metrics on the evaluated partition at the CALIBRATION max-F1 threshold."""
     threshold = best_f1_threshold(cal_s, cal_y)
     report = binary_report(fin_s, fin_y, threshold)
     report["macro_f1"] = (report["defect"]["f1"] + report["no_defect"]["f1"]) / 2
