@@ -82,15 +82,15 @@
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "6ad787516f979ca3ebe9eefdef04c85b4ddfb0c06ccecc0b39848d4df3bd0fd2"
+      "sha256": "22c0a3519d0ecae7791d53b441bf6bced703572640d6ba60ace06a78e62916bb"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
-      "sha256": "274516b457ba35c45c93541d18409d35b8eac058eb1998be2152eecafad824b9"
+      "sha256": "2f73db5c0e926b2e218bb490c340ad6e12e29fb936f15fad966767b21ad21dec"
     },
     {
       "path": "traceability/generated/requirements.csv",
-      "sha256": "407d6d789cf069fd669e26fd6bccb2e14ed47acb8e93e73ee49f924fc5141418"
+      "sha256": "e1c3249405b144b1747c6f415187ceb019a7ea834d5d6b50cafcc598c1441d84"
     }
   ]
 }
