@@ -1627,3 +1627,21 @@ create or persist a pending request, authenticate the Approval Center, assign a
 role, or enable activation. Automation-owned durable workflow storage and
 authenticated request/decision adapters remain required before a real pending
 approval can be surfaced to a human.
+
+## CHG-105 — govern the WP-VDATA-005 Vision model-selection campaign
+
+CHG-105 maps the owner's candidate list onto the 01 Vision baseline ladder.
+- **Proposed-model candidates:** YOLO11 and YOLO26 n/s/m, and the original CustomDefectNet. Their size, version and resolution sweeps are the declared tuning budget of the proposed family.
+- **Mandatory comparators:** ResNet18, the small CNN, U-Net, PatchCore and the OpenCV classical baselines.
+- **Optional:** EfficientAD.
+- **Excluded:** C++/LibTorch training, and DETR-family detectors unless every YOLO family fails.
+
+The matrix lives in `services/vision-service/experiments/vdata005-campaign.yaml`.
+
+Selection rules:
+- Selection uses a new DEV partition (split versions @2). CALIBRATION is used for early stopping and thresholds.
+- FINAL_TEST is never evaluated by the campaign. It runs in FBC-01, after F3 and F4.
+- Seeds go 1 → 3 → 5, with five seeds for the final proposed model and the strongest deep baseline.
+- Every run, including failed runs, is tracked in MLflow.
+
+CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.

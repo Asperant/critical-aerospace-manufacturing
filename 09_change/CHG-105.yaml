@@ -1,0 +1,65 @@
+CHG-105:
+  title: Govern the WP-VDATA-005 Vision model-selection campaign and a model-agnostic serving runtime
+  trigger: The WP owner asked for a broad selection campaign (YOLO11/YOLO26 n/s/m, U-Net, ResNet18, PatchCore, EfficientAD, OOD kNN, a small CNN, an original CustomDefectNet, OpenCV/C++ algorithms, hybrids) before the M6 freeze. WP-VDATA-004 found that the Vision WPs measured on FINAL_TEST before F3, and that the first promotion was decided on FINAL_TEST numbers.
+  reason: >-
+    01 forbids an architecture zoo (item 169) and requires a mandatory ladder: classical, simple deep, strong standard deep, final proposed.
+    01 also makes FINAL_TEST sealed confirmatory evidence ("may measure a decision, may not make it").
+    07 section 9.1 starts final-test execution only after F3/F4, and WP-VDATA-005 itself is scoped to DEV/CAL results before the freeze.
+    The campaign therefore needs a recorded mapping onto the ladder, a DEV partition, a seed protocol and explicit exclusions, so that it neither becomes a zoo nor touches FINAL_TEST.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S9
+  raised_on: 2026-12-20
+  owner: Selman
+  application_control_item: WP-VDATA-005
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: >-
+    Selman, canonical owner of WP-VDATA-005, WP-VIS-007, DN-VIS-MODELS and DN-VIS-SERVING, decided on 2026-12-20 to:
+    map the candidates onto the 01 ladder;
+    exclude C++/LibTorch training;
+    use seeds 1 -> 3 -> 5;
+    correct the promotion gate before closing WP-VDATA-004.
+    CHG-018 requires zero development approvals.
+  conditions:
+    - No new WP, node or dependency is created. The campaign is WP-VDATA-005 work; serving is WP-VIS-007 under CHG-104.
+    - The 01 baseline ladder and its no-zoo rule are unchanged. Size, version and resolution sweeps of a proposed family are its declared tuning budget, not extra comparators.
+    - The campaign never evaluates FINAL_TEST. FBC-01 runs only the F2-selected packages and the strongest baselines on it, after F3 and F4.
+    - C++/LibTorch training is out of scope. C++ stays for ONNX Runtime inference and parity.
+    - DETR-family detectors (Apache-2.0) are excluded unless every YOLO family fails the T2 acceptance.
+  scope:
+    - "Matrix: services/vision-service/experiments/vdata005-campaign.yaml, with tasks T1-T6, ladder roles, resolutions 256/512/640, estimated GPU hours, VRAM, licences, priorities and acceptance rules."
+    - "Partitions: new split versions kolektorsdd2-official@2 and vision-synthetic-sv-split@2 carve DEV (15%, group hash, stratified) out of the @1 TRAIN. CALIBRATION and FINAL_TEST stay byte-identical. Selection uses DEV; early stopping and operating thresholds use CALIBRATION."
+    - "Seeds: one screen seed for every row; three seeds for the shortlist; five seeds for the final proposed model and the strongest deep baseline per task (01 RQ-4), compared with a group-aware paired bootstrap of 10000 resamples."
+    - "Tracking: every run, including failed, OOM and diverged runs, is an MLflow run under vision/vdata005/<task> with its classification (METHOD_FAILURE kept; INFRA_INVALID may rerun)."
+    - "Selection evidence: evaluation scripts write DEV and CALIBRATION selection reports that the WP-VDATA-004 gate accepts; promotions of selected packages supersede the interim vision-sv-defect-detector@1.1.0."
+    - "Serving (adds WP-VIS-007 AC-9 to CHG-104): the worker selects a runtime adapter per ModelPackage task and pre/post-processing identity (detection, instance and semantic segmentation, classification, anomaly heat map, OOD scorer, and versioned classical OpenCV algorithms), so serving is not tied to one model family. An unknown adapter fails closed with NOT_EVALUATED."
+  invariants_preserved:
+    - FINAL_TEST is sealed and is not used for selection, tuning, thresholds or promotion.
+    - Synthetic results are never reported as real/public held-out evaluation.
+    - Existing ModelPackages, promotions and evaluation evidence are unchanged; working models stay served until superseded.
+    - Vision never mutates canonical manufacturing state.
+  affected_requirements: [FR-VIS-002, FR-VIS-006, FR-VIS-010, FR-VIS-015, FR-VIS-001]
+  affected_architecture: [ARCH-VIS-EVAL, ARCH-VIS-MODEL, ARCH-VIS-INFER, ARCH-VIS-OOD]
+  affected_contracts:
+    - id: vision.model-package/v2
+      compatibility: UNCHANGED
+      consumers_reviewed: [WP-VIS-007]
+  affected_work_packages: [WP-VDATA-005, WP-VIS-007, WP-VIS-010, WP-RES-010]
+  affected_dependencies: [DEP-054, DEP-060]
+  affected_evidence:
+    - services/vision-service/experiments/vdata005-campaign.yaml
+    - evidence/WP-VDATA-004/README.md
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [All WP-VIS-002..006 and WP-VDATA-004 evidence. Their FINAL_TEST exposure before F3 is disclosed in evidence/WP-VDATA-004/README.md and must be repeated wherever FBC-01 reports those partitions.]
+    rerun_required: [DEV/CAL measurements of the existing packages on the @2 splits.]
+  security_authority_impact: NONE
+  rollout: "Order of work: @2 splits and DEV/CAL selection reports first (before F1 around S10), then screening, shortlist and final seeds, then F2 selection and promotion by end S11. WP-VIS-007 implements AC-9 together with AC-1..AC-8."
+  rollback: Withdraw the campaign scope. The 1.1.0 packages and the interim promotion stay served.
+  required_rerun: [Split-leak check of the @2 splits, campaign runs as listed, parity for shortlisted rows, projectctl and trace validation, current-head CI.]
+  documentation_updates: [09_change/CHG-105.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md, services/vision-service/experiments/vdata005-campaign.yaml]
+  freeze_context: PRE_M6
