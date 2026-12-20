@@ -22,6 +22,7 @@ PACKAGES = {
     "vision-ksdd2-defect-classifier@1.0.0",
     "vision-ksdd2-defect-detector@1.0.0",
     "vision-sv-defect-detector@1.0.0",
+    "vision-sv-defect-detector@1.1.0",
     "vision-ksdd2-defect-segmenter@1.0.0",
     "vision-ksdd2-anomaly-patchcore@1.0.0",
     "vision-sv-ood-knn@1.0.0",
@@ -51,6 +52,7 @@ def repo(tmp_path: Path) -> Path:
         "evidence/WP-VIS-002",
         "evidence/WP-VIS-003",
         "evidence/WP-VIS-004",
+        "evidence/WP-VDATA-004",
     ):
         shutil.copytree(REPO / rel, tmp_path / rel)
     return tmp_path

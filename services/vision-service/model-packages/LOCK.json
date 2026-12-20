@@ -8,6 +8,7 @@
     "vision-ksdd2-defect-detector@1.0.0": "7050460b052e381c12d2d91ff4c8123da1c9f4a78a0b814a14372bd97a93f267",
     "vision-ksdd2-defect-segmenter@1.0.0": "bf4f5de2ecd834391e85f1e8cf65e3f9296b98a17780ed314bcc2ad089ede044",
     "vision-sv-defect-detector@1.0.0": "8bcb31ea40dfa3f15ec6b6126ea89153d35cdf5c40e1a5aa82f5a5a4a580a4b8",
+    "vision-sv-defect-detector@1.1.0": "8caaf1e277f5e0448d6a77115a3f7536156da88f0028210f23e27570ae6874e3",
     "vision-sv-ood-knn@1.0.0": "46e8b7d99e87f497cba2800984cc526a77065a5eee12e2065fd5bdf0cc10cbe6"
   }
 }
