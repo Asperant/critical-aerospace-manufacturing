@@ -37,8 +37,9 @@ splits:
   kolektorsdd2-official@2:
     from: kolektorsdd2-official@1
     rule: >-
-      TRAIN of @1 split by group hash into TRAIN 85% / DEV 15% (stratified by
-      defect); CALIBRATION and FINAL_TEST unchanged byte for byte; zero overlap.
+      TRAIN of @1 split by group hash into TRAIN 85% / DEV 15% per label stratum;
+      CALIBRATION and FINAL_TEST unchanged byte for byte; zero overlap. Models trained
+      on @1 TRAIN (all 1.x packages) contain DEV samples and are never measured on DEV.
   vision-synthetic-sv-split@2:
     from: vision-synthetic-sv-split@1
     rule: same as above; SV-10 OOD elements keep their partition.
@@ -73,7 +74,7 @@ experiments:
   - {id: T2-Y26-s, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26s, res: [256, 512, 640], est_gpu_h: 1.4, vram_gb: 4.0, priority: VERY_HIGH, status: PLANNED}
   - {id: T2-Y26-m, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26m, res: [256, 512, 640], est_gpu_h: 2.7, vram_gb: 7.0, priority: HIGH, status: PLANNED}
   - {id: T2-Y26-p2, task: T2-ksdd2-det, role: PROPOSED_CANDIDATE, model: yolo26n-p2, res: [640], est_gpu_h: 0.6, vram_gb: 3.0, priority: MEDIUM, status: PLANNED, note: extra stride-4 head for small defects; yolo26-p2.yaml}
-  - {id: T2-CC, task: T2-ksdd2-det, role: CLASSICAL, model: opencv-local-deviation + connected components, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: existing F2 baseline vision-baseline-local-deviation re-measured on DEV}
+  - {id: T2-CC, task: T2-ksdd2-det, role: CLASSICAL, model: opencv-local-deviation + connected components, res: [native], est_gpu_h: 0.0, vram_gb: 0, priority: HIGH, status: PLANNED, note: existing F2 baseline vision-baseline-local-deviation is training-free, so it may be measured on DEV directly}
   # T3 supervised segmentation
   - {id: T3-Y11seg, task: T3-ksdd2-seg, role: PROPOSED_CANDIDATE, model: [yolo11n-seg, yolo11s-seg, yolo11m-seg], res: [512, 640], est_gpu_h: 4.8, vram_gb: 7.0, priority: VERY_HIGH, status: PLANNED}
   - {id: T3-Y26seg, task: T3-ksdd2-seg, role: PROPOSED_CANDIDATE, model: [yolo26n-seg, yolo26s-seg, yolo26m-seg], res: [512, 640], est_gpu_h: 4.8, vram_gb: 7.0, priority: VERY_HIGH, status: PLANNED}

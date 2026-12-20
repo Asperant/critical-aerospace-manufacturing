@@ -56,7 +56,7 @@ CHG-105:
     question_answered: true
     stale: []
     unaffected: [All WP-VIS-002..006 and WP-VDATA-004 evidence. Their FINAL_TEST exposure before F3 is disclosed in evidence/WP-VDATA-004/README.md and must be repeated wherever FBC-01 reports those partitions.]
-    rerun_required: [DEV/CAL measurements of the existing packages on the @2 splits.]
+    rerun_required: [The existing 1.x packages were trained on @1 TRAIN, which contains every @2 DEV sample, so they are never measured on DEV. Their families are retrained on @2 TRAIN as campaign rows before any DEV comparison.]
   security_authority_impact: NONE
   rollout: "Order of work: @2 splits and DEV/CAL selection reports first (before F1 around S10), then screening, shortlist and final seeds, then F2 selection and promotion by end S11. WP-VIS-007 implements AC-9 together with AC-1..AC-8."
   rollback: Withdraw the campaign scope. The 1.1.0 packages and the interim promotion stay served.
