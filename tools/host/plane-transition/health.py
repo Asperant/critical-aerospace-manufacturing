@@ -105,13 +105,8 @@ def main():
         t.verify_policy_sources(policy)
         t.policy_checks(policy)
         key = json.loads((auto.ROOT / "credential.json").read_text())["api_key"]
-        fd = os.open(
-            "/run/cap-plane-queue.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
-        )
-        with os.fdopen(fd, "r+") as lock:
-            t.need(os.fstat(lock.fileno()).st_uid == 0, "UNSAFE_LOCK_OWNER")
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            result = report(scan(auto, t, policy, t.Plane(key), profiles))
+        # CHG-108 (F-005): Read-only health never contends with WP mutation locks.
+        result = report(scan(auto, t, policy, t.Plane(key), profiles))
         encoded = json.dumps(result)
         t.need(
             key not in encoded and json.dumps(key)[1:-1] not in encoded, "UNSAFE_OUTPUT"
