@@ -49,6 +49,7 @@ class _Verifier:
 def _client(monkeypatch, principal):
     monkeypatch.setenv("CAP_PG_DSN", "postgresql://core.invalid/cap")
     monkeypatch.setenv("CAP_ENVIRONMENT", "demo")
+    monkeypatch.setenv("CAP_WORLD_ID", "world-1")
     monkeypatch.setattr(core_api, "core_service_verifier", lambda: _Verifier(principal))
     monkeypatch.setattr(core_api, "_connect", lambda _settings: nullcontext(object()))
     return TestClient(core_api.create_app())
