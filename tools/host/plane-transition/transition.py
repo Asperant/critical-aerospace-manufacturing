@@ -1495,14 +1495,23 @@ def main():
         account = pwd.getpwnam(profile)
         need(caller_uid in {0, account.pw_uid}, 'PROFILE_UID_MISMATCH')
         need(wp in policy['contexts'] and policy['contexts'][wp]['work_package']['primary_owner']['canonical_name']==q.PEOPLE[profile][0], 'WRONG_OR_NON_CANONICAL_OWNER')
-        lockfd=os.open('/run/cap-plane-queue.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
-        with os.fdopen(lockfd,'r+') as lock:
-            need(os.fstat(lock.fileno()).st_uid==0, 'UNSAFE_LOCK_OWNER')
-            fcntl.flock(lock,fcntl.LOCK_EX)
-            time.sleep(1.25)
-            plane=Plane(key)
-            gh=GitHub(profile)
-            result=execute(profile,wp,target,envelope,policy,plane,gh,append_audit,key,last_blocker(wp),last_projection(wp))
+        import importlib.util as _ilu
+        _lspec = _ilu.spec_from_file_location('cap_locks', '/usr/local/libexec/locks.py')
+        if _lspec and _lspec.loader:
+            _locks = _ilu.module_from_spec(_lspec)
+            _lspec.loader.exec_module(_locks)
+            with _locks.wp_mutation_lock(wp, require_root=True):
+                plane=Plane(key)
+                gh=GitHub(profile)
+                result=execute(profile,wp,target,envelope,policy,plane,gh,append_audit,key,last_blocker(wp),last_projection(wp))
+        else:
+            lockfd=os.open('/run/cap-plane-queue.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+            with os.fdopen(lockfd,'r+') as lock:
+                need(os.fstat(lock.fileno()).st_uid==0, 'UNSAFE_LOCK_OWNER')
+                fcntl.flock(lock,fcntl.LOCK_EX)
+                plane=Plane(key)
+                gh=GitHub(profile)
+                result=execute(profile,wp,target,envelope,policy,plane,gh,append_audit,key,last_blocker(wp),last_projection(wp))
         if result.get('result')=='VERIFIED':
             # CHG-054: automatic selection/preparation is advisory and on-demand.
             result['auto_next']={'status':'ADVISORY_ONLY','reason':'PRODUCT_START_IS_EXPLICIT'}
