@@ -1,0 +1,27 @@
+CHG-112:
+  title: Multi-active advisory queue, structured failure telemetry, scoped reconcile stability, projectctl cache, and prepare cwd decoupling
+  trigger: PLANE_PROJECTCTL_AUDIT findings F-003, F-009, F-010, F-011, and F-012.
+  reason: >-
+    Improve queue visibility under multi-agent execution, record sanitized DENIED/UNAVAILABLE telemetry,
+    prevent unrelated main advancement from failing reconciliation, accelerate projectctl via content-addressed
+    caching, and decouple cap-plane-prepare from active developer workspaces.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-052
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in PLANE & PROJECTCTL Full Remediation Campaign (Phase 2).
+  conditions:
+    - Existing queue consumers remain backward compatible.
+    - No secrets, tokens, or auth headers are logged in failure telemetry.
+    - Projectctl cache uses JSON-only Pydantic validation and is keyed by all source hashes.
+  invariants_preserved:
+    - Canonical human ownership and DONE fail-closed semantics.
+    - INTENT/VERIFIED audit integrity.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

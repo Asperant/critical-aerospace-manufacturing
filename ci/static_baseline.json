@@ -8,7 +8,7 @@
   "totals": {
     "ruff": 276,
     "pyright": 181,
-    "unformatted_files": 52
+    "unformatted_files": 51
   },
   "ruff": {
     "project_control/documentation-reconciliation/audit.py": {
@@ -307,7 +307,6 @@
     "tools/projectctl/src/projectctl/plane.py",
     "tools/projectctl/src/projectctl/plane_bootstrap.py",
     "tools/projectctl/src/projectctl/plane_plan.py",
-    "tools/projectctl/src/projectctl/project.py",
     "tools/projectctl/src/projectctl/queries.py",
     "tools/projectctl/src/projectctl/rendering.py",
     "tools/projectctl/src/projectctl/requirement_catalog.py",
