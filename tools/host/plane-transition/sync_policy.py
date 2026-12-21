@@ -5,20 +5,21 @@ Separates unprivileged candidate staging/validation from privileged atomic
 activation, preserving the last known valid installation and reporting policy
 freshness without touching developer worktrees.
 """
+
 import argparse
 import datetime as dt
 import hashlib
 import json
 import os
-import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
 DEFAULT_REF_REPO = Path("/srv/ailab/project")
-DEFAULT_STAGING_POLICY = Path("/srv/ailab/remote-ssh/staging/plane-transition-policy.json")
+DEFAULT_STAGING_POLICY = Path(
+    "/srv/ailab/remote-ssh/staging/plane-transition-policy.json"
+)
 DEFAULT_POLICY_DEST = Path("/etc/cap-plane-queue/transition-policy.json")
 DEFAULT_CATALOG_DEST = Path("/etc/cap-plane-queue/catalog.json")
 DEFAULT_STATE_DIR = Path("/var/lib/cap-plane-sync")
@@ -62,7 +63,11 @@ def validate_candidate_policy(policy: dict[str, Any], ref_repo: Path) -> list[st
         errors.append("MISSING_SOURCE_MANIFEST")
     else:
         for rel, expected_sha in manifest.items():
-            if not isinstance(rel, str) or rel.startswith("/") or ".." in rel.split("/"):
+            if (
+                not isinstance(rel, str)
+                or rel.startswith("/")
+                or ".." in rel.split("/")
+            ):
                 errors.append(f"INVALID_SOURCE_PATH:{rel}")
                 continue
             target = ref_repo / rel
@@ -81,10 +86,23 @@ def validate_candidate_policy(policy: dict[str, Any], ref_repo: Path) -> list[st
 def check_repo_integrity(ref_repo: Path) -> dict[str, Any]:
     """Read-only check of reference repository cleanliness and origin/main alignment."""
     env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
-    base = ["git", "--no-optional-locks", "-c", f"safe.directory={ref_repo}", "-C", str(ref_repo)]
-    status = subprocess.check_output([*base, "status", "--porcelain"], text=True, env=env).strip()
-    head = subprocess.check_output([*base, "rev-parse", "HEAD"], text=True, env=env).strip()
-    remote = subprocess.check_output([*base, "rev-parse", "origin/main"], text=True, env=env).strip()
+    base = [
+        "git",
+        "--no-optional-locks",
+        "-c",
+        f"safe.directory={ref_repo}",
+        "-C",
+        str(ref_repo),
+    ]
+    status = subprocess.check_output(
+        [*base, "status", "--porcelain"], text=True, env=env
+    ).strip()
+    head = subprocess.check_output(
+        [*base, "rev-parse", "HEAD"], text=True, env=env
+    ).strip()
+    remote = subprocess.check_output(
+        [*base, "rev-parse", "origin/main"], text=True, env=env
+    ).strip()
     return {
         "clean": status == "",
         "head": head,
@@ -109,7 +127,9 @@ def activate_policy(
     last_good = state_dir / "last-good"
     last_good.mkdir(parents=True, exist_ok=True)
     if policy_dest.is_file():
-        _atomic_write(last_good / "transition-policy.json", policy_dest.read_bytes(), 0o600)
+        _atomic_write(
+            last_good / "transition-policy.json", policy_dest.read_bytes(), 0o600
+        )
     if catalog_dest.is_file():
         _atomic_write(last_good / "catalog.json", catalog_dest.read_bytes(), 0o600)
 
@@ -176,7 +196,11 @@ def freshness_report(
     policy = json.loads(policy_dest.read_text(encoding="utf-8"))
     errors = validate_candidate_policy(policy, ref_repo)
     status_file = state_dir / "status.json"
-    last_status = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}
+    last_status = (
+        json.loads(status_file.read_text(encoding="utf-8"))
+        if status_file.is_file()
+        else {}
+    )
     return {
         "fresh": len(errors) == 0,
         "errors": errors,
@@ -186,7 +210,9 @@ def freshness_report(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Durable Plane policy synchronization.")
+    parser = argparse.ArgumentParser(
+        description="Durable Plane policy synchronization."
+    )
     parser.add_argument("action", choices=["activate", "rollback", "status"])
     parser.add_argument("--staged", type=Path, default=DEFAULT_STAGING_POLICY)
     parser.add_argument("--ref-repo", type=Path, default=DEFAULT_REF_REPO)
@@ -196,13 +222,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.action == "status":
-            print(json.dumps(freshness_report(args.policy_dest, args.ref_repo, args.state_dir), sort_keys=True))
+            print(
+                json.dumps(
+                    freshness_report(args.policy_dest, args.ref_repo, args.state_dir),
+                    sort_keys=True,
+                )
+            )
             return 0
         if os.geteuid() != 0:
             print(json.dumps({"status": "DENIED", "reason": "ROOT_REQUIRED"}))
             return 2
         if args.action == "activate":
-            res = activate_policy(args.staged, args.ref_repo, args.policy_dest, args.catalog_dest, args.state_dir)
+            res = activate_policy(
+                args.staged,
+                args.ref_repo,
+                args.policy_dest,
+                args.catalog_dest,
+                args.state_dir,
+            )
         else:
             res = rollback_policy(args.policy_dest, args.catalog_dest, args.state_dir)
         print(json.dumps(res, sort_keys=True))

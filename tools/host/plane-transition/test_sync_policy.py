@@ -13,7 +13,9 @@ def _make_policy(repo: Path) -> dict:
     doc.write_text("# WBS\n", encoding="utf-8")
     policy = {
         "source_manifest": {
-            "docs/04_Work_Breakdown_Structure.md": hashlib.sha256(doc.read_bytes()).hexdigest()
+            "docs/04_Work_Breakdown_Structure.md": hashlib.sha256(
+                doc.read_bytes()
+            ).hexdigest()
         },
         "contexts": {
             "WP-CORE-001": {
@@ -45,7 +47,9 @@ class SyncPolicyTests(unittest.TestCase):
             self.assertTrue(sync_policy.freshness_report(p_dest, repo, s_dir)["fresh"])
 
             # Update source & stage p2
-            (repo / "docs/04_Work_Breakdown_Structure.md").write_text("# WBS v2\n", encoding="utf-8")
+            (repo / "docs/04_Work_Breakdown_Structure.md").write_text(
+                "# WBS v2\n", encoding="utf-8"
+            )
             self.assertFalse(sync_policy.freshness_report(p_dest, repo, s_dir)["fresh"])
             p2 = _make_policy(repo)
             staged.write_text(json.dumps(p2), encoding="utf-8")

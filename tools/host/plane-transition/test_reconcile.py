@@ -906,7 +906,7 @@ class WriteSafetyTests(unittest.TestCase):
             policy,
             plane,
             gh,
-            lambda rec, key: logs.append(deepcopy(rec)),
+            lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
             SECRET,
             now=lambda: NOW,
         )
@@ -955,7 +955,7 @@ class WriteSafetyTests(unittest.TestCase):
                 policy,
                 plane,
                 gh,
-                lambda rec, key: logs.append(deepcopy(rec)),
+                lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
                 SECRET,
                 now=lambda: NOW,
             )
@@ -980,7 +980,7 @@ class WriteSafetyTests(unittest.TestCase):
                 policy,
                 plane,
                 gh,
-                lambda rec, key: logs.append(deepcopy(rec)),
+                lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
                 SECRET,
                 now=lambda: NOW,
             )
@@ -1041,7 +1041,7 @@ class OwnerQueueTests(unittest.TestCase):
                     policy,
                     plane,
                     gh,
-                    lambda rec, key: logs.append(deepcopy(rec)),
+                    lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
                     SECRET,
                     now=lambda: NOW,
                 )
@@ -1100,7 +1100,7 @@ class OwnerQueueTests(unittest.TestCase):
             policy,
             plane,
             gh,
-            lambda rec, key: logs.append(deepcopy(rec)),
+            lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
             SECRET,
             now=lambda: NOW,
         )
@@ -1128,7 +1128,7 @@ class FreshSnapshotTests(unittest.TestCase):
             policy,
             plane,
             gh,
-            lambda rec, key: logs.append(deepcopy(rec)),
+            lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
             SECRET,
             now=lambda: NOW,
         )
