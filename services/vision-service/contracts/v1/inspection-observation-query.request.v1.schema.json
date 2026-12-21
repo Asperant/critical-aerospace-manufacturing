@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:vision:inspection-observation-query-request:v1",
+  "title": "Authenticated Vision InspectionObservation read request v1",
+  "description": "Exact selector for one immutable Vision observation. Operation ID/revision are joined separately by the consumer against canonical Core/Simulator route-visit facts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "world_id", "simulation_run_id", "branch_id", "observation_id",
+    "serialized_component_id", "serialized_component_revision", "route_visit_id",
+    "maximum_age_seconds"
+  ],
+  "properties": {
+    "world_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "simulation_run_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "branch_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "observation_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/uuid"},
+    "serialized_component_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "serialized_component_revision": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "route_visit_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "maximum_age_seconds": {"type": "integer", "minimum": 1, "maximum": 86400}
+  }
+}

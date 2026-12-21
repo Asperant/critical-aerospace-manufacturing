@@ -1,0 +1,36 @@
+{
+  "contract_id": "vision.inspection-observation-query.v1",
+  "name": "Authenticated Vision InspectionObservation read query v1",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Selman Özdemir",
+  "canonical_producer": "vision-service",
+  "declared_consumers": [
+    "WP-SIM-007 M3 history export"
+  ],
+  "purpose": "Read one existing immutable Vision observation for an exact serialized-component, route-visit and world/run/branch binding.",
+  "input_schema": {
+    "path": "services/vision-service/contracts/v1/inspection-observation-query.request.v1.schema.json",
+    "sha256": "8f2a082b4f6cd0a65384f1bc9031a84985002180864e00f5407542cc3f905487"
+  },
+  "output_schema": {
+    "path": "services/vision-service/contracts/v1/inspection-observation-query.v1.schema.json",
+    "sha256": "3e31c95ba2b1ebc599ae7bba727d9f9c1149a8969c0fa559ef65ef0911cf3dea"
+  },
+  "authority_level": "READ_ONLY immutable Vision perception evidence; no image bytes, Oracle, Core mutation, disposition or label authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal inspection metadata; immutable observation payload and pipeline provenance, no artifact content or credentials",
+  "semantics": {
+    "authorization": "Client cap-simulator-history-vision-reader, audience vision-service, exact scope vision:inspection-observation:read.",
+    "immutability": "The query selects one persisted observation ID; reinspection is a new ID and existing observations are never edited.",
+    "identity": "Exact Vision observation ID and v1 contract revision, canonical component ID/revision, route visit, world, simulation run, and branch are required.",
+    "operation_binding": "Core/Simulator operation ID and revision are joined independently through canonical route-visit history by WP-SIM-007; Vision does not infer an operation from route ordering.",
+    "freshness": "The caller supplies a bounded maximum age; the service checks the recorded Vision inference completion timestamp.",
+    "provenance": "The complete Vision pipeline identity and inference start/completion timestamps are returned unchanged.",
+    "failure": "Missing, stale, unsupported, malformed or mismatched observations fail closed; store unavailability remains a service failure."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

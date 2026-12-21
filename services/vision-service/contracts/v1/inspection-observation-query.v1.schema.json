@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:vision:inspection-observation-query:v1",
+  "title": "Authenticated Vision InspectionObservation read response v1",
+  "description": "Exact read-only result for one existing immutable Vision observation. Core/Simulator operation identity and revision are independently joined by the M3 consumer using the canonical route-visit facts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract", "observation_id", "observation_revision", "world_id",
+    "simulation_run_id", "branch_id", "serialized_component_id",
+    "serialized_component_revision", "route_visit_id", "pipeline_identity",
+    "source_timestamp", "completed_at", "observation"
+  ],
+  "properties": {
+    "contract": {"const": "vision.inspection-observation-query.v1"},
+    "observation_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/uuid"},
+    "observation_revision": {"const": "vision.inspection-observation.v1"},
+    "world_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "simulation_run_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "branch_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "serialized_component_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "serialized_component_revision": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "route_visit_id": {"$ref": "./inspection-observation.v1.schema.json#/$defs/opaque_id"},
+    "pipeline_identity": {"$ref": "./inspection-observation.v1.schema.json#/properties/pipeline_identity"},
+    "source_timestamp": {"$ref": "./inspection-observation.v1.schema.json#/$defs/instant"},
+    "completed_at": {"$ref": "./inspection-observation.v1.schema.json#/$defs/instant"},
+    "observation": {"$ref": "./inspection-observation.v1.schema.json"}
+  }
+}
