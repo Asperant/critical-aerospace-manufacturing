@@ -1,0 +1,26 @@
+CHG-106:
+  title: Restore Plane lifecycle reconciliation under multi-active ownership, durable policy sync, and profile UID resolution
+  trigger: PLANE_PROJECTCTL_AUDIT findings F-001, F-002, and F-008 blocked Plane health and multi-agent WP reconciliation.
+  reason: >-
+    Multi-agent parallel execution under a single canonical owner caused OWNER_QUEUE_CONFLICT in cap-plane-reconcile.py,
+    stale /srv/ailab/project caused REMOTE_CANONICAL_SOURCE_UNAVAILABLE_POLICY_REFRESH_REQUIRED across all 4 profiles,
+    and cap-github.py retained pre-migration UID 1000 and github-file path assumptions.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-052
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in PLANE & PROJECTCTL Full Remediation Campaign (Phase 1).
+  conditions:
+    - Target-WP ownership, lifecycle eligibility, BLOCKED/CANCELED rules, required CI, merge ancestry, acceptance checks, and audit/readback remain strictly enforced.
+    - No WP is bulk-marked DONE; agents reconcile their own eligible WPs.
+  invariants_preserved:
+    - Canonical human WP ownership and profile/UID isolation.
+    - DONE fail-closed semantics and INTENT/VERIFIED audit integrity.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]
