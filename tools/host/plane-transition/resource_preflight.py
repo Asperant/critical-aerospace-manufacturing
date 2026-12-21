@@ -193,8 +193,25 @@ def evaluate_resources(
     }
 
 
+DEFAULT_HEAVY_LOCK_DIR = Path("/run/cap-heavy-admission")
+DEFAULT_HEAVY_LOCK_PATH = DEFAULT_HEAVY_LOCK_DIR / "admission.lock"
+
+
 class HeavyWorkloadDenied(RuntimeError):
     """Raised when host resources are CRITICAL or admission lock cannot be acquired."""
+
+
+def _verify_protected_lock(fd: int, target_lock: Path) -> None:
+    """Reject symlinks, non-root lock owners, or developer-writable parent directories."""
+    import stat
+
+    parent = target_lock.parent
+    pst = parent.stat()
+    if pst.st_uid != 0 or (pst.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+        raise HeavyWorkloadDenied(f"UNSAFE_LOCK_DIR:{parent}")
+    fst = os.fstat(fd)
+    if fst.st_uid != 0 or not stat.S_ISREG(fst.st_mode):
+        raise HeavyWorkloadDenied(f"UNSAFE_LOCK_INODE:{target_lock}")
 
 
 def heavy_workload_admission(
@@ -203,45 +220,96 @@ def heavy_workload_admission(
     lock_path: Path | None = None,
     timeout_seconds: float = 30.0,
     preflight_fn=None,
+    verify_root: bool | None = None,
 ):
-    """Context manager serializing heavy disk/memory workloads across concurrent agents."""
+    """Context manager serializing heavy disk/memory workloads across all 4 profiles.
+
+    - Uses root-protected /run/cap-heavy-admission/admission.lock (no env-var bypass).
+    - Repeats resource preflight AFTER lock acquisition and immediately before execution.
+    - Keeps the flock open for the full workload lifetime including child subprocesses.
+    """
     import contextlib
     import fcntl
     import time
 
     @contextlib.contextmanager
     def _mgr():
-        pf = preflight_fn() if preflight_fn is not None else evaluate_resources()
-        if not pf.get("heavy_operations_allowed", False):
-            raise HeavyWorkloadDenied(
-                "RESOURCE_PRESSURE_CRITICAL:" + ",".join(pf.get("criticals", []))
-            )
-        target_lock = lock_path or Path(
-            os.environ.get("CAP_HEAVY_LOCK_PATH", "/tmp/cap-heavy-workload.lock")
-        )
-        target_lock.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(target_lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o660)
+        use_default = lock_path is None
+        must_verify = verify_root if verify_root is not None else use_default
+        target_lock = DEFAULT_HEAVY_LOCK_PATH if use_default else lock_path
+        assert target_lock is not None
+
+        if use_default:
+            if not DEFAULT_HEAVY_LOCK_DIR.is_dir() or not target_lock.is_file():
+                raise HeavyWorkloadDenied(
+                    f"ADMISSION_LOCK_NOT_PROVISIONED:{target_lock}"
+                )
+        else:
+            target_lock.parent.mkdir(parents=True, exist_ok=True)
+
+        flags = os.O_RDWR | os.O_NOFOLLOW
+        if not use_default:
+            flags |= os.O_CREAT
+        fd = os.open(target_lock, flags, 0o660)
+        locked = False
         try:
+            if must_verify:
+                _verify_protected_lock(fd, target_lock)
             deadline = time.monotonic() + max(0.1, timeout_seconds)
             while True:
                 try:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    locked = True
                     break
                 except BlockingIOError:
                     if time.monotonic() >= deadline:
                         raise HeavyWorkloadDenied(f"ADMISSION_BUSY:{label}") from None
                     time.sleep(0.1)
+
+            # Repeat preflight AFTER acquiring lock and immediately before execution
+            pf = preflight_fn() if preflight_fn is not None else evaluate_resources()
+            if not pf.get("heavy_operations_allowed", False):
+                raise HeavyWorkloadDenied(
+                    "RESOURCE_PRESSURE_CRITICAL:" + ",".join(pf.get("criticals", []))
+                )
             yield pf
         finally:
             try:
-                fcntl.flock(fd, fcntl.LOCK_UN)
+                if locked:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
             finally:
                 os.close(fd)
 
     return _mgr()
 
 
+def run_admitted_subprocess(
+    cmd: list[str],
+    *,
+    label: str = "cap-heavy-run",
+    timeout_seconds: float = 60.0,
+) -> int:
+    """Execute cmd while holding heavy_workload_admission for its complete lifetime."""
+    import subprocess
+
+    with heavy_workload_admission(label=label, timeout_seconds=timeout_seconds):
+        proc = subprocess.run(cmd)
+        return proc.returncode
+
+
 if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) >= 3 and sys.argv[1] == "--exec":
+        sep = sys.argv.index("--") if "--" in sys.argv else 1
+        cmd = sys.argv[sep + 1 :] if sep > 1 else sys.argv[2:]
+        if not cmd:
+            raise SystemExit(2)
+        try:
+            raise SystemExit(run_admitted_subprocess(cmd, label=Path(cmd[0]).name))
+        except HeavyWorkloadDenied as exc:
+            print(json.dumps({"status": "DENIED", "reason": str(exc)}, sort_keys=True))
+            raise SystemExit(2) from None
     res = evaluate_resources()
     print(json.dumps(res, sort_keys=True))
     raise SystemExit(2 if res["status"] == "CRITICAL" else 0)
