@@ -1015,7 +1015,7 @@ class OwnerQueueTests(unittest.TestCase):
 
         return apply
 
-    def test_another_ready_or_in_progress_item_of_the_owner_blocks_the_write(self):
+    def test_multiple_active_or_ready_items_for_same_owner_do_not_block_reconcile(self):
         for name, rows in {
             "ready": [other_row("WP-OTHER-001", "READY")],
             "in progress": [other_row("WP-OTHER-002", "IN_PROGRESS")],
@@ -1032,22 +1032,23 @@ class OwnerQueueTests(unittest.TestCase):
             with self.subTest(name=name):
                 policy, plane, gh = make_policy(), FakePlane("READY"), FakeGH()
                 self.add(*rows)(policy, plane, gh, None)
-                with self.assertRaises(t.Denied) as caught:
-                    r.reconcile(
-                        PROFILE,
-                        WP,
-                        "VALIDATING",
-                        envelope_for(make_case(), "VALIDATING"),
-                        policy,
-                        plane,
-                        gh,
-                        lambda *a: None,
-                        SECRET,
-                        now=lambda: NOW,
-                    )
-                self.assertEqual(caught.exception.code, "OWNER_QUEUE_CONFLICT")
-                self.assertEqual(plane.patches, [])
-                self.assertEqual(gh.invalidations, 0)  # denied before any GitHub proof
+                logs = []
+                result = r.reconcile(
+                    PROFILE,
+                    WP,
+                    "VALIDATING",
+                    envelope_for(make_case(), "VALIDATING"),
+                    policy,
+                    plane,
+                    gh,
+                    lambda rec, key: logs.append(deepcopy(rec)),
+                    SECRET,
+                    now=lambda: NOW,
+                )
+                self.assertEqual(result["result"], "VERIFIED")
+                self.assertEqual(plane.patches, [{"state": "VALIDATING"}])
+                self.assertEqual(result["owner_queue_checked"], ["scoped_target_only"])
+                self.assertTrue(result["concurrent_owner_active_wps"])
 
     def test_normal_neighbouring_work_is_not_a_conflict(self):
         rows = [
@@ -1087,28 +1088,25 @@ class OwnerQueueTests(unittest.TestCase):
             [],
         )
 
-    def test_a_conflict_appearing_before_the_write_blocks_it(self):
-        def appears(policy, plane, gh, env):
-            plane.queue_change = other_row("WP-OTHER-001", "READY")
-
+    def test_unrelated_owner_queue_change_before_write_does_not_block_reconcile(self):
         policy, plane, gh = make_policy(), FakePlane("READY"), FakeGH()
-        appears(policy, plane, gh, None)
+        plane.queue_change = other_row("WP-OTHER-001", "READY")
         logs = []
-        with self.assertRaises(t.Denied) as caught:
-            r.reconcile(
-                PROFILE,
-                WP,
-                "VALIDATING",
-                envelope_for(make_case(), "VALIDATING"),
-                policy,
-                plane,
-                gh,
-                lambda rec, key: logs.append(rec),
-                SECRET,
-                now=lambda: NOW,
-            )
-        self.assertEqual(caught.exception.code, "CONCURRENT_OWNER_QUEUE_CHANGE")
-        self.assertEqual((plane.patches, logs, plane.refreshes), ([], [], 1))
+        result = r.reconcile(
+            PROFILE,
+            WP,
+            "VALIDATING",
+            envelope_for(make_case(), "VALIDATING"),
+            policy,
+            plane,
+            gh,
+            lambda rec, key: logs.append(deepcopy(rec)),
+            SECRET,
+            now=lambda: NOW,
+        )
+        self.assertEqual(result["result"], "VERIFIED")
+        self.assertEqual(plane.patches, [{"state": "VALIDATING"}])
+        self.assertEqual(plane.refreshes, 1)
 
 
 class FreshSnapshotTests(unittest.TestCase):
