@@ -98,6 +98,11 @@ Revision and digest fields have separate meanings:
   HITL checks it against both bound policy-version fields. The existing
   `approval-decision-submit.v1` input remains unchanged for compatibility.
 
+This contract work traces to FR-HITL-001, FR-HITL-002, FR-HITL-003,
+FR-HITL-006, FR-HITL-008, FR-UI-006, FR-SEC-001 and FR-SEC-002. It provides
+authenticated listing and exact decision binding; browser and live-service
+acceptance remain separate evidence.
+
 The listing summary omits request/decision idempotency keys and presentation
 evidence. Detail is separately authorized, and decision, verification,
 consumption and durable command execution remain distinct operations.
