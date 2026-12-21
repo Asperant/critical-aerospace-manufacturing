@@ -72,7 +72,10 @@ def test_postgres_migration_and_append_only_store() -> None:
                 "decision_context_version": "context-r1",
                 "base_revision": "core-r22",
                 "expected_revision": "core-r22",
+                "target_revision": "lot-r7",
                 "world_id": "world-primary-1",
+                "run_id": "simrun-3",
+                "branch_id": "PRIMARY",
                 "authority": {
                     "risk_class": "R2",
                     "policy_id": "authority-policy",
