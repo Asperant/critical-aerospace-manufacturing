@@ -155,7 +155,7 @@ class FakePlane:
         self.drift_on_read = None  # (read number, changes) simulating a concurrent edit
         self.reads = 0
         self.refreshes = 0
-        self.queue_change = None  # row appended on the next refresh (a concurrent edit)
+        self.queue_change: dict | None = None  # row appended on the next refresh (a concurrent edit)
 
     def issue(self, identity):
         self.reads += 1
