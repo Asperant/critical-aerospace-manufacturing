@@ -139,4 +139,3 @@ def test_verification_v2_requires_world_run_and_branch_without_consumer_claim() 
     }
     with pytest.raises(ValidationError):
         Draft202012Validator(schema("v2/approval-verification-request.v2.schema.json")).validate(request)
-
