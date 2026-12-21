@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
     from .control_plane import ControlItem
@@ -188,7 +188,9 @@ def load_project(root: Path) -> ProjectModel:
                     from .parsers.requirements import RequirementCatalog
                     from .schedule_models import ScheduleProjection
 
-                    pm = TypeAdapter(ProjectModel).validate_python(cached["model"])
+                    pm = TypeAdapter(cast(Any, ProjectModel)).validate_python(
+                        cached["model"]
+                    )
                     if isinstance(pm.catalog.schedule, dict):
                         pm.catalog.schedule = TypeAdapter(
                             ScheduleProjection
@@ -265,7 +267,7 @@ def load_project(root: Path) -> ProjectModel:
                     {
                         "schema": CACHE_SCHEMA,
                         "parser_version": PARSER_VERSION,
-                        "model": TypeAdapter(ProjectModel).dump_python(
+                        "model": TypeAdapter(cast(Any, ProjectModel)).dump_python(
                             project, mode="json"
                         ),
                     },

@@ -1473,6 +1473,9 @@ def verify_policy_sources(policy):
 def main():
     global q
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    profile = None
+    wp = None
+    target = 'UNKNOWN'
     try:
         need(os.geteuid()==0 and len(sys.argv)==4, 'INVALID_INVOCATION')
         if q is None: q=load_support()

@@ -919,6 +919,7 @@ def reconcile(
         again = generic_gather(
             gh, envelope["evidence_refs"], profile, wp, target, policy
         )
+
     # CHG-107 (F-011): Unrelated main advancement between the two reads must not
     # fail reconciliation if the target merge_commit, PR head, and gate outcome
     # remain identical and target merge_commit is still an ancestor of main_sha.
@@ -933,7 +934,10 @@ def reconcile(
                 "change_record": payload.get("change_record"),
             }
         return stable(payload)
-    need(_scoped_invariant(again) == _scoped_invariant(facts), "CONCURRENT_GITHUB_CHANGE")
+
+    need(
+        _scoped_invariant(again) == _scoped_invariant(facts), "CONCURRENT_GITHUB_CHANGE"
+    )
     plane.refresh_items()  # fresh queue snapshot immediately before writing
     released = verified_slot_releases(plane, profile, item, policy, gh)
     need(
