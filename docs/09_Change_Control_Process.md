@@ -1699,3 +1699,33 @@ Automation → HITL (`hitl:approval:create`); Core → HITL
 scope bindings must pass live identity-provider readback before acceptance.
 CHG-106's Core reader boundary remains intact. The change enables independent
 consumer implementation but does not declare any dependency or WP accepted.
+
+## CHG-114 — bind authenticated Operations BFF Order Query and HTTP context propagation
+
+CHG-114 authorizes one dedicated `cap-operations-bff` client-credentials
+capability at the existing `cap-platform` issuer, audience `manufacturing-core`,
+and exact `core:order-query:read` scope. Its only permitted operation is the
+existing read-only `core.order-query` v1 query. It does not reuse or broaden the
+AI, Twin, or Automation identities and grants no mutation, approval, dispatch,
+schedule-activation, or protected-execution permission.
+
+The BFF must validate and authorize its authenticated user session before using
+this service identity. The browser never receives or forwards the service
+credential. This query has no per-user Core row policy; the BFF admits only the
+documented manufacturing business/read-only personas, binds the exact world,
+and rejects anonymous, roleless, infrastructure-only, or spoofed actor input.
+No actor or role header is treated as Core authorization evidence.
+
+The additive internal `bff.core-order-query-context.v1` HTTP binding carries the
+exact world route, BFF-generated correlation ID, optional trusted causation ID,
+W3C `traceparent`, and a BFF-generated UTC source timestamp. Trace identity
+remains distinct from correlation identity. Core derives the calling service
+identity only from verified token claims and creates its own processing time;
+source and processing timestamps are not substituted for each other. Missing,
+malformed, unauthorized, or cross-world bindings fail closed.
+
+The change is limited to WP-UI-001's BFF adapter, the existing Core Order Query
+HTTP adapter, exact service-client catalog/runtime wiring, and associated tests.
+Live authenticated acceptance still requires exact Keycloak readback and the
+supported BFF/Core runtime. No acceptance or lifecycle completion is implied by
+this approval alone.

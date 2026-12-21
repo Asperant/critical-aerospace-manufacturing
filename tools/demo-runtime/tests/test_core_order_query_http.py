@@ -12,6 +12,19 @@ from manufacturing_core.query_v1 import QueryReferenceError
 
 SCOPE = "core:order-query:read"
 URL = "/internal/v1/worlds/DEMO-WORLD/orders/ORDER-001"
+TRACE_ID = "0123456789abcdef0123456789abcdef"
+TRACEPARENT = f"00-{TRACE_ID}-0123456789abcdef-01"
+
+
+def context_headers(**overrides: str) -> dict[str, str]:
+    result = {
+        "X-CAP-Context-Version": "bff.core-order-query-context.v1",
+        "X-Correlation-ID": "corr-order-query-1",
+        "traceparent": TRACEPARENT,
+        "X-Source-Timestamp": "2026-12-21T10:00:00Z",
+    }
+    result.update(overrides)
+    return result
 
 
 class _Principal:
@@ -42,13 +55,14 @@ class _Connection:
 
 
 @pytest.fixture
-def order_query_api(monkeypatch: pytest.MonkeyPatch):
+def order_query_api(monkeypatch: pytest.MonkeyPatch, request):
+    client_id = getattr(request, "param", "cap-ai-intelligence")
     monkeypatch.setenv("CAP_PG_DSN", "postgresql://core.invalid/cap")
     monkeypatch.setenv("CAP_SERVICE_AUTH_ISSUER", "http://keycloak.invalid/issuer")
     monkeypatch.setattr(
         core_api,
         "core_service_verifier",
-        lambda: _Verifier(_Principal("cap-ai-intelligence", frozenset({SCOPE}))),
+        lambda: _Verifier(_Principal(client_id, frozenset({SCOPE}))),
     )
     monkeypatch.setattr(
         core_api, "_connect", lambda _settings: nullcontext(_Connection())
@@ -80,10 +94,7 @@ def test_authenticated_exact_capability_queries_core_order_closure(
 
     response = client.get(
         URL,
-        headers={
-            "Authorization": "Bearer ai-order-reader",
-            "X-Correlation-ID": "trace-order-query-1",
-        },
+        headers={"Authorization": "Bearer ai-order-reader", **context_headers()},
     )
 
     assert response.status_code == 200
@@ -92,7 +103,54 @@ def test_authenticated_exact_capability_queries_core_order_closure(
     assert len(accepted) == 1
     assert accepted[0].request.order_id == "ORDER-001"
     assert accepted[0].context.world_id == "DEMO-WORLD"
-    assert accepted[0].context.correlation_id == "trace-order-query-1"
+    assert accepted[0].context.correlation_id == "corr-order-query-1"
+    assert accepted[0].context.trace_id == TRACE_ID
+    assert (
+        accepted[0].context.source_timestamp.isoformat() == "2026-12-21T10:00:00+00:00"
+    )
+    assert accepted[0].context.received_at is not None
+    assert response.json()["request_context"]["trace_id"] == TRACE_ID
+    assert response.json()["request_context"]["correlation_id"] != TRACE_ID
+    assert response.headers["x-core-processed-at"]
+
+
+@pytest.mark.parametrize("order_query_api", ["cap-operations-bff"], indirect=True)
+def test_bff_exact_capability_queries_order_and_preserves_causation(
+    order_query_api,
+) -> None:
+    client, accepted = order_query_api
+    response = client.get(
+        URL,
+        headers={
+            "Authorization": "Bearer bff-order-reader",
+            **context_headers(**{"X-Causation-ID": "command-42"}),
+        },
+    )
+    assert response.status_code == 200
+    assert accepted[0].context.causation_id == "command-42"
+
+
+@pytest.mark.parametrize("order_query_api", ["cap-operations-bff"], indirect=True)
+def test_bff_order_query_capability_cannot_dispatch(order_query_api) -> None:
+    client, _accepted = order_query_api
+    response = client.post(
+        "/v1/commands",
+        headers={"Authorization": "Bearer bff-order-reader"},
+        json={
+            "command_type": "DispatchLot",
+            "command_version": 1,
+            "command_id": "33333333-3333-4333-8333-333333333333",
+            "idempotency_key": "must-not-dispatch",
+            "world_id": "DEMO-WORLD",
+            "correlation_id": "corr-1",
+            "causation_id": None,
+            "target": {"entity_type": "Lot", "entity_id": "LOT-001"},
+            "expected": {"expected_revision": "lot-r1"},
+            "operation_id": "OP-001",
+            "resource_id": "CNC-001",
+        },
+    )
+    assert response.status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -104,6 +162,7 @@ def test_authenticated_exact_capability_queries_core_order_closure(
             "cap-ai-intelligence",
             frozenset({SCOPE, "core:lot:dispatch"}),
         ),
+        _Principal("cap-operations-bff", frozenset({SCOPE, "core:lot:dispatch"})),
     ],
 )
 def test_other_client_missing_or_overbroad_capability_is_denied(
@@ -119,10 +178,37 @@ def test_other_client_missing_or_overbroad_capability_is_denied(
     )
     client = TestClient(core_api.create_app())
 
-    response = client.get(URL, headers={"Authorization": "Bearer token"})
+    response = client.get(
+        URL, headers={"Authorization": "Bearer token", **context_headers()}
+    )
 
     assert response.status_code == 403
     assert queried == []
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"X-CAP-Context-Version": "bff.core-order-query-context.v1"},
+        {"X-Correlation-ID": "corr-1"},
+        {"traceparent": TRACEPARENT},
+        {"X-Source-Timestamp": "2026-12-21T10:00:00Z"},
+        context_headers(**{"X-CAP-Context-Version": "bff.context.v0"}),
+        context_headers(
+            **{"traceparent": "00-00000000000000000000000000000000-0123456789abcdef-01"}
+        ),
+        context_headers(**{"X-Source-Timestamp": "2026-12-21T13:00:00+03:00"}),
+    ],
+)
+def test_missing_or_invalid_http_context_is_rejected(
+    order_query_api, headers: dict[str, str]
+) -> None:
+    client, accepted = order_query_api
+    response = client.get(
+        URL, headers={"Authorization": "Bearer ai-order-reader", **headers}
+    )
+    assert response.status_code == 422
+    assert accepted == []
 
 
 def test_missing_auth_and_world_mismatch_never_query_core(
@@ -175,7 +261,9 @@ def test_incomplete_core_order_closure_fails_closed(
     monkeypatch.setattr(core_api, "execute_core_order_query_v1", missing_order)
     client = TestClient(core_api.create_app())
 
-    response = client.get(URL, headers={"Authorization": "Bearer token"})
+    response = client.get(
+        URL, headers={"Authorization": "Bearer token", **context_headers()}
+    )
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Core order query unavailable"}

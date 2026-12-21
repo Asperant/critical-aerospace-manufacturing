@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://critical-aerospace.invalid/contracts/bff.core-order-query-context.v1.schema.json",
+  "title": "BFF to Core Order Query HTTP Context v1",
+  "description": "Trusted metadata headers for the existing read-only Core Order Query operation. Authorization comes only from the verified service access token; these fields never authorize a request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["context_version", "world_id", "correlation_id", "traceparent", "source_timestamp"],
+  "properties": {
+    "context_version": {"const": "bff.core-order-query-context.v1"},
+    "world_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "correlation_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "causation_id": {"type": ["string", "null"], "pattern": "^\\S+$"},
+    "traceparent": {"type": "string", "pattern": "^(?!ff-)[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"},
+    "source_timestamp": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "trusted_service_identity": {"const": "cap-operations-bff", "description": "Derived by Core from verified JWT claims; never sent as a caller-controlled header."},
+    "actor_context": {"const": "NOT_FORWARDED", "description": "The BFF validates and authorizes the user session. Core Order Query has no per-user row policy; actor identity is not forwarded as an authority header."},
+    "core_processed_at": {"type": "string", "format": "date-time", "pattern": "Z$", "description": "Core-generated processing time; absent from the request and returned separately from source_timestamp."}
+  }
+}

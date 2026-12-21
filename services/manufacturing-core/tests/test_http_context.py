@@ -103,6 +103,9 @@ def test_context_has_no_browser_authority_fields() -> None:
         "causation_id",
         "trace_id",
         "time_context",
+        "traceparent",
+        "source_timestamp",
+        "received_at",
     }
 
 

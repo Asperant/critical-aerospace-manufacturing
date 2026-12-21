@@ -188,6 +188,7 @@ dependencies = [
     { name = "mfgctl", extra = ["dev"] },
     { name = "nats-py" },
     { name = "numpy" },
+    { name = "operations-bff" },
     { name = "ortools" },
     { name = "pillow" },
     { name = "projectctl", extra = ["dev"] },
@@ -231,6 +232,7 @@ requires-dist = [
     { name = "mfgctl", extras = ["dev"], editable = "../tools/mfgctl" },
     { name = "nats-py", specifier = "==2.9.0" },
     { name = "numpy", specifier = "==2.4.6" },
+    { name = "operations-bff", editable = "../services/operations-bff" },
     { name = "ortools", specifier = "==9.15.6755" },
     { name = "pillow", specifier = "==12.3.0" },
     { name = "projectctl", extras = ["dev"], editable = "../tools/projectctl" },
@@ -284,6 +286,10 @@ dev = [
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
     { name = "pytest" },
+]
+otel = [
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
 ]
 
 [package.metadata]
@@ -1188,6 +1194,29 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/46/e4/dbbfb2a010c4db2224a5114638acede6fe563d33cc20fb1752cebcbe6298/opentelemetry_semantic_conventions-0.66b1.tar.gz", hash = "sha256:497ca63bf383723411e8eaf60c8779e9877633c936bb641080adab59d0eb6ec8", size = 150250, upload-time = "2026-10-06T17:33:14.073Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/bc/14/67f8aa798857f8cf686f515bf93d9bb877ce952ddc8efae0fa25b45ce0d6/opentelemetry_semantic_conventions-0.66b1-py3-none-any.whl", hash = "sha256:d4cddeb4315490b35213f55e2bdc9ac54bb1e4d318927475bed62b35545e581b", size = 206279, upload-time = "2026-10-06T17:32:56.103Z" },
+]
+
+[[package]]
+name = "operations-bff"
+version = "0.1.0"
+source = { editable = "../services/operations-bff" }
+dependencies = [
+    { name = "cap-contracts" },
+    { name = "cap-observability", extra = ["otel"] },
+    { name = "cap-service-auth" },
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pyjwt", extra = ["crypto"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cap-contracts", editable = "../packages/contracts" },
+    { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
+    { name = "cap-service-auth", editable = "../packages/service-auth" },
+    { name = "fastapi", specifier = ">=0.142,<1" },
+    { name = "httpx", specifier = ">=0.28,<1" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15,<3" },
 ]
 
 [[package]]
