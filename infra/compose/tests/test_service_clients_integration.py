@@ -33,6 +33,7 @@ from cap_service_auth import (  # noqa: E402
 
 pytestmark = pytest.mark.integration
 SCOPE = "core:facility-state:read"
+BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
@@ -94,6 +95,7 @@ def verifier(
             "cap-automation-dispatch",
             "cap-automation-schedule-activation",
             "cap-simulator-history",
+            "cap-operations-bff",
         }
     ),
 ) -> ServiceTokenVerifier:
@@ -132,6 +134,12 @@ def simulator_history() -> tuple[str, str]:
 def automation_policy_reader() -> tuple[str, str]:
     return required("CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_ID"), required(
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
+    )
+
+
+def operations_bff() -> tuple[str, str]:
+    return required("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_ID"), required(
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
     )
 
 
@@ -180,6 +188,22 @@ def test_policy_reader_uses_one_resource_scoped_read_capability(
     ).verify(body["access_token"])
     assert principal.client_id == "cap-automation-policy-reader"
     assert principal.scopes == frozenset({scope})
+
+
+def test_operations_bff_token_carries_only_its_order_query_capability() -> None:
+    status, body = token(*operations_bff(), BFF_ORDER_QUERY_SCOPE)
+    assert status == 200
+    principal = verifier(allowed_clients=frozenset({"cap-operations-bff"})).verify(
+        body["access_token"]
+    )
+    assert principal.client_id == "cap-operations-bff"
+    assert principal.scopes == frozenset({BFF_ORDER_QUERY_SCOPE})
+
+
+def test_operations_bff_cannot_obtain_other_capabilities() -> None:
+    for scope in (DISPATCH_SCOPE, SCHEDULE_ACTIVATION_SCOPE, SIMULATOR_IDENTITY_SCOPE):
+        status, body = token(*operations_bff(), scope)
+        assert status == 400 and "access_token" not in body
 
 
 def test_policy_reader_cannot_obtain_dispatch_or_schedule_mutation_scopes() -> None:

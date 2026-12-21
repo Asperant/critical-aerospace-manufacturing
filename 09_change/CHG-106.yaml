@@ -1,0 +1,72 @@
+CHG-106:
+  title: Bind authenticated Operations BFF Order Query and HTTP context propagation
+  trigger: WP-CORE-001 DOD-WP-05 and BIND-EVT002-HTTP-BFF require an authenticated live BFF-to-Core order query, while current main has no dedicated BFF Core identity or versioned HTTP context binding.
+  reason: Provide the BFF with one least-privilege read capability and preserve trusted request context across the existing Core Order Query boundary without forwarding browser credentials or granting mutation authority.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: Campaign 01
+  raised_on: 2026-12-21
+  owner: Asrın
+  application_control_item: WP-UI-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the Campaign 01 continuation dated 2026-12-21. Development review remains advisory with zero approvals under CHG-018.
+  conditions:
+    - The dedicated client is exactly cap-operations-bff, using OAuth 2.0 client_credentials at the existing issuer http://keycloak:8080/realms/cap-platform.
+    - The resource audience is manufacturing-core; the only granted scope is core:order-query:read; access is READ_ONLY; the sole authorized operation is existing core.order-query v1.
+    - cap-ai-intelligence, cap-twin, and all Automation credentials remain separate; no existing AI scope or other grant is broadened.
+    - The BFF must resolve and authorize a valid user session before making a Core request. The Core service token does not authenticate, elevate or replace that user.
+    - The current Core order-query operation has no per-user row policy. The BFF permits only the documented manufacturing business/read-only personas and rejects anonymous, roleless and infrastructure-only actors. No actor identity/role header is sent to Core; caller-supplied actor metadata is rejected at the browser boundary.
+    - HTTP context uses `bff.core-order-query-context.v1`: exact world binding from the route; non-empty BFF correlation ID; optional causation ID only when an authenticated server-side predecessor exists; W3C `traceparent` distinct from correlation; and a BFF-generated UTC source timestamp. Core separately records its authoritative receive/processing timestamp.
+    - Core derives trusted service identity only from verified JWT issuer, audience, azp/client and exact scope claims. Context headers are metadata only and cannot authorize access.
+    - Missing/invalid contract version, correlation, W3C trace context, UTC source timestamp, service credentials, exact scope, actor session or world binding fail closed. No raw browser token is forwarded.
+    - This read-only grant cannot authorize manufacturing mutations, protected execution, approval, dispatch, schedule activation or any other Core operation.
+  scope:
+    - Add the exact service grant and secret/runtime wiring for cap-operations-bff in the canonical IAM and Compose catalogs.
+    - Add a versioned internal HTTP context contract and strict BFF transport adapter for core.order-query.v1.
+    - Bind the authenticated BFF Order Query route to validated session ActorContext and exact world scope before the backend call.
+    - Extend the Core HTTP adapter to verify the exact BFF service grant and context contract while retaining the existing AI query grant without permission changes.
+    - Preserve source timestamp separately from Core processing time, correlation separately from W3C trace identity, and causation only when a trusted predecessor exists.
+    - Add positive and negative unit/contract/integration coverage, including world isolation, session authorization, spoof rejection and denied mutation attempts.
+  invariants_preserved:
+    - Core remains the sole authority for canonical manufacturing facts; this query is read-only.
+    - The BFF identity is unique and least-privileged and cannot act as AI, Twin or Automation.
+    - The user session is validated and authorized by the BFF before its service identity is used; service identity is not delegated to the browser.
+    - No actor/role/permission input from the browser is trusted or forwarded as authority.
+    - CorrelationID, CausationID, TraceID, source time and Core processing time retain distinct meanings.
+    - The Core route, token verifier and HTTP metadata all bind to one exact request world; cross-world queries fail closed.
+  affected_requirements: [FR-CORE-001, FR-CORE-013, FR-UI-001, FR-SEC-002, FR-PLAT-007]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-EDGE-BFF, ARCH-SEC-AUTHZ, ARCH-OBS-TRACE]
+  affected_contracts:
+    - id: core.order-query.v1
+      compatibility: EXISTING_QUERY_PRESERVED_ADDITIVE_AUTHENTICATED_HTTP_BINDING
+      consumers_reviewed: [WP-UI-001]
+    - id: bff.core-order-query-context.v1
+      compatibility: ADDITIVE_INTERNAL_HTTP_CONTEXT
+      consumers_reviewed: [WP-UI-001, WP-CORE-001, WP-EVT-002]
+  affected_work_packages: [WP-CORE-001, WP-UI-001, WP-SEC-002, WP-OBS-002]
+  affected_dependencies: [DEP-018]
+  affected_evidence:
+    - services/operations-bff/src/operations_bff/backend_context.py
+    - services/operations-bff/src/operations_bff/core_order_query.py
+    - services/operations-bff/contracts/v1/core-order-query-http-context.v1.schema.json
+    - services/manufacturing-core/src/manufacturing_core/http_context.py
+    - tools/demo-runtime/src/cap_demo_runtime/core_api.py
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/stack.sh
+    - infra/compose/compose.yaml
+  evidence_staleness:
+    question_answered: true
+    stale: [BFF has no authenticated Core transport; no dedicated BFF service grant or context wire contract is registered; current Core HTTP adapter does not preserve W3C trace, causation or source time from BFF.]
+    unaffected: [Existing Core Order Query v1 query semantics; AI, Twin and Automation capabilities; browser OIDC/session contract; canonical Core state and mutation authorization.]
+    rerun_required: [Exact Keycloak catalog/readback; positive live BFF client-credentials Order Query; wrong issuer/audience/client/scope/expiry rejection; unauthorized session and spoofed actor rejection; context and timestamp continuity; cross-world rejection; mutation denial; current-head CI and post-merge runtime acceptance.]
+    limitation: Runtime acceptance is not claimed until exact Keycloak readback and the supported authenticated BFF/Core runtime have been exercised.
+  security_authority_impact: Adds only core:order-query:read for cap-operations-bff at manufacturing-core. User sessions remain a required BFF authorization gate. No mutation, approval, dispatch or protected-execution capability is added.
+  rollout: Coordinate IAM catalog ownership and Keycloak reconciliation with WP-SEC-001/WP-SEC-002 and Agent 3; then exercise the full supported BFF/Core runtime with exact positive and negative cases.
+  rollback: Remove the exact BFF scope/client grant and disable the backend adapter. Existing query semantics and all other clients remain unchanged.
+  required_rerun: [IAM catalog and live Keycloak exact-claim readback; BFF/Core context contract and negative-path tests; authenticated BFF-to-Core integration; wrong-world and mutation-denial tests; required current-head CI; post-merge live acceptance.]
+  documentation_updates: [09_change/CHG-106.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

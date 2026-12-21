@@ -18,7 +18,8 @@
       "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
       "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
       "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
-      "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
+      "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
+      "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -89,7 +90,8 @@
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
         "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
-        "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -219,12 +221,14 @@
       "secrets": [
         "CAP_TWIN_RUNTIME_PASSWORD",
         "CAP_NATS_BFF_PASSWORD",
-        "CAP_SIMULATOR_RUNTIME_PASSWORD"
+        "CAP_SIMULATOR_RUNTIME_PASSWORD",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
       ],
       "identities": [
         "postgres cap_twin_runtime",
         "nats cap-bff (stream and consumer state, read-only)",
         "keycloak public OIDC client command-center-web",
+        "keycloak cap-operations-bff (client credentials; optional core:order-query:read only, audience manufacturing-core; CHG-106 READ_ONLY core.order-query.v1)",
         "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)"
       ]
     },
@@ -248,6 +252,7 @@
     "cap-automation-schedule-activation": "Keycloak service principal for CHG-093 ActivateSchedule@v1 only; exact optional scope core:schedule:activate with manufacturing-core audience. Core still requires bound L3 human approval and the canonical approver role.",
     "cap-simulator-history": "Keycloak read-only service principal for CHG-094 core.simulator-identity-snapshot.v1 only; exact optional scope core:simulator-identity:read with manufacturing-core audience.",
     "cap-automation-policy-reader": "Keycloak read-only Automation policy-context principal under CHG-101; requests only the resource-specific read scopes declared in service_clients.json. It has no mutation capability and is separate from cap-automation-dispatch.",
-    "cap-ai-intelligence": "AI service principal with no optional capability scopes; Core mutation authority is denied."
+    "cap-ai-intelligence": "AI service principal with no optional capability scopes; Core mutation authority is denied.",
+    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-106 read-only core.order-query.v1 only; no Core mutation or protected-action authority."
   }
 }

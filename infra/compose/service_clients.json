@@ -4,6 +4,11 @@
   "realm": "cap-platform",
   "scopes": [
     {
+      "name": "core:order-query:read",
+      "audience": "manufacturing-core",
+      "description": "Read the canonical Core order closure through core.order-query.v1 under CHG-106"
+    },
+    {
       "name": "core:facility-state:read",
       "audience": "manufacturing-core",
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
@@ -65,6 +70,13 @@
       "name": "AI intelligence service principal without Core capabilities",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
       "optional_scopes": [],
+      "excluded_default_scopes": ["email", "profile", "roles"]
+    },
+    {
+      "client_id": "cap-operations-bff",
+      "name": "CHG-106 read-only Core Order Query service principal",
+      "secret_env": "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
+      "optional_scopes": ["core:order-query:read"],
       "excluded_default_scopes": ["email", "profile", "roles"]
     },
     {
