@@ -7,13 +7,18 @@ from pathlib import Path
 import pytest
 
 
-@pytest.fixture
-def backup_module():
-    path = Path(__file__).resolve().parents[2] / "operations/plane_backup.py"
-    spec = importlib.util.spec_from_file_location("plane_backup", path)
+def _load_ops_module(name: str, filename: str):
+    path = Path(__file__).resolve().parents[2] / "operations" / filename
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture
+def backup_module():
+    return _load_ops_module("plane_backup", "plane_backup.py")
 
 
 def test_restore_target_has_no_network_or_live_volume(backup_module):
@@ -80,11 +85,7 @@ def schedule_module(backup_module, monkeypatch):
     import sys
 
     monkeypatch.setitem(sys.modules, "plane_backup", backup_module)
-    path = Path(__file__).resolve().parents[2] / "operations/plane_backup_schedule.py"
-    spec = importlib.util.spec_from_file_location("plane_backup_schedule", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return _load_ops_module("plane_backup_schedule", "plane_backup_schedule.py")
 
 
 def test_prune_old_backups_preserves_non_plane_dirs_and_newest(
