@@ -25,7 +25,8 @@
       "minLength": 1
     },
     "request_revision": {
-      "const": 1
+      "const": 1,
+      "description": "Immutable approval-request snapshot revision, distinct from the protected target's expected_revision."
     },
     "requester_id": {
       "type": "string",
@@ -198,7 +199,8 @@
         },
         "expected_revision": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Canonical target/Core state revision expected by the protected action; never the approval request revision."
         },
         "decision_context_version": {
           "type": "string",

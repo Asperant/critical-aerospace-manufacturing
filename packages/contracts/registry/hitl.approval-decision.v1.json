@@ -13,7 +13,7 @@
   "purpose": "Authenticated human approval decision",
   "input_schema": {
     "path": "packages/approval-audit/contracts/v1/approval-decision-submit.v1.schema.json",
-    "sha256": "24c6d25c76dbf7dfe0015e0cfe3f7d1b922452bc8d90a98d5eb1a6bf0f985de5"
+    "sha256": "75ca5a6a14888faa704c49be160aca62682f6e789d18551732a527e529db1b83"
   },
   "output_schema": {
     "path": "packages/approval-audit/contracts/v1/approval-decision.v1.schema.json",

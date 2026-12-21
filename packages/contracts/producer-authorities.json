@@ -243,6 +243,11 @@
           "authority_level": "Authenticated human decision; no command or execution authority"
         },
         {
+          "family": "hitl.approval-requests",
+          "contract_type": "QUERY",
+          "authority_level": "Authenticated participant-scoped approval listing; no approval or execution authority"
+        },
+        {
           "family": "hitl.approval-verification",
           "contract_type": "QUERY",
           "authority_level": "Read-only verified human quorum; not consumption or command execution"

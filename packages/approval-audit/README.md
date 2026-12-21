@@ -75,3 +75,28 @@ into command execution.
 
 Files named `*.synthetic.json` are registry schema fixtures only. They represent
 no actual request, human decision, verification, or acceptance evidence.
+# Authenticated Approval Center listing and revision semantics
+
+`GET /internal/v1/approval-requests` uses `approval-requests-query.v1` and
+returns `approval-requests-page.v1`. The BFF service token must carry
+`hitl:approval:read`; a verified `X-Cap-Actor-Context` must bind the same
+world, run, branch and correlation ID as the query. HITL filters requester or
+required-approver-role visibility in PostgreSQL before keyset pagination.
+Each page reauthenticates and rechecks visibility. The current canonical
+approval and actor contracts have no tenant claim or tenant binding; no tenant
+boundary is inferred from a browser field.
+
+Revision and digest fields have separate meanings:
+
+- `binding.expected_revision` is the protected action's expected canonical
+  target/Core state revision.
+- `request_revision` is the immutable approval-request snapshot revision
+  (currently `1`).
+- `binding_sha256` is the SHA-256 digest of the canonical immutable approval
+  binding.
+- `policy_version` identifies the policy snapshot. A decision must carry it and
+  it must match both policy-version fields in that binding.
+
+The listing summary omits request/decision idempotency keys and presentation
+evidence. Detail is separately authorized, and decision, verification,
+consumption and durable command execution remain distinct operations.

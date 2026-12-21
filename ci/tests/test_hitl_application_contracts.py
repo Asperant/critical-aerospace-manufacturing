@@ -132,6 +132,20 @@ def test_caller_cannot_supply_requester_or_decision_identity() -> None:
     with pytest.raises(ValidationError):
         validate(schema("v1/approval-decision-submit.v1.schema.json"), decision)
 
+    missing_policy_version = {
+        "schema_version": "approval-decision-submit.v1",
+        "request_revision": 1,
+        "binding_sha256": "c" * 64,
+        "decision": "APPROVED",
+        "reason": "Reviewed evidence.",
+        "idempotency_key": "decision-1",
+    }
+    with pytest.raises(ValidationError):
+        validate(
+            schema("v1/approval-decision-submit.v1.schema.json"),
+            missing_policy_version,
+        )
+
 
 def test_verification_v2_requires_world_run_and_branch_without_consumer_claim() -> None:
     request = {
@@ -147,3 +161,66 @@ def test_verification_v2_requires_world_run_and_branch_without_consumer_claim() 
     }
     with pytest.raises(ValidationError):
         validate(schema("v2/approval-verification-request.v2.schema.json"), request)
+
+
+def test_approval_listing_requires_signed_scope_and_bounds_pagination() -> None:
+    query_schema = schema("v1/approval-requests-query.v1.schema.json")
+    query = {
+        "world_id": "PRIMARY",
+        "run_id": "run-1",
+        "branch_id": "main",
+        "status": "PENDING",
+        "limit": 50,
+        "cursor": None,
+    }
+    validate(query_schema, query)
+    with pytest.raises(ValidationError):
+        validate(query_schema, {**query, "limit": 101})
+    with pytest.raises(ValidationError):
+        validate(query_schema, {**query, "actor_id": "browser-controlled"})
+
+    summary_binding = {
+        key: value
+        for key, value in binding().items()
+        if key
+        in {
+            "action_proposal_id",
+            "proposal_revision",
+            "recovery_plan_id",
+            "recovery_plan_content_digest",
+            "schedule_candidate_id",
+            "target",
+            "target_revision",
+            "target_scope",
+            "world_id",
+            "run_id",
+            "branch_id",
+            "base_revision",
+            "expected_revision",
+            "decision_context_version",
+            "policy_version",
+            "authority",
+        }
+    }
+    page = {
+        "schema_version": "approval-requests-page.v1",
+        "actor_id": "keycloak:approver",
+        "scope": {"world_id": "PRIMARY", "run_id": "run-1", "branch_id": "main"},
+        "status_filter": "PENDING",
+        "items": [
+            {
+                "approval_request_id": "approval-1",
+                "request_revision": 1,
+                "requester_id": "keycloak:requester",
+                "created_at": "2026-12-21T12:00:00Z",
+                "expires_at": "2026-12-21T13:00:00Z",
+                "status": "PENDING",
+                "binding_sha256": "c" * 64,
+                "binding": summary_binding,
+            }
+        ],
+        "page": {"limit": 50, "next_cursor": None},
+        "generated_at": "2026-12-21T12:00:00Z",
+        "correlation_id": "correlation-1",
+    }
+    validate(schema("v1/approval-requests-page.v1.schema.json"), page)

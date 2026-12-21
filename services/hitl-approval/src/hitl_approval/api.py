@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
@@ -36,7 +38,7 @@ from cap_service_auth import (
     VerifiedActorContext,
     bearer_token,
 )
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from jsonschema import Draft202012Validator
 
 ISSUER = "http://keycloak:8080/realms/cap-platform"
@@ -66,6 +68,42 @@ def _timestamp(value: object) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None:
         raise HTTPException(503, detail="Stored approval timestamp is malformed")
     return value.astimezone(UTC)
+
+
+def _encode_approval_cursor(row: Sequence[object], scope: Mapping[str, str]) -> str:
+    created_at = _timestamp(row[8])
+    value = {
+        "scope": dict(scope),
+        "created_at": created_at.isoformat(),
+        "approval_request_id": row[0],
+    }
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    return base64.urlsafe_b64encode(payload).decode().rstrip("=")
+
+
+def _decode_approval_cursor(
+    cursor: str | None, *, expected_scope: Mapping[str, str]
+) -> tuple[datetime | None, str | None]:
+    if cursor is None:
+        return None, None
+    try:
+        padded = cursor + "=" * ((4 - len(cursor) % 4) % 4)
+        value = json.loads(base64.urlsafe_b64decode(padded.encode()))
+        if (
+            not isinstance(value, dict)
+            or set(value) != {"scope", "created_at", "approval_request_id"}
+            or value.get("scope") != dict(expected_scope)
+            or not isinstance(value.get("created_at"), str)
+            or not isinstance(value.get("approval_request_id"), str)
+            or not value["approval_request_id"].strip()
+        ):
+            raise ValueError("cursor shape or scope mismatch")
+        created_at = datetime.fromisoformat(value["created_at"])
+        if created_at.tzinfo is None or created_at.utcoffset() is None:
+            raise ValueError("cursor timestamp is not aware")
+        return created_at.astimezone(UTC), value["approval_request_id"]
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError, binascii.Error):
+        raise HTTPException(422, detail="approval listing cursor is invalid") from None
 
 
 def _require_service(
@@ -158,6 +196,18 @@ def create_app(
         json.loads(
             (
                 contract_root / "v1" / "approval-consumption-receipt.v1.schema.json"
+            ).read_text()
+        )
+    )
+    request_page_schema = Draft202012Validator(
+        json.loads(
+            (contract_root / "v1" / "approval-requests-page.v1.schema.json").read_text()
+        )
+    )
+    request_query_schema = Draft202012Validator(
+        json.loads(
+            (
+                contract_root / "v1" / "approval-requests-query.v1.schema.json"
             ).read_text()
         )
     )
@@ -286,15 +336,8 @@ def create_app(
             binding=binding,
             correlation_id=correlation_id,
         )
-        authority = _object(binding.get("authority"), "authority")
-        required_roles = authority.get("required_approver_roles")
-        if actor.subject != row[1] and (
-            not isinstance(required_roles, list)
-            or not actor.roles.intersection(cast(list[str], required_roles))
-        ):
-            raise HTTPException(
-                403, detail="actor is not an eligible approval participant"
-            )
+        if not _is_approval_participant(binding, actor, cast(str, row[1])):
+            raise HTTPException(404, detail="approval request not found")
         response = _request_row_response(row)
         records = await conn.execute(
             """SELECT r.record_json, i.idempotency_key
@@ -318,6 +361,125 @@ def create_app(
             _timestamp(row[9]),
         )
         return _validate_response(request_response_schema, response)
+
+    @app.get("/internal/v1/approval-requests")
+    async def list_requests(
+        conn: Annotated[ApprovalConnection, Depends(connection)],
+        world_id: str = Query(min_length=1, max_length=256),
+        run_id: str = Query(min_length=1, max_length=256),
+        branch_id: str = Query(min_length=1, max_length=256),
+        status_filter: str = Query(default="ALL", max_length=32),
+        limit: int = Query(default=50, ge=1, le=100),
+        cursor: str | None = Query(default=None, max_length=2048),
+        authorization: str | None = Header(default=None),
+        actor_assertion: str | None = Header(default=None, alias="X-Cap-Actor-Context"),
+        correlation_id: str = Header(alias="X-Correlation-ID"),
+    ) -> dict[str, Any]:
+        _require_service(
+            service_verifier,
+            authorization,
+            client="cap-operations-bff",
+            scope="hitl:approval:read",
+        )
+        query_value = {
+            "world_id": world_id,
+            "run_id": run_id,
+            "branch_id": branch_id,
+            "status": status_filter,
+            "limit": limit,
+            "cursor": cursor,
+        }
+        if list(request_query_schema.iter_errors(query_value)):
+            raise HTTPException(422, detail="approval lifecycle filter is invalid")
+        scope = {"world_id": world_id, "run_id": run_id, "branch_id": branch_id}
+        actor = _require_actor(
+            actor_verifier,
+            actor_assertion,
+            binding=scope,
+            correlation_id=correlation_id,
+        )
+        cursor_created_at, cursor_request_id = _decode_approval_cursor(
+            cursor, expected_scope=scope
+        )
+        store = PostgresApprovalRequestStore(conn)
+        rows = await store.list_visible(
+            actor_id=actor.subject,
+            actor_roles=tuple(sorted(actor.roles)),
+            world_id=world_id,
+            run_id=run_id,
+            branch_id=branch_id,
+            cursor_created_at=cursor_created_at,
+            cursor_request_id=cursor_request_id,
+            limit=limit + 1,
+        )
+        scanned = rows[:limit]
+        request_ids = [cast(str, row[0]) for row in scanned]
+        decisions_by_request: dict[str, list[dict[str, Any]]] = {
+            request_id: [] for request_id in request_ids
+        }
+        consumed_ids: set[str] = set()
+        if request_ids:
+            decision_rows = await conn.execute(
+                """SELECT r.approval_request_id, r.record_json, i.idempotency_key
+                   FROM audit.approval_records AS r
+                   JOIN audit.approval_decision_idempotency AS i
+                     ON i.approval_record_id = r.approval_record_id
+                   WHERE r.approval_request_id = ANY(%s::text[])
+                   ORDER BY r.recorded_at, r.approval_record_id""",
+                (request_ids,),
+            )
+            async for decision_row in decision_rows:
+                decisions_by_request[cast(str, decision_row[0])].append(
+                    _decision_view((decision_row[1], decision_row[2]))
+                )
+            consumption_rows = await conn.execute(
+                """SELECT approval_request_id FROM audit.approval_consumptions
+                   WHERE approval_request_id = ANY(%s::text[])""",
+                (request_ids,),
+            )
+            async for consumption_row in consumption_rows:
+                consumed_ids.add(cast(str, consumption_row[0]))
+        items: list[dict[str, Any]] = []
+        for row in scanned:
+            binding = _json_object(row[4])
+            item_status = _request_status(
+                binding,
+                decisions_by_request[cast(str, row[0])],
+                cast(str, row[0]) in consumed_ids,
+                _timestamp(row[9]),
+            )
+            if status_filter != "ALL" and item_status != status_filter:
+                continue
+            items.append(
+                {
+                    "approval_request_id": row[0],
+                    "request_revision": 1,
+                    "requester_id": row[1],
+                    "created_at": _timestamp(row[8]).isoformat(),
+                    "expires_at": _timestamp(row[9]).isoformat(),
+                    "status": item_status,
+                    "binding_sha256": row[6],
+                    "binding": _approval_list_binding(binding),
+                }
+            )
+        next_cursor = (
+            _encode_approval_cursor(scanned[-1], scope)
+            if len(rows) > limit and scanned
+            else None
+        )
+        return _validate_response(
+            request_page_schema,
+            {
+                "schema_version": "approval-requests-page.v1",
+                "actor_id": actor.subject,
+                "scope": scope,
+                "status_filter": status_filter,
+                "items": items,
+                "page": {"limit": limit, "next_cursor": next_cursor},
+                "generated_at": datetime.now(UTC).isoformat(),
+                "correlation_id": correlation_id,
+            },
+        )
 
     @app.post("/internal/v1/approval-requests/{approval_request_id}/decisions")
     async def decide(
@@ -347,6 +509,8 @@ def create_app(
             binding=binding,
             correlation_id=correlation_id,
         )
+        if not _is_approval_participant(binding, actor, cast(str, row[1])):
+            raise HTTPException(404, detail="approval request not found")
         request_row = {
             "approval_request_id": row[0],
             "requester_id": row[1],
@@ -358,6 +522,7 @@ def create_app(
             command = SubmitApprovalDecision(
                 body["request_revision"],
                 body["binding_sha256"],
+                body["policy_version"],
                 decision,
                 body["reason"],
                 body["idempotency_key"],
@@ -603,6 +768,66 @@ def _request_row_response(row: Sequence[object]) -> dict[str, Any]:
         },
     )()
     return _request_response(snapshot)
+
+
+def _approval_list_binding(binding: Mapping[str, Any]) -> dict[str, Any]:
+    """Expose only the bound proposal/target/policy summary in a list page."""
+    authority = _object(binding.get("authority"), "authority")
+    authority_fields = (
+        "risk_class",
+        "policy_id",
+        "policy_version",
+        "action_id",
+        "action_version",
+        "variant",
+        "authority_level",
+        "decision",
+        "reason_code",
+        "hard_human_required",
+        "dual_approval_required",
+        "required_approver_roles",
+        "required_approval_count",
+    )
+    binding_fields = (
+        "action_proposal_id",
+        "proposal_revision",
+        "recovery_plan_id",
+        "recovery_plan_content_digest",
+        "schedule_candidate_id",
+        "target",
+        "target_revision",
+        "target_scope",
+        "world_id",
+        "run_id",
+        "branch_id",
+        "base_revision",
+        "expected_revision",
+        "decision_context_version",
+        "policy_version",
+    )
+    try:
+        return {
+            **{field: binding[field] for field in binding_fields},
+            "authority": {field: authority[field] for field in authority_fields},
+        }
+    except KeyError as error:
+        raise HTTPException(
+            503, detail="Stored approval summary is incomplete"
+        ) from error
+
+
+def _is_approval_participant(
+    binding: Mapping[str, object], actor: VerifiedActorContext, requester_id: str
+) -> bool:
+    if actor.subject == requester_id:
+        return True
+    authority = binding.get("authority")
+    if not isinstance(authority, Mapping):
+        raise HTTPException(503, detail="Stored approval policy is malformed")
+    roles = authority.get("required_approver_roles")
+    if not isinstance(roles, list) or not all(isinstance(role, str) for role in roles):
+        raise HTTPException(503, detail="Stored approval roles are malformed")
+    return bool(actor.roles.intersection(cast(list[str], roles)))
 
 
 def _verified_response(value: Any) -> dict[str, Any]:
