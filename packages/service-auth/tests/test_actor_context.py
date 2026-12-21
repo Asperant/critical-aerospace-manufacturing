@@ -70,7 +70,9 @@ def verify(verifier: ActorContextVerifier, token: str):
     )
 
 
-def test_verified_actor_context_is_derived_from_signed_principal_and_exact_scope() -> None:
+def test_verified_actor_context_is_derived_from_signed_principal_and_exact_scope() -> (
+    None
+):
     signer, verifier = pair()
     token = issue(signer)
     actor = verify(verifier, token)
@@ -94,7 +96,9 @@ def test_verified_actor_context_is_derived_from_signed_principal_and_exact_scope
         {"correlation_id": "other-correlation"},
     ],
 )
-def test_actor_assertion_is_bound_to_the_exact_request_context(override: dict[str, str]) -> None:
+def test_actor_assertion_is_bound_to_the_exact_request_context(
+    override: dict[str, str],
+) -> None:
     signer, verifier = pair()
     token = issue(signer)
     context = {

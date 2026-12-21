@@ -72,8 +72,17 @@ class ApprovalRequestSnapshot:
         created_at: datetime,
         expires_at: datetime,
     ) -> ApprovalRequestSnapshot:
-        if not all((approval_request_id.strip(), requester_id.strip(), actor_assertion_jti.strip(), idempotency_key.strip())):
-            raise ValueError("request identity, authenticated requester and idempotency are required")
+        if not all(
+            (
+                approval_request_id.strip(),
+                requester_id.strip(),
+                actor_assertion_jti.strip(),
+                idempotency_key.strip(),
+            )
+        ):
+            raise ValueError(
+                "request identity, authenticated requester and idempotency are required"
+            )
         if (
             created_at.tzinfo is None
             or created_at.utcoffset() is None
@@ -81,7 +90,9 @@ class ApprovalRequestSnapshot:
             or expires_at.utcoffset() is None
             or expires_at <= created_at
         ):
-            raise ValueError("request timestamps must be aware and expiry must follow creation")
+            raise ValueError(
+                "request timestamps must be aware and expiry must follow creation"
+            )
         binding_json = _canonical(binding)
         presentation_json = _canonical(presentation)
         binding_sha256 = hashlib.sha256(binding_json.encode("utf-8")).hexdigest()
@@ -187,11 +198,11 @@ class PostgresApprovalRequestStore:
             (request.requester_id, request.idempotency_key),
         )
         row = await existing.fetchone()
-        replay = await self._database.execute(_REQUEST_BY_JTI, (request.actor_assertion_jti,))
+        replay = await self._database.execute(
+            _REQUEST_BY_JTI, (request.actor_assertion_jti,)
+        )
         replay_row = await replay.fetchone()
-        if replay_row is not None and (
-            row is None or replay_row[0] != row[0]
-        ):
+        if replay_row is not None and (row is None or replay_row[0] != row[0]):
             raise RequestConflict("actor assertion JTI was replayed")
         if row is None or len(row) != 5:
             raise RuntimeError("approval request idempotency conflict is unreadable")
@@ -200,7 +211,9 @@ class PostgresApprovalRequestStore:
             or row[3] != request.idempotency_key
             or row[4] != request.request_sha256
         ):
-            raise RequestConflict("request idempotency key conflicts with existing content")
+            raise RequestConflict(
+                "request idempotency key conflicts with existing content"
+            )
         return RequestInsertResult.ALREADY_RECORDED
 
     async def get(self, approval_request_id: str) -> Sequence[object] | None:
@@ -252,7 +265,9 @@ class PostgresApprovalRequestStore:
         )
         row = await existing.fetchone()
         if row is None:
-            replay = await self._database.execute(_DECISION_BY_JTI, (actor_assertion_jti,))
+            replay = await self._database.execute(
+                _DECISION_BY_JTI, (actor_assertion_jti,)
+            )
             row = await replay.fetchone()
             if row is not None:
                 raise RequestConflict("actor assertion jti has already been consumed")
@@ -263,5 +278,7 @@ class PostgresApprovalRequestStore:
             or row[1] != actor_assertion_jti
             or row[2] != approval_record_id
         ):
-            raise RequestConflict("decision idempotency key conflicts with existing content")
+            raise RequestConflict(
+                "decision idempotency key conflicts with existing content"
+            )
         return RequestInsertResult.ALREADY_RECORDED

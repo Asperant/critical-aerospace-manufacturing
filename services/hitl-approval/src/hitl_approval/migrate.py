@@ -3,25 +3,13 @@
 from __future__ import annotations
 
 import os
-from importlib.resources import files
 
-import psycopg
+from cap_approval_audit import migrate_approval_database
 
 
 def migrate(database_url: str) -> tuple[str, ...]:
     """Apply the ordered, idempotent HITL schema migrations explicitly."""
-    if not database_url.strip():
-        raise ValueError("migration database URL is required")
-    root = files("cap_approval_audit").joinpath("migrations")
-    migrations = tuple(sorted(item for item in root.iterdir() if item.name.endswith(".sql")))
-    if not migrations:
-        raise RuntimeError("no HITL schema migrations are packaged")
-    applied: list[str] = []
-    with psycopg.connect(database_url) as connection:
-        for migration in migrations:
-            connection.execute(migration.read_text(encoding="utf-8"))
-            applied.append(migration.name)
-    return tuple(applied)
+    return migrate_approval_database(database_url)
 
 
 def main() -> None:

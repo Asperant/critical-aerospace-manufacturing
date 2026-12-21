@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Annotated, Any, cast
 from uuid import uuid4
 
-import psycopg
 from cap_approval_audit import (
+    ApprovalConnection,
     ApprovalDecision,
     ApprovalRequestSnapshot,
     ApprovalVerificationRequest,
@@ -22,7 +22,9 @@ from cap_approval_audit import (
     RequestConflict,
     RequestInsertResult,
     SubmitApprovalDecision,
+    approval_connection,
     build_decision_record,
+    check_approval_database,
     create_approval_snapshot,
 )
 from cap_service_auth import (
@@ -54,7 +56,9 @@ def _json_object(value: object) -> dict[str, Any]:
         try:
             value = json.loads(value)
         except json.JSONDecodeError as error:
-            raise HTTPException(503, detail="Stored approval document is malformed") from error
+            raise HTTPException(
+                503, detail="Stored approval document is malformed"
+            ) from error
     return _object(value, "stored value")
 
 
@@ -113,34 +117,56 @@ def create_app(
     if not database_url:
         raise ValueError("HITL database URL is required")
     create_schema = Draft202012Validator(
-        json.loads((contract_root / "v1" / "approval-request-create.v1.schema.json").read_text())
+        json.loads(
+            (
+                contract_root / "v1" / "approval-request-create.v1.schema.json"
+            ).read_text()
+        )
     )
     decision_schema = Draft202012Validator(
-        json.loads((contract_root / "v1" / "approval-decision-submit.v1.schema.json").read_text())
+        json.loads(
+            (
+                contract_root / "v1" / "approval-decision-submit.v1.schema.json"
+            ).read_text()
+        )
     )
     verification_schema = Draft202012Validator(
-        json.loads((contract_root / "v2" / "approval-verification-request.v2.schema.json").read_text())
+        json.loads(
+            (
+                contract_root / "v2" / "approval-verification-request.v2.schema.json"
+            ).read_text()
+        )
     )
     request_response_schema = Draft202012Validator(
-        json.loads((contract_root / "v1" / "approval-request.v1.schema.json").read_text())
+        json.loads(
+            (contract_root / "v1" / "approval-request.v1.schema.json").read_text()
+        )
     )
     decision_response_schema = Draft202012Validator(
-        json.loads((contract_root / "v1" / "approval-decision.v1.schema.json").read_text())
+        json.loads(
+            (contract_root / "v1" / "approval-decision.v1.schema.json").read_text()
+        )
     )
     verification_response_schema = Draft202012Validator(
-        json.loads((contract_root / "v2" / "approval-verification-result.v2.schema.json").read_text())
+        json.loads(
+            (
+                contract_root / "v2" / "approval-verification-result.v2.schema.json"
+            ).read_text()
+        )
     )
     consumption_response_schema = Draft202012Validator(
-        json.loads((contract_root / "v1" / "approval-consumption-receipt.v1.schema.json").read_text())
+        json.loads(
+            (
+                contract_root / "v1" / "approval-consumption-receipt.v1.schema.json"
+            ).read_text()
+        )
     )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.ready = False
         try:
-            async with await psycopg.AsyncConnection.connect(database_url) as connection:
-                await connection.execute("SELECT 1")
-                await connection.commit()
+            await check_approval_database(database_url)
             app.state.ready = True
             yield
         finally:
@@ -148,8 +174,8 @@ def create_app(
 
     app = FastAPI(title="HITL Approval Service", version="1.0.0", lifespan=lifespan)
 
-    async def connection() -> AsyncIterator[psycopg.AsyncConnection]:
-        async with await psycopg.AsyncConnection.connect(database_url) as conn:
+    async def connection() -> AsyncIterator[ApprovalConnection]:
+        async with approval_connection(database_url) as conn:
             yield conn
 
     @app.get("/health/live")
@@ -165,7 +191,7 @@ def create_app(
     @app.post("/internal/v1/approval-requests", status_code=201)
     async def create_request(
         body: dict[str, Any],
-        conn: Annotated[psycopg.AsyncConnection, Depends(connection)],
+        conn: Annotated[ApprovalConnection, Depends(connection)],
         authorization: str | None = Header(default=None),
         actor_assertion: str | None = Header(default=None, alias="X-Cap-Actor-Context"),
         correlation_id: str = Header(alias="X-Correlation-ID"),
@@ -181,12 +207,17 @@ def create_app(
             raise HTTPException(422, detail="approval request contract is invalid")
         binding = _object(body["binding"], "binding")
         actor = _require_actor(
-            actor_verifier, actor_assertion, binding=binding, correlation_id=correlation_id
+            actor_verifier,
+            actor_assertion,
+            binding=binding,
+            correlation_id=correlation_id,
         )
         request_id = str(uuid4())
         request_snapshot = create_approval_snapshot(
             command=CreateApprovalRequest(
-                body["idempotency_key"], binding, _object(body["presentation"], "presentation")
+                body["idempotency_key"],
+                binding,
+                _object(body["presentation"], "presentation"),
             ),
             authenticated_requester_id=actor.subject,
             actor_assertion_jti=actor.assertion_id,
@@ -203,22 +234,30 @@ def create_app(
                         actor.subject, body["idempotency_key"]
                     )
                     if row is None or len(row) != 10:
-                        raise HTTPException(503, detail="idempotent approval request is unavailable")
+                        raise HTTPException(
+                            503, detail="idempotent approval request is unavailable"
+                        )
                     request_id = cast(str, row[0])
                     request_snapshot = ApprovalRequestSnapshot(
                         approval_request_id=request_id,
                         requester_id=cast(str, row[1]),
                         actor_assertion_jti=cast(str, row[2]),
                         idempotency_key=cast(str, row[3]),
-                        binding_json=json.dumps(row[4], sort_keys=True, separators=(",", ":")),
-                        presentation_json=json.dumps(row[5], sort_keys=True, separators=(",", ":")),
+                        binding_json=json.dumps(
+                            row[4], sort_keys=True, separators=(",", ":")
+                        ),
+                        presentation_json=json.dumps(
+                            row[5], sort_keys=True, separators=(",", ":")
+                        ),
                         binding_sha256=cast(str, row[6]),
                         request_sha256=cast(str, row[7]),
                         created_at=_timestamp(row[8]),
                         expires_at=_timestamp(row[9]),
                     )
         except RequestConflict as error:
-            raise HTTPException(409, detail="approval request idempotency conflict") from error
+            raise HTTPException(
+                409, detail="approval request idempotency conflict"
+            ) from error
         return _validate_response(
             request_response_schema, _request_response(request_snapshot)
         )
@@ -226,18 +265,26 @@ def create_app(
     @app.get("/internal/v1/approval-requests/{approval_request_id}")
     async def get_request(
         approval_request_id: str,
-        conn: Annotated[psycopg.AsyncConnection, Depends(connection)],
+        conn: Annotated[ApprovalConnection, Depends(connection)],
         authorization: str | None = Header(default=None),
         actor_assertion: str | None = Header(default=None, alias="X-Cap-Actor-Context"),
         correlation_id: str = Header(alias="X-Correlation-ID"),
     ) -> dict[str, Any]:
-        _require_service(service_verifier, authorization, client="cap-operations-bff", scope="hitl:approval:read")
+        _require_service(
+            service_verifier,
+            authorization,
+            client="cap-operations-bff",
+            scope="hitl:approval:read",
+        )
         row = await PostgresApprovalRequestStore(conn).get(approval_request_id)
         if row is None or len(row) != 10:
             raise HTTPException(404, detail="approval request not found")
         binding = _json_object(row[4])
         actor = _require_actor(
-            actor_verifier, actor_assertion, binding=binding, correlation_id=correlation_id
+            actor_verifier,
+            actor_assertion,
+            binding=binding,
+            correlation_id=correlation_id,
         )
         authority = _object(binding.get("authority"), "authority")
         required_roles = authority.get("required_approver_roles")
@@ -245,7 +292,9 @@ def create_app(
             not isinstance(required_roles, list)
             or not actor.roles.intersection(cast(list[str], required_roles))
         ):
-            raise HTTPException(403, detail="actor is not an eligible approval participant")
+            raise HTTPException(
+                403, detail="actor is not an eligible approval participant"
+            )
         response = _request_row_response(row)
         records = await conn.execute(
             """SELECT r.record_json, i.idempotency_key
@@ -263,7 +312,10 @@ def create_app(
             (approval_request_id,),
         )
         response["status"] = _request_status(
-            binding, decision_records, await consumed.fetchone() is not None, _timestamp(row[9])
+            binding,
+            decision_records,
+            await consumed.fetchone() is not None,
+            _timestamp(row[9]),
         )
         return _validate_response(request_response_schema, response)
 
@@ -271,12 +323,17 @@ def create_app(
     async def decide(
         approval_request_id: str,
         body: dict[str, Any],
-        conn: Annotated[psycopg.AsyncConnection, Depends(connection)],
+        conn: Annotated[ApprovalConnection, Depends(connection)],
         authorization: str | None = Header(default=None),
         actor_assertion: str | None = Header(default=None, alias="X-Cap-Actor-Context"),
         correlation_id: str = Header(alias="X-Correlation-ID"),
     ) -> dict[str, Any]:
-        _require_service(service_verifier, authorization, client="cap-operations-bff", scope="hitl:approval:decide")
+        _require_service(
+            service_verifier,
+            authorization,
+            client="cap-operations-bff",
+            scope="hitl:approval:decide",
+        )
         errors = list(decision_schema.iter_errors(body))
         if errors:
             raise HTTPException(422, detail="approval decision contract is invalid")
@@ -284,20 +341,32 @@ def create_app(
         if row is None or len(row) != 10:
             raise HTTPException(404, detail="approval request not found")
         binding = _json_object(row[4])
-        actor = _require_actor(actor_verifier, actor_assertion, binding=binding, correlation_id=correlation_id)
+        actor = _require_actor(
+            actor_verifier,
+            actor_assertion,
+            binding=binding,
+            correlation_id=correlation_id,
+        )
         request_row = {
-            "approval_request_id": row[0], "requester_id": row[1],
-            "binding": binding, "created_at": _timestamp(row[8]),
+            "approval_request_id": row[0],
+            "requester_id": row[1],
+            "binding": binding,
+            "created_at": _timestamp(row[8]),
         }
         try:
             decision = ApprovalDecision(body["decision"])
             command = SubmitApprovalDecision(
-                body["request_revision"], body["binding_sha256"], decision,
-                body["reason"], body["idempotency_key"],
+                body["request_revision"],
+                body["binding_sha256"],
+                decision,
+                body["reason"],
+                body["idempotency_key"],
             )
             record = build_decision_record(request_row, command, actor)
         except (ValueError, KeyError) as error:
-            raise HTTPException(403, detail="approval decision is stale or unauthorized") from error
+            raise HTTPException(
+                403, detail="approval decision is stale or unauthorized"
+            ) from error
         payload = json.dumps(body, sort_keys=True, separators=(",", ":"))
         from hashlib import sha256
 
@@ -314,39 +383,53 @@ def create_app(
                     recorded_at=record.decided_at,
                 )
         except RequestConflict as error:
-            raise HTTPException(409, detail="approval decision replay or idempotency conflict") from error
-        return _validate_response(decision_response_schema, {
-            "schema_version": "approval-decision.v1",
-            "decision_id": record.approval_record_id,
-            "approval_request_id": approval_request_id,
-            "request_revision": 1,
-            "binding_sha256": record.revision_binding.sha256,
-            "decision": record.decision.value,
-            "reason": record.decision_reason,
-            "idempotency_key": command.idempotency_key,
-            "approver_id": record.actor.principal_id,
-            "approver_role": record.actor.role,
-            "policy_version": record.policy_version,
-            "decided_at": record.decided_at.isoformat(),
-        })
+            raise HTTPException(
+                409, detail="approval decision replay or idempotency conflict"
+            ) from error
+        return _validate_response(
+            decision_response_schema,
+            {
+                "schema_version": "approval-decision.v1",
+                "decision_id": record.approval_record_id,
+                "approval_request_id": approval_request_id,
+                "request_revision": 1,
+                "binding_sha256": record.revision_binding.sha256,
+                "decision": record.decision.value,
+                "reason": record.decision_reason,
+                "idempotency_key": command.idempotency_key,
+                "approver_id": record.actor.principal_id,
+                "approver_role": record.actor.role,
+                "policy_version": record.policy_version,
+                "decided_at": record.decided_at.isoformat(),
+            },
+        )
 
     @app.post("/internal/v2/approval-verifications")
     async def verify_approval(
         body: dict[str, Any],
-        conn: Annotated[psycopg.AsyncConnection, Depends(connection)],
+        conn: Annotated[ApprovalConnection, Depends(connection)],
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        principal = _require_service(service_verifier, authorization, client="cap-core-approval", scope="hitl:approval:verify")
+        principal = _require_service(
+            service_verifier,
+            authorization,
+            client="cap-core-approval",
+            scope="hitl:approval:verify",
+        )
         errors = list(verification_schema.iter_errors(body))
         if errors:
             raise HTTPException(422, detail="approval verification contract is invalid")
         try:
             request_data = ApprovalVerificationRequest(
-                body["approval_request_id"], _object(body["binding"], "binding"), principal.client_id
+                body["approval_request_id"],
+                _object(body["binding"], "binding"),
+                principal.client_id,
             )
             verified = await PostgresApprovalVerifier(conn).verify(request_data)
         except (ValueError, RuntimeError) as error:
-            raise HTTPException(403, detail="approval verification failed closed") from error
+            raise HTTPException(
+                403, detail="approval verification failed closed"
+            ) from error
         return _validate_response(
             verification_response_schema, _verified_response(verified)
         )
@@ -354,32 +437,44 @@ def create_app(
     @app.post("/internal/v2/approval-consumptions")
     async def consume_approval(
         body: dict[str, Any],
-        conn: Annotated[psycopg.AsyncConnection, Depends(connection)],
+        conn: Annotated[ApprovalConnection, Depends(connection)],
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        principal = _require_service(service_verifier, authorization, client="cap-core-approval", scope="hitl:approval:consume")
+        principal = _require_service(
+            service_verifier,
+            authorization,
+            client="cap-core-approval",
+            scope="hitl:approval:consume",
+        )
         errors = list(verification_schema.iter_errors(body))
         if errors:
             raise HTTPException(422, detail="approval consumption contract is invalid")
         try:
             request_data = ApprovalVerificationRequest(
-                body["approval_request_id"], _object(body["binding"], "binding"), principal.client_id
+                body["approval_request_id"],
+                _object(body["binding"], "binding"),
+                principal.client_id,
             )
             async with conn.transaction():
                 receipt = await PostgresApprovalVerifier(conn).consume(request_data)
         except (ValueError, RuntimeError) as error:
-            raise HTTPException(403, detail="approval consumption failed closed") from error
-        return _validate_response(consumption_response_schema, {
-            "schema_version": "approval-consumption-receipt.v1",
-            "consumption_id": receipt.consumption_id,
-            "approval_request_id": receipt.approval_request_id,
-            "approval_record_ids": list(receipt.approval_record_ids),
-            "idempotency_key": receipt.idempotency_key,
-            "binding_sha256": receipt.binding_sha256,
-            "authenticated_consumer_id": receipt.authenticated_consumer_id,
-            "expires_at": receipt.expires_at.isoformat(),
-            "consumed_at": receipt.consumed_at.isoformat(),
-        })
+            raise HTTPException(
+                403, detail="approval consumption failed closed"
+            ) from error
+        return _validate_response(
+            consumption_response_schema,
+            {
+                "schema_version": "approval-consumption-receipt.v1",
+                "consumption_id": receipt.consumption_id,
+                "approval_request_id": receipt.approval_request_id,
+                "approval_record_ids": list(receipt.approval_record_ids),
+                "idempotency_key": receipt.idempotency_key,
+                "binding_sha256": receipt.binding_sha256,
+                "authenticated_consumer_id": receipt.authenticated_consumer_id,
+                "expires_at": receipt.expires_at.isoformat(),
+                "consumed_at": receipt.consumed_at.isoformat(),
+            },
+        )
 
     return app
 
@@ -426,7 +521,9 @@ def _decision_view(row: Sequence[object]) -> dict[str, Any]:
             "decided_at": timestamps["decided_at"],
         }
     except KeyError as error:
-        raise HTTPException(503, detail="Stored approval decision is incomplete") from error
+        raise HTTPException(
+            503, detail="Stored approval decision is incomplete"
+        ) from error
 
 
 def _request_status(
@@ -463,28 +560,48 @@ def _request_status(
         raise HTTPException(503, detail="Stored approval quorum is malformed")
     by_actor = {item.get("approver_id"): item.get("approver_role") for item in approved}
     selected_roles = set(by_actor.values())
-    quorum_met = len(by_actor) >= count and all(role in roles for role in selected_roles)
+    quorum_met = len(by_actor) >= count and all(
+        role in roles for role in selected_roles
+    )
     if dual:
-        quorum_met = quorum_met and len(selected_roles) == count and selected_roles == set(roles)
+        quorum_met = (
+            quorum_met and len(selected_roles) == count and selected_roles == set(roles)
+        )
     if quorum_met:
         return "APPROVED"
     return "PENDING"
 
 
-def _validate_response(validator: Draft202012Validator, response: dict[str, Any]) -> dict[str, Any]:
+def _validate_response(
+    validator: Draft202012Validator, response: dict[str, Any]
+) -> dict[str, Any]:
     errors = list(validator.iter_errors(response))
     if errors:
-        raise HTTPException(503, detail="approval authority produced an invalid contract response")
+        raise HTTPException(
+            503, detail="approval authority produced an invalid contract response"
+        )
     return response
 
 
 def _request_row_response(row: Sequence[object]) -> dict[str, Any]:
-    snapshot = type("RequestView", (), {
-        "approval_request_id": row[0], "requester_id": row[1], "idempotency_key": row[3],
-        "binding_json": json.dumps(_json_object(row[4]), sort_keys=True, separators=(",", ":")),
-        "presentation_json": json.dumps(_json_object(row[5]), sort_keys=True, separators=(",", ":")),
-        "binding_sha256": row[6], "created_at": _timestamp(row[8]), "expires_at": _timestamp(row[9]),
-    })()
+    snapshot = type(
+        "RequestView",
+        (),
+        {
+            "approval_request_id": row[0],
+            "requester_id": row[1],
+            "idempotency_key": row[3],
+            "binding_json": json.dumps(
+                _json_object(row[4]), sort_keys=True, separators=(",", ":")
+            ),
+            "presentation_json": json.dumps(
+                _json_object(row[5]), sort_keys=True, separators=(",", ":")
+            ),
+            "binding_sha256": row[6],
+            "created_at": _timestamp(row[8]),
+            "expires_at": _timestamp(row[9]),
+        },
+    )()
     return _request_response(snapshot)
 
 
@@ -499,7 +616,9 @@ def _verified_response(value: Any) -> dict[str, Any]:
         "requester_id": value.requester_id,
         "approvers": [
             {"principal_id": identity, "actor_type": "HUMAN", "role": role}
-            for identity, role in zip(value.approver_ids, value.approver_roles, strict=True)
+            for identity, role in zip(
+                value.approver_ids, value.approver_roles, strict=True
+            )
         ],
         "policy_version": value.policy_version,
         "expires_at": value.expires_at.isoformat(),
@@ -533,7 +652,11 @@ def app_from_environment() -> FastAPI:
         audience=AUDIENCE,
         public_key=public_key,
     )
-    root = Path(os.environ.get("CAP_HITL_CONTRACT_ROOT", "/app/packages/approval-audit/contracts"))
+    root = Path(
+        os.environ.get(
+            "CAP_HITL_CONTRACT_ROOT", "/app/packages/approval-audit/contracts"
+        )
+    )
     return create_app(
         service_verifier=service_verifier,
         actor_verifier=actor_verifier,

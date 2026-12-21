@@ -1,8 +1,12 @@
+# pyright: reportMissingTypeStubs=false
+
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import cast
 
 import pytest
 from cap_approval_audit import (
@@ -13,6 +17,7 @@ from cap_approval_audit import (
     build_decision_record,
     create_approval_snapshot,
 )
+from cap_approval_audit.records import RevisionBindingSnapshot
 
 NOW = datetime.now(UTC)
 
@@ -89,11 +94,11 @@ def saved_request() -> dict[str, object]:
 
 
 def command(request: dict[str, object]) -> SubmitApprovalDecision:
-    from cap_approval_audit.records import RevisionBindingSnapshot
-
     return SubmitApprovalDecision(
         request_revision=1,
-        binding_sha256=RevisionBindingSnapshot.capture(request["binding"]).sha256,
+        binding_sha256=RevisionBindingSnapshot.capture(
+            cast(Mapping[str, object], request["binding"])
+        ).sha256,
         decision=ApprovalDecision.APPROVED,
         reason="Reviewed exact proposal and evidence.",
         idempotency_key="decision-1",
@@ -112,7 +117,9 @@ def test_create_derives_identity_and_approval_record_preserves_exact_binding() -
     assert record.command_ref is None
 
 
-def test_request_cannot_supply_requester_identity_and_human_self_approval_fails() -> None:
+def test_request_cannot_supply_requester_identity_and_human_self_approval_fails() -> (
+    None
+):
     malformed = binding()
     malformed["requested_by"] = "forged-user"
     with pytest.raises(ApprovalApplicationError, match="cannot supply"):
@@ -153,7 +160,13 @@ def test_stale_binding_revision_expiry_and_blank_reason_fail_closed() -> None:
     with pytest.raises(ApprovalApplicationError, match="stale"):
         build_decision_record(
             request,
-            SubmitApprovalDecision(2, command(request).binding_sha256, ApprovalDecision.APPROVED, "ok", "decision-2"),
+            SubmitApprovalDecision(
+                2,
+                command(request).binding_sha256,
+                ApprovalDecision.APPROVED,
+                "ok",
+                "decision-2",
+            ),
             HumanActor(),
             now=NOW,
         )
@@ -167,7 +180,13 @@ def test_stale_binding_revision_expiry_and_blank_reason_fail_closed() -> None:
     with pytest.raises(ApprovalApplicationError, match="reason"):
         build_decision_record(
             request,
-            SubmitApprovalDecision(1, command(request).binding_sha256, ApprovalDecision.APPROVED, " ", "decision-3"),
+            SubmitApprovalDecision(
+                1,
+                command(request).binding_sha256,
+                ApprovalDecision.APPROVED,
+                " ",
+                "decision-3",
+            ),
             HumanActor(),
             now=NOW,
         )

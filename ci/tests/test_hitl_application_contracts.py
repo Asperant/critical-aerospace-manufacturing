@@ -2,22 +2,24 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
 CONTRACTS = (
-    Path(__file__).resolve().parents[2]
-    / "packages"
-    / "approval-audit"
-    / "contracts"
+    Path(__file__).resolve().parents[2] / "packages" / "approval-audit" / "contracts"
 )
 
 
-def schema(relative: str) -> dict[str, object]:
+def schema(relative: str) -> dict[str, Any]:
     value = json.loads((CONTRACTS / relative).read_text(encoding="utf-8"))
-    Draft202012Validator.check_schema(value)
+    cast(Any, Draft202012Validator).check_schema(value)
     return value
+
+
+def validate(schema_value: dict[str, Any], instance: object) -> None:
+    cast(Any, Draft202012Validator(schema_value)).validate(instance)
 
 
 def binding() -> dict[str, object]:
@@ -32,7 +34,11 @@ def binding() -> dict[str, object]:
         "schedule_candidate_id": None,
         "target": "component-1",
         "target_revision": "component-rev-4",
-        "target_scope": {"target_id": "component-1", "lot_id": "lot-1", "component_id": "component-1"},
+        "target_scope": {
+            "target_id": "component-1",
+            "lot_id": "lot-1",
+            "component_id": "component-1",
+        },
         "world_id": "PRIMARY",
         "run_id": "run-1",
         "branch_id": "main",
@@ -75,14 +81,16 @@ def presentation() -> dict[str, object]:
     }
 
 
-def test_approval_create_and_response_schemas_bind_world_run_branch_and_policy() -> None:
+def test_approval_create_and_response_schemas_bind_world_run_branch_and_policy() -> (
+    None
+):
     create = {
         "schema_version": "approval-request-create.v1",
         "idempotency_key": "request-1",
         "binding": binding(),
         "presentation": presentation(),
     }
-    Draft202012Validator(schema("v1/approval-request-create.v1.schema.json")).validate(create)
+    validate(schema("v1/approval-request-create.v1.schema.json"), create)
 
     response = {
         "schema_version": "approval-request.v1",
@@ -95,9 +103,9 @@ def test_approval_create_and_response_schemas_bind_world_run_branch_and_policy()
         "binding": {**binding(), "requested_by": "human:requester-1"},
         "presentation": presentation(),
         "binding_sha256": "c" * 64,
-        "decisions": [],
+        "decisions": cast(list[object], []),
     }
-    Draft202012Validator(schema("v1/approval-request.v1.schema.json")).validate(response)
+    validate(schema("v1/approval-request.v1.schema.json"), response)
 
 
 def test_caller_cannot_supply_requester_or_decision_identity() -> None:
@@ -109,7 +117,7 @@ def test_caller_cannot_supply_requester_or_decision_identity() -> None:
         "requester_id": "forged-human",
     }
     with pytest.raises(ValidationError):
-        Draft202012Validator(schema("v1/approval-request-create.v1.schema.json")).validate(create)
+        validate(schema("v1/approval-request-create.v1.schema.json"), create)
 
     decision = {
         "schema_version": "approval-decision-submit.v1",
@@ -122,7 +130,7 @@ def test_caller_cannot_supply_requester_or_decision_identity() -> None:
         "approver_role": "manufacturing-operations",
     }
     with pytest.raises(ValidationError):
-        Draft202012Validator(schema("v1/approval-decision-submit.v1.schema.json")).validate(decision)
+        validate(schema("v1/approval-decision-submit.v1.schema.json"), decision)
 
 
 def test_verification_v2_requires_world_run_and_branch_without_consumer_claim() -> None:
@@ -131,11 +139,11 @@ def test_verification_v2_requires_world_run_and_branch_without_consumer_claim() 
         "approval_request_id": "approval-1",
         "binding": {**binding(), "requested_by": "human:requester-1"},
     }
-    Draft202012Validator(schema("v2/approval-verification-request.v2.schema.json")).validate(request)
+    validate(schema("v2/approval-verification-request.v2.schema.json"), request)
     request["binding"] = {
         k: v
         for k, v in {**binding(), "requested_by": "human:requester-1"}.items()
         if k != "branch_id"
     }
     with pytest.raises(ValidationError):
-        Draft202012Validator(schema("v2/approval-verification-request.v2.schema.json")).validate(request)
+        validate(schema("v2/approval-verification-request.v2.schema.json"), request)

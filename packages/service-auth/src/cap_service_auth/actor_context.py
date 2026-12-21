@@ -52,7 +52,9 @@ class ActorContextSigner:
         ttl: timedelta = timedelta(minutes=5),
     ) -> None:
         if not issuer or not idp_issuer or not private_key:
-            raise ValueError("assertion issuer, IdP issuer and private key are required")
+            raise ValueError(
+                "assertion issuer, IdP issuer and private key are required"
+            )
         if ttl <= timedelta(0) or ttl > timedelta(minutes=15):
             raise ValueError("actor assertion TTL must be in (0, 15 minutes]")
         self._issuer, self._idp_issuer = issuer, idp_issuer
@@ -77,7 +79,17 @@ class ActorContextSigner:
         _aware(authenticated_at, "authenticated_at")
         clean_roles = tuple(sorted(set(roles)))
         if (
-            not all(_identity(v) for v in (subject, audience, world_id, run_id, branch_id, correlation_id))
+            not all(
+                _identity(v)
+                for v in (
+                    subject,
+                    audience,
+                    world_id,
+                    run_id,
+                    branch_id,
+                    correlation_id,
+                )
+            )
             or not clean_roles
             or not all(_identity(role) for role in clean_roles)
             or authenticated_at > instant
@@ -172,7 +184,9 @@ class ActorContextVerifier:
         _aware(instant, "now")
         issued = _timestamp(claims.get("iat"), "iat")
         expiry = _timestamp(claims.get("exp"), "exp")
-        authenticated_at = _timestamp(claims.get("authenticated_at"), "authenticated_at")
+        authenticated_at = _timestamp(
+            claims.get("authenticated_at"), "authenticated_at"
+        )
         audience: object = claims.get("aud")
         roles_value: object = claims.get("roles")
         if expiry + timedelta(seconds=self._leeway) < instant:

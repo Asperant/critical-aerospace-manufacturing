@@ -28,11 +28,20 @@ from cap_approval_audit.requests import ApprovalRequestSnapshot
 class VerifiedHumanContext(Protocol):
     """Narrow view of a successfully verified BFF actor assertion."""
 
-    subject: str
-    roles: frozenset[str]
-    world_id: str
-    run_id: str
-    branch_id: str
+    @property
+    def subject(self) -> str: ...
+
+    @property
+    def roles(self) -> frozenset[str]: ...
+
+    @property
+    def world_id(self) -> str: ...
+
+    @property
+    def run_id(self) -> str: ...
+
+    @property
+    def branch_id(self) -> str: ...
 
 
 class ApprovalApplicationError(ValueError):
@@ -116,7 +125,9 @@ def build_decision_record(
     try:
         expected = RevisionBindingSnapshot.capture(binding)
     except ValueError as error:
-        raise ApprovalApplicationError("stored request binding digest is invalid") from error
+        raise ApprovalApplicationError(
+            "stored request binding digest is invalid"
+        ) from error
     request_id = request_row.get("approval_request_id")
     requester_id = request_row.get("requester_id")
     created_at = request_row.get("created_at")
@@ -126,7 +137,9 @@ def build_decision_record(
         or not isinstance(created_at, datetime)
         or not created_at.tzinfo
     ):
-        raise ApprovalApplicationError("stored request identity/timestamps are malformed")
+        raise ApprovalApplicationError(
+            "stored request identity/timestamps are malformed"
+        )
     if command.request_revision != 1:
         raise ApprovalApplicationError("approval request revision is stale")
     if command.binding_sha256 != expected.sha256:
@@ -140,7 +153,9 @@ def build_decision_record(
     ):
         raise ApprovalApplicationError("actor scope differs from request binding")
     try:
-        expires = datetime.fromisoformat(str(binding["expires_at"]).replace("Z", "+00:00"))
+        expires = datetime.fromisoformat(
+            str(binding["expires_at"]).replace("Z", "+00:00")
+        )
     except (KeyError, ValueError) as error:
         raise ApprovalApplicationError("stored request expiry is invalid") from error
     if expires.tzinfo is None or instant >= expires:
@@ -158,10 +173,18 @@ def build_decision_record(
     decision_reason = command.reason.strip()
     if not decision_reason:
         raise ApprovalApplicationError("decision reason is required")
-    if command.decision is ApprovalDecision.APPROVED and command.reason != decision_reason:
-        raise ApprovalApplicationError("decision reason must not contain surrounding whitespace")
+    if (
+        command.decision is ApprovalDecision.APPROVED
+        and command.reason != decision_reason
+    ):
+        raise ApprovalApplicationError(
+            "decision reason must not contain surrounding whitespace"
+        )
     record_id = str(
-        uuid5(NAMESPACE_URL, f"cap:approval:{request_id}:{actor.subject}:{command.idempotency_key}")
+        uuid5(
+            NAMESPACE_URL,
+            f"cap:approval:{request_id}:{actor.subject}:{command.idempotency_key}",
+        )
     )
     target_scope = binding.get("target_scope")
     if not isinstance(target_scope, Mapping):
@@ -173,13 +196,28 @@ def build_decision_record(
         approval_record_id=record_id,
         approval_request_id=request_id,
         action_class=str(binding.get("action_type")),
-        subject=SubjectReference("COMPONENT" if target_scope.get("component_id") else "LOT", subject_id),
+        subject=SubjectReference(
+            "COMPONENT" if target_scope.get("component_id") else "LOT", subject_id
+        ),
         proposal_ref=str(binding.get("action_proposal_id")),
-        plan_ref=(binding.get("recovery_plan_id") if isinstance(binding.get("recovery_plan_id"), str) else None),
-        plan_sha256=(str(binding["recovery_plan_content_digest"]).removeprefix("sha256:") if isinstance(binding.get("recovery_plan_content_digest"), str) else None),
+        plan_ref=(
+            binding.get("recovery_plan_id")
+            if isinstance(binding.get("recovery_plan_id"), str)
+            else None
+        ),
+        plan_sha256=(
+            str(binding["recovery_plan_content_digest"]).removeprefix("sha256:")
+            if isinstance(binding.get("recovery_plan_content_digest"), str)
+            else None
+        ),
         decision=command.decision,
         decision_reason=decision_reason,
-        actor=ActorContext(actor.subject, ActorType.HUMAN, selected_role, str(authority.get("authority_level"))),
+        actor=ActorContext(
+            actor.subject,
+            ActorType.HUMAN,
+            selected_role,
+            str(authority.get("authority_level")),
+        ),
         policy_ref=str(authority.get("policy_id")),
         policy_version=str(authority.get("policy_version")),
         policy_result=str(authority.get("decision")),

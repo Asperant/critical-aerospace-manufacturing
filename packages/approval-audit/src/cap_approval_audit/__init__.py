@@ -7,6 +7,12 @@ from cap_approval_audit.application import (
     build_decision_record,
     create_approval_snapshot,
 )
+from cap_approval_audit.postgres import (
+    ApprovalConnection,
+    approval_connection,
+    check_approval_database,
+    migrate_approval_database,
+)
 from cap_approval_audit.records import (
     ActionOutcome,
     ActorContext,
@@ -44,6 +50,7 @@ __all__ = [
     "ActorType",
     "ApprovalConsumptionConflict",
     "ApprovalConsumptionReceipt",
+    "ApprovalConnection",
     "AppendResult",
     "ApprovalDecision",
     "ApprovalRecord",
@@ -63,5 +70,8 @@ __all__ = [
     "SubmitApprovalDecision",
     "VerifiedApproval",
     "build_decision_record",
+    "approval_connection",
+    "check_approval_database",
     "create_approval_snapshot",
+    "migrate_approval_database",
 ]

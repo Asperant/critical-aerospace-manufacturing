@@ -12,7 +12,6 @@ dependencies = [
     "cap-service-auth",
     "fastapi>=0.142,<1",
     "jsonschema>=4.19,<5",
-    "psycopg[binary]>=3.2,<4",
     "uvicorn[standard]>=0.35,<1",
 ]
 

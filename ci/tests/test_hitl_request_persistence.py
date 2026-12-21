@@ -1,7 +1,9 @@
+# pyright: reportMissingTypeStubs=false
+
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from functools import wraps
 from typing import Any
@@ -28,8 +30,8 @@ class Database:
         self.rows = rows
         self.calls: list[tuple[str, tuple[object, ...]]] = []
 
-    async def execute(self, query: str, params: tuple[object, ...]):
-        self.calls.append((query, params))
+    async def execute(self, query: str, params: Sequence[object]):
+        self.calls.append((query, tuple(params)))
         return Cursor(self.rows.pop(0))
 
 
@@ -80,12 +82,54 @@ async def test_request_insert_is_idempotent_for_same_request_digest() -> None:
 @run_async
 async def test_request_key_replay_returns_original_only_for_same_content() -> None:
     item = request()
-    db = Database([None, (item.approval_request_id, "automation-approval", "assertion-request-1", "submission-key", item.request_sha256), None])
-    assert await PostgresApprovalRequestStore(db).create(item) is RequestInsertResult.ALREADY_RECORDED
-    assert await PostgresApprovalRequestStore(Database([None, (item.approval_request_id, "automation-approval", "assertion-request-1", "submission-key", item.request_sha256), None])).create(
-        request(request_id="retry-generated-id")
-    ) is RequestInsertResult.ALREADY_RECORDED
-    conflict_db = Database([None, (item.approval_request_id, "automation-approval", "assertion-request-1", "submission-key", "f" * 64), None])
+    db = Database(
+        [
+            None,
+            (
+                item.approval_request_id,
+                "automation-approval",
+                "assertion-request-1",
+                "submission-key",
+                item.request_sha256,
+            ),
+            None,
+        ]
+    )
+    assert (
+        await PostgresApprovalRequestStore(db).create(item)
+        is RequestInsertResult.ALREADY_RECORDED
+    )
+    assert (
+        await PostgresApprovalRequestStore(
+            Database(
+                [
+                    None,
+                    (
+                        item.approval_request_id,
+                        "automation-approval",
+                        "assertion-request-1",
+                        "submission-key",
+                        item.request_sha256,
+                    ),
+                    None,
+                ]
+            )
+        ).create(request(request_id="retry-generated-id"))
+        is RequestInsertResult.ALREADY_RECORDED
+    )
+    conflict_db = Database(
+        [
+            None,
+            (
+                item.approval_request_id,
+                "automation-approval",
+                "assertion-request-1",
+                "submission-key",
+                "f" * 64,
+            ),
+            None,
+        ]
+    )
     with pytest.raises(RequestConflict, match="conflicts"):
         await PostgresApprovalRequestStore(conflict_db).create(item)
 
@@ -103,7 +147,11 @@ async def test_decision_claim_binds_key_payload_and_actor_assertion_jti() -> Non
         recorded_at=NOW,
     )
     assert result is RequestInsertResult.INSERTED
-    assert db.calls[0][0].lstrip().startswith("INSERT INTO audit.approval_decision_idempotency")
+    assert (
+        db.calls[0][0]
+        .lstrip()
+        .startswith("INSERT INTO audit.approval_decision_idempotency")
+    )
     assert db.calls[0][1][4] == "00000000-0000-4000-8000-000000000001"
 
 
