@@ -230,6 +230,7 @@ def test_fastapi_is_confined_to_the_transport_module() -> None:
     # FastAPI stays in the app composition and transport adapter modules.
     assert importers == {
         "api.py",
+        "ai_application.py",
         "composition.py",
         "core_query_route.py",
         "main.py",
