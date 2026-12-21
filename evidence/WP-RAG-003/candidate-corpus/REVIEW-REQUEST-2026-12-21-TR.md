@@ -1,42 +1,35 @@
-# RAG թեկնածու կորպուսի owner review-ի հարցում
+# RAG aday korpusu — hak ve relevance inceleme paketi
 
-**Կարգավիճակ՝** `PENDING_OWNER_REVIEW`։ Այս նյութը review-ի փաթեթ է, ոչ թե իրավունքների հաստատում, CorpusVersion, ingestion կամ retrieval evaluation։ FINAL partition չի բացվել։
+**Durum:** `PENDING_OWNER_REVIEW`. Bu paket kaynak inceleme kanıtı ve öneri içerir; hak onayı, resmi `KnowledgeChunk`/`CorpusVersion`, Qdrant ingest veya retrieval evaluation değildir. FINAL partition açılmamıştır.
 
-## Խնդրվող որոշումները
+## Aday belgeler ve kullanım hakları
 
-Պատասխանատու իրավունքի reviewer-ից խնդրվում է յուրաքանչյուր փաստաթղթի համար առանձին հաստատել կամ մերժել՝ (1) պահպանումը, տեքստի արտածումը, chunking-ը և embedding-ը DEV/CAL research retrieval-ի համար, (2) պահված հատվածների ներքին ցուցադրումը աղբյուրի հղման հետ, (3) երրորդ կողմի նյութի առկայությունը նկարներում, աղյուսակներում կամ մեջբերումներում, (4) կիրառվող NASA կամ այլ իրավունքների հղումը և (5) reviewer-ի ինքնությունը, ժամանակը և evidence reference-ը։ Հանրային հասանելիությունը ինքնին հաստատում չէ։
-
-Տիրույթի reviewer-ից առանձին խնդրվում է հաստատել DEV և CAL query-ների նպատակը, համապատասխան փաստաթուղթը և վերջնական chunk-level relevance judgments-ը՝ միայն rights review-ից և versioned chunk build-ից հետո։ Campaign 02-ը չի հաստատել իրավունքներ կամ relevance judgments։
-
-## Փաստաթղթեր և աղբյուրային ապացույցներ
-
-| ID / թեկնածու տարբերակ | Աղբյուր | NTRS metadata-ի փաստեր | Պահված ապացույցի SHA-256 | Իրավունքի վիճակ |
+| Aday belge | Kanonik kaynak | Kaynak metadata bulgusu | PDF SHA-256 / boyut | Ön hak değerlendirmesi |
 |---|---|---|---|---|
-| `ntrs:19740010017` / `ntrs:19740010017:download-2026-12-19` — *An investigation of chatter and tool wear when machining titanium* | [NTRS record](https://ntrs.nasa.gov/citations/19740010017); [PDF endpoint](https://ntrs.nasa.gov/api/citations/19740010017/downloads/19740010017.pdf) | PUBLIC; `GOV_PUBLIC_USE_PERMITTED`; `containsThirdPartyMaterial=false`; contractor/publisher/authors flags false; metadata-ն ասում է `containsIndication=false` և report-ը Technical Memorandum է։ | metadata snapshot `550716c922bdbc172bab62a9cc674c0d17cf0ba917b59b75cbc0ec422d88b7ac`; PDF-ի գրանցված digest `45802e731a08e096420e320ebee00e15c082a2960664b2f499ec1295860c9b9d`; գրանցված չափը 2,188,401 bytes։ | `PENDING_OWNER_REVIEW`; ոչ ingest արված։ |
-| `ntrs:19660016987` / `ntrs:19660016987:download-2026-12-19` — *Machining and grinding of ultrahigh-strength steels and stainless steel alloys* | [NTRS record](https://ntrs.nasa.gov/citations/19660016987); [PDF endpoint](https://ntrs.nasa.gov/api/citations/19660016987/downloads/19660016987.pdf) | PUBLIC; `GOV_PUBLIC_USE_PERMITTED`; `containsThirdPartyMaterial=false`; contractor/publisher/authors flags false; metadata-ն ասում է `containsIndication=false` և report-ը Technical Memorandum է։ Funding metadata-ում նշված են Battelle-ի contract/grant համարը և NASA order-ը։ | metadata snapshot `a4517edd29d38bc7268dacfd557aaa0f6900c51db88343b46b37fa32cda1e6ac`; PDF-ի գրանցված digest `0cb2d8147813a73946630e68e04cb61d959f9a1eccc91dfc34950dee19651148`; գրանցված չափը 9,236,641 bytes։ | `PENDING_OWNER_REVIEW`; ոչ ingest արված։ |
+| `ntrs:19740010017:download-2026-12-19` — *An investigation of chatter and tool wear when machining titanium* | [NTRS kaydı](https://ntrs.nasa.gov/citations/19740010017); [PDF](https://ntrs.nasa.gov/api/citations/19740010017/downloads/19740010017.pdf); [metadata snapshot](ntrs-19740010017-metadata.json) | `PUBLIC`, `GOV_PUBLIC_USE_PERMITTED`; metadata `containsThirdPartyMaterial=false`, `containsIndication=false`, contractor/publisher/author ownership flags `false`. | `45802e731a08e096420e320ebee00e15c082a2960664b2f499ec1295860c9b9d` / 2,188,401 bytes | NTRS alanları DEV/CAL iç araştırma için tutma, çıkarma ve türev indeksleme olasılığını destekliyor; NASA STI şartları üçüncü taraf içerik ve belgeye özgü sınırlamalar için ayrıca kontrol gerektiriyor. Üçüncü taraf kullanım/yeniden dağıtım hakkı henüz onaylanmadı. |
+| `ntrs:19660016987:download-2026-12-19` — *Machining and grinding of ultrahigh-strength steels and stainless steel alloys* | [NTRS kaydı](https://ntrs.nasa.gov/citations/19660016987); [PDF](https://ntrs.nasa.gov/api/citations/19660016987/downloads/19660016987.pdf); [metadata snapshot](ntrs-19660016987-metadata.json) | `PUBLIC`, `GOV_PUBLIC_USE_PERMITTED`; metadata `containsThirdPartyMaterial=false`, `containsIndication=false`, contractor/publisher/author ownership flags `false`. Kayıtta Battelle funding/contract alanları da var. | `0cb2d8147813a73946630e68e04cb61d959f9a1eccc91dfc34950dee19651148` / 9,236,641 bytes | NTRS alanları ön kanıt; Battelle fonlama/ilişki bilgisi tek başına hak sahibini belirlemiyor. Belge, şekil ve tablolar için hak incelemesi ile iç kullanım ve dağıtım kapsamı onayı gerekiyor. |
 
-Metadata snapshots-ը գտնվում են այս թղթապանակում՝ `ntrs-19740010017-metadata.json` և `ntrs-19660016987-metadata.json`։ PDF-ները repository-ում չեն պահվում։ Digest-ները նույնացուցիչներ են, ոչ թե իրավունքի ապացույց կամ հաստատում։ Երկրորդ գրառման funding/affiliation metadata-ն ինքնին չի ապացուցում կամ հերքում հեղինակային իրավունքը։
+İki PDF de geçici inceleme alanında NTRS’nin resmî indirme uçlarından alındı; SHA ve byte sayıları yukarıdaki immutable aday sürümle eşleşti. PDF içeriği repoya konmadı. [NASA STI kullanım koşulları](https://sti.nasa.gov/disclaimers/) kamuya açık olmanın tüm üçüncü taraf materyalleri yeniden kullanma izni olmadığını ve belge metadata’sındaki özel notların dikkate alınması gerektiğini bildiriyor. Bu nedenle “public” veya `GOV_PUBLIC_USE_PERMITTED` alanını nihai hak kararı saymıyorum.
 
-NASA-ի [Use of NASA STI](https://sti.nasa.gov/disclaimers/) էջը բացատրում է, որ ԱՄՆ կառավարության պաշտոնական աշխատանքի նյութերը սովորաբար պաշտպանված չեն ԱՄՆ հեղինակային իրավունքով, բայց կառավարության նյութում կարող են լինել առանձին պաշտպանված երրորդ կողմի նյութեր։ NASA-ի հրապարակման թույլտվությունը կարող է չփոխանցվել ստացողին, իսկ որոշ contractor/grantee աշխատանքներ կարող են պատկանել հեղինակին/կազմակերպությանը։ NASA-ն ասում է՝ փաստաթղթի metadata-ի copyright տվյալները պետք է հաշվի առնել։ Այդ պատճառով այս երկու metadata record-ները բավարար նախնական ապացույց են review-ի համար, բայց չեն փոխարինում accountable rights decision-ին։
+## Sürüm ve chunk hash’leri
 
-## DEV/CAL relevance-ի թեկնածու հարցումներ
+Önizleme için Poppler `pdftotext 26.01.0 -layout` kullanıldı. Metin NFC’ye getirildi, satır içindeki ASCII boşluk/tab tekrarları teke indirildi, satır sonları korundu, PDF form-feed ile fiziksel sayfalara ayrıldı ve her normalize edilmiş sayfanın UTF-8 SHA-256’sı alındı. Tam belge/sayfa manifesti ve tüm hash’ler [`CANDIDATE-PAGE-CHUNK-HASHES-PENDING-REVIEW.json`](CANDIDATE-PAGE-CHUNK-HASHES-PENDING-REVIEW.json) içindedir. Bu sayfa parçaları **geçici review referanslarıdır**; parser/chunk policy onaylanmadı, canonical registry chunk ID’si veya CorpusVersion oluşturulmadı, embedding/indexleme yapılmadı.
 
-Ստորև բերվածը candidate judgment է՝ վերանայման համար։ Թվային score, chunk-level relevance կամ retrieval performance չկա։ Chunk ID-ներ դիտավորյալ չեն հորինվել. առանց հաստատված rights decision-ի և versioned parser/chunker run-ի canonical chunk ID գոյություն չունի։
+## DEV/CAL relevance önerileri
 
-| Query ID | Partition | Թեկնածու հարցում | Թեկնածու փաստաթուղթ | Chunk reference | Դատողության աղբյուր և բացակա հաստատում |
-|---|---|---|---|---|---|
-| `candidate-dev-001` | DEV | «Տիտանիում կտրելիս ինչ machining պայմաններ և դիտարկումներ են քննարկվում chatter-ի ու tool wear-ի վերաբերյալ» | `ntrs:19740010017` | `PENDING_VERSIONED_CHUNK_BUILD` | Միայն NTRS abstract/title-ից է բխում։ Տիրույթի reviewer-ը պետք է ստուգի ամբողջական տեքստի համապատասխան հատվածը և հաստատի chunk-level relevance-ը։ |
-| `candidate-cal-001` | CAL | «Գերբարձր ամրության պողպատների և չժանգոտվող պողպատների վերաբերյալ machining և grinding ինչ թեմաներ են ընդգրկված» | `ntrs:19660016987` | `PENDING_VERSIONED_CHUNK_BUILD` | Միայն NTRS abstract/title-ից է բխում։ Տիրույթի reviewer-ը պետք է ստուգի ամբողջական տեքստի համապատասխան հատվածը և հաստատի chunk-level relevance-ը։ |
+| Sorgu ID / partition | Önerilen judgment | Aday query ve exact sayfa referansı | Kanıt ve inceleme durumu |
+|---|---|---|---|
+| `candidate-dev-001` / DEV | `PROPOSED_RELEVANT` | “Titanium machining notes identify the cutting conditions and observations relevant to chatter and tool wear.” `ntrs:19740010017` PDF fiziksel sayfa 51; referans `candidate:ntrs:19740010017:pdf-page-51`; hash `fbed6fc611d603e84068ff15201012a89c51c396f2fcdec1c0fd059036560c88`. | Sayfa başlığı titanium machining bölümüne işaret ediyor ve metin kesme sıcaklıklarını tartışıyor. Judgment yalnızca öneridir; konu uzmanı exact passage/query uyumunu doğrulamalı. |
+| `candidate-cal-001` / CAL | `PROPOSED_RELEVANT` | “What practices are described for precision grinding of stainless and nonstainless alloy steels?” `ntrs:19660016987` PDF fiziksel sayfa 113; referans `candidate:ntrs:19660016987:pdf-page-113`; hash `6f8ee599f2e3789e0d050693ddd0340f6457fd3d42b6c1f995e5e36d4b7c8496`. | Sayfa precision grinding bölümünü başlatıyor ve iki alaşım grubundaki uygulamaları tanımlıyor. Judgment konu uzmanı onayı bekliyor. |
 
-Առաջարկվող deterministic chunk reference-ի ձևը, որը դեռ **չի ստեղծվել**, `doc:<document_id>@<document_version>:<parser_version>:<chunk_policy_version>:<chunk_ordinal>` է։ Final ID-ները կարող են գրանցվել միայն rights review-ից հետո նույնացված immutable source bytes-ից ու ամրագրված parser/chunker տարբերակներով։ Candidate query-ները DEV/CAL են միայն. FINAL տվյալ, query կամ judgment չի օգտագործվել։
+Bu öneriler başlık/abstract ve sayfa başlığı/terim eşleşmesine dayanır; model yazarı relevance onayı vermemiştir. Kullanılacak gerçek chunk sınırı ve canonical chunk ID’ler ancak hak kararı ve kabul edilmiş parser/chunk policy sonrasında belirlenebilir. Her query için `RELEVANT`, `NOT_RELEVANT` veya `INSUFFICIENT_EVIDENCE` sonucu, reviewer kimliği, zaman ve evidence referansı bekleniyor.
 
-## Review-ից հետո պահանջվող քայլեր
+## Sizden gereken açık kararlar
 
-1. Իրավունքի reviewer-ը լրացնում է յուրաքանչյուր փաստաթղթի `APPROVED` կամ `REJECTED` որոշումը՝ reviewer, ժամանակ, terms/license հղում, evidence reference և երրորդ կողմի սահմանափակումներով։ Մերժված կամ անորոշ փաստաթուղթը չի մտնում candidate corpus-ի հաջորդ քայլ։
-2. Եթե թույլատրված է, versioned parser/chunker run-ը գրանցում է source digest, parser/normalizer/chunk policy տարբերակները և իրական chunk IDs-ը՝ առանց FINAL-ի հասանելիության։
-3. Տիրույթի reviewer-ը ստուգում է query-ի և exact chunk-ի կապը, հաստատում DEV/CAL relevance judgment-ները կամ նշում `NOT_RELEVANT`/`INSUFFICIENT_EVIDENCE`։ Մոդելի հեղինակն ինքնուրույն չի հաստատում դրանք։
-4. Միայն իրավունքների և judgment-ների review-ից հետո կարող է ստեղծվել rights-approved CorpusVersion և reproducible retrieval evaluation։ Դրանից առաջ ingestion, Qdrant write կամ retrieval-performance claim չկա։
+1. **Her belge için ayrı hak kararı:** Saklama, tam metin çıkarma, chunking ve embedding DEV/CAL iç araştırma retrieval’ında kullanılabilir mi?
+2. **Görüntüleme ve dağıtım:** Kaynak linkiyle sınırlı dahili pasaj gösterimi uygun mu? PDF, extracted text, chunk içerikleri veya türetilmiş indeks dışarı dağıtılabilir mi? Varsayılan önerim dış dağıtıma izin vermemek ve üçüncü taraf şekil/tablo/alıntı haklarını ayrıca incelemektir.
+3. **İnceleme kaydı:** Hak reviewer’ı, tarih/saat, lisans/terms referansı, dayanak evidence ve varsa hariç tutulacak materyalleri kaydedin. Herhangi bir hak belirsizse belgeyi reddedin veya sınırlandırın.
+4. **DEV/CAL relevance:** Her iki `PROPOSED_RELEVANT` judgment’ını kabul/red edin veya `INSUFFICIENT_EVIDENCE` seçin. Bu kararı hak reviewer’ından ayrı konu uzmanı vermelidir.
+5. **Chunk yöntemi:** Sayfa tabanlı aday hash yöntemini devam ettirmemi mi, yoksa canonical parser/chunk policy tanımlandıktan sonra yeni chunk hash’leri üretmemi mi istiyorsunuz?
 
-## Արդյունք
-
-Ներկայումս ոչ մի document իրավունքով հաստատված չէ, chunk չի ստեղծվել, ոչ մի relevance judgment չի հաստատվել, evaluation չի գործարկվել, և CorpusVersion գոյություն չունի։ Խնդրում եմ վերադարձնել վերևում թվարկված փաստաթղթային իրավունքների ու երկու candidate query-ի ճշգրիտ որոշումները՝ reviewer identity/time/evidence reference-ներով։
+Hiçbir belge henüz hak-onaylı değil; hiçbir relevance judgment onaylanmadı; evaluation çalıştırılmadı; FINAL’a erişilmedi.

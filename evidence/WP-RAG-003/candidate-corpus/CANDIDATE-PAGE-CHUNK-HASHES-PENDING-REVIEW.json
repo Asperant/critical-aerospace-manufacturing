@@ -1,0 +1,2345 @@
+{
+  "artifact_type": "rag.candidate-page-chunk-hashes.v1",
+  "status": "PRELIMINARY_PENDING_RIGHTS_AND_DOMAIN_REVIEW",
+  "final_partition_accessed": false,
+  "source_pdf_bytes_stored_in_repository": false,
+  "extractor": {
+    "command": "pdftotext -layout",
+    "version": "26.01.0",
+    "normalization": "Unicode NFC; collapse horizontal ASCII spaces/tabs to one space per line; trim outer whitespace; preserve line breaks; split on PDF form feed; SHA-256 over normalized UTF-8 page text"
+  },
+  "canonical_registry_chunk_ids_created": false,
+  "embedding_or_indexing_performed": false,
+  "candidate_page_chunks": [
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-1",
+      "pdf_physical_page": 1,
+      "content_sha256": "e228adb833256cca68332362d1d764c1eaad7a7b59069043de4773effab99d89",
+      "normalized_utf8_bytes": 568
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-2",
+      "pdf_physical_page": 2,
+      "content_sha256": "054c58742c83511b443cbc40bfd394a21e2302de1c7b3f6e57d0d4e2779acb5f",
+      "normalized_utf8_bytes": 2509
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-3",
+      "pdf_physical_page": 3,
+      "content_sha256": "1d48002afc9f57a409496835b1eecce794c8f1fce0acb2d62357a46689f7f956",
+      "normalized_utf8_bytes": 1160
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-4",
+      "pdf_physical_page": 4,
+      "content_sha256": "5bc40c34098e2ccf5c7824c4eaad2b0aa9f552948d7cfbcd63e8295ebad1b3e6",
+      "normalized_utf8_bytes": 1598
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-5",
+      "pdf_physical_page": 5,
+      "content_sha256": "f2d7200ff72af2236a9b43c439d10a113d2f0b5d197c9debad4c437ac6542ed4",
+      "normalized_utf8_bytes": 500
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-6",
+      "pdf_physical_page": 6,
+      "content_sha256": "7b889eef9aa9c7d7381994d53a133b6f1ff8815df1a5090b569d39a857a0b30a",
+      "normalized_utf8_bytes": 1465
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-7",
+      "pdf_physical_page": 7,
+      "content_sha256": "208f8f5f9f61c143b6d5e2bf0dbe2d0e86d2535d44e62ce81261f8fca5f040aa",
+      "normalized_utf8_bytes": 1552
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-8",
+      "pdf_physical_page": 8,
+      "content_sha256": "a1b9e39c3e8a65052874078ae9b2ee1c3f9bbab888f857ba550360c44c350fb5",
+      "normalized_utf8_bytes": 603
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-9",
+      "pdf_physical_page": 9,
+      "content_sha256": "cc1d3d8dc93f31b187ee8633005f163d0801b5f6fbdbaea80fae94442405aab5",
+      "normalized_utf8_bytes": 591
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-10",
+      "pdf_physical_page": 10,
+      "content_sha256": "e8dbe304caea13624c6503308584f8782a33c69db07da38250240f2aba1d45ca",
+      "normalized_utf8_bytes": 825
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-11",
+      "pdf_physical_page": 11,
+      "content_sha256": "9b0b58ae0dbb6653b8fb96dfb8d95df393780cee392bbf2dd92a349837fef225",
+      "normalized_utf8_bytes": 847
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-12",
+      "pdf_physical_page": 12,
+      "content_sha256": "94812c1ab48b544e1c98f6c1e436f0e5248bc2fdda0373e7835b374efd5da39a",
+      "normalized_utf8_bytes": 258
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-13",
+      "pdf_physical_page": 13,
+      "content_sha256": "923e4f9b04a7b67a53b8c49bbc9cc07d65ff44da2962fe15c9c7310883b7bf46",
+      "normalized_utf8_bytes": 1789
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-14",
+      "pdf_physical_page": 14,
+      "content_sha256": "04ff6bf2b783f901488d3695c2e68faf4ec21539870a04cc3545310a7dd11715",
+      "normalized_utf8_bytes": 2612
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-15",
+      "pdf_physical_page": 15,
+      "content_sha256": "ec3539520c5526f0028c5d0f905afa18d34e6d2533eb1043d50aab3d96aac8b2",
+      "normalized_utf8_bytes": 2079
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-16",
+      "pdf_physical_page": 16,
+      "content_sha256": "c0e27655024b7461dfd13d8ea3d2f784df82e839a8dcea605a527bd0e8e8f26a",
+      "normalized_utf8_bytes": 166
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-17",
+      "pdf_physical_page": 17,
+      "content_sha256": "724ca09fc66aba52b9870c0b286b79bf51c410ba1a0dec09a275daa88a7000e0",
+      "normalized_utf8_bytes": 1691
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-18",
+      "pdf_physical_page": 18,
+      "content_sha256": "b6305850c35b8515b0e2ddc2d79857a41e3dbd701877c8ceee2c83dcc1c6903a",
+      "normalized_utf8_bytes": 148
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-19",
+      "pdf_physical_page": 19,
+      "content_sha256": "39aa0da76bfba8c011cc421aeea9ebfed8fcd2b0b3626e8b26b056bd1ce47391",
+      "normalized_utf8_bytes": 927
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-20",
+      "pdf_physical_page": 20,
+      "content_sha256": "2de20c667ac708b1f6d0bf6e3fb1a6ea3c9e1e7e1e8824e07b34995381752e1c",
+      "normalized_utf8_bytes": 1086
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-21",
+      "pdf_physical_page": 21,
+      "content_sha256": "ee727232be6f0b89684f10ff4b9d2482a178d00ebd6a17a9f8e9c73c6c1e94d6",
+      "normalized_utf8_bytes": 1461
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-22",
+      "pdf_physical_page": 22,
+      "content_sha256": "1be48f4ee878e87ad2787b412adf190dbe3abad88f91de458b1d1d06291b17ba",
+      "normalized_utf8_bytes": 926
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-23",
+      "pdf_physical_page": 23,
+      "content_sha256": "d6c434b52c0dedcab0cd75dbf64090d9b6d3fee7b7ac756ffb3ded14fe32d855",
+      "normalized_utf8_bytes": 1675
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-24",
+      "pdf_physical_page": 24,
+      "content_sha256": "99e185ead57ae63fb25ff7d8d6802b2f0714cf4693fb1f0f25a7b8231e7bf315",
+      "normalized_utf8_bytes": 1734
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-25",
+      "pdf_physical_page": 25,
+      "content_sha256": "0a82bd3acceaff22d97f385fa81a833419b9f582129879394097673032580ba5",
+      "normalized_utf8_bytes": 2694
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-26",
+      "pdf_physical_page": 26,
+      "content_sha256": "a6dc58a4a9bd8b81fb2e12b453dbdcceba15a1cb6b55ff62a5c5c08907a451a2",
+      "normalized_utf8_bytes": 2690
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-27",
+      "pdf_physical_page": 27,
+      "content_sha256": "74cd392295b9afe7ff7c208a984e277e8a2e0d802344ce267742973f6c67f69f",
+      "normalized_utf8_bytes": 1135
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-28",
+      "pdf_physical_page": 28,
+      "content_sha256": "b4b4f72cd0725d85ff870c3d2e41aae72cec94ee3fc15f7ca2345b257f79c08e",
+      "normalized_utf8_bytes": 2238
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-29",
+      "pdf_physical_page": 29,
+      "content_sha256": "966c7397442515e8a869a4748bc158cd8ffe927b9511f7cb93697231132db8b7",
+      "normalized_utf8_bytes": 2680
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-30",
+      "pdf_physical_page": 30,
+      "content_sha256": "41f2282adf6217bc2f45bb6098dfa3ac3a5f0e1ac81b66ade8ef5bffac2425f1",
+      "normalized_utf8_bytes": 670
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-31",
+      "pdf_physical_page": 31,
+      "content_sha256": "6c165f35009809e24bc2accd0be675e955d7dd97723135bdb4f0bdebf0f78f04",
+      "normalized_utf8_bytes": 744
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-32",
+      "pdf_physical_page": 32,
+      "content_sha256": "dd7f2cc3f28911322ab35b48cdf3e6db5b55e82dc72dcf95b7e8ce626a7ae500",
+      "normalized_utf8_bytes": 402
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-33",
+      "pdf_physical_page": 33,
+      "content_sha256": "c60e9da20f59cc4c1700e5f0dd7b4dade0a6000e293b7ce00573abe6653385e6",
+      "normalized_utf8_bytes": 1894
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-34",
+      "pdf_physical_page": 34,
+      "content_sha256": "24174a1945d825c3dc41fd63e0f6121ce956d53039ca24e2085501fc5fc79920",
+      "normalized_utf8_bytes": 763
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-35",
+      "pdf_physical_page": 35,
+      "content_sha256": "8250af810cc0b4111d63717bed9831ff6dee02149f40e4ae8c9e4f62380ed183",
+      "normalized_utf8_bytes": 2316
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-36",
+      "pdf_physical_page": 36,
+      "content_sha256": "652f70b40fed3c44067a78a84f0fd8c3ccf4349b3e8eeff94a226ebf29d7ed38",
+      "normalized_utf8_bytes": 2118
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-37",
+      "pdf_physical_page": 37,
+      "content_sha256": "3d8f8ef6be9b679c05d5035803080e4ea995cd37e9cac8011e3aeed88b0ceb07",
+      "normalized_utf8_bytes": 2555
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-38",
+      "pdf_physical_page": 38,
+      "content_sha256": "d8b23ab8bc08bc443a68c7d6ec4c7e698a6da7e9dffc886d1ac5bd5bce63e6dc",
+      "normalized_utf8_bytes": 2362
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-39",
+      "pdf_physical_page": 39,
+      "content_sha256": "a188607b2c780ece1b2603cb18bda32755c1c17acedcf752d9fae08037982881",
+      "normalized_utf8_bytes": 571
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-40",
+      "pdf_physical_page": 40,
+      "content_sha256": "00c62fb6d4916ff343fb0ecc2e40e3a761b4d3c937a198738905ee567b3fe413",
+      "normalized_utf8_bytes": 963
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-41",
+      "pdf_physical_page": 41,
+      "content_sha256": "22cb5436a025945ba216ac593ba523eac20de9325b1bd5eab874996f550b03d7",
+      "normalized_utf8_bytes": 644
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-42",
+      "pdf_physical_page": 42,
+      "content_sha256": "67e9d8b5d593a4149258243c86f36a24e6f91e6d7960663c0a15ba1d2434c04c",
+      "normalized_utf8_bytes": 701
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-43",
+      "pdf_physical_page": 43,
+      "content_sha256": "632cb64894de9e7dfefd4965791cff95d49b2f01661e34dcef7ffe1389fdd20b",
+      "normalized_utf8_bytes": 351
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-44",
+      "pdf_physical_page": 44,
+      "content_sha256": "00bde7466d82a7b2e129dd33428a41514b32559336ec7b42e9b28614d324ff93",
+      "normalized_utf8_bytes": 2588
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-45",
+      "pdf_physical_page": 45,
+      "content_sha256": "ed70843267aeced95629e6b0b7060a8e25edc43be072f0747a606748cc62064c",
+      "normalized_utf8_bytes": 1525
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-46",
+      "pdf_physical_page": 46,
+      "content_sha256": "9c31f03f71270281625057b52c77c42c3988d1c93d16b77cfa2f2aa7f98e4eee",
+      "normalized_utf8_bytes": 264
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-47",
+      "pdf_physical_page": 47,
+      "content_sha256": "1215202c8a261a7ccd4e6a5e3671fdba69518f50707e6f93375e64d9eef55ae4",
+      "normalized_utf8_bytes": 1124
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-48",
+      "pdf_physical_page": 48,
+      "content_sha256": "e4659b650ee259c45f9d0c6567177c6439b7cb28838ad69fad2fedd89e3a503f",
+      "normalized_utf8_bytes": 1122
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-49",
+      "pdf_physical_page": 49,
+      "content_sha256": "659fa6d50a385ea85a33b36d30413030cf59987061854a01e5355e0e625a3d66",
+      "normalized_utf8_bytes": 909
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-50",
+      "pdf_physical_page": 50,
+      "content_sha256": "d289f5462cf455731ff7cacf2f67ab0b0facc7ba97ceb8cf57f8c2cd1ca897a5",
+      "normalized_utf8_bytes": 1004
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-51",
+      "pdf_physical_page": 51,
+      "content_sha256": "fbed6fc611d603e84068ff15201012a89c51c396f2fcdec1c0fd059036560c88",
+      "normalized_utf8_bytes": 2360
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-52",
+      "pdf_physical_page": 52,
+      "content_sha256": "43651cfb7303e65b13921e88513a7aaa315ddd24d6c52bc8cc01fec10bb387a4",
+      "normalized_utf8_bytes": 1013
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-53",
+      "pdf_physical_page": 53,
+      "content_sha256": "10b2e6f4e27a56c6c62b886c877f22dd40261dc83b0dd5de9ae7301c1e520b8a",
+      "normalized_utf8_bytes": 2545
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-54",
+      "pdf_physical_page": 54,
+      "content_sha256": "4190339f94963cec77ce8a9e499b1e804189d15b7cd57a36893e569fea82c903",
+      "normalized_utf8_bytes": 2190
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-55",
+      "pdf_physical_page": 55,
+      "content_sha256": "fbaf404f2f9e4e34733504b7df8d4652c77c1584f4002f18c660aea7e83fee3a",
+      "normalized_utf8_bytes": 1548
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-56",
+      "pdf_physical_page": 56,
+      "content_sha256": "ba267b52388be3a88466c92f801432f09fc1ea557ad897c539386a1728115aa3",
+      "normalized_utf8_bytes": 2494
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-57",
+      "pdf_physical_page": 57,
+      "content_sha256": "7668ad21f0098c035547f4dfc723656a9ac04ddb211ee8950a24f77c81fe77b8",
+      "normalized_utf8_bytes": 575
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-58",
+      "pdf_physical_page": 58,
+      "content_sha256": "a605932212c5a5c62ed4053cec6479c5cef89d377bbab9fb9b082e363989756e",
+      "normalized_utf8_bytes": 2043
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-59",
+      "pdf_physical_page": 59,
+      "content_sha256": "13e10e0020f1c51538aeb1db0feefac97f2ad7a8f6f64c5cb447c979e408c055",
+      "normalized_utf8_bytes": 285
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-60",
+      "pdf_physical_page": 60,
+      "content_sha256": "8ff639c01ddc92a81053989da24f69d372dade019d10e572630ddaa84f11942e",
+      "normalized_utf8_bytes": 1028
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-61",
+      "pdf_physical_page": 61,
+      "content_sha256": "bdf9e22fdc2f4a3afe250731ad6135c76cfb962a2bc31438a70cc16cfe446ff7",
+      "normalized_utf8_bytes": 315
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-62",
+      "pdf_physical_page": 62,
+      "content_sha256": "0f104be57c4d65054615c4c519a9aa47c1ac05c9cf18481dc0d1aee4c803569f",
+      "normalized_utf8_bytes": 182
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-63",
+      "pdf_physical_page": 63,
+      "content_sha256": "b96e7f89de8f8a1674ff485ed04889003a18b3d3d79bd6655c893b351037d93a",
+      "normalized_utf8_bytes": 240
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-64",
+      "pdf_physical_page": 64,
+      "content_sha256": "d6ed0ef1df47e5d5fab15a78b5cb13c9abb1609f21f2e0f5ae5bed52ea4144a0",
+      "normalized_utf8_bytes": 157
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-65",
+      "pdf_physical_page": 65,
+      "content_sha256": "6a9025a823dba8a34c03c5cd31a02c3ccfec4725fe8cd6fffaee5e28ae62f0dc",
+      "normalized_utf8_bytes": 2395
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-66",
+      "pdf_physical_page": 66,
+      "content_sha256": "a18c4492149acd1bebb103929d0ed8bd57b5ac8a812becbd20756e0de22287af",
+      "normalized_utf8_bytes": 2046
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-67",
+      "pdf_physical_page": 67,
+      "content_sha256": "686728cbf2befae87611965ef775996d4a98de1ba73f4e7ef82e49c83d10cf45",
+      "normalized_utf8_bytes": 506
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-68",
+      "pdf_physical_page": 68,
+      "content_sha256": "89fb3cb31f13b1da368e0ab465efe8c3466e857abf54d094fc59a997e09001b0",
+      "normalized_utf8_bytes": 1554
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-69",
+      "pdf_physical_page": 69,
+      "content_sha256": "55bb5f55ca0a4a57b58200f194685c6576eb3b0f55317fc5bef48f48b04a9500",
+      "normalized_utf8_bytes": 981
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-70",
+      "pdf_physical_page": 70,
+      "content_sha256": "ef160920e9478bf7f7234ae9facb6bdcf02b861b1cfe9c2425f4d7bb9b35b7b5",
+      "normalized_utf8_bytes": 2650
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-71",
+      "pdf_physical_page": 71,
+      "content_sha256": "d2aff50fd588586310b80f841d445bb22288c18a2605b1658905431c60a9e7a2",
+      "normalized_utf8_bytes": 1835
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-72",
+      "pdf_physical_page": 72,
+      "content_sha256": "d7fa0db297b9f1a475272303377a48b73eef0892a1ce426f1f13ad8842f56555",
+      "normalized_utf8_bytes": 1642
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-73",
+      "pdf_physical_page": 73,
+      "content_sha256": "b2e68a8b4cffb05dfdb7c54d6f8fb4f5f5f5ab983a81b83825820b7fad38733c",
+      "normalized_utf8_bytes": 1571
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-74",
+      "pdf_physical_page": 74,
+      "content_sha256": "9c21c244869bd66d2e379f134c36e3a65ab43fc0dabd01ab89aad01e31a18768",
+      "normalized_utf8_bytes": 1766
+    },
+    {
+      "source_id": "ntrs:19740010017",
+      "document_version_candidate": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-75",
+      "pdf_physical_page": 75,
+      "content_sha256": "e80f63b07e0d88adba055253476a28496616b7336dca5e0e39edf3ae5d1bf028",
+      "normalized_utf8_bytes": 555
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-1",
+      "pdf_physical_page": 1,
+      "content_sha256": "541d17087b38df3e10b89957bfd05d9e246e7b72d40e0da3694289255f9bcffb",
+      "normalized_utf8_bytes": 962
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-3",
+      "pdf_physical_page": 3,
+      "content_sha256": "eb4d9d8567cb60f3ee404d567fd5e1d8ed0f622468ab35745439d7436a8cbffa",
+      "normalized_utf8_bytes": 660
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-4",
+      "pdf_physical_page": 4,
+      "content_sha256": "cf1ed71494f17f704689a8e9010ea7b97b51ecd0ac7cbfe2ba939c96e4dad395",
+      "normalized_utf8_bytes": 1246
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-5",
+      "pdf_physical_page": 5,
+      "content_sha256": "adcf307c297d76608afa8b6d8042f2268959ec393072d9715dc2f8ec9f14428a",
+      "normalized_utf8_bytes": 936
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-6",
+      "pdf_physical_page": 6,
+      "content_sha256": "c35ba697fa34cda7bd10ba11e75a850513b60d6001d1048c0c265445d70e255e",
+      "normalized_utf8_bytes": 920
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-7",
+      "pdf_physical_page": 7,
+      "content_sha256": "46a69bff36b5f1b421bdeae976a47807df99dc8c509e6d096ce7c2591537a151",
+      "normalized_utf8_bytes": 959
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-8",
+      "pdf_physical_page": 8,
+      "content_sha256": "0476f47720f687910b4e480411d11db350f40170f43e67268bb7a5052a061315",
+      "normalized_utf8_bytes": 209
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-9",
+      "pdf_physical_page": 9,
+      "content_sha256": "0656d0e073c08d2d0f8174c0012cfbca9edbc66a5a948a0115b9b0d8d518c19e",
+      "normalized_utf8_bytes": 1065
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-10",
+      "pdf_physical_page": 10,
+      "content_sha256": "daab04ddfed8ab763969f21666b9efcd4304bd9b00b61a1866edafdf87c8262b",
+      "normalized_utf8_bytes": 1015
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-11",
+      "pdf_physical_page": 11,
+      "content_sha256": "4bc44e62818874ab8cd7fc0577bf8c30c387bc9bf8c3927888165e6c9b851676",
+      "normalized_utf8_bytes": 1258
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-12",
+      "pdf_physical_page": 12,
+      "content_sha256": "0fddf377491acf14916e77353b743ae7732b14b598996e7aeb2d6264118be824",
+      "normalized_utf8_bytes": 1148
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-13",
+      "pdf_physical_page": 13,
+      "content_sha256": "41600e02faa972bd88bc727b88acc6dde063a3b16f0a4bb769fbd97fc22311f1",
+      "normalized_utf8_bytes": 1229
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-14",
+      "pdf_physical_page": 14,
+      "content_sha256": "dc6a8dcef9deb5c519ca450b6df0832bbefa3ee22d91d35a1b37863e751a3c1d",
+      "normalized_utf8_bytes": 928
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-15",
+      "pdf_physical_page": 15,
+      "content_sha256": "fdaf54b20c32a1fa3b5b58af8f484af29a41882ed7ec8c52360ac374219a7672",
+      "normalized_utf8_bytes": 1764
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-16",
+      "pdf_physical_page": 16,
+      "content_sha256": "1e242ff43f9d88e192bdb5d02118a67fed7af2315a83e4565297ab9cbae53bd3",
+      "normalized_utf8_bytes": 2467
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-17",
+      "pdf_physical_page": 17,
+      "content_sha256": "2781c51fc9b3ba88c8cc9f129affea18f4c3278cf71f3c6a062edf0348e79826",
+      "normalized_utf8_bytes": 2099
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-18",
+      "pdf_physical_page": 18,
+      "content_sha256": "3b95d62ed0447ffae51c1ecf5ee2a464517b61e4d2d11db287a709cd2e2cf49a",
+      "normalized_utf8_bytes": 1284
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-19",
+      "pdf_physical_page": 19,
+      "content_sha256": "0da8ece96c570d6ad8ef0a138a26173d863bcab4e2d50ef711df72c183c2c704",
+      "normalized_utf8_bytes": 1974
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-20",
+      "pdf_physical_page": 20,
+      "content_sha256": "5e06a38b3007354e8d90f185705662bd10616c468a6568d2b995446d63b22a30",
+      "normalized_utf8_bytes": 1319
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-21",
+      "pdf_physical_page": 21,
+      "content_sha256": "d010c6db2c27e7bb35aa81ff740cce5f1461232832d6239cbb87596b596ab18d",
+      "normalized_utf8_bytes": 274
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-22",
+      "pdf_physical_page": 22,
+      "content_sha256": "2cdf15c47b2f07540d29f6a1f759751e8a4853956b5ab0fd71a0afd43c94896f",
+      "normalized_utf8_bytes": 2327
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-23",
+      "pdf_physical_page": 23,
+      "content_sha256": "340324e4c8d9a5bf654e49c867c40b38015867ea62e7f463ccecacd49967c1bc",
+      "normalized_utf8_bytes": 234
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-24",
+      "pdf_physical_page": 24,
+      "content_sha256": "bf605517eeeeff7dd8c6e40853208041433f1746f3838669dfc3258cc423dddf",
+      "normalized_utf8_bytes": 2520
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-25",
+      "pdf_physical_page": 25,
+      "content_sha256": "c7075fe27e83144f2888a071e2e8fe3b97bc9fbbfc634b59d4647b65182e8f5f",
+      "normalized_utf8_bytes": 2558
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-26",
+      "pdf_physical_page": 26,
+      "content_sha256": "eab5a527513ac0444844248407e5f052570d41d087d558593ebee3b330ebcf86",
+      "normalized_utf8_bytes": 1662
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-27",
+      "pdf_physical_page": 27,
+      "content_sha256": "fabac5387510e38afdf7b210707652fb564a464f66fbb27405f2fcf9bbfb5604",
+      "normalized_utf8_bytes": 2201
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-28",
+      "pdf_physical_page": 28,
+      "content_sha256": "b77b6da8029832a6e42c54dcb9a683f8dd6d4934746623a436f9c11ce79f120a",
+      "normalized_utf8_bytes": 1893
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-29",
+      "pdf_physical_page": 29,
+      "content_sha256": "5f884572ad47537afd060fe65e38cf745a777bbf906a53edb477b746ff3fd4a5",
+      "normalized_utf8_bytes": 289
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-30",
+      "pdf_physical_page": 30,
+      "content_sha256": "840c3ad008ea9c4d6110ee36f260c0a02acddbd243700df4b5a6590077c80241",
+      "normalized_utf8_bytes": 2357
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-31",
+      "pdf_physical_page": 31,
+      "content_sha256": "cb4f53251dfe40b019e0a8faeb18a65b0b4ba9232a70192190886e6953f022c6",
+      "normalized_utf8_bytes": 1241
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-32",
+      "pdf_physical_page": 32,
+      "content_sha256": "84bf08a320e01ff50cb720d8c5f698894d2592563a250d7a810dcb2d62be03ce",
+      "normalized_utf8_bytes": 1494
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-33",
+      "pdf_physical_page": 33,
+      "content_sha256": "587ccc5de5a7abb55e661d8eaac538030f9d03defa1b16402549a1532ba19a48",
+      "normalized_utf8_bytes": 2467
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-34",
+      "pdf_physical_page": 34,
+      "content_sha256": "590d0cf09bdfba37925b64aaff0208e8b0bf74b54048261f4445b32f8434af0b",
+      "normalized_utf8_bytes": 430
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-35",
+      "pdf_physical_page": 35,
+      "content_sha256": "d954e4727b6d932d9900f8d470b68423df54d00f11ed256ab7e1ed0cd4b12a29",
+      "normalized_utf8_bytes": 2062
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-36",
+      "pdf_physical_page": 36,
+      "content_sha256": "d219e0b24cf3fd6d8d62e1c555dee9d7c222d49ca0b327a29e705daf22efa32d",
+      "normalized_utf8_bytes": 2488
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-37",
+      "pdf_physical_page": 37,
+      "content_sha256": "9162962bcf8d5367f8d67b11758644b030b099c7c8d5bf87ddffbc8f9f8711a8",
+      "normalized_utf8_bytes": 1866
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-38",
+      "pdf_physical_page": 38,
+      "content_sha256": "bf1537d9c247933f50e26c5169237f5b8e478b021892e7c3fd32e36b4f021216",
+      "normalized_utf8_bytes": 2177
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-39",
+      "pdf_physical_page": 39,
+      "content_sha256": "b887d9b232cab8eb6c6be4a1fd11784a44282a78f18b132f20e798490efd821c",
+      "normalized_utf8_bytes": 1472
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-40",
+      "pdf_physical_page": 40,
+      "content_sha256": "f5a8d30756a98dde642ce6bf1a977d28625053455a1350a02ab3236a1f159e81",
+      "normalized_utf8_bytes": 2165
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-41",
+      "pdf_physical_page": 41,
+      "content_sha256": "934940d2702b1839d6fd841104561549cc9f72a1ce91b192b8f813bc9cafc51e",
+      "normalized_utf8_bytes": 2549
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-42",
+      "pdf_physical_page": 42,
+      "content_sha256": "e55b93e46b370d3beacc67887cdff684ce509a50a8821004d004d5ce7762693c",
+      "normalized_utf8_bytes": 2224
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-43",
+      "pdf_physical_page": 43,
+      "content_sha256": "d5fb4ba0e12a970a4233cba91d9fe3a995aff54fa91bcf952d5d8fa6228ad530",
+      "normalized_utf8_bytes": 2506
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-44",
+      "pdf_physical_page": 44,
+      "content_sha256": "7536deefed7b186aa1606476e7d626c5e140da5e473ea9ba5692336534f75d6e",
+      "normalized_utf8_bytes": 1269
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-45",
+      "pdf_physical_page": 45,
+      "content_sha256": "f47f65999e13fb88d30991e19361e790bf010cedfc392f856d852bb133b1ea5a",
+      "normalized_utf8_bytes": 1513
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-46",
+      "pdf_physical_page": 46,
+      "content_sha256": "3c00f5672c8c76f6aceddbcd5ea68bc5515398781958c2e515f15a7478c4d1e6",
+      "normalized_utf8_bytes": 1878
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-47",
+      "pdf_physical_page": 47,
+      "content_sha256": "7b2c733648e11f095f2a07498b291a48ed0d482ad311ac1659b50f6f7c4b4add",
+      "normalized_utf8_bytes": 2266
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-48",
+      "pdf_physical_page": 48,
+      "content_sha256": "2988764b0e63f57e8ca66d8be75b16501f61722e716d8a0b95d5843a97fce9b5",
+      "normalized_utf8_bytes": 2349
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-49",
+      "pdf_physical_page": 49,
+      "content_sha256": "169f165c93c851c8d8bebc2cec74cdede668966eacbda2d7a6c153bf8776efc8",
+      "normalized_utf8_bytes": 2347
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-50",
+      "pdf_physical_page": 50,
+      "content_sha256": "1c6a6778cab96949a9009b691267f6649c4ce3dd4bdf78cf5ead2b1e0709eccc",
+      "normalized_utf8_bytes": 2285
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-51",
+      "pdf_physical_page": 51,
+      "content_sha256": "31aa4659c25c7f4cc13e3c9c7e2982eee79ecbc0fd7cb12688b59641c7666106",
+      "normalized_utf8_bytes": 2277
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-52",
+      "pdf_physical_page": 52,
+      "content_sha256": "20e6b0265962518513fd5f3070b91d25453372c75c600c6a7510dcdbdbbfab71",
+      "normalized_utf8_bytes": 381
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-53",
+      "pdf_physical_page": 53,
+      "content_sha256": "2eb381f5aa6f80c76f805192a326e249ee2bab89d160611f2b0906f414ab1613",
+      "normalized_utf8_bytes": 49
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-54",
+      "pdf_physical_page": 54,
+      "content_sha256": "0cf9bb779fb2bac9f8cc59e81d4b1cf3094a73926251ede407c29d1ad31ba3d7",
+      "normalized_utf8_bytes": 902
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-55",
+      "pdf_physical_page": 55,
+      "content_sha256": "088af1a191264c24377c569eb9e68eee1295fa8e5fc63a5cfe2a75911430983f",
+      "normalized_utf8_bytes": 622
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-56",
+      "pdf_physical_page": 56,
+      "content_sha256": "77aad4cc68ab9f8e6d1f44a820c947b19683514f0b5a1bbb5c8840b2378d45a2",
+      "normalized_utf8_bytes": 2098
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-57",
+      "pdf_physical_page": 57,
+      "content_sha256": "aa58b48091b110882873747066317d64d1f7564225564724033ddd7cec4a6d92",
+      "normalized_utf8_bytes": 665
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-58",
+      "pdf_physical_page": 58,
+      "content_sha256": "8485ccff6a734fa2a8b78a2121f9f190cbf7927a6cf1e66fe67db8a9a93b41fd",
+      "normalized_utf8_bytes": 517
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-59",
+      "pdf_physical_page": 59,
+      "content_sha256": "510e5137c8b1a912849a35ad526ef5b609b842502ff14ea9fb16d01457f09ae7",
+      "normalized_utf8_bytes": 77
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-60",
+      "pdf_physical_page": 60,
+      "content_sha256": "5f511f8d4580e1100ba156323e99e649595bfd0dbf113ef2fb6e6871636394e1",
+      "normalized_utf8_bytes": 488
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-61",
+      "pdf_physical_page": 61,
+      "content_sha256": "7f7d8712b681b03488d068e0d4aff18a874f9d06c18b7ede1f0be19da360b617",
+      "normalized_utf8_bytes": 690
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-62",
+      "pdf_physical_page": 62,
+      "content_sha256": "c0747d16debd8a89ba9bb97b9d2e556ee770b1b296598bc3a365f88768547669",
+      "normalized_utf8_bytes": 738
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-63",
+      "pdf_physical_page": 63,
+      "content_sha256": "4a48deede0f5875c3c909724b5f7a011d511516832161299eef352039aed59d4",
+      "normalized_utf8_bytes": 2243
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-64",
+      "pdf_physical_page": 64,
+      "content_sha256": "3115cb2ad635c0f373c5b4d0bf3bc852d255d3dcc7604e8a014d04bec35c618d",
+      "normalized_utf8_bytes": 625
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-65",
+      "pdf_physical_page": 65,
+      "content_sha256": "41e339a9d3bced9b60b1063ef98ba72f754ab7b003f0990e5aac8d7e7d503a76",
+      "normalized_utf8_bytes": 201
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-66",
+      "pdf_physical_page": 66,
+      "content_sha256": "0c08ec5ceb5cdec4404ccbdc950e51f41c58ba3cc27f653aae4bdea398253a0f",
+      "normalized_utf8_bytes": 2181
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-67",
+      "pdf_physical_page": 67,
+      "content_sha256": "8ca93b404fc56aa95e752bf3795bd19c41544f0674c8b143a65ac3c175a8333a",
+      "normalized_utf8_bytes": 1413
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-68",
+      "pdf_physical_page": 68,
+      "content_sha256": "690c858932f6953c132e5180bb26fc7416214094feabb42cf87bbf7099a6794c",
+      "normalized_utf8_bytes": 2664
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-69",
+      "pdf_physical_page": 69,
+      "content_sha256": "b569ee9bef134920ec3af46b404a022cb8965840789d9f13f50e2b366fd317d7",
+      "normalized_utf8_bytes": 2694
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-70",
+      "pdf_physical_page": 70,
+      "content_sha256": "702ab3db1c56a5e20e4c3f19cd61cdd83511f383b0677edef43083898717e45f",
+      "normalized_utf8_bytes": 2239
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-71",
+      "pdf_physical_page": 71,
+      "content_sha256": "a8431124ae49e2af888637283c1037d67f0e827e1592e991574f02455808193f",
+      "normalized_utf8_bytes": 1606
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-72",
+      "pdf_physical_page": 72,
+      "content_sha256": "0b291d1c114894e1e0c31b888c116f2d89a0b556d5cf4c6735dae37ba03a88f2",
+      "normalized_utf8_bytes": 1071
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-73",
+      "pdf_physical_page": 73,
+      "content_sha256": "685d1519674f68cf830b6425ce7cdad04ebbeda1f52e9435800f49f8a61046b0",
+      "normalized_utf8_bytes": 753
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-74",
+      "pdf_physical_page": 74,
+      "content_sha256": "503ea420d3e2f2f6a611edb1e28e1f09b646abcf60eb430a858f54450ce66418",
+      "normalized_utf8_bytes": 2215
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-75",
+      "pdf_physical_page": 75,
+      "content_sha256": "5ee04415dac5012a9847f272d2af60faf6c70d6c0484fddaea0de91cb587ac33",
+      "normalized_utf8_bytes": 2366
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-76",
+      "pdf_physical_page": 76,
+      "content_sha256": "7412d8dbcd2833518c682ae8a2c539607421375a54cf104e00a5059709055507",
+      "normalized_utf8_bytes": 524
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-77",
+      "pdf_physical_page": 77,
+      "content_sha256": "3660c9388b46409619d672fc2106e92e02361c615cdb3a5b02842ebb6ab03861",
+      "normalized_utf8_bytes": 243
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-78",
+      "pdf_physical_page": 78,
+      "content_sha256": "4bfb952542f8d0f8201aab4c0c2f8abb7206e249785f8f74c086d3b0bafd8ee5",
+      "normalized_utf8_bytes": 117
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-79",
+      "pdf_physical_page": 79,
+      "content_sha256": "b3e36a2c51966227dddfacc6cff02dc553443fc0087db2d52831a16af0c51d9b",
+      "normalized_utf8_bytes": 649
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-80",
+      "pdf_physical_page": 80,
+      "content_sha256": "6de88f6bbc9687ae65019485d36c1e88f43a8d039269bfd7f634d0c298b9e467",
+      "normalized_utf8_bytes": 710
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-81",
+      "pdf_physical_page": 81,
+      "content_sha256": "439c11c8f775669bd2381f59b317bdd8f55618be42aef52566c02fee42d15aab",
+      "normalized_utf8_bytes": 2066
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-82",
+      "pdf_physical_page": 82,
+      "content_sha256": "5bd1f2c0081e545b99f8d38a17c48fccefc1aeb8d7d5976c13374ae7daf17bf4",
+      "normalized_utf8_bytes": 2061
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-83",
+      "pdf_physical_page": 83,
+      "content_sha256": "17fa6a809bc38ce0843f1bc1e7ea9da38449f52cb6c208c2a1b0083335f4f2e9",
+      "normalized_utf8_bytes": 2535
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-84",
+      "pdf_physical_page": 84,
+      "content_sha256": "b964a7bac8b72951bb96746325c66ee338406bd69e26804197da385c13911147",
+      "normalized_utf8_bytes": 2342
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-85",
+      "pdf_physical_page": 85,
+      "content_sha256": "67a495b1d19227a5f47726f5407390a5ebc38bab337e0a9d4ecadfd5bb9fdbaa",
+      "normalized_utf8_bytes": 2322
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-86",
+      "pdf_physical_page": 86,
+      "content_sha256": "d123c23350063b1a40222f8bba0757b72a33aa5fd96cedb02ef1c5c54a498e0a",
+      "normalized_utf8_bytes": 945
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-87",
+      "pdf_physical_page": 87,
+      "content_sha256": "5d5a535526c2241968d270651ebc8d78736df9e797df5cbb690a26627a04b368",
+      "normalized_utf8_bytes": 2241
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-88",
+      "pdf_physical_page": 88,
+      "content_sha256": "324860d9a5bdbf88d7bdd8451a51779282967a55ad3cda97ce8222998cb46d97",
+      "normalized_utf8_bytes": 2083
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-89",
+      "pdf_physical_page": 89,
+      "content_sha256": "ff092134f5aaa7cf3d36a2c409888d5f372c1c57dea20baa043fba87df49c292",
+      "normalized_utf8_bytes": 598
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-90",
+      "pdf_physical_page": 90,
+      "content_sha256": "cfa9d42ac83a239e14386cf663ae3e3954264de833688b5e0b40969616ff5ce9",
+      "normalized_utf8_bytes": 533
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-91",
+      "pdf_physical_page": 91,
+      "content_sha256": "41738e16f93e641107a775a28b240b5c10c508d0fc0a469c2f628230c67dc26e",
+      "normalized_utf8_bytes": 733
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-92",
+      "pdf_physical_page": 92,
+      "content_sha256": "d4afa43f611d1b03e248ed53a8dfca49dfbe5a163b7b4c0b7a49727e81979075",
+      "normalized_utf8_bytes": 2289
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-93",
+      "pdf_physical_page": 93,
+      "content_sha256": "7eba1fdad760a3b3a1ab725f50007b1e53f4fb375b5f7c705bc2b16f23a348c3",
+      "normalized_utf8_bytes": 1467
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-94",
+      "pdf_physical_page": 94,
+      "content_sha256": "1c411005b10a39adcc02871121dac232bc5f5766eb44c7bbe7572477f31be965",
+      "normalized_utf8_bytes": 2178
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-95",
+      "pdf_physical_page": 95,
+      "content_sha256": "b517fcd405aff965b9c939c010942d4a091475fb97efb2d84034f54e9ab24e7c",
+      "normalized_utf8_bytes": 1662
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-96",
+      "pdf_physical_page": 96,
+      "content_sha256": "ec6024c1986982229fa9aadd2e3e66632255afa9866ddbe1a57c28c765c419e7",
+      "normalized_utf8_bytes": 2167
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-97",
+      "pdf_physical_page": 97,
+      "content_sha256": "d9ae1dd2aefcdf4af350b9326aa5a2f85987f4b63d8ec940b75a04429e8c1056",
+      "normalized_utf8_bytes": 2123
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-98",
+      "pdf_physical_page": 98,
+      "content_sha256": "fe4379d157997c7667545447cb633bfb38636c6284212507a672f487c02c972e",
+      "normalized_utf8_bytes": 2412
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-99",
+      "pdf_physical_page": 99,
+      "content_sha256": "13a3a00bec2546ae45364d4bb5f0f2ade5d9995069b83aa695854b4ec74e4931",
+      "normalized_utf8_bytes": 2412
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-100",
+      "pdf_physical_page": 100,
+      "content_sha256": "b213cdea4547b13485eb1fd6002544aea469dd0fda5087075d163c885420b59b",
+      "normalized_utf8_bytes": 2062
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-101",
+      "pdf_physical_page": 101,
+      "content_sha256": "e68bec49b702e72e41159cf1ac7a33e0e05451cde7e63cd5d595059c293ee7b0",
+      "normalized_utf8_bytes": 884
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-102",
+      "pdf_physical_page": 102,
+      "content_sha256": "c1ff60ff45ebb54fb464dfe5873abb2940e9e29118e5abb4dc76343e94fe5c72",
+      "normalized_utf8_bytes": 2313
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-103",
+      "pdf_physical_page": 103,
+      "content_sha256": "5029437ae1d3328198c24c16890b6fd6f25c313b6a86ad2a13dd2bc3c8326c31",
+      "normalized_utf8_bytes": 2494
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-104",
+      "pdf_physical_page": 104,
+      "content_sha256": "49af21859d2593ca84855098e7813a945575f0fcb48840cc23e5b1f8aedaa841",
+      "normalized_utf8_bytes": 1388
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-105",
+      "pdf_physical_page": 105,
+      "content_sha256": "e79969787acce29d40d76c14c3881e446115794b4ba8288cf620dc19faa51cdb",
+      "normalized_utf8_bytes": 2243
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-106",
+      "pdf_physical_page": 106,
+      "content_sha256": "6871aae58bb4c2c9d6675dc32cdf4dc113bc671e6a0f09f0a6ce0b5077f78424",
+      "normalized_utf8_bytes": 492
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-107",
+      "pdf_physical_page": 107,
+      "content_sha256": "807e9c2b1c383ea02fe67cf9e2f470ffef5f8ac853894af386d9a8ba45c42d13",
+      "normalized_utf8_bytes": 677
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-108",
+      "pdf_physical_page": 108,
+      "content_sha256": "de6ed89e5ccfa2ec3156ca94e46e9f3608553d9cd973d1435c4b8eded553584b",
+      "normalized_utf8_bytes": 1835
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-109",
+      "pdf_physical_page": 109,
+      "content_sha256": "1d12324a560c0b27fe32180d9a2041121bb5462e20be7b868521cb23705e24c3",
+      "normalized_utf8_bytes": 2252
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-110",
+      "pdf_physical_page": 110,
+      "content_sha256": "94c4db7e077cfda09c570a8912f3d0430afd046a2650b08d830dd80672f794b3",
+      "normalized_utf8_bytes": 1971
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-111",
+      "pdf_physical_page": 111,
+      "content_sha256": "db183ea679d1347573e1f5254f97df8a563f21221f7140d9cd2600a1d67982e8",
+      "normalized_utf8_bytes": 2109
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-112",
+      "pdf_physical_page": 112,
+      "content_sha256": "647b2ac97390ac28f5c1ae073d486556938bbee9da28aad40b4f8a08b9a2d135",
+      "normalized_utf8_bytes": 726
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-113",
+      "pdf_physical_page": 113,
+      "content_sha256": "6f8ee599f2e3789e0d050693ddd0340f6457fd3d42b6c1f995e5e36d4b7c8496",
+      "normalized_utf8_bytes": 2085
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-114",
+      "pdf_physical_page": 114,
+      "content_sha256": "3105e074f04dab5b50857be6e1f652e5f3dd7fa6c93f83f87d54143a91e23f0a",
+      "normalized_utf8_bytes": 2232
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-115",
+      "pdf_physical_page": 115,
+      "content_sha256": "d11168d31e20406cfcaba121092831544c1ebb24dce5dd22c574044775e2093a",
+      "normalized_utf8_bytes": 177
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-116",
+      "pdf_physical_page": 116,
+      "content_sha256": "69f22c5d1e9b630b94c83270c54bbb208440896734a6bed5054d3494ba060daf",
+      "normalized_utf8_bytes": 1513
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-117",
+      "pdf_physical_page": 117,
+      "content_sha256": "e7a205a75cee48b8478153864dbf21b2e96aa4d62fee1c67b9606f9631b9d78f",
+      "normalized_utf8_bytes": 1785
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-118",
+      "pdf_physical_page": 118,
+      "content_sha256": "ad747bd74d372b065b910af990577739b1be5248d949c46cc2d69b7c32c7d60c",
+      "normalized_utf8_bytes": 2094
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-119",
+      "pdf_physical_page": 119,
+      "content_sha256": "651dee8afaa248d02782071de70e9c182bb6d30a0ad3bda56edc2b1b1fc8c53a",
+      "normalized_utf8_bytes": 1973
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-120",
+      "pdf_physical_page": 120,
+      "content_sha256": "3e84da215f1cc8e47d2a9fe423a0b153209b4d77563aa33b7392cc0eb4e2d722",
+      "normalized_utf8_bytes": 1882
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-121",
+      "pdf_physical_page": 121,
+      "content_sha256": "8841c7a5b9801b5e484acf2dcafa1fd4a0bf23ec445f2c2ba1b90343fe5d1b26",
+      "normalized_utf8_bytes": 2127
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-122",
+      "pdf_physical_page": 122,
+      "content_sha256": "a0206bb64878dcb092516358acc94e7b7c3eb0c1e7efb7e76360adb24f074797",
+      "normalized_utf8_bytes": 2401
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-123",
+      "pdf_physical_page": 123,
+      "content_sha256": "7f2eeecec702c47c44cd454a70e80829b7ba155cbc7d6ace1fc037020d8c6520",
+      "normalized_utf8_bytes": 1914
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-124",
+      "pdf_physical_page": 124,
+      "content_sha256": "980d7a897b409e4287ca608d5b4e84dc2fa023552a2bc0af1bb71c4ba3e0a26c",
+      "normalized_utf8_bytes": 1740
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-125",
+      "pdf_physical_page": 125,
+      "content_sha256": "adc1806d0371a3f9bc6809e474ed9352cdff77278efc39253e354f10892f93a4",
+      "normalized_utf8_bytes": 186
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-126",
+      "pdf_physical_page": 126,
+      "content_sha256": "0b78318a8e10a17490179274dce398f6ca935a7316d162d6c5adab0da502f727",
+      "normalized_utf8_bytes": 2174
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-127",
+      "pdf_physical_page": 127,
+      "content_sha256": "8243344e1041e1d1b18ddaeaf008a6aedf85fe41fca79a4469df9c3055452c70",
+      "normalized_utf8_bytes": 1150
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-128",
+      "pdf_physical_page": 128,
+      "content_sha256": "7bdb65cb3a3c09db0c4d0eac5e859365105c3890a8a3aa609e952793a04a838f",
+      "normalized_utf8_bytes": 2112
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-129",
+      "pdf_physical_page": 129,
+      "content_sha256": "522d678c9acb33a56d8a3800d5b1ef4d571c4193140cff2fa42cd48d7c68f642",
+      "normalized_utf8_bytes": 1767
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-130",
+      "pdf_physical_page": 130,
+      "content_sha256": "d904596f21a9805abbfbf2b6da04512deb6e320b7e01931dc1978afa2e8bce4a",
+      "normalized_utf8_bytes": 402
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-131",
+      "pdf_physical_page": 131,
+      "content_sha256": "3b93bf2ff09092b72d1e95184af56e211299e9d7b0b4a896f074b4ee258ba39f",
+      "normalized_utf8_bytes": 2431
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-132",
+      "pdf_physical_page": 132,
+      "content_sha256": "fda55a94ef78269f8be5c88def9184e310c98f02522b777ad5f668786ba95dc8",
+      "normalized_utf8_bytes": 2176
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-133",
+      "pdf_physical_page": 133,
+      "content_sha256": "05222a06d75c3c684dd85e7f475b36c816953077838e19248cf5d0f36c50e8f0",
+      "normalized_utf8_bytes": 1406
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-134",
+      "pdf_physical_page": 134,
+      "content_sha256": "bf5b35a0fd46634262d95064ed5285e90afdfa333f42166ad56d930467f4d9df",
+      "normalized_utf8_bytes": 1161
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-135",
+      "pdf_physical_page": 135,
+      "content_sha256": "76b06f3d97ead9f80ddc32bd3c0399a0a4848efd613a67785fc2d432c560bfc0",
+      "normalized_utf8_bytes": 259
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-136",
+      "pdf_physical_page": 136,
+      "content_sha256": "d7bd205ced9b9e402d3b2dde120c9b6b9f960bf1a639fbcdb85f3b7c8d7a1010",
+      "normalized_utf8_bytes": 2267
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-137",
+      "pdf_physical_page": 137,
+      "content_sha256": "63794a5042f1435adacea46b2a2d8797f9bf14769b07293f228fb215423bda33",
+      "normalized_utf8_bytes": 2433
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-138",
+      "pdf_physical_page": 138,
+      "content_sha256": "5ae39af1b7e1d7618d87647f5896605f1691d5c7fa378f20ebad25a2c2dc7dc2",
+      "normalized_utf8_bytes": 442
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-139",
+      "pdf_physical_page": 139,
+      "content_sha256": "44269c4310b099c121ed7353ac18c6ce9dffbd7a4dcc72ee2b06ee693b674ae5",
+      "normalized_utf8_bytes": 1064
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-140",
+      "pdf_physical_page": 140,
+      "content_sha256": "75ad5457f10aa47e691afdc2fc60688a3f1cf85e5b45f5f770b7c914ad65716b",
+      "normalized_utf8_bytes": 2582
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-141",
+      "pdf_physical_page": 141,
+      "content_sha256": "0a3d8181ad25a82e44e7b13502fa597d34ec8dae8e5905986da83d84a0aa5877",
+      "normalized_utf8_bytes": 469
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-142",
+      "pdf_physical_page": 142,
+      "content_sha256": "c1e21b649ddfd6c497998dbed1cecce9b8d76328ca0cca0e46c3ddc04ce8b141",
+      "normalized_utf8_bytes": 1796
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-143",
+      "pdf_physical_page": 143,
+      "content_sha256": "f437e9b882e2f1a967348b8fb2ebfa09a2bef45b72513ecff7480b94551c1d54",
+      "normalized_utf8_bytes": 1704
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-144",
+      "pdf_physical_page": 144,
+      "content_sha256": "563057535071120a1c4cf6d43470b30fb5d7bb66a3e3b263451cb9cfbed0b9b2",
+      "normalized_utf8_bytes": 373
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-145",
+      "pdf_physical_page": 145,
+      "content_sha256": "66c1dceb65b10e2c9dd216c1a770841b2cdef0f22ef69e2edf9f964f592e475d",
+      "normalized_utf8_bytes": 2528
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-146",
+      "pdf_physical_page": 146,
+      "content_sha256": "e066beb60e0b4600731aaa5884ee0330ca47319ba9736a12754018d172730449",
+      "normalized_utf8_bytes": 293
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-147",
+      "pdf_physical_page": 147,
+      "content_sha256": "767cd00e26ab019bfbc12ab41b7e20a8d2b631c50ae46418cde44e90ca376ffd",
+      "normalized_utf8_bytes": 1841
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-148",
+      "pdf_physical_page": 148,
+      "content_sha256": "4ac91c1123006d9ae6b0e0d8837daa0bc99f034237301d1af13c8eee9fc81a06",
+      "normalized_utf8_bytes": 2418
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-149",
+      "pdf_physical_page": 149,
+      "content_sha256": "3ac69d908c8999cddd5535bd5d915de5cde3d94613564a56bc5ad42c08948fb5",
+      "normalized_utf8_bytes": 384
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-150",
+      "pdf_physical_page": 150,
+      "content_sha256": "2f29832ecdd43b2136b9b6646fa0cefff5a5c07f2e66b45733111d8958bacbc9",
+      "normalized_utf8_bytes": 1223
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-151",
+      "pdf_physical_page": 151,
+      "content_sha256": "d768c8a7db16ec8a9e2db598fd44176a6fed1f634f5bb0d2e0383fbe984cdabc",
+      "normalized_utf8_bytes": 2344
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-152",
+      "pdf_physical_page": 152,
+      "content_sha256": "2e1ee18f051c0a5328a236b76c835ec5a361d06ce5496784ee3ed5869e372b96",
+      "normalized_utf8_bytes": 2156
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-153",
+      "pdf_physical_page": 153,
+      "content_sha256": "4b3647103a0e0843b522df8c26013c75e315afc8902aa4b05ccec66dc14b7481",
+      "normalized_utf8_bytes": 1702
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-154",
+      "pdf_physical_page": 154,
+      "content_sha256": "e1947901c7251686485257556caf14a552dfa44a98dc88877614d1ea6472c2bb",
+      "normalized_utf8_bytes": 2394
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-155",
+      "pdf_physical_page": 155,
+      "content_sha256": "5d51cf59ac1a5edc83b0262a3287469187cf4e239e4212e8504953213abfdc19",
+      "normalized_utf8_bytes": 2162
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-156",
+      "pdf_physical_page": 156,
+      "content_sha256": "a9218af20756966793f7f85486f646924fe672727e0627d8c3cffd1d3766bbad",
+      "normalized_utf8_bytes": 2344
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-157",
+      "pdf_physical_page": 157,
+      "content_sha256": "abcae6947c61db42530d037268b2349386bc8a8cab6ccfe24b6b19fea4f58c31",
+      "normalized_utf8_bytes": 488
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-158",
+      "pdf_physical_page": 158,
+      "content_sha256": "3ca75e6e218da68e7e552b6cc7dbc4280d936d966309aae57636b37d5c23dfd6",
+      "normalized_utf8_bytes": 2241
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-159",
+      "pdf_physical_page": 159,
+      "content_sha256": "d04c142488be975e81d161c4435fde63d2eb3253263e37e6748b549589034668",
+      "normalized_utf8_bytes": 2431
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-160",
+      "pdf_physical_page": 160,
+      "content_sha256": "88d8bb21fa41a2c045496198878bd942eb3265b0e858bd04e27bbbca236a3490",
+      "normalized_utf8_bytes": 2284
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-161",
+      "pdf_physical_page": 161,
+      "content_sha256": "1bcf0d034398242c960b5bc9c90f787be4cf78af89ac3eb7b875cfd22fb0f0bf",
+      "normalized_utf8_bytes": 1618
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-162",
+      "pdf_physical_page": 162,
+      "content_sha256": "861c356ad923713786782d02fd673eeff9b1aeeb4b00edc7c782d1b04ba0b9a4",
+      "normalized_utf8_bytes": 2173
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-163",
+      "pdf_physical_page": 163,
+      "content_sha256": "c71ab612863c706af5526720cee55567798d0ad15f75d76b619ed2d5eb2e27a1",
+      "normalized_utf8_bytes": 2073
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-164",
+      "pdf_physical_page": 164,
+      "content_sha256": "f2e85d5bbfd14b8e7b5dadd30d18de791c5dd6de651f5d4970fbc7db37e87d19",
+      "normalized_utf8_bytes": 2500
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-165",
+      "pdf_physical_page": 165,
+      "content_sha256": "da61a58f8178be732e52e1bd468ea60c2eb6db8e62f4dc7b941fd25401073d45",
+      "normalized_utf8_bytes": 1221
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-166",
+      "pdf_physical_page": 166,
+      "content_sha256": "b4e2a61761a0e047509b6ca9f4683e8932cefdb9ee37278e754e870e7e378f8b",
+      "normalized_utf8_bytes": 1574
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-167",
+      "pdf_physical_page": 167,
+      "content_sha256": "ec0d3fd743123998e2880e774f17726005c4ade07b83757783e9f63b4f8b7c1c",
+      "normalized_utf8_bytes": 2721
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-168",
+      "pdf_physical_page": 168,
+      "content_sha256": "24c0fa4827194585a0820b2ae875ecd703c5893720d7a0c45ee1638d96c806f3",
+      "normalized_utf8_bytes": 1800
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-169",
+      "pdf_physical_page": 169,
+      "content_sha256": "8de7c58b993620b60643513758da80005b991af3f565dbef7f455d7426785a33",
+      "normalized_utf8_bytes": 2007
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-170",
+      "pdf_physical_page": 170,
+      "content_sha256": "479cea28159b01a98667f844877cc930affb7067084969c913100a3f39d97c4c",
+      "normalized_utf8_bytes": 2142
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-171",
+      "pdf_physical_page": 171,
+      "content_sha256": "f8a347df676d9ce51e73f5b1a730d572a75f06f252e27dae7fcc5bc5fe227373",
+      "normalized_utf8_bytes": 105
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-172",
+      "pdf_physical_page": 172,
+      "content_sha256": "85f92b3a0d8706ecd7f4c95362c5f1bfb6e0a5cdaea41dd31e41fb458e7b05d3",
+      "normalized_utf8_bytes": 182
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-173",
+      "pdf_physical_page": 173,
+      "content_sha256": "dfd827fce848b12187aaa908d1251f92e6d9a8575d673622ead9c9f9ae930302",
+      "normalized_utf8_bytes": 2113
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-174",
+      "pdf_physical_page": 174,
+      "content_sha256": "bf4b9291d54327dac2b2f2df261b846cd7cb2f8b46cb7062bc28a62592b8483e",
+      "normalized_utf8_bytes": 2499
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-175",
+      "pdf_physical_page": 175,
+      "content_sha256": "aeec8ecd58f8a34e109c5cefca72ea03fa7cee616ec59b10b83257a56c2f54ba",
+      "normalized_utf8_bytes": 2145
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-176",
+      "pdf_physical_page": 176,
+      "content_sha256": "f0e21534f6e925ea28e4a2593654c0fe992fb337f7793ba9a493db914f193163",
+      "normalized_utf8_bytes": 1315
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-177",
+      "pdf_physical_page": 177,
+      "content_sha256": "394792b50ec1345671b6601fdb162a343f947816e7381c19c54886687bdb6468",
+      "normalized_utf8_bytes": 2367
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-178",
+      "pdf_physical_page": 178,
+      "content_sha256": "4b55e8ff8d04feb3d51397b9a1eef41fb385245e74d2d61a492a3c2ef782758c",
+      "normalized_utf8_bytes": 2404
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-179",
+      "pdf_physical_page": 179,
+      "content_sha256": "3723b3b09b2ed6155eab99534692feae6aac336971e65bb1bde10e600670d3d5",
+      "normalized_utf8_bytes": 2382
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-181",
+      "pdf_physical_page": 181,
+      "content_sha256": "fad5fe87324fcf594f4f5fd90c0d1dcf4155fddfe526139756f9ab9e78c2fbba",
+      "normalized_utf8_bytes": 55
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-183",
+      "pdf_physical_page": 183,
+      "content_sha256": "eb17427ef228e69ffb4fd7101f62254f33a288d1c5cf9417f8da306c36146942",
+      "normalized_utf8_bytes": 2207
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-184",
+      "pdf_physical_page": 184,
+      "content_sha256": "62e7cc86424f575511fcbfa2b193db3bd213ba0a0776773205c8dbf854550235",
+      "normalized_utf8_bytes": 1334
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-185",
+      "pdf_physical_page": 185,
+      "content_sha256": "0338d55cd34773cf7c22ac4e0026c37ed34ab8b5216dcfc3dc5fcf31b2861efc",
+      "normalized_utf8_bytes": 2426
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-186",
+      "pdf_physical_page": 186,
+      "content_sha256": "77f53b998b0ef8b3f7725ba2908fb5c4901b400315dec793680eff230ca5080b",
+      "normalized_utf8_bytes": 454
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-187",
+      "pdf_physical_page": 187,
+      "content_sha256": "6a713d8aeef3ca64a82055e517d46cd5af5516ed2f6312f7cc25555209f4b666",
+      "normalized_utf8_bytes": 351
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-188",
+      "pdf_physical_page": 188,
+      "content_sha256": "9945700d8ff83ea9770adfc570dc8b6bbc48c57f2c26e3d5f8f9f13ae165eb31",
+      "normalized_utf8_bytes": 2312
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-189",
+      "pdf_physical_page": 189,
+      "content_sha256": "960e281c2f21483ac602928d9bd15b337ea8a4f365bd87771fb27e0d3aae7582",
+      "normalized_utf8_bytes": 2625
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-190",
+      "pdf_physical_page": 190,
+      "content_sha256": "948dca0c4d8ec0b452700f1a6c1334eed07563ba9aee02a4ca591105f878ff88",
+      "normalized_utf8_bytes": 2027
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-191",
+      "pdf_physical_page": 191,
+      "content_sha256": "8292aab8749990bd41412ade4e02eb73187d221d49fe8071f156f65c5c8b2b89",
+      "normalized_utf8_bytes": 2134
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-192",
+      "pdf_physical_page": 192,
+      "content_sha256": "bf4bf7035f7648741f8b75bdedadd7b7d2fcced55cbe1c6d885c7202beb9578e",
+      "normalized_utf8_bytes": 1993
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-193",
+      "pdf_physical_page": 193,
+      "content_sha256": "4220194644bb03875fbf5bc9430088d3fbe4d9bc1257074b2b45d69b5192b190",
+      "normalized_utf8_bytes": 1360
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-194",
+      "pdf_physical_page": 194,
+      "content_sha256": "3ce9f0994267c1b99c27c714d80e02c5d239f91861a9a2398da13b30e28407f8",
+      "normalized_utf8_bytes": 1103
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-195",
+      "pdf_physical_page": 195,
+      "content_sha256": "8f95c7caf0d6eea7a2b03569f19631061afad724d5b540587070bcd502c08499",
+      "normalized_utf8_bytes": 1407
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-196",
+      "pdf_physical_page": 196,
+      "content_sha256": "162e5f8865334abb3bae25093628c5d29da3dd874968149c96cef187610e7788",
+      "normalized_utf8_bytes": 552
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-197",
+      "pdf_physical_page": 197,
+      "content_sha256": "00cc11d64fac32a86f3a74cb0cba820797a4c6dad2bc84edfe1e5d2a16921d36",
+      "normalized_utf8_bytes": 259
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-198",
+      "pdf_physical_page": 198,
+      "content_sha256": "bb089930e1061051cebfd4717c4c55e34abbda53935199954677301f709b2009",
+      "normalized_utf8_bytes": 578
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-199",
+      "pdf_physical_page": 199,
+      "content_sha256": "c4f7346f9cda0291754bc79d39f180f1fe62aa565be45caa6020e841b20cdbbb",
+      "normalized_utf8_bytes": 344
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-200",
+      "pdf_physical_page": 200,
+      "content_sha256": "9de49e6a351e1fe056cbf904c8fdb032c841f0275f89cac385259436d4d2c753",
+      "normalized_utf8_bytes": 223
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-201",
+      "pdf_physical_page": 201,
+      "content_sha256": "1e68097af327172963ec721814feae470e5ee98d95e3e41f97961a78d8d1237c",
+      "normalized_utf8_bytes": 97
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-202",
+      "pdf_physical_page": 202,
+      "content_sha256": "f5b9c5920f60be0f40747b39bd2d595fdee45c787e9cd77c966637f8d25f0619",
+      "normalized_utf8_bytes": 1860
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-203",
+      "pdf_physical_page": 203,
+      "content_sha256": "cb42c4cef2dedf95bf44039fc29b0112a4f659148bb84cf4c53f177c45be2cba",
+      "normalized_utf8_bytes": 2108
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-204",
+      "pdf_physical_page": 204,
+      "content_sha256": "5d3e65d8a329794103a889cd3dc9904f2ff5afd9a2625fd2b97649d1c4276ff7",
+      "normalized_utf8_bytes": 1869
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-205",
+      "pdf_physical_page": 205,
+      "content_sha256": "af84061f6b5b8ad72df9b3a8367faf0f34e82a75169126012d2e35c069804181",
+      "normalized_utf8_bytes": 1933
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-206",
+      "pdf_physical_page": 206,
+      "content_sha256": "978235feafe4b3735cedd32948a083ddc86a215a1163787b5b8182c5b605d1ee",
+      "normalized_utf8_bytes": 1832
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-207",
+      "pdf_physical_page": 207,
+      "content_sha256": "0989809453b468a4287abbc2e116650db76f07527f6663c96fd10aa5c2d9bdf6",
+      "normalized_utf8_bytes": 1884
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-208",
+      "pdf_physical_page": 208,
+      "content_sha256": "88395cba26c42213ba433df789eb2eda29eb79882712f2807eb8378e4ecd47df",
+      "normalized_utf8_bytes": 1974
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-209",
+      "pdf_physical_page": 209,
+      "content_sha256": "b929e6836509081cab6676e61953ba4359399346518e7924285eb70c147de3b0",
+      "normalized_utf8_bytes": 1854
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-210",
+      "pdf_physical_page": 210,
+      "content_sha256": "47b1e93c71548584c83996ab81820dc7493ff3492eb3918b15b8bda3ed3a64a7",
+      "normalized_utf8_bytes": 1704
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-211",
+      "pdf_physical_page": 211,
+      "content_sha256": "0310727d01d0d826f12990bcc0f38d2907577cedbdb0fa19cce4842c762deb65",
+      "normalized_utf8_bytes": 1943
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-212",
+      "pdf_physical_page": 212,
+      "content_sha256": "c06336e5211b281123e2c0673c682f455a0f101924b4eb4f6e9d902068fcc98c",
+      "normalized_utf8_bytes": 1873
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-213",
+      "pdf_physical_page": 213,
+      "content_sha256": "67cef2cbb135b00abae9ad9afde154cb6b7945426bd88f8f54452ce981684860",
+      "normalized_utf8_bytes": 1806
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-214",
+      "pdf_physical_page": 214,
+      "content_sha256": "eb1e5e316011b971c23bbb97dc515bb92067801fb22eaca50e988b9dfc7f8acb",
+      "normalized_utf8_bytes": 1792
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-215",
+      "pdf_physical_page": 215,
+      "content_sha256": "0f90e12bcbfc1dad507a02822fceb80deb7e0d48e5befd267bbdce9f973f215f",
+      "normalized_utf8_bytes": 1121
+    },
+    {
+      "source_id": "ntrs:19660016987",
+      "document_version_candidate": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-216",
+      "pdf_physical_page": 216,
+      "content_sha256": "d9ce3595f34ffe63c3c5775b38736a862c6bc3ee1e1e6cb3b7706356d45ea9fb",
+      "normalized_utf8_bytes": 749
+    }
+  ],
+  "proposed_dev_cal_judgments": [
+    {
+      "query_id": "candidate-dev-001",
+      "partition": "DEV",
+      "query": "Titanium machining notes identify the cutting conditions and observations relevant to chatter and tool wear.",
+      "candidate_judgment": "PROPOSED_RELEVANT",
+      "review_status": "PENDING_DOMAIN_REVIEW",
+      "candidate_document_version": "ntrs:19740010017:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-51",
+      "content_sha256": "fbed6fc611d603e84068ff15201012a89c51c396f2fcdec1c0fd059036560c88",
+      "pdf_physical_page": 51,
+      "reason": "Extracted page 51 has a section heading on machining titanium and text discussing high cutting temperatures; the source title and page context support a candidate match."
+    },
+    {
+      "query_id": "candidate-cal-001",
+      "partition": "CAL",
+      "query": "What practices are described for precision grinding of stainless and nonstainless alloy steels?",
+      "candidate_judgment": "PROPOSED_RELEVANT",
+      "review_status": "PENDING_DOMAIN_REVIEW",
+      "candidate_document_version": "ntrs:19660016987:download-2026-12-19",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-113",
+      "content_sha256": "6f8ee599f2e3789e0d050693ddd0340f6457fd3d42b6c1f995e5e36d4b7c8496",
+      "pdf_physical_page": 113,
+      "reason": "Extracted page 113 begins the precision grinding section and explicitly frames practices for nonstainless alloy steels and stainless steel alloys."
+    }
+  ]
+}
