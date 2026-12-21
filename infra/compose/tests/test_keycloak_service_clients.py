@@ -230,7 +230,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert not (kc.default[policy_reader] & {"email", "profile", "roles"})
     operations_bff = kc.by_client_id("cap-operations-bff")
     assert {k: kc.clients[operations_bff][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
-    assert kc.secrets[operations_bff] == "operations-bff-secret"
+    assert kc.secrets[operations_bff] == "fake-operations-bff-credential"
     assert kc.optional[operations_bff] == {BFF_ORDER_QUERY_SCOPE}
     assert not (kc.default[operations_bff] & {"email", "profile", "roles"})
     ai = kc.by_client_id("cap-ai-intelligence")
