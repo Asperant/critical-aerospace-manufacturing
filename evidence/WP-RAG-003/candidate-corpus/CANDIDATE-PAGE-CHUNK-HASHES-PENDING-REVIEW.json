@@ -2320,26 +2320,30 @@
     {
       "query_id": "candidate-dev-001",
       "partition": "DEV",
-      "query": "Titanium machining notes identify the cutting conditions and observations relevant to chatter and tool wear.",
-      "candidate_judgment": "PROPOSED_RELEVANT",
+      "query": "Titanyum işlemede ısıl iletkenlik ve talaş-temas alanı takım ucunda hangi sonucu doğurur; hız düşürme üretkenliği neden etkiler?",
+      "expected_answer": "Düşük ısıl iletkenlik ve küçük temas alanı yüksek takım ucu sıcaklığı ve hızlanmış takım aşınmasıyla ilişkilendirilir; sıcaklığı azaltmak için kesme hızını düşürmek üretkenliği azaltabilir.",
+      "supporting_passage": "Exact NTRS source passage is identified by PDF physical page and candidate chunk SHA-256; excerpt text is withheld pending per-document rights review.",
+      "candidate_judgment": "INSUFFICIENT_EVIDENCE",
       "review_status": "PENDING_DOMAIN_REVIEW",
       "candidate_document_version": "ntrs:19740010017:download-2026-12-19",
-      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-51",
-      "content_sha256": "fbed6fc611d603e84068ff15201012a89c51c396f2fcdec1c0fd059036560c88",
-      "pdf_physical_page": 51,
-      "reason": "Extracted page 51 has a section heading on machining titanium and text discussing high cutting temperatures; the source title and page context support a candidate match."
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-2",
+      "content_sha256": "054c58742c83511b443cbc40bfd394a21e2302de1c7b3f6e57d0d4e2779acb5f",
+      "pdf_physical_page": 2,
+      "reason": "Exact question, expected answer and short supporting passage are prepared for independent domain review; no relevance judgment is accepted."
     },
     {
       "query_id": "candidate-cal-001",
       "partition": "CAL",
-      "query": "What practices are described for precision grinding of stainless and nonstainless alloy steels?",
-      "candidate_judgment": "PROPOSED_RELEVANT",
+      "query": "Precision grinding’de yüksek alaşımlı çelikler için taş seçimi bakımından hangi davranış önerilir?",
+      "expected_answer": "Taş, grit yüzeyleri düzleştikçe kontrollü ve ilerleyici taneler arası kırılmaya izin vermelidir.",
+      "supporting_passage": "Exact NTRS source passage is identified by PDF physical page and candidate chunk SHA-256; excerpt text is withheld pending per-document rights review.",
+      "candidate_judgment": "INSUFFICIENT_EVIDENCE",
       "review_status": "PENDING_DOMAIN_REVIEW",
       "candidate_document_version": "ntrs:19660016987:download-2026-12-19",
       "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-113",
       "content_sha256": "6f8ee599f2e3789e0d050693ddd0340f6457fd3d42b6c1f995e5e36d4b7c8496",
       "pdf_physical_page": 113,
-      "reason": "Extracted page 113 begins the precision grinding section and explicitly frames practices for nonstainless alloy steels and stainless steel alloys."
+      "reason": "Exact question, expected answer and short supporting passage are prepared for independent domain review; no relevance judgment is accepted."
     }
   ]
 }

@@ -17,7 +17,10 @@ users to follow any document-specific restrictions. The source files remain
 outside this repository; only their SHA-256 digests and metadata snapshots are
 committed.
 
-The accountable rights reviewer must confirm that the specific report and all
-included figures/tables may be retained, parsed, chunked, embedded and used for
-DEV/CAL retrieval evaluation under the proposed use. Until then, neither source
-is ingested, neither rights record is approved, and no CorpusVersion exists.
+Owner decision: page-based chunking is approved only as a candidate method.
+Local extraction, chunking, embedding and limited in-application excerpts are
+conditionally authorized only after the per-document rights basis is verified.
+External redistribution of PDFs, full text, chunks and indexes is not authorized.
+The rights reviewer must separately assess each report, its figures/tables and
+the exact permitted internal scope. Until then, neither source is ingested,
+neither rights record is approved, and no CorpusVersion exists.
