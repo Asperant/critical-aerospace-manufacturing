@@ -90,12 +90,29 @@ def parse_input(raw):
     need(len(raw) <= 8192, 'INPUT_TOO_LARGE')
     need(bool(raw.strip()), 'REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN')
     data = json.loads(raw, object_pairs_hook=q.unique)
-    need(isinstance(data, dict) and set(data) == {'reason','evidence_refs'}, 'INVALID_EVIDENCE_ENVELOPE')
+    allowed_keys = {'reason', 'evidence_refs', 'lease_id', 'lease_generation'}
+    need(
+        isinstance(data, dict)
+        and {'reason', 'evidence_refs'}.issubset(data)
+        and set(data).issubset(allowed_keys),
+        'INVALID_EVIDENCE_ENVELOPE',
+    )
     reason = safe_text(data['reason'])
     refs = data['evidence_refs']
     need(isinstance(refs, list) and 1 <= len(refs) <= 16 and all(isinstance(r,str) and REF.fullmatch(r) for r in refs), 'INVALID_EVIDENCE_REFS')
     need(len(refs) == len(set(refs)) and sum(r.startswith(('pr:','commit:')) for r in refs) <= 1, 'AMBIGUOUS_EVIDENCE_REFS')
-    return {'reason':reason, 'evidence_refs':refs}
+    out = {'reason':reason, 'evidence_refs':refs}
+    if 'lease_id' in data or 'lease_generation' in data:
+        lid = data.get('lease_id')
+        lgen = data.get('lease_generation')
+        lid_clean = lid.strip() if isinstance(lid, str) else ''
+        need(
+            bool(lid_clean) and type(lgen) is int and lgen >= 1,
+            'INVALID_EVIDENCE_ENVELOPE',
+        )
+        out['lease_id'] = lid_clean
+        out['lease_generation'] = lgen
+    return out
 
 
 def read_failure_code(route, stderr):

@@ -19,7 +19,31 @@ LEASE_SCHEMA = "cap-execution-lease-v1"
 DEFAULT_LEASE_PATH = Path("/var/lib/cap-plane-leases/leases.json")
 DEFAULT_LEASE_LOCK = Path("/run/cap-plane-lease.lock")
 DEFAULT_TTL_SECONDS = 3600
-DEFAULT_MAX_CONCURRENT_PER_OWNER = 3
+DEFAULT_MAX_CONCURRENT_PER_OWNER = 16
+DEFAULT_EXECUTION_CONFIG = Path("/etc/cap-plane-queue/execution-config.json")
+
+
+def configured_max_concurrent(
+    config_path: Path = DEFAULT_EXECUTION_CONFIG,
+) -> int:
+    """Return configurable per-owner concurrent execution capacity."""
+    raw_env = os.environ.get("CAP_MAX_CONCURRENT_PER_OWNER")
+    if raw_env:
+        try:
+            val = int(raw_env)
+            if val >= 1:
+                return val
+        except ValueError:
+            pass
+    if config_path.is_file():
+        try:
+            cfg = json.loads(config_path.read_text(encoding="utf-8"))
+            val = int(cfg.get("max_concurrent_per_owner", 0))
+            if val >= 1:
+                return val
+        except Exception:
+            pass
+    return DEFAULT_MAX_CONCURRENT_PER_OWNER
 
 
 class LeaseError(Exception):
@@ -417,12 +441,7 @@ def _main(argv: list[str] | None = None) -> int:
             sp.add_argument(
                 "--max-concurrent",
                 type=int,
-                default=int(
-                    os.environ.get(
-                        "CAP_MAX_CONCURRENT_PER_OWNER",
-                        str(DEFAULT_MAX_CONCURRENT_PER_OWNER),
-                    )
-                ),
+                default=configured_max_concurrent(),
             )
             sp.add_argument("--ttl-seconds", type=int, default=DEFAULT_TTL_SECONDS)
         if name in {"renew", "release"}:

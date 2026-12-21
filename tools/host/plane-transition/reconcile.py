@@ -965,8 +965,12 @@ def reconcile(
     record["result"] = "INTENT"
     audit(record, key)  # an unwritable durable audit sink blocks the mutation
     lease_mod = _optional_libexec("lease")
-    lease_id = os.environ.get("CAP_LEASE_ID")
-    lease_gen = os.environ.get("CAP_LEASE_GENERATION")
+    lease_id = os.environ.get("CAP_LEASE_ID") or (
+        envelope.get("lease_id") if isinstance(envelope, dict) else None
+    )
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION") or (
+        envelope.get("lease_generation") if isinstance(envelope, dict) else None
+    )
     if lease_mod is not None and lease_id and lease_gen:
         try:
             lease_mod.verify_fencing(

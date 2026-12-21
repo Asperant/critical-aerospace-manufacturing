@@ -37,9 +37,17 @@ def reconcile_eligible_wp(
     return apply_fn(profile=profile, wp_id=wp_id, target="DONE")
 
 
+def _projectctl_bin() -> str:
+    from pathlib import Path
+
+    canonical = Path("/usr/local/bin/cap-projectctl")
+    return str(canonical) if canonical.is_file() else "projectctl"
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     import json
+    import os
     import subprocess
 
     parser = argparse.ArgumentParser(
@@ -48,13 +56,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wp-id", required=True)
     parser.add_argument("--profile", required=True)
     parser.add_argument("--current-state", required=True)
+    parser.add_argument("--root", default=None)
     parser.add_argument("--pr-merged", action="store_true")
     parser.add_argument("--ci-passed", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 
+    cmd = [_projectctl_bin(), "check-done", args.wp_id]
+    if args.root:
+        cmd.extend(["--root", args.root])
     chk = subprocess.run(
-        ["projectctl", "check-done", args.wp_id],
+        cmd,
         capture_output=True,
         text=True,
         timeout=60,
@@ -72,8 +84,10 @@ def main(argv: list[str] | None = None) -> int:
                 "target": target,
                 "result": "DRY_RUN_ELIGIBLE",
             }
+        env = {**os.environ, "CAP_PROFILE": profile}
         res = subprocess.run(
             ["/usr/local/bin/cap-plane-reconcile", wp_id, target],
+            env=env,
             capture_output=True,
             text=True,
             timeout=120,

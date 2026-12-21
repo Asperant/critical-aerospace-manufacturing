@@ -1802,3 +1802,22 @@ Catalog changes and client-credential provisioning require coordination with
 WP-SEC-001/WP-SEC-002. Exact live Keycloak readback and authenticated AI-to-Core
 runtime acceptance remain required before integration acceptance; this change
 does not assert that either has occurred.
+
+## CHG-125 — operational governance hardening and policy-sync path repair
+
+CHG-125 hardens `cap-policy-sync.service` (`ReadWritePaths`), adds world-readable
+canonical `cap-projectctl` source synchronization, passes configurable
+multi-active slot limits in `cap-plane-health` and `lease.py`, allows signed
+`lease_id`/`lease_generation` metadata in `transition.py` and `reconcile.py`
+stdin envelopes under `sudo NOSETENV`, and distinguishes global traceability-hash
+drift (`V1_DRIFT_RESOLVED_BY_V2`) in `check-done --` `shadow_v2` evaluation.
+
+## CHG-126 — canonical identifier reservation for Core simulator-history-facts read (CHG-124 collision resolution)
+
+`CHG-124` was assigned and merged by PR #613 (`a60076cc`). Agent 3's preserved
+branch `wp/WP-CORE-005-simulator-history-reader` provisionally referenced
+`CHG-124` in documentation and README notes prior to merge. Canonical registry
+identifier `CHG-126` is reserved (`DRAFT` / `UNDER_REVIEW`) for the
+`core.simulator-history-facts.v1` / `cap-simulator-history-core-lifecycle-reader`
+change so Agent 3's preserved implementation requires only updating its doc/README
+identifier references from `CHG-124` to `CHG-126` upon resumption.
