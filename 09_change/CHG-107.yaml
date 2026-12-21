@@ -23,6 +23,7 @@ CHG-107:
     - Core verification and one-time HITL consumption remain distinct. A HITL consumption receipt does not imply command acceptance, durable Core execution or verified effect; Core owns command idempotency and execution.
     - Service credentials, scopes, audiences, database roles, migration access and resource limits remain exact and least privilege. No broad role or capability assignment is authorized.
     - Exact optional scopes are: `operations-bff` → `ai-intelligence` / `ai:agent-run:create`; `operations-bff` → `hitl-approval-service` / `hitl:approval:read` and `hitl:approval:decide`; `automation-approval` → `hitl-approval-service` / `hitl:approval:create`; `manufacturing-core` → `hitl-approval-service` / `hitl:approval:verify` and `hitl:approval:consume`.
+    - Contract producer-authority entries for `hitl-approval-service` and `operations-bff` bind only their registered approval and signed-actor-context contract families, exact semantic owner, schema root, and authority level; no additional runtime grant is implied.
     - Contract publication enables independent consumers to implement against stable schemas; it does not declare any dependency or WP accepted.
   scope:
     - Define versioned authenticated AI invocation, AI run response and safe error contracts, plus exact actor-context provenance rules.

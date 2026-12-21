@@ -3,8 +3,10 @@
   "producers": [
     {
       "producer": "manufacturing-core",
-      "semantic_owner": "Asrın Dündar",
-      "source_roots": ["services/manufacturing-core/contracts/"],
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "source_roots": [
+        "services/manufacturing-core/contracts/"
+      ],
       "contracts": [
         {
           "family": "core.order-query",
@@ -80,8 +82,10 @@
     },
     {
       "producer": "ai-intelligence",
-      "semantic_owner": "Asrın Dündar",
-      "source_roots": ["services/ai-intelligence/contracts/"],
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "source_roots": [
+        "services/ai-intelligence/contracts/"
+      ],
       "contracts": [
         {
           "family": "ai.tool-interface",
@@ -113,7 +117,9 @@
     {
       "producer": "scheduler-service",
       "semantic_owner": "Batuhan Kaya",
-      "source_roots": ["services/scheduler-service/contracts/"],
+      "source_roots": [
+        "services/scheduler-service/contracts/"
+      ],
       "contracts": [
         {
           "family": "scheduler.recovery-plan",
@@ -130,7 +136,9 @@
     {
       "producer": "automation-service",
       "semantic_owner": "Batuhan Kaya",
-      "source_roots": ["services/automation/contracts/"],
+      "source_roots": [
+        "services/automation/contracts/"
+      ],
       "contracts": [
         {
           "family": "automation.outcome",
@@ -147,7 +155,9 @@
     {
       "producer": "manufacturing-simulator",
       "semantic_owner": "Batuhan Kaya",
-      "source_roots": ["services/manufacturing-simulator/contracts/"],
+      "source_roots": [
+        "services/manufacturing-simulator/contracts/"
+      ],
       "contracts": [
         {
           "family": "simulator.decision-request",
@@ -178,8 +188,10 @@
     },
     {
       "producer": "vision-service",
-      "semantic_owner": "Selman Özdemir",
-      "source_roots": ["services/vision-service/contracts/"],
+      "semantic_owner": "Selman \u00d6zdemir",
+      "source_roots": [
+        "services/vision-service/contracts/"
+      ],
       "contracts": [
         {
           "family": "vision.inspection-observation",
@@ -195,6 +207,44 @@
           "family": "vision.defect-cluster",
           "contract_type": "EVENT",
           "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority"
+        }
+      ]
+    },
+    {
+      "producer": "hitl-approval-service",
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "source_roots": [
+        "packages/approval-audit/contracts/"
+      ],
+      "contracts": [
+        {
+          "family": "hitl.approval-request",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Automation request only; no approval or execution authority"
+        },
+        {
+          "family": "hitl.approval-decision",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Authenticated human decision; no command or execution authority"
+        },
+        {
+          "family": "hitl.approval-verification",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only verified human quorum; not consumption or command execution"
+        }
+      ]
+    },
+    {
+      "producer": "operations-bff",
+      "semantic_owner": "Yavuz G\u00fcm\u00fc\u015f",
+      "source_roots": [
+        "services/operations-bff/contracts/"
+      ],
+      "contracts": [
+        {
+          "family": "security.actor-context",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Delegated human identity only; no approval or execution authority"
         }
       ]
     }

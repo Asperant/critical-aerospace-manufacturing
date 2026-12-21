@@ -6,7 +6,12 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
-CONTRACTS = Path(__file__).parents[1] / "contracts"
+CONTRACTS = (
+    Path(__file__).resolve().parents[2]
+    / "packages"
+    / "approval-audit"
+    / "contracts"
+)
 
 
 def schema(relative: str) -> dict[str, object]:

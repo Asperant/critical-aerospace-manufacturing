@@ -3,7 +3,7 @@
   "name": "BFF signed actor context claims",
   "contract_type": "ARTIFACT",
   "version": 1,
-  "semantic_owner": "Asr\u0131n D\u00fcndar",
+  "semantic_owner": "Yavuz G\u00fcm\u00fc\u015f",
   "canonical_producer": "operations-bff",
   "declared_consumers": [
     "AI Intelligence Service",
@@ -11,16 +11,16 @@
   ],
   "purpose": "Short-lived, signed, audience-bound delegated human context for internal application calls.",
   "input_schema": {
-    "path": "packages/service-auth/contracts/v1/actor-context.v1.schema.json",
+    "path": "services/operations-bff/contracts/v1/actor-context.v1.schema.json",
     "sha256": "5d5d93427c8bf471c5ef9f170f2c2a67481fbd3165450815fcbb2ce786e25758"
   },
   "output_schema": {
-    "path": "packages/service-auth/contracts/v1/actor-context.v1.schema.json",
+    "path": "services/operations-bff/contracts/v1/actor-context.v1.schema.json",
     "sha256": "5d5d93427c8bf471c5ef9f170f2c2a67481fbd3165450815fcbb2ce786e25758"
   },
   "fixtures": [
     {
-      "path": "packages/service-auth/contracts/v1/actor-context.synthetic.json",
+      "path": "services/operations-bff/contracts/v1/actor-context.synthetic.json",
       "sha256": "a5f4d46159aa7cef9ca413d18b9bb4c08c1197c34dda3c8cae112ea4e72f7c83"
     }
   ],
