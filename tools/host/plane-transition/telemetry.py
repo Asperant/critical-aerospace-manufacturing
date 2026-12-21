@@ -32,12 +32,16 @@ FAILURE_CATEGORIES = {
     "DONE_ACCEPTANCE_NOT_VERIFIED": ("MISSING_EVIDENCE", "MISSING_EVIDENCE"),
     "WP_OWNED_ACCEPTANCE_NOT_PASS": ("MISSING_EVIDENCE", "MISSING_EVIDENCE"),
     "PREPARATION_SOURCE_NOT_ANCESTOR": ("STALE_EVIDENCE", "STALE_EVIDENCE"),
+    "LEASE_CONFLICT": ("CONCURRENCY_CONFLICT", "CONCURRENCY_CONFLICT"),
+    "VERIFIED": ("SUCCESS", "SUCCESS"),
 }
 
 
 def classify_reason(reason_code: str) -> str:
     if reason_code in FAILURE_CATEGORIES:
         return FAILURE_CATEGORIES[reason_code][0]
+    if reason_code.startswith("LEASE_CONFLICT"):
+        return "CONCURRENCY_CONFLICT"
     if "401" in reason_code:
         return "HTTP_401"
     if "403" in reason_code:
@@ -98,3 +102,26 @@ def record_failure(
     except OSError:
         pass  # Telemetry must never crash the caller or leak exception payloads.
     return entry
+
+
+
+def emit_telemetry(
+    *,
+    operation: str,
+    profile: str | None,
+    wp_id: str | None,
+    result: str,
+    reason_code: str,
+    duration_ms: int | None = None,
+    log_path: Path = DEFAULT_TELEMETRY_LOG,
+) -> dict[str, Any]:
+    """Emit a sanitized governance outcome event (DENIED, UNAVAILABLE, or SUCCESS)."""
+    return record_failure(
+        operation=operation,
+        profile=profile,
+        wp_id=wp_id,
+        result=result,
+        reason_code=reason_code,
+        duration_ms=duration_ms,
+        log_path=log_path,
+    )

@@ -1821,3 +1821,12 @@ identifier `CHG-126` is reserved (`DRAFT` / `UNDER_REVIEW`) for the
 `core.simulator-history-facts.v1` / `cap-simulator-history-core-lifecycle-reader`
 change so Agent 3's preserved implementation requires only updating its doc/README
 identifier references from `CHG-124` to `CHG-126` upon resumption.
+## CHG-127 — fail-closed lease canonical ownership path and telemetry wrapper
+
+`CHG-127` updates `tools/host/plane-transition/lease.py` (`DEFAULT_POLICY_PATH`)
+to point to the installed `/etc/cap-plane-queue/transition-policy.json` and fail
+closed (`POLICY_UNAVAILABLE`) when the policy file is absent, exports
+`emit_telemetry(...)` in `tools/host/plane-transition/telemetry.py` for
+`LEASE_CONFLICT` and `VERIFIED` outcomes, guards `LEASE_CONFLICT` telemetry
+calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
+`locks.py`, and `telemetry.py` in `install_auto_next.py` deployment mapping.

@@ -342,5 +342,65 @@ class LeaseAndConcurrencyTests(unittest.TestCase):
             self.assertEqual(ctx2.exception.code, "ALREADY_LEASED")
 
 
+    def test_default_policy_path_and_fail_closed_missing_policy(self):
+        import lease
+
+        self.assertEqual(
+            lease.DEFAULT_POLICY_PATH,
+            Path("/etc/cap-plane-queue/transition-policy.json"),
+        )
+        with tempfile.TemporaryDirectory() as td:
+            missing = Path(td) / "missing-policy.json"
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease._verify_canonical_wp_owner(
+                    "WP-ML-001", "asrin", policy_path=missing
+                )
+            self.assertEqual(ctx.exception.code, "POLICY_UNAVAILABLE")
+
+    def test_cli_main_rejects_wrong_profile_against_policy(self):
+        import io
+        import json
+        from contextlib import redirect_stdout
+        import lease
+
+        with tempfile.TemporaryDirectory() as td:
+            pol = Path(td) / "transition-policy.json"
+            pol.write_text(
+                json.dumps(
+                    {
+                        "contexts": {
+                            "WP-ML-003": {
+                                "work_package": {
+                                    "primary_owner": {"canonical_name": "Asrın Dündar"}
+                                }
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = lease._main(
+                    [
+                        "--caller-profile",
+                        "batuhan",
+                        "--policy-path",
+                        str(pol),
+                        "acquire",
+                        "--wp-id",
+                        "WP-ML-003",
+                        "--session-id",
+                        "s1",
+                        "--agent-id",
+                        "a1",
+                        "--worktree-id",
+                        "/tmp/w1",
+                    ]
+                )
+            self.assertEqual(rc, 2)
+            self.assertEqual(json.loads(buf.getvalue())["reason"], "OWNERSHIP_CONFLICT")
+
+
 if __name__ == "__main__":
     unittest.main()

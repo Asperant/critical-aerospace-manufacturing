@@ -977,15 +977,16 @@ def reconcile(
                 wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen)
             )
         except Exception as exc:
-            tel_mod = _optional_libexec("telemetry")
-            if tel_mod is not None:
-                tel_mod.emit_telemetry(
-                    operation=OPERATION,
-                    wp_id=wp,
-                    profile=profile,
-                    result="DENIED",
-                    reason_code=f"LEASE_CONFLICT:{exc}",
-                )
+            with contextlib.suppress(Exception):
+                tel_mod = _optional_libexec("telemetry")
+                if tel_mod is not None:
+                    tel_mod.emit_telemetry(
+                        operation=OPERATION,
+                        wp_id=wp,
+                        profile=profile,
+                        result="DENIED",
+                        reason_code=f"LEASE_CONFLICT:{exc}",
+                    )
             raise t.Denied("LEASE_CONFLICT") from None
     locks_mod = _optional_libexec("locks")
     lock_ctx = (

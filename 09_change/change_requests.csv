@@ -113,3 +113,4 @@ CHG-123,Implement narrowly authorized profile-bound cap-plane-lease interface an
 CHG-124,Add unforgeable nested heavy-workload admission deadlock protection and bounded profile cache pruning,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-125,"Operational governance hardening for multi-active health, lease envelope forwarding, policy-sync systemd paths, canonical cap-projectctl, and scoped shadow_v2",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-126,Reserve canonical identifier for exact Core lifecycle and committed dispatch read for Simulator history,C2,CR-2,Asrın,DRAFT,UNDER_REVIEW,WP-CORE-005
+CHG-127,Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
