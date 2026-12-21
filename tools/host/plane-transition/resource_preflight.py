@@ -197,6 +197,75 @@ DEFAULT_HEAVY_LOCK_DIR = Path("/run/cap-heavy-admission")
 DEFAULT_HEAVY_LOCK_PATH = DEFAULT_HEAVY_LOCK_DIR / "admission.lock"
 
 
+_ACTIVE_ADMISSION_INODES: set[tuple[int, int]] = set()
+
+
+def _ancestor_pids() -> set[int]:
+    """Return all ancestor PIDs of the current process via /proc/<pid>/stat."""
+    ancestors: set[int] = set()
+    cur = os.getppid()
+    while cur > 1 and cur not in ancestors:
+        ancestors.add(cur)
+        try:
+            stat_text = Path(f"/proc/{cur}/stat").read_text(encoding="utf-8")
+            rparen = stat_text.rfind(")")
+            fields = stat_text[rparen + 2 :].split()
+            cur = int(fields[1])
+        except Exception:
+            break
+    return ancestors
+
+
+def _ancestor_holds_lock(target_lock: Path) -> bool:
+    """Return True if an ancestor PID currently holds a FLOCK on target_lock in /proc/locks."""
+    try:
+        st = target_lock.stat()
+        ino = st.st_ino
+        ancestors = _ancestor_pids()
+        if not ancestors:
+            return False
+        for line in Path("/proc/locks").read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) < 6 or parts[1] != "FLOCK":
+                continue
+            pid = int(parts[4])
+            dev_ino = parts[5].split(":")
+            if len(dev_ino) == 3 and int(dev_ino[2]) == ino and pid in ancestors:
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def prune_profile_caches(
+    tmp_root: Path, max_bytes: int = 10 * 1024**3
+) -> dict[str, int]:
+    """Bound uv-cache/pip-cache/pytest-of-* size under a profile's disk-backed tmp dir."""
+    import shutil
+
+    cache_names = ("uv-cache", "pip-cache")
+    targets = [tmp_root / n for n in cache_names if (tmp_root / n).is_dir()]
+    targets.extend(p for p in tmp_root.glob("pytest-of-*") if p.is_dir())
+    total = 0
+    for t in targets:
+        for f in t.rglob("*"):
+            if f.is_file() and not f.is_symlink():
+                total += f.stat().st_size
+    removed_bytes = 0
+    if total > max_bytes:
+        for t in sorted(targets, key=lambda p: p.stat().st_mtime):
+            if total - removed_bytes <= max_bytes:
+                break
+            sz = sum(
+                f.stat().st_size
+                for f in t.rglob("*")
+                if f.is_file() and not f.is_symlink()
+            )
+            shutil.rmtree(t, ignore_errors=True)
+            removed_bytes += sz
+    return {"before_bytes": total, "removed_bytes": removed_bytes}
+
+
 class HeavyWorkloadDenied(RuntimeError):
     """Raised when host resources are CRITICAL or admission lock cannot be acquired."""
 
@@ -247,6 +316,21 @@ def heavy_workload_admission(
         else:
             target_lock.parent.mkdir(parents=True, exist_ok=True)
 
+        # Nested reentrancy: same process or true ancestor holding this exact lock inode
+        if target_lock.exists():
+            st_key = (target_lock.stat().st_dev, target_lock.stat().st_ino)
+            if _ancestor_holds_lock(target_lock):
+                pf = (
+                    preflight_fn() if preflight_fn is not None else evaluate_resources()
+                )
+                if not pf.get("heavy_operations_allowed", False):
+                    raise HeavyWorkloadDenied(
+                        "RESOURCE_PRESSURE_CRITICAL:"
+                        + ",".join(pf.get("criticals", []))
+                    )
+                yield pf
+                return
+
         flags = os.O_RDWR | os.O_NOFOLLOW
         if not use_default:
             flags |= os.O_CREAT
@@ -272,7 +356,12 @@ def heavy_workload_admission(
                 raise HeavyWorkloadDenied(
                     "RESOURCE_PRESSURE_CRITICAL:" + ",".join(pf.get("criticals", []))
                 )
-            yield pf
+            st_key = (os.fstat(fd).st_dev, os.fstat(fd).st_ino)
+            _ACTIVE_ADMISSION_INODES.add(st_key)
+            try:
+                yield pf
+            finally:
+                _ACTIVE_ADMISSION_INODES.discard(st_key)
         finally:
             try:
                 if locked:
