@@ -115,6 +115,36 @@ class CoreOrderQueryHTTPClient:
             or processed_at.utcoffset() != UTC.utcoffset(processed_at)
         ):
             raise CoreOrderQueryTransportError("CORE_RESPONSE_INVALID")
+        request_context = payload.get("request_context")
+        if not isinstance(request_context, dict):
+            raise CoreOrderQueryTransportError("CORE_RESPONSE_CONTEXT_INVALID")
+        try:
+            returned_source = datetime.fromisoformat(
+                str(request_context["source_timestamp"]).replace("Z", "+00:00")
+            )
+            returned_processed = datetime.fromisoformat(
+                str(request_context["core_processed_at"]).replace("Z", "+00:00")
+            )
+            response_context_valid = (
+                request_context.get("context_version") == CORE_ORDER_QUERY_HTTP_CONTEXT
+                and request_context.get("world_id") == metadata.world_id
+                and request_context.get("correlation_id") == metadata.correlation_id
+                and request_context.get("causation_id") == metadata.causation_id
+                and request_context.get("trace_id") == metadata.trace_id
+                and request_context.get("traceparent") == metadata.traceparent
+                and returned_source.tzinfo is not None
+                and returned_source.utcoffset() == UTC.utcoffset(returned_source)
+                and returned_processed.tzinfo is not None
+                and returned_processed.utcoffset() == UTC.utcoffset(returned_processed)
+                and returned_source
+                == datetime.fromisoformat(source_timestamp.replace("Z", "+00:00"))
+                and returned_processed == processed_at
+                and returned_processed >= returned_source
+            )
+        except (KeyError, TypeError, ValueError):
+            response_context_valid = False
+        if not response_context_valid:
+            raise CoreOrderQueryTransportError("CORE_RESPONSE_CONTEXT_INVALID")
         return CoreOrderQueryResponse(
             payload=cast(dict[str, Any], payload),
             source_timestamp=datetime.fromisoformat(

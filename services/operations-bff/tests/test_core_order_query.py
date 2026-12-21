@@ -113,6 +113,16 @@ def test_transport_sends_exact_service_and_versioned_context_without_actor_heade
             json={
                 "contract_version": "core.order-query.v1",
                 "order": {"id": "ORDER-1"},
+                "request_context": {
+                    "context_version": CORE_ORDER_QUERY_HTTP_CONTEXT,
+                    "world_id": "WORLD-1",
+                    "correlation_id": "corr-1",
+                    "causation_id": "command-1",
+                    "trace_id": TRACE_ID,
+                    "traceparent": TRACEPARENT,
+                    "source_timestamp": "2026-12-21T10:00:00.000000Z",
+                    "core_processed_at": "2026-12-21T10:00:01Z",
+                },
             },
         )
 
@@ -135,6 +145,52 @@ def test_transport_sends_exact_service_and_versioned_context_without_actor_heade
     assert "x-actor" not in request.headers and "x-user-id" not in request.headers
     assert result.source_timestamp < result.core_processed_at
     assert result.payload["order"]["id"] == "ORDER-1"
+
+
+@pytest.mark.parametrize(
+    ("changed", "value"),
+    [
+        ("context_version", "unversioned"),
+        ("correlation_id", "forged-correlation"),
+        ("causation_id", "forged-command"),
+        ("trace_id", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        ("traceparent", "00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-0123456789abcdef-01"),
+        ("world_id", "OTHER-WORLD"),
+        ("source_timestamp", "2026-12-21T10:00:02Z"),
+        ("core_processed_at", "2026-12-21T10:00:02Z"),
+    ],
+)
+def test_transport_rejects_core_response_with_mismatched_context(
+    changed: str, value: str
+) -> None:
+    context = {
+        "context_version": CORE_ORDER_QUERY_HTTP_CONTEXT,
+        "world_id": "WORLD-1",
+        "correlation_id": "corr-1",
+        "causation_id": "command-1",
+        "trace_id": TRACE_ID,
+        "traceparent": TRACEPARENT,
+        "source_timestamp": "2026-12-21T10:00:00.000000Z",
+        "core_processed_at": "2026-12-21T10:00:01Z",
+    }
+    context[changed] = value
+    client = CoreOrderQueryHTTPClient(
+        base_url="http://demo-core:8081",
+        token_provider=_Tokens(),
+        client=httpx.Client(
+            transport=httpx.MockTransport(
+                lambda _request: httpx.Response(
+                    200,
+                    headers={"X-Core-Processed-At": "2026-12-21T10:00:01Z"},
+                    json={"request_context": context},
+                )
+            )
+        ),
+    )
+    with pytest.raises(
+        CoreOrderQueryTransportError, match="CORE_RESPONSE_CONTEXT_INVALID"
+    ):
+        client.query(bound())
 
 
 def test_transport_rejects_simulation_time_and_backend_auth_failure() -> None:

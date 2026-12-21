@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
+from operations_bff.backend_context import CORE_ORDER_QUERY_HTTP_CONTEXT
 from operations_bff.config import COOKIE_NAME, SessionConfig
 from operations_bff.core_order_query import CoreOrderQueryHTTPClient
 from operations_bff.core_query_route import mount_core_order_query_route
@@ -39,6 +40,16 @@ def rig():
             json={
                 "contract_version": "core.order-query.v1",
                 "order": {"id": "ORDER-1"},
+                "request_context": {
+                    "context_version": CORE_ORDER_QUERY_HTTP_CONTEXT,
+                    "world_id": "WORLD-1",
+                    "correlation_id": request.headers["x-correlation-id"],
+                    "causation_id": None,
+                    "trace_id": request.headers["traceparent"].split("-")[1],
+                    "traceparent": request.headers["traceparent"],
+                    "source_timestamp": request.headers["x-source-timestamp"],
+                    "core_processed_at": "2026-12-21T12:00:01Z",
+                },
             },
         )
 
