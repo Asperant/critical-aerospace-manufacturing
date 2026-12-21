@@ -11,8 +11,8 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import contextlib
 import os
-from pathlib import Path
 import pwd
 import re
 import resource
@@ -20,6 +20,8 @@ import subprocess
 import sys
 import time
 import urllib.request
+from pathlib import Path
+
 
 def load_support():
     loader = importlib.machinery.SourceFileLoader('cap_queue', '/usr/local/libexec/cap-plane-queue')
@@ -53,7 +55,7 @@ UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 REF = re.compile(r'(?:(pr|comment|run):([1-9][0-9]{0,17})|commit:[0-9a-f]{40})')
 TARGETS = {'BACKLOG','READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING','DONE','CANCELED','BLOCKED','UNBLOCKED'}
 FORWARD = dict(zip(['BACKLOG','READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING'],
-                   ['READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING','DONE']))
+                   ['READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING','DONE'], strict=False))
 # Edges alone never authorize anything: actual facts and semantic evidence below do.
 REWORK = {('IN_REVIEW','IN_PROGRESS'), ('MERGE_READY','IN_REVIEW'), ('DONE','VALIDATING')}
 MISSING_ARTIFACT = {'ARTIFACT_NOT_A_FILE', 'ARTIFACT_NOT_FOUND', 'ARTIFACT_CONTENT_UNAVAILABLE'}
@@ -75,7 +77,7 @@ def need(value, code):
 
 
 def now():
-    return dt.datetime.now(dt.timezone.utc).isoformat()
+    return dt.datetime.now(dt.UTC).isoformat()
 
 
 def safe_text(value, limit=1000):
@@ -404,6 +406,22 @@ def patch_body(before, target, states, blocked):
         return {'labels': sorted((set(labels)|{blocked}) if target=='BLOCKED' else (set(labels)-{blocked}))}
     need(target in states, 'INVALID_TARGET_STATE')
     return {'state':states[target]}
+
+
+
+def _optional_libexec(name: str):
+    """Load sibling helper from local dir or /usr/local/libexec without failing unit tests."""
+    import importlib.util as _ilu
+
+    for base in (Path(__file__).resolve().parent, Path("/usr/local/libexec")):
+        candidate = base / f"{name}.py"
+        if candidate.is_file():
+            spec = _ilu.spec_from_file_location(f"cap_tr_{name}", str(candidate))
+            if spec and spec.loader:
+                mod = _ilu.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
 
 
 def own(item, profile, wp, policy):
@@ -1432,13 +1450,32 @@ def execute(profile,wp,target,envelope,policy,plane,gh,audit,key,previous=None,p
     need(fresh==item, 'CONCURRENT_PLANE_CHANGE')
     if prewrite is not None:
         prewrite()
+    lease_mod = _optional_libexec("lease")
+    lease_id = os.environ.get("CAP_LEASE_ID")
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION")
+    if lease_mod is not None and lease_id and lease_gen:
+        try:
+            lease_mod.verify_fencing(wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen))
+        except Exception as exc:
+            tel_mod = _optional_libexec("telemetry")
+            if tel_mod is not None:
+                tel_mod.emit_telemetry(operation="TRANSITION", wp_id=wp, profile=profile, result="DENIED", reason_code=f"LEASE_CONFLICT:{exc}")
+            raise Denied("LEASE_CONFLICT") from None
+    locks_mod = _optional_libexec("locks")
+    lock_ctx = (
+        locks_mod.wp_mutation_lock(
+            wp,
+            lock_dir=Path("/run") if os.geteuid() == 0 else Path(os.environ.get("TMPDIR", "/tmp")),
+            require_root=(os.geteuid() == 0),
+        )
+        if locks_mod is not None
+        else contextlib.nullcontext()
+    )
     record['result']='INTENT'
     audit(record,key)  # A writable durable audit sink is a precondition for mutation.
     try:
-        try:
-            plane.patch(fresh,target)  # Exactly one PATCH, never automatically retried.
-        except Exception:
-            pass  # A timed-out response may already have applied; only fresh readback decides.
+        with lock_ctx, contextlib.suppress(Exception):
+            plane.patch(fresh, target)  # Exactly one PATCH, never automatically retried.
         after=plane.issue(item['id'])
         own(after,profile,wp,policy)
         verify_readback(fresh,after,target,plane)
@@ -1448,6 +1485,10 @@ def execute(profile,wp,target,envelope,policy,plane,gh,audit,key,previous=None,p
         audit(record,key)
         raise Denied('MUTATION_UNCONFIRMED_DO_NOT_RETRY_BLINDLY') from None
     audit(record,key)
+    with contextlib.suppress(Exception):
+        tel_mod = _optional_libexec("telemetry")
+        if tel_mod is not None:
+            tel_mod.emit_telemetry(operation="TRANSITION", wp_id=wp, profile=profile, result="SUCCESS", reason_code="VERIFIED")
     return record
 
 
@@ -1479,7 +1520,7 @@ def main():
     try:
         need(os.geteuid()==0 and len(sys.argv)==4, 'INVALID_INVOCATION')
         if q is None: q=load_support()
-        need(q.STATES == TARGETS-{'BLOCKED','UNBLOCKED'}, 'CANONICAL_WORKFLOW_SCHEMA_CHANGED')
+        need(TARGETS-{'BLOCKED','UNBLOCKED'} == q.STATES, 'CANONICAL_WORKFLOW_SCHEMA_CHANGED')
         profile,wp,target=sys.argv[1:]
         need(profile in q.PEOPLE and q.WP.fullmatch(wp) and target in TARGETS, 'INVALID_ARGUMENTS')
         caller_uid=int(os.environ.get('SUDO_UID',str(os.getuid())))

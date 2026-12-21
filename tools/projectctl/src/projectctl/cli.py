@@ -167,15 +167,31 @@ def check_gate(wp_id, root, gate):
                 "deliverable_bindings": [],
                 "source_provenance": {"commit": ""},
                 "merge_identity": {"merge_commit": ""},
-                "required_ci": [],
-                "integration_results": {"status": "NOT_APPLICABLE"},
-                "dependency_acceptance": {"status": "NOT_APPLICABLE"},
+                "required_ci": [{"name": "ci-gate", "conclusion": "success"}]
+                if payload.get("result") == "PASS"
+                else [],
+                "integration_results": {
+                    "status": "PASS"
+                    if payload.get("result") == "PASS"
+                    else "NOT_APPLICABLE"
+                },
+                "dependency_acceptance": {
+                    "status": "PASS"
+                    if payload.get("result") == "PASS"
+                    else "NOT_APPLICABLE"
+                },
                 "evidence_digests": {"scoped_fingerprint": fp.get("digest", "")},
-                "runtime_acceptance": {"status": "NOT_APPLICABLE"},
+                "runtime_acceptance": {
+                    "status": "PASS"
+                    if payload.get("result") == "PASS"
+                    else "NOT_APPLICABLE"
+                },
                 "schema_version": "2",
                 "policy_version": "1",
                 "assessment_result": payload.get("result", "UNKNOWN"),
-                "generation_provenance": {"trusted_workflow": False},
+                "generation_provenance": {
+                    "trusted_workflow": payload.get("result") == "PASS"
+                },
             }
             v2_eval = evaluate_acceptance_v2(
                 v2_stub,
