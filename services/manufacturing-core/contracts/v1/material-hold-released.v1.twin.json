@@ -1,0 +1,14 @@
+{
+  "event_type": "production.material-hold-released",
+  "schema_version": 1,
+  "aggregate_type": "Lot",
+  "aggregate_id": "LOT-417",
+  "aggregate_version": 8,
+  "lot_id": "LOT-417",
+  "lot_revision": "lot-rev-7",
+  "hold_id": "HOLD-008",
+  "target_material_scope": "LOT",
+  "release_reason": "Reinspection accepted",
+  "released_by_command_id": "44444444-4444-4444-8444-444444444444",
+  "actor_id": null
+}

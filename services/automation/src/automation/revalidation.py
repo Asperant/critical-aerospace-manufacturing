@@ -134,7 +134,7 @@ def _command_reasons(
 def _state_reasons(
     binding: ActionBinding, command: Mapping[str, Any], fact: StateFact, now: datetime
 ) -> list[Reason]:
-    if not fact.well_formed():
+    if not isinstance(fact, StateFact) or not fact.well_formed():
         return [Reason.PROVIDER_MALFORMED]
     found: list[Reason] = []
     if fact.world_id != binding.world_id:
@@ -185,7 +185,7 @@ def _precondition(
 def _approval_reasons(
     binding: ActionBinding, fact: ApprovalFact, now: datetime
 ) -> list[Reason]:
-    if not fact.well_formed():
+    if not isinstance(fact, ApprovalFact) or not fact.well_formed():
         return [Reason.PROVIDER_MALFORMED]
     found: list[Reason] = []
     if fact.revoked or not fact.authenticated or fact.automated:
@@ -207,7 +207,7 @@ def _approval_reasons(
 
 
 def _validation_reasons(binding: ActionBinding, fact: ValidationFact) -> list[Reason]:
-    if not fact.well_formed():
+    if not isinstance(fact, ValidationFact) or not fact.well_formed():
         return [Reason.PROVIDER_MALFORMED]
     found: list[Reason] = []
     if (fact.world_id, fact.plan_id, fact.plan_digest) != (
@@ -261,7 +261,7 @@ def revalidate(
         return make_decision(
             [failure or Reason.PROVIDER_UNAVAILABLE], binding, command, now
         )
-    if not policy.well_formed():
+    if not isinstance(policy, PolicyFact) or not policy.well_formed():
         return make_decision([Reason.PROVIDER_MALFORMED], binding, command, now)
     if policy.decision != POLICY_ALLOW:
         return make_decision([Reason.POLICY_DENIED], binding, command, now)

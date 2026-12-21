@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:hitl:approval-decision:v1",
+  "title": "Authenticated human approval decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "decision_id", "approval_request_id", "request_revision", "binding_sha256", "decision", "reason", "idempotency_key", "approver_id", "approver_role", "policy_version", "decided_at"],
+  "properties": {
+    "schema_version": {"const": "approval-decision.v1"},
+    "decision_id": {"type": "string", "format": "uuid"},
+    "approval_request_id": {"type": "string", "minLength": 1},
+    "request_revision": {"const": 1},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "decision": {"enum": ["APPROVED", "REJECTED", "CHANGES_REQUESTED", "REQUEST_ALTERNATIVE"]},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^\\S+$"},
+    "approver_id": {"type": "string", "minLength": 1, "description": "Derived from the verified human principal, never accepted as actor input."},
+    "approver_role": {"type": "string", "minLength": 1, "description": "Selected only from roles in the verified human principal and checked against the immutable policy binding."},
+    "policy_version": {"type": "string", "minLength": 1},
+    "decided_at": {"type": "string", "format": "date-time"}
+  }
+}

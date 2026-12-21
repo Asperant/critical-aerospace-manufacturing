@@ -12,6 +12,7 @@ from .effect_verification import (
     TwinEffectProjection,
     assert_run_converged,
 )
+from .facility_snapshot import FacilitySnapshotError, FacilitySnapshotStore
 from .postgres_projection import PostgresProjectionStore
 from .projector import (
     AdmissionError,
@@ -29,6 +30,23 @@ from .scheduling_snapshot import (
     TwinQueryAPI,
     TwinReadContext,
 )
+from .scheduling_snapshot_http import (
+    ROUTE_PATH as TWIN_SCHEDULING_SNAPSHOT_ROUTE,
+)
+from .scheduling_snapshot_http import (
+    BoundTwinSchedulingSnapshotQueryV1,
+    TrustedTwinQueryContextV1,
+    TwinQueryBindingError,
+    TwinSchedulingSnapshotQueryRequestV1,
+    bind_twin_scheduling_snapshot_query_v1,
+    execute_twin_scheduling_snapshot_query_v1,
+)
+from .scheduling_snapshot_provider import (
+    CoreSchedulingFactsSource,
+    PostgresSchedulingSnapshotProvider,
+    SchedulingSnapshotProviderError,
+    build_scheduling_snapshot_v1,
+)
 
 __all__ = [
     "AdmissionError",
@@ -36,6 +54,8 @@ __all__ = [
     "CanonicalCoreEffect",
     "ConvergenceAssertionError",
     "EFFECT_VERIFICATION_READ",
+    "FacilitySnapshotError",
+    "FacilitySnapshotStore",
     "EffectRunVerification",
     "EffectStatus",
     "EffectVerificationAPI",
@@ -52,6 +72,17 @@ __all__ = [
     "SnapshotQueryError",
     "TwinQueryAPI",
     "TwinReadContext",
+    "CoreSchedulingFactsSource",
+    "PostgresSchedulingSnapshotProvider",
+    "SchedulingSnapshotProviderError",
+    "build_scheduling_snapshot_v1",
+    "BoundTwinSchedulingSnapshotQueryV1",
+    "TWIN_SCHEDULING_SNAPSHOT_ROUTE",
+    "TwinQueryBindingError",
+    "TwinSchedulingSnapshotQueryRequestV1",
+    "TrustedTwinQueryContextV1",
+    "bind_twin_scheduling_snapshot_query_v1",
+    "execute_twin_scheduling_snapshot_query_v1",
     "TwinEffectProjection",
     "assert_run_converged",
 ]

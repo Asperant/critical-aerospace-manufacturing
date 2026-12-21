@@ -1,5 +1,6 @@
 """Real PostgreSQL migration/mapping and scoped-role negative tests."""
 
+from datetime import UTC, datetime
 from typing import LiteralString
 
 import psycopg
@@ -11,6 +12,7 @@ from manufacturing_core.domain import (
     Lot,
     ManufacturingRoute,
     ProductionOrder,
+    ProductionOrderWithSchedulingFacts,
     RouteVisit,
     SerializedComponent,
 )
@@ -25,6 +27,11 @@ from manufacturing_core.lifecycle import (
 )
 from manufacturing_core.migrate import migrate
 from manufacturing_core.repository import CoreRepository
+from manufacturing_core.scheduling_facts_v1 import (
+    SchedulingFactsError,
+    SchedulingFactsQueryV1,
+    SchedulingFactsRequestV1,
+)
 from psycopg import errors, sql
 from psycopg.rows import DictRow
 
@@ -68,6 +75,7 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "manufacturing_route",
             "route_visit",
             "production_order",
+            "product_family",
             "lot",
             "serialized_component",
             "command_idempotency",
@@ -79,6 +87,7 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "lot_event_sequence",
             "outbox",
             "rework_history",
+            "rework_command",
             "rework_directive",
             "rework_segment",
             "rework_route_visit",
@@ -88,6 +97,8 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "lineage_lot",
             "lineage_membership",
             "lineage_parent",
+            "active_schedule_current",
+            "schedule_activation_history",
         }
         assert admin.execute(
             "SELECT pg_catalog.pg_get_userbyid(nspowner) FROM pg_catalog.pg_namespace WHERE nspname = 'core'"
@@ -99,7 +110,13 @@ def test_full_round_trip(connection: psycopg.Connection[DictRow]) -> None:
     entities = (
         Equipment(id="E-1", revision="eq-r1"),
         sample_route(),
-        ProductionOrder(id="O-1", revision="order-r3", route_id="R-1"),
+        ProductionOrderWithSchedulingFacts(
+            id="O-1",
+            revision="order-r3",
+            route_id="R-1",
+            priority=75,
+            due_at=datetime(2027, 1, 15, 12, 0, tzinfo=UTC),
+        ),
         Lot(id="L-1", revision="lot-r4", order_id="O-1"),
         SerializedComponent(id="C-1", revision="component-r5", lot_id="L-1"),
     )
@@ -119,6 +136,67 @@ def test_full_round_trip(connection: psycopg.Connection[DictRow]) -> None:
         "CNC",
     ]
     assert repo.get(Lot, "absent") is None
+
+
+def test_order_scheduling_facts_are_insert_only(
+    connection: psycopg.Connection[DictRow],
+) -> None:
+    repo = CoreRepository(connection)
+    repo.insert(Equipment(id="E-1", revision="eq-r1"))
+    repo.insert(sample_route())
+    repo.insert(
+        ProductionOrderWithSchedulingFacts(
+            id="O-SCHED-1",
+            revision="order-r1",
+            route_id="R-1",
+            priority=10,
+            due_at=datetime(2027, 1, 15, tzinfo=UTC),
+        )
+    )
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), connection.transaction():
+        connection.execute(
+            "UPDATE core.production_order SET priority=20 WHERE id='O-SCHED-1'"
+        )
+    scheduled = repo.get(ProductionOrderWithSchedulingFacts, "O-SCHED-1")
+    assert scheduled is not None and scheduled.priority == 10
+
+
+def test_scheduling_facts_query_reads_current_core_rows_and_fails_closed(
+    connection: psycopg.Connection[DictRow],
+) -> None:
+    repo = CoreRepository(connection)
+    repo.insert(Equipment(id="E-1", revision="equipment-r1"))
+    repo.insert(sample_route())
+    repo.insert(
+        ProductionOrderWithSchedulingFacts(
+            id="O-SCHED-1",
+            revision="order-r1",
+            route_id="R-1",
+            priority=15,
+            due_at=datetime(2027, 1, 15, tzinfo=UTC),
+        )
+    )
+    repo.insert(Lot(id="L-SCHED-1", revision="lot-r1", order_id="O-SCHED-1"))
+    request = SchedulingFactsRequestV1(
+        contract_version="core.scheduling-facts.v1",
+        world_id="WORLD-1",
+        branch_id="PRIMARY",
+        simulation_run_id="RUN-1",
+        lot_visit_ids={"L-SCHED-1": "V-9"},
+        equipment_ids=("E-1",),
+    )
+    result = SchedulingFactsQueryV1(connection).read(request)
+    assert result["lots"][0]["priority"] == 15
+    assert result["lots"][0]["due_at"] == "2027-01-15T00:00:00Z"
+    assert result["lots"][0]["route_position"]["visit_id"] == "V-9"
+    assert result["lots"][0]["eligible_equipment_ids"] == ["E-1"]
+    assert result["equipment"] == [{"id": "E-1", "revision": "equipment-r1"}]
+
+    repo.insert(ProductionOrder(id="O-LEGACY-1", revision="order-r1", route_id="R-1"))
+    repo.insert(Lot(id="L-LEGACY-1", revision="lot-r1", order_id="O-LEGACY-1"))
+    missing = request.model_copy(update={"lot_visit_ids": {"L-LEGACY-1": "V-9"}})
+    with pytest.raises(SchedulingFactsError, match="ORDER_SCHEDULING_FACTS_INCOMPLETE"):
+        SchedulingFactsQueryV1(connection).read(missing)
 
 
 def test_lifecycle_state_round_trip(connection: psycopg.Connection[DictRow]) -> None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -99,6 +100,21 @@ def test_recommendation_captures_trusted_binding_and_authority_metadata() -> Non
     assert proposal["authority_assessment"] == context.authority_assessment.as_dict()
     assert proposal["execution_authority"] == "PROPOSAL_ONLY"
     assert proposal["proposal_revision"].startswith("sha256:")
+
+
+def test_registered_human_required_example_satisfies_ic_ai_004() -> None:
+    fixture_path = (
+        ROOT / "services/ai-intelligence/contracts/v1/"
+        "recommendation.hold-human-required.example.json"
+    )
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+    assert validate_recommendation(fixture, repo_root=ROOT) == fixture
+    proposal = fixture["action_proposal"]
+    assert proposal["action_class"] == "PlaceLotOnHold"
+    assert proposal["risk_context"]["action_id"] == "PlaceLotOnHold"
+    assert proposal["authority_assessment"]["decision"] == "HUMAN_REQUIRED"
+    assert proposal["execution_authority"] == "PROPOSAL_ONLY"
 
 
 @pytest.mark.parametrize(

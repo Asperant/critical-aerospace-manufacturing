@@ -1,0 +1,58 @@
+{
+  "command_type": "ExecuteApprovedReworkDirective",
+  "command_version": 1,
+  "command_id": "a0000000-0000-4000-8000-000000000001",
+  "idempotency_key": "SYNTHETIC-TEST-rework-command-001",
+  "world_id": "SYNTHETIC-TEST-world-001",
+  "correlation_id": "SYNTHETIC-TEST-correlation-001",
+  "causation_id": null,
+  "target": {
+    "entity_type": "SerializedComponent",
+    "entity_id": "SYNTHETIC-TEST-component-001"
+  },
+  "expected": {
+    "expected_revision": "SYNTHETIC-TEST-revision-17"
+  },
+  "approval_request_id": "SYNTHETIC-TEST-approval-request-001",
+  "binding": {
+    "action_type": "ExecuteApprovedReworkDirective.v1",
+    "directive_id": "SYNTHETIC-TEST-directive-001",
+    "directive_revision": "SYNTHETIC-TEST-directive-revision-2",
+    "action_proposal_id": "SYNTHETIC-TEST-proposal-001",
+    "proposal_revision": "SYNTHETIC-TEST-proposal-revision-3",
+    "recovery_plan_id": null,
+    "recovery_plan_content_digest": null,
+    "schedule_candidate_id": null,
+    "target": "SYNTHETIC-TEST-component-001",
+    "world_id": "SYNTHETIC-TEST-world-001",
+    "base_revision": "SYNTHETIC-TEST-revision-17",
+    "decision_context_version": "SYNTHETIC-TEST-decision-context-1",
+    "authority": {
+      "risk_class": "SYNTHETIC-TEST-protected-rework",
+      "policy_id": "SYNTHETIC-TEST-policy",
+      "policy_version": "SYNTHETIC-TEST-policy-v1",
+      "action_id": "ExecuteApprovedReworkDirective",
+      "action_version": 1,
+      "variant": null,
+      "authority_level": "L3",
+      "decision": "DUAL_APPROVAL_REQUIRED",
+      "reason_code": "SYNTHETIC-TEST-rework-approval",
+      "hard_human_required": true,
+      "dual_approval_required": true,
+      "required_approver_roles": ["QUALITY", "ENGINEERING"],
+      "required_approval_count": 2
+    },
+    "target_scope": {
+      "target_id": "SYNTHETIC-TEST-component-001",
+      "lot_id": "SYNTHETIC-TEST-lot-001",
+      "component_id": "SYNTHETIC-TEST-component-001"
+    },
+    "expected_revision": "SYNTHETIC-TEST-revision-17",
+    "policy_version": "SYNTHETIC-TEST-policy-v1",
+    "expires_at": "2026-12-31T23:59:59Z",
+    "idempotency_key": "SYNTHETIC-TEST-rework-command-001",
+    "route_visit_id": "SYNTHETIC-TEST-return-visit-004",
+    "operation_id": "SYNTHETIC-TEST-operation-cnc-finish",
+    "requested_by": "SYNTHETIC-TEST-requester"
+  }
+}
