@@ -146,6 +146,31 @@ SELECT approval_request_id, requester_id, actor_assertion_jti, idempotency_key, 
 FROM audit.approval_requests
 WHERE requester_id = %s AND idempotency_key = %s
 """
+_LIST_VISIBLE_REQUESTS = """
+SELECT approval_request_id, requester_id, actor_assertion_jti, idempotency_key,
+       binding_json, presentation_json, binding_sha256, request_sha256,
+       created_at, expires_at
+FROM audit.approval_requests
+WHERE binding_json->>'world_id' = %s
+  AND binding_json->>'run_id' = %s
+  AND binding_json->>'branch_id' = %s
+  AND (
+      requester_id = %s
+      OR EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements_text(
+              COALESCE(binding_json #> '{authority,required_approver_roles}', '[]'::jsonb)
+          ) AS required(role)
+          WHERE required.role = ANY(%s::text[])
+      )
+  )
+  AND (
+      %s::timestamptz IS NULL
+      OR (created_at, approval_request_id) < (%s::timestamptz, %s::text)
+  )
+ORDER BY created_at DESC, approval_request_id DESC
+LIMIT %s
+"""
 _INSERT_DECISION_KEY = """
 INSERT INTO audit.approval_decision_idempotency (
     approval_request_id, approver_id, idempotency_key, payload_sha256,
@@ -227,6 +252,48 @@ class PostgresApprovalRequestStore:
             _GET_REQUEST_BY_IDEMPOTENCY, (requester_id, idempotency_key)
         )
         return await cursor.fetchone()
+
+    async def list_visible(
+        self,
+        *,
+        actor_id: str,
+        actor_roles: Sequence[str],
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+        cursor_created_at: datetime | None,
+        cursor_request_id: str | None,
+        limit: int,
+    ) -> Sequence[Sequence[object]]:
+        """Filter participant visibility and exact world/run/branch in SQL before paging."""
+        if not all(value.strip() for value in (actor_id, world_id, run_id, branch_id)):
+            raise ValueError("authenticated actor and approval scope are required")
+        if not 1 <= limit <= 101:
+            raise ValueError("approval listing limit must be in [1, 101]")
+        if (cursor_created_at is None) != (cursor_request_id is None):
+            raise ValueError("approval listing cursor is incomplete")
+        if cursor_created_at is not None and (
+            cursor_created_at.tzinfo is None or cursor_created_at.utcoffset() is None
+        ):
+            raise ValueError("approval listing cursor timestamp must be aware")
+        result = await self._database.execute(
+            _LIST_VISIBLE_REQUESTS,
+            (
+                world_id,
+                run_id,
+                branch_id,
+                actor_id,
+                list(actor_roles),
+                cursor_created_at,
+                cursor_created_at,
+                cursor_request_id,
+                limit,
+            ),
+        )
+        rows: list[Sequence[object]] = []
+        while (row := await result.fetchone()) is not None:
+            rows.append(row)
+        return rows
 
     async def record_decision_key(
         self,

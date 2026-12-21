@@ -99,6 +99,7 @@ def command(request: dict[str, object]) -> SubmitApprovalDecision:
         binding_sha256=RevisionBindingSnapshot.capture(
             cast(Mapping[str, object], request["binding"])
         ).sha256,
+        policy_version="policy-3",
         decision=ApprovalDecision.APPROVED,
         reason="Reviewed exact proposal and evidence.",
         idempotency_key="decision-1",
@@ -163,6 +164,7 @@ def test_stale_binding_revision_expiry_and_blank_reason_fail_closed() -> None:
             SubmitApprovalDecision(
                 2,
                 command(request).binding_sha256,
+                "policy-3",
                 ApprovalDecision.APPROVED,
                 "ok",
                 "decision-2",
@@ -183,9 +185,31 @@ def test_stale_binding_revision_expiry_and_blank_reason_fail_closed() -> None:
             SubmitApprovalDecision(
                 1,
                 command(request).binding_sha256,
+                "policy-3",
                 ApprovalDecision.APPROVED,
                 " ",
                 "decision-3",
+            ),
+            HumanActor(),
+            now=NOW,
+        )
+
+
+def test_policy_version_is_not_a_request_revision_or_binding_digest() -> None:
+    request = saved_request()
+    command_value = command(request)
+    assert command_value.request_revision == 1
+    assert command_value.binding_sha256 != command_value.policy_version
+    with pytest.raises(ApprovalApplicationError, match="policy version is stale"):
+        build_decision_record(
+            request,
+            SubmitApprovalDecision(
+                command_value.request_revision,
+                command_value.binding_sha256,
+                "policy-2",
+                command_value.decision,
+                command_value.reason,
+                command_value.idempotency_key,
             ),
             HumanActor(),
             now=NOW,
