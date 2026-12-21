@@ -82,3 +82,126 @@ def test_shadow_comparison_blocks_missing_mandatory_acceptance():
         {"result": "PASS"},
     )
     assert cmp_res["migration_blocked"] is True
+
+
+def test_v2_comprehensive_evidence_gates(tmp_path: Path):
+    src = tmp_path / "services/core/main.py"
+    src.parent.mkdir(parents=True)
+    src.write_text("print(1)\n")
+    req = tmp_path / "02_requirements/FR-CORE-001.yaml"
+    req.parent.mkdir(parents=True)
+    req.write_text("id: FR-CORE-001\n")
+    pol = tmp_path / "policy.json"
+    pol.write_text('{"version": 1}')
+    ci = tmp_path / "ci/required_checks.json"
+    ci.parent.mkdir(parents=True)
+    ci.write_text("{}")
+
+    rel = [
+        "services/core/main.py",
+        "02_requirements/FR-CORE-001.yaml",
+        "policy.json",
+        "ci/required_checks.json",
+    ]
+    fp1 = compute_scoped_fingerprint(tmp_path, wp_id="WP-CORE-008", relevant_paths=rel)
+    assert fp1["valid"]
+
+    # Valid evidence passes
+    ok = evaluate_acceptance_v2(
+        _valid_v2(fp1["digest"]),
+        expected_wp="WP-CORE-008",
+        expected_owner="Asrın Dündar",
+        expected_fingerprint=fp1["digest"],
+    )
+    assert ok["result"] == "PASS"
+
+    # Unrelated main advancement does not change fingerprint
+    unrelated = tmp_path / "docs/notes.md"
+    unrelated.parent.mkdir(parents=True)
+    unrelated.write_text("unrelated\n")
+    fp_unrel = compute_scoped_fingerprint(
+        tmp_path, wp_id="WP-CORE-008", relevant_paths=rel
+    )
+    assert fp_unrel["digest"] == fp1["digest"]
+
+    # Relevant source, requirement, or policy change invalidates fingerprint
+    src.write_text("print(2)\n")
+    fp_src = compute_scoped_fingerprint(
+        tmp_path, wp_id="WP-CORE-008", relevant_paths=rel
+    )
+    assert fp_src["digest"] != fp1["digest"]
+    assert (
+        evaluate_acceptance_v2(
+            _valid_v2(fp1["digest"]),
+            expected_wp="WP-CORE-008",
+            expected_owner="Asrın Dündar",
+            expected_fingerprint=fp_src["digest"],
+        )["result"]
+        != "PASS"
+    )
+
+    req.write_text("id: FR-CORE-001\nupdated: true\n")
+    fp_req = compute_scoped_fingerprint(
+        tmp_path, wp_id="WP-CORE-008", relevant_paths=rel
+    )
+    pol.write_text('{"version": 2}')
+    fp_pol = compute_scoped_fingerprint(
+        tmp_path, wp_id="WP-CORE-008", relevant_paths=rel
+    )
+    assert (
+        len({fp1["digest"], fp_src["digest"], fp_req["digest"], fp_pol["digest"]}) == 4
+    )
+
+    # Failed CI, skipped CI, failed external runtime/integration gate, missing evidence, replay wrong WP
+    for bad_ci in (
+        [{"name": "ci-gate", "conclusion": "failure"}],
+        [{"name": "ci-gate", "conclusion": "skipped"}],
+    ):
+        ev = _valid_v2(fp1["digest"])
+        ev["required_ci"] = bad_ci
+        assert (
+            evaluate_acceptance_v2(
+                ev,
+                expected_wp="WP-CORE-008",
+                expected_owner="Asrın Dündar",
+                expected_fingerprint=fp1["digest"],
+            )["result"]
+            != "PASS"
+        )
+
+    ev_ext = _valid_v2(fp1["digest"])
+    ev_ext["runtime_acceptance"] = {"status": "FAIL"}
+    bad_ext = evaluate_acceptance_v2(
+        ev_ext,
+        expected_wp="WP-CORE-008",
+        expected_owner="Asrın Dündar",
+        expected_fingerprint=fp1["digest"],
+    )
+    assert bad_ext["result"] != "PASS"
+
+    ev_miss = _valid_v2(fp1["digest"])
+    ev_miss.pop("merge_identity")
+    assert (
+        evaluate_acceptance_v2(
+            ev_miss,
+            expected_wp="WP-CORE-008",
+            expected_owner="Asrın Dündar",
+            expected_fingerprint=fp1["digest"],
+        )["result"]
+        != "PASS"
+    )
+
+    # Replay attempt against a different WP fails closed
+    assert (
+        evaluate_acceptance_v2(
+            _valid_v2(fp1["digest"]),
+            expected_wp="WP-CORE-009",
+            expected_owner="Asrın Dündar",
+            expected_fingerprint=fp1["digest"],
+        )["result"]
+        != "PASS"
+    )
+
+    # Shadow comparison: v1 PASS vs v2 FAIL
+    shadow = shadow_compare_v1_v2({"result": "PASS", "missing_evidence": []}, bad_ext)
+    assert shadow["discrepancy"] is not None

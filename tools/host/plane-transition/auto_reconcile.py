@@ -15,6 +15,12 @@ def reconcile_eligible_wp(
     apply_fn,
 ) -> dict[str, Any]:
     """Advance only when trusted acceptance, merge, and CI are all verified."""
+    if current_state in {"BLOCKED", "CANCELED"}:
+        return {
+            "wp_id": wp_id,
+            "result": "DENIED",
+            "reason": f"STATE_NOT_ELIGIBLE:{current_state}",
+        }
     if current_state == "DONE":
         return {"wp_id": wp_id, "result": "UNCHANGED", "reason": "ALREADY_DONE"}
     if not pr_merged:

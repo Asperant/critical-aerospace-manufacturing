@@ -74,6 +74,14 @@ def evaluate_acceptance_v2(
     if record.get("revoked") is True or record.get("superseded") is True:
         errors.append("EVIDENCE_REVOKED_OR_SUPERSEDED")
 
+    for gate in ("integration_results", "dependency_acceptance", "runtime_acceptance"):
+        gval = record.get(gate)
+        if not isinstance(gval, dict) or gval.get("status") not in {
+            "PASS",
+            "NOT_APPLICABLE",
+        }:
+            errors.append(f"GATE_NOT_PASS:{gate}")
+
     if record.get("assessment_result") != "PASS":
         errors.append("ACCEPTANCE_NOT_PASS")
 
