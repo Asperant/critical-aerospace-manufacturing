@@ -272,6 +272,75 @@ class LeaseAndConcurrencyTests(unittest.TestCase):
                 sorted(entered), ["WP-CORE-001", "WP-CORE-002", "WP-CORE-003"]
             )
 
+    def test_adopt_and_caller_profile_ownership_enforcement(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        import lease
+
+        with tempfile.TemporaryDirectory() as td:
+            sp = Path(td) / "leases.json"
+            lp = Path(td) / "leases.lock"
+            pol = Path(td) / "policy.json"
+            pol.write_text(
+                json.dumps(
+                    {
+                        "contexts": {
+                            "WP-ML-001": {
+                                "work_package": {
+                                    "primary_owner": {"canonical_name": "Asrın Dündar"}
+                                }
+                            },
+                            "WP-SIM-007": {
+                                "work_package": {
+                                    "primary_owner": {"canonical_name": "Batuhan Kaya"}
+                                }
+                            },
+                        }
+                    }
+                )
+            )
+            # Canonical ownership check passes for asrin on WP-ML-001, fails for batuhan
+            lease._verify_canonical_wp_owner("WP-ML-001", "asrin", policy_path=pol)
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease._verify_canonical_wp_owner(
+                    "WP-ML-001", "batuhan", policy_path=pol
+                )
+            self.assertEqual(ctx.exception.code, "OWNERSHIP_CONFLICT")
+
+            # Adopt is idempotent for same session+worktree, rejects different session
+            a1 = lease.adopt_lease(
+                wp_id="WP-ML-001",
+                canonical_owner="asrin",
+                session_id="codex-1",
+                agent_id="agent-2",
+                worktree_id="/wt/ml001",
+                store_path=sp,
+                lock_path=lp,
+            )
+            a2 = lease.adopt_lease(
+                wp_id="WP-ML-001",
+                canonical_owner="asrin",
+                session_id="codex-1",
+                agent_id="agent-2",
+                worktree_id="/wt/ml001",
+                store_path=sp,
+                lock_path=lp,
+            )
+            self.assertEqual(a1["lease_id"], a2["lease_id"])
+            with self.assertRaises(lease.LeaseError) as ctx2:
+                lease.adopt_lease(
+                    wp_id="WP-ML-001",
+                    canonical_owner="asrin",
+                    session_id="codex-2",
+                    agent_id="agent-3",
+                    worktree_id="/wt/other",
+                    store_path=sp,
+                    lock_path=lp,
+                )
+            self.assertEqual(ctx2.exception.code, "ALREADY_LEASED")
+
 
 if __name__ == "__main__":
     unittest.main()

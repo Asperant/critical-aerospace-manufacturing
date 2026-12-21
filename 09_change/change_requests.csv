@@ -108,3 +108,4 @@ CHG-119,"Harden cross-profile heavy-workload admission locking, post-lock prefli
 CHG-120,Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-122,Publish participant-scoped Approval Center listing and exact decision binding,C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
 CHG-121,"Complete transition.py lease/lock/telemetry wiring, v2 shadow-mode fidelity, durable sync action, and CHG YAML/CSV title validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-123,Implement narrowly authorized profile-bound cap-plane-lease interface and NOSETENV lease-token forwarding,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
