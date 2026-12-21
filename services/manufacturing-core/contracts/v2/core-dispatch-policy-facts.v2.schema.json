@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:dispatch-policy-facts:v2",
+  "title": "Core DispatchLot policy facts v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "query_binding", "facts"],
+  "properties": {
+    "contract_version": {"const": "core.dispatch-policy-facts.v2"},
+    "query_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["world_id", "environment_id", "proposal_id", "proposal_revision", "plan_id", "plan_digest", "lot_id"],
+      "properties": {
+        "world_id": {"type": "string", "pattern": "^\\S+$"},
+        "environment_id": {"type": "string", "pattern": "^\\S+$"},
+        "proposal_id": {"type": "string", "pattern": "^\\S+$"},
+        "proposal_revision": {"type": "string", "pattern": "^\\S+$"},
+        "plan_id": {"type": "string", "pattern": "^\\S+$"},
+        "plan_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "lot_id": {"type": "string", "pattern": "^\\S+$"}
+      }
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["world_id", "environment_id", "world_kind", "run_id", "branch_id", "lot_id", "lot_revision", "lifecycle_state", "execution_state", "route_id", "route_revision", "held", "captured_at", "active_schedule_status", "active_schedule_id", "active_schedule_proposal_id", "active_schedule_revision", "active_schedule_source_revision", "active_schedule_policy_revision"],
+      "properties": {
+        "world_id": {"type": "string", "pattern": "^\\S+$"},
+        "environment_id": {"type": "string", "pattern": "^\\S+$"},
+        "world_kind": {"const": "PRIMARY"},
+        "run_id": {"type": "string", "pattern": "^\\S+$"},
+        "branch_id": {"type": "string", "pattern": "^\\S+$"},
+        "lot_id": {"type": "string", "pattern": "^\\S+$"},
+        "lot_revision": {"type": "string", "pattern": "^\\S+$"},
+        "lifecycle_state": {"enum": ["CREATED", "RELEASED", "IN_PRODUCTION", "COMPLETED", "SCRAPPED", "CANCELLED"]},
+        "execution_state": {"enum": ["READY", "QUEUED", "RESERVED", "DISPATCHED", "PROCESSING", "STEP_COMPLETED"]},
+        "route_id": {"type": "string", "pattern": "^\\S+$"},
+        "route_revision": {"type": "string", "pattern": "^\\S+$"},
+        "held": {"type": "boolean"},
+        "captured_at": {"type": "string", "format": "date-time"},
+        "active_schedule_status": {"enum": ["ACTIVE", "INVALIDATED", "SUPERSEDED"]},
+        "active_schedule_id": {"type": "string", "pattern": "^\\S+$"},
+        "active_schedule_proposal_id": {"type": "string", "pattern": "^\\S+$"},
+        "active_schedule_revision": {"type": "string", "pattern": "^\\S+$"},
+        "active_schedule_source_revision": {"type": "string", "pattern": "^\\S+$"},
+        "active_schedule_policy_revision": {"type": "string", "pattern": "^\\S+$"}
+      }
+    }
+  }
+}
