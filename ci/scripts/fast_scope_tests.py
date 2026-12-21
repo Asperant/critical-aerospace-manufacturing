@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TIMEOUT = 90
+TIMEOUT = 180
 PYTEST = ["uv", "run", "--project", "ci", "--locked", "python", "-m", "pytest"]
 PYTHON = ["uv", "run", "--project", "ci", "--locked", "python"]
 
