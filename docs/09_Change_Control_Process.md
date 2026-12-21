@@ -1830,3 +1830,7 @@ closed (`POLICY_UNAVAILABLE`) when the policy file is absent, exports
 `LEASE_CONFLICT` and `VERIFIED` outcomes, guards `LEASE_CONFLICT` telemetry
 calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 `locks.py`, and `telemetry.py` in `install_auto_next.py` deployment mapping.
+
+## CHG-128 — remove redundant wp/** and control/** push triggers in ci.yml
+
+`CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
