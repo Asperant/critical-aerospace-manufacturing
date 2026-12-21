@@ -38,14 +38,12 @@ def facts():
         branch_id="branch-1",
         lot_id=binding.target_id,
         lot_revision="lot-r3",
-        lot_status="QUEUED",
+        lifecycle_state="RELEASED",
+        execution_state="QUEUED",
         route_id="route-7",
         route_revision="route-r8",
-        operation_id="op-3",
-        operation_revision="op-r2",
         held=False,
         captured_at=NOW - timedelta(seconds=1),
-        current_source_revision="source-r11",
         active_schedule_status="ACTIVE",
         active_schedule_id="schedule-1",
         active_schedule_revision="schedule-r4",
@@ -175,6 +173,8 @@ def test_dispatch_context_fails_closed_for_missing_or_stale_authoritative_facts(
             replace(simulator, resource_eligible=False),
             policy,
         ),
+        (replace(core, lifecycle_state="SCRAPPED"), schedule, validation, simulator, policy),
+        (replace(core, execution_state="DISPATCHED"), schedule, validation, simulator, policy),
         (
             core,
             schedule,
@@ -193,6 +193,31 @@ def test_dispatch_context_fails_closed_for_missing_or_stale_authoritative_facts(
 
     for values in cases:
         assert provider(*values).context(binding) is None
+
+
+def test_dispatch_operation_binding_is_verified_only_across_scheduler_validator_simulator():
+    binding, core, schedule, validation, simulator, policy = facts()
+    assert provider(
+        core,
+        replace(schedule, operation_id="op-other"),
+        validation,
+        simulator,
+        policy,
+    ).context(binding) is None
+    assert provider(
+        core,
+        schedule,
+        replace(validation, operation_revision="op-r-other"),
+        simulator,
+        policy,
+    ).context(binding) is None
+    assert provider(
+        core,
+        schedule,
+        validation,
+        replace(simulator, operation_id="op-other"),
+        policy,
+    ).context(binding) is None
 
 
 def test_dispatch_context_rejects_non_dispatch_and_mismatched_world_binding():

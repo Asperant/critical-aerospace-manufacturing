@@ -22,6 +22,7 @@ _PRIMARY = "PRIMARY"
 _VALID = "VALID"
 _INDEPENDENT = "INDEPENDENT_VALIDATOR"
 _ACTIVE = "ACTIVE"
+_DISPATCHABLE_LIFECYCLE = frozenset({"RELEASED", "IN_PRODUCTION"})
 _QUEUED = "QUEUED"
 
 
@@ -34,14 +35,12 @@ class CoreDispatchFacts:
     branch_id: str
     lot_id: str
     lot_revision: str
-    lot_status: str
+    lifecycle_state: str
+    execution_state: str
     route_id: str
     route_revision: str
-    operation_id: str
-    operation_revision: str
     held: bool
     captured_at: datetime
-    current_source_revision: str
     active_schedule_status: str
     active_schedule_id: str
     active_schedule_revision: str
@@ -216,7 +215,11 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             return None
         if core.world_kind != _PRIMARY:
             return None
-        if core.lot_status != _QUEUED or core.held:
+        if (
+            core.lifecycle_state not in _DISPATCHABLE_LIFECYCLE
+            or core.execution_state != _QUEUED
+            or core.held
+        ):
             return None
         if not self._fresh(core.captured_at, None, now, self._max_state_age):
             return None
@@ -239,8 +242,6 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             now,
             self._max_validation_age,
         ):
-            return None
-        if core.current_source_revision != core.active_schedule_source_revision:
             return None
         # All flags mean a specific producer predicate was checked above. No flag is
         # set from a caller field or a missing fact.
@@ -275,13 +276,11 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             core.branch_id,
             core.lot_id,
             core.lot_revision,
-            core.lot_status,
+            core.lifecycle_state,
+            core.execution_state,
             core.route_id,
             core.route_revision,
-            core.operation_id,
-            core.operation_revision,
             core.active_schedule_status,
-            core.current_source_revision,
             core.active_schedule_id,
             core.active_schedule_revision,
             core.active_schedule_source_revision,
@@ -356,23 +355,20 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             or (schedule.plan_id, schedule.plan_digest)
             != (validation.plan_id, validation.plan_digest)
             or schedule.source_revision != validation.source_revision
-            or schedule.source_revision != core.current_source_revision
-            or core.current_source_revision != core.active_schedule_source_revision
+            or schedule.source_revision != core.active_schedule_source_revision
             or core.active_schedule_policy_revision != policy.policy_revision
             or schedule.lot_id != core.lot_id
             or schedule.lot_revision != core.lot_revision
             or schedule.route_id != core.route_id
             or schedule.route_revision != core.route_revision
-            or schedule.operation_id != core.operation_id
-            or schedule.operation_revision != core.operation_revision
             or validation.route_revision != core.route_revision
-            or validation.operation_revision != core.operation_revision
             or simulator.lot_id != core.lot_id
             or simulator.core_lot_revision != core.lot_revision
             or simulator.route_id != core.route_id
             or simulator.route_revision != core.route_revision
-            or simulator.operation_id != core.operation_id
-            or simulator.operation_revision != core.operation_revision
+            or simulator.operation_id != schedule.operation_id
+            or simulator.operation_revision != schedule.operation_revision
+            or validation.operation_revision != schedule.operation_revision
             or simulator.resource_id != schedule.resource_id
             or simulator.contract_version != "simulator.physical-facility-state.v1"
             or policy.action_id != "DispatchLot"

@@ -93,4 +93,5 @@ CHG-103,Bind Core scheduling facts to the durable Twin snapshot producer,C3,CR-3
 CHG-104,Assign serving of promoted Vision ModelPackages to WP-VIS-007,C2,CR-2,Selman,APPROVED,APPROVED,WP-VIS-007
 CHG-105,Govern the WP-VDATA-005 Vision model-selection campaign and a model-agnostic serving runtime,C2,CR-2,Selman,APPROVED,APPROVED,WP-VDATA-005
 CHG-107,Define authenticated AI invocation and durable approval application boundaries,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AI-006 / WP-HITL-005
+CHG-109,Keep operation identity outside Core dispatch policy facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-003
 CHG-114,Bind authenticated Operations BFF Order Query and HTTP context propagation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-UI-001

@@ -1,0 +1,72 @@
+CHG-109:
+  title: Keep operation identity outside Core dispatch policy facts
+  trigger: The CHG-101 Core dispatch facts projection included operation identity even though Core owns canonical lot and route state but has no authoritative current-operation pointer; Scheduler and Simulator hold independent execution-operation facts.
+  reason: Preserve Core's canonical ownership without manufacturing operation correspondence, while retaining explicit cross-producer operation and independent revision checks for routine DispatchLot.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın
+  application_control_item: WP-AUTO-003
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner approval in the S7 integration continuation on 2026-12-21 authorizes an additive read-contract change under CHG-109: Core supplies only authoritative lot, lifecycle/execution, hold, route revision and active-schedule facts; Scheduler and Simulator own operation identity and revision, which must be mutually checked with independent Validator evidence. Core does not claim an externally current source revision that it cannot independently observe. Repository development approvals remain zero under CHG-018.
+  conditions:
+    - Core dispatch-policy-facts.v1, if deployed, remains unchanged; consumers migrate to the additive core.dispatch-policy-facts.v2 contract.
+    - Core returns lifecycle_state and execution_state as separate canonical dimensions. Automation permits the routine dispatch context only for RELEASED or IN_PRODUCTION lifecycle with QUEUED execution; hold remains independently checked.
+    - Core facts contain no current operation identity or revision, make no claim about current route operation, and do not assert current external source freshness.
+    - Core route identity and revision remain canonical. Scheduler and Simulator operation identity and revision remain independently produced and are compared exactly; Validator operation revision must match the Scheduler evidence.
+    - Core lot revision and Simulator's explicit core_lot_revision correspondence remain independently checked; Simulator physical revisions are opaque and are not equated to Core revisions.
+    - Exact world, run, PRIMARY branch, lot, route, active schedule, policy, freshness, resource and validation bindings remain required; missing or contradictory facts deny.
+    - No route visit or current operation is inferred from route order, schedule text, Simulator state, caller input or fixtures.
+  scope:
+    - Define the strict core.dispatch-policy-facts.v2 response contract with the existing exact query binding and Core-owned lot, lifecycle/execution, hold, route-revision and active-schedule fields, excluding operation fields and any fabricated current-source revision.
+    - Update WP-AUTO-003's TrustedDispatchPolicyContext parser and composition root to request v2 and fail closed on v1, extra fields, missing facts or mismatched bindings.
+    - Compare Scheduler and Simulator operation IDs and revisions directly; compare Validator operation revision to Scheduler; compare Core route ID/revision to Scheduler, Validator and Simulator route bindings.
+    - Implement the corresponding authenticated Core v2 producer only under WP-CORE-003 and its canonical owner branch, reusing Core-owned repositories and current active-schedule facts.
+  invariants_preserved:
+    - Core remains the sole owner of canonical manufacturing lot state, lifecycle/execution, holds, route identity/revision and active schedules.
+    - Scheduler remains a candidate producer; independent Validator evidence remains independently produced; Simulator remains owner of simulated physical operation state.
+    - Automation derives no operation identity, eligibility or freshness from the caller and produces no authority when a producer is unavailable.
+    - CHG-086 dispatch execution identity, permission and command scope are unchanged.
+  affected_requirements: [FR-AUTO-004, FR-AUTO-010, FR-CORE-004, FR-SCH-005, FR-SIM-006]
+  affected_architecture: [ARCH-AUTO-WORKFLOW, ARCH-CORE-CMD, ARCH-SCH, ARCH-SIM-ENGINE]
+  affected_contracts:
+    - id: core.dispatch-policy-facts.v2
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation policy context]
+    - id: core.dispatch-policy-facts.v1
+      compatibility: UNCHANGED
+      consumers_reviewed: [Existing consumers]
+    - id: scheduler.dispatch-facts-query.v1
+      compatibility: REUSED
+      consumers_reviewed: [Automation policy context]
+    - id: scheduler.schedule-validation-evidence.v1
+      compatibility: REUSED
+      consumers_reviewed: [Automation policy context]
+    - id: simulator.physical-state-query.v1
+      compatibility: REUSED
+      consumers_reviewed: [Automation policy context]
+  affected_work_packages: [WP-AUTO-003, WP-CORE-003]
+  affected_dependencies: [DEP-016, DEP-041, DEP-096, DEP-098, DEP-101]
+  affected_evidence:
+    - services/manufacturing-core/contracts/v2/core-dispatch-policy-facts.v2.schema.json
+    - services/automation/src/automation/trusted_policy_context.py
+    - services/automation/src/automation/policy_context_runtime.py
+    - services/manufacturing-core/src/manufacturing_core/dispatch_policy_facts_v2.py
+    - evidence/WP-AUTO-003/
+    - evidence/WP-CORE-003/
+  evidence_staleness:
+    question_answered: true
+    stale: [Core operation identity fields in the unpublished CHG-101 Core response shape were not backed by a canonical Core-owned current-operation fact.]
+    unaffected: [Core lot, hold, route, schedule authority; Scheduler operation facts; independent Validator evidence; Simulator physical facts; dispatch identity and policy.] 
+    rerun_required: [Strict v2 contract tests; authenticated producer/consumer integration; operation identity/revision mismatch negatives; Core-to-Simulator lot revision correspondence and positive dispatch acceptance.]
+    limitation: This contract correction does not create current-operation facts or positive runtime acceptance by itself. Both producer and consumer implementations must pass authenticated live acceptance.
+  security_authority_impact: Adds no principal, scope, audience, permission, role or mutation authority.
+  rollout: Implement and verify the Core v2 read producer under WP-CORE-003, then deploy the Automation consumer. Keep dispatch fail-closed until all current authenticated producers agree.
+  rollback: Disable the v2 consumer and producer; retain the unchanged v1 contract and all existing state and history.
+  required_rerun: [Automation trusted-context unit and negative-path suites, Core v2 read contract tests, exact service token authorization tests, live positive/negative dispatch acceptance after all producer boundaries are available.]
+  documentation_updates: [09_change/CHG-109.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6
