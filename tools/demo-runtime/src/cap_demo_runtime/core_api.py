@@ -126,7 +126,6 @@ from pydantic import (
 
 from .config import Settings
 from .service_auth import (
-    AI_ORDER_QUERY_CLIENT_ID,
     AUTOMATION_POLICY_READER_CLIENT_ID,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
