@@ -1,4 +1,4 @@
-CHG-122:
+CHG-123:
   title: Add dedicated read-only Vision observation query for authenticated M3 history joins
   trigger: WP-SIM-007 M3 history export requires immutable, authenticated Vision observations bound to canonical serialized-component and route-visit history, but Vision currently has no service read boundary or dedicated reader identity.
   reason: Expose existing persisted InspectionObservation records through one narrow authenticated read operation so M3 history can join real Vision evidence to canonical Core and Simulator facts without granting artifact, Oracle, disposition, label, or mutation authority.
@@ -12,7 +12,7 @@ CHG-122:
   reviewers: []
   decision: APPROVED
   status: APPROVED
-  decision_basis: Explicit project-owner approval for the CHG-116 Vision observation-read decision in the S7 campaign continuation dated 2026-12-21. The CHG-116 identifier is already present in the canonical change registry for unrelated host-control work; this product implementation is recorded under collision-free CHG-122. Development review remains advisory with zero approvals under CHG-018.
+  decision_basis: Explicit project-owner approval for the CHG-116 Vision observation-read decision in the S7 campaign continuation dated 2026-12-21. The CHG-116 identifier is already present in the canonical change registry for unrelated host-control work; this product implementation is recorded under collision-free CHG-123. Development review remains advisory with zero approvals under CHG-018.
   conditions:
     - The dedicated service client is exactly cap-simulator-history-vision-reader and uses OAuth 2.0 client_credentials at the canonical issuer http://keycloak:8080/realms/cap-platform.
     - The resource audience is exactly vision-service and the only capability scope is vision:inspection-observation:read.
@@ -69,5 +69,5 @@ CHG-122:
   rollout: Coordinate the dedicated identity and secret placement with WP-SEC-002/Yavuz, the Vision producer boundary with WP-VIS-001/Selman, and the consumer join with WP-SIM-007. Perform live Keycloak and Vision read acceptance only in an admitted runtime window.
   rollback: Remove the exact scope/client binding and disable the read route/client. Preserve persisted observations and all existing Core, Scheduler, Automation, and Vision producer behavior.
   required_rerun: [Catalog/schema tests; protected credential placement checks; live Keycloak exact-client/audience/scope readback; authenticated observation retrieval and full negative auth/binding matrix; exact Core/Simulator operation join; artifact/manifest digest validation; admitted live producer-to-consumer runtime acceptance; current-head required CI and post-merge verification.]
-  documentation_updates: [09_change/CHG-122.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  documentation_updates: [09_change/CHG-123.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
   freeze_context: PRE_M6

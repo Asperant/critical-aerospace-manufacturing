@@ -1776,9 +1776,9 @@ still requires the distinct authenticated MANUFACTURING_OPERATIONS human
 approval before activation. See `09_change/CHG-121.yaml` for exact bindings,
 conditions and evidence requirements.
 
-## CHG-122 — authenticated read-only Vision observations for M3 history
+## CHG-123 — authenticated read-only Vision observations for M3 history
 
-CHG-122 records the project owner's CHG-116 decision under a collision-free
+CHG-123 records the project owner's CHG-116 decision under a collision-free
 canonical identifier because CHG-116 is already allocated in the registry to
 unrelated host-control work. It authorizes the dedicated
 `cap-simulator-history-vision-reader` identity with only the `vision-service`
