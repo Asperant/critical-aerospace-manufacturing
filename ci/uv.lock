@@ -124,12 +124,13 @@ version = "0.1.0"
 source = { editable = "../packages/approval-audit" }
 dependencies = [
     { name = "cap-approval-binding" },
+    { name = "psycopg", extra = ["binary"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "cap-approval-binding" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'integration'", specifier = ">=3.2,<4" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
 ]
 provides-extras = ["dev", "integration"]

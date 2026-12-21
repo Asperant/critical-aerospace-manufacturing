@@ -1667,6 +1667,39 @@ Selection rules:
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
 
+## CHG-107 — authenticated AI invocation and durable approval application boundaries
+
+CHG-107 authorizes versioned inbound application contracts and implementations
+for the existing AI and HITL components. AI callers must be authenticated by the
+existing Keycloak issuer. Human ActorContext is derived only from a verified
+human principal or a separately verified, audience-bound delegation assertion;
+request-body identities, roles, permissions and approval claims are never trusted.
+AI remains READ, SIMULATE and PROPOSE only.
+
+The HITL service exposes immutable approval requests, human decisions and
+Core-scoped verification/consumption interfaces. Automation is the only request
+producer. Human identity and roles are verified at the BFF/HITL boundary; the BFF
+is not the request producer. Requests bind exact proposal/action/target revisions,
+WorldID, run, branch, policy, required authority/quorum, expiry and idempotency.
+Decisions are append-only and replay protected. Verification, consumption, Core
+execution and effect verification remain separate facts.
+
+Browser requests enter through Operations BFF. It signs a short-lived
+Ed25519 `cap.actor-context.v1` assertion only from a current server-side
+Keycloak-authenticated session. The signed assertion binds subject, verified
+roles, service audience, WorldID, run, branch, correlation ID, issue/expiry and
+one-time jti; AI and HITL verify the BFF public key and their exact audience.
+Raw Keycloak tokens and request-body identity claims are not forwarded.
+
+Exact grants are: Operations BFF → AI Intelligence (`ai:agent-run:create`);
+Operations BFF → HITL (`hitl:approval:read`, `hitl:approval:decide`);
+Automation → HITL (`hitl:approval:create`); Core → HITL
+(`hitl:approval:verify`, `hitl:approval:consume`). Existing
+`cap-ai-intelligence` receives no HITL grant. These exact client, audience and
+scope bindings must pass live identity-provider readback before acceptance.
+CHG-106's Core reader boundary remains intact. The change enables independent
+consumer implementation but does not declare any dependency or WP accepted.
+
 ## CHG-114 — bind authenticated Operations BFF Order Query and HTTP context propagation
 
 CHG-114 authorizes one dedicated `cap-operations-bff` client-credentials
