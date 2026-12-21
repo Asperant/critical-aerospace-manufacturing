@@ -26,6 +26,7 @@ SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_TWIN_SCOPE = "twin:scheduling-snapshot:read"
+VISION_OBSERVATION_SCOPE = "vision:inspection-observation:read"
 CORE_SCHEDULE_READER_SCOPES = {
     "scheduler:dispatch-facts:read",
     "validator:schedule-evidence:read",
@@ -46,6 +47,7 @@ ENV = {
     "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
     "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET": "ai-core-reader-secret",
     "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
+    "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
@@ -215,6 +217,13 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[activation_facts][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[activation_facts] == "core-schedule-facts-secret"
     assert kc.optional[activation_facts] == CORE_SCHEDULE_READER_SCOPES
+    vision_reader = kc.by_client_id("cap-simulator-history-vision-reader")
+    assert {k: kc.clients[vision_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[vision_reader] == "sim-history-vision-secret"
+    assert kc.optional[vision_reader] == {VISION_OBSERVATION_SCOPE}
+    history = kc.by_client_id("cap-simulator-history")
+    assert kc.optional[history] == {SIMULATOR_IDENTITY_SCOPE}
+    assert VISION_OBSERVATION_SCOPE not in kc.optional[history]
     assert not (kc.default[ai] & {"email", "profile", "roles"})
     assert not (kc.default[ai] & {"email", "profile"})
     automation = kc.by_client_id("cap-automation-dispatch")
@@ -318,6 +327,7 @@ def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
         "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
         "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET": "ai-core-reader-secret",
         "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
     }
     with pytest.raises(
@@ -338,6 +348,7 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
         "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET": "ai-core-reader-secret",
         "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
     }
     with pytest.raises(
@@ -373,6 +384,11 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
         declarations["cap-core-schedule-activation-facts-reader"]
         == CORE_SCHEDULE_READER_SCOPES
     )
+    assert declarations["cap-simulator-history-vision-reader"] == {
+        VISION_OBSERVATION_SCOPE
+    }
+    assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
+    assert VISION_OBSERVATION_SCOPE not in declarations["cap-simulator-history"]
 
 
 def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
@@ -386,6 +402,7 @@ def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
     assert scopes[BFF_ORDER_QUERY_SCOPE] == "manufacturing-core"
     assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
     assert scopes[AI_TWIN_SCOPE] == "digital-twin-service"
+    assert scopes[VISION_OBSERVATION_SCOPE] == "vision-service"
 
 
 def test_core_scope_is_removed_only_after_dedicated_reader_readback() -> None:

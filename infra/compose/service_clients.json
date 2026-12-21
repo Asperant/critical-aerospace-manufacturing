@@ -14,6 +14,11 @@
       "description": "Read the Twin scheduling snapshot under CHG-100"
     },
     {
+      "name": "vision:inspection-observation:read",
+      "audience": "vision-service",
+      "description": "Read immutable existing Vision observations for M3 history under CHG-120"
+    },
+    {
       "name": "core:facility-state:read",
       "audience": "manufacturing-core",
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
@@ -92,6 +97,13 @@
         "client_id": "cap-ai-core-reader",
         "scopes": ["core:order-query:read"]
       }
+    },
+    {
+      "client_id": "cap-simulator-history-vision-reader",
+      "name": "CHG-120 authenticated M3 Vision observation reader",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
+      "optional_scopes": ["vision:inspection-observation:read"],
+      "excluded_default_scopes": ["email", "profile", "roles"]
     },
     {
       "client_id": "cap-operations-bff",

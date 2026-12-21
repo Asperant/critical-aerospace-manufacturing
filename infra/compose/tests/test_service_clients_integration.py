@@ -44,6 +44,7 @@ BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+VISION_OBSERVATION_SCOPE = "vision:inspection-observation:read"
 AI_CORE_QUERY_SCOPE = "core:order-query:read"
 AI_TWIN_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
 CORE_SCHEDULE_FACTS_SCOPE_AUDIENCES = {
@@ -177,6 +178,12 @@ def core_schedule_activation_facts_reader() -> tuple[str, str]:
     ), required("CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET")
 
 
+def simulator_history_vision_reader() -> tuple[str, str]:
+    return required("CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_ID"), required(
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET"
+    )
+
+
 def operations_bff() -> tuple[str, str]:
     return required("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_ID"), required(
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
@@ -279,6 +286,17 @@ def test_core_schedule_reader_gets_one_exact_read_capability(
     ).verify(body["access_token"])
     assert principal.client_id == "cap-core-schedule-activation-facts-reader"
     assert principal.scopes == frozenset({scope})
+
+
+def test_vision_history_reader_gets_only_the_exact_vision_read_capability() -> None:
+    status, body = token(*simulator_history_vision_reader(), VISION_OBSERVATION_SCOPE)
+    assert status == 200
+    principal = verifier(
+        audience="vision-service",
+        allowed_clients=frozenset({"cap-simulator-history-vision-reader"}),
+    ).verify(body["access_token"])
+    assert principal.client_id == "cap-simulator-history-vision-reader"
+    assert principal.scopes == frozenset({VISION_OBSERVATION_SCOPE})
 
 
 def test_operations_bff_transport_queries_live_core_with_bound_context() -> None:
@@ -495,6 +513,8 @@ def test_twin_cannot_obtain_or_use_the_dispatch_capability() -> None:
     [
         (schedule_activation, SIMULATOR_IDENTITY_SCOPE),
         (simulator_history, SCHEDULE_ACTIVATION_SCOPE),
+        (simulator_history_vision_reader, SIMULATOR_IDENTITY_SCOPE),
+        (simulator_history, VISION_OBSERVATION_SCOPE),
     ],
 )
 def test_authorized_clients_cannot_request_the_other_principals_capability(

@@ -1776,6 +1776,22 @@ still requires the distinct authenticated MANUFACTURING_OPERATIONS human
 approval before activation. See `09_change/CHG-121.yaml` for exact bindings,
 conditions and evidence requirements.
 
+## CHG-120 — authenticated read-only Vision observations for M3 history
+
+CHG-120 records the project owner's CHG-116 decision under a collision-free
+canonical identifier because CHG-116 is already allocated in the registry to
+unrelated host-control work. It authorizes the dedicated
+`cap-simulator-history-vision-reader` identity with only the `vision-service`
+audience and `vision:inspection-observation:read` capability. The operation reads
+existing immutable observations and requires exact observation/contract, component,
+route-visit, world/run/branch, pipeline provenance and timestamp bindings. Operation
+identity and revision remain independently bound through canonical Core/Simulator
+route-visit history; Vision must not infer an operation from route ordering. No
+artifact bytes, Oracle values, labels, inspection disposition, mutation or protected
+action authority is granted. Existing Core-only `cap-simulator-history` authority is
+unchanged. This change record does not claim producer deployment, eligible M3 data,
+live Keycloak readback or runtime acceptance.
+
 ## CHG-118 — register a dedicated AI Core Order Query reader identity
 
 CHG-118 authorizes the separate `cap-ai-core-reader` client-credentials
