@@ -301,6 +301,117 @@ def test_operations_bff_transport_queries_live_core_with_bound_context() -> None
         client.query(wrong_world)
 
 
+def test_authenticated_operations_bff_route_queries_live_core() -> None:
+    """Join real service auth/Core HTTP with the session-gated BFF route."""
+    from contextlib import suppress
+
+    from fastapi import FastAPI, Request
+    from fastapi.responses import JSONResponse
+    from fastapi.testclient import TestClient
+    from opentelemetry import trace
+    from opentelemetry.sdk.trace import TracerProvider
+    from operations_bff.config import COOKIE_NAME, SessionConfig
+    from operations_bff.core_order_query import CoreOrderQueryHTTPClient
+    from operations_bff.core_query_route import mount_core_order_query_route
+    from operations_bff.errors import BffError
+    from operations_bff.session import (
+        AuthenticatedIdentity,
+        InMemorySessionStore,
+        SessionManager,
+    )
+
+    status, body = token(*operations_bff(), BFF_ORDER_QUERY_SCOPE)
+    assert status == 200
+    principal = verifier(allowed_clients=frozenset({"cap-operations-bff"})).verify(
+        body["access_token"]
+    )
+    assert principal.client_id == "cap-operations-bff"
+    assert principal.scopes == frozenset({BFF_ORDER_QUERY_SCOPE})
+
+    with suppress(Exception):
+        trace.set_tracer_provider(TracerProvider())
+    now = datetime.now(UTC).replace(microsecond=0)
+    sessions = SessionManager(InMemorySessionStore(), SessionConfig())
+    app = FastAPI()
+
+    @app.middleware("http")
+    async def set_correlation(request: Request, call_next):
+        request.state.correlation_id = "bff-live-correlation-001"
+        return await call_next(request)
+
+    @app.exception_handler(BffError)
+    def render_bff_error(_request: Request, error: BffError) -> JSONResponse:
+        return JSONResponse(
+            error.envelope("bff-live-correlation-001"), status_code=error.status
+        )
+
+    mount_core_order_query_route(
+        app,
+        sessions=sessions,
+        client=CoreOrderQueryHTTPClient(
+            base_url=required("CAP_CORE_URL"),
+            token_provider=_RealServiceToken(body["access_token"]),
+            client=httpx.Client(),
+        ),
+        core_world_id="DEMO-WORLD",
+        clock=lambda: now,
+    )
+
+    authorized = TestClient(app)
+    session = sessions.create(
+        AuthenticatedIdentity(
+            "integration-user", "Integration Operator", ("auditor",), "DEMO"
+        ),
+        now,
+    )
+    authorized.cookies.set(COOKIE_NAME, session.session_id)
+    response = authorized.get("/v1/core/worlds/DEMO-WORLD/orders/DEMO-ORDER-001")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["data"]["order"]["id"] == "DEMO-ORDER-001"
+    context = payload["context"]
+    assert context["world_id"] == "DEMO-WORLD"
+    assert context["correlation_id"] == "bff-live-correlation-001"
+    assert context["causation_id"] is None
+    assert context["trace_id"] != context["correlation_id"]
+    assert context["traceparent"].split("-")[1] == context["trace_id"]
+    source_at = datetime.fromisoformat(
+        context["source_timestamp"].replace("Z", "+00:00")
+    )
+    processed_at = datetime.fromisoformat(
+        context["core_processed_at"].replace("Z", "+00:00")
+    )
+    assert source_at.utcoffset() == UTC.utcoffset(source_at)
+    assert processed_at >= source_at
+
+    anonymous = TestClient(app)
+    assert (
+        anonymous.get("/v1/core/worlds/DEMO-WORLD/orders/DEMO-ORDER-001").status_code
+        == 401
+    )
+
+    unauthorized_session = sessions.create(
+        AuthenticatedIdentity(
+            "integration-outsider", "Outsider", ("platform-admin",), "DEMO"
+        ),
+        now,
+    )
+    unauthorized = TestClient(app)
+    unauthorized.cookies.set(COOKIE_NAME, unauthorized_session.session_id)
+    assert (
+        unauthorized.get("/v1/core/worlds/DEMO-WORLD/orders/DEMO-ORDER-001").status_code
+        == 403
+    )
+
+    forged = authorized.get(
+        "/v1/core/worlds/DEMO-WORLD/orders/DEMO-ORDER-001",
+        headers={"X-Actor-ID": "integration-admin"},
+    )
+    assert forged.status_code == 400
+    wrong_world = authorized.get("/v1/core/worlds/OTHER-WORLD/orders/DEMO-ORDER-001")
+    assert wrong_world.status_code == 400
+
+
 def test_operations_bff_cannot_obtain_other_capabilities() -> None:
     for scope in (DISPATCH_SCOPE, SCHEDULE_ACTIVATION_SCOPE, SIMULATOR_IDENTITY_SCOPE):
         status, body = token(*operations_bff(), scope)
