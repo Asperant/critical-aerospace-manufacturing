@@ -54,7 +54,8 @@ async def compose_authenticated_ai_tool_runtime(
     core_base_url: str,
     twin_base_url: str,
     twin_audience: str,
-    credentials: ScopedTokenIssuer,
+    core_credentials: ScopedTokenIssuer,
+    twin_credentials: ScopedTokenIssuer,
     trace_headers: TraceHeaders,
     authorizer: Authorizer,
     simulator: CounterfactualSimulationClient | None = None,
@@ -72,14 +73,14 @@ async def compose_authenticated_ai_tool_runtime(
     try:
         core = CoreOrderQueryHttpClient(
             base_url=core_base_url,
-            credentials=credentials,
+            credentials=core_credentials,
             http_client=core_http_client,
         )
         clients.append(core)
         twin = TwinSchedulingSnapshotHttpClient(
             base_url=twin_base_url,
             audience=twin_audience,
-            credentials=credentials,
+            credentials=twin_credentials,
             trace_headers=trace_headers,
             http_client=twin_http_client,
         )

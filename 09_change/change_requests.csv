@@ -102,4 +102,5 @@ CHG-112,"Multi-active advisory queue, structured failure telemetry, scoped recon
 CHG-113,"Multi-agent execution lease model, per-WP locking, and lease-aware AUTO_NEXT",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-115,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-116,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
 CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
