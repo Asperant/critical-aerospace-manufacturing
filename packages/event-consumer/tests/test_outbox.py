@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from cap_event_consumer.outbox import EventOutbox
@@ -39,7 +39,7 @@ def test_read_event_uses_a_read_only_exact_event_lookup() -> None:
     }
     connection = FakeConnection(row)
     actual = EventOutbox("vision", "inspection_observation_outbox").read_event(
-        lambda: connection, event_id="observation-1"
+        cast(Any, lambda: connection), event_id="observation-1"
     )
     assert actual == row
     assert connection.calls[0] == ("SET TRANSACTION READ ONLY", ())
@@ -50,16 +50,16 @@ def test_read_event_returns_missing_without_claiming_or_mutating() -> None:
     connection = FakeConnection(None)
     assert (
         EventOutbox("vision", "inspection_observation_outbox").read_event(
-            lambda: connection, event_id="missing"
+            cast(Any, lambda: connection), event_id="missing"
         )
         is None
     )
     assert len(connection.calls) == 2
-    assert all("UPDATE" not in statement for statement, _ in connection.calls)
+    assert all("UPDATE" not in str(statement) for statement, _ in connection.calls)
 
 
 def test_read_event_rejects_blank_identity() -> None:
     with pytest.raises(ValueError, match="event ID is required"):
         EventOutbox("vision", "inspection_observation_outbox").read_event(
-            lambda: FakeConnection(None), event_id="  "
+            cast(Any, lambda: FakeConnection(None)), event_id="  "
         )
