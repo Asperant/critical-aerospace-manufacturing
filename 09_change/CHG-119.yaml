@@ -1,0 +1,20 @@
+CHG-119:
+  title: Harden cross-profile heavy-workload admission locking, post-lock preflight, subprocess lifetime, and crash recovery
+  trigger: Final resource-management audit required root-protected /run/cap-heavy-admission lock inode, no env-var bypass, post-lock preflight re-check, entrypoint wiring, and SIGKILL crash recovery tests.
+  reason: Ensure all four developer profiles and concurrent agents share one tamper-resistant heavy-workload admission gate on shared rotational storage without affecting WP HARD START eligibility.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-057
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in CHG-117 continuation (2026-12-21).
+  conditions:
+    - Resource admission never acts as a canonical WP HARD START blocker.
+    - No fixed global agent-count limit; slot concurrency adapts to observed host resource state.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]
