@@ -1473,6 +1473,9 @@ def verify_policy_sources(policy):
 def main():
     global q
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    profile = None
+    wp = None
+    target = 'UNKNOWN'
     try:
         need(os.geteuid()==0 and len(sys.argv)==4, 'INVALID_INVOCATION')
         if q is None: q=load_support()
@@ -1515,8 +1518,32 @@ def main():
         q.emit(result,key)
         return 0
     except Denied as exc:
+        try:
+            import importlib.util as _iu
+            _spec = _iu.spec_from_file_location('cap_telemetry', '/usr/local/libexec/telemetry.py')
+            if _spec and _spec.loader:
+                _tel = _iu.module_from_spec(_spec)
+                _spec.loader.exec_module(_tel)
+                _tel.record_failure(operation=target if 'target' in locals() else 'UNKNOWN',
+                                    profile=profile if 'profile' in locals() else None,
+                                    wp_id=wp if 'wp' in locals() else None,
+                                    result='DENIED', reason_code=exc.code)
+        except Exception:
+            pass
         print(json.dumps({'result':'DENIED','reason_code':exc.code},sort_keys=True))
     except Exception:
+        try:
+            import importlib.util as _iu
+            _spec = _iu.spec_from_file_location('cap_telemetry', '/usr/local/libexec/telemetry.py')
+            if _spec and _spec.loader:
+                _tel = _iu.module_from_spec(_spec)
+                _spec.loader.exec_module(_tel)
+                _tel.record_failure(operation=target if 'target' in locals() else 'UNKNOWN',
+                                    profile=profile if 'profile' in locals() else None,
+                                    wp_id=wp if 'wp' in locals() else None,
+                                    result='UNAVAILABLE', reason_code='EVIDENCE_OR_SERVICE_UNAVAILABLE')
+        except Exception:
+            pass
         print('{"result":"UNAVAILABLE","reason_code":"EVIDENCE_OR_SERVICE_UNAVAILABLE"}')
     return 2
 

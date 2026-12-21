@@ -319,8 +319,40 @@ def startability_from_view(view: dict[str, Any], wp_id: str) -> dict[str, Any]:
 
 
 def evaluate_startability(project: Any, wp_id: str) -> dict[str, Any]:
-    """Evaluate startability without any execution-plane or evidence input."""
-    return startability_from_view(project_view(project), wp_id)
+    """Evaluate startability for a single WP without scanning all 180 WPs."""
+    from .queries import context
+
+    matches = [w for w in project.catalog.work_packages if w.id == wp_id]
+    if len(matches) != 1:
+        return startability_from_view({"cards": {}}, wp_id)
+    if project.catalog.dependencies is None:
+        return {
+            "schema_version": "cap-startability-v1",
+            "wp_id": wp_id,
+            "result": "BLOCK",
+            "blockers": ["CANONICAL_CATALOG_INVALID"],
+            "advisories": [],
+        }
+    wp = matches[0]
+    data = context(project, wp.id)
+    view = {
+        "cards": {
+            wp.id: {
+                "owner": wp.primary_owner.canonical_name,
+                "scheduled": bool(data["cycle_ids"]),
+                "scope_known": wp.scope_class is not None,
+                "edges": [
+                    {
+                        "id": edge["id"],
+                        "semantics": edge["semantics"],
+                        "status": edge["status"],
+                    }
+                    for edge in data["dependency_edges"]
+                ],
+            }
+        }
+    }
+    return startability_from_view(view, wp_id)
 
 
 def validate_preferences(project: Any, policy: dict[str, Any]) -> list[str]:
