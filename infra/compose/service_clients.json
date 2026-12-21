@@ -16,7 +16,7 @@
     {
       "name": "vision:inspection-observation:read",
       "audience": "vision-service",
-      "description": "Read immutable existing Vision observations for M3 history under CHG-120"
+      "description": "Read immutable existing Vision observations for M3 history under CHG-122"
     },
     {
       "name": "core:facility-state:read",
@@ -100,7 +100,7 @@
     },
     {
       "client_id": "cap-simulator-history-vision-reader",
-      "name": "CHG-120 authenticated M3 Vision observation reader",
+      "name": "CHG-122 authenticated M3 Vision observation reader",
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
       "optional_scopes": ["vision:inspection-observation:read"],
       "excluded_default_scopes": ["email", "profile", "roles"]

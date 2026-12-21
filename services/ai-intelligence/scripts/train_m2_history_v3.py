@@ -351,5 +351,22 @@ def main() -> int:
     return 0
 
 
+def _with_heavy_admission(fn):
+    import importlib.util as _ilu
+    from pathlib import Path
+
+    pf = Path("/usr/local/libexec/resource_preflight.py")
+    if pf.is_file():
+        spec = _ilu.spec_from_file_location("cap_resource_preflight", str(pf))
+        if spec and spec.loader:
+            mod = _ilu.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            with mod.heavy_workload_admission(
+                label=Path(__file__).stem, timeout_seconds=60.0
+            ):
+                return fn()
+    return fn()
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_with_heavy_admission(main))
