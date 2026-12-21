@@ -110,19 +110,19 @@
     },
     {
       "path": "docs/03_Requirements_Traceability_Matrix.md",
-      "sha256": "a02793628efd0b9c57f9667dae5c8332b823c1a2bf6246b6e9a799fa471d0ca0"
+      "sha256": "48862cc0f0b2dd191bc2a6f3bf760471b56dfcb4ccd3ab03cfa64fa8136cebb2"
     },
     {
       "path": "traceability/trace_edges.yaml",
-      "sha256": "886ccd6eb2bfef3ff367926a6c8b019416e5ed83ead96acc0adc59de0de8e082"
+      "sha256": "22c0a3519d0ecae7791d53b441bf6bced703572640d6ba60ace06a78e62916bb"
     },
     {
       "path": "traceability/generated/evidence_coverage.csv",
-      "sha256": "29efadb052251e6c0d5371947388545aff5bfb1c787f64bf7b38ca1ae397abbd"
+      "sha256": "2f73db5c0e926b2e218bb490c340ad6e12e29fb936f15fad966767b21ad21dec"
     },
     {
       "path": "traceability/generated/requirements.csv",
-      "sha256": "e61cb77af6e40c60f448e23079cc60f8f4bf5a91c0a89ea28071c3834e2bd808"
+      "sha256": "e1c3249405b144b1747c6f415187ceb019a7ea834d5d6b50cafcc598c1441d84"
     },
     {
       "path": "evidence/WP-TWIN-001/RUN-TWIN-001-CURRENT-MAIN-9D387021-20261219.json",
