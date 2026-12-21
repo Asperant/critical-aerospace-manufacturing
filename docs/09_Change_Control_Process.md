@@ -1628,6 +1628,26 @@ role, or enable activation. Automation-owned durable workflow storage and
 authenticated request/decision adapters remain required before a real pending
 approval can be surfaced to a human.
 
+## CHG-109 — keep operation identity outside Core dispatch policy facts
+
+CHG-109 adds `core.dispatch-policy-facts.v2` for the trusted DispatchLot policy
+reader. Core reports its authoritative lot revision, lifecycle state and execution state
+separately, hold, route identity and revision, and active-schedule binding. Routine
+dispatch context requires RELEASED or IN_PRODUCTION lifecycle and QUEUED execution. It reports no current source revision or
+operation: the canonical Core model has no current-operation pointer, so deriving one
+from route order or another producer would manufacture authority.
+
+Scheduler and Simulator retain their independent operation identity and revision
+facts. Automation checks Scheduler and Simulator operation identity/revision equality,
+checks the Validator's operation revision against Scheduler evidence, and checks
+Core's route identity/revision across all producer bindings. Core-to-Simulator lot
+revision correspondence remains an explicit reference and does not equate their
+independent revisions. The existing v1 contract remains unchanged. Scheduler and Validator source revisions
+are checked against Core's activated source binding; Core does not claim an external
+current-source revision. Authenticated runtime acceptance remains denied until the
+Core v2 producer and every consumer pass exact binding, freshness and negative-path
+verification.
+
 ## CHG-104 — assign serving of promoted Vision ModelPackages to WP-VIS-007
 
 CHG-104 makes WP-VIS-007 the work package that produces DEP-060's unblock
@@ -1666,3 +1686,103 @@ Selection rules:
 - Every run, including failed runs, is tracked in MLflow.
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
+
+## CHG-107 — authenticated AI invocation and durable approval application boundaries
+
+CHG-107 authorizes versioned inbound application contracts and implementations
+for the existing AI and HITL components. AI callers must be authenticated by the
+existing Keycloak issuer. Human ActorContext is derived only from a verified
+human principal or a separately verified, audience-bound delegation assertion;
+request-body identities, roles, permissions and approval claims are never trusted.
+AI remains READ, SIMULATE and PROPOSE only.
+
+The HITL service exposes immutable approval requests, human decisions and
+Core-scoped verification/consumption interfaces. Automation is the only request
+producer. Human identity and roles are verified at the BFF/HITL boundary; the BFF
+is not the request producer. Requests bind exact proposal/action/target revisions,
+WorldID, run, branch, policy, required authority/quorum, expiry and idempotency.
+Decisions are append-only and replay protected. Verification, consumption, Core
+execution and effect verification remain separate facts.
+
+Browser requests enter through Operations BFF. It signs a short-lived
+Ed25519 `cap.actor-context.v1` assertion only from a current server-side
+Keycloak-authenticated session. The signed assertion binds subject, verified
+roles, service audience, WorldID, run, branch, correlation ID, issue/expiry and
+one-time jti; AI and HITL verify the BFF public key and their exact audience.
+Raw Keycloak tokens and request-body identity claims are not forwarded.
+
+Exact grants are: Operations BFF → AI Intelligence (`ai:agent-run:create`);
+Operations BFF → HITL (`hitl:approval:read`, `hitl:approval:decide`);
+Automation → HITL (`hitl:approval:create`); Core → HITL
+(`hitl:approval:verify`, `hitl:approval:consume`). Existing
+`cap-ai-intelligence` receives no HITL grant. These exact client, audience and
+scope bindings must pass live identity-provider readback before acceptance.
+CHG-106's Core reader boundary remains intact. The change enables independent
+consumer implementation but does not declare any dependency or WP accepted.
+
+## CHG-114 — bind authenticated Operations BFF Order Query and HTTP context propagation
+
+CHG-114 authorizes one dedicated `cap-operations-bff` client-credentials
+capability at the existing `cap-platform` issuer, audience `manufacturing-core`,
+and exact `core:order-query:read` scope. Its only permitted operation is the
+existing read-only `core.order-query` v1 query. It does not reuse or broaden the
+AI, Twin, or Automation identities and grants no mutation, approval, dispatch,
+schedule-activation, or protected-execution permission.
+
+The BFF must validate and authorize its authenticated user session before using
+this service identity. The browser never receives or forwards the service
+credential. This query has no per-user Core row policy; the BFF admits only the
+documented manufacturing business/read-only personas, binds the exact world,
+and rejects anonymous, roleless, infrastructure-only, or spoofed actor input.
+No actor or role header is treated as Core authorization evidence.
+
+The additive internal `bff.core-order-query-context.v1` HTTP binding carries the
+exact world route, BFF-generated correlation ID, optional trusted causation ID,
+W3C `traceparent`, and a BFF-generated UTC source timestamp. Trace identity
+remains distinct from correlation identity. Core derives the calling service
+identity only from verified token claims and creates its own processing time;
+source and processing timestamps are not substituted for each other. Missing,
+malformed, unauthorized, or cross-world bindings fail closed.
+
+The change is limited to WP-UI-001's BFF adapter, the existing Core Order Query
+HTTP adapter, exact service-client catalog/runtime wiring, and associated tests.
+Live authenticated acceptance still requires exact Keycloak readback and the
+supported BFF/Core runtime. No acceptance or lifecycle completion is implied by
+this approval alone.
+
+## CHG-115 — grant cap-ai-intelligence exact read-only Core Order Query access
+
+CHG-115 adds the existing `core:order-query:read` capability to the distinct
+`cap-ai-intelligence` client at audience `manufacturing-core`. Its only permitted
+operation is the existing read-only `core.order-query` v1 query. The grant adds no
+route or query fields and conveys no mutation, approval, dispatch, protected
+execution or wildcard authority. The BFF and AI service identities remain separate.
+
+The grant uses the existing `cap-platform` issuer and server-side client
+credentials. Exact Keycloak claims and live positive/negative requests remain
+required for runtime acceptance; catalog registration alone does not establish
+DEP-067 integration readiness or WP acceptance.
+
+## CHG-118 — register a dedicated AI Core Order Query reader identity
+
+CHG-118 authorizes the separate `cap-ai-core-reader` client-credentials
+identity at the existing `cap-platform` Keycloak issuer, audience
+`manufacturing-core`, and exact `core:order-query:read` scope. Its only
+permitted operation is the existing read-only `core.order-query` v1 query.
+The project owner explicitly selected this identity so the existing
+`cap-ai-intelligence` service identity does not receive or gain an unrelated
+Core permission. The AI-to-Twin grant remains governed separately by CHG-100.
+This owner direction supersedes CHG-115's `cap-ai-intelligence` client binding
+for this grant; the CHG-115 scope must be removed from that client's canonical
+catalog entry and registered only for `cap-ai-core-reader`.
+
+Core derives the calling service and authority only from verified issuer,
+audience, authorized client and exact scope claims. Expired, malformed, wrong
+issuer/audience/client/scope, unauthorized-world or otherwise invalid requests
+fail closed. This grant cannot authorize Core mutations, protected execution,
+approval, dispatch, schedule activation or other Core operations.
+
+Catalog changes and client-credential provisioning require coordination with
+WP-SEC-001/WP-SEC-002. Exact live Keycloak readback and authenticated AI-to-Core
+runtime acceptance remain required before integration acceptance; this change
+does not assert that either has occurred.

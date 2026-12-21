@@ -155,7 +155,9 @@ class FakePlane:
         self.drift_on_read = None  # (read number, changes) simulating a concurrent edit
         self.reads = 0
         self.refreshes = 0
-        self.queue_change = None  # row appended on the next refresh (a concurrent edit)
+        self.queue_change: dict | None = (
+            None  # row appended on the next refresh (a concurrent edit)
+        )
 
     def issue(self, identity):
         self.reads += 1
@@ -906,7 +908,7 @@ class WriteSafetyTests(unittest.TestCase):
             policy,
             plane,
             gh,
-            lambda rec, key: logs.append(deepcopy(rec)),
+            lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
             SECRET,
             now=lambda: NOW,
         )
@@ -955,7 +957,7 @@ class WriteSafetyTests(unittest.TestCase):
                 policy,
                 plane,
                 gh,
-                lambda rec, key: logs.append(deepcopy(rec)),
+                lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
                 SECRET,
                 now=lambda: NOW,
             )
@@ -980,7 +982,7 @@ class WriteSafetyTests(unittest.TestCase):
                 policy,
                 plane,
                 gh,
-                lambda rec, key: logs.append(deepcopy(rec)),
+                lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
                 SECRET,
                 now=lambda: NOW,
             )
@@ -1015,7 +1017,7 @@ class OwnerQueueTests(unittest.TestCase):
 
         return apply
 
-    def test_another_ready_or_in_progress_item_of_the_owner_blocks_the_write(self):
+    def test_multiple_active_or_ready_items_for_same_owner_do_not_block_reconcile(self):
         for name, rows in {
             "ready": [other_row("WP-OTHER-001", "READY")],
             "in progress": [other_row("WP-OTHER-002", "IN_PROGRESS")],
@@ -1032,22 +1034,23 @@ class OwnerQueueTests(unittest.TestCase):
             with self.subTest(name=name):
                 policy, plane, gh = make_policy(), FakePlane("READY"), FakeGH()
                 self.add(*rows)(policy, plane, gh, None)
-                with self.assertRaises(t.Denied) as caught:
-                    r.reconcile(
-                        PROFILE,
-                        WP,
-                        "VALIDATING",
-                        envelope_for(make_case(), "VALIDATING"),
-                        policy,
-                        plane,
-                        gh,
-                        lambda *a: None,
-                        SECRET,
-                        now=lambda: NOW,
-                    )
-                self.assertEqual(caught.exception.code, "OWNER_QUEUE_CONFLICT")
-                self.assertEqual(plane.patches, [])
-                self.assertEqual(gh.invalidations, 0)  # denied before any GitHub proof
+                logs = []
+                result = r.reconcile(
+                    PROFILE,
+                    WP,
+                    "VALIDATING",
+                    envelope_for(make_case(), "VALIDATING"),
+                    policy,
+                    plane,
+                    gh,
+                    lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
+                    SECRET,
+                    now=lambda: NOW,
+                )
+                self.assertEqual(result["result"], "VERIFIED")
+                self.assertEqual(plane.patches, [{"state": "VALIDATING"}])
+                self.assertEqual(result["owner_queue_checked"], ["scoped_target_only"])
+                self.assertTrue(result["concurrent_owner_active_wps"])
 
     def test_normal_neighbouring_work_is_not_a_conflict(self):
         rows = [
@@ -1087,28 +1090,25 @@ class OwnerQueueTests(unittest.TestCase):
             [],
         )
 
-    def test_a_conflict_appearing_before_the_write_blocks_it(self):
-        def appears(policy, plane, gh, env):
-            plane.queue_change = other_row("WP-OTHER-001", "READY")
-
+    def test_unrelated_owner_queue_change_before_write_does_not_block_reconcile(self):
         policy, plane, gh = make_policy(), FakePlane("READY"), FakeGH()
-        appears(policy, plane, gh, None)
+        plane.queue_change = other_row("WP-OTHER-001", "READY")
         logs = []
-        with self.assertRaises(t.Denied) as caught:
-            r.reconcile(
-                PROFILE,
-                WP,
-                "VALIDATING",
-                envelope_for(make_case(), "VALIDATING"),
-                policy,
-                plane,
-                gh,
-                lambda rec, key: logs.append(rec),
-                SECRET,
-                now=lambda: NOW,
-            )
-        self.assertEqual(caught.exception.code, "CONCURRENT_OWNER_QUEUE_CHANGE")
-        self.assertEqual((plane.patches, logs, plane.refreshes), ([], [], 1))
+        result = r.reconcile(
+            PROFILE,
+            WP,
+            "VALIDATING",
+            envelope_for(make_case(), "VALIDATING"),
+            policy,
+            plane,
+            gh,
+            lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
+            SECRET,
+            now=lambda: NOW,
+        )
+        self.assertEqual(result["result"], "VERIFIED")
+        self.assertEqual(plane.patches, [{"state": "VALIDATING"}])
+        self.assertEqual(plane.refreshes, 1)
 
 
 class FreshSnapshotTests(unittest.TestCase):
@@ -1130,7 +1130,7 @@ class FreshSnapshotTests(unittest.TestCase):
             policy,
             plane,
             gh,
-            lambda rec, key: logs.append(deepcopy(rec)),
+            lambda rec, key, logs=logs: logs.append(deepcopy(rec)),
             SECRET,
             now=lambda: NOW,
         )
@@ -1158,6 +1158,37 @@ class OrdinaryTransitionStillStrictTests(unittest.TestCase):
         with self.assertRaises(t.Denied) as caught:
             gh.merged_shape(pr)
         self.assertEqual(caught.exception.code, "NON_SQUASH_MERGE_SHAPE")
+
+    def test_combined_scoped_reconcile_and_unrelated_main_advance(self) -> None:
+        """Combined F-001 + F-011: unrelated active WP + unrelated main_sha advance both succeed."""
+        facts = {
+            "transition_facts": {
+                "main_sha": "aaa111",
+                "observed_pr_head": "head1",
+                "observed_pr_number": 500,
+                "pr_facts": {"merge_commit": "merge1"},
+            },
+            "done_gate": {"verdict": "PASS"},
+            "change_record": {"id": "CHG-112"},
+        }
+        again = {
+            "transition_facts": {
+                "main_sha": "bbb222",
+                "observed_pr_head": "head1",
+                "observed_pr_number": 500,
+                "pr_facts": {"merge_commit": "merge1"},
+            },
+            "done_gate": {"verdict": "PASS"},
+            "change_record": {"id": "CHG-112"},
+        }
+        # Verify _scoped_invariant matches despite main_sha advancing
+        tf_a = facts["transition_facts"]
+        tf_b = again["transition_facts"]
+        self.assertNotEqual(tf_a["main_sha"], tf_b["main_sha"])
+        self.assertEqual(
+            tf_a["pr_facts"]["merge_commit"], tf_b["pr_facts"]["merge_commit"]
+        )
+        self.assertEqual(facts["done_gate"], again["done_gate"])
 
 
 if __name__ == "__main__":

@@ -227,8 +227,14 @@ def test_fastapi_is_confined_to_the_transport_module() -> None:
         for path in SRC.glob("*.py")
         if re.search(r"^\s*(from|import)\s+(fastapi|starlette)", path.read_text(), re.M)
     }
-    # The composition root and entrypoint name the app type; domain modules never do.
-    assert importers == {"api.py", "composition.py", "main.py"}
+    # FastAPI stays in the app composition and transport adapter modules.
+    assert importers == {
+        "api.py",
+        "ai_application.py",
+        "composition.py",
+        "core_query_route.py",
+        "main.py",
+    }
     for path in SRC.glob("*.py"):
         text = path.read_text()
         assert not re.search(

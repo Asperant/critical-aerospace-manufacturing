@@ -42,7 +42,10 @@ BINDING: dict[str, object] = {
     "recovery_plan_content_digest": "sha256:" + "a" * 64,
     "schedule_candidate_id": "candidate-2",
     "target": "lot-3",
+    "target_revision": "core-r22",
     "world_id": "world-main",
+    "run_id": "fixture-run",
+    "branch_id": "fixture-branch",
     "base_revision": "core-r22",
     "decision_context_version": "context-9",
     "authority": AUTHORITY,
@@ -162,6 +165,8 @@ async def test_exact_approval_verifies_read_only_and_carries_bound_identity() ->
     result = await PostgresApprovalVerifier(db).verify(request(), now=NOW)
     assert result.approval_record_ids == ("approval-record-1",)
     assert result.approver_ids == ("keycloak:approver",)
+    assert result.requester_id == "keycloak:requester"
+    assert result.approver_roles == ("QUALITY_MANAGER",)
     assert result.authenticated_consumer_id == "core-service"
     assert len(db.executed) == 2 and all("INSERT" not in query for query in db.executed)
 
@@ -240,6 +245,7 @@ async def test_distinct_approver_quorum_is_enforced() -> None:
     db = FakeDatabase([[], [(one,), (second,)], []])
     result = await PostgresApprovalVerifier(db).verify(request(binding), now=NOW)
     assert result.approver_ids == ("keycloak:approver", "keycloak:approver-2")
+    assert result.approver_roles == ("QUALITY_MANAGER", "SAFETY_MANAGER")
 
     same_role = approval(
         binding_value=binding,

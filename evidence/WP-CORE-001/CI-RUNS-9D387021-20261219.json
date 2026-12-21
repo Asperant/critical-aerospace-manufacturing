@@ -1,0 +1,25 @@
+{
+  "schema": "cap.wp-ci-runs/v1",
+  "work_package": "WP-CORE-001",
+  "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+  "runs": [
+    {
+      "name": "ci",
+      "run_id": 50531366611,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50531366503,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "release",
+      "run_id": 50531366591,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    }
+  ]
+}

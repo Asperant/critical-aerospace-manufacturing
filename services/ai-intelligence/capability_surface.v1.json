@@ -27,14 +27,18 @@
   },
   "first_party_packages": [
     "ai_intelligence",
+    "cap_agent_run_store",
     "cap_artifacts",
     "cap_contracts",
-    "cap_rag_corpus_registry"
+    "cap_rag_corpus_registry",
+    "cap_service_auth"
   ],
   "third_party_modules": [
-    "huggingface_hub",
+    "fastapi",
     "httpx",
+    "huggingface_hub",
     "jsonschema",
+    "jwt",
     "psycopg",
     "pypdf",
     "qdrant_client",
@@ -45,11 +49,19 @@
     "huggingface_hub": "WP-RAG-002: immutable BAAI/bge-m3 revision download only, with an allow-listed artifact set and SHA-256 verification; no model-facing tool or arbitrary code execution.",
     "qdrant_client": "WP-RAG-002/004 vector retrieval: typed collection, payload-index, upsert and query_points calls; no SQL or shell surface and no model-facing tool.",
     "sentence_transformers": "WP-RAG-002: pinned BAAI/bge-m3 dense CPU encoding only; no provider call, tool dispatch, or protected action capability.",
-    "torch": "WP-RAG-002: pinned CPU tensor runtime for BAAI/bge-m3 embeddings; bounded threads/batches and no model-facing tool or protected action capability."
+    "torch": "WP-RAG-002: pinned CPU tensor runtime for BAAI/bge-m3 embeddings; bounded threads/batches and no model-facing tool or protected action capability.",
+    "fastapi": "CHG-107 / WP-AI-006: HTTP application boundary for the fixed deterministic SIGNAL_TRIAGE invocation only; no dynamic code, shell, provider, or mutation endpoint.",
+    "jwt": "CHG-107 / WP-AI-006: transitively used by cap-service-auth to verify the Keycloak service JWT; no signing credential or token issuance is present in the AI application."
   },
   "sql_boundaries": {
     "cap_rag_corpus_registry.registry": {
       "reason": "RAG corpus metadata persistence. Fixed parameterized statements only; runtime connections refuse administrative roles, require a separately owned schema without CREATE, and get table-level grants. No method accepts SQL text.",
+      "migration_functions": [
+        "migrate"
+      ]
+    },
+    "cap_agent_run_store.postgres": {
+      "reason": "CHG-107 / WP-AI-006 durable AgentRun provenance only. Fixed parameterized statements, isolated ai_intelligence schema, and runtime credential has no schema creation, administration, approval or Core mutation authority. No method accepts SQL text.",
       "migration_functions": [
         "migrate"
       ]

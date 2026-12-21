@@ -265,6 +265,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
     {"path": "services/ai-intelligence/tests/test_runtime_composition.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Explicit fixed-catalog composition with injected Core/Twin auth, trace and receiver policy; mocked transports, no live Keycloak acceptance", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
+    {"path": "services/ai-intelligence/tests/test_service_credentials.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Distinct exact AI Core-reader and Twin-reader client, audience, scope, and secret-env bindings; injected provider, no live Keycloak acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
     {"path": "tools/demo-runtime/tests/test_core_order_query_http.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Core order-query producer auth, world and unavailable-response boundary; injected verifier, no live Keycloak acceptance", "test_ids": [],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
     {"path": "services/ai-intelligence/tests/test_vision_rca_integration.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": [], "family_note": "Live SeaweedFS-backed Vision Observation to RCA evidence boundary integration; no performance claim", "test_ids": [],
@@ -324,6 +326,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI egress content inspection tests (WP-SEC-008)"}]},
     {"path": "services/ai-intelligence/tests/test_orchestrator_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-AI-005-002"],
      "family_note": "No-LLM triage executes within trusted orchestrator context and structured-output gates; no RCA task policy is inferred", "runs": [
-       {"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic baseline composition tests (WP-AI-005)"}]}
+       {"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic baseline composition tests (WP-AI-005)"}]},
+    {"path": "services/ai-intelligence/tests/test_application.py", "owner": "Asrın", "work_package": "WP-AI-006", "families": ["TEST-AUTH-NEG", "TEST-SEC-SVCID", "TEST-AI-OUTPUT"], "family_note": "Signed actor binding, exact service scope, idempotent store contract, deterministic baseline and fail-closed HTTP surface; injected token and storage ports, not live Keycloak or PostgreSQL acceptance", "test_ids": [],
+     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI authenticated application boundary tests (WP-AI-006)"}]}
   ]
 }

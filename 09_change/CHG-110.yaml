@@ -1,0 +1,27 @@
+CHG-110:
+  title: Unified acceptance evidence contract v2, scoped fingerprints, post-merge CI evidence automation, and idempotent auto-reconciler
+  trigger: PLANE_PROJECTCTL_AUDIT findings F-004 and F-006.
+  reason: >-
+    Eliminate split-brain DONE evaluation between projectctl check-done and Plane reconciliation,
+    prevent unrelated main updates from invalidating valid evidence via scoped fingerprints, and
+    automate trusted post-merge evidence generation without requiring evidence-only PRs.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-052
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in PLANE & PROJECTCTL Full Remediation Campaign (Phase 4).
+  conditions:
+    - Legacy v1 evidence remains supported during migration.
+    - Shadow-mode comparison must pass before production activation.
+    - Unsigned agent assertions are never accepted as authoritative CI evidence.
+  invariants_preserved:
+    - DONE fail-closed semantics and canonical human ownership.
+    - Required CI and branch protection enforcement.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

@@ -1,0 +1,94 @@
+import unittest
+
+import resource_preflight
+
+
+class ResourcePreflightTests(unittest.TestCase):
+    def test_ok_with_high_allocated_swap_but_zero_thrashing(self):
+        res = resource_preflight.evaluate_resources(
+            metrics_override={
+                "tmp_free_mb": 4000.0,
+                "tmp_inode_free": 500000,
+                "workspace_free_gb": 1000.0,
+                "mem_avail_mb": 8000.0,
+                "swap_allocated_pct": 92.0,
+                "swap_pages_per_sec": 0.0,
+                "io_psi_some_avg10": 5.0,
+                "io_psi_full_avg10": 1.0,
+                "mem_psi_some_avg10": 0.0,
+                "d_state_count": 0,
+            }
+        )
+        self.assertEqual(res["status"], "OK")
+        self.assertTrue(res["heavy_operations_allowed"])
+
+    def test_critical_on_io_psi_and_d_state(self):
+        res = resource_preflight.evaluate_resources(
+            metrics_override={
+                "tmp_free_mb": 3000.0,
+                "tmp_inode_free": 500000,
+                "workspace_free_gb": 1000.0,
+                "mem_avail_mb": 8000.0,
+                "swap_allocated_pct": 92.0,
+                "swap_pages_per_sec": 0.0,
+                "io_psi_some_avg10": 90.0,
+                "io_psi_full_avg10": 55.0,
+                "mem_psi_some_avg10": 0.0,
+                "d_state_count": 14,
+            }
+        )
+        self.assertEqual(res["status"], "CRITICAL")
+        self.assertFalse(res["heavy_operations_allowed"])
+        self.assertIn("IO_PSI_CRITICAL", res["criticals"])
+        self.assertIn("D_STATE_PROCESS_CRITICAL", res["criticals"])
+
+    def test_heavy_workload_admission_serializes_and_blocks_critical(self):
+        import tempfile
+        from pathlib import Path
+
+        import resource_preflight as rp
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "heavy.lock"
+            with rp.heavy_workload_admission(
+                label="unit-ok",
+                lock_path=lp,
+                timeout_seconds=1.0,
+                preflight_fn=lambda: {
+                    "heavy_operations_allowed": True,
+                    "criticals": [],
+                },
+            ) as pf:
+                self.assertTrue(pf["heavy_operations_allowed"])
+                with (
+                    self.assertRaises(rp.HeavyWorkloadDenied) as ctx,
+                    rp.heavy_workload_admission(
+                        label="unit-busy",
+                        lock_path=lp,
+                        timeout_seconds=0.2,
+                        preflight_fn=lambda: {
+                            "heavy_operations_allowed": True,
+                            "criticals": [],
+                        },
+                    ),
+                ):
+                    pass
+                self.assertIn("ADMISSION_BUSY", str(ctx.exception))
+
+            with (
+                self.assertRaises(rp.HeavyWorkloadDenied) as ctx2,
+                rp.heavy_workload_admission(
+                    label="unit-crit",
+                    lock_path=lp,
+                    preflight_fn=lambda: {
+                        "heavy_operations_allowed": False,
+                        "criticals": ["D_STATE_STALL"],
+                    },
+                ),
+            ):
+                pass
+            self.assertIn("RESOURCE_PRESSURE_CRITICAL", str(ctx2.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

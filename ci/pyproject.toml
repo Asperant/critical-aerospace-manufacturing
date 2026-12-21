@@ -15,12 +15,14 @@ dependencies = [
     "cap-approval-audit",
     "cap-approval-freshness",
     "cap-artifacts",
+    "cap-agent-run-store",
     "cap-service-auth",
     "cap-rag-corpus-registry",
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
     "vision-service",
     "ai-intelligence",
+    "operations-bff",
     "ruff==0.7.4",
     "pyright==1.1.389",
     "pytest==8.3.3",
@@ -62,12 +64,14 @@ cap-approval-binding = { path = "../packages/approval-binding", editable = true 
 cap-approval-audit = { path = "../packages/approval-audit", editable = true }
 cap-approval-freshness = { path = "../packages/approval-freshness", editable = true }
 cap-artifacts = { path = "../packages/artifacts", editable = true }
+cap-agent-run-store = { path = "../packages/agent-run-store", editable = true }
 cap-service-auth = { path = "../packages/service-auth", editable = true }
 cap-rag-corpus-registry = { path = "../packages/rag-corpus-registry", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }
 manufacturing-scheduler = { path = "../services/scheduler-service", editable = true }
 vision-service = { path = "../services/vision-service", editable = true }
 ai-intelligence = { path = "../services/ai-intelligence", editable = true }
+operations-bff = { path = "../services/operations-bff", editable = true }
 torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]

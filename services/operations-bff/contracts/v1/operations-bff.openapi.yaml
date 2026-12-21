@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   summary: Browser-facing contract; the only normal path from browser to backend.
   description: |
-    WP-UI-001 (DN-UI-BFFCON). Contract surface only: no runtime and no routes
-    of the web application are defined.
+    WP-UI-001 (DN-UI-BFFCON). Versioned browser contract with server-side
+    authenticated backend adapters.
     The BFF composes backend facts for display and owns no domain authority
     (BFF-INV-1..7). The browser reaches only this API: never the event broker,
     a database or a private service API. Actor identity comes from the
@@ -157,6 +157,39 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/Error"
+  /v1/core/worlds/{world_id}/orders/{order_id}:
+    get:
+      operationId: getCoreOrderQuery
+      summary: Read the canonical Core order closure for one world
+      description: >-
+        Requires an authenticated session and a documented manufacturing
+        business/read-only persona. The BFF authorizes the user before using
+        its dedicated read-only service credential. Actor identity is never
+        sent as a caller-controlled Core header. Correlation, W3C trace context,
+        source time and Core processing time remain distinct.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: world_id
+          in: path
+          required: true
+          schema: {type: string, pattern: "\\S"}
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, pattern: "\\S"}
+      responses:
+        "200":
+          description: Exact Core Order Query result with source and processing context.
+          content:
+            application/json:
+              schema:
+                $ref: "core-order-query-response.v1.schema.json"
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Error"}
   /v1/approvals:
     get:
       operationId: listApprovals

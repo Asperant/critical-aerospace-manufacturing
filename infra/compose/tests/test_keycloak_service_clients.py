@@ -23,6 +23,8 @@ from keycloak_service_clients import (  # noqa: E402
 
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
+BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
+AI_ORDER_QUERY_SCOPE = "core:order-query:read"
 SCHEDULING_FACTS_SCOPE = "core:scheduling-facts:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
@@ -40,6 +42,7 @@ ENV = {
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
     "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET": "policy-reader-secret",
+    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
 }
 BASE = "http://kc/admin/realms/cap-platform"
 
@@ -149,6 +152,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     kc = FakeKeycloak()
     changes = run(kc)
     assert changes == [
+        f"scope {BFF_ORDER_QUERY_SCOPE} created",
         f"scope {SCOPE} created",
         f"scope {SCHEDULING_FACTS_SCOPE} created",
         f"scope {DISPATCH_SCOPE} created",
@@ -165,9 +169,15 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-twin removed default profile",
         "client cap-twin removed default roles",
         "client cap-ai-intelligence created",
+        f"client cap-ai-intelligence granted optional {AI_ORDER_QUERY_SCOPE}",
         "client cap-ai-intelligence removed default email",
         "client cap-ai-intelligence removed default profile",
         "client cap-ai-intelligence removed default roles",
+        "client cap-operations-bff created",
+        f"client cap-operations-bff granted optional {BFF_ORDER_QUERY_SCOPE}",
+        "client cap-operations-bff removed default email",
+        "client cap-operations-bff removed default profile",
+        "client cap-operations-bff removed default roles",
         "client cap-automation-dispatch created",
         f"client cap-automation-dispatch granted optional {DISPATCH_SCOPE}",
         "client cap-automation-dispatch removed default email",
@@ -220,10 +230,15 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert kc.optional[policy_reader] == POLICY_READER_SCOPES
     assert SCHEDULING_FACTS_SCOPE not in kc.optional[policy_reader]
     assert not (kc.default[policy_reader] & {"email", "profile", "roles"})
+    operations_bff = kc.by_client_id("cap-operations-bff")
+    assert {k: kc.clients[operations_bff][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[operations_bff] == "fake-operations-bff-credential"
+    assert kc.optional[operations_bff] == {BFF_ORDER_QUERY_SCOPE}
+    assert not (kc.default[operations_bff] & {"email", "profile", "roles"})
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai] == "ai-secret"
-    assert kc.optional[ai] == set()
+    assert kc.optional[ai] == {AI_ORDER_QUERY_SCOPE}
     assert not (kc.default[ai] & {"email", "profile", "roles"})
     assert not (kc.default[ai] & {"email", "profile"})
     automation = kc.by_client_id("cap-automation-dispatch")
@@ -325,6 +340,7 @@ def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
     env = {
         "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
         "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
     }
     with pytest.raises(
         ReconcileError,
@@ -342,6 +358,7 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
     env = {
         "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
     }
     with pytest.raises(
         ReconcileError, match="CAP_KEYCLOAK_AI_CLIENT_SECRET is not set"
@@ -369,6 +386,8 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert "core:lot:dispatch" not in declarations["cap-automation-policy-reader"]
     assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
     assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
+    assert declarations["cap-operations-bff"] == {BFF_ORDER_QUERY_SCOPE}
+    assert declarations["cap-ai-intelligence"] == {AI_ORDER_QUERY_SCOPE}
 
 
 def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
@@ -379,6 +398,8 @@ def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
         "validator:schedule-evidence:read": "schedule-validator",
         "simulator:physical-state:read": "manufacturing-simulator",
     }
+    assert scopes[BFF_ORDER_QUERY_SCOPE] == "manufacturing-core"
+    assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
 
 
 def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:

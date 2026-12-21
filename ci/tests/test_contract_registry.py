@@ -267,6 +267,8 @@ def test_non_object_declaration_is_rejected(value: object) -> None:
 def test_repository_registry_loads_and_verifies() -> None:
     registry = Registry.load(REGISTRY_DIR)
     assert registry.contract_ids() == (
+        "ai.application-error.v1",
+        "ai.application-invocation.v1",
         "ai.evidence.v1",
         "ai.prediction.v1",
         "ai.recommendation.v1",
@@ -290,8 +292,12 @@ def test_repository_registry_loads_and_verifies() -> None:
         "core.scheduling-facts.v1",
         "core.scheduling-snapshot.v1",
         "core.simulator-identity-snapshot.v1",
+        "hitl.approval-decision.v1",
+        "hitl.approval-request.v1",
+        "hitl.approval-verification.v2",
         "scheduler.recovery-plan.v1",
         "scheduler.schedule-validation-evidence.v1",
+        "security.actor-context.v1",
         "simulator.decision-request.v1",
         "simulator.dispatch-intake.v1",
         "simulator.dispatch-outcome.v1",
