@@ -1628,6 +1628,26 @@ role, or enable activation. Automation-owned durable workflow storage and
 authenticated request/decision adapters remain required before a real pending
 approval can be surfaced to a human.
 
+## CHG-109 — keep operation identity outside Core dispatch policy facts
+
+CHG-109 adds `core.dispatch-policy-facts.v2` for the trusted DispatchLot policy
+reader. Core reports its authoritative lot revision, lifecycle state and execution state
+separately, hold, route identity and revision, and active-schedule binding. Routine
+dispatch context requires RELEASED or IN_PRODUCTION lifecycle and QUEUED execution. It reports no current source revision or
+operation: the canonical Core model has no current-operation pointer, so deriving one
+from route order or another producer would manufacture authority.
+
+Scheduler and Simulator retain their independent operation identity and revision
+facts. Automation checks Scheduler and Simulator operation identity/revision equality,
+checks the Validator's operation revision against Scheduler evidence, and checks
+Core's route identity/revision across all producer bindings. Core-to-Simulator lot
+revision correspondence remains an explicit reference and does not equate their
+independent revisions. The existing v1 contract remains unchanged. Scheduler and Validator source revisions
+are checked against Core's activated source binding; Core does not claim an external
+current-source revision. Authenticated runtime acceptance remains denied until the
+Core v2 producer and every consumer pass exact binding, freshness and negative-path
+verification.
+
 ## CHG-104 — assign serving of promoted Vision ModelPackages to WP-VIS-007
 
 CHG-104 makes WP-VIS-007 the work package that produces DEP-060's unblock
