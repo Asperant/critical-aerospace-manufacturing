@@ -31,21 +31,32 @@ function hasApprovalSummary(value: unknown): value is ApprovalSummary {
   return (
     isRecord(authority) &&
     typeof value.approval_request_id === "string" &&
-    typeof value.revision === "string" &&
-    ["PENDING", "APPROVED", "REJECTED", "EXPIRED", "SUPERSEDED"].includes(
-      String(value.status),
-    ) &&
-    typeof value.requester_actor_id === "string" &&
+    value.request_revision === 1 &&
+    typeof value.binding_sha256 === "string" &&
+    /^[0-9a-f]{64}$/.test(value.binding_sha256) &&
+    [
+      "PENDING",
+      "APPROVED",
+      "REJECTED",
+      "CHANGES_REQUESTED",
+      "REQUEST_ALTERNATIVE",
+      "EXPIRED",
+      "SUPERSEDED",
+      "CANCELLED",
+      "CONSUMED",
+    ].includes(String(value.status)) &&
+    typeof value.requester_id === "string" &&
     typeof value.created_at === "string" &&
     typeof value.expires_at === "string" &&
-    ["CURRENT", "STALE", "EXPIRED", "UNKNOWN"].includes(
-      String(value.freshness),
-    ) &&
     typeof binding.action_proposal_id === "string" &&
     typeof binding.proposal_revision === "string" &&
     typeof binding.target === "string" &&
+    typeof binding.target_revision === "string" &&
     typeof binding.world_id === "string" &&
+    typeof binding.run_id === "string" &&
+    typeof binding.branch_id === "string" &&
     typeof binding.base_revision === "string" &&
+    typeof binding.expected_revision === "string" &&
     typeof binding.decision_context_version === "string" &&
     typeof authority.risk_class === "string" &&
     typeof authority.policy_version === "string"
@@ -133,7 +144,10 @@ export async function getApproval(
     value.contract_version !== "bff.approval-detail.v1" ||
     !hasApprovalSummary(value.item) ||
     !Array.isArray(value.audit_records) ||
-    typeof value.consequence_summary !== "string"
+    !isRecord(value.presentation) ||
+    typeof value.presentation.summary !== "string" ||
+    typeof value.presentation.reason !== "string" ||
+    typeof value.presentation.risk_summary !== "string"
   ) {
     throw new ApprovalClientError(
       "Approval detail lacks exact binding or audit context",
@@ -156,10 +170,12 @@ export async function decideApproval(
   id: string,
   input: {
     decision: "APPROVE" | "REJECT";
+    request_revision: 1;
+    binding_sha256: string;
     expected_revision: string;
     policy_version: string;
     idempotency_key: string;
-    rejection_reason: string | null;
+    reason: string;
   },
   csrfToken: string,
   signal: AbortSignal,
@@ -191,6 +207,10 @@ export async function decideApproval(
       "FORBIDDEN",
       "CONFLICT",
     ].includes(String(value.outcome)) ||
+    value.request_revision !== 1 ||
+    typeof value.binding_sha256 !== "string" ||
+    typeof value.decision_id !== "string" ||
+    typeof value.idempotency_key !== "string" ||
     typeof value.policy_version !== "string" ||
     !isRecord(value.acted_as) ||
     value.acted_as.derived_from !== "SESSION" ||

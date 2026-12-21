@@ -63,6 +63,22 @@ class BadRequest(BffError):
     error_code = "INVALID_REQUEST"
 
 
+class Conflict(BffError):
+    """The exact approval request or decision binding changed or was replayed."""
+
+    status = 409
+    category = "CONFLICT"
+    error_code = "APPROVAL_BINDING_CONFLICT"
+
+
+class NotFound(BffError):
+    """Participant-invisible approval request, deliberately not distinguishable."""
+
+    status = 404
+    category = "NOT_FOUND"
+    error_code = "APPROVAL_NOT_FOUND"
+
+
 class AuthorityRejected(BadRequest):
     """Browser-supplied actor, role or identity authority: 400."""
 
