@@ -180,6 +180,52 @@ class ResourcePreflightTests(unittest.TestCase):
             ) as pf:
                 self.assertTrue(pf["heavy_operations_allowed"])
 
+    def test_nested_inprocess_and_subprocess_admission_no_deadlock(self):
+        import multiprocessing
+        import tempfile
+        from pathlib import Path
+
+        import resource_preflight as rp
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "admission.lock"
+
+            def _child(lock_str: str, q) -> None:
+                with rp.heavy_workload_admission(
+                    label="nested-child",
+                    lock_path=Path(lock_str),
+                    timeout_seconds=0.5,
+                    preflight_fn=lambda: {
+                        "heavy_operations_allowed": True,
+                        "criticals": [],
+                    },
+                ) as cpf:
+                    q.put(cpf["heavy_operations_allowed"])
+
+            with rp.heavy_workload_admission(
+                label="outer",
+                lock_path=lp,
+                timeout_seconds=1.0,
+                preflight_fn=lambda: {
+                    "heavy_operations_allowed": True,
+                    "criticals": [],
+                },
+            ):
+                # Subprocess nested admission (ancestor holds flock) must not deadlock
+                q = multiprocessing.Queue()
+                proc = multiprocessing.Process(target=_child, args=(str(lp), q))
+                proc.start()
+                proc.join(timeout=5.0)
+                self.assertEqual(proc.exitcode, 0)
+                self.assertTrue(q.get(timeout=1.0))
+
+            # Bounded cache pruning respects max_bytes
+            uv_dir = Path(td) / "uv-cache"
+            uv_dir.mkdir()
+            (uv_dir / "blob.bin").write_bytes(b"x" * 2048)
+            res = rp.prune_profile_caches(Path(td), max_bytes=1024)
+            self.assertGreaterEqual(res["removed_bytes"], 2048)
+
 
 if __name__ == "__main__":
     unittest.main()
