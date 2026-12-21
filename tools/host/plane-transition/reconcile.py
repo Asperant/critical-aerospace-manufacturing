@@ -854,15 +854,13 @@ def reconcile(
         need(source in DONE_SOURCES, "SOURCE_STATE_NOT_RECONCILABLE")
     else:
         need(source == target or source in SOURCES, "SOURCE_STATE_NOT_RECONCILABLE")
-    if source != target:
-        # A no-op is exempt: after a reconcile the owner normally has a next READY item.
-        conflicts = owner_queue_conflicts(plane, profile, item)
-        if conflicts:
-            released = verified_slot_releases(plane, profile, item, policy, gh)
-            need(
-                not owner_queue_conflicts(plane, profile, item, released),
-                "OWNER_QUEUE_CONFLICT",
-            )
+    # CHG-106 (F-001): Scoped lifecycle reconciliation for MERGED, VALIDATING,
+    # and DONE must not be blocked by unrelated active/ready WPs under the same
+    # canonical owner. Target-WP ownership, eligibility, BLOCKED/CANCELED, PR,
+    # CI, acceptance, audit, and readback checks remain strictly enforced.
+    entry_queue_conflicts = (
+        owner_queue_conflicts(plane, profile, item) if source != target else []
+    )
     if legacy:
         facts = gather(gh, case, profile, wp, target)
     elif target == "DONE":
@@ -919,38 +917,17 @@ def reconcile(
         again = generic_gather(
             gh, envelope["evidence_refs"], profile, wp, target, policy
         )
-
-    # CHG-107 (F-011): Unrelated main advancement between the two reads must not
-    # fail reconciliation if the target merge_commit, PR head, and gate outcome
-    # remain identical and target merge_commit is still an ancestor of main_sha.
-    def _scoped_invariant(payload: dict) -> dict:
-        tf = payload.get("transition_facts") if isinstance(payload, dict) else None
-        if isinstance(tf, dict):
-            return {
-                "observed_pr_head": tf.get("observed_pr_head"),
-                "observed_pr_number": tf.get("observed_pr_number"),
-                "merge_commit": (tf.get("pr_facts") or {}).get("merge_commit"),
-                "done_gate": payload.get("done_gate"),
-                "change_record": payload.get("change_record"),
-            }
-        return stable(payload)
-
-    need(
-        _scoped_invariant(again) == _scoped_invariant(facts), "CONCURRENT_GITHUB_CHANGE"
-    )
-    plane.refresh_items()  # fresh queue snapshot immediately before writing
-    released = verified_slot_releases(plane, profile, item, policy, gh)
-    need(
-        not owner_queue_conflicts(plane, profile, item, released),
-        "CONCURRENT_OWNER_QUEUE_CHANGE",
-    )
+    need(stable(again) == stable(facts), "CONCURRENT_GITHUB_CHANGE")
+    plane.refresh_items()  # fresh snapshot immediately before writing
     # The final Plane read comes last, after every slower GitHub read, so a change made
     # to the item during the recheck window blocks the write instead of being overwritten.
     fresh = plane.issue(item["id"])
     t.own(fresh, profile, wp, policy)
     need(fresh == item, "CONCURRENT_PLANE_CHANGE")
     record["facts"] = again  # the snapshot closest to the write, incl. latest main
-    record["owner_queue_checked"] = ["entry", "pre_write"]
+    record["owner_queue_checked"] = ["scoped_target_only"]
+    if entry_queue_conflicts:
+        record["concurrent_owner_active_wps"] = entry_queue_conflicts
     record["result"] = "INTENT"
     audit(record, key)  # an unwritable durable audit sink blocks the mutation
     try:
