@@ -24,6 +24,7 @@ from cap_release.migrations import (
 )
 from cap_release.record import validate_record
 from cap_release.registry import RegistryError, check_registry, load_registry
+from cap_release.rollback import RollbackError, rollback
 
 
 def repo_root() -> Path:
@@ -164,6 +165,22 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     return outcome.exit_code
 
 
+def cmd_rollback(args: argparse.Namespace) -> int:
+    """Roll back to a known-good release (WP-CICD-005); --plan only checks, changes nothing."""
+    # The tool may run from a newer checkout than the release it rolls back to: the
+    # host checkout (Compose files, migrations, stack.sh) is the target's own commit.
+    root = Path(args.checkout).resolve() if args.checkout else repo_root()
+    outcome = rollback(
+        load_registry(root),
+        SystemHost(root, profile=args.profile),
+        to=args.to,
+        environment_id=args.environment,
+        plan_only=args.plan,
+    )
+    print(json.dumps(outcome.record, indent=2, sort_keys=True))
+    return outcome.exit_code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cap_release")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -190,6 +207,16 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--environment", default="integration")
     run.add_argument("--profile", default="full")
     run.set_defaults(run=cmd_deploy)
+    back = sub.add_parser("rollback")
+    back.add_argument("--to", help="a known-good release id; default: the newest one")
+    back.add_argument("--environment", default="integration")
+    back.add_argument("--profile", default="full")
+    back.add_argument("--plan", action="store_true", help="check only, change nothing")
+    back.add_argument(
+        "--checkout",
+        help="the host checkout at the target release commit (default: this one)",
+    )
+    back.set_defaults(run=cmd_rollback)
     args = parser.parse_args(argv)
     try:
         return int(args.run(args))
@@ -200,6 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         RegistryError,
         ManifestError,
         DeployError,
+        RollbackError,
     ) as exc:
         print(f"ERROR {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
