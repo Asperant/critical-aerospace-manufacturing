@@ -168,10 +168,15 @@ jobs:
       - name: AI Core order query capability tests (WP-AI-003)
         env:
           PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/manufacturing-core/src:packages/service-auth/src:packages/contracts/src
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_core_order_query_http_client.py services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py services/ai-intelligence/tests/test_runtime_composition.py tools/demo-runtime/tests/test_core_order_query_http.py -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_core_order_query_http_client.py services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py services/ai-intelligence/tests/test_runtime_composition.py services/ai-intelligence/tests/test_service_credentials.py tools/demo-runtime/tests/test_core_order_query_http.py -q -p pytest_quarantine
 
       - name: AI deterministic baseline composition tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
+
+      - name: AI authenticated application boundary tests (WP-AI-006)
+        env:
+          PYTHONPATH: ci:ci/scripts:services/ai-intelligence/src:packages/contracts/src:packages/rag-corpus-registry/src:packages/service-auth/src:packages/artifacts/src
+        run: uv run --project ci --locked python -m pytest -c services/ai-intelligence/pyproject.toml services/ai-intelligence/tests/test_application.py -q -p pytest_quarantine
 
       - name: AI proposal binding tests (WP-AI-004)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
@@ -217,7 +222,7 @@ jobs:
           uv run --project ci --locked python -m pytest -c packages/approval-freshness/pyproject.toml packages/approval-freshness/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/approval-freshness/pyrightconfig.json
       - name: Approval audit record tests (WP-HITL-005)
-        run: uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py -m 'not integration' -q -p pytest_quarantine
+        run: PYTHONPATH=ci:ci/scripts:services/hitl-approval/src:packages/approval-audit/src uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py services/hitl-approval/tests/test_listing.py -m 'not integration' -q -p pytest_quarantine
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine

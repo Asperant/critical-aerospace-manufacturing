@@ -8,6 +8,7 @@ returned immutable value preserves context for the approved transport binding.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final, Generic, Protocol, TypeAlias, TypeVar, runtime_checkable
@@ -19,6 +20,10 @@ from .actor import ActorContext
 CORE_ORDER_QUERY_OPERATION: Final = "core.order-query"
 CORE_ORDER_QUERY_VERSION: Final = 1
 CORE_ORDER_QUERY_CONTRACT: Final = "core.order-query.v1"
+CORE_ORDER_QUERY_HTTP_CONTEXT: Final = "bff.core-order-query-context.v1"
+_TRACEPARENT = re.compile(
+    r"^(?!ff-)([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$"
+)
 
 RequestTimeContext: TypeAlias = datetime | SimulationTime
 RequestT = TypeVar("RequestT", bound="CoreOrderQueryRequestV1")
@@ -51,6 +56,7 @@ class CoreRequestContextV1:
     causation_id: str | None
     trace_id: str
     time_context: RequestTimeContext
+    traceparent: str | None = None
 
     def __post_init__(self) -> None:
         _required_text(self.world_id, "world_id")
@@ -58,6 +64,17 @@ class CoreRequestContextV1:
         if self.causation_id is not None:
             _required_text(self.causation_id, "causation_id")
         _required_text(self.trace_id, "trace_id")
+        if self.traceparent is not None:
+            match = _TRACEPARENT.fullmatch(self.traceparent)
+            if (
+                match is None
+                or match.group(2) == "0" * 32
+                or match.group(3) == "0" * 16
+                or match.group(1) == "00"
+                and len(self.traceparent.split("-")) != 4
+                or match.group(2) != self.trace_id
+            ):
+                raise BackendContextError("TRACE_CONTEXT_INVALID")
         if isinstance(self.time_context, datetime):
             if (
                 self.time_context.utcoffset() is None
@@ -95,6 +112,9 @@ class CoreOrderQueryRequestV1(Protocol):
     @property
     def contract_version(self) -> str: ...
 
+    @property
+    def order_id(self) -> str: ...
+
 
 @dataclass(frozen=True)
 class BoundCoreOrderQueryV1(Generic[RequestT]):
@@ -129,6 +149,8 @@ def bind_core_order_query_v1(
     _required_text(request_world_id, "world_id")
     if request_world_id != trusted_context.metadata.world_id:
         raise BackendContextError("WORLD_SCOPE_MISMATCH")
+    if trusted_context.metadata.traceparent is None:
+        raise BackendContextError("TRACE_CONTEXT_REQUIRED")
     return BoundCoreOrderQueryV1(
         operation_id=CORE_ORDER_QUERY_OPERATION,
         operation_version=CORE_ORDER_QUERY_VERSION,

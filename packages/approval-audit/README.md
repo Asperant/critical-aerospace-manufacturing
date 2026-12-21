@@ -15,11 +15,14 @@ append result is within the caller's transaction; the protected effect must wait
 until that transaction commits. The store does not replace observability logs
 and stores no secret credentials.
 
-This is a component contract and storage adapter. The repository has no
-integrated approval service or complete producer/command/effect verifier wiring
-on the current main revision. Authentication, authorization, policy evaluation,
-protected-action catalog coverage, service migration registration, and the
-AV-SCEN-01 / TEST-SEC-AUDIT real-runtime checks remain integration obligations.
+This is a component contract and storage adapter. CHG-107 defines versioned
+approval-request, human-decision, and trusted Core verification v2 schemas in
+`contracts/`; they are registered centrally. The repository still has no
+integrated approval application service or complete producer/command/effect
+verifier wiring on this revision. Authentication, authorization, policy
+evaluation, protected-action catalog coverage, service migration registration,
+and the AV-SCEN-01 / TEST-SEC-AUDIT real-runtime checks remain implementation
+and integration obligations.
 The migration is not applied to a shared database here, and this component does
 not claim 100% system-wide protected-action coverage.
 The owning deployment must grant the designated service role only the required
@@ -59,3 +62,47 @@ receipt's expiry; a retry after expiry may only return an already-persisted
 Core outcome under the same idempotency key. No distributed transaction or
 cross-service atomicity is implied. The owning service must commit the database
 transaction before it transmits the consumption receipt to its caller.
+
+## CHG-107 application contracts
+
+The create contract does not accept requester or approver identity fields. The
+application service must derive the Automation requester from verified service
+authentication plus verified actor delegation, and derive a human decision
+actor from a verified human principal plus the BFF's authenticated delegation.
+The response binds exact action, proposal, target revision, world, run, branch,
+policy, quorum, expiry and idempotency. These schemas do not turn an approval
+into command execution.
+
+Files named `*.synthetic.json` are registry schema fixtures only. They represent
+no actual request, human decision, verification, or acceptance evidence.
+# Authenticated Approval Center listing and revision semantics
+
+`GET /internal/v1/approval-requests` uses `approval-requests-query.v1` and
+returns `approval-requests-page.v1`. The BFF service token must carry
+`hitl:approval:read`; a verified `X-Cap-Actor-Context` must bind the same
+world, run, branch and correlation ID as the query. HITL filters requester or
+required-approver-role visibility in PostgreSQL before keyset pagination.
+Each page reauthenticates and rechecks visibility. The current canonical
+approval and actor contracts have no tenant claim or tenant binding; no tenant
+boundary is inferred from a browser field.
+
+Revision and digest fields have separate meanings:
+
+- `binding.expected_revision` is the protected action's expected canonical
+  target/Core state revision.
+- `request_revision` is the immutable approval-request snapshot revision
+  (currently `1`).
+- `binding_sha256` is the SHA-256 digest of the canonical immutable approval
+  binding.
+- The new `approval-decision-command.v1` carries a required `policy_version` and
+  HITL checks it against both bound policy-version fields. The existing
+  `approval-decision-submit.v1` input remains unchanged for compatibility.
+
+This contract work traces to FR-HITL-001, FR-HITL-002, FR-HITL-003,
+FR-HITL-006, FR-HITL-008, FR-UI-006, FR-SEC-001 and FR-SEC-002. It provides
+authenticated listing and exact decision binding; browser and live-service
+acceptance remain separate evidence.
+
+The listing summary omits request/decision idempotency keys and presentation
+evidence. Detail is separately authorized, and decision, verification,
+consumption and durable command execution remain distinct operations.

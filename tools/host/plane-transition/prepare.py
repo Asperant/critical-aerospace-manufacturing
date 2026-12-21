@@ -92,7 +92,7 @@ class Writer:
             capture_output=True,
             timeout=35,
             env=self.gh.env,
-            cwd="/srv/ailab/workspaces/asrin/project",
+            cwd="/",
             user=account.pw_uid,
             group=account.pw_gid,
             extra_groups=(),

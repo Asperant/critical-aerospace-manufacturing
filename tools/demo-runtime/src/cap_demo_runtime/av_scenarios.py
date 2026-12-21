@@ -13,6 +13,7 @@ import asyncio
 import json
 import os
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -28,13 +29,44 @@ from psycopg.rows import DictRow, dict_row
 WORLD_ID = "DEMO-WORLD"
 BRANCH_ID = "PRIMARY"
 CONSUMER_SCOPE = "twin-primary"
-MAIN_SHA = "ee060997b611fae16d6c4f13c0d85cebafaf17e7"
 DEFAULT_BROWSER_EVIDENCE = "evidence/WP-CORE-008/RUNTIME-E2E-2026-10-29.md"
 DEFAULT_DISPATCH_EVIDENCE = "evidence/WP-CORE-008/DEP-028-CURRENT-MAIN-2026-10-29.md"
 
 
 class ScenarioFailure(RuntimeError):
     pass
+
+
+def _source_revision() -> str:
+    """Resolve the exact source revision that produced this scenario run.
+
+    Runtime images can provide the immutable build revision through the same
+    ``CAP_DEMO_SOURCE_SHA`` binding used by the demo flow. Repository runs fall
+    back to git HEAD. A historical/default SHA is never used for new evidence.
+    """
+    configured = os.environ.get("CAP_DEMO_SOURCE_SHA", "").strip()
+    if configured:
+        candidate = configured
+    else:
+        repository_root = Path(__file__).resolve().parents[4]
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "--verify", "HEAD"],
+                cwd=repository_root,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ScenarioFailure(
+                "source revision unavailable; set CAP_DEMO_SOURCE_SHA to the "
+                "immutable runtime build commit"
+            ) from exc
+        candidate = result.stdout.strip()
+    if re.fullmatch(r"[0-9a-fA-F]{40}", candidate) is None:
+        raise ScenarioFailure("source revision must be a full 40-character Git SHA")
+    return candidate.lower()
 
 
 def _connect(dsn: str) -> psycopg.Connection[DictRow]:
@@ -290,12 +322,14 @@ def _check(name: str, passed: bool, detail: str) -> dict[str, Any]:
     return {"name": name, "passed": bool(passed), "detail": detail}
 
 
-def _manifest_base(scenario_id: str, run_id: str, scope: str) -> dict[str, Any]:
+def _manifest_base(
+    scenario_id: str, run_id: str, scope: str, source_sha: str
+) -> dict[str, Any]:
     return {
         "schema": "cap.wp-core-008.av-scenario/v1",
         "scenario_id": scenario_id,
         "run_id": run_id,
-        "source_main_sha": MAIN_SHA,
+        "source_main_sha": source_sha,
         "world_id": WORLD_ID,
         "branch_id": BRANCH_ID,
         "runtime_mode": "REAL",
@@ -304,7 +338,7 @@ def _manifest_base(scenario_id: str, run_id: str, scope: str) -> dict[str, Any]:
     }
 
 
-def run_av01(run_id: str, browser_path: Path) -> dict[str, Any]:
+def run_av01(run_id: str, browser_path: Path, source_sha: str) -> dict[str, Any]:
     lot_id = f"AV-SCEN-01-{run_id}"
     command_id = uuid5(NAMESPACE_URL, f"wp-core-008/{run_id}/command")
     hold_id = uuid5(NAMESPACE_URL, f"wp-core-008/{run_id}/hold")
@@ -419,6 +453,7 @@ def run_av01(run_id: str, browser_path: Path) -> dict[str, Any]:
         "AV-SCEN-01",
         run_id,
         "WP-CORE-008 Core/outbox/JetStream/Twin/BFF/UI acceptance slice; not the full Vision/RCA/Scheduler/Automation portfolio",
+        source_sha,
     )
     manifest.update(
         {
@@ -470,7 +505,9 @@ def _dispatch_values(path: Path) -> dict[str, str]:
     return values
 
 
-def run_av03(run_id: str, browser_path: Path, dispatch_path: Path) -> dict[str, Any]:
+def run_av03(
+    run_id: str, browser_path: Path, dispatch_path: Path, source_sha: str
+) -> dict[str, Any]:
     values = _dispatch_values(dispatch_path)
     with _connect(_core_dsn()) as core:
         state = _state(core, values["lot_id"])
@@ -569,6 +606,7 @@ def run_av03(run_id: str, browser_path: Path, dispatch_path: Path) -> dict[str, 
         "AV-SCEN-03",
         run_id,
         "WP-CORE-008 normal-production/no-false-recovery observation over the merged dispatch runtime; not the full architecture portfolio",
+        source_sha,
     )
     manifest.update(
         {
@@ -607,12 +645,14 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     )
 
 
-def _failure_payload(scenario_id: str, run_id: str, error: str) -> dict[str, Any]:
+def _failure_payload(
+    scenario_id: str, run_id: str, error: str, source_sha: str | None
+) -> dict[str, Any]:
     return {
         "schema": "cap.wp-core-008.av-scenario/v1",
         "scenario_id": scenario_id,
         "run_id": run_id,
-        "source_main_sha": MAIN_SHA,
+        "source_main_sha": source_sha,
         "status": "FAIL",
         "runtime_mode": "REAL",
         "error": error,
@@ -636,15 +676,17 @@ def main(argv: list[str] | None = None) -> int:
         "--dispatch-evidence", type=Path, default=Path(DEFAULT_DISPATCH_EVIDENCE)
     )
     args = parser.parse_args(argv)
+    source_sha: str | None = None
     try:
+        source_sha = _source_revision()
         if args.scenario == "AV-SCEN-01":
-            payload = run_av01(args.run_id, args.browser_evidence)
+            payload = run_av01(args.run_id, args.browser_evidence, source_sha)
         else:
             payload = run_av03(
-                args.run_id, args.browser_evidence, args.dispatch_evidence
+                args.run_id, args.browser_evidence, args.dispatch_evidence, source_sha
             )
     except Exception as exc:
-        payload = _failure_payload(args.scenario, args.run_id, str(exc))
+        payload = _failure_payload(args.scenario, args.run_id, str(exc), source_sha)
         _write_json(args.output, payload)
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 1

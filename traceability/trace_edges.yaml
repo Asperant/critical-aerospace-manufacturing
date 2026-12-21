@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 48862cc0f0b2dd191bc2a6f3bf760471b56dfcb4ccd3ab03cfa64fa8136cebb2
+  sha256: 22159ee727dc3254f8cdba65e74ac1f71f8e29d5e26ec822b14e4e1057a00760
 requirements:
   FR-GOV-001:
     meta:
@@ -2218,13 +2218,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-005): one decision budget over replanning (not a hard real-time guarantee), a deterministic FIFO earliest-feasible fallback candidate when CP-SAT returns no solution and an explicit no-plan result, tested on synthetic problems. A fallback candidate is not independently validator-certified and not execution-eligible. Formal SP-NORMAL and SP-STRESS measurement has not been run: harness output is raw and unaccepted, and the observed value of NFR-PERF-008 stays null. Realization is not verification.'
     realization:
       surface: bounded fallback policy + explicit failure state
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/fallback.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/measurement.py; services/scheduler-service/tests/test_fallback.py; services/scheduler-service/tests/test_replanning.py; services/scheduler-service/tests/test_measurement.py
   FR-SCH-013:
     meta:
       class: F1
@@ -2298,7 +2299,7 @@ requirements:
     realization:
       surface: durable recovery WorkflowDefinitions (WorkflowBundle)
       deployable: automation-service
-      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py
   FR-AUTO-002:
     meta:
       class: F1
@@ -7565,7 +7566,13 @@ edges:
 - {"from": "FR-SCH-012", "relation": "DERIVED_FROM", "to": "RES-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-HEURISTIC", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
-- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/fallback.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/measurement.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_fallback.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_measurement.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-012", "relation": "GOVERNED_BY", "to": "SchedulerPolicy (fallback)", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "VERIFIED_BY", "to": "TEST-SCH-FALLBACK", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "VERIFIED_BY", "to": "BENCH-PERF-SCH", "applicability": "PLANNED"}
@@ -7619,6 +7626,8 @@ edges:
 - {"from": "FR-AUTO-001", "relation": "EXPOSED_BY", "to": "IC-AUTO-001 WorkflowState", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/temporal_workflow.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow_state.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_workflow_state.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "GOVERNED_BY", "to": "WorkflowBundle", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
