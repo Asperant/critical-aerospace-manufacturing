@@ -26,7 +26,6 @@ class TelemetryTests(unittest.TestCase):
             self.assertEqual(parsed["wp_id"], "WP-CORE-008")
             self.assertEqual(parsed["result"], "DENIED")
 
-
     def test_emit_telemetry_records_lease_conflict_and_success(self):
         with tempfile.TemporaryDirectory() as tmp:
             log_file = Path(tmp) / "failures.jsonl"
@@ -48,7 +47,9 @@ class TelemetryTests(unittest.TestCase):
             )
             self.assertEqual(e1["category"], "CONCURRENCY_CONFLICT")
             self.assertEqual(e2["category"], "SUCCESS")
-            rows = [json.loads(x) for x in log_file.read_text(encoding="utf-8").splitlines()]
+            rows = [
+                json.loads(x) for x in log_file.read_text(encoding="utf-8").splitlines()
+            ]
             self.assertEqual(len(rows), 2)
 
 

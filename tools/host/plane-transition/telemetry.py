@@ -104,7 +104,6 @@ def record_failure(
     return entry
 
 
-
 def emit_telemetry(
     *,
     operation: str,

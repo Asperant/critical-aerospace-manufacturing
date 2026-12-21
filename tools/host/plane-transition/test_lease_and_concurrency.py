@@ -341,7 +341,6 @@ class LeaseAndConcurrencyTests(unittest.TestCase):
                 )
             self.assertEqual(ctx2.exception.code, "ALREADY_LEASED")
 
-
     def test_default_policy_path_and_fail_closed_missing_policy(self):
         import lease
 
@@ -361,6 +360,7 @@ class LeaseAndConcurrencyTests(unittest.TestCase):
         import io
         import json
         from contextlib import redirect_stdout
+
         import lease
 
         with tempfile.TemporaryDirectory() as td:
