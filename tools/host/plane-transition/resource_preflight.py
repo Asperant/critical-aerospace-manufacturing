@@ -1,0 +1,199 @@
+#!/usr/bin/python3
+"""Resource-aware preflight check for heavy project operations (Phase 3).
+
+Monitors /tmp (tmpfs) capacity/inodes, disk-backed workspace capacity,
+MemAvailable, memory/IO PSI, active swap-in/swap-out rates (distinguishing
+allocated swap from active swap thrashing), and D-state process counts.
+
+Never acts as a WP HARD START blocker; restricts heavy runtime operations only.
+"""
+
+import contextlib
+import json
+import os
+import shutil
+import time
+from pathlib import Path
+from typing import Any
+
+THRESHOLDS = {
+    "tmp_free_warn_mb": 2048,
+    "tmp_free_crit_mb": 512,
+    "workspace_free_warn_gb": 50,
+    "workspace_free_crit_gb": 10,
+    "mem_avail_warn_mb": 4096,
+    "mem_avail_crit_mb": 1536,
+    "io_psi_some_warn": 30.0,
+    "io_psi_some_crit": 70.0,
+    "io_psi_full_crit": 40.0,
+    "mem_psi_some_warn": 20.0,
+    "mem_psi_some_crit": 50.0,
+    "swap_pages_per_sec_crit": 500.0,
+    "d_state_warn": 5,
+    "d_state_crit": 12,
+}
+
+
+def _read_psi(path: Path) -> dict[str, dict[str, float]]:
+    out: dict[str, dict[str, float]] = {}
+    if not path.is_file():
+        return out
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        kind = parts[0]
+        vals = {}
+        for item in parts[1:]:
+            if "=" in item:
+                k, v = item.split("=", 1)
+                with contextlib.suppress(ValueError):
+                    vals[k] = float(v)
+        out[kind] = vals
+    return out
+
+
+def _read_meminfo() -> dict[str, int]:
+    info: dict[str, int] = {}
+    p = Path("/proc/meminfo")
+    if not p.is_file():
+        return info
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if ":" in line:
+            k, rest = line.split(":", 1)
+            num = rest.strip().split()[0]
+            if num.isdigit():
+                info[k] = int(num)  # kB
+    return info
+
+
+def _read_vmstat_swap() -> tuple[int, int]:
+    pswpin, pswpout = 0, 0
+    p = Path("/proc/vmstat")
+    if not p.is_file():
+        return pswpin, pswpout
+    for line in p.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1].isdigit():
+            if parts[0] == "pswpin":
+                pswpin = int(parts[1])
+            elif parts[0] == "pswpout":
+                pswpout = int(parts[1])
+    return pswpin, pswpout
+
+
+def _count_d_state() -> int:
+    count = 0
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return 0
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat_text = (entry / "stat").read_text(encoding="utf-8")
+            rparen = stat_text.rfind(")")
+            if rparen != -1:
+                state = stat_text[rparen + 2 : rparen + 3]
+                if state == "D":
+                    count += 1
+        except OSError:
+            pass
+    return count
+
+
+def evaluate_resources(
+    *,
+    tmp_path: Path = Path("/tmp"),
+    workspace_path: Path = Path("/srv/ailab/workspaces"),
+    sample_swap_seconds: float = 0.2,
+    metrics_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if metrics_override is not None:
+        m = metrics_override
+    else:
+        tmp_st = os.statvfs(tmp_path)
+        tmp_free_mb = (tmp_st.f_bavail * tmp_st.f_frsize) / (1024 * 1024)
+        tmp_inode_free = tmp_st.f_favail
+        ws_usage = shutil.disk_usage(workspace_path)
+        ws_free_gb = ws_usage.free / (1024 * 1024 * 1024)
+        mem = _read_meminfo()
+        mem_avail_mb = mem.get("MemAvailable", 0) / 1024
+        swap_total_mb = mem.get("SwapTotal", 0) / 1024
+        swap_free_mb = mem.get("SwapFree", 0) / 1024
+        io_psi = _read_psi(Path("/proc/pressure/io"))
+        mem_psi = _read_psi(Path("/proc/pressure/memory"))
+        in1, out1 = _read_vmstat_swap()
+        time.sleep(max(0.05, sample_swap_seconds))
+        in2, out2 = _read_vmstat_swap()
+        swap_rate = ((in2 - in1) + (out2 - out1)) / max(0.05, sample_swap_seconds)
+        d_count = _count_d_state()
+        m = {
+            "tmp_free_mb": round(tmp_free_mb, 1),
+            "tmp_inode_free": tmp_inode_free,
+            "workspace_free_gb": round(ws_free_gb, 1),
+            "mem_avail_mb": round(mem_avail_mb, 1),
+            "swap_allocated_pct": round(100.0 * (1 - swap_free_mb / swap_total_mb), 1)
+            if swap_total_mb
+            else 0.0,
+            "swap_pages_per_sec": round(swap_rate, 1),
+            "io_psi_some_avg10": io_psi.get("some", {}).get("avg10", 0.0),
+            "io_psi_full_avg10": io_psi.get("full", {}).get("avg10", 0.0),
+            "mem_psi_some_avg10": mem_psi.get("some", {}).get("avg10", 0.0),
+            "d_state_count": d_count,
+        }
+
+    warnings: list[str] = []
+    criticals: list[str] = []
+
+    if m["tmp_free_mb"] < THRESHOLDS["tmp_free_crit_mb"]:
+        criticals.append("TMPFS_CRITICAL_LOW")
+    elif m["tmp_free_mb"] < THRESHOLDS["tmp_free_warn_mb"]:
+        warnings.append("TMPFS_LOW")
+
+    if m["workspace_free_gb"] < THRESHOLDS["workspace_free_crit_gb"]:
+        criticals.append("WORKSPACE_DISK_CRITICAL_LOW")
+    elif m["workspace_free_gb"] < THRESHOLDS["workspace_free_warn_gb"]:
+        warnings.append("WORKSPACE_DISK_LOW")
+
+    if m["mem_avail_mb"] < THRESHOLDS["mem_avail_crit_mb"]:
+        criticals.append("MEM_AVAILABLE_CRITICAL_LOW")
+    elif m["mem_avail_mb"] < THRESHOLDS["mem_avail_warn_mb"]:
+        warnings.append("MEM_AVAILABLE_LOW")
+
+    if (
+        m["io_psi_some_avg10"] >= THRESHOLDS["io_psi_some_crit"]
+        or m["io_psi_full_avg10"] >= THRESHOLDS["io_psi_full_crit"]
+    ):
+        criticals.append("IO_PSI_CRITICAL")
+    elif m["io_psi_some_avg10"] >= THRESHOLDS["io_psi_some_warn"]:
+        warnings.append("IO_PSI_ELEVATED")
+
+    if m["mem_psi_some_avg10"] >= THRESHOLDS["mem_psi_some_crit"]:
+        criticals.append("MEMORY_PSI_CRITICAL")
+    elif m["mem_psi_some_avg10"] >= THRESHOLDS["mem_psi_some_warn"]:
+        warnings.append("MEMORY_PSI_ELEVATED")
+
+    if m["swap_pages_per_sec"] >= THRESHOLDS["swap_pages_per_sec_crit"]:
+        criticals.append("ACTIVE_SWAP_THRASHING")
+
+    if m["d_state_count"] >= THRESHOLDS["d_state_crit"]:
+        criticals.append("D_STATE_PROCESS_CRITICAL")
+    elif m["d_state_count"] >= THRESHOLDS["d_state_warn"]:
+        warnings.append("D_STATE_PROCESS_ELEVATED")
+
+    status = "CRITICAL" if criticals else ("WARNING" if warnings else "OK")
+    return {
+        "schema_version": "cap-resource-preflight-v1",
+        "status": status,
+        "heavy_operations_allowed": status != "CRITICAL",
+        "criticals": criticals,
+        "warnings": warnings,
+        "metrics": m,
+    }
+
+
+if __name__ == "__main__":
+    res = evaluate_resources()
+    print(json.dumps(res, sort_keys=True))
+    raise SystemExit(2 if res["status"] == "CRITICAL" else 0)
