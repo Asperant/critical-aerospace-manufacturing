@@ -35,6 +35,9 @@ wait_for() {
 
 case "${1:-}" in
   up)
+    if [ "${GITHUB_ACTIONS:-}" != "true" ] && [ -x /usr/local/bin/cap-heavy-run ]; then
+      /usr/local/bin/cap-heavy-run /bin/true || exit 2
+    fi
     docker run -d --rm --name "${PREFIX}-postgres" \
       -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci \
       -p "127.0.0.1:${PG_PORT}:5432" "${POSTGRES_IMAGE}" >/dev/null
