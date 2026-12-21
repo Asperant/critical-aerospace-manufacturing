@@ -1666,3 +1666,20 @@ Selection rules:
 - Every run, including failed runs, is tracked in MLflow.
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
+
+## CHG-108 — exact Scheduler read access to the Twin scheduling snapshot
+
+CHG-108 records the project-owner-approved read-only service binding for
+WP-SCH-002. The dedicated `cap-scheduler-candidate-reader` identity may request
+only `twin:scheduling-snapshot:read` for the `digital-twin-service` audience and
+may call only the existing world-scoped `TwinQueryAPI.get_scheduling_snapshot_v1`
+route. Twin continues to validate the exact issuer, client, audience, scope,
+expiry, world, freshness and provenance. The existing AI grant is unchanged.
+
+This grant supplies a snapshot read only. It creates no Scheduler activation,
+Validator, Core, dispatch, approval, Oracle or mutation authority. The Scheduler
+must preserve the snapshot revision and freshness; run and branch correspondence
+must come from independent canonical facts. Missing or stale facts remain
+unavailable. Client registration, Twin allowlist integration and the Scheduler
+consumer are delivered in scoped PRs and require live authenticated acceptance;
+this record does not claim dependency readiness or WP DONE.
