@@ -15,6 +15,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -43,6 +44,13 @@ BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+AI_CORE_QUERY_SCOPE = "core:order-query:read"
+AI_TWIN_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
+CORE_SCHEDULE_FACTS_SCOPE_AUDIENCES = {
+    "scheduler:dispatch-facts:read": "manufacturing-scheduler",
+    "validator:schedule-evidence:read": "schedule-validator",
+    "hitl:approval:read": "approval-authority",
+}
 POLICY_READER_SCOPE_AUDIENCES = {
     "core:dispatch-policy-facts:read": "manufacturing-core",
     "scheduler:dispatch-facts:read": "manufacturing-scheduler",
@@ -157,6 +165,18 @@ def automation_policy_reader() -> tuple[str, str]:
     )
 
 
+def ai_core_reader() -> tuple[str, str]:
+    return required("CAP_KEYCLOAK_AI_CORE_READER_CLIENT_ID"), required(
+        "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET"
+    )
+
+
+def core_schedule_activation_facts_reader() -> tuple[str, str]:
+    return required(
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_ID"
+    ), required("CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET")
+
+
 def operations_bff() -> tuple[str, str]:
     return required("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_ID"), required(
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
@@ -218,6 +238,47 @@ def test_operations_bff_token_carries_only_its_order_query_capability() -> None:
     )
     assert principal.client_id == "cap-operations-bff"
     assert principal.scopes == frozenset({BFF_ORDER_QUERY_SCOPE})
+
+
+def test_ai_core_reader_token_has_only_the_dedicated_core_read_capability() -> None:
+    status, body = token(*ai_core_reader(), AI_CORE_QUERY_SCOPE)
+    assert status == 200
+    principal = verifier(allowed_clients=frozenset({"cap-ai-core-reader"})).verify(
+        body["access_token"]
+    )
+    assert principal.client_id == "cap-ai-core-reader"
+    assert principal.scopes == frozenset({AI_CORE_QUERY_SCOPE})
+
+
+def test_ai_intelligence_keeps_only_its_separate_twin_read_capability() -> None:
+    status, body = token(
+        required("CAP_KEYCLOAK_AI_CLIENT_ID"),
+        required("CAP_KEYCLOAK_AI_CLIENT_SECRET"),
+        AI_TWIN_SNAPSHOT_SCOPE,
+    )
+    assert status == 200
+    principal = verifier(
+        audience="digital-twin-service",
+        allowed_clients=frozenset({"cap-ai-intelligence"}),
+    ).verify(body["access_token"])
+    assert principal.client_id == "cap-ai-intelligence"
+    assert principal.scopes == frozenset({AI_TWIN_SNAPSHOT_SCOPE})
+
+
+@pytest.mark.parametrize(
+    ("scope", "audience"), CORE_SCHEDULE_FACTS_SCOPE_AUDIENCES.items()
+)
+def test_core_schedule_reader_gets_one_exact_read_capability(
+    scope: str, audience: str
+) -> None:
+    status, body = token(*core_schedule_activation_facts_reader(), scope)
+    assert status == 200
+    principal = verifier(
+        audience=audience,
+        allowed_clients=frozenset({"cap-core-schedule-activation-facts-reader"}),
+    ).verify(body["access_token"])
+    assert principal.client_id == "cap-core-schedule-activation-facts-reader"
+    assert principal.scopes == frozenset({scope})
 
 
 def test_operations_bff_transport_queries_live_core_with_bound_context() -> None:
@@ -437,8 +498,8 @@ def test_twin_cannot_obtain_or_use_the_dispatch_capability() -> None:
     ],
 )
 def test_authorized_clients_cannot_request_the_other_principals_capability(
-    client, scope
-):
+    client: Callable[[], tuple[str, str]], scope: str
+) -> None:
     status, body = token(*client(), scope)
     assert status == 400 and "access_token" not in body
 
