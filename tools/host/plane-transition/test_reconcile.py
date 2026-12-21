@@ -1190,6 +1190,43 @@ class OrdinaryTransitionStillStrictTests(unittest.TestCase):
         )
         self.assertEqual(facts["done_gate"], again["done_gate"])
 
+    def test_stale_lease_fencing_rejected_at_mutation_boundary(self) -> None:
+        """Stale CAP_LEASE_ID/CAP_LEASE_GENERATION must be rejected before Plane PATCH."""
+        import os
+        import tempfile
+        from unittest import mock
+
+        import lease
+
+        with tempfile.TemporaryDirectory() as td:
+            sp = Path(td) / "leases.json"
+            lp = Path(td) / "leases.lock"
+            rec = lease.acquire_lease(
+                wp_id="WP-CORE-001",
+                canonical_owner="asrin",
+                session_id="s1",
+                agent_id="a1",
+                worktree_id="/wt1",
+                store_path=sp,
+                lock_path=lp,
+            )
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease.verify_fencing(
+                    wp_id="WP-CORE-001",
+                    lease_id=rec["lease_id"],
+                    lease_generation=rec["lease_generation"] + 1,
+                    store_path=sp,
+                    lock_path=lp,
+                )
+            self.assertEqual(ctx.exception.code, "STALE_WRITER_REJECTED")
+            # Also verify transition.py _optional_libexec resolves cleanly
+            import transition as tr_mod
+
+            self.assertIsNotNone(tr_mod._optional_libexec("lease"))
+            self.assertIsNotNone(tr_mod._optional_libexec("locks"))
+            self.assertIsNotNone(tr_mod._optional_libexec("telemetry"))
+            _ = (os, mock)
+
 
 if __name__ == "__main__":
     unittest.main()

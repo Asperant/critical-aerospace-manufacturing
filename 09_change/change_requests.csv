@@ -100,10 +100,11 @@ CHG-110,"Unified acceptance evidence contract v2, scoped fingerprints, post-merg
 CHG-111,Permanent disk-backed temporary storage and resource-aware preflight checks,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-112,"Multi-active advisory queue, structured failure telemetry, scoped reconcile stability, projectctl cache, and prepare cwd decoupling",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-113,"Multi-agent execution lease model, per-WP locking, and lease-aware AUTO_NEXT",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
-CHG-115,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-115,Grant cap-ai-intelligence exact read-only Core Order Query access,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
 CHG-116,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
 CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-119,"Harden cross-profile heavy-workload admission locking, post-lock preflight, subprocess lifetime, and crash recovery",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-120,Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
-CHG-122,"Publish participant-scoped Approval Center listing and exact decision binding",C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
+CHG-122,Publish participant-scoped Approval Center listing and exact decision binding,C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
+CHG-121,"Complete transition.py lease/lock/telemetry wiring, v2 shadow-mode fidelity, durable sync action, and CHG YAML/CSV title validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE

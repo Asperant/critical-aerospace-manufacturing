@@ -271,11 +271,156 @@ def freshness_report(
     }
 
 
+def sync_from_canonical(
+    ref_repo: Path = DEFAULT_REF_REPO,
+    policy_dest: Path = DEFAULT_POLICY_DEST,
+    catalog_dest: Path = DEFAULT_CATALOG_DEST,
+    state_dir: Path = DEFAULT_STATE_DIR,
+    staged_path: Path = DEFAULT_STAGING_POLICY,
+) -> dict[str, Any]:
+    """Fetch origin/main, rebuild & atomically activate only when policy inputs changed."""
+    import fcntl
+    import pwd
+    import time
+
+    ailab_uid = pwd.getpwnam("ailab").pw_uid
+    errs = verify_trusted_tree(ref_repo, allowed_uids=(0, ailab_uid))
+    if errs:
+        raise PermissionError("UNTRUSTED_REF_REPO:" + ",".join(errs[:3]))
+    venv_py = ref_repo / "ci/.venv/bin/python"
+    if not venv_py.is_file():
+        raise FileNotFoundError(f"TRUSTED_VENV_MISSING:{venv_py}")
+    verrs = verify_trusted_tree(venv_py, allowed_uids=(0, ailab_uid))
+    if verrs:
+        raise PermissionError("UNTRUSTED_VENV:" + ",".join(verrs[:3]))
+
+    lock_fd = os.open(
+        "/run/cap-policy-sync.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
+    )
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        for attempt in range(3):
+            res = subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    f"safe.directory={ref_repo}",
+                    "-C",
+                    str(ref_repo),
+                    "fetch",
+                    "origin",
+                    "main",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if res.returncode == 0:
+                break
+            if attempt == 2:
+                raise RuntimeError(f"GIT_FETCH_FAILED:{res.stderr.strip()[:80]}")
+            time.sleep(1.0)
+        head = subprocess.run(
+            [
+                "git",
+                "-c",
+                f"safe.directory={ref_repo}",
+                "-C",
+                str(ref_repo),
+                "rev-parse",
+                "HEAD",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+        remote = subprocess.run(
+            [
+                "git",
+                "-c",
+                f"safe.directory={ref_repo}",
+                "-C",
+                str(ref_repo),
+                "rev-parse",
+                "origin/main",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+        if head != remote and not policy_inputs_changed(ref_repo, head, remote):
+            subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    f"safe.directory={ref_repo}",
+                    "-C",
+                    str(ref_repo),
+                    "merge",
+                    "--ff-only",
+                    "origin/main",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=20,
+            )
+            rep = freshness_report(policy_dest, ref_repo, state_dir)
+            if rep.get("fresh"):
+                return {
+                    "status": "NO_POLICY_INPUT_CHANGE",
+                    "ref_sha": remote,
+                    "fresh": True,
+                }
+        if head != remote:
+            subprocess.run(
+                [
+                    "git",
+                    "-c",
+                    f"safe.directory={ref_repo}",
+                    "-C",
+                    str(ref_repo),
+                    "merge",
+                    "--ff-only",
+                    "origin/main",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=20,
+            )
+        rep_before = freshness_report(policy_dest, ref_repo, state_dir)
+        if rep_before.get("fresh") and head == remote:
+            return {"status": "ALREADY_FRESH", "ref_sha": head, "fresh": True}
+        env = {**os.environ, "PYTHONPATH": str(ref_repo / "tools/projectctl/src")}
+        subprocess.run(
+            [
+                str(venv_py),
+                str(ref_repo / "tools/host/plane-transition/build_policy.py"),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        )
+        return activate_policy(
+            staged_path, ref_repo, policy_dest, catalog_dest, state_dir
+        )
+    finally:
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        finally:
+            os.close(lock_fd)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Durable Plane policy synchronization."
     )
-    parser.add_argument("action", choices=["activate", "rollback", "status"])
+    parser.add_argument("action", choices=["activate", "rollback", "status", "sync"])
     parser.add_argument("--staged", type=Path, default=DEFAULT_STAGING_POLICY)
     parser.add_argument("--ref-repo", type=Path, default=DEFAULT_REF_REPO)
     parser.add_argument("--policy-dest", type=Path, default=DEFAULT_POLICY_DEST)
@@ -294,6 +439,16 @@ def main(argv: list[str] | None = None) -> int:
         if os.geteuid() != 0:
             print(json.dumps({"status": "DENIED", "reason": "ROOT_REQUIRED"}))
             return 2
+        if args.action == "sync":
+            res = sync_from_canonical(
+                args.ref_repo,
+                args.policy_dest,
+                args.catalog_dest,
+                args.state_dir,
+                args.staged,
+            )
+            print(json.dumps(res, sort_keys=True))
+            return 0
         if args.action == "activate":
             res = activate_policy(
                 args.staged,
