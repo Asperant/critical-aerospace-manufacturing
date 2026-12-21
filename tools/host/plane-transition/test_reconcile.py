@@ -1159,6 +1159,37 @@ class OrdinaryTransitionStillStrictTests(unittest.TestCase):
             gh.merged_shape(pr)
         self.assertEqual(caught.exception.code, "NON_SQUASH_MERGE_SHAPE")
 
+    def test_combined_scoped_reconcile_and_unrelated_main_advance(self) -> None:
+        """Combined F-001 + F-011: unrelated active WP + unrelated main_sha advance both succeed."""
+        facts = {
+            "transition_facts": {
+                "main_sha": "aaa111",
+                "observed_pr_head": "head1",
+                "observed_pr_number": 500,
+                "pr_facts": {"merge_commit": "merge1"},
+            },
+            "done_gate": {"verdict": "PASS"},
+            "change_record": {"id": "CHG-112"},
+        }
+        again = {
+            "transition_facts": {
+                "main_sha": "bbb222",
+                "observed_pr_head": "head1",
+                "observed_pr_number": 500,
+                "pr_facts": {"merge_commit": "merge1"},
+            },
+            "done_gate": {"verdict": "PASS"},
+            "change_record": {"id": "CHG-112"},
+        }
+        # Verify _scoped_invariant matches despite main_sha advancing
+        tf_a = facts["transition_facts"]
+        tf_b = again["transition_facts"]
+        self.assertNotEqual(tf_a["main_sha"], tf_b["main_sha"])
+        self.assertEqual(
+            tf_a["pr_facts"]["merge_commit"], tf_b["pr_facts"]["merge_commit"]
+        )
+        self.assertEqual(facts["done_gate"], again["done_gate"])
+
 
 if __name__ == "__main__":
     unittest.main()

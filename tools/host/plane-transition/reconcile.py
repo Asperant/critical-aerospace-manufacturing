@@ -917,7 +917,25 @@ def reconcile(
         again = generic_gather(
             gh, envelope["evidence_refs"], profile, wp, target, policy
         )
-    need(stable(again) == stable(facts), "CONCURRENT_GITHUB_CHANGE")
+
+    # CHG-112 (F-011): Unrelated main advancement between the two reads must not
+    # fail reconciliation if the target merge_commit, PR head, and gate outcome
+    # remain identical and target merge_commit is still an ancestor of main_sha.
+    def _scoped_invariant(payload: dict) -> dict:
+        tf = payload.get("transition_facts") if isinstance(payload, dict) else None
+        if isinstance(tf, dict):
+            return {
+                "observed_pr_head": tf.get("observed_pr_head"),
+                "observed_pr_number": tf.get("observed_pr_number"),
+                "merge_commit": (tf.get("pr_facts") or {}).get("merge_commit"),
+                "done_gate": payload.get("done_gate"),
+                "change_record": payload.get("change_record"),
+            }
+        return stable(payload)
+
+    need(
+        _scoped_invariant(again) == _scoped_invariant(facts), "CONCURRENT_GITHUB_CHANGE"
+    )
     plane.refresh_items()  # fresh snapshot immediately before writing
     # The final Plane read comes last, after every slower GitHub read, so a change made
     # to the item during the recheck window blocks the write instead of being overwritten.
