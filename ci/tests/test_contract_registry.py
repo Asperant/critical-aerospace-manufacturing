@@ -267,6 +267,8 @@ def test_non_object_declaration_is_rejected(value: object) -> None:
 def test_repository_registry_loads_and_verifies() -> None:
     registry = Registry.load(REGISTRY_DIR)
     assert registry.contract_ids() == (
+        "ai.application-error.v1",
+        "ai.application-invocation.v1",
         "ai.evidence.v1",
         "ai.prediction.v1",
         "ai.recommendation.v1",

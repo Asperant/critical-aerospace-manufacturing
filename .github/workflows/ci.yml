@@ -173,6 +173,11 @@ jobs:
       - name: AI deterministic baseline composition tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
 
+      - name: AI authenticated application boundary tests (WP-AI-006)
+        env:
+          PYTHONPATH: ci:ci/scripts:services/ai-intelligence/src:packages/contracts/src:packages/rag-corpus-registry/src:packages/service-auth/src:packages/artifacts/src
+        run: uv run --project ci --locked python -m pytest -c services/ai-intelligence/pyproject.toml services/ai-intelligence/tests/test_application.py -q -p pytest_quarantine
+
       - name: AI proposal binding tests (WP-AI-004)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_action_proposals.py -q -p pytest_quarantine
 
