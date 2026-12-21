@@ -193,6 +193,54 @@ def evaluate_resources(
     }
 
 
+class HeavyWorkloadDenied(RuntimeError):
+    """Raised when host resources are CRITICAL or admission lock cannot be acquired."""
+
+
+def heavy_workload_admission(
+    *,
+    label: str = "heavy-op",
+    lock_path: Path | None = None,
+    timeout_seconds: float = 30.0,
+    preflight_fn=None,
+):
+    """Context manager serializing heavy disk/memory workloads across concurrent agents."""
+    import contextlib
+    import fcntl
+    import time
+
+    @contextlib.contextmanager
+    def _mgr():
+        pf = preflight_fn() if preflight_fn is not None else evaluate_resources()
+        if not pf.get("heavy_operations_allowed", False):
+            raise HeavyWorkloadDenied(
+                "RESOURCE_PRESSURE_CRITICAL:" + ",".join(pf.get("criticals", []))
+            )
+        target_lock = lock_path or Path(
+            os.environ.get("CAP_HEAVY_LOCK_PATH", "/tmp/cap-heavy-workload.lock")
+        )
+        target_lock.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(target_lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o660)
+        try:
+            deadline = time.monotonic() + max(0.1, timeout_seconds)
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise HeavyWorkloadDenied(f"ADMISSION_BUSY:{label}") from None
+                    time.sleep(0.1)
+            yield pf
+        finally:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            finally:
+                os.close(fd)
+
+    return _mgr()
+
+
 if __name__ == "__main__":
     res = evaluate_resources()
     print(json.dumps(res, sort_keys=True))

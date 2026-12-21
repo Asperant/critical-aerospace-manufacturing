@@ -95,4 +95,12 @@ CHG-105,Govern the WP-VDATA-005 Vision model-selection campaign and a model-agno
 CHG-107,Define authenticated AI invocation and durable approval application boundaries,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AI-006 / WP-HITL-005
 CHG-109,Keep operation identity outside Core dispatch policy facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-003
 CHG-114,Bind authenticated Operations BFF Order Query and HTTP context propagation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-UI-001
-CHG-115,Grant cap-ai-intelligence exact read-only Core Order Query access,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
+CHG-106,"Restore Plane lifecycle reconciliation under multi-active ownership, durable policy sync, and profile UID resolution",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-110,"Unified acceptance evidence contract v2, scoped fingerprints, post-merge CI evidence automation, and idempotent auto-reconciler",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-111,Permanent disk-backed temporary storage and resource-aware preflight checks,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-112,"Multi-active advisory queue, structured failure telemetry, scoped reconcile stability, projectctl cache, and prepare cwd decoupling",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-113,"Multi-agent execution lease model, per-WP locking, and lease-aware AUTO_NEXT",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-115,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-116,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
+CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE

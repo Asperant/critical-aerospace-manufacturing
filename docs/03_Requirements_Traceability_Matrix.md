@@ -5178,7 +5178,7 @@ FR-AUTO-001:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-AUTO-001 L170024"}
   DERIVED_FROM: [ITEM-18, ITEM-68, AUTO-INV-11]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-AUTO-ACTIONCAT]
-  REALIZED_BY: {surface: "durable recovery WorkflowDefinitions (WorkflowBundle)", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py"}
+  REALIZED_BY: {surface: "durable recovery WorkflowDefinitions (WorkflowBundle)", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py"}
   EXPOSED_BY: ["IC-AUTO-001 WorkflowState"]
   GOVERNED_BY: ["WorkflowBundle"]
   VERIFIED_BY: [TEST-AUTO-WORKFLOW, BENCH-AUTO-001, BENCH-E2E-001]

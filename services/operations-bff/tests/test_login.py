@@ -407,9 +407,15 @@ def test_login_routes_match_the_anonymous_contract_operations() -> None:
 def test_no_provider_urls_or_secrets_are_hard_coded_in_the_runtime() -> None:
     for path in SRC.glob("*.py"):
         text = path.read_text()
-        if path.name not in {"oidc.py", "core_credentials.py"}:
+        if path.name not in {"oidc.py", "core_credentials.py", "delegation.py"}:
             assert not re.search(r"https?://[A-Za-z0-9]", text), path.name
-        if path.name not in {"oidc.py", "core_credentials.py", "composition.py"}:
+        if path.name not in {
+            "oidc.py",
+            "core_credentials.py",
+            "composition.py",
+            "delegation.py",
+            "delegated_service_credentials.py",
+        }:
             lowered = text.lower()
             for word in ("keycloak", "client_secret", "realm"):
                 assert word not in lowered, (path.name, word)

@@ -126,7 +126,24 @@ def main() -> int:
             label = "projectctl-changed-tests"
         else:
             label = "projectctl-focused"
-        selected.append((label, [*PYTEST, *projectctl_suite, "-q"]))
+        for test_file in projectctl_suite:
+            if test_file.endswith("test_cli.py"):
+                selected.append(
+                    (
+                        f"{label}:test_cli_core",
+                        [*PYTEST, test_file, "-k", "not metadata", "-q"],
+                    )
+                )
+                selected.append(
+                    (
+                        f"{label}:test_cli_meta",
+                        [*PYTEST, test_file, "-k", "metadata", "-q"],
+                    )
+                )
+            else:
+                selected.append(
+                    (f"{label}:{Path(test_file).stem}", [*PYTEST, test_file, "-q"])
+                )
     if any(
         path.startswith("ci/") or path.startswith(".github/workflows/")
         for path in paths

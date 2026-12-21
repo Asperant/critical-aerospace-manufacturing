@@ -18,12 +18,18 @@ import httpx
 from cap_observability.telemetry import configure
 from fastapi import FastAPI
 
+from .ai_application import AIApplicationHTTPClient, mount_ai_application_route
 from .api import create_app, utc_now
 from .approval_center import ApprovalCenterService
 from .config import CookieSettings, LoginConfig, SessionConfig
 from .core_credentials import core_order_query_credentials
 from .core_order_query import CoreOrderQueryHTTPClient
 from .core_query_route import mount_core_order_query_route
+from .delegated_service_credentials import ai_run_credentials
+from .delegation import (
+    ActorContextSigningConfigurationError,
+    actor_context_signer_from_environment,
+)
 from .facility_state import FacilityStateService
 from .login import InMemoryLoginStore, LoginService
 from .observability import SERVICE, SERVICE_VERSION
@@ -41,6 +47,9 @@ LOGIN_MAX_PENDING = PREFIX + "LOGIN_MAX_PENDING"
 POST_LOGIN_PATH = PREFIX + "POST_LOGIN_PATH"
 CORE_URL = PREFIX + "CORE_URL"
 CORE_WORLD_ID = PREFIX + "CORE_WORLD_ID"
+AI_URL = PREFIX + "AI_URL"
+AI_WORLD_ID = PREFIX + "AI_WORLD_ID"
+ACTOR_SIGNING_KEY_FILE = PREFIX + "ACTOR_CONTEXT_PRIVATE_KEY_FILE"
 
 
 class ConfigurationError(ValueError):
@@ -60,6 +69,9 @@ class RuntimeSettings:
     post_login_path: str
     core_url: str | None = None
     core_world_id: str | None = None
+    ai_url: str | None = None
+    ai_world_id: str | None = None
+    actor_context_private_key_file: str | None = None
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str]) -> RuntimeSettings:
@@ -121,6 +133,9 @@ class RuntimeSettings:
             problems.append(f"{POST_LOGIN_PATH} must be a same-origin absolute path")
         core_url = text(CORE_URL)
         core_world = text(CORE_WORLD_ID)
+        ai_url = text(AI_URL)
+        ai_world = text(AI_WORLD_ID)
+        actor_key = text(ACTOR_SIGNING_KEY_FILE)
         credential_names = (
             "OPERATIONS_BFF_CORE_TOKEN_URL",
             "OPERATIONS_BFF_CORE_CLIENT_ID",
@@ -145,6 +160,24 @@ class RuntimeSettings:
                     problems.append(f"{name} is required when Core query is enabled")
             if core_url and not core_url.startswith(("http://", "https://")):
                 problems.append(f"{CORE_URL} must be an absolute HTTP(S) URL")
+        ai_enabled = any((ai_url, ai_world, actor_key))
+        if ai_enabled:
+            if not ai_url:
+                problems.append(f"{AI_URL} is required when AI invocation is enabled")
+            elif not ai_url.startswith(("http://", "https://")):
+                problems.append(f"{AI_URL} must be an absolute HTTP(S) URL")
+            if not ai_world:
+                problems.append(
+                    f"{AI_WORLD_ID} is required when AI invocation is enabled"
+                )
+            if not actor_key:
+                problems.append(
+                    f"{ACTOR_SIGNING_KEY_FILE} is required when AI invocation is enabled"
+                )
+            if not text("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"):
+                problems.append(
+                    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET is required when AI invocation is enabled"
+                )
         if problems or oidc is None or session is None or login is None:
             raise ConfigurationError(problems)
         return cls(
@@ -155,6 +188,9 @@ class RuntimeSettings:
             post_login_path=post_login,
             core_url=core_url,
             core_world_id=core_world,
+            ai_url=ai_url,
+            ai_world_id=ai_world,
+            actor_context_private_key_file=actor_key,
         )
 
 
@@ -166,6 +202,7 @@ def build_app(
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
     approval_center: ApprovalCenterService | None = None,
+    actor_context_signer=None,
 ) -> FastAPI:
     """Wire settings, OIDC adapter, stores, services and the transport adapter.
 
@@ -218,6 +255,25 @@ def build_app(
                 client=client,
             ),
             core_world_id=settings.core_world_id,
+            clock=clock,
+        )
+    if settings.ai_url and settings.ai_world_id:
+        signer = actor_context_signer
+        if signer is None:
+            try:
+                signer = actor_context_signer_from_environment()
+            except ActorContextSigningConfigurationError as exc:
+                raise ConfigurationError([str(exc)]) from exc
+        mount_ai_application_route(
+            app,
+            sessions=sessions,
+            client=AIApplicationHTTPClient(
+                base_url=settings.ai_url,
+                service_credentials=ai_run_credentials(),
+                actor_signer=signer,
+                http_client=client,
+                world_id=settings.ai_world_id,
+            ),
             clock=clock,
         )
     return app

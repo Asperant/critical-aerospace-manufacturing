@@ -241,6 +241,23 @@ within the existing Automation CI step; parser/clock/download-verifier tests rem
 No shared service, deployment or protected business action was started. The original design
 tests above remain in-process tests; this SDK adapter does not turn them into formal evidence.
 
+## Workflow state read (WP-AUTO-001, IC-AUTO-001 `automation.workflow-state.v1`)
+
+`workflow_state.read_workflow_state(client, environment_id=..., world_id=..., action_id=...,
+clock=..., timeout=...)` reads the latest engine run of one action and keeps every read on that
+run: `describe` for the engine status, the `cap.automation.state.v1` query for what the run knows
+about itself and, only for a completed run, its typed result for the end reason and outcome.
+`timeout` bounds each engine call. `None` means no run is retained now, not that none ever ran.
+
+`observation` says what the record is worth. `CURRENT` is a sample taken while the run was running,
+not a freshness or authority guarantee. `TERMINAL` comes from the actual result. `LAST_OBSERVED` is
+the last state of a run that closed without a readable result. `UNAVAILABLE` has no state: the run
+never entered the action sequence, or no worker with the query answered. Identity fields are filled
+only from the admitted input the run reports, never from the caller's arguments; `branch_id` is
+always null because the workflow holds none. A mismatched or self-contradicting answer raises
+`WorkflowStateError`. The lifecycle is the newest 64 entries, not an audit history. No HTTP route,
+caller authorization or UI consumer exists.
+
 ## Outcomes and effect verification (WP-AUTO-005)
 
 `automation.outcome` is read-only and never sends. `classify(request, submission.outcome)`

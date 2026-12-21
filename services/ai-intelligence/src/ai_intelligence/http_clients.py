@@ -25,7 +25,8 @@ from .tool_registry import (
 
 CORE_ORDER_QUERY_SCOPE = "core:order-query:read"
 CORE_AUDIENCE = "manufacturing-core"
-CORE_CLIENT_ID = "cap-ai-intelligence"
+CORE_CLIENT_ID = "cap-ai-core-reader"
+AI_SERVICE_IDENTITY = "cap-ai-intelligence"
 _ORDER_SCHEMA = Path("services/manufacturing-core/contracts/v1/order-query.schema.json")
 TWIN_SCHEDULING_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
 TWIN_CLIENT_ID = "cap-ai-intelligence"
@@ -64,7 +65,7 @@ def _actor(context: ToolContext) -> ActorContext:
     actor = context.actor_context
     if not isinstance(actor, ActorContext):
         raise CoreOrderQueryTransportError("TRUSTED_ACTOR_CONTEXT_REQUIRED")
-    if actor.service_identity != CORE_CLIENT_ID:
+    if actor.service_identity != AI_SERVICE_IDENTITY:
         raise CoreOrderQueryTransportError("AI_SERVICE_IDENTITY_MISMATCH")
     return actor
 
