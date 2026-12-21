@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal, Protocol, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
@@ -88,18 +88,8 @@ class DispatchPolicyFactsUnavailable(RuntimeError):
         super().__init__(code)
 
 
-class ReadResult(Protocol):
-    def fetchone(self) -> Any: ...
-
-
-class ReadConnection(Protocol):
-    def execute(
-        self, query: str, params: tuple[str, ...] | None = None
-    ) -> ReadResult: ...
-
-
 def query_core_dispatch_policy_facts_v2(
-    connection: ReadConnection,
+    connection: Any,
     request: DispatchPolicyFactsRequestV2,
     *,
     deployment_environment_id: str,
