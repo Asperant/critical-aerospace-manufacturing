@@ -24,6 +24,7 @@ from keycloak_service_clients import (  # noqa: E402
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
+AI_ORDER_QUERY_SCOPE = "core:order-query:read"
 SCHEDULING_FACTS_SCOPE = "core:scheduling-facts:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
@@ -168,6 +169,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-twin removed default profile",
         "client cap-twin removed default roles",
         "client cap-ai-intelligence created",
+        f"client cap-ai-intelligence granted optional {AI_ORDER_QUERY_SCOPE}",
         "client cap-ai-intelligence removed default email",
         "client cap-ai-intelligence removed default profile",
         "client cap-ai-intelligence removed default roles",
@@ -236,7 +238,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai] == "ai-secret"
-    assert kc.optional[ai] == set()
+    assert kc.optional[ai] == {AI_ORDER_QUERY_SCOPE}
     assert not (kc.default[ai] & {"email", "profile", "roles"})
     assert not (kc.default[ai] & {"email", "profile"})
     automation = kc.by_client_id("cap-automation-dispatch")
@@ -385,7 +387,7 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
     assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
     assert declarations["cap-operations-bff"] == {BFF_ORDER_QUERY_SCOPE}
-    assert declarations["cap-ai-intelligence"] == set()
+    assert declarations["cap-ai-intelligence"] == {AI_ORDER_QUERY_SCOPE}
 
 
 def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
@@ -397,6 +399,7 @@ def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
         "simulator:physical-state:read": "manufacturing-simulator",
     }
     assert scopes[BFF_ORDER_QUERY_SCOPE] == "manufacturing-core"
+    assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
 
 
 def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:
