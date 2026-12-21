@@ -4,12 +4,11 @@
   "title": "Submit one authenticated human approval decision",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "request_revision", "binding_sha256", "policy_version", "decision", "reason", "idempotency_key"],
+  "required": ["schema_version", "request_revision", "binding_sha256", "decision", "reason", "idempotency_key"],
   "properties": {
     "schema_version": {"const": "approval-decision-submit.v1"},
-    "request_revision": {"const": 1, "description": "Immutable approval request snapshot revision. It is not the target/Core expected_revision."},
-    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the canonical immutable approval binding; it is not a policy version or target revision."},
-    "policy_version": {"type": "string", "minLength": 1, "maxLength": 256, "description": "Must equal both binding.policy_version and binding.authority.policy_version. It identifies the policy snapshot, not a request revision or binding digest."},
+    "request_revision": {"const": 1},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "decision": {"enum": ["APPROVED", "REJECTED", "CHANGES_REQUESTED", "REQUEST_ALTERNATIVE"]},
     "reason": {"type": "string", "minLength": 1, "maxLength": 4000},
     "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^\\S+$"}

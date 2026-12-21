@@ -133,7 +133,7 @@ def test_caller_cannot_supply_requester_or_decision_identity() -> None:
         validate(schema("v1/approval-decision-submit.v1.schema.json"), decision)
 
     missing_policy_version = {
-        "schema_version": "approval-decision-submit.v1",
+        "schema_version": "approval-decision-command.v1",
         "request_revision": 1,
         "binding_sha256": "c" * 64,
         "decision": "APPROVED",
@@ -142,9 +142,14 @@ def test_caller_cannot_supply_requester_or_decision_identity() -> None:
     }
     with pytest.raises(ValidationError):
         validate(
-            schema("v1/approval-decision-submit.v1.schema.json"),
+            schema("v1/approval-decision-command.v1.schema.json"),
             missing_policy_version,
         )
+
+    exact_policy_binding = {**missing_policy_version, "policy_version": "policy-v1"}
+    validate(
+        schema("v1/approval-decision-command.v1.schema.json"), exact_policy_binding
+    )
 
 
 def test_verification_v2_requires_world_run_and_branch_without_consumer_claim() -> None:

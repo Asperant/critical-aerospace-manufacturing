@@ -94,8 +94,9 @@ Revision and digest fields have separate meanings:
   (currently `1`).
 - `binding_sha256` is the SHA-256 digest of the canonical immutable approval
   binding.
-- `policy_version` identifies the policy snapshot. A decision must carry it and
-  it must match both policy-version fields in that binding.
+- The new `approval-decision-command.v1` carries a required `policy_version` and
+  HITL checks it against both bound policy-version fields. The existing
+  `approval-decision-submit.v1` input remains unchanged for compatibility.
 
 The listing summary omits request/decision idempotency keys and presentation
 evidence. Detail is separately authorized, and decision, verification,

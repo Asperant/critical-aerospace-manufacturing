@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:hitl:approval-decision-command:v1",
+  "title": "Submit an authenticated human approval decision with exact policy binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_revision", "binding_sha256", "policy_version", "decision", "reason", "idempotency_key"],
+  "properties": {
+    "schema_version": {"const": "approval-decision-command.v1"},
+    "request_revision": {"const": 1, "description": "Immutable approval request snapshot revision. It is not the target/Core expected_revision."},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the canonical immutable approval binding; it is not a policy version or target revision."},
+    "policy_version": {"type": "string", "minLength": 1, "maxLength": 256, "description": "Must equal both binding.policy_version and binding.authority.policy_version. It identifies the policy snapshot, not a request revision or binding digest."},
+    "decision": {"enum": ["APPROVED", "REJECTED", "CHANGES_REQUESTED", "REQUEST_ALTERNATIVE"]},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^\\S+$"}
+  }
+}

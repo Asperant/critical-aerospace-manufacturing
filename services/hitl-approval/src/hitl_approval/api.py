@@ -168,6 +168,13 @@ def create_app(
             ).read_text()
         )
     )
+    decision_command_schema = Draft202012Validator(
+        json.loads(
+            (
+                contract_root / "v1" / "approval-decision-command.v1.schema.json"
+            ).read_text()
+        )
+    )
     verification_schema = Draft202012Validator(
         json.loads(
             (
@@ -497,6 +504,8 @@ def create_app(
             scope="hitl:approval:decide",
         )
         errors = list(decision_schema.iter_errors(body))
+        if errors:
+            errors = list(decision_command_schema.iter_errors(body))
         if errors:
             raise HTTPException(422, detail="approval decision contract is invalid")
         row = await PostgresApprovalRequestStore(conn).get(approval_request_id)

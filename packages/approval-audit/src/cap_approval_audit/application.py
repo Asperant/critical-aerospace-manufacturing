@@ -59,7 +59,7 @@ class CreateApprovalRequest:
 class SubmitApprovalDecision:
     request_revision: int
     binding_sha256: str
-    policy_version: str
+    policy_version: str | None
     decision: ApprovalDecision
     reason: str
     idempotency_key: str
@@ -132,7 +132,7 @@ def build_decision_record(
     request_id = request_row.get("approval_request_id")
     requester_id = request_row.get("requester_id")
     created_at = request_row.get("created_at")
-    if (
+    if command.policy_version is not None and (
         not isinstance(request_id, str)
         or not isinstance(requester_id, str)
         or not isinstance(created_at, datetime)

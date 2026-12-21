@@ -74,6 +74,8 @@
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
     {"path": "packages/approval-audit/tests/test_store.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-002"],
      "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
+    {"path": "services/hitl-approval/tests/test_listing.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD", "TEST-HITL-REPLAY-NEG"], "test_ids": [], "family_note": "Participant-scoped approval listing and decision binding checks for authenticated actor scope, visibility, cursor and policy snapshot.",
+     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
     {"path": "packages/approval-audit/tests/test_verification.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD", "TEST-HITL-REPLAY-NEG"], "test_ids": ["TEST-HITL-005-004"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
     {"path": "packages/approval-audit/tests/test_postgres_store_integration.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-003"],

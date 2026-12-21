@@ -16,7 +16,7 @@
   },
   "output_schema": {
     "path": "packages/approval-audit/contracts/v1/approval-request.v1.schema.json",
-    "sha256": "377f99881761f5dbe3d2ccd868c1b3a2039fc1cfe62341f88a0e2c84f325e6c9"
+    "sha256": "b20fff8ba6b2c1c5b90017727869a9f7418a6006a90187d2c5e71691382787e8"
   },
   "fixtures": [
     {

@@ -3,9 +3,11 @@
   "name": "Authenticated approval request listing",
   "contract_type": "QUERY",
   "version": 1,
-  "semantic_owner": "Asr\u0131n D\u00fcndar",
+  "semantic_owner": "Asrın Dündar",
   "canonical_producer": "hitl-approval-service",
-  "declared_consumers": ["Operations BFF Approval Center"],
+  "declared_consumers": [
+    "Operations BFF Approval Center"
+  ],
   "purpose": "List bounded approval summaries visible to the authenticated requester or an eligible human approver.",
   "input_schema": {
     "path": "packages/approval-audit/contracts/v1/approval-requests-query.v1.schema.json",
@@ -31,5 +33,8 @@
     "pagination": "Limit is 1 through 100. The opaque keyset cursor is bound to the requested world/run/branch scope and is not an authorization token; every page reauthenticates and rechecks visibility.",
     "limits": "A listing summary does not contain decision idempotency keys or presentation evidence. Detail remains a separately authorized read. Listing confers no approval, consumption or execution authority."
   },
-  "deprecation": {"status": "ACTIVE", "replacement": null}
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
 }
