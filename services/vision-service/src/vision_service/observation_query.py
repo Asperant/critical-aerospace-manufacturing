@@ -233,7 +233,10 @@ def create_observation_query_app(
             principal: ServicePrincipal = verifier.verify(
                 bearer_token(request.headers.get("authorization"))
             )
-            if principal.client_id != VISION_READ_CLIENT:
+            if (
+                principal.client_id != VISION_READ_CLIENT
+                or principal.audience != VISION_AUDIENCE
+            ):
                 raise ServiceAuthError("CLIENT_NOT_ALLOWED")
             principal.require_exact_scopes(frozenset({VISION_READ_SCOPE}))
         except ServiceAuthError as error:
