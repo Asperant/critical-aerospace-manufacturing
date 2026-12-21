@@ -1529,6 +1529,32 @@ def owner_health(t, profile, policy, plane, gh_factory):
         profile,
         gh_factory(profile) if policy.get("deferred_acceptance_schema") else None,
     )
+    lease_mod = load_lease()
+    active_leases: dict = {}
+    max_slots = 16
+    if lease_mod is not None:
+        with contextlib.suppress(Exception):
+            active_leases = lease_mod.active_leases(canonical_owner=profile)
+            if hasattr(lease_mod, "configured_max_concurrent"):
+                max_slots = lease_mod.configured_max_concurrent()
+            else:
+                max_slots = int(
+                    os.environ.get(
+                        "CAP_MAX_CONCURRENT_PER_OWNER",
+                        str(lease_mod.DEFAULT_MAX_CONCURRENT_PER_OWNER),
+                    )
+                )
+    active_count = sum(
+        1
+        for wp_id, item in live.get("items", {}).items()
+        if resolver.OWNERS.get(
+            resolver.project_view(policy["execution_project"])["cards"][wp_id]["owner"],
+            resolver.project_view(policy["execution_project"])["cards"][wp_id]["owner"],
+        )
+        == resolver.OWNERS.get(profile, profile)
+        and resolver.occupies_implementation_slot(wp_id, item)
+    )
+    effective_slots = max(max_slots, len(active_leases), active_count + 1)
     evidence = {
         "complete": True,
         "source_manifest": policy["source_manifest"],
@@ -1546,6 +1572,8 @@ def owner_health(t, profile, policy, plane, gh_factory):
             evidence,
             profile,
             policy["execution_preferences"],
+            active_leases=active_leases,
+            max_concurrent_slots=effective_slots,
         )
         result.update(
             health="UNAVAILABLE",
@@ -1594,6 +1622,8 @@ def owner_health(t, profile, policy, plane, gh_factory):
         profile,
         policy["execution_preferences"],
         actionable,
+        active_leases=active_leases,
+        max_concurrent_slots=effective_slots,
     )
     for candidate in result["candidates"]:
         candidate["deficits"] = (
