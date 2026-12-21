@@ -192,6 +192,15 @@ class ActorContextVerifier:
         if expiry + timedelta(seconds=self._leeway) < instant:
             raise ServiceAuthError("ACTOR_ASSERTION_EXPIRED")
         if (
+            not isinstance(roles_value, list)
+            or not roles_value
+            or not all(_identity(role) for role in cast(list[object], roles_value))
+        ):
+            raise ServiceAuthError("ACTOR_ASSERTION_CLAIMS_INVALID")
+        roles = cast(list[str], roles_value)
+        if len(roles) != len(set(roles)):
+            raise ServiceAuthError("ACTOR_ASSERTION_CLAIMS_INVALID")
+        if (
             claims.get("idp_iss") != self._idp_issuer
             or claims.get("actor_type") != "HUMAN"
             or audience != self._audience
@@ -199,10 +208,6 @@ class ActorContextVerifier:
             or (expiry - issued).total_seconds() > self._max_ttl.total_seconds()
             or issued > instant + timedelta(seconds=self._leeway)
             or authenticated_at > issued
-            or not isinstance(roles_value, list)
-            or not roles_value
-            or not all(_identity(role) for role in cast(list[object], roles_value))
-            or len(roles_value) != len(set(roles_value))
         ):
             raise ServiceAuthError("ACTOR_ASSERTION_CLAIMS_INVALID")
         required_context = {
