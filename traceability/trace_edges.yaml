@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: c5baa10b852176bbbecc66025384853637d98ffbef7bc1d8f63ebfc61ecbc75c
+  sha256: 659ccca6bf38d96f53fb88d46899074ee056ed9bed547ceb367381e288635b2e
 requirements:
   FR-GOV-001:
     meta:
@@ -2298,7 +2298,7 @@ requirements:
     realization:
       surface: durable recovery WorkflowDefinitions (WorkflowBundle)
       deployable: automation-service
-      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py
   FR-AUTO-002:
     meta:
       class: F1
@@ -7615,6 +7615,8 @@ edges:
 - {"from": "FR-AUTO-001", "relation": "EXPOSED_BY", "to": "IC-AUTO-001 WorkflowState", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/temporal_workflow.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow_state.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_workflow_state.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "GOVERNED_BY", "to": "WorkflowBundle", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}

@@ -138,6 +138,11 @@
           "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry"
         },
         {
+          "family": "automation.workflow-state",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Automation workflow observation only; not Core canonical state, an approval, a verified effect of its own, or authority to execute, approve or retry"
+        },
+        {
           "family": "automation.schedule-activation-approval-request",
           "contract_type": "ARTIFACT",
           "authority_level": "Approval request only; not a decision, active schedule or execution authority"
