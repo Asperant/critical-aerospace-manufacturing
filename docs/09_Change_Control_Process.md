@@ -1667,9 +1667,9 @@ Selection rules:
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
 
-## CHG-112 — bind authenticated Operations BFF Order Query and HTTP context propagation
+## CHG-114 — bind authenticated Operations BFF Order Query and HTTP context propagation
 
-CHG-112 authorizes one dedicated `cap-operations-bff` client-credentials
+CHG-114 authorizes one dedicated `cap-operations-bff` client-credentials
 capability at the existing `cap-platform` issuer, audience `manufacturing-core`,
 and exact `core:order-query:read` scope. Its only permitted operation is the
 existing read-only `core.order-query` v1 query. It does not reuse or broaden the

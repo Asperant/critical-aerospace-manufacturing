@@ -228,7 +228,7 @@
         "postgres cap_twin_runtime",
         "nats cap-bff (stream and consumer state, read-only)",
         "keycloak public OIDC client command-center-web",
-        "keycloak cap-operations-bff (client credentials; optional core:order-query:read only, audience manufacturing-core; CHG-112 READ_ONLY core.order-query.v1)",
+        "keycloak cap-operations-bff (client credentials; optional core:order-query:read only, audience manufacturing-core; CHG-114 READ_ONLY core.order-query.v1)",
         "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)"
       ]
     },
@@ -253,6 +253,6 @@
     "cap-simulator-history": "Keycloak read-only service principal for CHG-094 core.simulator-identity-snapshot.v1 only; exact optional scope core:simulator-identity:read with manufacturing-core audience.",
     "cap-automation-policy-reader": "Keycloak read-only Automation policy-context principal under CHG-101; requests only the resource-specific read scopes declared in service_clients.json. It has no mutation capability and is separate from cap-automation-dispatch.",
     "cap-ai-intelligence": "AI service principal with no optional capability scopes; Core mutation authority is denied.",
-    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-112 read-only core.order-query.v1 only; no Core mutation or protected-action authority."
+    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 only; no Core mutation or protected-action authority."
   }
 }
