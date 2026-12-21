@@ -28,6 +28,23 @@ def changed_paths() -> list[str]:
 
 def run(label: str, command: list[str]) -> None:
     print(f"FAST_SCOPE {label}: {' '.join(command)}", flush=True)
+    pf_path = Path("/usr/local/libexec/resource_preflight.py")
+    if os.environ.get("GITHUB_ACTIONS") != "true" and pf_path.is_file():
+        import importlib.util as _ilu
+
+        spec = _ilu.spec_from_file_location("cap_resource_preflight", str(pf_path))
+        if spec and spec.loader:
+            mod = _ilu.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            with mod.heavy_workload_admission(
+                label=f"fast-scope:{label}", timeout_seconds=60.0
+            ):
+                subprocess.run(
+                    ["timeout", "--signal=TERM", str(TIMEOUT), *command],
+                    cwd=ROOT,
+                    check=True,
+                )
+            return
     subprocess.run(
         ["timeout", "--signal=TERM", str(TIMEOUT), *command], cwd=ROOT, check=True
     )
