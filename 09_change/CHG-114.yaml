@@ -37,7 +37,7 @@ CHG-114:
     - No actor/role/permission input from the browser is trusted or forwarded as authority.
     - CorrelationID, CausationID, TraceID, source time and Core processing time retain distinct meanings.
     - The Core route, token verifier and HTTP metadata all bind to one exact request world; cross-world queries fail closed.
-  affected_requirements: [FR-CORE-001, FR-CORE-013, FR-UI-001, FR-SEC-002, FR-PLAT-007]
+  affected_requirements: [FR-CORE-001, FR-CORE-013, FR-CORE-016, FR-UI-001, FR-SEC-001, FR-SEC-002, FR-PLAT-007]
   affected_architecture: [ARCH-CORE-DOMAIN, ARCH-EDGE-BFF, ARCH-SEC-AUTHZ, ARCH-OBS-TRACE]
   affected_contracts:
     - id: core.order-query.v1
