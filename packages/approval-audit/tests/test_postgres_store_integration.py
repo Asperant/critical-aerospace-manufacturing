@@ -36,6 +36,9 @@ def test_postgres_migration_and_append_only_store() -> None:
     migration_sql = [
         (migrations / "0001_approval_records.sql").read_text(encoding="utf-8"),
         (migrations / "0002_approval_consumptions.sql").read_text(encoding="utf-8"),
+        (migrations / "0003_approval_requests_and_decision_idempotency.sql").read_text(
+            encoding="utf-8"
+        ),
     ]
     approval_id = str(uuid4())
     item = record(approval_record_id=approval_id)
@@ -69,7 +72,10 @@ def test_postgres_migration_and_append_only_store() -> None:
                 "decision_context_version": "context-r1",
                 "base_revision": "core-r22",
                 "expected_revision": "core-r22",
+                "target_revision": "lot-r7",
                 "world_id": "world-primary-1",
+                "run_id": "simrun-3",
+                "branch_id": "PRIMARY",
                 "authority": {
                     "risk_class": "R2",
                     "policy_id": "authority-policy",

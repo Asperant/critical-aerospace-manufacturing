@@ -7,11 +7,11 @@ name = "cap-approval-audit"
 version = "0.1.0"
 description = "Typed durable approval and protected-action audit records"
 requires-python = ">=3.11"
-dependencies = ["cap-approval-binding"]
+dependencies = ["cap-approval-binding", "psycopg[binary]>=3.2,<4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
-integration = ["psycopg[binary]>=3.2,<4"]
+integration = []
 
 [tool.setuptools.packages.find]
 where = ["src"]
