@@ -115,3 +115,4 @@ CHG-125,"Operational governance hardening for multi-active health, lease envelop
 CHG-126,Reserve canonical identifier for exact Core lifecycle and committed dispatch read for Simulator history,C2,CR-2,Asrın,DRAFT,UNDER_REVIEW,WP-CORE-005
 CHG-127,Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-128,Remove redundant wp and control push triggers in ci.yml so PRs run a single T1 pipeline,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-129,Add scheduled Plane backup with isolated restore verification and bounded retention,C2,CR-2,Asrın,APPROVED,APPROVED,NONE

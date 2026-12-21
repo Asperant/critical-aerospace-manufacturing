@@ -1,0 +1,10 @@
+[Unit]
+Description=Run daily Plane backup and isolated restore verification
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

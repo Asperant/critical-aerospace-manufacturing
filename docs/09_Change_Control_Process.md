@@ -1834,3 +1834,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-128 — remove redundant wp/** and control/** push triggers in ci.yml
 
 `CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
+
+## CHG-129 — scheduled Plane backup and isolated restore verification
+
+`CHG-129` adds `tools/operations/plane_backup_schedule.py`, `cap-plane-backup.service`, and `cap-plane-backup.timer` to run `plane_backup.backup()` and `plane_backup.verify_restore()` daily under `cap-heavy-run` with bounded `plane-*` retention (`keep=7`), removing only ephemeral `plane-restore-verify-*` containers created during the run.
