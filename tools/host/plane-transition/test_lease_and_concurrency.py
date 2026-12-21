@@ -162,6 +162,116 @@ class LeaseAndConcurrencyTests(unittest.TestCase):
                 ["WP-CORE-001", "WP-HITL-001", "WP-ML-002", "WP-UI-004"],
             )
 
+    def test_configurable_capacity_five_and_cross_profile_isolation(self):
+        import datetime as dt
+        import tempfile
+        import threading
+        from pathlib import Path
+
+        import lease
+        import locks
+
+        with tempfile.TemporaryDirectory() as td:
+            store = Path(td) / "leases.json"
+            lock = Path(td) / "leases.lock"
+            t0 = dt.datetime(2026, 12, 21, 5, 0, tzinfo=dt.UTC)
+            # Configurable capacity=5 (proves no hard-coded 3-agent limit)
+            for idx in range(1, 6):
+                res = lease.acquire_lease(
+                    wp_id=f"WP-CORE-00{idx}",
+                    canonical_owner="asrin",
+                    agent_id=f"agent-{idx}",
+                    session_id=f"sess-{idx}",
+                    worktree_id=f"/tmp/wt-{idx}",
+                    max_concurrent=5,
+                    store_path=store,
+                    lock_path=lock,
+                    now_fn=lambda: t0,
+                )
+                self.assertEqual(res["execution_state"], "ACTIVE")
+
+            # Cross-profile isolation: batuhan has independent capacity
+            b_res = lease.acquire_lease(
+                wp_id="WP-TWIN-001",
+                canonical_owner="batuhan",
+                agent_id="bat-1",
+                session_id="bat-sess-1",
+                worktree_id="/tmp/bat-wt-1",
+                max_concurrent=2,
+                store_path=store,
+                lock_path=lock,
+                now_fn=lambda: t0,
+            )
+            self.assertEqual(b_res["canonical_owner"], "batuhan")
+
+            # Lease renewal + stale renewal rejection
+            renewed = lease.renew_lease(
+                wp_id="WP-TWIN-001",
+                lease_id=b_res["lease_id"],
+                lease_generation=b_res["lease_generation"],
+                ttl_seconds=600,
+                store_path=store,
+                lock_path=lock,
+                now_fn=lambda: t0 + dt.timedelta(seconds=60),
+            )
+            self.assertEqual(renewed["execution_state"], "ACTIVE")
+            with self.assertRaises(lease.LeaseError) as ctx:
+                lease.renew_lease(
+                    wp_id="WP-TWIN-001",
+                    lease_id="wrong-id",
+                    lease_generation=b_res["lease_generation"],
+                    store_path=store,
+                    lock_path=lock,
+                    now_fn=lambda: t0 + dt.timedelta(seconds=60),
+                )
+            self.assertEqual(str(ctx.exception), "STALE_LEASE_FENCING_REJECTED")
+
+            # Idempotent release
+            rel1 = lease.release_lease(
+                wp_id="WP-TWIN-001",
+                lease_id=b_res["lease_id"],
+                lease_generation=b_res["lease_generation"],
+                store_path=store,
+                lock_path=lock,
+                now_fn=lambda: t0 + dt.timedelta(seconds=90),
+            )
+            rel2 = lease.release_lease(
+                wp_id="WP-TWIN-001",
+                lease_id=b_res["lease_id"],
+                lease_generation=b_res["lease_generation"],
+                store_path=store,
+                lock_path=lock,
+                now_fn=lambda: t0 + dt.timedelta(seconds=95),
+            )
+            self.assertEqual(rel1["execution_state"], "RELEASED")
+            self.assertEqual(rel2["execution_state"], "RELEASED")
+
+            # Concurrent per-WP locking across two threads
+            entered = []
+            errors = []
+
+            def _worker(wp_name: str) -> None:
+                try:
+                    with locks.wp_mutation_lock(
+                        wp_name, lock_dir=Path(td), require_root=False
+                    ):
+                        entered.append(wp_name)
+                except Exception as exc:
+                    errors.append(exc)
+
+            threads = [
+                threading.Thread(target=_worker, args=(f"WP-CORE-00{i}",))
+                for i in (1, 2, 3)
+            ]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            self.assertEqual(errors, [])
+            self.assertEqual(
+                sorted(entered), ["WP-CORE-001", "WP-CORE-002", "WP-CORE-003"]
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
