@@ -47,6 +47,14 @@ class Forbidden(BffError):
     error_code = "CSRF_REJECTED"
 
 
+class PermissionDenied(BffError):
+    """Authenticated actor has no read permission for the requested operation."""
+
+    status = 403
+    category = "FORBIDDEN"
+    error_code = "ACTOR_NOT_AUTHORIZED"
+
+
 class BadRequest(BffError):
     """Request breaks the contract: 400."""
 

@@ -21,6 +21,9 @@ from fastapi import FastAPI
 from .api import create_app, utc_now
 from .approval_center import ApprovalCenterService
 from .config import CookieSettings, LoginConfig, SessionConfig
+from .core_credentials import core_order_query_credentials
+from .core_order_query import CoreOrderQueryHTTPClient
+from .core_query_route import mount_core_order_query_route
 from .facility_state import FacilityStateService
 from .login import InMemoryLoginStore, LoginService
 from .observability import SERVICE, SERVICE_VERSION
@@ -36,6 +39,8 @@ SESSION_ROTATE = PREFIX + "SESSION_ROTATE_AFTER_SECONDS"
 LOGIN_TTL = PREFIX + "LOGIN_TTL_SECONDS"
 LOGIN_MAX_PENDING = PREFIX + "LOGIN_MAX_PENDING"
 POST_LOGIN_PATH = PREFIX + "POST_LOGIN_PATH"
+CORE_URL = PREFIX + "CORE_URL"
+CORE_WORLD_ID = PREFIX + "CORE_WORLD_ID"
 
 
 class ConfigurationError(ValueError):
@@ -53,6 +58,8 @@ class RuntimeSettings:
     session: SessionConfig
     login: LoginConfig
     post_login_path: str
+    core_url: str | None = None
+    core_world_id: str | None = None
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str]) -> RuntimeSettings:
@@ -112,6 +119,32 @@ class RuntimeSettings:
         post_login = text(POST_LOGIN_PATH) or "/"
         if not post_login.startswith("/") or post_login.startswith("//"):
             problems.append(f"{POST_LOGIN_PATH} must be a same-origin absolute path")
+        core_url = text(CORE_URL)
+        core_world = text(CORE_WORLD_ID)
+        credential_names = (
+            "OPERATIONS_BFF_CORE_TOKEN_URL",
+            "OPERATIONS_BFF_CORE_CLIENT_ID",
+            "OPERATIONS_BFF_CORE_SCOPE",
+            "OPERATIONS_BFF_CORE_CLIENT_SECRET",
+        )
+        present_credentials = [bool(text(name)) for name in credential_names]
+        core_enabled = (
+            core_url is not None or core_world is not None or any(present_credentials)
+        )
+        if core_enabled:
+            if not core_url:
+                problems.append(f"{CORE_URL} is required when Core query is enabled")
+            if not core_world:
+                problems.append(
+                    f"{CORE_WORLD_ID} is required when Core query is enabled"
+                )
+            for name, present in zip(
+                credential_names, present_credentials, strict=True
+            ):
+                if not present:
+                    problems.append(f"{name} is required when Core query is enabled")
+            if core_url and not core_url.startswith(("http://", "https://")):
+                problems.append(f"{CORE_URL} must be an absolute HTTP(S) URL")
         if problems or oidc is None or session is None or login is None:
             raise ConfigurationError(problems)
         return cls(
@@ -120,6 +153,8 @@ class RuntimeSettings:
             session=session,
             login=login,
             post_login_path=post_login,
+            core_url=core_url,
+            core_world_id=core_world,
         )
 
 
@@ -161,7 +196,7 @@ def build_app(
         sessions,
         settings.login,
     )
-    return create_app(
+    app = create_app(
         sessions,
         cookie=settings.cookie,
         clock=clock,
@@ -173,3 +208,16 @@ def build_app(
         approval_center=approval_center,
         health_environment_id=telemetry.resource["deployment.environment.name"],
     )
+    if settings.core_url and settings.core_world_id:
+        mount_core_order_query_route(
+            app,
+            sessions=sessions,
+            client=CoreOrderQueryHTTPClient(
+                base_url=settings.core_url,
+                token_provider=core_order_query_credentials(),
+                client=client,
+            ),
+            core_world_id=settings.core_world_id,
+            clock=clock,
+        )
+    return app

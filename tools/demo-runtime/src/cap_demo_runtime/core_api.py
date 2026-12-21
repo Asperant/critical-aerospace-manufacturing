@@ -45,12 +45,14 @@ from manufacturing_core.facility_state_v1 import (
     query_core_facility_state_v1,
 )
 from manufacturing_core.http_context import (
+    CORE_ORDER_QUERY_HTTP_CONTEXT,
     CORE_ORDER_QUERY_OPERATION,
     CORE_ORDER_QUERY_VERSION,
     CoreHttpContextError,
     TrustedCoreHttpContext,
     bind_core_order_query_v1,
     execute_core_order_query_v1,
+    trace_id_from_traceparent,
 )
 from manufacturing_core.identity_snapshot_v1 import (
     QueryReferenceError as IdentitySnapshotQueryError,
@@ -116,10 +118,10 @@ from pydantic import (
 
 from .config import Settings
 from .service_auth import (
-    AI_ORDER_QUERY_CLIENT_ID,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
     FACILITY_STATE_READ_SCOPE,
+    ORDER_QUERY_CLIENT_IDS,
     ORDER_QUERY_READ_SCOPE,
     SCHEDULE_ACTIVATION_CLIENT_ID,
     SCHEDULE_ACTIVATION_SCOPE,
@@ -412,8 +414,8 @@ def create_app(
     )
     def order_query_v1(  # pyright: ignore[reportUnusedFunction]
         world_id: str, order_id: str, request: Request
-    ) -> dict[str, object]:
-        """Expose the canonical read-only order closure to one AI read client.
+    ) -> JSONResponse:
+        """Expose the canonical read-only order closure to exact read clients.
 
         World is an explicit route scope and is checked against both the
         deployment and authenticated request context. The canonical order
@@ -425,7 +427,7 @@ def create_app(
             principal = authenticate_service(
                 service_verifier, request.headers.get("authorization")
             )
-            if principal.client_id != AI_ORDER_QUERY_CLIENT_ID:
+            if principal.client_id not in ORDER_QUERY_CLIENT_IDS:
                 raise ServiceAuthError("CLIENT_NOT_ALLOWED")
             principal.require_scope(ORDER_QUERY_READ_SCOPE)
             principal.require_exact_scopes(frozenset({ORDER_QUERY_READ_SCOPE}))
@@ -443,6 +445,24 @@ def create_app(
         if world_id != settings.world_id:
             raise HTTPException(status_code=409, detail="world scope rejected")
         try:
+            if (
+                request.headers.get("x-cap-context-version")
+                != CORE_ORDER_QUERY_HTTP_CONTEXT
+            ):
+                raise CoreHttpContextError("HTTP_CONTEXT_VERSION_REQUIRED")
+            correlation_id = request.headers.get("x-correlation-id", "")
+            causation_id = request.headers.get("x-causation-id")
+            traceparent = request.headers.get("traceparent")
+            source_raw = request.headers.get("x-source-timestamp", "")
+            source_timestamp = datetime.fromisoformat(source_raw.replace("Z", "+00:00"))
+            if (
+                not correlation_id.strip()
+                or (causation_id is not None and not causation_id.strip())
+                or source_timestamp.utcoffset() != UTC.utcoffset(source_timestamp)
+            ):
+                raise CoreHttpContextError("HTTP_CONTEXT_INVALID")
+            trace_id = trace_id_from_traceparent(traceparent)
+            received_at = datetime.now(UTC)
             query = OrderQueryRequestV1(
                 contract_version=ORDER_QUERY_CONTRACT_VERSION,
                 order_id=order_id,
@@ -454,13 +474,16 @@ def create_app(
                 request_world_id=world_id,
                 trusted_context=TrustedCoreHttpContext(
                     world_id=world_id,
-                    correlation_id=request.state.correlation_id,
-                    causation_id=None,
-                    trace_id=request.state.correlation_id,
-                    time_context=datetime.now(UTC),
+                    correlation_id=correlation_id,
+                    causation_id=causation_id,
+                    trace_id=trace_id,
+                    time_context=source_timestamp,
+                    traceparent=traceparent,
+                    source_timestamp=source_timestamp,
+                    received_at=received_at,
                 ),
             )
-        except (ValidationError, CoreHttpContextError) as exc:
+        except (ValueError, ValidationError, CoreHttpContextError) as exc:
             raise HTTPException(
                 status_code=422, detail="Core order query contract rejected"
             ) from exc
@@ -476,7 +499,29 @@ def create_app(
             raise HTTPException(
                 status_code=503, detail="Core order query unavailable"
             ) from exc
-        return result.model_dump(mode="json")
+        response_payload = result.model_dump(mode="json")
+        source_timestamp = bound.context.source_timestamp
+        core_processed_at = bound.context.received_at
+        if source_timestamp is None or core_processed_at is None:
+            raise HTTPException(status_code=500, detail="Core time binding unavailable")
+        response_payload["request_context"] = {
+            "context_version": CORE_ORDER_QUERY_HTTP_CONTEXT,
+            "world_id": world_id,
+            "correlation_id": bound.context.correlation_id,
+            "causation_id": bound.context.causation_id,
+            "trace_id": bound.context.trace_id,
+            "traceparent": bound.context.traceparent,
+            "source_timestamp": source_timestamp.isoformat().replace("+00:00", "Z"),
+            "core_processed_at": core_processed_at.isoformat().replace("+00:00", "Z"),
+        }
+        return JSONResponse(
+            response_payload,
+            headers={
+                "X-Core-Processed-At": core_processed_at.isoformat().replace(
+                    "+00:00", "Z"
+                )
+            },
+        )
 
     @app.post("/v1/simulator/identity-snapshot")
     def simulator_identity_snapshot(  # pyright: ignore[reportUnusedFunction]
