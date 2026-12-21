@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hitl-approval-service"
+version = "0.1.0"
+description = "Authenticated, durable HITL approval application boundary"
+requires-python = ">=3.11"
+dependencies = [
+    "cap-approval-audit",
+    "cap-service-auth",
+    "fastapi>=0.142,<1",
+    "jsonschema>=4.19,<5",
+    "psycopg[binary]>=3.2,<4",
+    "uvicorn[standard]>=0.35,<1",
+]
+
+[tool.uv.sources]
+cap-approval-audit = { path = "../../packages/approval-audit", editable = true }
+cap-service-auth = { path = "../../packages/service-auth", editable = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+cap-hitl-migrate = "hitl_approval.migrate:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:cacheprovider"
