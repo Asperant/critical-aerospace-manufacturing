@@ -95,3 +95,4 @@ CHG-105,Govern the WP-VDATA-005 Vision model-selection campaign and a model-agno
 CHG-107,Define authenticated AI invocation and durable approval application boundaries,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AI-006 / WP-HITL-005
 CHG-109,Keep operation identity outside Core dispatch policy facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-003
 CHG-114,Bind authenticated Operations BFF Order Query and HTTP context propagation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-UI-001
+CHG-115,Grant cap-ai-intelligence exact read-only Core Order Query access,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
