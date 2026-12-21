@@ -316,6 +316,20 @@ def test_v3_history_binds_only_exact_core_identity_and_keeps_component_unbound()
     )
     validate(instance=bound, schema=json.loads(schema_path.read_text()))
     assert bound["schema_version"] == "simulator.operational-history-export.v3"
+    scenario_revision = (
+        scenario.config_sha256
+        if scenario.config_sha256.startswith("sha256:")
+        else "sha256:" + scenario.config_sha256
+    )
+    assert bound["scenario"]["config_sha256"] == scenario_revision
+    assert all(
+        run["scenario_revision_sha256"] == scenario_revision for run in bound["runs"]
+    )
+    assert all(
+        record["scenario_revision_sha256"] == scenario_revision
+        and record["scenario_config_sha256"] == scenario_revision
+        for record in bound["records"]
+    )
     assert (
         bound["core_binding_status"] == "UNBOUND"
     )  # Other order snapshots are absent.

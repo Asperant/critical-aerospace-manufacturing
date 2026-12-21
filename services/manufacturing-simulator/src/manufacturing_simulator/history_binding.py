@@ -44,6 +44,11 @@ class CoreRef(TypedDict):
     revision: str
 
 
+def _wire_revision_sha256(digest: str) -> str:
+    """Return the schema's prefixed SHA-256 form without double-prefixing."""
+    return digest if digest.startswith("sha256:") else f"sha256:{digest}"
+
+
 def simulation_run_id_for(
     scenario: ScenarioVersion,
     seed_set: SeedSet,
@@ -149,6 +154,11 @@ def export_operational_history_v3(
     if not isinstance(branch_id, str) or not branch_id.strip():
         raise ScenarioLibraryError("branch_id is required")
     source = export_operational_history(scenario, seed_set, max_events=max_events)
+    wire_revision = _wire_revision_sha256(scenario.config_sha256)
+    wire_scenario = {
+        **cast(dict[str, Any], source["scenario"]),
+        "config_sha256": wire_revision,
+    }
     if scenario.component_bindings:
         components_by_lot = dict(scenario.component_bindings)
         expanded_records: list[HistoryRecord] = []
@@ -198,7 +208,7 @@ def export_operational_history_v3(
             "world_id": scenario.facility.world_id,
             "branch_id": branch_id,
             "simulator_version": scenario.simulator_version,
-            "scenario_revision_sha256": scenario.config_sha256,
+            "scenario_revision_sha256": wire_revision,
         }
         run_id = simulation_run_id_for(
             scenario, seed_set, seed=seed, branch_id=branch_id
@@ -289,10 +299,11 @@ def export_operational_history_v3(
             run_records.append(
                 {
                     **source_record,
+                    "scenario_config_sha256": wire_revision,
                     "world_id": scenario.facility.world_id,
                     "branch_id": branch_id,
                     "simulation_run_id": run_id,
-                    "scenario_revision_sha256": scenario.config_sha256,
+                    "scenario_revision_sha256": wire_revision,
                     "event_index": event_index,
                     "simulation_time": {
                         "tick": int(event["time"]),
@@ -348,7 +359,7 @@ def export_operational_history_v3(
         "schema_version": "simulator.operational-history-export.v3",
         "provenance_class": "SYNTHETIC",
         "oracle_data_included": False,
-        "scenario": source["scenario"],
+        "scenario": wire_scenario,
         "seed_set": source["seed_set"],
         "event_history_sha256": hashlib.sha256(event_bytes).hexdigest(),
         "core_binding_status": "BOUND"
