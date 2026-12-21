@@ -106,4 +106,5 @@ CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,
 CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-119,"Harden cross-profile heavy-workload admission locking, post-lock preflight, subprocess lifetime, and crash recovery",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-120,Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-122,Publish participant-scoped Approval Center listing and exact decision binding,C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
 CHG-121,"Complete transition.py lease/lock/telemetry wiring, v2 shadow-mode fidelity, durable sync action, and CHG YAML/CSV title validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
