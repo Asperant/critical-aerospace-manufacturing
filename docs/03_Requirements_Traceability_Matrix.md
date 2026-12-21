@@ -6527,12 +6527,12 @@ NFR-REC-005:
   DERIVED_FROM: [ITEM-42, ITEM-53, CD-INV-16]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE, ARCH-PLAT-CICD]
   REALIZED_BY: {surface: "operator rollback to a known-good release with rollback-safe migration policy", deployable: "release tooling (cap_release rollback)", ref: "tools/release/src/cap_release/rollback.py; release/migration_compatibility.json"}
-  MEASUREMENT: {metric: "rollback decision → known-good compatible release verified", threshold: "≤ 20 min where technically safe", workload: "rollback-safe migration state", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
+  MEASUREMENT: {metric: "rollback decision → known-good compatible release verified", threshold: "≤ 20 min where technically safe", workload: "rollback-safe migration state", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: "747.9 s (RUN-CICD-005-INT-002, INTEGRATION, inside the HP-AILAB-01 16 GiB envelope)"}
   VERIFIED_BY: [RESTORE-ROLLBACK-001]
-  EXECUTED_AS: [RUN-CICD-005-INT-001]  # INTEGRATION rollback SUCCEEDED in 506 s (SAME_SCHEMA) and roll-forward SUCCEEDED; outside the 16 GiB envelope, so not HardwareProfile acceptance
+  EXECUTED_AS: [RUN-CICD-005-INT-001, RUN-CICD-005-INT-002]  # INT-001 506 s outside the envelope (kept); INT-002 748 s inside the accepted HP-AILAB-01 16 GiB envelope, the acceptance measurement; both rollbacks and roll-forwards SUCCEEDED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_release rollback: known-good target from the environment's DeploymentRecords, the deploy's supply-chain preflight, schema never reverted (SAME_SCHEMA / declared EXPAND_ONLY allowed, otherwise refused as a restore), digest-pinned rollout + health + smoke, duration recorded; RESTORE-ROLLBACK-001 drill RUN-CICD-005-INT-001 measured 506 s on INTEGRATION (evidence/WP-CICD-005), observed stays null until a run inside the accepted HP-AILAB-01 envelope
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_release rollback: known-good target from the environment's DeploymentRecords, the deploy's supply-chain preflight, schema never reverted (SAME_SCHEMA / declared EXPAND_ONLY allowed, otherwise refused as a restore), digest-pinned rollout + health + smoke, duration recorded; RESTORE-ROLLBACK-001 drill measured 748 s inside the accepted envelope (RUN-CICD-005-INT-002, evidence/WP-CICD-005); no sealed evidence bundle yet
 NFR-REC-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-006 L171696"}
   DERIVED_FROM: [ITEM-53, DR-INV-10, DR-INV-30]

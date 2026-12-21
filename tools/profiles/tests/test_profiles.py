@@ -17,6 +17,7 @@ from profiles import (  # noqa: E402
     envelope_problems,
     load_records,
     override,
+    slice_cgroup,
 )
 
 RECORDS = load_records()
@@ -141,10 +142,17 @@ def test_software_drift_is_reported_not_failed() -> None:
 
 def _slice(tmp_path: Path, value: str | None) -> Path:
     if value is not None:
-        directory = tmp_path / HP["resource_envelope"]["slice"]
-        directory.mkdir()
+        directory = tmp_path / slice_cgroup(HP["resource_envelope"]["slice"])
+        directory.mkdir(parents=True)
         (directory / "memory.max").write_text(value + "\n", encoding="utf-8")
     return tmp_path
+
+
+def test_slice_path_follows_systemd_nesting() -> None:
+    assert slice_cgroup("cap-eval-16g.slice") == Path(
+        "cap.slice/cap-eval.slice/cap-eval-16g.slice"
+    )
+    assert slice_cgroup("plain.slice") == Path("plain.slice")
 
 
 def test_envelope_must_be_active_with_the_exact_limit(tmp_path: Path) -> None:

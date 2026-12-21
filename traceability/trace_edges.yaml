@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e9cc38b2ef8958607f0fca6eb9442efea48eb6f787d4f5ec850042773a98dbdb
+  sha256: 0dc540dbe9118fbcd847750a4576b81b6f4bd76ec398a572e0e700cad59f9eea
 requirements:
   FR-GOV-001:
     meta:
@@ -4488,7 +4488,7 @@ requirements:
       threshold: ≤ 20 min where technically safe
       workload: rollback-safe migration state
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
-      observed: null
+      observed: 747.9 s (RUN-CICD-005-INT-002, INTEGRATION, inside the HP-AILAB-01 16 GiB envelope)
     realization:
       surface: operator rollback to a known-good release with rollback-safe migration policy
       deployable: release tooling (cap_release rollback)
@@ -8795,6 +8795,7 @@ edges:
 - {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:release/migration_compatibility.json", "applicability": "RECORDED"}
 - {"from": "NFR-REC-005", "relation": "VERIFIED_BY", "to": "RESTORE-ROLLBACK-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-001", "applicability": "RECORDED"}
+- {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-10", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-30", "applicability": "PLANNED"}

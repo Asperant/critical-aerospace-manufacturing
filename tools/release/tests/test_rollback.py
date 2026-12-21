@@ -302,3 +302,23 @@ def test_a_rollback_record_must_tell_the_truth(repo: Path) -> None:
     migrated = json.loads(json.dumps(rec))
     migrated["stages"][1]["result"] = "PASSED"
     assert any("migrate SKIPPED" in p for p in validate_record(migrated, host.old))
+
+
+def test_confine_puts_every_composition_service_in_the_envelope(repo: Path) -> None:
+    import yaml
+    from cap_release.deploy import confine, render_override
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.add_multi_constructor("!", lambda loader, suffix, node: None)
+    released = render_override(load_registry(repo), make_manifest(repo))
+    services = ["postgres", "demo-core", "mlflow", "keycloak"]
+    text = confine(released, services, "cap-eval-16g.slice")
+    body = yaml.load(text, Loader=Loader)["services"]  # noqa: S506 - test-only loader
+    for name in services:
+        assert body[name]["cgroup_parent"] == "cap-eval-16g.slice"
+    assert body["demo-core"]["image"].endswith("@sha256:" + "a" * 64)
+    released_names = set(yaml.load(released, Loader=Loader)["services"])  # noqa: S506
+    assert set(body) == released_names | set(services)
+    assert all(v["cgroup_parent"] == "cap-eval-16g.slice" for v in body.values())

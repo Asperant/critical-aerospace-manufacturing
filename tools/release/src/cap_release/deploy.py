@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+import yaml
+
 from cap_release.manifest import canonical_bytes, fingerprint, validate_manifest
 from cap_release.migrations import (
     MigrationError,
@@ -80,6 +82,26 @@ def render_override(registry: ImageRegistry, manifest: Mapping[str, Any]) -> str
                 f"    image: {reference}",
                 "    build: !reset null",
             ]
+    return "\n".join(lines) + "\n"
+
+
+def confine(override: str, services: list[str], cgroup_parent: str) -> str:
+    """Put every Compose service of the project into ``cgroup_parent`` (a resource envelope).
+
+    Released services already in the generated override get the key under their entry;
+    every other service of the composition gets an entry of its own, so the whole
+    project runs inside the HardwareProfile's envelope (tools/profiles).
+    """
+    lines: list[str] = []
+    seen: set[str] = set()
+    for line in override.splitlines():
+        lines.append(line)
+        if line.startswith("  ") and not line.startswith("   ") and line.endswith(":"):
+            seen.add(line.strip().rstrip(":"))
+            lines.append(f"    cgroup_parent: {cgroup_parent}")
+    for service in services:
+        if service not in seen:
+            lines += [f"  {service}:", f"    cgroup_parent: {cgroup_parent}"]
     return "\n".join(lines) + "\n"
 
 
@@ -306,10 +328,15 @@ class SystemHost:
     """The shared Integration host: git, GitHub, Docker and infra/compose/stack.sh."""
 
     def __init__(
-        self, repo_root: Path, state_dir: Path | None = None, profile: str = "full"
+        self,
+        repo_root: Path,
+        state_dir: Path | None = None,
+        profile: str = "full",
+        cgroup_parent: str | None = None,
     ) -> None:
         self.root = repo_root
         self.profile = profile
+        self.cgroup_parent = cgroup_parent
         self.state = state_dir or Path(
             os.environ.get(
                 "CAP_RELEASE_STATE_DIR", Path.home() / ".local/state/cap-release"
@@ -369,6 +396,15 @@ class SystemHost:
         )
 
     def rollout(self, override: str) -> None:
+        if self.cgroup_parent:
+            composition = cast(
+                "dict[str, Any]",
+                yaml.safe_load(
+                    (self.root / "infra/compose/compose.yaml").read_text("utf-8")
+                ),
+            )
+            services = sorted(cast("dict[str, Any]", composition["services"]))
+            override = confine(override, services, self.cgroup_parent)
         self.state.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
             "w", suffix=".yaml", dir=self.state, delete=False

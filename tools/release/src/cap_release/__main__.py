@@ -172,7 +172,7 @@ def cmd_rollback(args: argparse.Namespace) -> int:
     root = Path(args.checkout).resolve() if args.checkout else repo_root()
     outcome = rollback(
         load_registry(root),
-        SystemHost(root, profile=args.profile),
+        SystemHost(root, profile=args.profile, cgroup_parent=args.cgroup_parent),
         to=args.to,
         environment_id=args.environment,
         plan_only=args.plan,
@@ -215,6 +215,10 @@ def main(argv: list[str] | None = None) -> int:
     back.add_argument(
         "--checkout",
         help="the host checkout at the target release commit (default: this one)",
+    )
+    back.add_argument(
+        "--cgroup-parent",
+        help="run every service of the project in this slice (a HardwareProfile envelope)",
     )
     back.set_defaults(run=cmd_rollback)
     args = parser.parse_args(argv)
