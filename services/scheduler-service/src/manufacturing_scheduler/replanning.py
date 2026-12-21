@@ -873,9 +873,7 @@ def replan(
     )
     found = fallback.status is FallbackStatus.CANDIDATE
     reasons.append(
-        ReplanReason.HEURISTIC_FALLBACK
-        if found
-        else ReplanReason.FALLBACK_NO_CANDIDATE
+        ReplanReason.HEURISTIC_FALLBACK if found else ReplanReason.FALLBACK_NO_CANDIDATE
     )
     return result(
         ReplanAction.HEURISTIC_FALLBACK,

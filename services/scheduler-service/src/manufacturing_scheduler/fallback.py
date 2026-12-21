@@ -158,6 +158,4 @@ def heuristic_schedule(
             placements.append(
                 Placement(job.job_id, op.operation_id, machine_id, start, previous_end)
             )
-    return FallbackResult(
-        FallbackStatus.CANDIDATE, tuple(placements), None, None, held
-    )
+    return FallbackResult(FallbackStatus.CANDIDATE, tuple(placements), None, None, held)

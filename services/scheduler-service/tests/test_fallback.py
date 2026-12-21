@@ -214,9 +214,7 @@ def test_the_heuristic_fills_the_stress_ceilings_and_nothing_larger_exists() -> 
 # ---- one decision budget across attempts and fallback
 
 
-def clocked(
-    monkeypatch: pytest.MonkeyPatch, spent: list[float]
-) -> list[float | None]:
+def clocked(monkeypatch: pytest.MonkeyPatch, spent: list[float]) -> list[float | None]:
     """CP-SAT finds nothing; attempt ``n`` takes ``spent[n]`` seconds of a stated clock."""
     now = [0.0]
     deadlines: list[float | None] = []
