@@ -164,6 +164,7 @@ def test_fact_reader_rejects_contract_query_and_type_mismatch():
         "captured_at": NOW.isoformat().replace("+00:00", "Z"),
         "active_schedule_status": "ACTIVE",
         "active_schedule_id": "schedule-1",
+        "active_schedule_proposal_id": binding.proposal_id,
         "active_schedule_revision": "schedule-r4",
         "active_schedule_source_revision": "core-r11",
         "active_schedule_policy_revision": "1.2.0",

@@ -61,7 +61,7 @@ CHG-109:
   evidence_staleness:
     question_answered: true
     stale: [Core operation identity fields in the unpublished CHG-101 Core response shape were not backed by a canonical Core-owned current-operation fact.]
-    unaffected: [Core lot, hold, route, schedule authority; Scheduler operation facts; independent Validator evidence; Simulator physical facts; dispatch identity and policy.] 
+    unaffected: [Core lot, hold, route, schedule authority; Scheduler operation facts; independent Validator evidence; Simulator physical facts; dispatch identity and policy.]
     rerun_required: [Strict v2 contract tests; authenticated producer/consumer integration; operation identity/revision mismatch negatives; Core-to-Simulator lot revision correspondence and positive dispatch acceptance.]
     limitation: This contract correction does not create current-operation facts or positive runtime acceptance by itself. Both producer and consumer implementations must pass authenticated live acceptance.
   security_authority_impact: Adds no principal, scope, audience, permission, role or mutation authority.

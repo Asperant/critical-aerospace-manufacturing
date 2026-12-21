@@ -43,6 +43,7 @@ class CoreDispatchFacts:
     captured_at: datetime
     active_schedule_status: str
     active_schedule_id: str
+    active_schedule_proposal_id: str
     active_schedule_revision: str
     active_schedule_source_revision: str
     active_schedule_policy_revision: str
@@ -282,6 +283,7 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             core.route_revision,
             core.active_schedule_status,
             core.active_schedule_id,
+            core.active_schedule_proposal_id,
             core.active_schedule_revision,
             core.active_schedule_source_revision,
             core.active_schedule_policy_revision,
@@ -352,6 +354,7 @@ class TrustedDispatchPolicyContext(PolicyContextPort):
             or core.active_schedule_status != _ACTIVE
             or (core.active_schedule_id, core.active_schedule_revision)
             != (schedule.schedule_id, schedule.schedule_revision)
+            or core.active_schedule_proposal_id != schedule.proposal_id
             or (schedule.plan_id, schedule.plan_digest)
             != (validation.plan_id, validation.plan_digest)
             or schedule.source_revision != validation.source_revision
