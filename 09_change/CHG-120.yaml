@@ -1,0 +1,68 @@
+CHG-120:
+  title: Add dedicated read-only Vision observation query for authenticated M3 history joins
+  trigger: WP-SIM-007 M3 history export requires immutable, authenticated Vision observations bound to canonical serialized-component and route-visit history, but Vision currently has no service read boundary or dedicated reader identity.
+  reason: Expose existing persisted InspectionObservation records through one narrow authenticated read operation so M3 history can join real Vision evidence to canonical Core and Simulator facts without granting artifact, Oracle, disposition, label, or mutation authority.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: Campaign 02
+  raised_on: 2026-12-21
+  owner: Selman
+  application_control_item: WP-VIS-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner approval for the CHG-116 Vision observation-read decision in the S7 campaign continuation dated 2026-12-21. The CHG-116 identifier is already present in the canonical change registry for unrelated host-control work; this product implementation is recorded under collision-free CHG-120. Development review remains advisory with zero approvals under CHG-018.
+  conditions:
+    - The dedicated service client is exactly cap-simulator-history-vision-reader and uses OAuth 2.0 client_credentials at the canonical issuer http://keycloak:8080/realms/cap-platform.
+    - The resource audience is exactly vision-service and the only capability scope is vision:inspection-observation:read.
+    - The only permitted operation is READ_ONLY retrieval of existing immutable InspectionObservation records; no create, update, delete, inspection disposition, label generation, artifact content, Oracle, Core mutation, or protected action authority is granted.
+    - Every returned record is bound to exact observation identity and contract revision, canonical serialized component ID and revision, route visit, world, simulation run, branch, Vision pipeline identity, and source/completion timestamps; freshness is evaluated from the observation's recorded completion time and the caller's explicit maximum age.
+    - The exact operation identity and revision used by M3 must be independently bound through canonical Core/Simulator route-visit history. Vision must not infer an operation from route ordering or accept a caller-provided operation as authoritative when the persisted observation has no such binding.
+    - Missing or contradictory facts, unbound world/run/branch, stale observations, unavailable producers, malformed or invalid credentials, and unsupported observation contract versions fail closed.
+    - The existing cap-simulator-history grant to manufacturing-core is unchanged and is not reused for Vision.
+  scope:
+    - Register cap-simulator-history-vision-reader with only vision:inspection-observation:read and audience vision-service through the canonical WP-SEC-002 service-client catalog and protected credential workflow.
+    - Add a versioned authenticated Vision observation query boundary over durable existing observation records with exact request and response validation.
+    - Implement the WP-SIM-007 authenticated client and M3 history join, with operation identity/revision independently resolved from canonical Core/Simulator history.
+    - Preserve original immutable observation events and records; do not rewrite historical records or add inferred identities.
+    - Add positive and negative auth, exact-identity, freshness, provenance, world/run/branch, and no-artifact/no-Oracle tests.
+  invariants_preserved:
+    - Vision remains the producer of perception observations and cannot mutate Core or set inspection disposition.
+    - Core owns canonical serialized-component and route-visit identities; Simulator identities and revisions remain independent.
+    - Vision observations are immutable perception evidence; a rerun is a new observation identity.
+    - Exact route-visit bindings preserve re-entrant operations and do not infer identity from route position.
+    - The reader identity is isolated from cap-simulator-history and all mutation or protected-action identities.
+    - Oracle-only values and image/artifact contents remain outside the read response and predictive history export.
+  affected_requirements: [FR-VIS-009, FR-ML-007, FR-SEC-002, FR-SIM-007]
+  affected_architecture: [ARCH-VIS-SERVING, ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-SIM-DATA]
+  affected_contracts:
+    - id: vision.inspection-observation.v1
+      compatibility: EXISTING_IMMUTABLE_PRODUCER_CONTRACT_PRESERVED
+      consumers_reviewed: [WP-SIM-007]
+    - id: vision.inspection-observation-query.v1
+      compatibility: ADDITIVE_READ_ONLY_AUTHENTICATED_QUERY
+      consumers_reviewed: [WP-SIM-007, WP-SEC-002]
+  affected_work_packages: [WP-VIS-001, WP-SIM-007, WP-SEC-002, WP-ML-003]
+  affected_dependencies: [DEP-048, DEP-065]
+  affected_evidence:
+    - services/vision-service/contracts/v1/inspection-observation-query.v1.schema.json
+    - services/vision-service/contracts/v1/inspection-observation-query.request.v1.schema.json
+    - packages/contracts/registry/vision.inspection-observation-query.v1.json
+    - services/vision-service/src/vision_service/observation_query.py
+    - services/vision-service/tests/test_observation_query.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/vision_history_client.py
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+  evidence_staleness:
+    question_answered: true
+    stale: [There is no authenticated Vision observation read boundary, no dedicated reader grant, and no M3 consumer join proving exact component, route-visit, run/branch, observation and pipeline provenance bindings.]
+    unaffected: [Existing vision.inspection-observation.v1 event payload and immutable NATS publication; Core-only cap-simulator-history grant; Core and Simulator ownership of their respective identities and revisions; Oracle isolation.]
+    rerun_required: [Exact IAM catalog and Keycloak readback; positive authenticated query for an existing real observation; wrong issuer/audience/client/scope, stale, wrong component/revision, route visit, operation binding, world/run/branch and unsupported contract rejection; no artifact-content/Oracle/mutation exposure; reproducible M3 history export manifest and digests; current-head CI and post-merge integration acceptance.]
+    limitation: No live observation or eligible M3 history export is claimed until a real Vision-produced observation is available and the supported authenticated runtime is exercised.
+  security_authority_impact: Adds only vision:inspection-observation:read for cap-simulator-history-vision-reader at vision-service. The operation is READ_ONLY and exposes immutable observation metadata/payload only; it conveys no artifact-byte, Oracle, mutation, disposition, label, Core or protected action authority.
+  rollout: Coordinate the dedicated identity and secret placement with WP-SEC-002/Yavuz, the Vision producer boundary with WP-VIS-001/Selman, and the consumer join with WP-SIM-007. Perform live Keycloak and Vision read acceptance only in an admitted runtime window.
+  rollback: Remove the exact scope/client binding and disable the read route/client. Preserve persisted observations and all existing Core, Scheduler, Automation, and Vision producer behavior.
+  required_rerun: [Catalog/schema tests; protected credential placement checks; live Keycloak exact-client/audience/scope readback; authenticated observation retrieval and full negative auth/binding matrix; exact Core/Simulator operation join; artifact/manifest digest validation; admitted live producer-to-consumer runtime acceptance; current-head required CI and post-merge verification.]
+  documentation_updates: [09_change/CHG-120.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6
