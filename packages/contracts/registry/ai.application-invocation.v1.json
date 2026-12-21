@@ -1,0 +1,41 @@
+{
+  "contract_id": "ai.application-invocation.v1",
+  "name": "Authenticated bounded AI deterministic application invocation",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": [
+    "Operations BFF",
+    "AI deterministic orchestrator"
+  ],
+  "purpose": "Authenticated idempotent invocation of the existing deterministic SIGNAL_TRIAGE baseline with durable AgentRun provenance.",
+  "input_schema": {
+    "path": "services/ai-intelligence/contracts/v1/ai.application-invocation.v1.schema.json",
+    "sha256": "1e4e46044bd9e6445be99fd57c414cdae543802111ec5f3ed63c48be50e5c375"
+  },
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/ai.application-run.v1.schema.json",
+    "sha256": "2a5894f37229fe1a7b65ae572b715f6de35146aefd4d46d2bd1646ba7e319ad8"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/ai.application-run.synthetic.json",
+      "sha256": "ab016c1d7f78a5af183bda97b7de575371fbb4e0b459b38ab833419e54a78658"
+    }
+  ],
+  "authority_level": "Authenticated bounded deterministic triage only; READ/SIMULATE/PROPOSE boundary, with no approval, canonical mutation or protected-action execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal operational invocation metadata; no credentials, raw protected data or hidden Simulator Oracle state",
+  "semantics": {
+    "authentication": "Only cap-operations-bff with exact ai:agent-run:create scope may invoke; authenticated actor comes from a short-lived Ed25519 BFF assertion bound to world, run, branch and correlation.",
+    "idempotency": "Durable client/idempotency binding rejects changed request content and consumed assertion replay.",
+    "scope": "Only the existing deterministic SIGNAL_TRIAGE baseline is exposed by this version; no LLM provider or external tool execution occurs.",
+    "authority": "Input cannot provide actor identity, role, service identity, policy or allowed tools. AI cannot approve, mutate canonical state or execute protected actions.",
+    "provenance": "AgentRun stores actor, role, world, run, branch, correlation, causation, trace, request digest, policy and toolset versions."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

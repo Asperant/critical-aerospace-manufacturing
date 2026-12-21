@@ -88,6 +88,16 @@
       ],
       "contracts": [
         {
+          "family": "ai.application-invocation",
+          "contract_type": "QUERY",
+          "authority_level": "Authenticated bounded deterministic triage only; READ/SIMULATE/PROPOSE boundary, with no approval, canonical mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.application-error",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Safe error codes only; no credentials, provider details, canonical mutation or protected-action execution authority"
+        },
+        {
           "family": "ai.tool-interface",
           "contract_type": "QUERY",
           "authority_level": "AI may read, simulate and propose; it has no canonical manufacturing mutation or protected-action execution authority."
