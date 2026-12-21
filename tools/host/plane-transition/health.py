@@ -2,7 +2,6 @@
 """CTRL-HOST-005: fixed-project GET-only health, never a transition executor."""
 
 import datetime
-import fcntl
 import importlib.util
 import json
 import os

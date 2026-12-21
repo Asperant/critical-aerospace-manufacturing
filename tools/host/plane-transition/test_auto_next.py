@@ -217,7 +217,11 @@ class AutoNextTests(unittest.TestCase):
             source.index("flock(lock"), source.index("results[profile] = advance_owner")
         )
         transition = (HERE / "transition.py").read_text()
-        lock_idx = transition.index("wp_mutation_lock(") if "wp_mutation_lock(" in transition else transition.index("flock(lock")
+        lock_idx = (
+            transition.index("wp_mutation_lock(")
+            if "wp_mutation_lock(" in transition
+            else transition.index("flock(lock")
+        )
         self.assertLess(lock_idx, transition.index("result=execute("))
 
     def test_preview_no_execute(self):
