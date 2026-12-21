@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:hitl:approval-requests-query:v1",
+  "title": "Authenticated approval request listing query",
+  "description": "Actor identity and roles are supplied only by the verified X-Cap-Actor-Context assertion. The explicit scope is matched against that assertion and each immutable request binding.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["world_id", "run_id", "branch_id", "status", "limit"],
+  "properties": {
+    "world_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "branch_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "status": {"enum": ["ALL", "PENDING", "APPROVED", "REJECTED", "CHANGES_REQUESTED", "REQUEST_ALTERNATIVE", "EXPIRED", "SUPERSEDED", "CANCELLED", "CONSUMED"]},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+    "cursor": {"type": ["string", "null"], "maxLength": 2048}
+  }
+}
