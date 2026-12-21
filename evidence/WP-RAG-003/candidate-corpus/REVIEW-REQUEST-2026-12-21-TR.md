@@ -24,6 +24,56 @@
 
 İki judgment da `INSUFFICIENT_EVIDENCE` olarak tutulur; soru, beklenen cevap ve tam passage sayfa/hash konumu review girdisidir. Hak temeli onaylanana kadar passage text kopyalanmaz veya gösterilmez. Bağımsız konu uzmanı exact eşleşmeyi onaylamadan DEV/CAL gold judgment oluşturulmayacaktır. Kullanılacak gerçek chunk sınırı ve canonical chunk ID’ler ancak belge hak temeli ve kabul edilmiş parser/chunk policy sonrasında belirlenebilir.
 
+## Aday pasaj çevresi ve iddia kontrolü
+
+Bu kontrol NASA NTRS’nin erişilebilir sayfa görünümü ve rapor metni üzerinden
+yapıldı. Kaynak metni PR’a kopyalamadım; hash’ler yalnızca aday sayfa artefaktını
+tanımlıyor. Resmî yargı hâlâ bağımsız konu uzmanı incelemesi bekliyor.
+
+### DEV — `ntrs:19740010017`, fiziksel PDF sayfa 2, Abstract
+
+Sayfanın çevresindeki abstract, titanyumun düşük ısıl iletkenliği, küçük
+talaş-takım temas alanı ve yüksek talaş hızını yüksek takım ucu sıcaklığı ve
+hızlanmış takım aşınmasıyla ilişkilendiriyor. Ardından yüksek sıcaklığı
+sınırlamak için kesme hızının düşürülmesinin üretkenlik kaybına yol açtığını;
+kaybedilen üretkenliği feed veya depth-of-cut artırarak geri kazanmaya
+çalışmanın machine-tool instability/chatter doğurabileceğini söylüyor. Aday
+beklenen cevap bu üç bağlantıyı kapsıyor ve kaynağın ötesinde nedensellik
+eklemiyor. [Resmî NASA p. 2 görünümü](https://ntrs.nasa.gov/api/citations/19740010017/downloads/19740010017.pdf#page=2)
+
+**Hak iddiası:** Bu doğrulama, pasajın soruyu cevaplayabileceğini gösterir;
+formal `RELEVANT` etiketi değildir. Source rights approval ve bağımsız relevance
+review gelene kadar DEV durumu `INSUFFICIENT_EVIDENCE` kalır.
+
+### CAL — `ntrs:19660016987`, fiziksel PDF sayfa 113, “Precision Grinding / Introduction”
+
+Sayfanın çevresi önce olağan çelik uygulamalarından çok farklı olmayan
+öğütme yöntemlerini tanıtıyor; yüksek alaşımlı çelikte hatalı grinding’in
+sıcaklık ve kimyasal reaksiyonlarla capping, glazing veya burnishing
+oluşturabileceğini belirtiyor. Sonra üç önlem sıralıyor: düzleşen gritlerde
+kontrollü ilerleyici intergranüler kırılmaya izin veren wheel/belt seçimi,
+uygun hızlar ve düşük kesme kuvvetli film sağlayan kimyasal olarak etkin
+grinding fluid. Aday cevap ilk önlemi doğru yansıtıyor; ancak query bu tek
+önlemi sorduğu için diğer iki koşulu da değerlendirme sırasında bağlam olarak
+göstermek gerekir. [Resmî NASA p. 113 görünümü](https://ntrs.nasa.gov/api/citations/19660016987/downloads/19660016987.pdf#page=113)
+
+**Hak iddiası:** Kaynak çevresi cevabı destekliyor; bu, formal `RELEVANT`
+kararı değildir. CAL durumu `INSUFFICIENT_EVIDENCE` kalır; ayrıca bu kaynakta
+Battelle yüklenici katkısı ve çelişkili dağıtım metadata alanları için bağımsız
+hak temeli incelemesi gerekir.
+
+### Gözden geçirenin doğrulaması gerekenler
+
+- Soru kapsamı için pasaj yeterli mi, yoksa DEV için sayfa 13’teki ayrıntılı
+  giriş de birlikte gerekli mi?
+- CAL sorusu yalnızca ilk wheel-selection önlemini mi ölçüyor, yoksa üç temel
+  önlemi de mi sormalı? Query değişirse yeni sürüm ve yeni judgment kaydı gerekir.
+- Her iki cevap da kaynak türünü NASA raporundaki sentetik/operasyonel olmayan
+  teknik literatür olarak açıkça göstermeli; fabrika verisi veya kabul edilmiş
+  üretim kuralı gibi sunulmamalı.
+- Reviewer, exact sayfa ve hash’i kontrol ettikten sonra her query için ayrı
+  `RELEVANT`, `NOT_RELEVANT` veya `INSUFFICIENT_EVIDENCE` kararı vermeli.
+
 ## Sizden gereken açık kararlar
 
 1. **Her belge için ayrı hak temeli:** NTRS “Public / Work of the US Gov. Public Use Permitted” kaydı yanında NASA STI koşulları üçüncü taraf materyalin ayrıca korumalı olabileceğini söylüyor. Bu iki PDF’de iç extraction/chunk/embedding için izin dayanağı ve şekil/tablo hariç tutma koşullarını ayrı ayrı onaylayın; yoksa kapsamı reddedin veya sınırlandırın.
