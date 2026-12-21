@@ -51,7 +51,8 @@ def _client(monkeypatch, principal):
     monkeypatch.setenv("CAP_ENVIRONMENT", "demo")
     monkeypatch.setenv("CAP_WORLD_ID", "world-1")
     monkeypatch.setattr(core_api, "core_service_verifier", lambda: _Verifier(principal))
-    monkeypatch.setattr(core_api, "_connect", lambda _settings: nullcontext(object()))
+    connection = SimpleNamespace(transaction=lambda: nullcontext())
+    monkeypatch.setattr(core_api, "_connect", lambda _settings: nullcontext(connection))
     return TestClient(core_api.create_app())
 
 
