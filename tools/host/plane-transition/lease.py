@@ -252,6 +252,101 @@ def active_leases(
     return _with_lock(lock_path, _op)
 
 
+CANONICAL_OWNERS: dict[str, str] = {
+    "asrin": "Asrın Dündar",
+    "selman": "Selman Özdemir",
+    "batuhan": "Batuhan Kaya",
+    "yavuz": "Yavuz Gümüş",
+}
+DEFAULT_POLICY_PATH = Path(
+    "/usr/local/share/cap-plane-transition/transition-policy.json"
+)
+
+
+def _verify_canonical_wp_owner(
+    wp_id: str,
+    caller_profile: str,
+    policy_path: Path = DEFAULT_POLICY_PATH,
+) -> None:
+    """Enforce canonical WP ownership from installed transition-policy.json when available."""
+    if caller_profile not in CANONICAL_OWNERS:
+        raise LeaseError("INVALID_CALLER_PROFILE")
+    if not policy_path.is_file():
+        return
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    ctx = (policy.get("contexts") or {}).get(wp_id)
+    if not isinstance(ctx, dict):
+        raise LeaseError("UNKNOWN_WP")
+    owner_name = ((ctx.get("work_package") or {}).get("primary_owner") or {}).get(
+        "canonical_name"
+    )
+    if owner_name != CANONICAL_OWNERS[caller_profile]:
+        raise LeaseError("OWNERSHIP_CONFLICT")
+
+
+def adopt_lease(
+    *,
+    wp_id: str,
+    canonical_owner: str,
+    session_id: str,
+    agent_id: str,
+    worktree_id: str,
+    ttl_seconds: int = DEFAULT_TTL_SECONDS,
+    max_concurrent: int = DEFAULT_MAX_CONCURRENT_PER_OWNER,
+    store_path: Path = DEFAULT_LEASE_PATH,
+    lock_path: Path = DEFAULT_LEASE_LOCK,
+    now_fn=_now,
+) -> dict[str, Any]:
+    """Adopt an existing active WP into a lease (idempotent for same session/worktree)."""
+
+    def _op() -> dict[str, Any]:
+        now = now_fn()
+        data = _load_store(store_path)
+        _expire_stale(data, now)
+        existing = data["leases"].get(wp_id)
+        if existing and existing.get("execution_state") == "ACTIVE":
+            if (
+                existing.get("canonical_owner") == canonical_owner
+                and existing.get("session_id") == session_id
+                and existing.get("worktree_id") == worktree_id
+            ):
+                existing["renewed_at"] = now.isoformat()
+                existing["expires_at"] = (
+                    now + dt.timedelta(seconds=ttl_seconds)
+                ).isoformat()
+                _save_store(store_path, data)
+                return existing
+            raise LeaseError("ALREADY_LEASED")
+        owner_active = [
+            v
+            for v in data["leases"].values()
+            if v.get("canonical_owner") == canonical_owner
+            and v.get("execution_state") == "ACTIVE"
+        ]
+        if len(owner_active) >= max_concurrent:
+            raise LeaseError("CAPACITY_EXHAUSTED")
+        prev_gen = int(existing.get("lease_generation", 0)) if existing else 0
+        rec = {
+            "wp_id": wp_id,
+            "canonical_owner": canonical_owner,
+            "session_id": session_id,
+            "agent_id": agent_id,
+            "worktree_id": worktree_id,
+            "lease_id": str(uuid.uuid4()),
+            "lease_generation": prev_gen + 1,
+            "acquired_at": now.isoformat(),
+            "renewed_at": now.isoformat(),
+            "expires_at": (now + dt.timedelta(seconds=ttl_seconds)).isoformat(),
+            "execution_state": "ACTIVE",
+            "adopted": True,
+        }
+        data["leases"][wp_id] = rec
+        _save_store(store_path, data)
+        return rec
+
+    return _with_lock(lock_path, _op)
+
+
 def inspect_lease(
     *,
     wp_id: str,
@@ -305,15 +400,17 @@ def _main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="CAP execution lease manager (CHG-113/CHG-115)"
+        description="CAP execution lease manager (CHG-113/CHG-123)"
     )
+    parser.add_argument("--caller-profile", default=None)
+    parser.add_argument("--policy-path", type=Path, default=DEFAULT_POLICY_PATH)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("acquire", "renew", "release", "inspect", "recover", "list"):
+    for name in ("acquire", "adopt", "renew", "release", "inspect", "recover", "list"):
         sp = sub.add_parser(name)
-        if name in {"acquire", "renew", "release", "inspect"}:
+        if name in {"acquire", "adopt", "renew", "release", "inspect"}:
             sp.add_argument("--wp-id", required=True)
-        if name == "acquire":
-            sp.add_argument("--owner", required=True)
+        if name in {"acquire", "adopt"}:
+            sp.add_argument("--owner", default=None)
             sp.add_argument("--session-id", required=True)
             sp.add_argument("--agent-id", required=True)
             sp.add_argument("--worktree-id", required=True)
@@ -335,10 +432,51 @@ def _main(argv: list[str] | None = None) -> int:
             sp.add_argument("--owner", default=None)
     args = parser.parse_args(argv)
     try:
+        caller = args.caller_profile
+        if caller is not None and caller not in CANONICAL_OWNERS:
+            raise LeaseError("INVALID_CALLER_PROFILE")
+        if (
+            hasattr(args, "owner")
+            and args.owner is not None
+            and caller is not None
+            and args.owner != caller
+        ):
+            raise LeaseError("CROSS_PROFILE_DENIED")
+        eff_owner = caller if caller is not None else getattr(args, "owner", None)
+
+        if args.cmd in {"acquire", "adopt", "inspect"} and caller is not None:
+            _verify_canonical_wp_owner(args.wp_id, caller, policy_path=args.policy_path)
+
+        if args.cmd in {"renew", "release"} and caller is not None:
+            cur = inspect_lease(wp_id=args.wp_id)
+            if (
+                cur.get("execution_state") == "ACTIVE"
+                and cur.get("canonical_owner") != caller
+            ):
+                raise LeaseError("CROSS_PROFILE_DENIED")
+            if cur.get("execution_state") == "NONE":
+                _verify_canonical_wp_owner(
+                    args.wp_id, caller, policy_path=args.policy_path
+                )
+
         if args.cmd == "acquire":
+            if not eff_owner:
+                raise LeaseError("OWNER_REQUIRED")
             res = acquire_lease(
                 wp_id=args.wp_id,
-                canonical_owner=args.owner,
+                canonical_owner=eff_owner,
+                session_id=args.session_id,
+                agent_id=args.agent_id,
+                worktree_id=args.worktree_id,
+                ttl_seconds=args.ttl_seconds,
+                max_concurrent=args.max_concurrent,
+            )
+        elif args.cmd == "adopt":
+            if not eff_owner:
+                raise LeaseError("OWNER_REQUIRED")
+            res = adopt_lease(
+                wp_id=args.wp_id,
+                canonical_owner=eff_owner,
                 session_id=args.session_id,
                 agent_id=args.agent_id,
                 worktree_id=args.worktree_id,
@@ -362,11 +500,11 @@ def _main(argv: list[str] | None = None) -> int:
         elif args.cmd == "recover":
             res = recover_expired_leases()
         else:
-            res = active_leases(canonical_owner=args.owner)
+            res = active_leases(canonical_owner=eff_owner)
         print(json.dumps(res, sort_keys=True))
         return 0
     except LeaseError as exc:
-        print(json.dumps({"status": "DENIED", "reason": exc.code}))
+        print(json.dumps({"status": "DENIED", "reason": exc.code}, sort_keys=True))
         return 2
 
 

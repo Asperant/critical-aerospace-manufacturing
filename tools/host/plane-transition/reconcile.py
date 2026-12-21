@@ -1028,18 +1028,29 @@ def main() -> int:
     try:
         if t is None:
             t = load_transition()
-        need(os.geteuid() == 0 and len(sys.argv) == 4, "INVALID_INVOCATION")
+        need(os.geteuid() == 0 and len(sys.argv) in {4, 8}, "INVALID_INVOCATION")
+        _cli_lease_id = None
+        _cli_lease_gen = None
+        if len(sys.argv) == 8:
+            need(
+                sys.argv[4] == "--lease-id" and sys.argv[6] == "--lease-generation",
+                "INVALID_INVOCATION",
+            )
+            _cli_lease_id, _cli_lease_gen = sys.argv[5], sys.argv[7]
         need(
             t.TARGETS - {"BLOCKED", "UNBLOCKED"} == t.q.STATES,
             "CANONICAL_WORKFLOW_SCHEMA_CHANGED",
         )
-        profile, wp, target = sys.argv[1:]
+        profile, wp, target = sys.argv[1:4]
         need(
             profile in t.q.PEOPLE and t.q.WP.fullmatch(wp) and target in TARGETS,
             "INVALID_ARGUMENTS",
         )
         caller_uid = int(os.environ.get("SUDO_UID", str(os.getuid())))
         os.environ.clear()
+        if _cli_lease_id and _cli_lease_gen:
+            os.environ["CAP_LEASE_ID"] = _cli_lease_id
+            os.environ["CAP_LEASE_GENERATION"] = _cli_lease_gen
         need(
             not getattr(sys.stdin, "isatty", lambda: False)(),
             "REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN",

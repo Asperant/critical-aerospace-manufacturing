@@ -1451,8 +1451,8 @@ def execute(profile,wp,target,envelope,policy,plane,gh,audit,key,previous=None,p
     if prewrite is not None:
         prewrite()
     lease_mod = _optional_libexec("lease")
-    lease_id = os.environ.get("CAP_LEASE_ID")
-    lease_gen = os.environ.get("CAP_LEASE_GENERATION")
+    lease_id = os.environ.get("CAP_LEASE_ID") or envelope.get("lease_id")
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION") or envelope.get("lease_generation")
     if lease_mod is not None and lease_id and lease_gen:
         try:
             lease_mod.verify_fencing(wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen))
@@ -1518,13 +1518,21 @@ def main():
     wp = None
     target = 'UNKNOWN'
     try:
-        need(os.geteuid()==0 and len(sys.argv)==4, 'INVALID_INVOCATION')
+        need(os.geteuid()==0 and len(sys.argv) in {4, 8}, 'INVALID_INVOCATION')
+        _cli_lease_id = None
+        _cli_lease_gen = None
+        if len(sys.argv) == 8:
+            need(sys.argv[4] == '--lease-id' and sys.argv[6] == '--lease-generation', 'INVALID_INVOCATION')
+            _cli_lease_id, _cli_lease_gen = sys.argv[5], sys.argv[7]
         if q is None: q=load_support()
         need(TARGETS-{'BLOCKED','UNBLOCKED'} == q.STATES, 'CANONICAL_WORKFLOW_SCHEMA_CHANGED')
-        profile,wp,target=sys.argv[1:]
+        profile,wp,target=sys.argv[1:4]
         need(profile in q.PEOPLE and q.WP.fullmatch(wp) and target in TARGETS, 'INVALID_ARGUMENTS')
         caller_uid=int(os.environ.get('SUDO_UID',str(os.getuid())))
         os.environ.clear()
+        if _cli_lease_id and _cli_lease_gen:
+            os.environ['CAP_LEASE_ID'] = _cli_lease_id
+            os.environ['CAP_LEASE_GENERATION'] = _cli_lease_gen
         need(not getattr(sys.stdin,'isatty',lambda:False)(), 'REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN')
         envelope=parse_input(sys.stdin.buffer.read(8193))
         policy=json.loads((ROOT/'transition-policy.json').read_text(), object_pairs_hook=q.unique)
