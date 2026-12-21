@@ -250,3 +250,125 @@ def active_leases(
         }
 
     return _with_lock(lock_path, _op)
+
+
+def inspect_lease(
+    *,
+    wp_id: str,
+    store_path: Path = DEFAULT_LEASE_PATH,
+    lock_path: Path = DEFAULT_LEASE_LOCK,
+    now_fn=_now,
+) -> dict[str, Any]:
+    """Return the current lease record for wp_id after expiring stale leases."""
+
+    def _op() -> dict[str, Any]:
+        now = now_fn()
+        data = _load_store(store_path)
+        _expire_stale(data, now)
+        _save_store(store_path, data)
+        rec = data["leases"].get(wp_id)
+        return (
+            rec
+            if isinstance(rec, dict)
+            else {"wp_id": wp_id, "execution_state": "NONE"}
+        )
+
+    return _with_lock(lock_path, _op)
+
+
+def recover_expired_leases(
+    *,
+    store_path: Path = DEFAULT_LEASE_PATH,
+    lock_path: Path = DEFAULT_LEASE_LOCK,
+    now_fn=_now,
+) -> dict[str, Any]:
+    """Expire stale leases without altering WP lifecycle or worktrees."""
+
+    def _op() -> dict[str, Any]:
+        now = now_fn()
+        data = _load_store(store_path)
+        expired = _expire_stale(data, now)
+        _save_store(store_path, data)
+        return {
+            "expired_count": expired,
+            "active_count": sum(
+                1
+                for v in data["leases"].values()
+                if v.get("execution_state") == "ACTIVE"
+            ),
+        }
+
+    return _with_lock(lock_path, _op)
+
+
+def _main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="CAP execution lease manager (CHG-113/CHG-115)"
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    for name in ("acquire", "renew", "release", "inspect", "recover", "list"):
+        sp = sub.add_parser(name)
+        if name in {"acquire", "renew", "release", "inspect"}:
+            sp.add_argument("--wp-id", required=True)
+        if name == "acquire":
+            sp.add_argument("--owner", required=True)
+            sp.add_argument("--session-id", required=True)
+            sp.add_argument("--agent-id", required=True)
+            sp.add_argument("--worktree-id", required=True)
+            sp.add_argument(
+                "--max-concurrent",
+                type=int,
+                default=int(
+                    os.environ.get(
+                        "CAP_MAX_CONCURRENT_PER_OWNER",
+                        str(DEFAULT_MAX_CONCURRENT_PER_OWNER),
+                    )
+                ),
+            )
+            sp.add_argument("--ttl-seconds", type=int, default=DEFAULT_TTL_SECONDS)
+        if name in {"renew", "release"}:
+            sp.add_argument("--lease-id", required=True)
+            sp.add_argument("--lease-generation", type=int, required=True)
+        if name == "list":
+            sp.add_argument("--owner", default=None)
+    args = parser.parse_args(argv)
+    try:
+        if args.cmd == "acquire":
+            res = acquire_lease(
+                wp_id=args.wp_id,
+                canonical_owner=args.owner,
+                session_id=args.session_id,
+                agent_id=args.agent_id,
+                worktree_id=args.worktree_id,
+                ttl_seconds=args.ttl_seconds,
+                max_concurrent=args.max_concurrent,
+            )
+        elif args.cmd == "renew":
+            res = renew_lease(
+                wp_id=args.wp_id,
+                lease_id=args.lease_id,
+                lease_generation=args.lease_generation,
+            )
+        elif args.cmd == "release":
+            res = release_lease(
+                wp_id=args.wp_id,
+                lease_id=args.lease_id,
+                lease_generation=args.lease_generation,
+            )
+        elif args.cmd == "inspect":
+            res = inspect_lease(wp_id=args.wp_id)
+        elif args.cmd == "recover":
+            res = recover_expired_leases()
+        else:
+            res = active_leases(canonical_owner=args.owner)
+        print(json.dumps(res, sort_keys=True))
+        return 0
+    except LeaseError as exc:
+        print(json.dumps({"status": "DENIED", "reason": exc.code}))
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())

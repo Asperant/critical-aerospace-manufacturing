@@ -1762,3 +1762,27 @@ The grant uses the existing `cap-platform` issuer and server-side client
 credentials. Exact Keycloak claims and live positive/negative requests remain
 required for runtime acceptance; catalog registration alone does not establish
 DEP-067 integration readiness or WP acceptance.
+
+## CHG-118 — register a dedicated AI Core Order Query reader identity
+
+CHG-118 authorizes the separate `cap-ai-core-reader` client-credentials
+identity at the existing `cap-platform` Keycloak issuer, audience
+`manufacturing-core`, and exact `core:order-query:read` scope. Its only
+permitted operation is the existing read-only `core.order-query` v1 query.
+The project owner explicitly selected this identity so the existing
+`cap-ai-intelligence` service identity does not receive or gain an unrelated
+Core permission. The AI-to-Twin grant remains governed separately by CHG-100.
+This owner direction supersedes CHG-115's `cap-ai-intelligence` client binding
+for this grant; the CHG-115 scope must be removed from that client's canonical
+catalog entry and registered only for `cap-ai-core-reader`.
+
+Core derives the calling service and authority only from verified issuer,
+audience, authorized client and exact scope claims. Expired, malformed, wrong
+issuer/audience/client/scope, unauthorized-world or otherwise invalid requests
+fail closed. This grant cannot authorize Core mutations, protected execution,
+approval, dispatch, schedule activation or other Core operations.
+
+Catalog changes and client-credential provisioning require coordination with
+WP-SEC-001/WP-SEC-002. Exact live Keycloak readback and authenticated AI-to-Core
+runtime acceptance remain required before integration acceptance; this change
+does not assert that either has occurred.

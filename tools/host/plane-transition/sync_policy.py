@@ -111,6 +111,68 @@ def check_repo_integrity(ref_repo: Path) -> dict[str, Any]:
     }
 
 
+POLICY_RELEVANT_PREFIXES = (
+    "docs/03_",
+    "docs/04_",
+    "docs/05_",
+    "docs/07_",
+    "docs/08_",
+    "docs/09_",
+    "project_control/",
+    "tools/host/plane-transition/",
+    "tools/projectctl/src/projectctl/",
+)
+
+
+def verify_trusted_tree(path: Path, allowed_uids: tuple[int, ...] = (0,)) -> list[str]:
+    """Verify path and every parent directory up to / are owned by trusted UIDs and not world-writable."""
+    import stat
+
+    errors: list[str] = []
+    cur = path.resolve()
+    while True:
+        try:
+            st = cur.stat()
+            if st.st_uid not in allowed_uids:
+                errors.append(f"UNTRUSTED_OWNER:{cur}:uid={st.st_uid}")
+            if st.st_mode & stat.S_IWOTH:
+                errors.append(f"WORLD_WRITABLE:{cur}")
+        except OSError as exc:
+            errors.append(f"STAT_ERROR:{cur}:{exc}")
+            break
+        if cur == cur.parent:
+            break
+        cur = cur.parent
+    return errors
+
+
+def policy_inputs_changed(ref_repo: Path, from_sha: str, to_sha: str) -> bool:
+    """Return True if any policy-relevant path changed between from_sha and to_sha."""
+    if not from_sha or from_sha == to_sha:
+        return False
+    res = subprocess.run(
+        [
+            "git",
+            "-c",
+            f"safe.directory={ref_repo}",
+            "-C",
+            str(ref_repo),
+            "diff",
+            "--name-only",
+            f"{from_sha}..{to_sha}",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    if res.returncode != 0:
+        return True
+    for line in res.stdout.splitlines():
+        if line.startswith(POLICY_RELEVANT_PREFIXES):
+            return True
+    return False
+
+
 def activate_policy(
     staged_path: Path,
     ref_repo: Path,

@@ -41,12 +41,13 @@ TRACE_HEADERS = {
 
 
 class _Tokens:
-    def __init__(self) -> None:
+    def __init__(self, identity: str) -> None:
+        self.identity = identity
         self.requests: list[tuple[str, str]] = []
 
     async def access_token(self, *, audience: str, scope: str) -> str:
         self.requests.append((audience, scope))
-        return "injected-service-token"
+        return f"token-{self.identity}"
 
 
 def _fresh_snapshot() -> dict[str, object]:
@@ -79,7 +80,8 @@ def test_composition_dispatches_only_through_injected_authenticated_read_adapter
     None
 ):
     async def scenario() -> None:
-        tokens = _Tokens()
+        core_tokens = _Tokens("core-reader")
+        twin_tokens = _Tokens("twin-reader")
         seen: list[httpx.Request] = []
         snapshot = _fresh_snapshot()
 
@@ -103,7 +105,8 @@ def test_composition_dispatches_only_through_injected_authenticated_read_adapter
             core_base_url="http://core:8081",
             twin_base_url="http://twin:8082",
             twin_audience="twin-runtime",
-            credentials=tokens,
+            core_credentials=core_tokens,
+            twin_credentials=twin_tokens,
             trace_headers=lambda: TRACE_HEADERS,
             authorizer=authorize,
             core_http_client=core_http,
@@ -148,20 +151,21 @@ def test_composition_dispatches_only_through_injected_authenticated_read_adapter
         assert twin_result.status.value == "SUCCESS"
         assert twin_result.payload == snapshot
         assert authorized == ["core.order.read", "twin.scheduling_snapshot.read"]
-        assert {request.headers["authorization"] for request in seen} == {
-            "Bearer injected-service-token"
-        }
+        assert seen[0].headers["authorization"] == "Bearer token-core-reader"
+        assert seen[1].headers["authorization"] == "Bearer token-twin-reader"
         assert {request.headers["x-correlation-id"] for request in seen} == {
             "corr-runtime-001"
         }
         assert seen[1].headers["traceparent"] == TRACE_HEADERS["traceparent"]
-        assert tokens.requests == [
+        assert core_tokens.requests == [
             ("manufacturing-core", CORE_ORDER_QUERY_SCOPE),
+        ]
+        assert twin_tokens.requests == [
             ("twin-runtime", TWIN_SCHEDULING_SNAPSHOT_SCOPE),
         ]
 
         authorization_enabled[0] = False
-        token_count = len(tokens.requests)
+        token_count = len(core_tokens.requests)
         with pytest.raises(ToolDispatchError) as denied:
             await runtime.registry.dispatch(
                 {
@@ -175,7 +179,7 @@ def test_composition_dispatches_only_through_injected_authenticated_read_adapter
                 _context("primary", "core.order.read"),
             )
         assert denied.value.status is ToolResultStatus.UNAUTHORIZED
-        assert len(tokens.requests) == token_count
+        assert len(core_tokens.requests) == token_count
         assert len(seen) == 2
 
         await runtime.aclose()
@@ -215,7 +219,8 @@ def test_composition_closes_owned_clients_when_registry_loading_fails(
                 core_base_url="http://core:8081",
                 twin_base_url="http://twin:8082",
                 twin_audience="twin-runtime",
-                credentials=_Tokens(),
+                core_credentials=_Tokens("core-reader"),
+                twin_credentials=_Tokens("twin-reader"),
                 trace_headers=lambda: TRACE_HEADERS,
                 authorizer=lambda _definition, _context: True,
             )

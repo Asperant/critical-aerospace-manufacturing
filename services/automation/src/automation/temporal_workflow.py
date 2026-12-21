@@ -31,6 +31,10 @@ event and is silent on replay. The wait also holds any time the worker was down,
 it is not human think time, and the rest is not a control-plane overhead figure. An
 error while observing or logging drops the record and changes nothing else; a log
 handler that blocks is not isolated. A clock that steps back omits the durations.
+
+The ``cap.automation.state.v1`` query returns what one run knows about itself, for
+the IC-AUTO-001 reader in ``automation.workflow_state``. Identity appears only after
+the input is admitted, and the lifecycle is the newest part of it.
 """
 
 from __future__ import annotations
@@ -40,7 +44,7 @@ import hashlib
 import json
 from collections import deque
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -52,6 +56,8 @@ from temporalio.exceptions import ApplicationError
 from automation.model import ActionBinding, MalformedRequest, PolicyFact
 from automation.outcome import Attempt, EffectRequest, VerificationPolicy
 from automation.workflow import (
+    DEFINITION_ID,
+    DEFINITION_VERSION,
     Signal,
     SignalKind,
     SubmitReport,
@@ -67,6 +73,9 @@ VALIDATE = "cap.automation.validate"
 REQUEST_APPROVAL = "cap.automation.request-approval"
 SUBMIT = "cap.automation.submit"
 VERIFY = "cap.automation.verify"
+STATE_QUERY = "cap.automation.state.v1"
+#: Lifecycle entries the state query returns; a longer one keeps its newest.
+STATE_TAIL = 64
 _ONCE = RetryPolicy(maximum_attempts=1)
 #: The engine's attempt count is a signed 32-bit integer, and zero means unlimited.
 _MAX_ATTEMPTS = 2**31 - 1
@@ -273,9 +282,31 @@ class VerifyInput:
     request: EffectRequest
 
 
+@dataclass(frozen=True)
+class StateSnapshot:
+    """One run's own view. The identity fields are None until its input is admitted."""
+
+    run_id: str
+    definition_id: str
+    definition_version: int
+    lifecycle: list[str]
+    lifecycle_truncated: bool
+    environment_id: str | None = None
+    world_id: str | None = None
+    action_id: str | None = None
+    correlation_id: str | None = None
+    simulation_run_id: str | None = None
+
+
 def workflow_id_for(binding: ActionBinding) -> str:
     """One engine identity per environment, world and action."""
-    identity = [binding.environment_id, binding.world_id, binding.action_id]
+    return workflow_id_for_identity(
+        binding.environment_id, binding.world_id, binding.action_id
+    )
+
+
+def workflow_id_for_identity(environment_id: str, world_id: str, action_id: str) -> str:
+    identity = [environment_id, world_id, action_id]
     encoded = json.dumps(identity, separators=(",", ":")).encode("utf-8")
     return "cap-action-" + hashlib.sha256(encoded).hexdigest()
 
@@ -366,6 +397,7 @@ class ProtectedActionWorkflow:
         self._signals: deque[Signal] = deque()
         self._lifecycle: list[str] = []
         self._waits: ApprovalWaits | None = ApprovalWaits()
+        self._admitted: ProtectedActionInput | None = None
 
     def _observe(self, state: str) -> None:
         self._lifecycle.append(state)
@@ -397,6 +429,7 @@ class ProtectedActionWorkflow:
             raise ApplicationError(
                 str(error), type=type(error).__name__, non_retryable=True
             ) from error
+        self._admitted = request
         action = asyncio.ensure_future(self._action(request))
         while True:
             try:
@@ -441,9 +474,34 @@ class ProtectedActionWorkflow:
         """Internal read-only view; not the IC-AUTO-001 contract."""
         return list(self._lifecycle)
 
+    @workflow.query(name=STATE_QUERY)
+    def state(self) -> StateSnapshot:
+        """Read-only; grants nothing and reports no outcome."""
+        snapshot = StateSnapshot(
+            workflow.info().run_id,
+            DEFINITION_ID,
+            DEFINITION_VERSION,
+            self._lifecycle[-STATE_TAIL:],
+            len(self._lifecycle) > STATE_TAIL,
+        )
+        if self._admitted is None:
+            return snapshot
+        binding, context = self._admitted.binding, self._admitted.context
+        return replace(
+            snapshot,
+            environment_id=binding.environment_id,
+            world_id=binding.world_id,
+            action_id=binding.action_id,
+            correlation_id=context.correlation_id,
+            simulation_run_id=context.simulation_run_id,
+        )
+
 
 __all__ = [
     "REQUEST_APPROVAL",
+    "STATE_QUERY",
+    "STATE_TAIL",
+    "StateSnapshot",
     "SUBMIT",
     "VALIDATE",
     "VERIFY",
@@ -456,4 +514,5 @@ __all__ = [
     "ValidateOutput",
     "VerifyInput",
     "workflow_id_for",
+    "workflow_id_for_identity",
 ]

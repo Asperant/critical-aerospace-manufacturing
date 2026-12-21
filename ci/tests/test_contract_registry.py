@@ -276,6 +276,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.tool-interface.v1",
         "automation.outcome.v1",
         "automation.schedule-activation-approval-request.v1",
+        "automation.workflow-state.v1",
         "core.execute-approved-rework-directive.v1",
         "core.facility-state-query.v1",
         "core.facility-state-snapshot.v1",
