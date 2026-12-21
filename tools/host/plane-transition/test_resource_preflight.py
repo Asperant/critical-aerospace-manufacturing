@@ -42,6 +42,53 @@ class ResourcePreflightTests(unittest.TestCase):
         self.assertIn("IO_PSI_CRITICAL", res["criticals"])
         self.assertIn("D_STATE_PROCESS_CRITICAL", res["criticals"])
 
+    def test_heavy_workload_admission_serializes_and_blocks_critical(self):
+        import tempfile
+        from pathlib import Path
+
+        import resource_preflight as rp
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "heavy.lock"
+            with rp.heavy_workload_admission(
+                label="unit-ok",
+                lock_path=lp,
+                timeout_seconds=1.0,
+                preflight_fn=lambda: {
+                    "heavy_operations_allowed": True,
+                    "criticals": [],
+                },
+            ) as pf:
+                self.assertTrue(pf["heavy_operations_allowed"])
+                with (
+                    self.assertRaises(rp.HeavyWorkloadDenied) as ctx,
+                    rp.heavy_workload_admission(
+                        label="unit-busy",
+                        lock_path=lp,
+                        timeout_seconds=0.2,
+                        preflight_fn=lambda: {
+                            "heavy_operations_allowed": True,
+                            "criticals": [],
+                        },
+                    ),
+                ):
+                    pass
+                self.assertIn("ADMISSION_BUSY", str(ctx.exception))
+
+            with (
+                self.assertRaises(rp.HeavyWorkloadDenied) as ctx2,
+                rp.heavy_workload_admission(
+                    label="unit-crit",
+                    lock_path=lp,
+                    preflight_fn=lambda: {
+                        "heavy_operations_allowed": False,
+                        "criticals": ["D_STATE_STALL"],
+                    },
+                ),
+            ):
+                pass
+            self.assertIn("RESOURCE_PRESSURE_CRITICAL", str(ctx2.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

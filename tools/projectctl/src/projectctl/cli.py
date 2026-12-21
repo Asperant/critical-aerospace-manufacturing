@@ -284,6 +284,20 @@ def catalog_lint(
         typer.echo(f"CATALOG_INPUT_ERROR: {detail}", err=True)
         raise typer.Exit(2) from None
     if json_output:
+        try:
+            import importlib.util as _ilu
+
+            pf_file = Path("/usr/local/libexec/resource_preflight.py")
+            if pf_file.is_file():
+                spec = _ilu.spec_from_file_location(
+                    "cap_resource_preflight", str(pf_file)
+                )
+                if spec and spec.loader:
+                    mod = _ilu.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    payload["resource_preflight"] = mod.evaluate_resources()
+        except Exception:
+            pass
         emit_json(payload)
     else:
         typer.echo(
