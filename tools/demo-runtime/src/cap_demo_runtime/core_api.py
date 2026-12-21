@@ -24,6 +24,14 @@ from manufacturing_core.commands import (
     OperationalCommandV1,
     PlaceLotOnHold,
 )
+from manufacturing_core.dispatch_policy_facts_v2 import (
+    ROUTE_PATH as DISPATCH_POLICY_FACTS_ROUTE_PATH,
+)
+from manufacturing_core.dispatch_policy_facts_v2 import (
+    DispatchPolicyFactsRequestV2,
+    DispatchPolicyFactsUnavailable,
+    query_core_dispatch_policy_facts_v2,
+)
 from manufacturing_core.domain import Lot
 from manufacturing_core.facility_state_http_v1 import (
     OPERATION_ID as FACILITY_STATE_OPERATION_ID,
@@ -118,8 +126,11 @@ from pydantic import (
 
 from .config import Settings
 from .service_auth import (
+    AI_ORDER_QUERY_CLIENT_ID,
+    AUTOMATION_POLICY_READER_CLIENT_ID,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
+    DISPATCH_POLICY_FACTS_READ_SCOPE,
     FACILITY_STATE_READ_SCOPE,
     ORDER_QUERY_CLIENT_IDS,
     ORDER_QUERY_READ_SCOPE,
@@ -522,6 +533,79 @@ def create_app(
                 )
             },
         )
+
+    @app.get(
+        DISPATCH_POLICY_FACTS_ROUTE_PATH,
+        operation_id="coreDispatchPolicyFactsV2",
+    )
+    def dispatch_policy_facts_v2(  # pyright: ignore[reportUnusedFunction]
+        world_id: str, request: Request
+    ) -> dict[str, object]:
+        """Expose only Core-owned lot and persisted active-schedule facts."""
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+            if principal.client_id != AUTOMATION_POLICY_READER_CLIENT_ID:
+                raise ServiceAuthError("CLIENT_NOT_ALLOWED")
+            principal.require_scope(DISPATCH_POLICY_FACTS_READ_SCOPE)
+            principal.require_exact_scopes(
+                frozenset({DISPATCH_POLICY_FACTS_READ_SCOPE})
+            )
+        except ServiceAuthError as exc:
+            status = (
+                503
+                if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                else 401
+                if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                else 403
+            )
+            raise HTTPException(
+                status_code=status, detail="Core dispatch facts query denied"
+            ) from exc
+        if world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
+        try:
+            query = DispatchPolicyFactsRequestV2.model_validate(
+                dict(request.query_params)
+            )
+            if query.world_id != world_id:
+                raise ValueError("path and body world differ")
+        except (ValidationError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422, detail="dispatch facts query rejected"
+            ) from exc
+        environment_id = os.environ.get("CAP_ENVIRONMENT", "").strip()
+        if not environment_id:
+            raise HTTPException(
+                status_code=503, detail="Core environment binding unavailable"
+            )
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                result = query_core_dispatch_policy_facts_v2(
+                    connection,
+                    query,
+                    deployment_environment_id=environment_id,
+                )
+        except DispatchPolicyFactsUnavailable as exc:
+            status = (
+                409
+                if exc.code
+                in {
+                    "ENVIRONMENT_BINDING_MISMATCH",
+                    "WORLD_BINDING_MISMATCH",
+                    "ACTIVE_PROPOSAL_MISMATCH",
+                }
+                else 503
+            )
+            raise HTTPException(
+                status_code=status, detail="dispatch facts unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="dispatch facts unavailable"
+            ) from exc
+        return result.model_dump(mode="json")
 
     @app.post("/v1/simulator/identity-snapshot")
     def simulator_identity_snapshot(  # pyright: ignore[reportUnusedFunction]
