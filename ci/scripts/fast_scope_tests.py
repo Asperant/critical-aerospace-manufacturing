@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TIMEOUT = 180
+TIMEOUT = 90
 PYTEST = ["uv", "run", "--project", "ci", "--locked", "python", "-m", "pytest"]
 PYTHON = ["uv", "run", "--project", "ci", "--locked", "python"]
 
@@ -126,7 +126,10 @@ def main() -> int:
             label = "projectctl-changed-tests"
         else:
             label = "projectctl-focused"
-        selected.append((label, [*PYTEST, *projectctl_suite, "-q"]))
+        for test_file in projectctl_suite:
+            selected.append(
+                (f"{label}:{Path(test_file).stem}", [*PYTEST, test_file, "-q"])
+            )
     if any(
         path.startswith("ci/") or path.startswith(".github/workflows/")
         for path in paths
