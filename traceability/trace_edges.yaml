@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 7e39d08b84887afcda9603ad8d9c19a2ec879ad197a155d498d2c2a3274da3df
+  sha256: e9cc38b2ef8958607f0fca6eb9442efea48eb6f787d4f5ec850042773a98dbdb
 requirements:
   FR-GOV-001:
     meta:
@@ -4482,7 +4482,7 @@ requirements:
     state:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: rollback decision → known-good compatible release verified
       threshold: ≤ 20 min where technically safe
@@ -8794,6 +8794,7 @@ edges:
 - {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/rollback.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:release/migration_compatibility.json", "applicability": "RECORDED"}
 - {"from": "NFR-REC-005", "relation": "VERIFIED_BY", "to": "RESTORE-ROLLBACK-001", "applicability": "PLANNED"}
+- {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-001", "applicability": "RECORDED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-10", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-30", "applicability": "PLANNED"}
