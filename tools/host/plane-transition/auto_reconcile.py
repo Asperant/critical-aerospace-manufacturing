@@ -35,3 +35,67 @@ def reconcile_eligible_wp(
             "missing": acceptance_result.get("missing_evidence", []),
         }
     return apply_fn(profile=profile, wp_id=wp_id, target="DONE")
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+    import subprocess
+
+    parser = argparse.ArgumentParser(
+        description="Idempotent bounded post-merge lifecycle reconciler"
+    )
+    parser.add_argument("--wp-id", required=True)
+    parser.add_argument("--profile", required=True)
+    parser.add_argument("--current-state", required=True)
+    parser.add_argument("--pr-merged", action="store_true")
+    parser.add_argument("--ci-passed", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+
+    chk = subprocess.run(
+        ["projectctl", "check-done", args.wp_id],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    try:
+        acc = json.loads(chk.stdout) if chk.stdout.strip() else {"result": "UNKNOWN"}
+    except Exception:
+        acc = {"result": "UNKNOWN", "missing_evidence": ["CHECK_DONE_PARSE_ERROR"]}
+
+    def _apply(*, profile: str, wp_id: str, target: str) -> dict[str, Any]:
+        if args.dry_run:
+            return {
+                "wp_id": wp_id,
+                "profile": profile,
+                "target": target,
+                "result": "DRY_RUN_ELIGIBLE",
+            }
+        res = subprocess.run(
+            ["/usr/local/bin/cap-plane-reconcile", wp_id, target],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        return {
+            "wp_id": wp_id,
+            "result": "VERIFIED" if res.returncode == 0 else "DENIED",
+            "rc": res.returncode,
+        }
+
+    out = reconcile_eligible_wp(
+        wp_id=args.wp_id,
+        profile=args.profile,
+        current_state=args.current_state,
+        acceptance_result=acc,
+        pr_merged=args.pr_merged,
+        ci_passed=args.ci_passed,
+        apply_fn=_apply,
+    )
+    print(json.dumps(out, sort_keys=True))
+    return 0 if out["result"] in {"VERIFIED", "UNCHANGED", "DRY_RUN_ELIGIBLE"} else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

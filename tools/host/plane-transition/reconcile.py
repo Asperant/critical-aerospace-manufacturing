@@ -32,6 +32,22 @@ import time
 from pathlib import Path
 from typing import Any
 
+
+def _optional_libexec(name: str):
+    """Load root-owned sibling helper from /usr/local/libexec or local dir without failing tests."""
+    for base in (Path(__file__).resolve().parent, Path("/usr/local/libexec")):
+        candidate = base / f"{name}.py"
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location(
+                f"cap_libexec_{name}", str(candidate)
+            )
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
+
+
 TRANSITION_PATH = "/usr/local/libexec/cap-plane-transition"
 POLICY_SCHEMA = "cap-lifecycle-reconciliation-v1"  # fixture/recovery compatibility
 GENERIC_POLICY_SCHEMA = "cap-lifecycle-reconciliation-v3"
@@ -948,8 +964,39 @@ def reconcile(
         record["concurrent_owner_active_wps"] = entry_queue_conflicts
     record["result"] = "INTENT"
     audit(record, key)  # an unwritable durable audit sink blocks the mutation
+    lease_mod = _optional_libexec("lease")
+    lease_id = os.environ.get("CAP_LEASE_ID")
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION")
+    if lease_mod is not None and lease_id and lease_gen:
+        try:
+            lease_mod.verify_fencing(
+                wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen)
+            )
+        except Exception as exc:
+            tel_mod = _optional_libexec("telemetry")
+            if tel_mod is not None:
+                tel_mod.emit_telemetry(
+                    operation=OPERATION,
+                    wp_id=wp,
+                    profile=profile,
+                    result="DENIED",
+                    reason_code=f"LEASE_CONFLICT:{exc}",
+                )
+            raise t.Denied("LEASE_CONFLICT") from None
+    locks_mod = _optional_libexec("locks")
+    lock_ctx = (
+        locks_mod.wp_mutation_lock(
+            wp,
+            lock_dir=Path("/run")
+            if os.geteuid() == 0
+            else Path(os.environ.get("TMPDIR", "/tmp")),
+            require_root=(os.geteuid() == 0),
+        )
+        if locks_mod is not None
+        else contextlib.nullcontext()
+    )
     try:
-        with contextlib.suppress(Exception):
+        with lock_ctx, contextlib.suppress(Exception):
             # exactly one PATCH, never retried; a lost response may still have applied,
             # so only the fresh readback below decides
             plane.patch(fresh, target)
@@ -962,6 +1009,16 @@ def reconcile(
         audit(record, key)
         raise t.Denied("MUTATION_UNCONFIRMED_DO_NOT_RETRY_BLINDLY") from None
     audit(record, key)
+    with contextlib.suppress(Exception):
+        tel_mod = _optional_libexec("telemetry")
+        if tel_mod is not None:
+            tel_mod.emit_telemetry(
+                operation=OPERATION,
+                wp_id=wp,
+                profile=profile,
+                result="SUCCESS",
+                reason_code="VERIFIED",
+            )
     return record
 
 

@@ -438,7 +438,32 @@ def describe(root: Path, item: str) -> list[str]:
     return lines
 
 
+def check_change_register_consistency(root: Path) -> list[str]:
+    """Ensure 09_change/CHG-*.yaml files and change_requests.csv have no missing or duplicate IDs."""
+    errors: list[str] = []
+    seen: set[str] = set()
+    csv_file = root / CHANGE_REGISTER
+    with csv_file.open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            cid = row.get("id", "").strip()
+            if cid in seen:
+                errors.append(f"DUPLICATE_CHG_IN_CSV:{cid}")
+            if cid:
+                seen.add(cid)
+    for yml in sorted((root / "09_change").glob("CHG-[0-9]*.yaml")):
+        cid = yml.stem
+        if cid not in seen and int(cid.split("-")[1]) >= 106:
+            errors.append(f"MISSING_CHG_IN_CSV:{cid}")
+    return errors
+
+
 def main() -> int:
+    chg_errors = check_change_register_consistency(REPO_ROOT)
+    if chg_errors:
+        for err in chg_errors:
+            print(f"VIOLATION {err}")
+        print(f"FAIL: {len(chg_errors)} change register consistency error(s)")
+        return 1
     violations = [*check_registry(REPO_ROOT), *check_service_sources(REPO_ROOT)]
     remaining, applied = check_exceptions(REPO_ROOT, violations, dt.date.today())
     for line in applied:
