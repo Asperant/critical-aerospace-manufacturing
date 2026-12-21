@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import httpx
@@ -9,6 +10,7 @@ from operations_bff.backend_context import (
     CORE_ORDER_QUERY_HTTP_CONTEXT,
     BoundCoreOrderQueryV1,
     CoreRequestContextV1,
+    RequestTimeContext,
     TrustedBackendContextV1,
 )
 from operations_bff.core_credentials import (
@@ -25,15 +27,19 @@ TRACE_ID = "0123456789abcdef0123456789abcdef"
 TRACEPARENT = f"00-{TRACE_ID}-0123456789abcdef-01"
 
 
+@dataclass(frozen=True)
+class _Query:
+    contract_version: str
+    order_id: str
+
+
 class _Tokens:
     def token(self) -> str:
         return "opaque-bff-service-token"
 
 
-def bound(*, time_context: object | None = None) -> BoundCoreOrderQueryV1:
-    request = type(
-        "Query", (), {"contract_version": "core.order-query.v1", "order_id": "ORDER-1"}
-    )()
+def bound(*, time_context: RequestTimeContext | None = None) -> BoundCoreOrderQueryV1:
+    request = _Query(contract_version="core.order-query.v1", order_id="ORDER-1")
     context = TrustedBackendContextV1(
         actor=ActorContext("USER-1", ("auditor",), "ENV-1", "WORLD-1"),
         metadata=CoreRequestContextV1(

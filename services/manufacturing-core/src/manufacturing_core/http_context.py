@@ -9,9 +9,9 @@ the canonical Core read contract and is not a world-specific projection.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import re
 from typing import TYPE_CHECKING, Final, TypeAlias
 
 from cap_contracts.envelope import SimulationTime
@@ -90,9 +90,10 @@ class TrustedCoreHttpContext:
         if self.causation_id is not None:
             _required_text(self.causation_id, "causation_id")
         _required_text(self.trace_id, "trace_id")
-        if self.traceparent is not None:
-            if trace_id_from_traceparent(self.traceparent) != self.trace_id:
-                raise CoreHttpContextError("TRACE_CONTEXT_MISMATCH")
+        if self.traceparent is not None and (
+            trace_id_from_traceparent(self.traceparent) != self.trace_id
+        ):
+            raise CoreHttpContextError("TRACE_CONTEXT_MISMATCH")
         for name, value in (
             ("source_timestamp", self.source_timestamp),
             ("received_at", self.received_at),
