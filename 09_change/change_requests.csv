@@ -105,5 +105,7 @@ CHG-116,"Complete end-to-end wiring of durable policy sync, execution leases, lo
 CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
 CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-119,"Harden cross-profile heavy-workload admission locking, post-lock preflight, subprocess lifetime, and crash recovery",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-121,"Authorize Core's least-privilege schedule activation fact reader after CHG-106 identifier collision",C3,CR-3,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-123,Add dedicated read-only Vision observation query for authenticated M3 history joins,C3,CR-3,Selman,APPROVED,APPROVED,WP-VIS-001
 CHG-120,Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-122,"Publish participant-scoped Approval Center listing and exact decision binding",C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005

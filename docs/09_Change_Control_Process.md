@@ -1717,7 +1717,7 @@ Automation → HITL (`hitl:approval:create`); Core → HITL
 (`hitl:approval:verify`, `hitl:approval:consume`). Existing
 `cap-ai-intelligence` receives no HITL grant. These exact client, audience and
 scope bindings must pass live identity-provider readback before acceptance.
-CHG-106's Core reader boundary remains intact. The change enables independent
+CHG-121's Core reader boundary remains intact. The change enables independent
 consumer implementation but does not declare any dependency or WP accepted.
 
 ## CHG-114 — bind authenticated Operations BFF Order Query and HTTP context propagation
@@ -1762,6 +1762,35 @@ The grant uses the existing `cap-platform` issuer and server-side client
 credentials. Exact Keycloak claims and live positive/negative requests remain
 required for runtime acceptance; catalog registration alone does not establish
 DEP-067 integration readiness or WP acceptance.
+
+## CHG-121 — authorize Core's schedule activation fact reader
+
+The owner-approved scope previously labeled CHG-106 is recorded as CHG-121
+because the canonical register already assigns CHG-106 to Plane lifecycle
+reconciliation. The authority decision is unchanged: a dedicated Core-held
+client may read only the exact Scheduler candidate/assignment, independent
+Validator evidence, and persisted HITL approval facts required to compose
+schedule activation. Approval records remain read-only and exact-bound. The
+identity cannot create, approve, reject, consume, or modify approvals. Core
+still requires the distinct authenticated MANUFACTURING_OPERATIONS human
+approval before activation. See `09_change/CHG-121.yaml` for exact bindings,
+conditions and evidence requirements.
+
+## CHG-123 — authenticated read-only Vision observations for M3 history
+
+CHG-123 records the project owner's CHG-116 decision under a collision-free
+canonical identifier because CHG-116 is already allocated in the registry to
+unrelated host-control work. It authorizes the dedicated
+`cap-simulator-history-vision-reader` identity with only the `vision-service`
+audience and `vision:inspection-observation:read` capability. The operation reads
+existing immutable observations and requires exact observation/contract, component,
+route-visit, world/run/branch, pipeline provenance and timestamp bindings. Operation
+identity and revision remain independently bound through canonical Core/Simulator
+route-visit history; Vision must not infer an operation from route ordering. No
+artifact bytes, Oracle values, labels, inspection disposition, mutation or protected
+action authority is granted. Existing Core-only `cap-simulator-history` authority is
+unchanged. This change record does not claim producer deployment, eligible M3 data,
+live Keycloak readback or runtime acceptance.
 
 ## CHG-118 — register a dedicated AI Core Order Query reader identity
 
