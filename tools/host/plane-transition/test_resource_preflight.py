@@ -89,6 +89,97 @@ class ResourcePreflightTests(unittest.TestCase):
                 pass
             self.assertIn("RESOURCE_PRESSURE_CRITICAL", str(ctx2.exception))
 
+    def test_preflight_rechecked_after_lock_acquisition(self):
+        import tempfile
+        from pathlib import Path
+
+        import resource_preflight as rp
+
+        calls = []
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "admission.lock"
+
+            def _pf():
+                calls.append("checked")
+                return {"heavy_operations_allowed": True, "criticals": []}
+
+            with rp.heavy_workload_admission(
+                label="order", lock_path=lp, preflight_fn=_pf
+            ):
+                self.assertEqual(calls, ["checked"])
+
+    def test_unprivileged_lock_owner_rejected_when_verified(self):
+        import os
+        import tempfile
+        from pathlib import Path
+
+        import resource_preflight as rp
+
+        if os.geteuid() == 0:
+            return
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "admission.lock"
+            lp.write_text("")
+            with (
+                self.assertRaises(rp.HeavyWorkloadDenied) as ctx,
+                rp.heavy_workload_admission(
+                    label="unsafe",
+                    lock_path=lp,
+                    verify_root=True,
+                    preflight_fn=lambda: {
+                        "heavy_operations_allowed": True,
+                        "criticals": [],
+                    },
+                ),
+            ):
+                pass
+            self.assertIn("UNSAFE_LOCK_", str(ctx.exception))
+
+    def test_crash_recovery_sigkill_releases_admission_lock(self):
+        import multiprocessing
+        import os
+        import signal
+        import tempfile
+        import time
+        from pathlib import Path
+
+        import resource_preflight as rp
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "admission.lock"
+            ready = multiprocessing.Event()
+
+            def _holder(lock_str: str, ev) -> None:
+                with rp.heavy_workload_admission(
+                    label="holder",
+                    lock_path=Path(lock_str),
+                    preflight_fn=lambda: {
+                        "heavy_operations_allowed": True,
+                        "criticals": [],
+                    },
+                ):
+                    ev.set()
+                    time.sleep(30)
+
+            proc = multiprocessing.Process(target=_holder, args=(str(lp), ready))
+            proc.start()
+            self.assertTrue(ready.wait(timeout=5.0))
+            assert proc.pid is not None
+            os.kill(proc.pid, signal.SIGKILL)
+            proc.join(timeout=5.0)
+
+            # Next caller recovers immediately because kernel released flock on SIGKILL
+            with rp.heavy_workload_admission(
+                label="recover",
+                lock_path=lp,
+                timeout_seconds=1.0,
+                preflight_fn=lambda: {
+                    "heavy_operations_allowed": True,
+                    "criticals": [],
+                },
+            ) as pf:
+                self.assertTrue(pf["heavy_operations_allowed"])
+
 
 if __name__ == "__main__":
     unittest.main()
