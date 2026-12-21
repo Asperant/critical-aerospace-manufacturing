@@ -1,4 +1,4 @@
-CHG-106:
+CHG-112:
   title: Bind authenticated Operations BFF Order Query and HTTP context propagation
   trigger: WP-CORE-001 DOD-WP-05 and BIND-EVT002-HTTP-BFF require an authenticated live BFF-to-Core order query, while current main has no dedicated BFF Core identity or versioned HTTP context binding.
   reason: Provide the BFF with one least-privilege read capability and preserve trusted request context across the existing Core Order Query boundary without forwarding browser credentials or granting mutation authority.
@@ -68,5 +68,5 @@ CHG-106:
   rollout: Coordinate IAM catalog ownership and Keycloak reconciliation with WP-SEC-001/WP-SEC-002 and Agent 3; then exercise the full supported BFF/Core runtime with exact positive and negative cases.
   rollback: Remove the exact BFF scope/client grant and disable the backend adapter. Existing query semantics and all other clients remain unchanged.
   required_rerun: [IAM catalog and live Keycloak exact-claim readback; BFF/Core context contract and negative-path tests; authenticated BFF-to-Core integration; wrong-world and mutation-denial tests; required current-head CI; post-merge live acceptance.]
-  documentation_updates: [09_change/CHG-106.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  documentation_updates: [09_change/CHG-112.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
   freeze_context: PRE_M6

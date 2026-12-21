@@ -41,7 +41,7 @@ ENV = {
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
     "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET": "policy-reader-secret",
-    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "operations-bff-secret",
+    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
 }
 BASE = "http://kc/admin/realms/cap-platform"
 
@@ -338,7 +338,7 @@ def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
     env = {
         "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
         "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
-        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "operations-bff-secret",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
     }
     with pytest.raises(
         ReconcileError,
@@ -356,7 +356,7 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
     env = {
         "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
-        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "operations-bff-secret",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
     }
     with pytest.raises(
         ReconcileError, match="CAP_KEYCLOAK_AI_CLIENT_SECRET is not set"
