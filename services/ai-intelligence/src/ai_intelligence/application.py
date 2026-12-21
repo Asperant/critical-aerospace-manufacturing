@@ -20,6 +20,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+from cap_agent_run_store import (
+    AgentRunRecord,
+    AgentRunStoreError,
+    PostgresAgentRunStore,
+)
 from cap_service_auth import (
     ActorContextVerifier,
     JwksKeySource,
@@ -62,27 +67,6 @@ _ERRORS = {
     "RUN_IN_PROGRESS": 409,
     "PERSISTENCE_UNAVAILABLE": 503,
 }
-
-
-class AgentRunStoreError(Exception):
-    """Stable failure from durable run storage."""
-
-    def __init__(self, code: str) -> None:
-        self.code = code
-        super().__init__(code)
-
-
-@dataclass(frozen=True, slots=True)
-class AgentRunRecord:
-    agent_run_id: str
-    state: str
-    state_history: tuple[str, ...]
-    policy_version: str
-    toolset_version: str
-    request_digest: str
-    output: Mapping[str, Any] | None
-    failure_code: str | None
-    idempotent_replay: bool = False
 
 
 class AgentRunStore(Protocol):
@@ -342,8 +326,6 @@ def create_app(application: AgentRunApplication) -> FastAPI:
 
 def app_from_environment() -> FastAPI:
     """Build the deterministic-only service from explicit runtime inputs."""
-    from .postgres import PostgresAgentRunStore
-
     database_url = os.environ["CAP_AI_DATABASE_URL"]
     issuer = os.environ["CAP_KEYCLOAK_ISSUER"]
     jwks_url = os.environ["CAP_KEYCLOAK_JWKS_URL"]

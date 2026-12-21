@@ -8,12 +8,10 @@ from typing import Any, cast
 import psycopg
 from psycopg.types.json import Jsonb
 
-from .application import (
-    POLICY_VERSION,
-    TOOLSET_VERSION,
-    AgentRunRecord,
-    AgentRunStoreError,
-)
+from .model import AgentRunRecord, AgentRunStoreError
+
+_POLICY_VERSION = "signal-triage-v1"
+_TOOLSET_VERSION = "ai.tool-interface.v1"
 
 
 class PostgresAgentRunStore:
@@ -77,8 +75,8 @@ class PostgresAgentRunStore:
                     traceparent,
                     actor_subject,
                     Jsonb(list(actor_roles)),
-                    POLICY_VERSION,
-                    TOOLSET_VERSION,
+                    _POLICY_VERSION,
+                    _TOOLSET_VERSION,
                     Jsonb(["CREATED", "AUTHENTICATED", "CONTEXT_BOUND", "ACCEPTED"]),
                     now,
                     now,

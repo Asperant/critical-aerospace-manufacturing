@@ -15,6 +15,7 @@ dependencies = [
     "cap-approval-audit",
     "cap-approval-freshness",
     "cap-artifacts",
+    "cap-agent-run-store",
     "cap-service-auth",
     "cap-rag-corpus-registry",
     "manufacturing-simulator[dev]",
@@ -63,6 +64,7 @@ cap-approval-binding = { path = "../packages/approval-binding", editable = true 
 cap-approval-audit = { path = "../packages/approval-audit", editable = true }
 cap-approval-freshness = { path = "../packages/approval-freshness", editable = true }
 cap-artifacts = { path = "../packages/artifacts", editable = true }
+cap-agent-run-store = { path = "../packages/agent-run-store", editable = true }
 cap-service-auth = { path = "../packages/service-auth", editable = true }
 cap-rag-corpus-registry = { path = "../packages/rag-corpus-registry", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }

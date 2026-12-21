@@ -9,6 +9,7 @@ description = "AI Intelligence tool registry and bounded dispatch boundary"
 requires-python = ">=3.11"
 dependencies = [
     "cap-artifacts",
+    "cap-agent-run-store",
     "cap-contracts",
     "cap-rag-corpus-registry",
     "cap-service-auth",
@@ -17,7 +18,6 @@ dependencies = [
     "jsonschema>=4.19,<5",
     "opentelemetry-api>=1.20,<2",
     "pypdf>=7,<8",
-    "psycopg[binary]>=3.2,<4",
     "qdrant-client>=1.20,<2",
     "uvicorn[standard]>=0.35,<1",
 ]
@@ -40,6 +40,7 @@ explicit = true
 
 [tool.uv.sources]
 cap-artifacts = { path = "../../packages/artifacts", editable = true }
+cap-agent-run-store = { path = "../../packages/agent-run-store", editable = true }
 cap-contracts = { path = "../../packages/contracts", editable = true }
 cap-rag-corpus-registry = { path = "../../packages/rag-corpus-registry", editable = true }
 cap-service-auth = { path = "../../packages/service-auth", editable = true }
