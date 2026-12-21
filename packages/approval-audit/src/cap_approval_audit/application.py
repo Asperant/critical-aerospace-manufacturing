@@ -59,6 +59,7 @@ class CreateApprovalRequest:
 class SubmitApprovalDecision:
     request_revision: int
     binding_sha256: str
+    policy_version: str | None
     decision: ApprovalDecision
     reason: str
     idempotency_key: str
@@ -131,7 +132,7 @@ def build_decision_record(
     request_id = request_row.get("approval_request_id")
     requester_id = request_row.get("requester_id")
     created_at = request_row.get("created_at")
-    if (
+    if command.policy_version is not None and (
         not isinstance(request_id, str)
         or not isinstance(requester_id, str)
         or not isinstance(created_at, datetime)
@@ -164,6 +165,10 @@ def build_decision_record(
     if not isinstance(authority_value, Mapping):
         raise ApprovalApplicationError("stored policy binding is malformed")
     authority = cast(Mapping[str, object], authority_value)
+    if command.policy_version != binding.get(
+        "policy_version"
+    ) or command.policy_version != authority.get("policy_version"):
+        raise ApprovalApplicationError("approval policy version is stale")
     required_roles = authority.get("required_approver_roles")
     if not isinstance(required_roles, list | tuple) or not required_roles:
         raise ApprovalApplicationError("required approver roles are missing")
