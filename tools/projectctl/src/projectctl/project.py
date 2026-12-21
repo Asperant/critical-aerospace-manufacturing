@@ -193,15 +193,15 @@ def load_project(root: Path) -> ProjectModel:
                     )
                     if isinstance(pm.catalog.schedule, dict):
                         pm.catalog.schedule = TypeAdapter(
-                            ScheduleProjection
+                            cast(Any, ScheduleProjection)
                         ).validate_python(pm.catalog.schedule)
                     if isinstance(pm.catalog.dependencies, dict):
                         pm.catalog.dependencies = TypeAdapter(
-                            DependencyGraph
+                            cast(Any, DependencyGraph)
                         ).validate_python(pm.catalog.dependencies)
                     if isinstance(pm.catalog.requirements, dict):
                         pm.catalog.requirements = TypeAdapter(
-                            RequirementCatalog
+                            cast(Any, RequirementCatalog)
                         ).validate_python(pm.catalog.requirements)
                     return pm
         except Exception:
