@@ -282,9 +282,7 @@ CANONICAL_OWNERS: dict[str, str] = {
     "batuhan": "Batuhan Kaya",
     "yavuz": "Yavuz Gümüş",
 }
-DEFAULT_POLICY_PATH = Path(
-    "/usr/local/share/cap-plane-transition/transition-policy.json"
-)
+DEFAULT_POLICY_PATH = Path("/etc/cap-plane-queue/transition-policy.json")
 
 
 def _verify_canonical_wp_owner(
@@ -292,11 +290,11 @@ def _verify_canonical_wp_owner(
     caller_profile: str,
     policy_path: Path = DEFAULT_POLICY_PATH,
 ) -> None:
-    """Enforce canonical WP ownership from installed transition-policy.json when available."""
+    """Enforce canonical WP ownership from installed transition-policy.json (fail-closed)."""
     if caller_profile not in CANONICAL_OWNERS:
         raise LeaseError("INVALID_CALLER_PROFILE")
     if not policy_path.is_file():
-        return
+        raise LeaseError("POLICY_UNAVAILABLE")
     policy = json.loads(policy_path.read_text(encoding="utf-8"))
     ctx = (policy.get("contexts") or {}).get(wp_id)
     if not isinstance(ctx, dict):
