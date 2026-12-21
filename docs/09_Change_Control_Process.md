@@ -1666,3 +1666,23 @@ Selection rules:
 - Every run, including failed runs, is tracked in MLflow.
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
+
+## CHG-106 — authorize Core's least-privilege schedule activation fact reader
+
+CHG-106 records the project-owner-approved Core-held, read-only
+`cap-core-schedule-activation-facts-reader` identity. It reuses the canonical
+`scheduler:dispatch-facts:read` / `manufacturing-scheduler` and
+`validator:schedule-evidence:read` / `schedule-validator` bindings. The current
+IAM catalog had no Approval Authority resource audience, so this change adds the
+narrow `hitl:approval:read` capability for the `approval-authority` audience.
+Only this Core reader receives that capability.
+
+The identity may read Scheduler candidate/assignment facts, independently
+produced Validator evidence, and persisted approval decisions with exact
+proposal, schedule revision, world, run, branch, policy revision, expiry and
+provenance bindings. It cannot create, approve, reject, consume or modify
+approval records, activate schedules, dispatch lots, or reuse Automation
+credentials. The existing `cap-automation-policy-reader` and
+`cap-automation-dispatch` grants are unchanged. Human approval remains an exact,
+distinct authenticated `MANUFACTURING_OPERATIONS` decision; CHG-106 does not
+assign a human role or manufacture an approval. See `09_change/CHG-106.yaml`.
