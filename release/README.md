@@ -106,6 +106,9 @@ PYTHONPATH=tools/release/src uv run --project ci --locked python -m cap_release 
 - The schema is never reverted. Allowed: `SAME_SCHEMA`, or newer migrations that the replaced
   release declares expand-only in `release/migration_compatibility.json`. Anything else (`UNSAFE`,
   `UNKNOWN`) is refused before any rollout: that environment needs a restore (WP-DR).
+- For a measured run (NFR-REC-005) add `--cgroup-parent cap-eval-16g.slice`: every service of the
+  composition then runs inside HP-AILAB-01's 16 GiB envelope (check it first with
+  `python3 tools/profiles/profiles.py envelope HP-AILAB-01`).
 - The record has `operation: ROLLBACK` and `duration_seconds` from the decision (command start) to
   the last stage. Roll forward again with an ordinary `deploy` of the newer manifest.
 

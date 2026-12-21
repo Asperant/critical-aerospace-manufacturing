@@ -1,0 +1,68 @@
+{
+  "acceptance": "WITHIN_THRESHOLD on INTEGRATION inside the accepted HP-AILAB-01 16 GiB envelope",
+  "decision_at": "2026-12-21T20:54:30+00:00",
+  "environment": {
+    "class": "INTEGRATION",
+    "compose_project": "cap-platform",
+    "id": "integration",
+    "profile": "full"
+  },
+  "files_sha256": {
+    "containers-in-envelope.txt": "0f5db9d63fc0e37c481856256b12c3fa95075580aedad6dcc2f2413b462df878",
+    "envelope-memory.txt": "24339154f2b0f7b86a7ef834a042501ca41bfd6207deb949c208c227d4d498a6",
+    "migration-status-before.json": "719c1376acf68a4be833c21f8812769487d6ad7551951f84f473fc8f026c6068",
+    "profiles-envelope.txt": "08989b01397646dbea4e8454336c811d35b30e873eac7815a1be7f9e21883801",
+    "profiles-host.txt": "feaf173481b19500d5c826f02ddfcaa6cff847ba9c590da3af339d4df8dbb573",
+    "rollback.record.json": "9380dc6b741b533c16d23780aa739392950e974a2d6b25f2dbb0808fbb887c21",
+    "rollforward.record.json": "e177b274a01d79832a9699815e3b040127cac8b106b40e9f9a75a69b71c29bb4",
+    "running-images-after-rollback.txt": "5b32d70b0a57c824683e119d4472d99d50769001caefc757b85294a31644be4f",
+    "running-images-after-rollforward.txt": "8e8769cd5554a7cb93d7e805730291cf23c4e6174a34bdae56dc30ea1ada0ce7",
+    "target-release-manifest.json": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d"
+  },
+  "hardware_profile": {
+    "envelope_memory_peak_bytes": 2525265920,
+    "host_check": "MATCH",
+    "id": "HP-AILAB-01",
+    "resource_envelope": "ACTIVE: cap-eval-16g.slice memory.max 17179869184; all 14 cap-platform containers ran with cgroup_parent cap-eval-16g.slice (containers-in-envelope.txt)"
+  },
+  "metric": "rollback decision -> known-good compatible release verified (preflight, rollout, health, REAL smoke)",
+  "observed_seconds": 747.941059,
+  "records": {
+    "roll_forward": "DEP-REC-20261221T210742Z-f87c70a1",
+    "rollback": "DEP-REC-20261221T205430Z-3472af81"
+  },
+  "release": {
+    "rolled_back_from": "REL-4f56e3202eb0-47931178878",
+    "rolled_back_to": "REL-66272f5c5474-47844558405",
+    "target_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+    "target_manifest_sha256": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d"
+  },
+  "requirement": "NFR-REC-005",
+  "roll_forward": {
+    "finished_at": "2026-12-21T21:17:52+00:00",
+    "note": "restores the pre-drill release; not part of the measurement and run outside the envelope",
+    "release": "REL-4f56e3202eb0-47931178878",
+    "result": "SUCCEEDED",
+    "started_at": "2026-12-21T21:07:42+00:00"
+  },
+  "run_id": "RUN-CICD-005-INT-002",
+  "schema": "cap.measurement-record/v1",
+  "supersedes_for_acceptance": "RUN-CICD-005-INT-001 (measured outside the envelope; kept)",
+  "threshold_seconds": 1200,
+  "tool": {
+    "command": "python -m cap_release rollback --checkout <clean worktree at the target commit> --cgroup-parent cap-eval-16g.slice",
+    "source": "wp/WP-CICD-005-envelope-drill at 2723d91d"
+  },
+  "verification": "RESTORE-ROLLBACK-001",
+  "verified_at": "2026-12-21T21:06:58+00:00",
+  "within_threshold": true,
+  "work_package": "WP-CICD-005",
+  "workload": {
+    "migration_compatibility": {
+      "detail": "the database is at the target schema 0007_lot_lineage",
+      "verdict": "SAME_SCHEMA"
+    },
+    "note": "the environment's demo seed world; no WorkloadProfile scale (WP-SMALL/WP-NORMAL) is claimed",
+    "profile": "rollback-safe migration state"
+  }
+}
