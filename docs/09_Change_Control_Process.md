@@ -1749,3 +1749,16 @@ HTTP adapter, exact service-client catalog/runtime wiring, and associated tests.
 Live authenticated acceptance still requires exact Keycloak readback and the
 supported BFF/Core runtime. No acceptance or lifecycle completion is implied by
 this approval alone.
+
+## CHG-115 — grant cap-ai-intelligence exact read-only Core Order Query access
+
+CHG-115 adds the existing `core:order-query:read` capability to the distinct
+`cap-ai-intelligence` client at audience `manufacturing-core`. Its only permitted
+operation is the existing read-only `core.order-query` v1 query. The grant adds no
+route or query fields and conveys no mutation, approval, dispatch, protected
+execution or wildcard authority. The BFF and AI service identities remain separate.
+
+The grant uses the existing `cap-platform` issuer and server-side client
+credentials. Exact Keycloak claims and live positive/negative requests remain
+required for runtime acceptance; catalog registration alone does not establish
+DEP-067 integration readiness or WP acceptance.

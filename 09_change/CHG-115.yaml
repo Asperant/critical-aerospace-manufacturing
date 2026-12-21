@@ -1,26 +1,58 @@
 CHG-115:
-  title: Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation
-  trigger: Final operational acceptance identified that Phase 2-4 modules were installed but not wired into live execution entrypoints, and CHG-106/110-113 lacked CSV index rows.
-  reason: >-
-    Close all remaining operational limitations from APPROVED WITH LIMITATIONS by wiring sync_policy, lease, locks,
-    telemetry, acceptance_contract v2 shadow-mode, auto_reconcile, and resource_preflight into supported entrypoints
-    while enforcing YAML/CSV consistency in CI.
+  title: Grant cap-ai-intelligence exact read-only Core Order Query access
+  trigger: The existing Core Order Query v1 already accepts the AI service identity and core:order-query:read capability, but the canonical Keycloak service-client catalog does not bind that capability to cap-ai-intelligence.
+  reason: Enable the authenticated AI application to read the existing canonical Order Query under the explicitly authorized narrow service identity while preserving Core authority and all protected-action boundaries.
   class: C2
   review_risk_class: CR-2
-  raised_in: S7
+  raised_in: Campaign 02
   raised_on: 2026-12-21
-  owner: Asrın Dündar
-  application_control_item: CTRL-HOST-055
+  owner: Asrın
+  application_control_item: WP-AI-003
   required_human_approvals: 0
   reviewers: []
   decision: APPROVED
   status: APPROVED
-  decision_basis: Authorized by project owner in Final Implementation Campaign (2026-12-21).
+  decision_basis: Explicit project-owner authorization in the Campaign 02 continuation dated 2026-12-21. Development review remains advisory with zero approvals under CHG-018.
   conditions:
-    - Canonical human WP ownership, profile/UID isolation, DONE fail-closed semantics, and product HITL boundaries remain strictly enforced.
-    - No WP lifecycle transition is fabricated; automatic reconciliation never closes WPs on PR merge alone.
+    - The existing cap-platform Keycloak issuer and OAuth 2.0 client_credentials grant are used; the exact client identity is cap-ai-intelligence.
+    - The resource audience is exactly manufacturing-core and the sole optional scope is core:order-query:read.
+    - The sole permitted operation is the existing canonical core.order-query.v1 operation with READ_ONLY access; no new query, route, data projection or operation is introduced.
+    - Core validates the verified issuer, audience, authorized client, exact scope, token expiry, request world and existing query constraints before returning data.
+    - The grant conveys no manufacturing mutation, protected execution, approval, dispatch, schedule activation, wildcard or unrelated permission.
+    - Browser credentials and caller-provided identity, role or permission claims are never used as service authorization; the AI service credential remains server-side.
+  scope:
+    - Add core:order-query:read as the only optional scope for cap-ai-intelligence in the canonical service-client catalog.
+    - Keep the existing capability mapped only to the manufacturing-core audience and the existing Order Query operation.
+    - Add exact catalog and negative-path assertions proving no other AI service capability is granted.
+    - Reconcile the grant through the existing Keycloak service-client workflow and verify exact live claims during coordinated runtime acceptance.
   invariants_preserved:
-    - Profile isolation and root-owned privileged execution provenance.
-    - Shadow-mode v2 remains non-authoritative until compatibility and security criteria are satisfied.
-  affected_requirements: [NONE]
-  affected_architecture: [NONE]
+    - Core remains the sole authority for canonical manufacturing facts; the query is read-only.
+    - The AI service remains limited to READ, SIMULATE and PROPOSE and cannot execute protected actions or mutate Core.
+    - Verified service identity and exact scope claims, rather than caller-supplied headers or body fields, authorize access.
+    - Existing order-query world isolation, freshness and response semantics remain unchanged.
+    - Existing BFF, Twin, HITL and Automation identities remain distinct and their capabilities are not broadened by this grant.
+  affected_requirements: [FR-SEC-002, FR-AI-003, FR-AI-004, FR-CORE-001]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-CORE-DOMAIN, ARCH-AI-TOOLS]
+  affected_contracts:
+    - id: core.order-query.v1
+      compatibility: EXISTING_OPERATION_ADDITIVE_AUTHORIZATION
+      consumers_reviewed: [WP-AI-003]
+  affected_work_packages: [WP-AI-003, WP-SEC-002]
+  affected_evidence:
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/tests/test_keycloak_service_clients.py
+    - tools/demo-runtime/src/cap_demo_runtime/service_auth.py
+    - tools/demo-runtime/tests/test_core_order_query_http.py
+  evidence_staleness:
+    question_answered: true
+    stale: [The current canonical service-client catalog does not grant cap-ai-intelligence the existing Core Order Query read scope; catalog reconciliation and authenticated runtime acceptance are not established by existing component tests.]
+    unaffected: [Core order-query v1 semantics and schema; Core mutation policy; BFF and Automation grants; approval authority and HITL bindings.]
+    rerun_required: [Exact Keycloak client/audience/scope readback; authenticated client-credentials Order Query; wrong issuer, audience, client, scope and expiry rejection; cross-world rejection; mutation and protected-operation denial; current-head CI and post-merge runtime acceptance.]
+    limitation: This grant authorizes only one read operation. It does not establish authenticated runtime acceptance, DEP-067 integration readiness or WP-AI-003 acceptance.
+  security_authority_impact: Adds only core:order-query:read for cap-ai-intelligence at audience manufacturing-core, limited to the existing core.order-query.v1 operation. No mutation, approval, dispatch, protected execution or wildcard permission is granted.
+  rollout: Reconcile the canonical service-client declaration with the existing Keycloak issuer and protected server-side credential, coordinate with WP-SEC-001/WP-SEC-002 and Agent 1's AI runtime integration, then verify exact claims and positive/negative authenticated Core requests in an isolated runtime window.
+  rollback: Remove the exact optional scope from cap-ai-intelligence and disable AI Core query calls; keep Core authentication fail-closed and preserve the existing query contract.
+  required_rerun: [Canonical IAM catalog validation; Keycloak exact-claim readback; authenticated AI-to-Core Order Query acceptance; wrong-claim, wrong-world and protected-mutation denial; projectctl validation and current-head CI.]
+  documentation_updates: [09_change/CHG-115.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6
