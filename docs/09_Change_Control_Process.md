@@ -1851,6 +1851,9 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 
 `CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
 
+## CHG-136 — run-level canonical binding status and synthetic history seed isolation
+
+`CHG-136` updates `services/manufacturing-simulator/src/manufacturing_simulator/history_binding.py` so `canonical_binding_status` (and bundle `core_binding_status`) reports `BOUND` only when every lot-level event carries verified Core snapshot, family, lot, route, operation, and resource bindings AND every `PROCESS_COMPLETED` event is `BOUND` with its serialized component. It also adds explicit `exclude_lot_ids` filtering in `capture_core_facility_bindings_v1` and `publish_physical_state_v1` so `seed.py` and `demo_lab.py` exclude `HISTORY_LOT_ID` consistently without weakening `CORE_BINDING_IDENTITIES_MISMATCH`.
 ## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
 
 `CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
