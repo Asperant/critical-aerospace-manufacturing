@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: d155cd70ee19f5994c1e4bd89656d9a8076c7a1814b6e0bdf05cd603bba4f2fc
+  sha256: 3dc8e727d617d7424a96da3621bd2e44cbe23bf5b474093177e5bc95cfb44292
 requirements:
   FR-GOV-001:
     meta:
@@ -4625,9 +4625,9 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known unmitigated Critical vulnerabilities in mandatory deployed components
       threshold: = 0 (High → documented disposition)
