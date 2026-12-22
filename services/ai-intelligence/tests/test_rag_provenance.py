@@ -15,22 +15,64 @@ from ai_intelligence.rag.retrieval import (
     SearchHit,
     SparseVocabulary,
 )
-from cap_rag_corpus_registry.records import CorpusVersionRecord, KnowledgeChunkRecord
+from ai_intelligence.root_cause_assessment import AssessmentError, build_assessment
+from cap_rag_corpus_registry.records import (
+    CorpusVersionRecord,
+    DocumentLifecycle,
+    DocumentVersionRecord,
+    KnowledgeChunkRecord,
+    rights_review_identity,
+)
 from qdrant_client import QdrantClient
 
 
 def fixtures():
     content = "Vibration above the documented threshold requires inspection."
     digest = hashlib.sha256(content.encode()).hexdigest()
+    reviewed_at = datetime(2026, 12, 10, tzinfo=UTC)
+    document = DocumentVersionRecord(
+        document_id="doc_manual",
+        version="1",
+        title="Synthetic Manual Fixture",
+        source_id="source_synthetic_fixture",
+        source_family="EQUIPMENT_MANUALS",
+        source_origin="INTERNAL_SYNTHETIC",
+        authority_class="REFERENCE_MANUAL",
+        rights_review_id=rights_review_identity(
+            "source_synthetic_fixture",
+            "APPROVED",
+            "fixture-license",
+            None,
+            "fixture-rights-record",
+            "test-fixture",
+            reviewed_at,
+        ),
+        rights_status="APPROVED",
+        license_identifier="fixture-license",
+        terms_reference=None,
+        rights_evidence_reference="fixture-rights-record",
+        rights_reviewed_by="test-fixture",
+        rights_reviewed_at=reviewed_at,
+        effective_from=reviewed_at,
+        effective_to=None,
+        lifecycle=DocumentLifecycle.ACTIVE,
+        language="en",
+        content_sha256=digest,
+        ingested_at=reviewed_at,
+        raw_artifact_reference="fixture://synthetic-manual",
+        parser_version="fixture-parser-v1",
+        normalizer_version="fixture-normalizer-v1",
+        chunk_policy_version="fixture-page-v1",
+    )
     section_path = ("maintenance", "vibration")
     identity = json.dumps(
-        ["dv_manual_v1", section_path, digest, 0],
+        [document.document_version_id, section_path, digest, 0],
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode()
     chunk = KnowledgeChunkRecord(
         chunk_id=f"kc_{hashlib.sha256(identity).hexdigest()}",
-        document_version_id="dv_manual_v1",
+        document_version_id=document.document_version_id,
         section_path=section_path,
         ordinal=0,
         identity_occurrence=0,
@@ -39,7 +81,7 @@ def fixtures():
         source_location="page:4",
         chunk_policy_version="fixture-page-v1",
     )
-    members = ("dv_manual_v1",)
+    members = (document.document_version_id,)
     corpus_digest = hashlib.sha256(
         json.dumps(members, separators=(",", ":")).encode()
     ).hexdigest()
@@ -63,7 +105,12 @@ def fixtures():
     return (
         corpus,
         chunk,
-        CitationResolver(corpus=corpus, canonical_chunks=(chunk,)),
+        CitationResolver(
+            corpus=corpus,
+            canonical_document_versions=(document,),
+            canonical_chunks=(chunk,),
+            retrieval_profile_ids=("rp_fixture_1",),
+        ),
         payload,
     )
 
@@ -164,3 +211,108 @@ def test_qdrant_retrieval_hit_resolves_to_canonical_citation() -> None:
         assert citation.source_location == "page:4"
     finally:
         client.close()
+
+
+def test_documentary_evidence_must_resolve_before_entering_rca_output() -> None:
+    corpus, chunk, resolver, payload = fixtures()
+    citation = resolver.resolve_hit(SearchHit("point-6", 0.8, payload))
+    evidence = {
+        "evidence_class": "DOCUMENTARY",
+        "evidence_id": citation.citation_id,
+        "corpus_version_id": citation.corpus_version_id,
+        "document_id": "doc_manual",
+        "document_version_id": citation.document_version_id,
+        "chunk_id": citation.chunk_id,
+        "section_path": list(citation.section_path),
+        "source_location": citation.source_location,
+        "authority_class": "REFERENCE_MANUAL",
+        "effective_status": "ACTIVE",
+        "retrieval_method": "HYBRID",
+        "rank": 1,
+        "relevance_score": 0.8,
+        "score_semantics": "RELEVANCE_ONLY",
+        "content_sha256": citation.content_sha256,
+        "excerpt": chunk.content,
+        "retrieval_profile_id": "rp_fixture_1",
+    }
+    hypothesis = {
+        "hypothesis_id": "H-1",
+        "rank": 1,
+        "statement": "The cited manual describes an applicable inspection threshold.",
+        "supporting_evidence_ids": [citation.citation_id],
+        "counter_evidence_ids": [],
+        "confidence_context": "LOW",
+        "alternatives": [],
+    }
+
+    assessment = build_assessment(
+        incident_id="incident-documentary-fixture",
+        world_id="world-fixture",
+        base_revision="twin-r1",
+        evidence=(evidence,),
+        hypotheses=(hypothesis,),
+        citation_resolver=resolver,
+        created_at=datetime(2026, 12, 17, tzinfo=UTC),
+    )
+    assert assessment["evidence"][0]["corpus_version_id"] == corpus.corpus_version_id
+    assert assessment["hypotheses"][0]["supporting_evidence_ids"] == [
+        citation.citation_id
+    ]
+
+    with pytest.raises(AssessmentError, match="CITATION_RESOLVER_REQUIRED"):
+        build_assessment(
+            incident_id="incident-documentary-fixture",
+            world_id="world-fixture",
+            base_revision="twin-r1",
+            evidence=(evidence,),
+            hypotheses=(hypothesis,),
+            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+        )
+
+    tampered = dict(evidence, source_location="page:999")
+    with pytest.raises(AssessmentError, match="CITATION_UNRESOLVABLE"):
+        build_assessment(
+            incident_id="incident-documentary-fixture",
+            world_id="world-fixture",
+            base_revision="twin-r1",
+            evidence=(tampered,),
+            hypotheses=(hypothesis,),
+            citation_resolver=resolver,
+            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+        )
+
+    wrong_document = dict(evidence, document_id="doc_fabricated")
+    with pytest.raises(AssessmentError, match="VERSION_METADATA_MISMATCH"):
+        build_assessment(
+            incident_id="incident-documentary-fixture",
+            world_id="world-fixture",
+            base_revision="twin-r1",
+            evidence=(wrong_document,),
+            hypotheses=(hypothesis,),
+            citation_resolver=resolver,
+            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+        )
+
+    wrong_excerpt = dict(evidence, excerpt="tampered documentary text")
+    with pytest.raises(AssessmentError, match="EXCERPT_MISMATCH"):
+        build_assessment(
+            incident_id="incident-documentary-fixture",
+            world_id="world-fixture",
+            base_revision="twin-r1",
+            evidence=(wrong_excerpt,),
+            hypotheses=(hypothesis,),
+            citation_resolver=resolver,
+            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+        )
+
+    wrong_profile = dict(evidence, retrieval_profile_id="rp_unbound")
+    with pytest.raises(AssessmentError, match="CITATION_UNRESOLVABLE"):
+        build_assessment(
+            incident_id="incident-documentary-fixture",
+            world_id="world-fixture",
+            base_revision="twin-r1",
+            evidence=(wrong_profile,),
+            hypotheses=(hypothesis,),
+            citation_resolver=resolver,
+            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+        )
