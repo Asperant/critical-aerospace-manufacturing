@@ -279,7 +279,7 @@
         "postgres cap_twin_runtime",
         "nats cap-bff (stream and consumer state, read-only)",
         "keycloak public OIDC client command-center-web",
-        "keycloak cap-operations-bff (client credentials; exact optional core:order-query:read at manufacturing-core under CHG-114 and automation:workflow-history:read at automation-service under CHG-141; no mutation, approval or execution scope)",
+        "keycloak cap-operations-bff (client credentials; retains existing CHG-107 HITL read/decision and AI AgentRun create, CHG-114 Core order-query, and CHG-146 AgentRun read grants; CHG-141 adds only automation:workflow-history:read at automation-service, with no new approval, dispatch, or protected-execution authority)",
         "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)"
       ]
     },
