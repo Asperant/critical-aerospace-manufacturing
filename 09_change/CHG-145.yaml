@@ -1,0 +1,31 @@
+CHG-145:
+  title: Add durable workflow history persistence, Temporal producer binding, and v2 branch isolation (WP-AUTO-006)
+  trigger: WP-TEST-003 and WP-UI-010 require persisted, restart-recoverable Automation workflow history linked to Temporal execution and HITL approval audit records plus versioned branch_id isolation without breaking v1 BFF consumers.
+  reason: Add automation.workflow_history_projection schema migration and least-privilege writer/reader roles, PostgresWorkflowHistoryStore, TemporalWorkflowHistoryProducer with genuine workflow.now() transition history, runtime API/worker entrypoints, and versioned automation.branch-workflow-history.v1 branch-isolated endpoints under CHG-145.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S9
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-075
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Narrowly scoped WP-AUTO-006 producer persistence, Temporal runtime binding, and versioned branch-isolation protocol explicitly authorized by project lead (2026-12-22) with Agent 1 and Agent 3 coordination.
+  conditions:
+    - Canonical WP ownership (WP-AUTO-006 Batuhan Kaya) remains unchanged.
+    - Preserves automation.workflow-history.v1 backward compatibility while failing closed when v2 authoritative branch_id binding is unavailable or mismatched.
+    - Temporal remains the execution authority; projection store is read-only/rebuildable and uses least-privilege DB roles.
+  affected_requirements: [FR-AUTO-011]
+  affected_architecture: [ARCH-AUTO-WORKFLOW, ARCH-OBS-AUDIT]
+  affected_contracts: [automation.workflow-history.v1, automation.branch-workflow-history.v1, automation.workflow-state.v1]
+  affected_work_packages: [WP-AUTO-006]
+  affected_evidence:
+    - services/automation/src/automation/migrate.py
+    - services/automation/src/automation/history_store.py
+    - services/automation/src/automation/history_producer.py
+    - services/automation/src/automation/history_api.py
+    - services/automation/src/automation/history_worker.py
+    - services/automation/tests/test_workflow_history_producer.py
+    - ci/integration/test_automation_workflow_history_postgres.py

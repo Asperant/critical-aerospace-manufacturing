@@ -8,16 +8,21 @@ version = "0.1.0"
 description = "Pre-execution revalidation and command identity guard (WP-AUTO-003)"
 requires-python = ">=3.11"
 dependencies = [
+    "cap-approval-audit",
     "cap-contracts",
     "cap-authority-policy",
+    "cap-event-consumer",
     "cap-service-auth",
     "fastapi>=0.115,<1",
     "temporalio==1.38.0",
+    "uvicorn[standard]>=0.35,<1",
 ]
 
 [tool.uv.sources]
+cap-approval-audit = { path = "../../packages/approval-audit", editable = true }
 cap-contracts = { path = "../../packages/contracts", editable = true }
 cap-authority-policy = { path = "../../packages/authority-policy", editable = true }
+cap-event-consumer = { path = "../../packages/event-consumer", editable = true }
 cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [project.optional-dependencies]
@@ -26,13 +31,18 @@ dev = ["pytest>=8,<10"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+automation = ["migrations/*.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [
   "src",
   "tests",
+  "../../packages/approval-audit/src",
   "../../packages/contracts/src",
   "../../packages/authority-policy/src",
+  "../../packages/event-consumer/src",
   "../../packages/service-auth/src",
 ]
 addopts = "-p no:cacheprovider"
