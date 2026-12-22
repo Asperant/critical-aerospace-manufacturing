@@ -134,6 +134,42 @@
       ]
     },
     {
+      "path": "ci/tests/test_check_generated.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-004",
+      "families": [
+        "TEST-REP-CODEGEN"
+      ],
+      "test_ids": [
+        "TEST-CICD-004-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_check_sbom.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-004",
+      "families": [
+        "TEST-SEC-SUPPLYCHAIN"
+      ],
+      "test_ids": [
+        "TEST-CICD-004-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_architecture_boundaries.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-EVT-005",

@@ -138,6 +138,8 @@ jobs:
       - name: Frontend install (exact committed lockfile, no scripts)
         working-directory: services/command-center-web
         run: npm ci
+      - name: Generated client/contract registry and drift (WP-CICD-004, NFR-REP-005)
+        run: uv run --project ci --locked python ci/scripts/check_generated.py verify
       - name: Frontend lint, format and type-check (WP-UI-001)
         working-directory: services/command-center-web
         run: |
