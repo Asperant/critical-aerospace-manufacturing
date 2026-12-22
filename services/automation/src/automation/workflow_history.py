@@ -13,7 +13,7 @@ import hashlib
 import json
 import os
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol, cast
@@ -27,12 +27,21 @@ from cap_service_auth import (
 )
 from fastapi import FastAPI, HTTPException, Query, Request
 
+from automation.approval_request import ScheduleApprovalBindingV1
 from automation.model import ActionBinding, utc
 from automation.outcome import AutomationOutcome, OutcomeState
+from automation.trusted_policy_context import (
+    CoreDispatchFacts,
+    ScheduleDispatchFacts,
+    SimulatorDispatchFacts,
+    ValidationDispatchFacts,
+)
 from automation.workflow import WorkflowState
+from automation.workflow_context import WorkflowContext
 from automation.workflow_state import WorkflowStateRecord
 
 WORKFLOW_HISTORY_CONTRACT = "automation.workflow-history.v1"
+WORKFLOW_HISTORY_V2_CONTRACT = "automation.branch-workflow-history.v1"
 PROJECTION_AUTHORITY = "READ_ONLY_AUDIT_PROJECTION"
 AUTOMATION_ISSUER = "http://keycloak:8080/realms/cap-platform"
 AUTOMATION_JWKS_URL = f"{AUTOMATION_ISSUER}/protocol/openid-connect/certs"
@@ -41,7 +50,11 @@ WORKFLOW_HISTORY_READ_SCOPE = "automation:workflow-history:read"
 WORKFLOW_HISTORY_ALLOWED_CLIENTS = frozenset(
     {"cap-operations-bff", "cap-ai-intelligence"}
 )
+BRANCH_BINDING_SOURCES = frozenset(
+    {"WORKFLOW_CONTEXT", "APPROVAL_REQUEST_BINDING", "TRUSTED_POLICY_CONTEXT"}
+)
 MAX_QUERY_LIMIT = 200
+TERMINAL_OBSERVATION = "TERMINAL"
 
 
 class WorkflowHistoryError(ValueError):
@@ -49,7 +62,7 @@ class WorkflowHistoryError(ValueError):
 
 
 class WorkflowHistoryBindingError(WorkflowHistoryError):
-    """Raised when approval or outcome linkage mismatches the bound action/world."""
+    """Raised when approval, branch, or outcome linkage mismatches the action/world."""
 
 
 class WorkflowHistoryConflictError(WorkflowHistoryError):
@@ -57,7 +70,7 @@ class WorkflowHistoryConflictError(WorkflowHistoryError):
 
 
 class VerifierLike(Protocol):
-    def verify(self, token: str | None) -> ServicePrincipal: ...
+    def verify(self, token: str) -> ServicePrincipal: ...
 
 
 def _nonblank(value: object, label: str) -> str:
@@ -70,6 +83,10 @@ def _canonical_json_bytes(value: Mapping[str, Any]) -> bytes:
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode("utf-8")
+
+
+def _compute_digest(body: Mapping[str, Any]) -> str:
+    return "sha256:" + hashlib.sha256(_canonical_json_bytes(body)).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,16 +146,14 @@ class WorkflowTimelineEntry:
 
     def __post_init__(self) -> None:
         if type(self.sequence) is not int or self.sequence < 1:
-            raise WorkflowHistoryError("timeline sequence must be an int >= 1")
+            raise WorkflowHistoryError("sequence must be an int >= 1")
         if not utc(self.recorded_at):
-            raise WorkflowHistoryError("timeline recorded_at must be aware UTC")
-        _nonblank(self.state, "timeline state")
-        if self.state not in {s.value for s in WorkflowState}:
-            raise WorkflowHistoryError(f"unknown timeline state {self.state!r}")
-        if (self.state == WorkflowState.WAITING.value) != (
-            self.wait_reason is not None
-        ):
-            raise WorkflowHistoryError("wait_reason belongs exclusively to WAITING")
+            raise WorkflowHistoryError("recorded_at must be an aware UTC datetime")
+        _nonblank(self.state, "state")
+        if self.state not in {member.value for member in WorkflowState}:
+            raise WorkflowHistoryError(f"unsupported workflow state: {self.state}")
+        if self.wait_reason is not None:
+            _nonblank(self.wait_reason, "wait_reason")
         _nonblank(self.actor_kind, "actor_kind")
         _nonblank(self.summary, "summary")
         if self.evidence_ref is not None:
@@ -156,9 +171,73 @@ class WorkflowTimelineEntry:
         }
 
 
+def resolve_authoritative_branch_id(
+    *,
+    binding: ActionBinding,
+    context: WorkflowContext | None = None,
+    approval_binding: ScheduleApprovalBindingV1 | None = None,
+    policy_facts: tuple[
+        CoreDispatchFacts,
+        ScheduleDispatchFacts,
+        ValidationDispatchFacts,
+        SimulatorDispatchFacts,
+    ]
+    | None = None,
+    approval_request_branch_id: str | None = None,
+) -> tuple[str | None, str | None]:
+    """Resolve branch_id strictly from consistent immutable authoritative sources.
+
+    Returns ``(None, None)`` when no authoritative branch binding exists; never
+    defaults ambiguous legacy records to a branch name and never reads caller input.
+    """
+    candidates: list[tuple[str, str]] = []
+    if context is not None:
+        if context.world_id != binding.world_id:
+            raise WorkflowHistoryBindingError(
+                "workflow context world_id disagrees with ActionBinding"
+            )
+        if context.branch_id is not None:
+            _nonblank(context.branch_id, "context.branch_id")
+            candidates.append((context.branch_id, "WORKFLOW_CONTEXT"))
+
+    if approval_binding is not None:
+        if (
+            approval_binding.world_id != binding.world_id
+            or approval_binding.proposal_id != binding.proposal_id
+            or approval_binding.proposal_revision != binding.proposal_revision
+            or approval_binding.schedule_id != binding.plan_id
+        ):
+            raise WorkflowHistoryBindingError(
+                "approval_binding identity disagrees with ActionBinding"
+            )
+        _nonblank(approval_binding.branch_id, "approval_binding.branch_id")
+        candidates.append((approval_binding.branch_id, "APPROVAL_REQUEST_BINDING"))
+
+    if approval_request_branch_id is not None:
+        _nonblank(approval_request_branch_id, "approval_request_branch_id")
+        candidates.append((approval_request_branch_id, "APPROVAL_REQUEST_BINDING"))
+
+    if policy_facts is not None:
+        core_f, sched_f, val_f, sim_f = policy_facts
+        if core_f.world_id != binding.world_id or not (
+            core_f.branch_id == sched_f.branch_id == val_f.branch_id == sim_f.branch_id
+        ):
+            raise WorkflowHistoryBindingError(
+                "TrustedDispatchPolicyContext world/branch disagrees with ActionBinding"
+            )
+        candidates.append((sched_f.branch_id, "TRUSTED_POLICY_CONTEXT"))
+
+    if not candidates:
+        return None, None
+    distinct_branches = {branch for branch, _ in candidates}
+    if len(distinct_branches) != 1:
+        raise WorkflowHistoryBindingError("AUTHORITATIVE_BRANCH_MISMATCH")
+    return candidates[0]
+
+
 @dataclass(frozen=True, slots=True)
 class WorkflowHistoryProjection:
-    """Versioned ``automation.workflow-history.v1`` domain audit projection."""
+    """Versioned workflow history projection supporting v1 and branch-isolated v2."""
 
     contract_version: str
     projection_authority: str
@@ -192,8 +271,12 @@ class WorkflowHistoryProjection:
     outcome: dict[str, Any] | None
     timeline: tuple[WorkflowTimelineEntry, ...]
     content_digest: str
+    branch_id: str | None = None
+    branch_binding_source: str | None = None
+    v2_content_digest: str | None = None
 
     def body_document(self) -> dict[str, Any]:
+        """Exact ``automation.workflow-history.v1`` body without branch extension."""
         return {
             "contract_version": self.contract_version,
             "projection_authority": self.projection_authority,
@@ -230,10 +313,154 @@ class WorkflowHistoryProjection:
             "timeline": [entry.to_record() for entry in self.timeline],
         }
 
+    def body_document_v2(self) -> dict[str, Any]:
+        """Exact ``automation.branch-workflow-history.v1`` body with mandatory branch_id."""
+        if self.branch_id is None or self.branch_binding_source is None:
+            raise WorkflowHistoryBindingError("BRANCH_BINDING_UNAVAILABLE")
+        doc = self.body_document()
+        ordered: dict[str, Any] = {}
+        for key, value in doc.items():
+            if key == "contract_version":
+                ordered[key] = WORKFLOW_HISTORY_V2_CONTRACT
+            elif key == "world_id":
+                ordered[key] = value
+                ordered["branch_id"] = self.branch_id
+                ordered["branch_binding_source"] = self.branch_binding_source
+            else:
+                ordered[key] = value
+        return ordered
+
     def to_record(self) -> dict[str, Any]:
         doc = self.body_document()
         doc["content_digest"] = self.content_digest
         return doc
+
+    def to_v2_record(self) -> dict[str, Any]:
+        if self.v2_content_digest is None:
+            raise WorkflowHistoryBindingError("BRANCH_BINDING_UNAVAILABLE")
+        doc = self.body_document_v2()
+        doc["content_digest"] = self.v2_content_digest
+        return doc
+
+    @classmethod
+    def from_v1_record(
+        cls,
+        payload: Mapping[str, Any],
+        *,
+        branch_id: str | None = None,
+        branch_binding_source: str | None = None,
+        v2_content_digest: str | None = None,
+    ) -> WorkflowHistoryProjection:
+        """Reconstruct and cryptographically verify one stored projection payload."""
+        if payload.get("contract_version") != WORKFLOW_HISTORY_CONTRACT:
+            raise WorkflowHistoryError("unsupported stored workflow history contract")
+        if payload.get("projection_authority") != PROJECTION_AUTHORITY:
+            raise WorkflowHistoryError("unexpected projection_authority")
+        recorded_at = _parse_utc(payload.get("recorded_at"), "recorded_at")
+        approval_raw = payload.get("approval_link")
+        approval_link = (
+            None
+            if approval_raw is None
+            else ApprovalAuditLink(
+                approval_request_id=str(approval_raw["approval_request_id"]),
+                approval_revision=int(approval_raw["approval_revision"]),
+                decision=str(approval_raw["decision"]),
+                decided_by=str(approval_raw["decided_by"]),
+                decided_at=_parse_utc(approval_raw["decided_at"], "decided_at"),
+                binding_digest=str(approval_raw["binding_digest"]),
+                approval_record_ref=str(approval_raw["approval_record_ref"]),
+                world_id=str(approval_raw["world_id"]),
+                action_id=str(approval_raw["action_id"]),
+            )
+        )
+        timeline = tuple(
+            WorkflowTimelineEntry(
+                sequence=int(item["sequence"]),
+                recorded_at=_parse_utc(item["recorded_at"], "timeline.recorded_at"),
+                state=str(item["state"]),
+                wait_reason=cast("str | None", item.get("wait_reason")),
+                actor_kind=str(item["actor_kind"]),
+                summary=str(item["summary"]),
+                evidence_ref=cast("str | None", item.get("evidence_ref")),
+            )
+            for item in cast("list[Mapping[str, Any]]", payload["timeline"])
+        )
+        state_basis = tuple(
+            {
+                "entity_type": str(item["entity_type"]),
+                "entity_id": str(item["entity_id"]),
+                "revision": str(item["revision"]),
+            }
+            for item in cast("list[Mapping[str, Any]]", payload["state_basis"])
+        )
+        projection = cls(
+            contract_version=str(payload["contract_version"]),
+            projection_authority=str(payload["projection_authority"]),
+            workflow_id=str(payload["workflow_id"]),
+            run_id=str(payload["run_id"]),
+            recorded_at=recorded_at,
+            world_id=str(payload["world_id"]),
+            environment_id=str(payload["environment_id"]),
+            action_id=str(payload["action_id"]),
+            correlation_id=cast("str | None", payload.get("correlation_id")),
+            simulation_run_id=cast("str | None", payload.get("simulation_run_id")),
+            definition_id=str(payload["definition_id"]),
+            definition_version=int(payload["definition_version"]),
+            proposal_id=str(payload["proposal_id"]),
+            proposal_revision=str(payload["proposal_revision"]),
+            plan_id=str(payload["plan_id"]),
+            plan_digest=str(payload["plan_digest"]),
+            plan_producer_id=str(payload["plan_producer_id"]),
+            command_type=str(payload["command_type"]),
+            command_version=int(payload["command_version"]),
+            target_type=str(payload["target_type"]),
+            target_id=str(payload["target_id"]),
+            command_digest=str(payload["command_digest"]),
+            state_basis=state_basis,
+            workflow_state=str(payload["workflow_state"]),
+            wait_reason=cast("str | None", payload.get("wait_reason")),
+            engine_status=str(payload["engine_status"]),
+            observation=str(payload["observation"]),
+            end_reason=cast("str | None", payload.get("end_reason")),
+            approval_link=approval_link,
+            outcome=cast("dict[str, Any] | None", payload.get("outcome")),
+            timeline=timeline,
+            content_digest=str(payload["content_digest"]),
+            branch_id=branch_id,
+            branch_binding_source=branch_binding_source,
+            v2_content_digest=v2_content_digest,
+        )
+        verify_projection_digests(projection)
+        return projection
+
+
+def _parse_utc(value: object, label: str) -> datetime:
+    text = _nonblank(value, label)
+    parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if not utc(parsed):
+        raise WorkflowHistoryError(f"{label} must be a UTC ISO-8601 timestamp")
+    return parsed
+
+
+def verify_projection_digests(projection: WorkflowHistoryProjection) -> None:
+    expected_v1 = _compute_digest(projection.body_document())
+    if projection.content_digest != expected_v1:
+        raise WorkflowHistoryError("projection content_digest mismatch")
+    if (projection.branch_id is None) != (projection.branch_binding_source is None):
+        raise WorkflowHistoryBindingError(
+            "branch_id and branch_binding_source must both be set or both None"
+        )
+    if projection.branch_id is not None:
+        _nonblank(projection.branch_id, "branch_id")
+        if projection.branch_binding_source not in BRANCH_BINDING_SOURCES:
+            raise WorkflowHistoryBindingError("unsupported branch_binding_source")
+        expected_v2 = _compute_digest(projection.body_document_v2())
+        if projection.v2_content_digest != expected_v2:
+            raise WorkflowHistoryError("projection v2_content_digest mismatch")
+    elif projection.v2_content_digest is not None:
+        raise WorkflowHistoryBindingError(
+            "v2_content_digest cannot be set when branch_id is None"
+        )
 
 
 def _validate_outcome_linkage(
@@ -275,8 +502,10 @@ def build_workflow_history_projection(
     timeline: Sequence[WorkflowTimelineEntry],
     approval_link: ApprovalAuditLink | None = None,
     outcome_override: AutomationOutcome | None = None,
+    branch_id: str | None = None,
+    branch_binding_source: str | None = None,
 ) -> WorkflowHistoryProjection:
-    """Assemble a verified ``automation.workflow-history.v1`` projection."""
+    """Assemble a verified workflow history projection supporting v1 and v2."""
     if not utc(recorded_at):
         raise WorkflowHistoryError("recorded_at must be an aware UTC datetime")
     if state_record.world_id is not None and state_record.world_id != binding.world_id:
@@ -297,6 +526,27 @@ def build_workflow_history_projection(
         raise WorkflowHistoryBindingError(
             "workflow state_record.environment_id disagrees with ActionBinding"
         )
+    if (
+        branch_id is not None
+        and state_record.branch_id is not None
+        and branch_id != state_record.branch_id
+    ):
+        raise WorkflowHistoryBindingError(
+            "branch_id disagrees with workflow state_record.branch_id"
+        )
+    resolved_branch = branch_id if branch_id is not None else state_record.branch_id
+    resolved_source = branch_binding_source
+    if resolved_branch is not None:
+        _nonblank(resolved_branch, "branch_id")
+        if resolved_source is None:
+            resolved_source = "WORKFLOW_CONTEXT"
+        if resolved_source not in BRANCH_BINDING_SOURCES:
+            raise WorkflowHistoryBindingError("unsupported branch_binding_source")
+    elif resolved_source is not None:
+        raise WorkflowHistoryBindingError(
+            "branch_binding_source requires a bound branch_id"
+        )
+
     if approval_link is not None and (
         approval_link.world_id != binding.world_id
         or approval_link.action_id != binding.action_id
@@ -375,10 +625,13 @@ def build_workflow_history_projection(
         outcome=outcome_doc,
         timeline=ordered_timeline,
         content_digest="",
+        branch_id=resolved_branch,
+        branch_binding_source=resolved_source,
+        v2_content_digest=None,
     )
-    digest = (
-        "sha256:"
-        + hashlib.sha256(_canonical_json_bytes(draft.body_document())).hexdigest()
+    digest_v1 = _compute_digest(draft.body_document())
+    digest_v2 = (
+        None if resolved_branch is None else _compute_digest(draft.body_document_v2())
     )
     return WorkflowHistoryProjection(
         contract_version=draft.contract_version,
@@ -412,8 +665,45 @@ def build_workflow_history_projection(
         approval_link=draft.approval_link,
         outcome=draft.outcome,
         timeline=draft.timeline,
-        content_digest=digest,
+        content_digest=digest_v1,
+        branch_id=resolved_branch,
+        branch_binding_source=resolved_source,
+        v2_content_digest=digest_v2,
     )
+
+
+def validate_projection_transition(
+    existing: WorkflowHistoryProjection, incoming: WorkflowHistoryProjection
+) -> bool:
+    """Validate idempotent duplicate vs valid forward update; return True if duplicate."""
+    if (
+        existing.content_digest == incoming.content_digest
+        and existing.v2_content_digest == incoming.v2_content_digest
+        and existing.branch_id == incoming.branch_id
+        and existing.branch_binding_source == incoming.branch_binding_source
+    ):
+        return True
+    if (
+        existing.world_id != incoming.world_id
+        or existing.environment_id != incoming.environment_id
+        or existing.action_id != incoming.action_id
+    ):
+        raise WorkflowHistoryConflictError(
+            "conflicting world/environment/action for existing workflow run"
+        )
+    if existing.branch_id is not None and incoming.branch_id != existing.branch_id:
+        raise WorkflowHistoryConflictError(
+            "cannot alter or clear bound branch_id on existing workflow run"
+        )
+    if existing.observation == TERMINAL_OBSERVATION:
+        raise WorkflowHistoryConflictError(
+            "cannot overwrite terminal workflow history projection with different content"
+        )
+    if len(incoming.timeline) < len(existing.timeline):
+        raise WorkflowHistoryConflictError(
+            "cannot shrink recorded workflow history timeline"
+        )
+    return False
 
 
 class WorkflowHistoryStore(Protocol):
@@ -427,6 +717,9 @@ class WorkflowHistoryStore(Protocol):
         world_id: str,
         correlation_id: str | None = None,
         action_id: str | None = None,
+        simulation_run_id: str | None = None,
+        branch_id: str | None = None,
+        require_branch: bool = False,
         limit: int = 50,
     ) -> tuple[WorkflowHistoryProjection, ...]: ...
 
@@ -441,27 +734,14 @@ class InMemoryWorkflowHistoryStore:
     def record_history(
         self, projection: WorkflowHistoryProjection
     ) -> WorkflowHistoryProjection:
-        expected = (
-            "sha256:"
-            + hashlib.sha256(
-                _canonical_json_bytes(projection.body_document())
-            ).hexdigest()
-        )
-        if projection.content_digest != expected:
-            raise WorkflowHistoryError("projection content_digest mismatch")
+        verify_projection_digests(projection)
         key = (projection.workflow_id, projection.run_id)
         with self._lock:
             existing = self._runs.get(key)
-            if existing is not None:
-                if existing.content_digest == projection.content_digest:
-                    return existing
-                if (
-                    existing.world_id != projection.world_id
-                    or existing.action_id != projection.action_id
-                ):
-                    raise WorkflowHistoryConflictError(
-                        "conflicting world/action for existing workflow run"
-                    )
+            if existing is not None and validate_projection_transition(
+                existing, projection
+            ):
+                return existing
             self._runs[key] = projection
         return projection
 
@@ -475,9 +755,14 @@ class InMemoryWorkflowHistoryStore:
         world_id: str,
         correlation_id: str | None = None,
         action_id: str | None = None,
+        simulation_run_id: str | None = None,
+        branch_id: str | None = None,
+        require_branch: bool = False,
         limit: int = 50,
     ) -> tuple[WorkflowHistoryProjection, ...]:
         _nonblank(world_id, "world_id")
+        if require_branch:
+            _nonblank(branch_id, "branch_id")
         with self._lock:
             matches = [
                 proj
@@ -485,6 +770,14 @@ class InMemoryWorkflowHistoryStore:
                 if proj.world_id == world_id
                 and (correlation_id is None or proj.correlation_id == correlation_id)
                 and (action_id is None or proj.action_id == action_id)
+                and (
+                    simulation_run_id is None
+                    or proj.simulation_run_id == simulation_run_id
+                )
+                and (
+                    (not require_branch and branch_id is None)
+                    or (proj.branch_id is not None and proj.branch_id == branch_id)
+                )
             ]
         matches.sort(
             key=lambda p: (p.recorded_at, p.workflow_id, p.run_id),
@@ -520,6 +813,8 @@ def workflow_history_verifier(
 def create_workflow_history_app(
     store: WorkflowHistoryStore,
     verifier: VerifierLike,
+    *,
+    health_check: Callable[[], None] | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Automation Workflow History & Audit Read API",
@@ -563,6 +858,13 @@ def create_workflow_history_app(
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+        if health_check is not None:
+            try:
+                health_check()
+            except Exception as error:
+                raise HTTPException(
+                    status_code=503, detail="Workflow history store unavailable"
+                ) from error
         return {
             "status": "ok",
             "service": "automation-service",
@@ -619,4 +921,120 @@ def create_workflow_history_app(
             )
         return found.to_record()
 
+    @app.get(
+        "/internal/v2/workflows/history",
+        operation_id="listAutomationWorkflowHistoryV2",
+    )
+    def list_history_v2(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        world_id: str,
+        branch_id: str,
+        simulation_run_id: str | None = None,
+        correlation_id: str | None = None,
+        action_id: str | None = None,
+        limit: int = Query(default=50, ge=1, le=MAX_QUERY_LIMIT),
+    ) -> dict[str, object]:
+        _authorize(request)
+        if not world_id.strip() or not branch_id.strip():
+            raise HTTPException(
+                status_code=422, detail="world_id and branch_id are required"
+            )
+        items = store.query(
+            world_id=world_id,
+            correlation_id=correlation_id,
+            action_id=action_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
+            require_branch=True,
+            limit=limit,
+        )
+        return {
+            "contract_version": WORKFLOW_HISTORY_V2_CONTRACT,
+            "projection_authority": PROJECTION_AUTHORITY,
+            "world_id": world_id,
+            "branch_id": branch_id,
+            "items": [item.to_v2_record() for item in items],
+        }
+
+    @app.get(
+        "/internal/v2/workflows/{workflow_id}/runs/{run_id}/history",
+        operation_id="getAutomationWorkflowHistoryV2",
+    )
+    def get_run_history_v2(  # pyright: ignore[reportUnusedFunction]
+        workflow_id: str,
+        run_id: str,
+        request: Request,
+        world_id: str,
+        branch_id: str,
+    ) -> dict[str, Any]:
+        _authorize(request)
+        if not world_id.strip() or not branch_id.strip():
+            raise HTTPException(
+                status_code=422, detail="world_id and branch_id are required"
+            )
+        found = store.get(workflow_id, run_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="Workflow history not found")
+        if found.world_id != world_id:
+            raise HTTPException(
+                status_code=409,
+                detail="Workflow history world_id does not match request",
+            )
+        if found.branch_id is None or found.v2_content_digest is None:
+            raise HTTPException(
+                status_code=409,
+                detail="BRANCH_BINDING_UNAVAILABLE: authoritative branch_id missing",
+            )
+        if found.branch_id != branch_id:
+            raise HTTPException(
+                status_code=409,
+                detail="BRANCH_MISMATCH: Workflow history branch_id does not match request",
+            )
+        return found.to_v2_record()
+
     return app
+
+
+def create_workflow_history_app_from_env(
+    environ: Mapping[str, str] = os.environ,
+) -> FastAPI:
+    from automation.history_store import PostgresWorkflowHistoryStore
+
+    dsn = environ.get("CAP_AUTOMATION_HISTORY_DSN", "").strip()
+    if not dsn:
+        raise WorkflowHistoryError("CAP_AUTOMATION_HISTORY_DSN is required")
+    store = PostgresWorkflowHistoryStore(dsn)
+    return create_workflow_history_app(
+        store,
+        workflow_history_verifier(environ),
+        health_check=store.check_health,
+    )
+
+
+__all__ = [
+    "AUTOMATION_AUDIENCE",
+    "AUTOMATION_ISSUER",
+    "AUTOMATION_JWKS_URL",
+    "BRANCH_BINDING_SOURCES",
+    "PROJECTION_AUTHORITY",
+    "WORKFLOW_HISTORY_ALLOWED_CLIENTS",
+    "WORKFLOW_HISTORY_CONTRACT",
+    "WORKFLOW_HISTORY_READ_SCOPE",
+    "WORKFLOW_HISTORY_V2_CONTRACT",
+    "ApprovalAuditLink",
+    "InMemoryWorkflowHistoryStore",
+    "VerifierLike",
+    "WorkflowHistoryBindingError",
+    "WorkflowHistoryConflictError",
+    "WorkflowHistoryError",
+    "WorkflowHistoryProjection",
+    "WorkflowHistoryStore",
+    "WorkflowTimelineEntry",
+    "build_workflow_history_projection",
+    "create_workflow_history_app",
+    "create_workflow_history_app_from_env",
+    "resolve_authoritative_branch_id",
+    "validate_projection_transition",
+    "verify_projection_digests",
+    "workflow_history_verifier",
+]

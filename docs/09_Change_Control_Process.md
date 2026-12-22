@@ -1915,3 +1915,7 @@ output. Rights and relevance acceptance for candidate sources remains external.
 ## CHG-144 — WP-RES-001 DEV/CAL BaselineRun evidence and DEP-124 readiness
 
 `CHG-144` adds `tools/research_governance/schemas/baseline-run.v1.schema.json` (`cap.baseline-run/v1`), `tools/research_governance/baseline_runner.py`, process resource accounting in `experiment_runner.py`, executes six non-FINAL DEV/CAL `BaselineRun` runs under `evidence/WP-RES-001/dev-cal-baselines-2026-12-22/`, and binds `DEP-124` `READY` (`evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md`) unblocking `WP-RES-006` START.
+
+## CHG-145 — durable workflow history persistence, Temporal producer, and v2 branch isolation
+
+`CHG-145` completes the producer-side `WP-AUTO-006` persistence and runtime integration for `services/automation` while preserving Batuhan Kaya as canonical WP owner and keeping `automation.workflow-history.v1` intact for existing Operations BFF (`WP-UI-010`) consumers. It adds the `automation.workflow_history_projection` PostgreSQL migration (`automation.migrate`), `PostgresWorkflowHistoryStore` (`cap_automation_runtime` writer / `cap_automation_history_reader` SELECT-only reader), `TemporalWorkflowHistoryProducer` with deterministic `workflow.now()` transitions and `cap_approval_audit` linkage, runtime entrypoints (`automation.history_api`, `automation.history_worker`), and versioned `automation.branch-workflow-history.v1` fail-closed branch-isolated query endpoints.

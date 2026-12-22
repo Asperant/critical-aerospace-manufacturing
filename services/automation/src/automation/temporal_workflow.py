@@ -74,6 +74,7 @@ REQUEST_APPROVAL = "cap.automation.request-approval"
 SUBMIT = "cap.automation.submit"
 VERIFY = "cap.automation.verify"
 STATE_QUERY = "cap.automation.state.v1"
+TRANSITIONS_QUERY = "cap.automation.history-transitions.v1"
 #: Lifecycle entries the state query returns; a longer one keeps its newest.
 STATE_TAIL = 64
 _ONCE = RetryPolicy(maximum_attempts=1)
@@ -296,6 +297,7 @@ class StateSnapshot:
     action_id: str | None = None
     correlation_id: str | None = None
     simulation_run_id: str | None = None
+    branch_id: str | None = None
 
 
 def workflow_id_for(binding: ActionBinding) -> str:
@@ -396,16 +398,33 @@ class ProtectedActionWorkflow:
     def __init__(self) -> None:
         self._signals: deque[Signal] = deque()
         self._lifecycle: list[str] = []
+        self._transitions: list[dict[str, Any]] = []
         self._waits: ApprovalWaits | None = ApprovalWaits()
         self._admitted: ProtectedActionInput | None = None
 
     def _observe(self, state: str) -> None:
         self._lifecycle.append(state)
+        now = workflow.now()
+        try:
+            state_part, _, reason_part = state.partition(":")
+            self._transitions.append(
+                {
+                    "sequence": len(self._transitions) + 1,
+                    "recorded_at": now.isoformat().replace("+00:00", "Z"),
+                    "state": state_part,
+                    "wait_reason": reason_part or None,
+                    "actor_kind": "TEMPORAL_WORKFLOW",
+                    "summary": f"ProtectedActionWorkflow entered {state}",
+                    "evidence_ref": None,
+                }
+            )
+        except Exception:
+            pass
         if self._waits is None:
             return
         # Diagnostics only: a failure here must not touch the action.
         try:
-            self._waits.enter(state, workflow.now())
+            self._waits.enter(state, now)
             if state in _ENDED:
                 timing = {"end_state": state} | self._waits.report()
                 workflow.logger.info(
@@ -494,13 +513,20 @@ class ProtectedActionWorkflow:
             action_id=binding.action_id,
             correlation_id=context.correlation_id,
             simulation_run_id=context.simulation_run_id,
+            branch_id=context.branch_id,
         )
+
+    @workflow.query(name=TRANSITIONS_QUERY)
+    def history_transitions(self) -> list[dict[str, Any]]:
+        """Full ordered transitions captured with deterministic workflow.now() timestamps."""
+        return [dict(item) for item in self._transitions]
 
 
 __all__ = [
     "REQUEST_APPROVAL",
     "STATE_QUERY",
     "STATE_TAIL",
+    "TRANSITIONS_QUERY",
     "StateSnapshot",
     "SUBMIT",
     "VALIDATE",
