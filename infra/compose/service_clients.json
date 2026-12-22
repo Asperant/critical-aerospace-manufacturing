@@ -76,7 +76,7 @@
     {
       "name": "ai:agent-run:read",
       "audience": "ai-intelligence-service",
-      "description": "Read one exact actor/world/run/branch-bound persisted AI AgentRun under CHG-133"
+      "description": "Read one exact actor/world/run/branch-bound persisted AI AgentRun under CHG-146"
     },
     {
       "name": "hitl:approval:decide",

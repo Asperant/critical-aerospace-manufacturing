@@ -1919,3 +1919,30 @@ output. Rights and relevance acceptance for candidate sources remains external.
 ## CHG-145 — durable workflow history persistence, Temporal producer, and v2 branch isolation
 
 `CHG-145` completes the producer-side `WP-AUTO-006` persistence and runtime integration for `services/automation` while preserving Batuhan Kaya as canonical WP owner and keeping `automation.workflow-history.v1` intact for existing Operations BFF (`WP-UI-010`) consumers. It adds the `automation.workflow_history_projection` PostgreSQL migration (`automation.migrate`), `PostgresWorkflowHistoryStore` (`cap_automation_runtime` writer / `cap_automation_history_reader` SELECT-only reader), `TemporalWorkflowHistoryProducer` with deterministic `workflow.now()` transitions and `cap_approval_audit` linkage, runtime entrypoints (`automation.history_api`, `automation.history_worker`), and versioned `automation.branch-workflow-history.v1` fail-closed branch-isolated query endpoints.
+
+## CHG-146 — actor-bound read-only lookup for persisted AI AgentRuns
+
+`CHG-146` adds a separate exact `ai:agent-run:read` service capability for
+Operations BFF → AI Intelligence and a read-only lookup by AgentRunID. The
+browser-facing BFF route is `GET /v1/ai/agent-runs/{agent_run_id}` with exact
+`run_id` and `branch_id` query bindings; the internal AI route is
+`GET /v1/agent-runs/{agent_run_id}`. World is taken from BFF configuration.
+The BFF derives subject and roles only from the verified session and signs a
+short-lived assertion for the exact world/run/branch and current read
+correlation. AI compares asserted subject, world, run and branch against the
+durable AgentRun row before returning it; a missing or mismatched row is
+reported generically without revealing foreign-run existence.
+
+The route reuses the existing `ai.application-run.v1` response and persisted
+`ai.root-cause-assessment.v1` output. Structured `INSUFFICIENT_EVIDENCE`, gaps
+and conflicts remain output, never negative evidence. This capability does not
+create runs or permit Core mutation, approval, dispatch or protected execution.
+The BFF service-client catalog reconciles the exact existing CHG-107 AI-create
+and HITL read/decide grants and the existing CHG-114 Core order-query grant,
+plus this new AI read grant. Separately, the catalog assigns the CHG-118 Core
+order-query grant only to `cap-ai-core-reader` and removes it from
+`cap-ai-intelligence`; the canonical `cap-twin` CHG-100 grants remain intact.
+The dedicated reader secret is plumbed through stack secret generation and the
+identity inventory and is not exposed to the browser or BFF. No wildcard or
+protected-execution scope is added. Exact live Keycloak readback remains
+required before runtime integration acceptance.
