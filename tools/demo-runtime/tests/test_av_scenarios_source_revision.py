@@ -103,7 +103,13 @@ def test_successful_component_slice_exits_successfully_without_claiming_full_pas
     )
 
     status = av_scenarios.main(
-        ["AV-SCEN-01", "--run-id", "unit-run", "--output", str(tmp_path / "report.json")]
+        [
+            "AV-SCEN-01",
+            "--run-id",
+            "unit-run",
+            "--output",
+            str(tmp_path / "report.json"),
+        ]
     )
 
     assert status == 0
