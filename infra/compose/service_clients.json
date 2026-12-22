@@ -19,6 +19,11 @@
       "description": "Read immutable existing Vision observations for M3 history under CHG-123"
     },
     {
+      "name": "automation:workflow-history:read",
+      "audience": "automation-service",
+      "description": "Read persisted Temporal workflow-history projections under CHG-145"
+    },
+    {
       "name": "core:facility-state:read",
       "audience": "manufacturing-core",
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
@@ -112,7 +117,10 @@
       "client_id": "cap-ai-intelligence",
       "name": "CHG-100 read-only AI Twin scheduling snapshot principal",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
-      "optional_scopes": ["twin:scheduling-snapshot:read"],
+      "optional_scopes": [
+        "twin:scheduling-snapshot:read",
+        "automation:workflow-history:read"
+      ],
       "excluded_default_scopes": ["email", "profile", "roles"],
       "remove_optional_scopes_after_verified": {
         "client_id": "cap-ai-core-reader",
@@ -135,7 +143,8 @@
         "ai:agent-run:create",
         "ai:agent-run:read",
         "hitl:approval:read",
-        "hitl:approval:decide"
+        "hitl:approval:decide",
+        "automation:workflow-history:read"
       ],
       "excluded_default_scopes": ["email", "profile", "roles"]
     },

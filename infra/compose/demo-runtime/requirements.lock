@@ -1,3 +1,11 @@
+-e ./packages/approval-audit
+    # via
+    #   -r infra/compose/demo-runtime/requirements.in
+    #   cap-automation
+-e ./packages/authority-policy
+    # via
+    #   -r infra/compose/demo-runtime/requirements.in
+    #   cap-automation
 absl-py==2.5.1 \
     --hash=sha256:286e71c82c1a38e75bbcf185f9b37d0305ad7786535107cb49bf4df9ff2e1f95 \
     --hash=sha256:721200f2f0e9960f2ca9dc3a2a706b201f5f75d812c158f059cbbe29eeafbdb8
@@ -28,6 +36,12 @@ attrs==26.1.0 \
     # via
     #   jsonschema
     #   referencing
+./packages/approval-binding
+    # via
+    #   -r infra/compose/demo-runtime/requirements.in
+    #   cap-approval-audit
+./services/automation
+    # via -r infra/compose/demo-runtime/requirements.in
 certifi==2026.11.20 \
     --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f \
     --hash=sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e
@@ -383,6 +397,7 @@ fastapi==0.165.2 \
     --hash=sha256:152bb705f68001b485d84082cd542b33629515ec6c17038e4bc868581de8a8c1 \
     --hash=sha256:ffafd88c235d7b710f37f4192ad1cb66ec893ca58dc4af7df7d40914ea703f16
     # via
+    #   cap-automation
     #   cap-demo-runtime
     #   operations-bff
     #   vision-service
@@ -715,6 +730,10 @@ nats-py==2.17.0 \
     #   cap-demo-runtime
     #   cap-event-consumer
     #   vision-service
+nexus-rpc==1.6.0 \
+    --hash=sha256:a8220f62bd7cccdb9ab60a01bc2c095d1a9cc6a0ec65075efbad557554e339f6 \
+    --hash=sha256:c1981fb45ef42dd46529035d5fa5fd6748cbfbd4428fc9d3a0c1acb559e708e2
+    # via temporalio
 numpy==2.4.6 \
     --hash=sha256:001fbb8e08d942dd57599e781f2472269ee7f2755fae407b4f67b2f0b17da3f1 \
     --hash=sha256:0280e0356c0829a18d9de1cb7eee50ec22ca639878d7240307ca0943d73cd2c4 \
@@ -1033,10 +1052,12 @@ protobuf==6.33.6 \
     #   googleapis-common-protos
     #   opentelemetry-proto
     #   ortools
+    #   temporalio
 psycopg==3.3.9 \
     --hash=sha256:87c1d85c3e0e88e811d3c0b3808f947bd967c6faf34af6cd86fd021f77793d6c \
     --hash=sha256:d2d7d04a1ce6dab4f5b27316bea3b52585cafa2f2d631e5b09dd69823f5c26f6
     # via
+    #   cap-approval-audit
     #   cap-demo-runtime
     #   cap-event-consumer
     #   vision-service
@@ -1579,6 +1600,20 @@ starlette==1.10.0 \
     --hash=sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4 \
     --hash=sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b
     # via fastapi
+temporalio==1.38.0 \
+    --hash=sha256:04324067c715f89f8a342f1c9973452bc507ea65e424fc42c5c2f6cfe7f9abfb \
+    --hash=sha256:616dcfcf7da8d3a188a9e86ba6cffe6f7570e75711d8f351c34bb8674ea5d579 \
+    --hash=sha256:699b5037cb0d75c87af0069f5a7ec562dd75ddde2554d8826145bdcef3d625e8 \
+    --hash=sha256:741e687bb4736d2d4785c0aaade80adfa2ae3cdaa79e6f623f069cf1819cb2eb \
+    --hash=sha256:860484b25b71f1a77855616afb22af24b6b042d30c0cd48825956c6d0c276f54 \
+    --hash=sha256:bcc524dbbbda1191bc51bd128a63618874f6c4c9c93cca0852c0422b09f16972 \
+    --hash=sha256:ce92a50ce7aa48edf04d44ef399b9c863b7cd31715081600f48c7ae59782949f \
+    --hash=sha256:fc32ccbf5f7df67b451aef1c943f348891bb504c5475994176524f84cd610ff5
+    # via cap-automation
+types-protobuf==7.37.0.20261218 \
+    --hash=sha256:9dcb16e91504a1ba8675e98dcb6ffb1f63e0dc763fd573b662efb215f0d0b2e5 \
+    --hash=sha256:cbf9833990e64b7a1127237ca5cdd64042d2abefcd6907e276ae1c24b0d09834
+    # via temporalio
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
     --hash=sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5
@@ -1586,6 +1621,7 @@ typing-extensions==4.16.0 \
     #   alembic
     #   anyio
     #   fastapi
+    #   nexus-rpc
     #   opentelemetry-api
     #   opentelemetry-exporter-otlp-proto-http
     #   opentelemetry-sdk
@@ -1594,6 +1630,7 @@ typing-extensions==4.16.0 \
     #   pydantic
     #   pydantic-core
     #   sqlalchemy
+    #   temporalio
     #   typing-inspection
 typing-inspection==0.4.5 \
     --hash=sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7 \
@@ -1613,6 +1650,7 @@ uvicorn==0.56.0 \
     --hash=sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440 \
     --hash=sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d
     # via
+    #   cap-automation
     #   cap-demo-runtime
     #   vision-service
 uvloop==0.24.0 \

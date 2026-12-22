@@ -56,10 +56,12 @@
         "CAP_MLFLOW_DB_PASSWORD",
         "CAP_MIGRATION_PASSWORD",
         "CAP_VISION_RUNTIME_PASSWORD",
-        "CAP_VISION_READER_PASSWORD"
+        "CAP_VISION_READER_PASSWORD",
+        "CAP_AUTOMATION_RUNTIME_PASSWORD",
+        "CAP_AUTOMATION_HISTORY_READER_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime and cap_vision_reader roles)"
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime, cap_vision_reader, cap_automation_runtime and cap_automation_history_reader roles)"
       ]
     },
     "nats": {
@@ -161,7 +163,9 @@
         "CAP_MIGRATION_PASSWORD",
         "CAP_CORE_RUNTIME_PASSWORD",
         "CAP_TWIN_RUNTIME_PASSWORD",
-        "CAP_SIMULATOR_RUNTIME_PASSWORD"
+        "CAP_SIMULATOR_RUNTIME_PASSWORD",
+        "CAP_AUTOMATION_RUNTIME_PASSWORD",
+        "CAP_AUTOMATION_HISTORY_READER_PASSWORD"
       ],
       "identities": [
         "postgres cap (one-shot: creates the migration and runtime roles)",
@@ -183,6 +187,24 @@
       "identities": [
         "postgres cap_vision_reader (SELECT on immutable Vision observation outbox only)",
         "Keycloak resource server for audience vision-service and scope vision:inspection-observation:read"
+      ]
+    },
+    "automation-history-api": {
+      "secrets": [
+        "CAP_AUTOMATION_HISTORY_READER_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_automation_history_reader (SELECT on the workflow-history projection only)",
+        "Keycloak resource server for audience automation-service and scope automation:workflow-history:read"
+      ]
+    },
+    "automation-history-worker": {
+      "secrets": [
+        "CAP_AUTOMATION_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_automation_runtime (workflow-history projection writer)",
+        "Temporal client for the configured namespace; no Core protected-action identity"
       ]
     },
     "demo-seed": {

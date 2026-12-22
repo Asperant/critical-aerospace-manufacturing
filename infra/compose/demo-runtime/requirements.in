@@ -9,12 +9,16 @@
 ./packages/artifacts
 ./packages/observability[otel]
 ./packages/service-auth
+./packages/approval-audit
+./packages/approval-binding
+./packages/authority-policy
 ./services/manufacturing-core
 ./services/manufacturing-simulator
 ./services/scheduler-service
 ./services/vision-service
 ./services/operational-twin
 ./services/operations-bff
+./services/automation
 ./tools/demo-runtime
 # Build backend of the in-repo packages, installed from the lock so that
 # `pip install --no-build-isolation` never fetches an unpinned one.
