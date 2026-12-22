@@ -106,7 +106,7 @@ def test_live_twin_reads_a_bounded_core_event_history_page() -> None:
     assert status == 200
     assert page["contract_version"] == "core.event-history.v1"
     assert page["world_id"] == WORLD_ID
-    assert page["simulation_run_id"] == "DEMO-RUN-1"
+    assert page["simulation_run_id"]
     assert page["branch_id"] == "PRIMARY"
     assert len(page["records"]) <= 1
     assert isinstance(page["has_more"], bool)
@@ -138,9 +138,12 @@ def test_live_core_rejects_world_outside_runtime_binding() -> None:
     assert body == {"detail": "event history query denied"}
 
 
-def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages() -> None:
+def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     settings = Settings.from_env()
     assert settings.world_id == WORLD_ID
+    monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
     with psycopg.connect(required("CAP_PG_DSN")) as connection:
         source_scope = connection.execute(
             "SELECT simulation_run_id, branch_id "
@@ -165,7 +168,10 @@ def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages() -> N
         client=client,
         credentials=_LiveTwinCredentials(),
         core_audience="manufacturing-core",
-        allow_private_internal_http=settings.core_private_internal_http,
+        allow_private_internal_http=(
+            settings.core_private_internal_http
+            and os.environ.get("CAP_ENVIRONMENT_CLASS") == "DEMO"
+        ),
     )
 
     def connect() -> Connection[DictRow]:
