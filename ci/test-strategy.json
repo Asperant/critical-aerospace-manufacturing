@@ -3032,6 +3032,25 @@
           "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
         }
       ]
+    },
+    {
+      "path": "services/automation/tests/test_workflow_history.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-006",
+      "families": [
+        "TEST-AUTO-ACTIONCAT",
+        "TEST-SEC-AUDIT"
+      ],
+      "test_ids": [
+        "TEST-AUTO-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
     }
   ]
 }

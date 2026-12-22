@@ -164,6 +164,11 @@
           "family": "automation.schedule-activation-approval-request",
           "contract_type": "ARTIFACT",
           "authority_level": "Approval request only; not a decision, active schedule or execution authority"
+        },
+        {
+          "family": "automation.workflow-history",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Automation workflow audit projection only; not Core canonical state, an approval, or authority to execute, approve or retry"
         }
       ]
     },

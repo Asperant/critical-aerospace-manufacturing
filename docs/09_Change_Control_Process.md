@@ -1871,3 +1871,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-142 — Keycloak scope-removal prerequisite capability read-back
 
 `CHG-142` updates `infra/compose/keycloak_service_clients.py` so the `remove_optional_scopes_after_verified` prerequisite read-back verifies `expected_scopes <= assigned_optional` and `(assigned_optional & capability) == expected_scopes`, preventing real Keycloak built-in OIDC optional scopes (`address`, `offline_access`, `phone`, `organization`, `microprofile-jwt`) from failing `t1-integration`.
+
+## CHG-141 — Automation workflow history and audit surface
+
+`CHG-141` implements `WP-AUTO-006` (`services/automation/src/automation/workflow_history.py`, contract `automation.workflow-history.v1`) projecting protected-action workflow state alongside verified `ActionBinding`, `ApprovalAuditLink`, and `CommandOutcome` records with content-digest integrity and authenticated FastAPI read endpoints (`/internal/v1/workflows/history`, `/internal/v1/workflows/{workflow_id}/runs/{run_id}/history`, `/healthz`).
