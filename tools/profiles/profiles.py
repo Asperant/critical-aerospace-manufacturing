@@ -11,6 +11,11 @@ validated against ``schemas/``.
     profiles.py envelope HP-ID         the envelope slice exists with memory.max equal to
                                        the record's memory_max_bytes (exit 1 otherwise)
     profiles.py override HP-ID SVC...  a Compose override putting the services in the slice
+    profiles.py preflight HP-ID [PATH...]
+                                       benchmark preflight: host MATCH, envelope active and
+                                       persistent-filesystem headroom (WP-OBJ-002,
+                                       NFR-RES-004) for the Docker data root and PATHs;
+                                       exit 1 if any fails, 2 if headroom is unreadable
 
 One-time host setup of the envelope (root; the user runs it):
 
@@ -239,6 +244,40 @@ def _hardware(
     return record
 
 
+def preflight(
+    record: Mapping[str, Any],
+    paths: Sequence[Path],
+    *,
+    observed: Mapping[str, Any] | None = None,
+    envelope: Callable[[Mapping[str, Any]], list[str]] = envelope_problems,
+    storage: Callable[[Sequence[Path]], tuple[dict[str, float], list[str]]]
+    | None = None,
+) -> tuple[list[str], list[str]]:
+    """(problems, report lines) of the benchmark preflight."""
+    mismatches, drift = compare_host(
+        record, observed if observed is not None else observe_host()
+    )
+    problems = [f"host: {line}" for line in mismatches] + [
+        f"envelope: {line}" for line in envelope(record)
+    ]
+    ratios, low = (storage or _storage_headroom)(paths)
+    problems += [f"storage: {line}" for line in low]
+    lines = [f"DRIFT {line}" for line in drift] + [
+        f"storage {point}: {ratio:.1%} free" for point, ratio in sorted(ratios.items())
+    ]
+    return problems, lines
+
+
+def _storage_headroom(paths: Sequence[Path]) -> tuple[dict[str, float], list[str]]:
+    sys.path.insert(0, str(HERE.parent / "retention"))
+    import retention
+
+    policy = retention.load_policy(retention.ROOT)
+    mounts = Path("/proc/self/mounts").read_text(encoding="utf-8")
+    minimum = float(policy["headroom"]["min_free_ratio"])
+    return retention.headroom([retention.docker_root(), *paths], minimum, mounts)
+
+
 def main(argv: Sequence[str]) -> int:
     if not argv:
         print(__doc__)
@@ -251,8 +290,20 @@ def main(argv: Sequence[str]) -> int:
             print(problem)
         print(f"profiles: {len(records)} record(s), {len(problems)} problem(s)")
         return 1 if problems else 0
-    if command in {"host", "envelope", "override"} and args:
+    if command in {"host", "envelope", "override", "preflight"} and args:
         record = _hardware(records, args[0])
+        if command == "preflight":
+            try:
+                problems, lines = preflight(record, [Path(a) for a in args[1:]])
+            except (
+                Exception
+            ) as error:  # retention.Unavailable or an unreadable mount table
+                print(f"UNAVAILABLE storage headroom: {error}")
+                return 2
+            for line in lines + [f"FAIL {problem}" for problem in problems]:
+                print(line)
+            print(f"{args[0]} preflight: {'PASS' if not problems else 'FAIL'}")
+            return 1 if problems else 0
         if command == "host":
             mismatches, drift = compare_host(record, observe_host())
             for line in mismatches:
