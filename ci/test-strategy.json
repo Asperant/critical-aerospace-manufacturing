@@ -368,6 +368,23 @@
       ]
     },
     {
+      "path": "services/ai-intelligence/tests/test_m3_vision_observation_http_client.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-ML-004",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M3 predictive model contract and leakage tests (WP-ML-004)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_m3_predictive.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-ML-004",

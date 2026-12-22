@@ -376,7 +376,7 @@ jobs:
       - name: RAG retrieval ablation unit tests (WP-RAG-007)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_evaluation.py -m 'not integration' -q -p pytest_quarantine
       - name: M3 predictive model contract and leakage tests (WP-ML-004)
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m3_predictive.py services/ai-intelligence/tests/test_m3_synthetic_labels.py -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m3_predictive.py services/ai-intelligence/tests/test_m3_synthetic_labels.py services/ai-intelligence/tests/test_m3_vision_observation_http_client.py -q -p pytest_quarantine
       - name: Host Plane queue tests (offline)
         run: uv run --project ci --locked python -m unittest discover -s tools/host/plane-queue -p 'test_*.py'
       - name: Host Plane transition tests (offline)
