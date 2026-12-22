@@ -240,6 +240,69 @@ def test_hitl_runtime_rejects_incomplete_world_run_branch_binding() -> None:
     )
 
 
+def test_automation_history_runtime_requires_service_identity_secret() -> None:
+    with pytest.raises(ConfigurationError) as caught:
+        RuntimeSettings.from_environ(
+            env(OPERATIONS_BFF_AUTOMATION_HISTORY_URL="http://automation:8080")
+        )
+    assert any(
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET" in item
+        for item in caught.value.problems
+    )
+
+
+def test_automation_history_runtime_composes_exact_read_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requested: list[tuple[str, str]] = []
+
+    class Credentials:
+        def access_token(self, *, audience: str, scope: str) -> str:
+            requested.append((audience, scope))
+            if (audience, scope) != (
+                "automation-service",
+                "automation:workflow-history:read",
+            ):
+                raise ValueError("unexpected capability")
+            return "synthetic-token"
+
+    class Reader:
+        def read(self, query: Any) -> Mapping[str, Any]:
+            del query
+            return {}
+
+    def history_reader(*, credentials: Any, **kwargs: Any) -> Reader:
+        del kwargs
+        credentials.access_token(
+            audience="automation-service",
+            scope="automation:workflow-history:read",
+        )
+        return Reader()
+
+    monkeypatch.setattr(
+        composition,
+        "automation_history_read_credentials",
+        lambda: Credentials(),
+    )
+    monkeypatch.setattr(composition, "AutomationHistoryHTTPClient", history_reader)
+    settings = RuntimeSettings.from_environ(
+        env(
+            OPERATIONS_BFF_AUTOMATION_HISTORY_URL="http://automation:8080",
+            CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET="synthetic-runtime-fixture",
+        )
+    )
+    app = build_app(
+        settings,
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(503))
+        ),
+    )
+    assert any(
+        getattr(route, "path", None) == "/v1/incidents/timeline" for route in app.routes
+    )
+    assert requested == [("automation-service", "automation:workflow-history:read")]
+
+
 def test_entrypoint_fails_fast_and_builds_from_the_process_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

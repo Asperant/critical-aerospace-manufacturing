@@ -39,6 +39,11 @@
       "description": "Read retained Core events for Twin replay only under CHG-133"
     },
     {
+      "name": "automation:workflow-history:read",
+      "audience": "automation-service",
+      "description": "Read authenticated Automation workflow history under CHG-141; no execution or approval authority"
+    },
+    {
       "name": "core:lot:dispatch",
       "audience": "manufacturing-core",
       "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
@@ -158,7 +163,7 @@
     },
     {
       "client_id": "cap-operations-bff",
-      "name": "CHG-114 read-only Core Order Query service principal",
+      "name": "CHG-114 Core order query and CHG-141 Automation history read principal",
       "secret_env": "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
       "optional_scopes": [
         "core:order-query:read",

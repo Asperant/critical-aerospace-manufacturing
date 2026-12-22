@@ -28,6 +28,7 @@ from .core_query_route import mount_core_order_query_route
 from .delegated_service_credentials import (
     ai_run_credentials,
     ai_run_read_credentials,
+    automation_history_read_credentials,
     hitl_decide_credentials,
     hitl_read_credentials,
 )
@@ -213,14 +214,14 @@ class RuntimeSettings:
             ):
                 if not value:
                     problems.append(f"{name} is required when HITL is enabled")
-        if ai_enabled or hitl_enabled:
-            if not actor_key:
-                problems.append(
-                    f"{ACTOR_SIGNING_KEY_FILE} is required when AI or HITL is enabled"
-                )
+        if (ai_enabled or hitl_enabled) and not actor_key:
+            problems.append(
+                f"{ACTOR_SIGNING_KEY_FILE} is required when AI or HITL is enabled"
+            )
+        if ai_enabled or hitl_enabled or automation_history_url:
             if not text("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"):
                 problems.append(
-                    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET is required when AI or HITL is enabled"
+                    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET is required when an authenticated BFF service query is enabled"
                 )
         elif actor_key:
             problems.append(
@@ -317,11 +318,10 @@ def build_app(
     incident_timeline = None
     if settings.automation_history_url:
         if automation_history_credentials is None:
-            raise ConfigurationError(
-                [
-                    "Automation history is configured without its canonical exact-scope reader identity"
-                ]
-            )
+            try:
+                automation_history_credentials = automation_history_read_credentials()
+            except ValueError as error:
+                raise ConfigurationError([str(error)]) from error
         incident_timeline = IncidentTimelineService(
             AutomationHistoryHTTPClient(
                 base_url=settings.automation_history_url,

@@ -24,6 +24,7 @@ from keycloak_service_clients import (  # noqa: E402
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
+BFF_AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 AI_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_CORE_READER_CLIENT = "cap-ai-core-reader"
 BFF_AI_CREATE_SCOPE = "ai:agent-run:create"
@@ -436,6 +437,8 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
     assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
     assert declarations["cap-operations-bff"] == BFF_SCOPES
+    assert BFF_AUTOMATION_HISTORY_SCOPE not in declarations["cap-automation-dispatch"]
+    assert BFF_AUTOMATION_HISTORY_SCOPE not in declarations["cap-ai-intelligence"]
     assert declarations["cap-ai-core-reader"] == {AI_ORDER_QUERY_SCOPE}
     assert declarations["cap-ai-intelligence"] == {
         AI_TWIN_SCOPE,

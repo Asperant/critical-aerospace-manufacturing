@@ -279,7 +279,7 @@
         "postgres cap_twin_runtime",
         "nats cap-bff (stream and consumer state, read-only)",
         "keycloak public OIDC client command-center-web",
-        "keycloak cap-operations-bff (client credentials; optional core:order-query:read only, audience manufacturing-core; CHG-114 READ_ONLY core.order-query.v1)",
+        "keycloak cap-operations-bff (client credentials; exact optional core:order-query:read at manufacturing-core under CHG-114 and automation:workflow-history:read at automation-service under CHG-141; no mutation, approval or execution scope)",
         "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)"
       ]
     },
@@ -307,7 +307,7 @@
     "cap-simulator-history-vision-reader": "Dedicated CHG-123 M3 consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-simulator-history and has no mutation, artifact, Oracle, disposition, label or protected action authority.",
     "cap-ai-intelligence": "AI service principal retaining only the separate CHG-100 read-only Twin scheduling snapshot capability; its redundant Core Order Query scope is removed only after cap-ai-core-reader readback.",
     "cap-core-schedule-activation-facts-reader": "Core-only CHG-121 read-only Scheduler candidate, independent Validator evidence and persisted HITL approval fact reader; no approval mutation or execution capability.",
-    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 only; no Core mutation or protected-action authority.",
+    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 and CHG-141 read-only Automation workflow history; no Core mutation, approval, dispatch or protected-action authority.",
     "cap-ai-vision-reader": "Dedicated CHG-149 AI-to-Vision consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-ai-core-reader, Twin-only cap-ai-intelligence, and Simulator-history cap-simulator-history-vision-reader."
   }
 }
