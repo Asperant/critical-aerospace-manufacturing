@@ -1,8 +1,8 @@
 """Build a leakage-aware M1 dataset from the licensed Stiehl milling archive.
 
 The source contains experimental tool-wear trajectories, not aerospace-factory
-records. Wear labels are used only to define the future end-of-life target and
-never as model features.
+records. Wear labels are used only to define future threshold crossing and never
+as model features.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ SOURCE_ARCHIVE_SHA256 = (
 SOURCE_FILELIST_SHA256 = (
     "a9d974cdadf6a00a847dd8ac05bd6ef65a08f927e32fa7356b3ae982f896b5cb"
 )
-END_OF_LIFE_WEAR_UM = 150.0
+WEAR_EVENT_THRESHOLD_UM = 150.0
 FEATURE_SET_VERSION = "m1-stiehl-force-sensor-summary-v1"
 LABEL_DEFINITION_VERSION = "m1-stiehl-vb-150um-contact-time-horizon-v1"
 SPLIT_ID = "m1-stiehl-tool-held-out-v1"
@@ -217,7 +217,7 @@ def build_stiehl_m1_dataset(root: Path, archive_sha256: str) -> M1Dataset:
             raise MillingDatasetError("contact time must increase within each tool")
         trajectory_end[group_id] = items[-1]["contact"]
         crossings = [
-            item["contact"] for item in items if item["wear"] >= END_OF_LIFE_WEAR_UM
+            item["contact"] for item in items if item["wear"] >= WEAR_EVENT_THRESHOLD_UM
         ]
         if crossings:
             event_time[group_id] = crossings[0]
@@ -225,8 +225,8 @@ def build_stiehl_m1_dataset(root: Path, archive_sha256: str) -> M1Dataset:
     split = SplitManifest.build(SPLIT_ID, "1", assignments)
     targets = tuple(
         M1Target(
-            M1TargetKind.FAILURE_WITHIN_HORIZON,
-            f"m1-stiehl-end-of-life-{seconds}s-v1",
+            M1TargetKind.DEGRADATION_EVENT_WITHIN_HORIZON,
+            f"m1-stiehl-vb-150um-{seconds}s-v1",
             LABEL_DEFINITION_VERSION,
         )
         for seconds in HORIZONS_SECONDS
@@ -268,7 +268,7 @@ def build_stiehl_m1_dataset(root: Path, archive_sha256: str) -> M1Dataset:
             ) from error
 
         prediction_seconds = item["contact"] + duration
-        if item["wear"] >= END_OF_LIFE_WEAR_UM or (
+        if item["wear"] >= WEAR_EVENT_THRESHOLD_UM or (
             observed_event is not None and prediction_seconds >= observed_event
         ):
             continue

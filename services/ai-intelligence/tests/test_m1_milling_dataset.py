@@ -8,7 +8,7 @@ import ai_intelligence.predictive.m1_milling_dataset as milling_dataset
 import h5py
 import numpy as np
 import pytest
-from ai_intelligence.predictive.dataset import Partition
+from ai_intelligence.predictive.dataset import M1TargetKind, Partition
 from ai_intelligence.predictive.m1_milling_dataset import (
     SOURCE_ARCHIVE_SHA256,
     MillingDatasetError,
@@ -85,6 +85,10 @@ def test_builder_freezes_whole_tools_and_excludes_wear_from_features(
     }
     assert dataset.split_manifest.frozen
     assert len(dataset.examples) == 17
+    assert all(
+        target.kind is M1TargetKind.DEGRADATION_EVENT_WITHIN_HORIZON
+        for target in dataset.targets
+    )
     for example in dataset.examples:
         assert all("wear" not in name for name in example.features)
         assert all(
