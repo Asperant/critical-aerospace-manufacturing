@@ -1835,6 +1835,63 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 
 `CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
 
+## CHG-129 — scheduled Plane backup and isolated restore verification
+
+`CHG-129` adds `tools/operations/plane_backup_schedule.py`, `cap-plane-backup.service`, and `cap-plane-backup.timer` to run `plane_backup.backup()` and `plane_backup.verify_restore()` daily under `cap-heavy-run` with bounded `plane-*` retention (`keep=7`), removing only ephemeral `plane-restore-verify-*` containers created during the run.
+
+## CHG-130 — safe worktree GC and developer environment DX hardening
+
+`CHG-130` adds `tools/operations/worktree_gc.py` (fail-closed read-only default, verifying ownership, clean status, no active process/lease/lock, and `origin/main` ancestry before non-forced removal), updates `mfgctl` venv remediation (`recommended_personal_env`) and `doctor` (`check_local_env_perms`), and updates stale `tools/projectctl/README.md` counts.
+
 ## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
 
 `CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.
+
+## CHG-132 — isolated-mode sibling import in scheduled Plane backup runner
+
+`CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
+
+## CHG-135 — proposed documentary EvidenceRefs in RCA output
+
+`CHG-135` is a draft proposal to add canonical documentary references to
+`ai.root-cause-assessment.v1`. It is blocked because the current contract
+compatibility gate cannot verify a schema change while the existing v1 schema
+contains unsupported `allOf` and `format` keywords. A separately scoped
+compatibility change is required before the output schema or registry can
+change. WP-RAG-003 therefore implements standalone documentary evidence
+validation against the existing `ai.evidence.v1` contract and does not claim
+that documentary references are accepted by the current RootCauseAssessment
+output. Rights and relevance acceptance for candidate sources remains external.
+
+## CHG-136 — run-level canonical binding status and synthetic history seed isolation
+
+`CHG-136` updates `services/manufacturing-simulator/src/manufacturing_simulator/history_binding.py` so `canonical_binding_status` (and bundle `core_binding_status`) reports `BOUND` only when every lot-level event carries verified Core snapshot, family, lot, route, operation, and resource bindings AND every `PROCESS_COMPLETED` event is `BOUND` with its serialized component. It also adds explicit `exclude_lot_ids` filtering in `capture_core_facility_bindings_v1` and `publish_physical_state_v1` so `seed.py` and `demo_lab.py` exclude `HISTORY_LOT_ID` consistently without weakening `CORE_BINDING_IDENTITIES_MISMATCH`.
+
+## CHG-137 — WP-RES-001 experiment runner and RunManifest binding
+
+`CHG-137` adds `tools/research_governance/experiment_runner.py` and versioned JSON schemas (`cap.experiment-definition/v1`, `cap.hardware-profile/v1`, `cap.run-manifest/v1`) binding `WP-RES-002` protocol-freeze/split/seed governance to `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable `RunManifest` emission with non-owner CLI invocation and `FINAL_TEST` isolation.
+## CHG-138 — isolated Core, Twin, Vision, and schedule-activation read identities (WP-SEC-002)
+
+`CHG-138` recovers the verified `WP-SEC-002` identity declarations (`cap-ai-core-reader`, `cap-simulator-history-vision-reader`, `cap-core-schedule-activation-facts-reader`, and `cap-ai-intelligence` `twin:scheduling-snapshot:read`) with ordered scope-removal barrier cleanly under canonical `CHG-138`.
+## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
+
+`CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
+
+## CHG-140 — Simulator world snapshot/fork isolation and Scheduler counterfactual evaluation
+
+`CHG-140` implements `WP-SIM-004` (`services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py`) providing digest-verified `WorldSnapshotV1`, bit-identical `restore_world_snapshot`, `fork_isolated_world` with Common Random Numbers (`common_random_numbers=True`) or `seed_override`, strict `WorldScopeMismatchError` guards, and Oracle-field rejection; and `WP-SCH-006` (`services/scheduler-service/src/manufacturing_scheduler/counterfactual.py`) evaluating candidate `RecoveryPlan` schedules in isolated forked worlds and binding `CounterfactualStatus.AVAILABLE` metrics onto `Candidate.counterfactual`.
+## CHG-142 — Keycloak scope-removal prerequisite capability read-back
+
+`CHG-142` updates `infra/compose/keycloak_service_clients.py` so the `remove_optional_scopes_after_verified` prerequisite read-back verifies `expected_scopes <= assigned_optional` and `(assigned_optional & capability) == expected_scopes`, preventing real Keycloak built-in OIDC optional scopes (`address`, `offline_access`, `phone`, `organization`, `microprofile-jwt`) from failing `t1-integration`.
+
+## CHG-141 — Automation workflow history and audit surface
+
+`CHG-141` implements `WP-AUTO-006` (`services/automation/src/automation/workflow_history.py`, contract `automation.workflow-history.v1`) projecting protected-action workflow state alongside verified `ActionBinding`, `ApprovalAuditLink`, and `CommandOutcome` records with content-digest integrity and authenticated FastAPI read endpoints (`/internal/v1/workflows/history`, `/internal/v1/workflows/{workflow_id}/runs/{run_id}/history`, `/healthz`).
+
+## CHG-143 — quote ACTIVE status literal in excluded-lot binding query
+
+`CHG-143` fixes a PostgreSQL SQL literal quoting bug (`h.status='ACTIVE'`) in `capture_core_facility_bindings_v1` in `services/manufacturing-simulator/src/manufacturing_simulator/operations/physical_state_store.py` so `demo-simulator-producer` startup succeeds against live PostgreSQL.
+
+## CHG-144 — WP-RES-001 DEV/CAL BaselineRun evidence and DEP-124 readiness
+
+`CHG-144` adds `tools/research_governance/schemas/baseline-run.v1.schema.json` (`cap.baseline-run/v1`), `tools/research_governance/baseline_runner.py`, process resource accounting in `experiment_runner.py`, executes six non-FINAL DEV/CAL `BaselineRun` runs under `evidence/WP-RES-001/dev-cal-baselines-2026-12-22/`, and binds `DEP-124` `READY` (`evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md`) unblocking `WP-RES-006` START.

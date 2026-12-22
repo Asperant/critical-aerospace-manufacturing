@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
-from .actor import ActorContext
-from .errors import BadRequest, Unavailable
+from .actor import ActorContext, Authenticated
+from .errors import BadRequest, BffError, Unavailable
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class ApprovalQuery:
     limit: int
     cursor: str | None
     actor: ActorContext
+    authenticated: Authenticated
     correlation_id: str
 
 
@@ -29,11 +30,14 @@ class ApprovalQuery:
 class ApprovalDecision:
     approval_request_id: str
     decision: str
+    request_revision: int
+    binding_sha256: str
     expected_revision: str
     policy_version: str
     idempotency_key: str
-    rejection_reason: str | None
+    reason: str
     actor: ActorContext
+    authenticated: Authenticated
     correlation_id: str
     decided_at: datetime
 
@@ -57,6 +61,8 @@ class ApprovalCenterService:
     def list(self, query: ApprovalQuery) -> Mapping[str, Any]:
         try:
             body = self._reader.list_approvals(query)
+        except BffError:
+            raise
         except Exception as exc:
             raise Unavailable(
                 "Approval records are unavailable",
@@ -102,15 +108,12 @@ class ApprovalCenterService:
     def decide(self, decision: ApprovalDecision) -> Mapping[str, Any]:
         if decision.decision not in {"APPROVE", "REJECT"}:
             raise BadRequest("decision must be APPROVE or REJECT")
-        if (
-            decision.decision == "REJECT"
-            and not (decision.rejection_reason or "").strip()
-        ):
-            raise BadRequest("rejection_reason is required for rejection")
-        if decision.decision == "APPROVE" and decision.rejection_reason is not None:
-            raise BadRequest("rejection_reason is only valid for rejection")
+        if not decision.reason.strip():
+            raise BadRequest("decision reason is required")
         try:
             receipt = self._reader.decide(decision)
+        except BffError:
+            raise
         except Exception as exc:
             raise Unavailable(
                 "Approval decision authority is unavailable",
@@ -128,9 +131,14 @@ class ApprovalCenterService:
         if (
             receipt.get("outcome")
             not in {"RECORDED", "REJECTED", "STALE", "EXPIRED", "FORBIDDEN", "CONFLICT"}
-            or not _text(receipt.get("revision"))
+            or receipt.get("request_revision") != decision.request_revision
+            or receipt.get("binding_sha256") != decision.binding_sha256
+            or not _text(receipt.get("decision_id"))
             or not _text(receipt.get("policy_version"))
+            or receipt.get("policy_version") != decision.policy_version
             or not _text(receipt.get("recorded_at"))
+            or not _text(receipt.get("idempotency_key"))
+            or receipt.get("idempotency_key") != decision.idempotency_key
             or not _text(receipt.get("correlation_id"))
             or not isinstance(receipt.get("acted_as"), Mapping)
             or receipt["acted_as"].get("actor_id") != decision.actor.actor_id
@@ -144,6 +152,8 @@ class ApprovalCenterService:
     ) -> Mapping[str, Any]:
         try:
             body = self._reader.get_approval(approval_request_id, query)
+        except BffError:
+            raise
         except Exception as exc:
             raise Unavailable(
                 "Approval detail is unavailable",
@@ -157,7 +167,8 @@ class ApprovalCenterService:
         if (
             not _valid_summary(body)
             or not isinstance(body.get("audit_records"), list)
-            or not _text(body.get("consequence_summary"))
+            or not isinstance(body.get("presentation"), Mapping)
+            or not _valid_presentation(body["presentation"])
         ):
             raise Unavailable(
                 "Approval authority returned incomplete approval audit context"
@@ -167,10 +178,10 @@ class ApprovalCenterService:
             "item": {
                 key: value
                 for key, value in body.items()
-                if key not in {"audit_records", "consequence_summary"}
+                if key not in {"audit_records", "presentation"}
             },
             "audit_records": body["audit_records"],
-            "consequence_summary": body["consequence_summary"],
+            "presentation": body["presentation"],
         }
 
 
@@ -181,36 +192,84 @@ def _valid_summary(item: Mapping[str, Any]) -> bool:
     authority = binding.get("authority")
     return bool(
         _text(item.get("approval_request_id"))
-        and _text(item.get("revision"))
+        and type(item.get("request_revision")) is int
+        and item.get("request_revision") == 1
+        and _sha256(item.get("binding_sha256"))
         and item.get("status")
-        in {"PENDING", "APPROVED", "REJECTED", "EXPIRED", "SUPERSEDED"}
-        and _text(item.get("requester_actor_id"))
+        in {
+            "PENDING",
+            "APPROVED",
+            "REJECTED",
+            "CHANGES_REQUESTED",
+            "REQUEST_ALTERNATIVE",
+            "EXPIRED",
+            "SUPERSEDED",
+            "CANCELLED",
+            "CONSUMED",
+        }
+        and _text(item.get("requester_id"))
         and _text(item.get("created_at"))
         and _text(item.get("expires_at"))
-        and item.get("freshness") in {"CURRENT", "STALE", "EXPIRED", "UNKNOWN"}
         and all(
             _text(binding.get(k))
             for k in (
                 "action_proposal_id",
                 "proposal_revision",
                 "target",
+                "target_revision",
                 "world_id",
+                "run_id",
+                "branch_id",
                 "base_revision",
+                "expected_revision",
                 "decision_context_version",
-            )
-        )
-        and isinstance(authority, Mapping)
-        and all(
-            _text(authority.get(k))
-            for k in (
-                "risk_class",
-                "policy_id",
                 "policy_version",
-                "action_id",
-                "decision",
             )
         )
+        and all(
+            binding.get(k) is None or _text(binding.get(k))
+            for k in (
+                "recovery_plan_id",
+                "recovery_plan_content_digest",
+                "schedule_candidate_id",
+            )
+        )
+        and isinstance(binding.get("target_scope"), Mapping)
+        and isinstance(authority, Mapping)
+        and _text(authority.get("risk_class"))
+        and _text(authority.get("policy_id"))
+        and _text(authority.get("policy_version"))
+        and _text(authority.get("action_id"))
+        and type(authority.get("action_version")) is int
+        and authority.get("authority_level") in {"L0", "L1", "L2", "L3", "L4"}
+        and authority.get("decision")
+        in {"HUMAN_REQUIRED", "DUAL_APPROVAL_REQUIRED", "BREAK_GLASS_ONLY"}
+        and isinstance(authority.get("hard_human_required"), bool)
+        and isinstance(authority.get("dual_approval_required"), bool)
+        and isinstance(authority.get("required_approver_roles"), list)
+        and bool(authority.get("required_approver_roles"))
+        and type(authority.get("required_approval_count")) is int
     )
+
+
+def _valid_presentation(value: Mapping[str, Any]) -> bool:
+    return bool(
+        _text(value.get("summary"))
+        and _text(value.get("reason"))
+        and isinstance(value.get("evidence_refs"), list)
+        and isinstance(value.get("counter_evidence_refs"), list)
+        and isinstance(value.get("alternatives"), list)
+        and isinstance(value.get("unknowns"), list)
+        and _text(value.get("risk_summary"))
+        and value.get("reversibility")
+        in {"REVERSIBLE", "COMPENSATABLE", "IRREVERSIBLE"}
+    )
+
+
+def _sha256(value: object) -> bool:
+    import re
+
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
 def _text(value: object) -> bool:

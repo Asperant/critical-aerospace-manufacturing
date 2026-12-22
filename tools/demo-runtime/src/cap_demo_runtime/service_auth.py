@@ -31,6 +31,7 @@ from cap_service_auth import (
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 ORDER_QUERY_READ_SCOPE = "core:order-query:read"
 CORE_SCHEDULING_FACTS_READ_SCOPE = "core:scheduling-facts:read"
+CORE_EVENT_HISTORY_READ_SCOPE = "core:event-history:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
 SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
 DISPATCH_POLICY_FACTS_READ_SCOPE = "core:dispatch-policy-facts:read"
@@ -79,6 +80,18 @@ class TwinCoreSchedulingFactsCredentials:
     def access_token(self, *, audience: str, scope: str) -> str:
         if audience != CORE_AUDIENCE or scope != CORE_SCHEDULING_FACTS_READ_SCOPE:
             raise ServiceAuthConfigError("CORE_SCHEDULING_FACTS_BINDING_REJECTED")
+        return self._provider.token()
+
+
+class TwinCoreEventHistoryCredentials:
+    """Adapt the exact Twin rebuild-only Core history grant."""
+
+    def __init__(self, provider: ClientCredentialsProvider) -> None:
+        self._provider = provider
+
+    def access_token(self, *, audience: str, scope: str) -> str:
+        if audience != CORE_AUDIENCE or scope != CORE_EVENT_HISTORY_READ_SCOPE:
+            raise ServiceAuthConfigError("CORE_EVENT_HISTORY_BINDING_REJECTED")
         return self._provider.token()
 
 
@@ -156,6 +169,31 @@ def twin_core_scheduling_facts_credentials(
             token_url=token_url,
             client_id=client_id,
             scopes=frozenset({CORE_SCHEDULING_FACTS_READ_SCOPE}),
+            secret_env="CAP_CORE_CLIENT_SECRET",
+            environ=environ,
+        )
+    )
+
+
+def twin_core_event_history_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> TwinCoreEventHistoryCredentials:
+    """Request only the separately approved Core event-history capability."""
+    client_id = _required(environ, "CAP_CORE_CLIENT_ID")
+    token_url = _required(environ, "CAP_CORE_TOKEN_URL")
+    scope = _required(environ, "CAP_CORE_EVENT_HISTORY_SCOPE")
+    _required(environ, "CAP_CORE_CLIENT_SECRET")
+    if (
+        client_id != "cap-twin"
+        or token_url != KEYCLOAK_TOKEN_URL
+        or scope != CORE_EVENT_HISTORY_READ_SCOPE
+    ):
+        raise ServiceAuthConfigError("Twin event-history identity rejected")
+    return TwinCoreEventHistoryCredentials(
+        ClientCredentialsProvider(
+            token_url=token_url,
+            client_id=client_id,
+            scopes=frozenset({CORE_EVENT_HISTORY_READ_SCOPE}),
             secret_env="CAP_CORE_CLIENT_SECRET",
             environ=environ,
         )

@@ -167,6 +167,55 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
 
 
+def test_schedule_activation_facts_reader_secret_is_core_only() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    secret_name = "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+    assert secret_name in secret_vars
+    core_end = script.index('> "${STATE_DIR}/demo-core.env"')
+    core_start = script.rfind("printf '", 0, core_end)
+    core_definition = script[core_start:core_end]
+    assert secret_name in core_definition
+    assert (
+        "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID=cap-core-schedule-activation-facts-reader"
+        in core_definition
+    )
+    twin_start = script.rfind('"${STATE_DIR}/demo-twin.env"', 0, core_end)
+    assert secret_name not in script[twin_start:core_end]
+
+
+def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    migration = SERVICES["vision-migrate"]
+    query = SERVICES["vision-observation-query"]
+    assert set(query["profiles"]) == {"vision", "ai", "platform", "full", "e2e"}
+    assert query["depends_on"]["vision-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert "cap_vision_reader" in script
+    assert "CAP_VISION_READ_AUDIENCE=vision-service" in script
+    assert "CAP_VISION_READ_CLIENT_ID=cap-simulator-history-vision-reader" in script
+    assert (
+        "cap_vision_runtime" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert (
+        "cap_vision_reader" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert migration["command"] == ["python", "-m", "cap_demo_runtime.vision_migrate"]
+    assert migration["env_file"][0]["path"].endswith("vision-migrate.env")
+    migration_env_end = script.index('> "${STATE_DIR}/vision-migrate.env"')
+    migration_env_start = script.rfind("printf '", 0, migration_env_end)
+    migration_env = script[migration_env_start:migration_env_end]
+    assert "CAP_MIGRATION_PASSWORD" in migration_env
+    assert "CAP_VISION_RUNTIME_PASSWORD" not in migration_env
+    query_env_start = script.index("CAP_VISION_DATABASE_URL=")
+    query_env_end = script.index('> "${STATE_DIR}/vision-query.env"', query_env_start)
+    query_env = script[query_env_start:query_env_end]
+    assert "cap_vision_reader" in query_env
+    assert "cap_vision_runtime" not in query_env
+    assert "CAP_MIGRATION_PASSWORD" not in query_env
+
+
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
     environment = SERVICES["demo-seed"].get("environment", {})
     assert (
@@ -288,10 +337,12 @@ STARTUP_LAYERS = {
     "mlflow": 1,
     "nats": 2,
     "demo-migrate": 3,
+    "vision-migrate": 3,
     "demo-seed": 3,
     "demo-relay": 3,
     "demo-simulator-producer": 4,
     "demo-core": 4,
+    "vision-observation-query": 4,
     "demo-twin": 4,
     "demo-twin-api": 4,
     "demo-bff": 4,

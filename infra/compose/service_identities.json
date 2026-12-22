@@ -16,6 +16,9 @@
       "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET",
       "CAP_DEMO_USER_PASSWORD",
       "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
+      "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
+      "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+      "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
       "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
       "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
       "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
@@ -50,10 +53,13 @@
       "secrets": [
         "CAP_POSTGRES_PASSWORD",
         "CAP_TEMPORAL_DB_PASSWORD",
-        "CAP_MLFLOW_DB_PASSWORD"
+        "CAP_MLFLOW_DB_PASSWORD",
+        "CAP_MIGRATION_PASSWORD",
+        "CAP_VISION_RUNTIME_PASSWORD",
+        "CAP_VISION_READER_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases)"
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime and cap_vision_reader roles)"
       ]
     },
     "nats": {
@@ -88,6 +94,9 @@
         "CAP_KEYCLOAK_SMOKE_CLIENT_SECRET",
         "CAP_DEMO_USER_PASSWORD",
         "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
+        "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
         "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
@@ -159,6 +168,23 @@
         "postgres cap_migrator"
       ]
     },
+    "vision-migrate": {
+      "secrets": [
+        "CAP_MIGRATION_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_migrator (one-shot Vision schema migration and least-privilege reader grants)"
+      ]
+    },
+    "vision-observation-query": {
+      "secrets": [
+        "CAP_VISION_READER_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_vision_reader (SELECT on immutable Vision observation outbox only)",
+        "Keycloak resource server for audience vision-service and scope vision:inspection-observation:read"
+      ]
+    },
     "demo-seed": {
       "secrets": [
         "CAP_CORE_RUNTIME_PASSWORD"
@@ -179,10 +205,12 @@
     },
     "demo-core": {
       "secrets": [
-        "CAP_CORE_RUNTIME_PASSWORD"
+        "CAP_CORE_RUNTIME_PASSWORD",
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
       ],
       "identities": [
-        "postgres cap_core_runtime"
+        "postgres cap_core_runtime",
+        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator and persisted HITL fact queries under CHG-121)"
       ]
     },
     "demo-relay": {
@@ -204,7 +232,7 @@
       "identities": [
         "postgres cap_twin_runtime",
         "nats cap-twin (its twin-primary durable only)",
-        "keycloak cap-twin shared by Twin deployables (client credentials; optional read-only scopes core:facility-state:read and core:scheduling-facts:read, audience manufacturing-core)"
+        "keycloak cap-twin shared by Twin deployables (client credentials; optional read-only scopes core:facility-state:read, core:scheduling-facts:read and core:event-history:read, audience manufacturing-core)"
       ]
     },
     "demo-twin-api": {
@@ -252,7 +280,10 @@
     "cap-automation-schedule-activation": "Keycloak service principal for CHG-093 ActivateSchedule@v1 only; exact optional scope core:schedule:activate with manufacturing-core audience. Core still requires bound L3 human approval and the canonical approver role.",
     "cap-simulator-history": "Keycloak read-only service principal for CHG-094 core.simulator-identity-snapshot.v1 only; exact optional scope core:simulator-identity:read with manufacturing-core audience.",
     "cap-automation-policy-reader": "Keycloak read-only Automation policy-context principal under CHG-101; requests only the resource-specific read scopes declared in service_clients.json. It has no mutation capability and is separate from cap-automation-dispatch.",
-    "cap-ai-intelligence": "AI service principal under CHG-115 with the exact read-only core:order-query:read capability; Core mutation, protected execution and approval authority are denied.",
+    "cap-ai-core-reader": "Dedicated CHG-118 AI-to-Core service principal with only read-only core:order-query:read. Its exact live secret/scope readback is the barrier before the redundant Core scope is removed from cap-ai-intelligence.",
+    "cap-simulator-history-vision-reader": "Dedicated CHG-123 M3 consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-simulator-history and has no mutation, artifact, Oracle, disposition, label or protected action authority.",
+    "cap-ai-intelligence": "AI service principal retaining only the separate CHG-100 read-only Twin scheduling snapshot capability; its redundant Core Order Query scope is removed only after cap-ai-core-reader readback.",
+    "cap-core-schedule-activation-facts-reader": "Core-only CHG-121 read-only Scheduler candidate, independent Validator evidence and persisted HITL approval fact reader; no approval mutation or execution capability.",
     "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 only; no Core mutation or protected-action authority."
   }
 }

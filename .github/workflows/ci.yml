@@ -63,6 +63,8 @@ jobs:
               text=True,
           ).splitlines()
           integration_prefixes = (
+              # CI workflow changes can add or alter real integration wiring.
+              ".github/workflows/ci.yml",
               "ci/integration/",
               "ci/scripts/integration_services.sh",
               "infra/",
@@ -352,6 +354,8 @@ jobs:
           printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
           uv run --project ci --locked python -m cap_trace impact --body-file "$RUNNER_TEMP/pr-body.md" --base origin/main
       - name: Platform composition definition tests (WP-PLAT-001)
+        env:
+          PYTHONPATH: tools/demo-runtime/src:services/operational-twin/src:ci:ci/scripts
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m 'not integration' -q -p pytest_quarantine
       - name: Demo runtime migration tests (WP-DOC-004)
         env:
@@ -464,6 +468,8 @@ jobs:
         run: CAP_WP_HITL005_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_hitl005" uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_postgres_store_integration.py -m integration -q -p pytest_quarantine
       - name: Core outbox to durable Twin projection (real PostgreSQL and JetStream)
         run: uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine
+      - name: Core-authorized dispatch through Simulator and Twin (WP-CORE-008)
+        run: uv run --project ci --locked python -m pytest ci/integration/test_core_simulator_twin.py -m integration -q -p pytest_quarantine
       - name: Upload Core migration status artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

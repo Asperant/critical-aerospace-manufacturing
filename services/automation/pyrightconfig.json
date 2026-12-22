@@ -1,10 +1,14 @@
 {
-  "include": ["src", "tests"],
+  "include": [
+    "src",
+    "tests"
+  ],
   "extraPaths": [
     "src",
     "tests",
     "../../packages/contracts/src",
-    "../../packages/authority-policy/src"
+    "../../packages/authority-policy/src",
+    "../../packages/service-auth/src"
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard"

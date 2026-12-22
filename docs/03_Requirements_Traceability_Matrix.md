@@ -5553,7 +5553,7 @@ FR-UI-006:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-006 L170067"}
   DERIVED_FROM: [ITEM-33, ITEM-24, UI-INV-07, NFR-INV-53]
   ALLOCATED_TO: [ARCH-HITL-UI, ARCH-EDGE-WEB]
-  REALIZED_BY: {surface: "pending/completed approvals with bound context", deployable: "command-center-web (Approval Center)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "pending/completed approvals with exact HITL-bound context", deployable: "operations-bff + command-center-web (Approval Center)", ref: "services/operations-bff/src/operations_bff/hitl_http.py; services/command-center-web/src/routes/ApprovalsPage.tsx"}
   EXPOSED_BY: ["IC-AUTO-002 via BFF"]
   VERIFIED_BY: [TEST-UI-BROWSER]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-04, DEMO-GS01-001]
@@ -5561,7 +5561,8 @@ FR-UI-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Authenticated BFF composition and Approval Center consume the participant-scoped HITL interfaces with exact actor/world/run/branch context, request revision and binding checks. Local BFF/frontend validation is recorded in PR #611; live Keycloak-to-HITL runtime, browser acceptance and AV-SCEN-04 remain pending."
 FR-UI-007:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-UI-007 L170068"}
   DERIVED_FROM: [ITEM-33, UI-INV-11]
@@ -7316,7 +7317,7 @@ NFR-UX-003:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
 NFR-UX-004:
   meta: {class: A1, owner: Asrın, anchor: "01 Item82 NFR-UX-004 L172587"}
   DERIVED_FROM: [ITEM-33, UI-INV-10]

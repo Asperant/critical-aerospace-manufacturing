@@ -1,0 +1,14 @@
+[Unit]
+Description=Daily Plane backup and isolated ephemeral PostgreSQL restore verification
+After=docker.service mnt-nvme.mount
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+Environment=PYTHONPATH=/usr/local/libexec
+ExecStart=/usr/local/bin/cap-heavy-run /usr/bin/python3 -I /usr/local/libexec/cap-plane-backup-schedule.py --keep 7

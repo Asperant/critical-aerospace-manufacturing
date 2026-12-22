@@ -50,6 +50,54 @@ Startup catch-up is deterministic through `Projector.catch_up`. A process
 restart must retain the applied-event ledger and source revision in the runtime
 database; the migration is intentionally not destructive.
 
+### Authenticated retained-history rebuild — CHG-133 / WP-TWIN-004
+
+`twin-rebuild` uses the exact `cap-twin` client-credentials grant
+`core:event-history:read` at the `manufacturing-core` audience. It pages the
+Core-owned retained outbox through `core.event-history.v1`; Twin receives no
+Core database credential. Each replay is bound to an explicit world, run and
+branch. Original event envelopes are passed to the existing projector without
+rewriting event identity or provenance.
+
+Run inside the supported demo runtime container, with the normal `demo-twin.env`
+service credentials loaded:
+
+```text
+twin-rebuild --mode full --world-id DEMO-WORLD \
+  --simulation-run-id <current-run-id> --branch-id PRIMARY
+```
+
+The command holds the exact Twin projection advisory lock so live delivery cannot
+interleave with historical replay. The persisted projection remains `STALE` and
+must not be served as current until every page through the fixed Core replay
+boundary has been applied and the no-gap check passes. If a full replay stops
+after a durable page prefix, use `--mode partial` to resume after the persisted
+Core event identity. Partial catch-up rejects unresolved projection gaps; use a
+full replay to reconstruct a gapped projection. An interrupted/failed command
+leaves the projection stale. It does not call Automation or any live side-effect
+consumer.
+
+AV-SCEN-08 exercises both modes in sequence inside the same isolated supported
+runtime. Supply the exact world, run and branch selected for the recovery drill:
+
+```text
+bash /app/tools/demo-runtime/scripts/av_scen_08.sh DEMO-WORLD <current-run-id> PRIMARY
+```
+
+The script prints one JSON report for the full rebuild and one for partial
+catch-up. Keep both reports with the run's ordinary evidence record; neither
+report by itself certifies the benchmark-scale recovery target.
+
+```text
+twin-rebuild --mode partial --world-id DEMO-WORLD \
+  --simulation-run-id <current-run-id> --branch-id PRIMARY
+```
+
+The printed JSON reports mode, exact scope, events seen/applied, checkpoint,
+final event identity and elapsed time. AV-SCEN-08 and benchmark-scale NFR-REC-008
+recovery duration still require the supported runtime and retained benchmark
+dataset; component tests do not establish those acceptance results.
+
 ## SchedulingSnapshot query
 
 `TwinQueryAPI.get_scheduling_snapshot_v1` exposes the read-only, versioned

@@ -44,6 +44,9 @@ from jsonschema import Draft202012Validator
 ISSUER = "http://keycloak:8080/realms/cap-platform"
 JWKS_URL = f"{ISSUER}/protocol/openid-connect/certs"
 AUDIENCE = "hitl-approval-service"
+CORE_SCHEDULE_FACTS_AUDIENCE = "approval-authority"
+CORE_SCHEDULE_FACTS_CLIENT = "cap-core-schedule-activation-facts-reader"
+CORE_SCHEDULE_FACTS_SCOPE = "hitl:approval:read"
 ACTOR_ISSUER = "operations-bff"
 
 
@@ -147,6 +150,7 @@ def _require_actor(
 def create_app(
     *,
     service_verifier: ServiceTokenVerifier,
+    core_schedule_facts_verifier: ServiceTokenVerifier | None = None,
     actor_verifier: ActorContextVerifier,
     database_url: str,
     contract_root: Path,
@@ -215,6 +219,24 @@ def create_app(
         json.loads(
             (
                 contract_root / "v1" / "approval-requests-query.v1.schema.json"
+            ).read_text()
+        )
+    )
+    schedule_approval_query_schema = Draft202012Validator(
+        json.loads(
+            (
+                contract_root
+                / "v1"
+                / "schedule-approval-decision-query.request.v1.schema.json"
+            ).read_text()
+        )
+    )
+    schedule_approval_response_schema = Draft202012Validator(
+        json.loads(
+            (
+                contract_root
+                / "v1"
+                / "schedule-approval-decision-query.response.v1.schema.json"
             ).read_text()
         )
     )
@@ -368,6 +390,153 @@ def create_app(
             _timestamp(row[9]),
         )
         return _validate_response(request_response_schema, response)
+
+    @app.get("/internal/v1/schedule-approval-decision-facts/{approval_request_id}")
+    async def read_schedule_approval_decision_facts(
+        approval_request_id: str,
+        expires_at: datetime,
+        proposal_id: str = Query(min_length=1, max_length=256),
+        proposal_revision: str = Query(min_length=1, max_length=256),
+        schedule_id: str = Query(min_length=1, max_length=256),
+        schedule_revision: str = Query(min_length=1, max_length=256),
+        world_id: str = Query(min_length=1, max_length=256),
+        run_id: str = Query(min_length=1, max_length=256),
+        branch_id: str = Query(min_length=1, max_length=256),
+        policy_revision: str = Query(min_length=1, max_length=256),
+        authorization: str | None = Header(default=None),
+        conn: ApprovalConnection = Depends(connection),  # noqa: B008 - connection is scoped to app creation
+    ) -> dict[str, Any]:
+        """Read one exact persisted L3 decision for Core activation only.
+
+        The Core reader cannot list requests, create them, decide them, verify
+        them for another consumer, or consume them. Query selectors are checked
+        against the immutable stored binding and never supply approval facts.
+        """
+        if core_schedule_facts_verifier is None:
+            raise HTTPException(503, detail="schedule approval reader is unavailable")
+        principal = _require_service(
+            core_schedule_facts_verifier,
+            authorization,
+            client=CORE_SCHEDULE_FACTS_CLIENT,
+            scope=CORE_SCHEDULE_FACTS_SCOPE,
+        )
+        if principal.scopes != frozenset({CORE_SCHEDULE_FACTS_SCOPE}):
+            raise HTTPException(403, detail="schedule approval read scope denied")
+        if expires_at.tzinfo is None or expires_at.utcoffset() != UTC.utcoffset(None):
+            raise HTTPException(422, detail="approval expiry must be UTC")
+        query = {
+            "schema_version": "hitl.schedule-approval-decision-query.request.v1",
+            "approval_request_id": approval_request_id,
+            "proposal_id": proposal_id,
+            "proposal_revision": proposal_revision,
+            "schedule_id": schedule_id,
+            "schedule_revision": schedule_revision,
+            "world_id": world_id,
+            "run_id": run_id,
+            "branch_id": branch_id,
+            "policy_revision": policy_revision,
+            "expires_at": expires_at.isoformat(),
+        }
+        if list(schedule_approval_query_schema.iter_errors(query)):
+            raise HTTPException(422, detail="schedule approval query is invalid")
+        row = await PostgresApprovalRequestStore(conn).get(approval_request_id)
+        if row is None or len(row) != 10:
+            raise HTTPException(404, detail="schedule approval request not found")
+        binding = _json_object(row[4])
+        authority = _object(binding.get("authority"), "authority")
+        bound_expiry = binding.get("expires_at")
+        try:
+            parsed_bound_expiry = (
+                datetime.fromisoformat(bound_expiry.replace("Z", "+00:00"))
+                if isinstance(bound_expiry, str)
+                else None
+            )
+        except ValueError:
+            parsed_bound_expiry = None
+        exact_binding = (
+            binding.get("action_type") == "ActivateSchedule@v1"
+            and binding.get("action_proposal_id") == proposal_id
+            and binding.get("proposal_revision") == proposal_revision
+            and binding.get("schedule_candidate_id") == schedule_id
+            and binding.get("target_revision") == schedule_revision
+            and binding.get("world_id") == world_id
+            and binding.get("run_id") == run_id
+            and binding.get("branch_id") == branch_id
+            and binding.get("policy_version") == policy_revision
+            and authority.get("policy_version") == policy_revision
+            and parsed_bound_expiry is not None
+            and parsed_bound_expiry.tzinfo is not None
+            and parsed_bound_expiry.utcoffset() == UTC.utcoffset(None)
+            and parsed_bound_expiry == expires_at
+            and _timestamp(row[9]) == expires_at
+        )
+        if not exact_binding:
+            raise HTTPException(404, detail="schedule approval request not found")
+        decision_rows = await conn.execute(
+            """SELECT r.record_json, i.idempotency_key
+               FROM audit.approval_records AS r
+               JOIN audit.approval_decision_idempotency AS i
+                 ON i.approval_record_id = r.approval_record_id
+               WHERE r.approval_request_id = %s
+               ORDER BY r.recorded_at, r.approval_record_id""",
+            (approval_request_id,),
+        )
+        persisted_rows = [row async for row in decision_rows]
+        decisions = [_decision_view(item) for item in persisted_rows]
+        consumed_rows = await conn.execute(
+            "SELECT 1 FROM audit.approval_consumptions WHERE approval_request_id = %s",
+            (approval_request_id,),
+        )
+        consumed = await consumed_rows.fetchone() is not None
+        if (
+            consumed
+            or len(persisted_rows) != 1
+            or len(decisions) != 1
+            or _request_status(binding, decisions, False, _timestamp(row[9]))
+            != "APPROVED"
+        ):
+            raise HTTPException(409, detail="schedule approval is not current")
+        record = _json_object(persisted_rows[0][0])
+        actor = _object(record.get("actor"), "actor")
+        policy = _object(record.get("policy"), "policy")
+        timestamps = _object(record.get("timestamps"), "timestamps")
+        decision = decisions[0]
+        approved_at = timestamps.get("decided_at")
+        if (
+            decision.get("decision") != "APPROVED"
+            or decision.get("approver_role") != "MANUFACTURING_OPERATIONS"
+            or actor.get("actor_type") != "HUMAN"
+            or actor.get("principal_id") != decision.get("approver_id")
+            or policy.get("version") != policy_revision
+            or decision.get("approval_request_id") != approval_request_id
+            or not isinstance(approved_at, str)
+            or decision.get("approver_id") == row[1]
+        ):
+            raise HTTPException(409, detail="schedule approval authority is invalid")
+        response = {
+            "schema_version": "hitl.schedule-approval-decision-query.response.v1",
+            "approval_id": approval_request_id,
+            "request_revision": 1,
+            "binding_sha256": row[6],
+            "status": "APPROVED",
+            "proposal_id": proposal_id,
+            "proposal_revision": proposal_revision,
+            "schedule_id": schedule_id,
+            "schedule_revision": schedule_revision,
+            "world_id": world_id,
+            "run_id": run_id,
+            "branch_id": branch_id,
+            "policy_revision": policy_revision,
+            "requester_id": row[1],
+            "approver_id": decision["approver_id"],
+            "approver_role": decision["approver_role"],
+            "authenticated": True,
+            "human": True,
+            "approved_at": decision["decided_at"],
+            "expires_at": _timestamp(row[9]).isoformat(),
+            "decision_id": decision["decision_id"],
+        }
+        return _validate_response(schedule_approval_response_schema, response)
 
     @app.get("/internal/v1/approval-requests")
     async def list_requests(
@@ -880,6 +1049,12 @@ def app_from_environment() -> FastAPI:
         ),
         keys=JwksKeySource(jwks_url),
     )
+    core_schedule_facts_verifier = ServiceTokenVerifier(
+        issuer=idp_issuer,
+        audience=CORE_SCHEDULE_FACTS_AUDIENCE,
+        allowed_clients=frozenset({CORE_SCHEDULE_FACTS_CLIENT}),
+        keys=JwksKeySource(jwks_url),
+    )
     actor_verifier = ActorContextVerifier(
         issuer=ACTOR_ISSUER,
         idp_issuer=idp_issuer,
@@ -893,6 +1068,7 @@ def app_from_environment() -> FastAPI:
     )
     return create_app(
         service_verifier=service_verifier,
+        core_schedule_facts_verifier=core_schedule_facts_verifier,
         actor_verifier=actor_verifier,
         database_url=database_url,
         contract_root=root,

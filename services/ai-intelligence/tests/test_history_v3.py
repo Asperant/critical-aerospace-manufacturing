@@ -3,14 +3,18 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
 from ai_intelligence.predictive.history_v3 import (
     HistoryV3Error,
     build_m2_dataset_from_history_v3,
+    history_v3_validation_summary,
     load_history_v3_export,
     m2_binding_gaps,
+    m2_split_manifest_id_for_export,
     m3_binding_gaps,
 )
 
@@ -19,7 +23,6 @@ FIXTURE = (
     ROOT
     / "services/manufacturing-simulator/contracts/v3/operational-history-export.contract-test.json"
 )
-PUBLISHED_M2_EXPORT = ROOT / "evidence/WP-SIM-007/history-export-20261219-001"
 
 
 def _canonical(document: object) -> bytes:
@@ -92,6 +95,81 @@ def test_loads_exact_v3_manifest_and_jsonl_without_inventing_bindings(
     assert "M3_AUTHENTICATED_VISION_JOIN_REQUIRED" in m3_binding_gaps(export)
 
 
+def test_m2_split_manifest_id_is_bound_to_exact_export_manifest(
+    tmp_path: Path,
+) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    first_dir = tmp_path / "first"
+    second_dir = tmp_path / "second"
+    first_dir.mkdir()
+    second_dir.mkdir()
+    first = load_history_v3_export(_write_export(first_dir, [_record(run)]))
+    second_record = _record(run)
+    event = second_record["event"]
+    assert isinstance(event, dict)
+    event["attributes"] = {"test_variant": "two"}
+    second = load_history_v3_export(_write_export(second_dir, [second_record]))
+
+    assert m2_split_manifest_id_for_export(first) == (
+        f"m2-history-v3-{first.manifest_sha256[:16]}"
+    )
+    assert m2_split_manifest_id_for_export(first) != (
+        m2_split_manifest_id_for_export(second)
+    )
+
+
+def test_validation_summary_reports_byte_hashes_exact_run_context_and_binding_gaps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    export_dir = _write_export(tmp_path, [_record(run)])
+    event_bytes = (export_dir / "events.jsonl").read_bytes()
+    manifest_bytes = (export_dir / "manifest.json").read_bytes()
+
+    summary = history_v3_validation_summary(export_dir)
+
+    assert summary["schema_validation"] == "PASS"
+    assert summary["manifest_sha256"] == hashlib.sha256(manifest_bytes).hexdigest()
+    assert summary["event_history_sha256"] == hashlib.sha256(event_bytes).hexdigest()
+    assert summary["record_count"] == 1
+    assert summary["run_count"] == 1
+    assert summary["m2_binding_ready"] is False
+    assert summary["training_eligibility"] == "NOT_ASSESSED_BY_SCHEMA_VALIDATION"
+    run_summary = summary["runs"][0]
+    assert run_summary["world_id"] == run["world_id"]
+    assert run_summary["branch_id"] == run["branch_id"]
+    assert run_summary["scenario_revision_sha256"] == run["scenario_revision_sha256"]
+    assert run_summary["simulation_run_id"] == run["simulation_run_id"]
+
+    namespace = runpy.run_path(
+        str(ROOT / "services/ai-intelligence/scripts/validate_history_v3_export.py")
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["validate_history_v3_export", "--export-dir", str(export_dir)],
+    )
+    assert namespace["main"]() == 0
+    cli_summary = json.loads(capsys.readouterr().out)
+    assert cli_summary["manifest_sha256"] == summary["manifest_sha256"]
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "validate_history_v3_export",
+            "--export-dir",
+            str(export_dir),
+            "--require-m2-bindings",
+        ],
+    )
+    assert namespace["main"]() == 2
+
+
 def test_rejects_duplicate_event_indexes_even_when_digests_are_consistent(
     tmp_path: Path,
 ) -> None:
@@ -116,18 +194,26 @@ def test_rejects_event_stream_tampering_before_contract_use(tmp_path: Path) -> N
         load_history_v3_export(tmp_path)
 
 
-def test_published_unbound_export_is_not_m2_eligible() -> None:
-    export = load_history_v3_export(PUBLISHED_M2_EXPORT)
+def test_unbound_contract_export_is_not_m2_eligible(tmp_path: Path) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    export = load_history_v3_export(_write_export(tmp_path, [_record(run)]))
 
-    assert len(export.records) == 24
+    assert len(export.records) == 1
     assert export.manifest["core_binding_status"] == "UNBOUND"
     assert m2_binding_gaps(export) == ("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING",)
     assert "M3_SERIALIZED_COMPONENT_HISTORY_MISSING" in m3_binding_gaps(export)
     assert "M3_AUTHENTICATED_VISION_JOIN_REQUIRED" in m3_binding_gaps(export)
 
 
-def test_m2_dataset_builder_rejects_unbound_source_before_training() -> None:
-    export = load_history_v3_export(PUBLISHED_M2_EXPORT)
+def test_m2_dataset_builder_rejects_unbound_contract_before_training(
+    tmp_path: Path,
+) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    export = load_history_v3_export(_write_export(tmp_path, [_record(run)]))
     with pytest.raises(
         HistoryV3Error,
         match="M2_BINDING_GAPS:M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING",
