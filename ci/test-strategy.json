@@ -2997,6 +2997,43 @@
       ]
     },
     {
+      "path": "services/manufacturing-simulator/tests/test_snapshot_fork.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-004",
+      "families": [
+        "TEST-SIM-SNAPSHOT",
+        "TEST-SIM-ISOLATION"
+      ],
+      "test_ids": [
+        "TEST-SIM-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_counterfactual_evaluation.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-006",
+      "families": [
+        "TEST-SCH-COUNTERFACTUAL"
+      ],
+      "test_ids": [
+        "TEST-SCH-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
       "path": "services/automation/tests/test_workflow_history.py",
       "owner": "Batu",
       "work_package": "WP-AUTO-006",

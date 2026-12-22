@@ -3,7 +3,7 @@
   "producers": [
     {
       "producer": "manufacturing-core",
-      "semantic_owner": "Asrın Dündar",
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
       "source_roots": [
         "services/manufacturing-core/contracts/"
       ],
@@ -82,7 +82,7 @@
     },
     {
       "producer": "ai-intelligence",
-      "semantic_owner": "Asrın Dündar",
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
       "source_roots": [
         "services/ai-intelligence/contracts/"
       ],
@@ -208,7 +208,7 @@
     },
     {
       "producer": "vision-service",
-      "semantic_owner": "Selman Özdemir",
+      "semantic_owner": "Selman \u00d6zdemir",
       "source_roots": [
         "services/vision-service/contracts/"
       ],
@@ -227,12 +227,17 @@
           "family": "vision.defect-cluster",
           "contract_type": "EVENT",
           "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority"
+        },
+        {
+          "family": "vision.inspection-observation-query",
+          "contract_type": "QUERY",
+          "authority_level": "READ_ONLY immutable Vision perception evidence; no image bytes, Oracle, Core mutation, disposition or label authority"
         }
       ]
     },
     {
       "producer": "hitl-approval-service",
-      "semantic_owner": "Asrın Dündar",
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
       "source_roots": [
         "packages/approval-audit/contracts/"
       ],
@@ -271,7 +276,7 @@
     },
     {
       "producer": "operations-bff",
-      "semantic_owner": "Yavuz Gümüş",
+      "semantic_owner": "Yavuz G\u00fcm\u00fc\u015f",
       "source_roots": [
         "services/operations-bff/contracts/"
       ],

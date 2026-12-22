@@ -1,0 +1,20 @@
+CHG-139:
+  title: Add authenticated Vision InspectionObservation read boundary and contract registry entry (WP-VIS-001)
+  trigger: Open WP-VIS-001 PR #603 was blocked by a CHG-120 collision and missing contract-registry fixture field, leaving DEP-068 (WP-AI-003) and M3 Vision reads (WP-ML-004) without a composable read boundary.
+  reason: Recover the authenticated FastAPI/read-only Postgres observation query endpoint, schema contracts, fixtures registration, /healthz readiness probe, and unit/contract tests under canonical CHG-139 without modifying existing dirty Vision worktrees.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-072
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Cross-owner Vision producer dependency resolution explicitly authorized by project lead in Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-VIS-001 Selman Özdemir) and Oracle/label exclusion guarantees remain unchanged.
+    - Requires cap-simulator-history-vision-reader and vision:inspection-observation:read scope with non-mutation read-only DB transaction.
+  affected_requirements: [FR-VIS-016]
+  affected_architecture: [NONE]

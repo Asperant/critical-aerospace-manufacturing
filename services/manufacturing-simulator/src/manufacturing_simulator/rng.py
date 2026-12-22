@@ -12,8 +12,10 @@ promise is made.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import StrEnum
 from types import MappingProxyType
+from typing import Any
 
 import numpy as np
 
@@ -96,3 +98,42 @@ class RandomnessManager:
             return StreamName(name)
         except ValueError:
             raise UnknownStreamError(f"unknown random stream: {name!r}") from None
+
+    def export_states(self) -> dict[str, dict[str, Any]]:
+        """Return JSON-ready PCG64 bit-generator state for every instantiated stream."""
+        exported: dict[str, dict[str, Any]] = {}
+        for name, generator in sorted(
+            self._streams.items(), key=lambda item: item[0].value
+        ):
+            raw = generator.bit_generator.state
+            state_obj = raw["state"]
+            exported[name.value] = {
+                "bit_generator": str(raw["bit_generator"]),
+                "has_uint32": int(raw["has_uint32"]),
+                "uinteger": int(raw["uinteger"]),
+                "state": {
+                    "state": int(state_obj["state"]),
+                    "inc": int(state_obj["inc"]),
+                },
+            }
+        return exported
+
+    def restore_states(self, states: Mapping[str, Mapping[str, Any]]) -> None:
+        """Restore named stream states cleanly without sharing mutable generators."""
+        self._streams.clear()
+        for name, saved in states.items():
+            key = self._resolve(name)
+            sequence = np.random.SeedSequence(
+                entropy=self._master_seed, spawn_key=(STREAM_IDS[key],)
+            )
+            bit_gen = np.random.PCG64(sequence)
+            bit_gen.state = {
+                "bit_generator": str(saved["bit_generator"]),
+                "state": {
+                    "state": int(saved["state"]["state"]),
+                    "inc": int(saved["state"]["inc"]),
+                },
+                "has_uint32": int(saved["has_uint32"]),
+                "uinteger": int(saved["uinteger"]),
+            }
+            self._streams[key] = np.random.Generator(bit_gen)
