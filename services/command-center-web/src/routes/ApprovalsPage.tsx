@@ -35,10 +35,10 @@ export function ApprovalsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    detailRequestId.current += 1;
-    setDetail(null);
-    setDetailLoading(false);
     const loadData = async () => {
+      detailRequestId.current += 1;
+      setDetail(null);
+      setDetailLoading(false);
       setStatus("loading");
       setError(null);
       setDetail(null);
