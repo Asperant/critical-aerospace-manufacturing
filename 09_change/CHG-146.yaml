@@ -1,66 +1,41 @@
 CHG-146:
-  title: Add model-local run identity and observation ordering to the Simulator
-  trigger: Review finding from the facility-state integration requests; the operational model has no run or branch identity, no per-machine revision and no ordering of observations.
-  reason: A later producer boundary cannot bind or order simulated physical facts that carry no execution identity or comparable ordering.
+  title: Add actor-bound read-only lookup for persisted AI AgentRuns
+  trigger: WP-AI-003 persists authenticated AgentRuns but exposes no read-only query for an owning user or consuming WP-UI-004.
+  reason: Allow the authenticated BFF to retrieve one persisted AI run and its output under the exact actor/world/run/branch binding without granting creation, proposal execution, Core mutation, approval, dispatch, or protected-action authority. Validate an output marked as ai.root-cause-assessment.v1 against its existing schema and the queried world; this change does not produce RCA assessments.
   class: C2
   review_risk_class: CR-2
-  raised_in: S7
-  raised_on: 2026-12-11
-  owner: Batuhan
-  application_control_item: WP-SIM-006
+  raised_in: Campaign 02
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: WP-AI-003
   required_human_approvals: 0
   reviewers: []
-  decision: APPROVED_WITH_CONDITIONS
-  status: APPROVED_WITH_CONDITIONS
-  human_decision_basis: >-
-    The accountable Simulator owner approved the exact WP-SIM-006 plan, which asked for this decision explicitly, through the
-    supervisor plan gate 5a560be4-25ba-4cd5-913c-52504c3daf5a at 2026-12-11T17:29:30Z (plan SHA-256
-    2830301951cee94a666f376e60b2a80353015bcc0cf9cf5fad41e20afbdabbc2; approval payload SHA-256
-    c1d04d0ee588bddbc7e831a4eda2f5e86783bc06d0764eec8040b15417404d5f). It is not a decision of any other owner.
-  decision_basis: >-
-    Approved question, verbatim: "Batuhan accountable Simulator owner olarak bu sınırlı Draft A’yı C2/CR2
-    APPROVED_WITH_CONDITIONS olarak ve PRIMARY-only model uygulama planını açıkça onaylıyor musunuz? Ortak J1–J10/DraftB,
-    global run registry ve public contract kapsam dışı."
-  scope:
-    - Model-local run identity supplied by the caller, kept outside the scenario and configuration digests and event payloads.
-    - A branch supplied explicitly, PRIMARY only; any other branch or fork is refused before effects.
-    - An opaque per-equipment revision over exposed equipment state, assignment and waiting-maintenance changes, compared for equality only.
-    - A numeric observation sequence per world, run and branch, advanced once per kernel event that changes exposed content, never by a read and never by hidden health alone.
-    - The existing waiting-maintenance flag shown in a model-local observation; time stays integer simulation ticks with a unit.
-    - The three current callers (Demo Lab `_simulator_run` and `_quality_simulator`, and `scripts/demo_flow.py::_run_simulator`) pass the fresh run identifier and `PRIMARY` branch they already create, and already hand to the physical snapshot, to the facility at construction. No other caller, identity source or default is added.
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by the project lead in the Campaign 02 continuation dated 2026-12-22; development reviews remain advisory with zero approvals under CHG-018.
   conditions:
-    - No default or implicit run or branch identity, and none derived from time, seed or configuration.
-    - No global uniqueness guarantee. Refusing a reused run identity stays a launcher obligation that is not yet bound.
-    - Model metadata establishes no cross-service trust and authorizes nothing.
-    - Dispatch state_revision, lot revision, event and random-stream order and replay behaviour are unchanged.
-    - Run identity is not a new source: the callers reuse the value already created for the physical snapshot, so the two cannot differ.
-    - The published SIM-006 exposure, ports and contracts and the SIM-003 physical view stay backward compatible.
-    - No health or Oracle field is exposed and no UTC epoch or effective time is fabricated.
-    - Excluded and pending other owners' decisions - public observation contract and transport, Core, Twin and BFF adapters, maintenance_state mapping, correspondence, authorization events, trusted identity and the parent-fork record.
-  affected_requirements: [FR-SIM-013, FR-SIM-014]
-  affected_architecture: [ARCH-SIM-ENGINE, ARCH-WORLD-ISOLATION]
+    - Add exact ai:agent-run:read at audience ai-intelligence-service, optional only for cap-operations-bff.
+    - Keep the browser-facing route GET /v1/ai/agent-runs/{agent_run_id} and the internal AI route GET /v1/agent-runs/{agent_run_id}; require exact run_id and branch_id query bindings and use the BFF-configured world.
+    - Derive actor subject and roles only from a live BFF session and a short-lived audience-bound assertion; never accept browser identity or role fields.
+    - AI read authorization must compare asserted subject, world, run and branch to the persisted AgentRun row before returning its output; missing or mismatched rows return a generic not-found response.
+    - Return the existing ai.application-run.v1 envelope without changing its semantics. Preserve generic persisted output. If output carries ai.root-cause-assessment.v1, validate its schema and world binding before returning it; this read path does not create an RCA assessment producer.
+    - Reconcile only the exact already-approved CHG-107 BFF AI-create and HITL read/decide scopes plus the new AI read scope, preserving the existing CHG-114 Core order-query read scope.
+    - Reconcile the separate CHG-118 cap-ai-core-reader identity and its exact core:order-query:read scope, preserving the existing cap-ai-intelligence scope until the CHG-138 remove_optional_scopes_after_verified barrier has fresh successful live read-back. Then remove only that exact legacy scope and preserve canonical CHG-100 cap-twin grants. Keep the Core-reader and Twin credentials distinct from the AI AgentRun caller. No live read-back is claimed by this change.
+    - Plumb the dedicated Core-reader client secret through the canonical stack secret writer and identity inventory; do not expose it to browser or BFF. Retain the existing cap-ai-intelligence Core scope until CHG-138 verified read-back succeeds.
+    - No wildcard or protected-execution scope may be added.
+    - The BFF scope catalog and live Keycloak claims must be verified before runtime integration acceptance; this change approval alone does not establish live identity-provider readback.
+  affected_requirements: [FR-AI-005, FR-AI-006, FR-AI-007, FR-AI-008, FR-UI-004, FR-SEC-002]
+  affected_architecture: [ARCH-AI-ORCH, ARCH-EDGE-WEB, ARCH-SEC-IDP, ARCH-SEC-AUTHZ]
   affected_contracts:
-    - NONE - no registered or published contract changes.
-  affected_work_packages: [WP-SIM-006, WP-SIM-003]
-  affected_dependencies:
-    - NONE - no dependency edge, readiness or stage changes.
-  affected_evidence: [TEST-SIM-KERNEL, TEST-SIM-DETERMINISM, TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION]
-  evidence_staleness:
-    question_answered: true
-    stale: []
-    unaffected:
-      - Dispatch, replay and published-contract evidence, because their inputs, outputs and revision rules do not change.
-    rerun_required:
-      - Simulator suite including dispatch and replay.
-  security_authority_impact: NONE for identity, credentials, authority policy, Oracle isolation and audit. The new identifiers are unauthenticated model metadata.
-  risks:
-    - A consumer could treat a caller-supplied run identity as trusted or globally unique.
-    - A mutation path that bypasses tracking would leave the observation stale.
-  rollout: Additive. The model stays inactive unless a caller supplies an observation scope; the three named demo callers do. No service, host or contract activation.
-  rollback: Revert the model additions; no data, contract or canonical state is migrated.
-  required_rerun: [Simulator tests, static and contract checks, trace validation]
-  release_obligation: >-
-    docs/09 requires a new ReleaseManifest at IMPLEMENTED for C2. The release workflow builds it for the merged main
-    revision (the Simulator is in the demo-runtime image). It does not exist yet.
-  documentation_updates: [09_change/CHG-146.yaml, 09_change/change_requests.csv, services/manufacturing-simulator/README.md]
-  freeze_context: PRE_M6
+    - id: ai.application-run.v1
+      compatibility: EXISTING_RESPONSE_REUSED_BY_ADDITIVE_READ_ONLY_ROUTE
+    - id: ai.root-cause-assessment.v1
+      compatibility: EXISTING_PERSISTED_OUTPUT_REUSED_WITHOUT_AUTHORITY_CHANGE
+  affected_work_packages: [WP-AI-003, WP-UI-004]
+  security_authority_impact: Adds a distinct BFF-to-AI read capability and actor-bound read path. AI remains READ/SIMULATE/PROPOSE only. The lookup cannot create runs or execute protected actions.
+  required_verification:
+    - Correct BFF subject/world/run/branch returns only the exact persisted AgentRun.
+    - Anonymous, wrong service scope, wrong subject, world, run or branch, malformed assertion and unknown run are rejected without disclosing foreign-run existence.
+    - Structured INSUFFICIENT_EVIDENCE, conflicts and source gaps remain output data and are not converted into negative evidence or mutation authority.
+    - Current-head CI, contract/auth negative tests, exact Keycloak catalog verification and live authenticated runtime readback.
+  limitations: This change does not produce RCA assessments or establish a live Keycloak readback, live Core/Twin composition, accepted RCA quality, WP-UI-004 completion, or WP DONE.

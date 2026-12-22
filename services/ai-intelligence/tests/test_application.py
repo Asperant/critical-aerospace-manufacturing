@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from ai_intelligence.application import (
     CLIENT_ID,
     POLICY_VERSION,
     SERVICE_AUDIENCE,
+    SERVICE_READ_SCOPE,
     SERVICE_SCOPE,
     TOOLSET_VERSION,
     AgentRunApplication,
@@ -20,6 +22,7 @@ from ai_intelligence.application import (
     create_app,
 )
 from ai_intelligence.orchestrator import DeterministicOrchestrator
+from ai_intelligence.root_cause_assessment import build_assessment
 from ai_intelligence.tool_registry import ToolRegistry
 from cap_service_auth import (
     ActorContextSigner,
@@ -99,6 +102,19 @@ class MemoryStore:
             failure_code=values["failure_code"],
         )
         self.rows[record.agent_run_id] = record
+        return record
+
+    async def get_authorized(self, **values: Any) -> AgentRunRecord | None:
+        record = self.rows.get(values["agent_run_id"])
+        if record is None:
+            return None
+        binding = self.last_binding
+        if any(
+            binding.get(key) != value
+            for key, value in values.items()
+            if key != "agent_run_id"
+        ):
+            return None
         return record
 
 
@@ -343,3 +359,156 @@ def test_http_surface_returns_safe_error_and_accepts_authenticated_baseline() ->
     assert result["schema_version"] == "ai.application-run.v1"
     assert result["state"] == "COMPLETED"
     assert result["output"]["behavior_mode"] == "DETERMINISTIC_NON_LLM"
+
+
+def test_persisted_read_requires_exact_scope_and_actor_world_run_branch_binding() -> (
+    None
+):
+    app, _store, signer = application()
+    body = invocation()
+    result = _invoke(app, body, signer=signer)
+    # Invocation itself needs create; replace the verifier with the read-only exact scope.
+    object.__setattr__(
+        app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE}))
+    )
+    assertion = _actor_assertion(signer, body)
+
+    record = asyncio.run(
+        app.read(
+            result.agent_run_id,
+            world_id=body["world_id"],
+            run_id=body["run_id"],
+            branch_id=body["branch_id"],
+            correlation_id=body["correlation_id"],
+            authorization="Bearer valid-service-token",
+            actor_assertion=assertion,
+            traceparent=TRACEPARENT,
+        )
+    )
+    assert record.output == result.output
+
+    for field, value in (
+        ("world_id", "OTHER-WORLD"),
+        ("run_id", "OTHER-RUN"),
+        ("branch_id", "OTHER-BRANCH"),
+    ):
+        other_context = dict(body, **{field: value})
+        with pytest.raises(AgentRunStoreError, match="RUN_NOT_FOUND"):
+            asyncio.run(
+                app.read(
+                    result.agent_run_id,
+                    world_id=other_context["world_id"],
+                    run_id=other_context["run_id"],
+                    branch_id=other_context["branch_id"],
+                    correlation_id=other_context["correlation_id"],
+                    authorization="Bearer valid-service-token",
+                    actor_assertion=_actor_assertion(signer, other_context),
+                    traceparent=TRACEPARENT,
+                )
+            )
+
+
+def test_persisted_read_denies_create_scope_and_hides_other_actor() -> None:
+    app, _store, signer = application()
+    body = invocation()
+    result = _invoke(app, body, signer=signer)
+    with pytest.raises(AgentRunStoreError, match="AUTHORIZATION_DENIED"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, body),
+                traceparent=TRACEPARENT,
+            )
+        )
+
+
+def test_persisted_read_validates_typed_rca_schema_and_world_binding() -> None:
+    app, store, signer = application()
+    body = invocation()
+    result = _invoke(app, body, signer=signer)
+    object.__setattr__(
+        app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE}))
+    )
+    assessment = build_assessment(
+        incident_id="CASE-1",
+        world_id=body["world_id"],
+        base_revision="revision-1",
+        evidence=(),
+        hypotheses=(),
+        evidence_gaps=(
+            {
+                "source_type": "VISION_OBSERVATION",
+                "status": "UNAVAILABLE",
+                "reason": "Source query unavailable",
+            },
+        ),
+        created_at=datetime(2026, 12, 22, tzinfo=UTC),
+    )
+    stored = store.rows[result.agent_run_id]
+    store.rows[result.agent_run_id] = replace(stored, output=assessment)
+
+    record = asyncio.run(
+        app.read(
+            result.agent_run_id,
+            world_id=body["world_id"],
+            run_id=body["run_id"],
+            branch_id=body["branch_id"],
+            correlation_id=body["correlation_id"],
+            authorization="Bearer valid-service-token",
+            actor_assertion=_actor_assertion(signer, body),
+            traceparent=TRACEPARENT,
+        )
+    )
+    assert record.output == assessment
+
+    store.rows[result.agent_run_id] = replace(
+        stored,
+        output={**assessment, "world_id": "OTHER-WORLD"},
+    )
+    with pytest.raises(AgentRunStoreError, match="PERSISTENCE_UNAVAILABLE"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, body),
+                traceparent=TRACEPARENT,
+            )
+        )
+
+    object.__setattr__(
+        app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE}))
+    )
+    foreign_signer_verifier, foreign_signer = _actor_pair()
+    object.__setattr__(app, "actor_verifier", foreign_signer_verifier)
+    foreign_assertion = foreign_signer.issue(
+        subject="operator-2",
+        roles=("MAINTENANCE_READ_ONLY",),
+        authenticated_at=datetime.now(UTC) - timedelta(seconds=1),
+        audience="ai-intelligence-service",
+        world_id=body["world_id"],
+        run_id=body["run_id"],
+        branch_id=body["branch_id"],
+        correlation_id=body["correlation_id"],
+    )
+    with pytest.raises(AgentRunStoreError, match="RUN_NOT_FOUND"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=foreign_assertion,
+                traceparent=TRACEPARENT,
+            )
+        )

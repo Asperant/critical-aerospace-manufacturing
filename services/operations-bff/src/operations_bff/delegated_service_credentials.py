@@ -17,6 +17,7 @@ CLIENT_ID = "cap-operations-bff"
 TOKEN_URL = f"{CANONICAL_IDP_ISSUER}/protocol/openid-connect/token"
 SECRET_ENV = "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
 AI_RUN_SCOPE = "ai:agent-run:create"
+AI_RUN_READ_SCOPE = "ai:agent-run:read"
 HITL_READ_SCOPE = "hitl:approval:read"
 HITL_DECIDE_SCOPE = "hitl:approval:decide"
 
@@ -53,7 +54,7 @@ def _provider(scope: str, environ: Mapping[str, str]) -> BffScopedCredentials:
     return BffScopedCredentials(
         audience=(
             "ai-intelligence-service"
-            if scope == AI_RUN_SCOPE
+            if scope in {AI_RUN_SCOPE, AI_RUN_READ_SCOPE}
             else "hitl-approval-service"
         ),
         scope=scope,
@@ -71,6 +72,13 @@ def ai_run_credentials(
     environ: Mapping[str, str] = os.environ,
 ) -> BffScopedCredentials:
     return _provider(AI_RUN_SCOPE, environ)
+
+
+def ai_run_read_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> BffScopedCredentials:
+    """Bind the BFF to the exact persisted AI AgentRun read grant."""
+    return _provider(AI_RUN_READ_SCOPE, environ)
 
 
 def hitl_read_credentials(

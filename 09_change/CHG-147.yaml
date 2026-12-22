@@ -1,0 +1,66 @@
+CHG-147:
+  title: Add model-local run identity and observation ordering to the Simulator
+  trigger: Review finding from the facility-state integration requests; the operational model has no run or branch identity, no per-machine revision and no ordering of observations.
+  reason: A later producer boundary cannot bind or order simulated physical facts that carry no execution identity or comparable ordering.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-11
+  owner: Batuhan
+  application_control_item: WP-SIM-006
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED_WITH_CONDITIONS
+  status: APPROVED_WITH_CONDITIONS
+  human_decision_basis: >-
+    The accountable Simulator owner approved the exact WP-SIM-006 plan, which asked for this decision explicitly, through the
+    supervisor plan gate 5a560be4-25ba-4cd5-913c-52504c3daf5a at 2026-12-11T17:29:30Z (plan SHA-256
+    2830301951cee94a666f376e60b2a80353015bcc0cf9cf5fad41e20afbdabbc2; approval payload SHA-256
+    c1d04d0ee588bddbc7e831a4eda2f5e86783bc06d0764eec8040b15417404d5f). It is not a decision of any other owner.
+  decision_basis: >-
+    Approved question, verbatim: "Batuhan accountable Simulator owner olarak bu sınırlı Draft A’yı C2/CR2
+    APPROVED_WITH_CONDITIONS olarak ve PRIMARY-only model uygulama planını açıkça onaylıyor musunuz? Ortak J1–J10/DraftB,
+    global run registry ve public contract kapsam dışı."
+  scope:
+    - Model-local run identity supplied by the caller, kept outside the scenario and configuration digests and event payloads.
+    - A branch supplied explicitly, PRIMARY only; any other branch or fork is refused before effects.
+    - An opaque per-equipment revision over exposed equipment state, assignment and waiting-maintenance changes, compared for equality only.
+    - A numeric observation sequence per world, run and branch, advanced once per kernel event that changes exposed content, never by a read and never by hidden health alone.
+    - The existing waiting-maintenance flag shown in a model-local observation; time stays integer simulation ticks with a unit.
+    - The three current callers (Demo Lab `_simulator_run` and `_quality_simulator`, and `scripts/demo_flow.py::_run_simulator`) pass the fresh run identifier and `PRIMARY` branch they already create, and already hand to the physical snapshot, to the facility at construction. No other caller, identity source or default is added.
+  conditions:
+    - No default or implicit run or branch identity, and none derived from time, seed or configuration.
+    - No global uniqueness guarantee. Refusing a reused run identity stays a launcher obligation that is not yet bound.
+    - Model metadata establishes no cross-service trust and authorizes nothing.
+    - Dispatch state_revision, lot revision, event and random-stream order and replay behaviour are unchanged.
+    - Run identity is not a new source: the callers reuse the value already created for the physical snapshot, so the two cannot differ.
+    - The published SIM-006 exposure, ports and contracts and the SIM-003 physical view stay backward compatible.
+    - No health or Oracle field is exposed and no UTC epoch or effective time is fabricated.
+    - Excluded and pending other owners' decisions - public observation contract and transport, Core, Twin and BFF adapters, maintenance_state mapping, correspondence, authorization events, trusted identity and the parent-fork record.
+  affected_requirements: [FR-SIM-013, FR-SIM-014]
+  affected_architecture: [ARCH-SIM-ENGINE, ARCH-WORLD-ISOLATION]
+  affected_contracts:
+    - NONE - no registered or published contract changes.
+  affected_work_packages: [WP-SIM-006, WP-SIM-003]
+  affected_dependencies:
+    - NONE - no dependency edge, readiness or stage changes.
+  affected_evidence: [TEST-SIM-KERNEL, TEST-SIM-DETERMINISM, TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION]
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected:
+      - Dispatch, replay and published-contract evidence, because their inputs, outputs and revision rules do not change.
+    rerun_required:
+      - Simulator suite including dispatch and replay.
+  security_authority_impact: NONE for identity, credentials, authority policy, Oracle isolation and audit. The new identifiers are unauthenticated model metadata.
+  risks:
+    - A consumer could treat a caller-supplied run identity as trusted or globally unique.
+    - A mutation path that bypasses tracking would leave the observation stale.
+  rollout: Additive. The model stays inactive unless a caller supplies an observation scope; the three named demo callers do. No service, host or contract activation.
+  rollback: Revert the model additions; no data, contract or canonical state is migrated.
+  required_rerun: [Simulator tests, static and contract checks, trace validation]
+  release_obligation: >-
+    docs/09 requires a new ReleaseManifest at IMPLEMENTED for C2. The release workflow builds it for the merged main
+    revision (the Simulator is in the demo-runtime image). It does not exist yet.
+  documentation_updates: [09_change/CHG-147.yaml, 09_change/change_requests.csv, services/manufacturing-simulator/README.md]
+  freeze_context: PRE_M6

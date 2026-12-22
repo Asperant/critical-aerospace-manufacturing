@@ -157,6 +157,69 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/Error"
+  /v1/ai/agent-runs/{agent_run_id}:
+    get:
+      operationId: readAiAgentRun
+      summary: Read one persisted AI application run (Query)
+      description: >-
+        Session-authenticated read of one persisted run. The browser supplies
+        the exact simulation run and branch bindings; world_id is configured
+        and enforced server-side. The BFF forwards only its service identity
+        and a signed actor context to AI. A nested output is an RCA only when
+        its contract_version is ai.root-cause-assessment.v1, and the BFF
+        verifies the assessment world_id against the authenticated server-side
+        query binding. Other output remains opaque application data.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: agent_run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: run_id
+          in: query
+          required: true
+          description: Exact simulation run binding for the persisted record.
+          schema:
+            type: string
+            pattern: "\\S"
+        - name: branch_id
+          in: query
+          required: true
+          description: Exact branch binding for the persisted record.
+          schema:
+            type: string
+            pattern: "\\S"
+      responses:
+        "200":
+          description: Persisted AI application run; typed RCA output is schema validated.
+          content:
+            application/json:
+              schema:
+                $ref: "ai-agent-run-query.schema.json"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Persisted run was not found for the authenticated world binding.
+          content:
+            application/json:
+              schema:
+                $ref: "common.schema.json#/$defs/ErrorEnvelope"
+        "409":
+          description: Persisted run has not reached a terminal state.
+          content:
+            application/json:
+              schema:
+                $ref: "common.schema.json#/$defs/ErrorEnvelope"
+        "503":
+          $ref: "#/components/responses/Error"
   /v1/core/worlds/{world_id}/orders/{order_id}:
     get:
       operationId: getCoreOrderQuery

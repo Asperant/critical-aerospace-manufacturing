@@ -1,4 +1,4 @@
-"""Model-local run identity, revisions and ordering for physical facts (CHG-146).
+"""Model-local run identity, revisions and ordering for physical facts (CHG-147).
 
 A facility given an :class:`ObservationScope` can be observed: it numbers the changes
 of what it exposes so two observations of one world, run and branch can be ordered.
