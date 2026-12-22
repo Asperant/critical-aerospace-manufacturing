@@ -1,3 +1,5 @@
+import { fetchWithDeadline } from "../http/fetchWithDeadline";
+
 export interface ShowcaseTimelineItem {
   id: string;
   kind: string;
@@ -126,12 +128,16 @@ export async function fetchShowcase(
   const url = `${SHOWCASE_URL}?world_id=${encodeURIComponent(worldId)}&lot_id=${encodeURIComponent(lotId)}`;
   let response: Response;
   try {
-    response = await fetchImpl(url, {
-      signal,
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-    });
+    response = await fetchWithDeadline(
+      url,
+      {
+        signal,
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      },
+      fetchImpl,
+    );
   } catch {
     return { status: "unavailable" };
   }

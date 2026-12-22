@@ -1,3 +1,5 @@
+import { fetchWithDeadline } from "../http/fetchWithDeadline";
+
 import type {
   AttentionItem,
   ManufacturingOverviewResponse,
@@ -140,12 +142,16 @@ export async function fetchOverview(
   const url = `${OVERVIEW_URL}?${params.toString()}`;
   let response: Response;
   try {
-    response = await fetchImpl(url, {
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-      signal,
-    });
+    response = await fetchWithDeadline(
+      url,
+      {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal,
+      },
+      fetchImpl,
+    );
   } catch (error) {
     if (signal.aborted) throw error;
     throw new OverviewError("The BFF could not be reached");

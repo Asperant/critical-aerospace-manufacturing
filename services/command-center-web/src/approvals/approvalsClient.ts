@@ -4,6 +4,7 @@ import type {
   ApprovalDecisionRecordReceipt,
   Summary as GeneratedApprovalSummary,
 } from "../contract/generated";
+import { fetchWithDeadline } from "../http/fetchWithDeadline";
 
 export type ApprovalSummary = GeneratedApprovalSummary;
 export type ApprovalDetail = ApprovalCenterDetailResponse;
@@ -60,13 +61,17 @@ async function request<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetchImpl(url, {
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json", ...init?.headers },
-      signal,
-      ...init,
-    });
+    response = await fetchWithDeadline(
+      url,
+      {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json", ...init?.headers },
+        signal,
+        ...init,
+      },
+      fetchImpl,
+    );
   } catch (error) {
     if (signal.aborted) throw error;
     throw new ApprovalClientError("The approval service could not be reached");
