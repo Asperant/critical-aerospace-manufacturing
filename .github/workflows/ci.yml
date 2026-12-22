@@ -282,6 +282,10 @@ jobs:
         run: |
           uv run --project ci --locked python tools/profiles/profiles.py check
           uv run --project ci --locked python -m pytest tools/profiles/tests -q -p pytest_quarantine
+      - name: Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)
+        run: |
+          uv run --project ci --locked python tools/retention/retention.py check
+          uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -473,6 +477,7 @@ jobs:
           name: core-migration-status
           path: ${{ github.workspace }}/.ci-artifacts/core-migration-status.json
           if-no-files-found: error
+          retention-days: 30  # WP-OBJ-002 ci-artifacts class
       - name: Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)
         run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine
       - name: Twin counterfactual isolation (real PostgreSQL, WP-TWIN-005)
@@ -524,6 +529,7 @@ jobs:
           name: m1-mlflow-run-${{ github.sha }}
           path: .ci-artifacts/m1-mlflow-run.json
           if-no-files-found: ignore
+          retention-days: 30
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
           python3 ci/scripts/secret_scan.py \
