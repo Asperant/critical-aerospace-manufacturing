@@ -102,8 +102,10 @@ def oci_archive(
 
 
 def lock_tree(tmp_path: Path, demo: str) -> Path:
-    for image, (lock, _) in IMAGE_LOCKS.items():
-        target = tmp_path / lock
+    for image, registered in IMAGE_LOCKS.items():
+        if registered is None:
+            continue
+        target = tmp_path / registered[0]
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(demo if image == "demo-runtime" else "", encoding="utf-8")
     return tmp_path
@@ -118,8 +120,8 @@ def test_every_release_image_has_a_registered_lock() -> None:
         for i in json.loads((ROOT / "release/images.json").read_text())["images"]
     }
     assert set(IMAGE_LOCKS) == images
-    for lock, _ in IMAGE_LOCKS.values():
-        assert (ROOT / lock).is_file()
+    for registered in IMAGE_LOCKS.values():
+        assert registered is None or (ROOT / registered[0]).is_file()
 
 
 def test_oci_archive_attestation_is_read(tmp_path: Path) -> None:
@@ -236,7 +238,9 @@ def test_npm_production_packages_are_checked(tmp_path: Path) -> None:
         }
     )
     root = lock_tree(tmp_path, DEMO_LOCK)
-    (root / IMAGE_LOCKS["command-center-web"][0]).write_text(lock)
+    registered = IMAGE_LOCKS["command-center-web"]
+    assert registered is not None
+    (root / registered[0]).write_text(lock)
     ok, _ = verify(
         "command-center-web", [spdx(("react", "19.3.0", "pkg:npm/react@19.3.0"))], root
     )
@@ -345,3 +349,13 @@ def test_unreachable_osv_is_reported_unavailable_not_clean() -> None:
 
     report = os_vulnerability_report("mlflow", [spdx(("a", "1", DEB))], fetch)
     assert report["status"] == "UNAVAILABLE" and "severity_counts" not in report
+
+
+def test_an_image_without_a_repository_lock_needs_only_a_valid_sbom(
+    tmp_path: Path,
+) -> None:
+    assert IMAGE_LOCKS["ingress"] is None
+    problems, summary = verify("ingress", [spdx(("caddy", "2.11.1", None))], tmp_path)
+    assert problems == [] and summary["lock_coverage"] == "NOT_APPLICABLE"
+    problems, _ = verify("ingress", [], tmp_path)
+    assert problems and "no SPDX SBOM" in problems[0]

@@ -10,6 +10,14 @@
       "generator": "services/command-center-web/scripts/generate-contract-types.mjs",
       "sources": ["services/operations-bff/contracts/v1"],
       "check": {"cwd": "services/command-center-web", "command": ["npm", "run", "--silent", "contract:check"]}
+    },
+    {
+      "path": "services/command-center-web/src/contract/recoveryPlan.generated.ts",
+      "owner": "Asrın",
+      "runtime_required": true,
+      "generator": "services/command-center-web/scripts/generate-contract-types.mjs",
+      "sources": ["services/scheduler-service/contracts/v1/recovery-plan.v1.schema.json"],
+      "check": {"cwd": "services/command-center-web", "command": ["npm", "run", "--silent", "contract:check"]}
     }
   ]
 }

@@ -166,7 +166,7 @@ jobs:
                   "digest": digest,
                   "sbom": (
                       f"{os.environ['IMAGE']}@{digest} SPDX attestation (verified: document sha256:{s['sbom_sha256']}, "
-                      f"{s['packages']} packages, lock {s['lock']} {s['locked_packages_in_sbom']}/{s['locked_packages']})"
+                      f"{s['packages']} packages, " + (f"lock {s['lock']} {s['locked_packages_in_sbom']}/{s['locked_packages']})" if s['lock'] else "no repository lock: base image only)")
                   ),
                   "attestation": os.environ["ATTESTATION"],
               },

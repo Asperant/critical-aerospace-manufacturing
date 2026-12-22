@@ -35,10 +35,13 @@ import check_vulnerabilities as vulnerabilities
 ROOT = Path(__file__).resolve().parents[2]
 
 # The dependency lock whose packages each release image must list in its SBOM.
-IMAGE_LOCKS: Mapping[str, tuple[str, str]] = {
+# None: the image adds no repository-owned dependencies to its pinned upstream base
+# (its SBOM must still exist and be valid SPDX; lock coverage is NOT_APPLICABLE).
+IMAGE_LOCKS: Mapping[str, tuple[str, str] | None] = {
     "demo-runtime": ("infra/compose/demo-runtime/requirements.lock", "pypi"),
     "mlflow": ("infra/compose/mlflow/requirements.lock", "pypi"),
     "command-center-web": ("services/command-center-web/package-lock.json", "npm"),
+    "ingress": None,  # caddy:2.11.1-alpine pinned by digest; only a copied binary is added
 }
 
 ATTESTATION = "attestation-manifest"
@@ -273,7 +276,7 @@ def verify(
     problems: list[str] = []
     if image not in IMAGE_LOCKS:
         raise SbomUnavailable(
-            f"{image}: no dependency lock is registered for this image"
+            f"{image}: no dependency lock (or explicit None) is registered for this image"
         )
     if not documents:
         problems.append(f"{image}: the image carries no SPDX SBOM document")
@@ -284,7 +287,21 @@ def verify(
             )
         if not document.get("packages"):
             problems.append(f"{image}: an SPDX document lists no packages")
-    lock, kind = IMAGE_LOCKS[image]
+    registered = IMAGE_LOCKS[image]
+    if registered is None:
+        listed = sbom_packages(documents)
+        return problems, {
+            "image": image,
+            "documents": len(documents),
+            "spdx_versions": sorted({str(d.get("spdxVersion")) for d in documents}),
+            "packages": len({(n, v) for _, n, v in listed}),
+            "lock": None,
+            "lock_coverage": "NOT_APPLICABLE",
+            "locked_packages": 0,
+            "locked_packages_in_sbom": 0,
+            "missing": [],
+        }
+    lock, kind = registered
     try:
         locked = lock_packages((root / lock).read_text(encoding="utf-8"), kind)
     except (OSError, json.JSONDecodeError) as error:
@@ -353,7 +370,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     print(
         f"{args.image}: {summary['documents']} SPDX document(s), {summary['packages']} packages, "
-        f"lock coverage {summary['locked_packages_in_sbom']}/{summary['locked_packages']}"
+        + (
+            "lock coverage NOT_APPLICABLE (no repository-owned dependencies)"
+            if summary["lock"] is None
+            else f"lock coverage {summary['locked_packages_in_sbom']}/{summary['locked_packages']}"
+        )
     )
     if args.os_report_out:
         report = os_vulnerability_report(
