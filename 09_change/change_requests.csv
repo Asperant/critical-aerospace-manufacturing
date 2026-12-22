@@ -123,3 +123,4 @@ CHG-136,"Fix run-level canonical binding status in history export v3 and isolate
 CHG-137,"Implement WP-RES-001 experiment runner, ExperimentDefinition, HardwareProfile, and immutable RunManifest binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
 CHG-138,"Provision isolated Core, Twin, Vision, and schedule-activation read service identities (WP-SEC-002)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
 CHG-139,"Add authenticated Vision InspectionObservation read boundary and contract registry entry (WP-VIS-001)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-VIS-001
+CHG-140,"Add versioned Simulator world snapshot/fork isolation (WP-SIM-004) and Scheduler counterfactual evaluation (WP-SCH-006)",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SIM-004,WP-SCH-006"

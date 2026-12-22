@@ -1864,3 +1864,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
 
 `CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
+
+## CHG-140 — Simulator world snapshot/fork isolation and Scheduler counterfactual evaluation
+
+`CHG-140` implements `WP-SIM-004` (`services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py`) providing digest-verified `WorldSnapshotV1`, bit-identical `restore_world_snapshot`, `fork_isolated_world` with Common Random Numbers (`common_random_numbers=True`) or `seed_override`, strict `WorldScopeMismatchError` guards, and Oracle-field rejection; and `WP-SCH-006` (`services/scheduler-service/src/manufacturing_scheduler/counterfactual.py`) evaluating candidate `RecoveryPlan` schedules in isolated forked worlds and binding `CounterfactualStatus.AVAILABLE` metrics onto `Candidate.counterfactual`.
