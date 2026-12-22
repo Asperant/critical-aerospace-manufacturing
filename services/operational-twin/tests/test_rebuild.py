@@ -33,20 +33,20 @@ class _Store:
         self.calls = []
 
     def begin_rebuild(
-        self, _connection: Any, *, world_id: str, branch_id: str, full: bool
+        self, connection: Any, *, world_id: str, branch_id: str, full: bool
     ) -> str | None:
         self.calls.append(("begin", world_id, branch_id, full))
         return None if full else self.checkpoint
 
     def restore_projector(
-        self, _connection: Any, *, world_id: str, branch_id: str
+        self, connection: Any, *, world_id: str, branch_id: str
     ) -> Projector:
         return Projector(ProjectionState(world_id, branch_id))
 
     def apply(
         self,
-        _connection: Any,
-        _projector: Projector,
+        connection: Any,
+        projector: Projector,
         event: Any,
         *,
         keep_stale: bool,
@@ -54,9 +54,7 @@ class _Store:
         self.calls.append(("apply", event.event_id, keep_stale))
         return ApplyResult("PROCESSED", event.event_id, event.event_id, "STALE")
 
-    def finish_rebuild(
-        self, _connection: Any, *, world_id: str, branch_id: str
-    ) -> None:
+    def finish_rebuild(self, connection: Any, *, world_id: str, branch_id: str) -> None:
         self.calls.append(("finish", world_id, branch_id))
 
 

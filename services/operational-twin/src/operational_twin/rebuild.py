@@ -18,19 +18,19 @@ class RebuildStore(Protocol):
     consumer_scope: str
 
     def begin_rebuild(
-        self, _connection: Any, *, world_id: str, branch_id: str, full: bool
+        self, connection: Any, *, world_id: str, branch_id: str, full: bool
     ) -> str | None: ...
 
     def restore_projector(
-        self, _connection: Any, *, world_id: str, branch_id: str
+        self, connection: Any, *, world_id: str, branch_id: str
     ) -> Projector: ...
 
     def apply(
-        self, _connection: Any, _projector: Projector, event: Any, *, keep_stale: bool
+        self, connection: Any, projector: Projector, event: Any, *, keep_stale: bool
     ) -> ApplyResult: ...
 
     def finish_rebuild(
-        self, _connection: Any, *, world_id: str, branch_id: str
+        self, connection: Any, *, world_id: str, branch_id: str
     ) -> None: ...
 
 
