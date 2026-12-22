@@ -29,6 +29,8 @@
      "family_note": "Partition entity/group isolation, seed namespace governance and protocol-bound execution guard; no protected final benchmark is executed", "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_wp_res_002_experiment_runner.py", "owner": "Asrın", "work_package": "WP-RES-002", "families": ["TEST-DATA-SPLITLEAK"], "test_ids": [],
      "family_note": "Frozen protocol is loaded and validated before any executor is called; final partition negative-path only", "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
+    {"path": "ci/tests/test_wp_res_001_experiment_runner.py", "owner": "Yavuz", "work_package": "WP-RES-001", "families": ["TEST-EVAL-RUNNER"], "test_ids": [],
+     "family_note": "ExperimentDefinition, ReleaseManifest, EnvironmentManifest, HardwareProfile, RunManifest emission, non-owner CLI, and FINAL_TEST refusal", "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_ai_tool_contract.py", "owner": "Asrın", "work_package": "WP-AI-002", "families": ["TEST-AI-TOOLS", "TEST-AUTH-NEG", "TEST-SEC-AISURFACE"], "test_ids": ["TEST-AI-002-001"],
      "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
     {"path": "ci/tests/test_vision_inspection_observation_contract.py", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-EVT-SCHEMA"], "test_ids": ["TEST-VIS-001-001"],

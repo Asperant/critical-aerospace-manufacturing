@@ -1,1 +1,1 @@
-"""Research evaluation partition and seed governance utilities."""
+"""Research partition governance and experiment runner tooling."""
