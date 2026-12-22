@@ -144,7 +144,9 @@ describe("RootCauseAssessmentView", () => {
       "Telemetry indicates drift while the intermediate measurement remains within tolerance.",
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Open source record metrology:MEAS-81/ }),
+      screen.getByRole("button", {
+        name: /Open source record metrology:MEAS-81/,
+      }),
     );
     expect(onOpenEvidence).toHaveBeenCalledWith("metrology:MEAS-81");
   });
