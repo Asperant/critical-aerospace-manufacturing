@@ -53,6 +53,8 @@
         "tools/release/src"
       ]
     },
+    {"root": "tools/retention", "extraPaths": ["tools/retention", "packages/observability/src", "packages/artifacts/src"]},
+    {"root": "tools/profiles", "extraPaths": ["tools/profiles", "tools/retention"]},
     {
       "root": "services/manufacturing-simulator",
       "extraPaths": [

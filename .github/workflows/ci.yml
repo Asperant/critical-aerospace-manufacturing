@@ -39,7 +39,7 @@ jobs:
     outputs:
       integration: ${{ steps.scope.outputs.integration }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -123,8 +123,14 @@ jobs:
         run: uv run --project ci --locked python ci/scripts/check_architecture_boundaries.py
       - name: AI-reachable capability surface (WP-SEC-004)
         run: uv run --project ci --locked python ci/scripts/check_ai_capability_surface.py
+      - name: Supply-chain pins and runtime image locks (WP-CICD-004, NFR-REP-006)
+        run: |
+          uv run --project ci --locked python ci/scripts/check_supply_chain.py pins
+          uv run --project ci --locked python ci/scripts/check_supply_chain.py locks --check
+      - name: Known-vulnerability scan with disposition records (WP-CICD-004, NFR-SEC-002)
+        run: uv run --project ci --locked python ci/scripts/check_vulnerabilities.py --report ci-vulnerability-scan.json
       - name: Set up Node (version pinned in .node-version)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: services/command-center-web/.node-version
           cache: npm
@@ -132,6 +138,8 @@ jobs:
       - name: Frontend install (exact committed lockfile, no scripts)
         working-directory: services/command-center-web
         run: npm ci
+      - name: Generated client/contract registry and drift (WP-CICD-004, NFR-REP-005)
+        run: uv run --project ci --locked python ci/scripts/check_generated.py verify
       - name: Frontend lint, format and type-check (WP-UI-001)
         working-directory: services/command-center-web
         run: |
@@ -150,7 +158,7 @@ jobs:
     env:
       PYTHONPATH: ci:ci/scripts
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -278,6 +286,10 @@ jobs:
         run: |
           uv run --project ci --locked python tools/profiles/profiles.py check
           uv run --project ci --locked python -m pytest tools/profiles/tests -q -p pytest_quarantine
+      - name: Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)
+        run: |
+          uv run --project ci --locked python tools/retention/retention.py check
+          uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -369,7 +381,7 @@ jobs:
           uv run --project ci --locked python -m unittest discover -s tools/host/plane-transition -p 'test_*.py'
           uv run --project ci --locked python -m pytest evidence/CTRL-HOST-031/tests -q -p pytest_quarantine
       - name: Set up Node (version pinned in .node-version)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: services/command-center-web/.node-version
           cache: npm
@@ -386,7 +398,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -434,7 +446,7 @@ jobs:
       VISION_TEST_DISPOSABLE: "1"
       CORE_STATUS_ARTIFACT: ${{ github.workspace }}/.ci-artifacts/core-migration-status.json
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Install pinned uv
@@ -464,11 +476,12 @@ jobs:
         run: uv run --project ci --locked python -m pytest ci/integration/test_core_simulator_twin.py -m integration -q -p pytest_quarantine
       - name: Upload Core migration status artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: core-migration-status
           path: ${{ github.workspace }}/.ci-artifacts/core-migration-status.json
           if-no-files-found: error
+          retention-days: 30  # WP-OBJ-002 ci-artifacts class
       - name: Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)
         run: uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests/test_postgres_projection.py -m integration -q -p pytest_quarantine
       - name: Twin counterfactual isolation (real PostgreSQL, WP-TWIN-005)
@@ -515,11 +528,12 @@ jobs:
             --report "${M1_REPORT}"
       - name: Upload M1 MLflow run evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: m1-mlflow-run-${{ github.sha }}
           path: .ci-artifacts/m1-mlflow-run.json
           if-no-files-found: ignore
+          retention-days: 30
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
           python3 ci/scripts/secret_scan.py \
@@ -548,7 +562,7 @@ jobs:
       - name: Vision serving worker over REAL SeaweedFS, PostgreSQL and JetStream (WP-VIS-001)
         run: uv run --project ci --locked python -m pytest -c services/vision-service/pyproject.toml services/vision-service/tests/test_worker_real_store_broker.py -m integration -q -p pytest_quarantine
       - name: Set up Node (version pinned in .node-version)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: services/command-center-web/.node-version
           cache: npm

@@ -33,6 +33,7 @@ from manufacturing_simulator.operations import (
     EquipmentSpec,
     FacilityConfig,
     LotSpec,
+    ObservationScope,
     OperationalFacility,
     RouteSpec,
     VisitSpec,
@@ -114,7 +115,12 @@ def _run_simulator() -> dict[str, Any]:
         lots=(LotSpec(LOT_ID, "DEMO-ORDER-001", "DEMO-ROUTE", release_at=0),),
     )
     publisher = ListPublisher()
-    facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
+    facility = OperationalFacility(
+        config,
+        provider=fifo(),
+        publisher=publisher,
+        observation=ObservationScope(simulation_run_id, branch_id),
+    )
     scenario = scenario_config(
         config,
         seed=SIMULATOR_SEED,

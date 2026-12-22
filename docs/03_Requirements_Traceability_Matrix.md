@@ -4094,7 +4094,7 @@ FR-SIM-014:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SIM-014 L169885"}
   DERIVED_FROM: [ITEM-10, ITEM-22, INT-INV-14, SRE-INV-11]
   ALLOCATED_TO: [ARCH-SIM-ENGINE, ARCH-WORLD-EVALZONE]
-  REALIZED_BY: {surface: "operational event/telemetry publication without Oracle fields", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/"}
+  REALIZED_BY: {surface: "operational event/telemetry publication without Oracle fields", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/; services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py; services/manufacturing-simulator/tests/test_ops_observation.py; tools/demo-runtime/src/cap_demo_runtime/demo_lab.py; tools/demo-runtime/scripts/demo_flow.py; tools/demo-runtime/tests/test_demo_lab_simulation_binding.py"}
   EXPOSED_BY: ["physical execution events", "telemetry stream"]
   VERIFIED_BY: [TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-11]
@@ -4102,7 +4102,7 @@ FR-SIM-014:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits."
+  note: "Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits. CHG-147 adds a model-local, unpublished run-scoped observation (operations/observation.py, wired by the three Demo Runtime callers); unit tests only, no F0 scenario evidence."
 ```
 
 ### 17.FD FR-TWIN
@@ -6609,13 +6609,14 @@ NFR-SEC-002:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-002 L171770"}
   DERIVED_FROM: [ITEM-49, NFR-INV-28, SC-INV-13]
   ALLOCATED_TO: [ARCH-SEC-SUPPLYCHAIN]
+  REALIZED_BY: {surface: "lock and image SBOM vulnerability scan with disposition policy", deployable: "CI (t1-static, release)", ref: "ci/scripts/check_vulnerabilities.py; ci/vulnerability_dispositions.json; ci/scripts/check_sbom.py; .github/workflows/release.yml"}
   MEASUREMENT: {metric: "known unmitigated Critical vulnerabilities in mandatory deployed components", threshold: "= 0 (High → documented disposition)", workload: "final accepted release", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-SUPPLYCHAIN]
   MITIGATES: [SEC-R06]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; check_sbom.py reads every release image SPDX SBOM back (dry-run OCI layout on PRs, published index on main) and requires every locked package in it, and reports (report-only, OSV distribution advisories carry no severity) the OS-layer deb/apk findings per image; third-party runtime images, OS-layer gating and the formal release run pending
 NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]
@@ -6822,13 +6823,14 @@ NFR-OBS-009:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-OBS-009 L172018"}
   DERIVED_FROM: [ITEM-47, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE]
+  REALIZED_BY: {surface: "OpenObserve telemetry retention (8 days) under the telemetry volume quota", deployable: "cap-observability", ref: "infra/observability/compose.yaml; infra/retention/policy.json; tools/retention/retention.py"}
   MEASUREMENT: {metric: "retained useful Integration logs/metrics/traces under quota", threshold: "≥ 7 days", workload: "Integration storage quota", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
   VERIFIED_BY: [INSP-OBS-RETENTION]
   MITIGATES: [PLAT-R02]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # OpenObserve ZO_COMPACT_DATA_RETENTION_DAYS=8 (>= 7 days; the value is parsed and validated by v1.0.4, a 1-day value is refused at start) under the telemetry volume quota checked by retention.py usage; the 7-day INTEGRATION window inspection pending
 ```
 
 ### 17.NH NFR-REP
@@ -6882,22 +6884,24 @@ NFR-REP-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-005 L172084"}
   DERIVED_FROM: [ITEM-74, DX-INV-21, DX-INV-20]
   ALLOCATED_TO: [ARCH-CTR-VERSIONING, ARCH-PLAT-CICD]
+  REALIZED_BY: {surface: "generated client/contract registry and drift check", deployable: "CI (t1-static, release plan)", ref: "ci/scripts/check_generated.py; ci/generated_artifacts.json"}
   MEASUREMENT: {metric: "known stale generated runtime-required clients/contracts in formal release", threshold: "= 0", workload: "formal release", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-REP-CODEGEN]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_generated.py: every tracked file with a generated-file marker must be in ci/generated_artifacts.json with generator, sources and a drift command; t1-static and the release plan run every drift command (web contract types from the BFF contracts) and a stale artifact fails the release; the formal TEST-REP-CODEGEN release run pending
 NFR-REP-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-006 L172095"}
   DERIVED_FROM: [ITEM-49, SC-INV-03, DX-INV-12]
   ALLOCATED_TO: [ARCH-SEC-SUPPLYCHAIN, ARCH-PLAT-CICD]
+  REALIZED_BY: {surface: "dependency lock, image digest and action SHA pinning check", deployable: "CI (t1-static)", ref: "ci/scripts/check_supply_chain.py"}
   MEASUREMENT: {metric: "unlocked/unpinned mandatory dependencies; unbounded latest in formal identity", threshold: "= 0", workload: "formal runtime identity", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-REP-LOCKS]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_supply_chain.py enforces pinned base/compose images (no floating tags), hashed-lock pip installs and npm ci; runtime image locks (demo-runtime, MLflow) re-resolved in t1-static, and every GitHub Actions uses: pinned to a commit SHA; the formal TEST-REP-LOCKS release run pending
 NFR-REP-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REP-007 L172112"}
   DERIVED_FROM: [ITEM-42, SC-INV-09, PLAT-INV-02]
@@ -6993,12 +6997,13 @@ NFR-RES-006:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-006 L172221"}
   DERIVED_FROM: [ITEM-54, NFR-INV-42, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE, ARCH-DATA-CACHE, ARCH-DATA-OBJ]
+  REALIZED_BY: {surface: "retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges", deployable: "platform runtime definition + cap-artifacts", ref: "infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml"}
   MEASUREMENT: {metric: "storage classes without explicit retention/quota limit", threshold: "= 0", workload: "Integration runtime", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-RES-RETENTION]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # infra/retention/policy.json classifies every log, telemetry, broker, cache, object-store, database, CI-artifact and build-cache family with an EXPIRE/QUOTA/RETAINED limit; retention.py check enforces it against the Compose definitions and workflows (bounded json-file logs on every container, JetStream max_file_store, Valkey maxmemory, SeaweedFS cap); RC-D artifacts expire via `python -m cap_artifacts expire` (real PostgreSQL/SeaweedFS tests); retention.py usage measures quotas and exports cap.storage.* gauges; the INTEGRATION inspection run pending
 NFR-RES-007:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-007 L172234"}
   DERIVED_FROM: [ITEM-74, NFR-INV-43, DX-INV-35, LOCAL-INV-10]
