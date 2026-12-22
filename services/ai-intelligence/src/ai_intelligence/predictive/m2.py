@@ -242,8 +242,18 @@ class M2Example:
         return self.outcome.actual_completion_time > self.due_date
 
 
-def _split_digest(assignments: Mapping[str, M2Partition]) -> str:
+def _split_digest(
+    assignments: Mapping[str, M2Partition],
+    version: str = "1",
+    grouping_policy_version: str = "m2-run-lot-v1",
+) -> str:
     payload = {key: assignments[key].value for key in sorted(assignments)}
+    if version == "2":
+        payload = {
+            "assignments": payload,
+            "grouping_policy_version": grouping_policy_version,
+            "version": version,
+        }
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -272,7 +282,7 @@ class M2SplitManifest:
             split_id,
             version,
             normalized,
-            _split_digest(normalized),
+            _split_digest(normalized, version, grouping_policy_version),
             True,
             grouping_policy_version,
         )
@@ -301,7 +311,9 @@ class M2SplitManifest:
             raise M2DataError(
                 "SplitManifest v2 requires canonical lot/component lineage grouping"
             )
-        if self.manifest_sha256 != _split_digest(normalized):
+        if self.manifest_sha256 != _split_digest(
+            normalized, self.version, self.grouping_policy_version
+        ):
             raise M2DataError("SplitManifest digest does not match assignments")
         object.__setattr__(self, "assignments", MappingProxyType(normalized))
 

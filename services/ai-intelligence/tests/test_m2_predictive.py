@@ -146,6 +146,16 @@ def test_m2_split_v2_keeps_cal_distinct_and_binds_lineage_policy() -> None:
     assert split.assignments["m2-lineage-v1:validation"] is M2Partition.VALIDATION
     assert split.assignments["m2-lineage-v1:cal"] is M2Partition.CAL
     assert split.grouping_policy_version == "m2-canonical-lot-component-lineage-v1"
+    assert (
+        split.manifest_sha256
+        != hashlib.sha256(
+            json.dumps(
+                {key: value.value for key, value in sorted(assignments.items())},
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+    )
     with pytest.raises(M2DataError, match="canonical lot/component lineage"):
         M2SplitManifest.build("bad-v2", "2", assignments)
 
