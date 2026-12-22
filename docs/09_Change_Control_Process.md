@@ -1834,3 +1834,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-128 — remove redundant wp/** and control/** push triggers in ci.yml
 
 `CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
+
+## CHG-130 — safe worktree GC and developer environment DX hardening
+
+`CHG-130` adds `tools/operations/worktree_gc.py` (fail-closed read-only default, verifying ownership, clean status, no active process/lease/lock, and `origin/main` ancestry before non-forced removal), updates `mfgctl` venv remediation (`recommended_personal_env`) and `doctor` (`check_local_env_perms`), and updates stale `tools/projectctl/README.md` counts.
