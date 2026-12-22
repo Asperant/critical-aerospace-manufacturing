@@ -9,8 +9,15 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+import httpx
 import psycopg
 import pytest
+from cap_demo_runtime.config import Settings
+from operational_twin.core_event_history_http import CoreEventHistoryHttpSource
+from operational_twin.postgres_projection import PostgresProjectionStore
+from operational_twin.rebuild import TwinRebuildJob
+from psycopg import Connection
+from psycopg.rows import DictRow, dict_row
 
 pytestmark = pytest.mark.integration
 
@@ -129,3 +136,77 @@ def test_live_core_rejects_world_outside_runtime_binding() -> None:
     status, body = query_core(token_body["access_token"], world_id="OTHER-WORLD")
     assert status == 409
     assert body == {"detail": "event history query denied"}
+
+
+def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages() -> None:
+    settings = Settings.from_env()
+    assert settings.world_id == WORLD_ID
+    with psycopg.connect(required("CAP_PG_DSN")) as connection:
+        source_scope = connection.execute(
+            "SELECT simulation_run_id, branch_id "
+            "FROM simulator.physical_state_snapshot WHERE world_id=%s "
+            "AND branch_id='PRIMARY' ORDER BY simulation_time DESC, captured_at DESC LIMIT 1",
+            (WORLD_ID,),
+        ).fetchone()
+    assert source_scope is not None, "simulator seed did not publish a PRIMARY run"
+
+    class _LiveTwinCredentials:
+        def access_token(self, *, audience: str, scope: str) -> str:
+            assert audience == "manufacturing-core"
+            assert scope == SCOPE
+            status, body = issue_twin_token(scope)
+            assert status == 200
+            token = body.get("access_token")
+            assert isinstance(token, str) and token
+            return token
+
+    client = httpx.Client(base_url=settings.core_url, timeout=20.0)
+    source = CoreEventHistoryHttpSource(
+        client=client,
+        credentials=_LiveTwinCredentials(),
+        core_audience="manufacturing-core",
+        allow_private_internal_http=settings.core_private_internal_http,
+    )
+
+    def connect() -> Connection[DictRow]:
+        return Connection[DictRow].connect(
+            required("CAP_PG_DSN"), row_factory=dict_row, connect_timeout=10
+        )
+
+    store = PostgresProjectionStore(settings.consumer_scope)
+    job = TwinRebuildJob(connect=connect, store=store, source=source)
+    try:
+        full = job.run(
+            mode="FULL",
+            world_id=WORLD_ID,
+            simulation_run_id=str(source_scope[0]),
+            branch_id=str(source_scope[1]),
+            page_size=25,
+        )
+        assert full.events_seen > 0
+        assert full.final_event_id is not None
+
+        partial = job.run(
+            mode="PARTIAL",
+            world_id=WORLD_ID,
+            simulation_run_id=str(source_scope[0]),
+            branch_id=str(source_scope[1]),
+            page_size=25,
+        )
+        assert partial.checkpoint_event_id == full.final_event_id
+        assert partial.mode == "PARTIAL"
+
+        with psycopg.connect(required("CAP_PG_DSN")) as connection:
+            revision = connection.execute(
+                "SELECT status FROM twin.projection_revision "
+                "WHERE world_id=%s AND branch_id=%s",
+                (WORLD_ID, str(source_scope[1])),
+            ).fetchone()
+            rebuilding = connection.execute(
+                "SELECT 1 FROM twin.rebuild_state WHERE world_id=%s AND branch_id=%s",
+                (WORLD_ID, str(source_scope[1])),
+            ).fetchone()
+        assert revision == ("FRESH",)
+        assert rebuilding is None
+    finally:
+        client.close()

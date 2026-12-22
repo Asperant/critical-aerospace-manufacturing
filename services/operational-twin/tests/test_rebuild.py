@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
 from contextlib import nullcontext
+from typing import Any
 
 import pytest
 from operational_twin.projector import ApplyResult, ProjectionState, Projector
@@ -30,18 +32,31 @@ class _Store:
         self.checkpoint = checkpoint
         self.calls = []
 
-    def begin_rebuild(self, _connection, *, world_id, branch_id, full):
+    def begin_rebuild(
+        self, _connection: Any, *, world_id: str, branch_id: str, full: bool
+    ) -> str | None:
         self.calls.append(("begin", world_id, branch_id, full))
         return None if full else self.checkpoint
 
-    def restore_projector(self, _connection, *, world_id, branch_id):
+    def restore_projector(
+        self, _connection: Any, *, world_id: str, branch_id: str
+    ) -> Projector:
         return Projector(ProjectionState(world_id, branch_id))
 
-    def apply(self, _connection, _projector, event, *, keep_stale):
+    def apply(
+        self,
+        _connection: Any,
+        _projector: Projector,
+        event: Any,
+        *,
+        keep_stale: bool,
+    ) -> ApplyResult:
         self.calls.append(("apply", event.event_id, keep_stale))
         return ApplyResult("PROCESSED", event.event_id, event.event_id, "STALE")
 
-    def finish_rebuild(self, _connection, *, world_id, branch_id):
+    def finish_rebuild(
+        self, _connection: Any, *, world_id: str, branch_id: str
+    ) -> None:
         self.calls.append(("finish", world_id, branch_id))
 
 
@@ -50,7 +65,7 @@ class _Source:
         self._pages = pages
         self.calls = []
 
-    def pages(self, **kwargs):
+    def pages(self, **kwargs: Any) -> Iterator[Mapping[str, Any]]:
         self.calls.append(kwargs)
         yield from self._pages
 

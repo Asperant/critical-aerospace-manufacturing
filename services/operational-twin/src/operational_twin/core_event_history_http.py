@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeGuard
 from urllib.parse import quote
 
 import httpx
@@ -22,7 +22,7 @@ class CoreEventHistoryCredentials(Protocol):
     def access_token(self, *, audience: str, scope: str) -> str: ...
 
 
-def _key(value: object) -> bool:
+def _key(value: object) -> TypeGuard[Mapping[str, Any]]:
     return (
         isinstance(value, Mapping)
         and isinstance(value.get("created_at"), str)
@@ -169,6 +169,8 @@ class CoreEventHistoryHttpSource:
             raise EventHistorySourceError("CORE_REPLAY_BOUNDARY_REQUIRED")
         previous = None
         for record in result["records"]:
+            if not _key(boundary):
+                raise EventHistorySourceError("CORE_REPLAY_BOUNDARY_REQUIRED")
             position = _key_tuple(record)
             if previous is not None and position <= previous:
                 raise EventHistorySourceError("CORE_EVENT_HISTORY_ORDER_INVALID")

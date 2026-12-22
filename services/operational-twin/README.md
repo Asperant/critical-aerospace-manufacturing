@@ -77,6 +77,17 @@ full replay to reconstruct a gapped projection. An interrupted/failed command
 leaves the projection stale. It does not call Automation or any live side-effect
 consumer.
 
+AV-SCEN-08 exercises both modes in sequence inside the same isolated supported
+runtime. Supply the exact world, run and branch selected for the recovery drill:
+
+```text
+bash /app/tools/demo-runtime/scripts/av_scen_08.sh DEMO-WORLD <current-run-id> PRIMARY
+```
+
+The script prints one JSON report for the full rebuild and one for partial
+catch-up. Keep both reports with the run's ordinary evidence record; neither
+report by itself certifies the benchmark-scale recovery target.
+
 ```text
 twin-rebuild --mode partial --world-id DEMO-WORLD \
   --simulation-run-id <current-run-id> --branch-id PRIMARY

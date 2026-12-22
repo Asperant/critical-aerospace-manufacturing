@@ -3,16 +3,47 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
-from .core_event_history_http import CoreEventHistoryHttpSource
 from .nats_consumer import decode_projection_event
-from .postgres_projection import PostgresProjectionStore
+from .projector import ApplyResult, Projector
 
 RebuildMode = Literal["FULL", "PARTIAL"]
+
+
+class RebuildStore(Protocol):
+    consumer_scope: str
+
+    def begin_rebuild(
+        self, _connection: Any, *, world_id: str, branch_id: str, full: bool
+    ) -> str | None: ...
+
+    def restore_projector(
+        self, _connection: Any, *, world_id: str, branch_id: str
+    ) -> Projector: ...
+
+    def apply(
+        self, _connection: Any, _projector: Projector, event: Any, *, keep_stale: bool
+    ) -> ApplyResult: ...
+
+    def finish_rebuild(
+        self, _connection: Any, *, world_id: str, branch_id: str
+    ) -> None: ...
+
+
+class RebuildSource(Protocol):
+    def pages(
+        self,
+        *,
+        world_id: str,
+        simulation_run_id: str,
+        branch_id: str,
+        limit: int,
+        after_event_id: str | None,
+    ) -> Iterator[Mapping[str, Any]]: ...
 
 
 class TwinRebuildError(RuntimeError):
@@ -44,8 +75,8 @@ class TwinRebuildJob:
         self,
         *,
         connect: Callable[[], Any],
-        store: PostgresProjectionStore,
-        source: CoreEventHistoryHttpSource,
+        store: RebuildStore,
+        source: RebuildSource,
     ) -> None:
         self._connect = connect
         self._store = store
