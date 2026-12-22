@@ -27,6 +27,12 @@ export interface HypothesisView {
   unknowns: string[];
 }
 
+export interface EvidenceConflictView {
+  conflictId: string;
+  evidenceRefs: string[];
+  description: string;
+}
+
 export interface InvestigationAssessmentView {
   incidentId: string;
   worldId: string;
@@ -36,6 +42,7 @@ export interface InvestigationAssessmentView {
   causalChain: string[];
   supportingEvidence: EvidenceCardView[];
   counterEvidence: EvidenceCardView[];
+  conflicts: EvidenceConflictView[];
   alternatives: HypothesisView[];
   unknowns: string[];
   missingEvidence: string[];

@@ -1,4 +1,5 @@
 import type {
+  EvidenceConflictView,
   EvidenceCardView,
   HypothesisView,
   InvestigationAssessmentView,
@@ -138,6 +139,55 @@ function ListPanel({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+function ConflictPanel({
+  conflicts,
+  onOpenEvidence,
+}: {
+  conflicts: EvidenceConflictView[];
+  onOpenEvidence?: ((evidenceRef: string) => void) | undefined;
+}) {
+  return (
+    <section className="rca-panel" aria-label="Conflicting evidence">
+      <div className="rca-panel-heading">
+        <h3>Conflicting evidence</h3>
+        <span>{conflicts.length}</span>
+      </div>
+      {conflicts.length > 0 ? (
+        <div className="rca-evidence-list">
+          {conflicts.map((conflict) => (
+            <article className="rca-hypothesis-card" key={conflict.conflictId}>
+              <div className="rca-hypothesis-heading">
+                <code>{conflict.conflictId}</code>
+                <span className="rca-status">CONFLICT</span>
+              </div>
+              <p>{conflict.description}</p>
+              <ul aria-label={`Evidence references for ${conflict.conflictId}`}>
+                {conflict.evidenceRefs.map((reference) => (
+                  <li key={reference}>
+                    {onOpenEvidence ? (
+                      <button
+                        className="button button-quiet rca-evidence-link"
+                        type="button"
+                        onClick={() => onOpenEvidence(reference)}
+                      >
+                        Open source record <code>{reference}</code>
+                      </button>
+                    ) : (
+                      <code>{reference}</code>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="rca-empty">No conflicting evidence is reported.</p>
+      )}
+    </section>
+  );
+}
+
 export function RootCauseAssessmentView({
   assessment,
   onOpenEvidence,
@@ -225,6 +275,11 @@ export function RootCauseAssessmentView({
           onOpenEvidence={onOpenEvidence}
         />
       </div>
+
+      <ConflictPanel
+        conflicts={assessment.conflicts}
+        onOpenEvidence={onOpenEvidence}
+      />
 
       <section className="rca-panel" aria-label="Alternative hypotheses">
         <div className="rca-panel-heading">

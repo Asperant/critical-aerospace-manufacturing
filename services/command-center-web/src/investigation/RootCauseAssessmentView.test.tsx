@@ -45,6 +45,14 @@ const assessment: InvestigationAssessmentView = {
       provenance: "inspection-record-81",
     },
   ],
+  conflicts: [
+    {
+      conflictId: "CONFLICT-1",
+      evidenceRefs: ["telemetry:TEL-44", "metrology:MEAS-81"],
+      description:
+        "Telemetry indicates drift while the intermediate measurement remains within tolerance.",
+    },
+  ],
   alternatives: [],
   unknowns: ["The next tool inspection result is not available."],
   missingEvidence: ["Tool inspection", "Maintenance work history"],
@@ -119,5 +127,25 @@ describe("RootCauseAssessmentView", () => {
       screen.getAllByRole("button", { name: /Open source record/ })[0]!,
     );
     expect(onOpenEvidence).toHaveBeenCalledWith("telemetry:TEL-44");
+  });
+
+  it("presents conflicting evidence separately and keeps references navigable", () => {
+    const onOpenEvidence = vi.fn();
+    render(
+      <RootCauseAssessmentView
+        assessment={assessment}
+        onOpenEvidence={onOpenEvidence}
+      />,
+    );
+
+    const panel = screen.getByLabelText("Conflicting evidence");
+    expect(panel).toHaveTextContent("CONFLICT-1");
+    expect(panel).toHaveTextContent(
+      "Telemetry indicates drift while the intermediate measurement remains within tolerance.",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open source record metrology:MEAS-81/ }),
+    );
+    expect(onOpenEvidence).toHaveBeenCalledWith("metrology:MEAS-81");
   });
 });
