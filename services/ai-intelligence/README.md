@@ -51,6 +51,15 @@ bindings. Schema validity and M2 binding readiness are reported separately;
 command does not assess nominal-work-profile readiness, training eligibility or
 dataset quality, and it does not modify the export.
 
+After a fresh export passes the M2 binding gate and its nominal-work profile
+matches that export's scenario and route revisions, the M2 history runner can
+optionally register its immutable packages as candidate Model Versions in MLflow
+with `--mlflow-register-candidates --mlflow-registry-name-prefix <name>`. This
+requires MLflow tracking to be configured. Registration is opt-in and records
+the exact run, package, dataset, split, export, and profile hashes. It assigns no
+stage or alias, and does not authorize promotion or deployment. Default training
+only logs run lineage and package artifacts.
+
 `ai_intelligence.tool_registry.ToolRegistry` loads the existing versioned
 `ai.tool-interface.v1` contract and binds its exact four tool identities to a
 fixed runtime catalog. Dispatch checks schema, identity/version, authority,

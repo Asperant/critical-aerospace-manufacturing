@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import urllib.parse
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -512,3 +513,160 @@ def test_m2_mlflow_prepares_run_with_immutable_source_tags(
     assert next(
         body for _, path, body in calls if path.endswith("experiments/create")
     ) == {"name": "m2-test"}
+
+
+def test_m2_mlflow_registers_candidate_versions_with_exact_lineage_and_no_promotion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Mock only: synthetic package bytes never reach a real registry."""
+    dataset = _dataset()
+    run_id = "m2-registry-fixture-run"
+    packages = _mlflow_packages(dataset, run_id)
+    manifest_bytes = b"mocked-validated-manifest"
+    event_bytes = b"mocked-validated-events\n"
+    profile_bytes = b"mocked-matching-profile"
+    manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
+    event_sha = hashlib.sha256(event_bytes).hexdigest()
+    profile_sha = hashlib.sha256(profile_bytes).hexdigest()
+    report: dict[str, Any] = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "split_manifest_sha256": dataset.split_manifest.manifest_sha256,
+        "m2_binding_ready": True,
+        "m2_binding_gaps": [],
+        "nominal_work_profile_sha256": profile_sha,
+        "source_export": {
+            "manifest_sha256": manifest_sha,
+            "event_history_sha256": event_sha,
+        },
+        "provenance_class": "SYNTHETIC",
+        "oracle_data_included": False,
+        "final_partition_accessed": False,
+        "model_packages": [
+            {
+                "algorithm": package.predictor.estimator.algorithm.value,
+                "model_version": package.model_version,
+                "artifact_sha256": package.artifact_sha256,
+            }
+            for package in packages
+        ],
+    }
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+    created_versions: dict[tuple[str, str], dict[str, Any]] = {}
+    created_models: set[str] = set()
+    uploads: dict[str, bytes] = {}
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        payload = (
+            json.loads(body)
+            if body is not None and content_type == "application/json"
+            else None
+        )
+        calls.append((method, path, payload))
+        if method == "GET" and "/registered-models/get?" in path:
+            name = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["name"][0]
+            if name not in created_models:
+                raise M2MlflowError("MLflow resource does not exist (HTTP 404)")
+            return {"registered_model": {"name": name}}
+        if method == "POST" and path.endswith("/registered-models/create"):
+            assert payload is not None
+            created_models.add(payload["name"])
+            return {"registered_model": {"name": payload["name"]}}
+        if method == "POST" and path.endswith("/model-versions/search"):
+            return {"model_versions": []}
+        if method == "POST" and path.endswith("/model-versions/create"):
+            assert payload is not None
+            version = "1"
+            created_versions[(payload["name"], version)] = {
+                **payload,
+                "version": version,
+                "status": "READY",
+                "current_stage": "None",
+                "aliases": [],
+            }
+            return {"model_version": {"version": version}}
+        if method == "GET" and "/model-versions/get?" in path:
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
+            return {
+                "model_version": created_versions[
+                    (query["name"][0], query["version"][0])
+                ]
+            }
+        if method == "PUT":
+            uploads[path] = body or b""
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    registrations = tracker.register_m2_candidates(
+        packages=packages,
+        report=report,
+        experiment_id="m2-test-experiment",
+        run_id=run_id,
+        registry_name_prefix="m2-candidate-fixture",
+        source_manifest_sha256=manifest_sha,
+        source_event_sha256=event_sha,
+        nominal_work_profile_sha256=profile_sha,
+    )
+
+    assert len(registrations) == len(packages) == 2
+    assert all(item["promotion"] == "NOT_MADE" for item in registrations)
+    assert all(
+        item["stage"] == "NONE" and item["alias"] == "NONE" for item in registrations
+    )
+    version_creates = [
+        payload for _, path, payload in calls if path.endswith("/model-versions/create")
+    ]
+    assert len(version_creates) == 2
+    assert sum(path.endswith("/registered-models/create") for _, path, _ in calls) == 2
+    assert all(
+        "stage" not in payload and "alias" not in payload for payload in version_creates
+    )
+    assert all(
+        "transition-stage" not in path and "aliases" not in path for _, path, _ in calls
+    )
+
+    tracker.record_m2_registry_registration(
+        experiment_id="m2-test-experiment",
+        run_id=run_id,
+        registrations=registrations,
+    )
+    record_bytes = next(
+        value
+        for key, value in uploads.items()
+        if key.endswith("m2-candidate-model-versions.json")
+    )
+    record = json.loads(record_bytes)
+    assert record["registration_mode"] == "OPT_IN_CANDIDATE_ONLY"
+    assert record["promotion"] == "NOT_MADE"
+    assert record["deployment"] == "NOT_MADE"
+
+
+def test_m2_mlflow_refuses_candidate_registration_without_validated_m2_gates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    run_id = "m2-registry-ineligible-run"
+    packages = _mlflow_packages(dataset, run_id)
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[str] = []
+    monkeypatch.setattr(
+        tracker._client,
+        "_request",
+        lambda method, path, body=None, *, content_type: calls.append(path) or {},
+    )
+    report = {"training_run_id": run_id, "m2_binding_ready": False}
+    with pytest.raises(M2MlflowError, match="complete Core bindings"):
+        tracker.register_m2_candidates(
+            packages=packages,
+            report=report,
+            experiment_id="m2-test-experiment",
+            run_id=run_id,
+            registry_name_prefix="m2-candidate-fixture",
+            source_manifest_sha256="a" * 64,
+            source_event_sha256="b" * 64,
+            nominal_work_profile_sha256="c" * 64,
+        )
+    assert calls == []
