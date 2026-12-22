@@ -134,6 +134,7 @@ export async function fetchOverview(
   query: OverviewQuery,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
+  timeoutMs?: number,
 ): Promise<OverviewResult> {
   if (query.worldId.trim() === "")
     throw new OverviewError("world_id is required");
@@ -151,6 +152,7 @@ export async function fetchOverview(
         signal,
       },
       fetchImpl,
+      timeoutMs,
     );
   } catch (error) {
     if (signal.aborted) throw error;
