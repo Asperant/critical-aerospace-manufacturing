@@ -41,7 +41,6 @@ export function ApprovalsPage() {
       setDetailLoading(false);
       setStatus("loading");
       setError(null);
-      setDetail(null);
       try {
         const page = await listApprovals(filter, controller.signal);
         if (controller.signal.aborted) return;
@@ -76,7 +75,9 @@ export function ApprovalsPage() {
         item.approval_request_id,
         new AbortController().signal,
       );
-      if (detailRequestId.current === requestId) setDetail(result);
+      if (detailRequestId.current === requestId) {
+        setDetail(result);
+      }
     } catch (caught) {
       if (detailRequestId.current === requestId) {
         setError(
@@ -86,7 +87,9 @@ export function ApprovalsPage() {
         );
       }
     } finally {
-      if (detailRequestId.current === requestId) setDetailLoading(false);
+      if (detailRequestId.current === requestId) {
+        setDetailLoading(false);
+      }
     }
   }
 
