@@ -7,7 +7,7 @@ import secrets
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, LiteralString
 
 import nats
 import psycopg
@@ -342,7 +342,7 @@ def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
             ).fetchone()
             assert row is not None
             assert row[0] == "observation-1"
-            denied_statements = (
+            denied_statements: tuple[tuple[LiteralString, tuple[object, ...]], ...] = (
                 (
                     "INSERT INTO vision.inspection_observation_outbox "
                     "(source_event_id, event_id, subject, payload) "
@@ -378,7 +378,7 @@ def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
                     pytest.raises(psycopg.errors.InsufficientPrivilege),
                     reader.transaction(),
                 ):
-                    reader.execute(statement, parameters)
+                    reader.execute(SQL(statement), parameters)
         with (
             psycopg.connect(runtime_dsn) as writer,
             pytest.raises(psycopg.errors.InsufficientPrivilege),
