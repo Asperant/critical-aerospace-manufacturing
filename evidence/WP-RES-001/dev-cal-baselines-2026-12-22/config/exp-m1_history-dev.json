@@ -1,0 +1,16 @@
+{
+  "dataset_version": "m1-history-v2",
+  "default_partition": "DEVELOPMENT",
+  "definition_sha256": "d10e8db838d5b407461ed8616ef6906880dd0099194951185d97bfceb64ae00c",
+  "environment_manifest_path": "environment-manifest.json",
+  "executor_id": "m1-history-baselines",
+  "id": "exp-dep124-m1_history-dev-v1",
+  "lane": "baseline-m1_history",
+  "protocol_freeze_path": "protocol-m1_history-dev.json",
+  "release_manifest_path": "release-manifest.json",
+  "scenario_version": "synthetic-rework@1.0.0",
+  "schema": "cap.experiment-definition/v1",
+  "seed_set_path": "seed-set-dev.json",
+  "split_manifest_path": "split-m1_history.json",
+  "version": "1.0.0"
+}

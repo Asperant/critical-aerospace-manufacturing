@@ -14,9 +14,11 @@ import json
 import os
 import platform
 import re
+import resource
 import shutil
 import subprocess
 import sys
+import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -28,6 +30,11 @@ from typing import Any
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 
+from .baseline_runner import (
+    run_ai_triage_baseline,
+    run_m1_history_baselines,
+    run_scheduler_dispatch_baselines,
+)
 from .governance import GovernanceError, content_sha256
 from .runner import ExecutionPlan, RunnerConfigurationError, run_experiment
 
@@ -317,11 +324,23 @@ def _development_smoke_executor(
     }
 
 
+BASELINE_EXECUTOR_IDS = frozenset(
+    {
+        "scheduler-dispatch-baselines",
+        "ai-triage-baseline",
+        "m1-history-baselines",
+    }
+)
+
+
 BUILTIN_EXECUTORS: Mapping[str, LaneExecutor] = MappingProxyType(
     {
         "development-smoke": _development_smoke_executor,
         "calibration-dry-run": _development_smoke_executor,
         "baseline-dry-run": _development_smoke_executor,
+        "scheduler-dispatch-baselines": run_scheduler_dispatch_baselines,
+        "ai-triage-baseline": run_ai_triage_baseline,
+        "m1-history-baselines": run_m1_history_baselines,
     }
 )
 
@@ -376,6 +395,8 @@ def execute_experiment_definition(
     hardware = capture_hardware_profile(run_dir)
     code_revision, working_tree_clean = _git_provenance(repo_root)
     started_at = datetime.now(UTC).isoformat()
+    perf_start = time.perf_counter()
+    ru_start = resource.getrusage(resource.RUSAGE_SELF)
 
     status = "SUCCEEDED"
     outputs: dict[str, Any] = {}
@@ -411,6 +432,11 @@ def execute_experiment_definition(
         }
 
     completed_at = datetime.now(UTC).isoformat()
+    ru_end = resource.getrusage(resource.RUSAGE_SELF)
+    wall_clock_seconds = max(0.0, round(time.perf_counter() - perf_start, 6))
+    cpu_user_seconds = max(0.0, round(ru_end.ru_utime - ru_start.ru_utime, 6))
+    cpu_system_seconds = max(0.0, round(ru_end.ru_stime - ru_start.ru_stime, 6))
+    peak_rss_bytes = max(0, int(ru_end.ru_maxrss) * 1024)
     plan_ref = captured_plan[0] if captured_plan else None
     manifest: dict[str, Any] = {
         "schema": "cap.run-manifest/v1",
@@ -448,8 +474,74 @@ def execute_experiment_definition(
     }
     manifest["manifest_sha256"] = content_sha256(manifest, "manifest_sha256")
     _validate_schema(manifest, "run-manifest.v1.schema.json", "run manifest")
+    manifest_bytes = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
     with manifest_path.open("xb") as handle:
-        handle.write(json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8"))
+        handle.write(manifest_bytes)
+
+    if (
+        definition.executor_id in BASELINE_EXECUTOR_IDS
+        or "baseline_definition_id" in outputs
+    ) and partition in {"DEVELOPMENT", "CALIBRATION"}:
+        evidence_refs = [
+            {
+                "path": "run-manifest.json",
+                "sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+                "bytes": len(manifest_bytes),
+            }
+        ]
+        raw_refs = outputs.get("evidence_refs", [])
+        if isinstance(raw_refs, list):
+            for item in raw_refs:
+                if isinstance(item, Mapping):
+                    evidence_refs.append(dict(item))
+        baseline_record: dict[str, Any] = {
+            "schema": "cap.baseline-run/v1",
+            "baseline_run_id": f"bl-{resolved_run_id}",
+            "baseline_definition_id": str(
+                outputs.get("baseline_definition_id") or definition.id
+            ),
+            "baseline_definition_version": str(
+                outputs.get("baseline_definition_version") or definition.version
+            ),
+            "baseline_category": str(outputs.get("baseline_category") or "BASELINE"),
+            "comparator_class": str(
+                outputs.get("comparator_class") or "LOCAL_BASELINE"
+            ),
+            "experiment_definition_id": definition.id,
+            "run_manifest_id": resolved_run_id,
+            "run_manifest_sha256": manifest["manifest_sha256"],
+            "dataset_version": definition.dataset_version,
+            "scenario_version": definition.scenario_version,
+            "split_manifest_id": manifest["split_manifest_id"],
+            "seed_set_id": manifest["seed_set_id"],
+            "seeds": manifest["seeds"],
+            "partition": partition,
+            "environment_id": environment.id,
+            "release_manifest_id": release.id,
+            "hardware_profile": hardware,
+            "started_at": started_at,
+            "completed_at": completed_at,
+            "resource_usage": {
+                "wall_clock_seconds": wall_clock_seconds,
+                "cpu_user_seconds": cpu_user_seconds,
+                "cpu_system_seconds": cpu_system_seconds,
+                "peak_rss_bytes": peak_rss_bytes,
+                "tokens_used": int(outputs.get("tokens_used", 0)),
+                "api_spend_usd": float(outputs.get("api_spend_usd", 0.0)),
+            },
+            "metric_results": dict(outputs.get("metric_results", {})),
+            "status": status,
+            "error": error_record,
+            "evidence_refs": evidence_refs,
+        }
+        baseline_record["baseline_run_sha256"] = content_sha256(
+            baseline_record, "baseline_run_sha256"
+        )
+        _validate_schema(baseline_record, "baseline-run.v1.schema.json", "baseline run")
+        with (run_dir / "baseline-run.json").open("xb") as handle:
+            handle.write(
+                json.dumps(baseline_record, indent=2, sort_keys=True).encode("utf-8")
+            )
 
     if caught_error is not None and error_record is not None:
         raise ExperimentRunnerError(

@@ -1,0 +1,72 @@
+{
+  "code_revision": "2f6a7e5e336d9af51314514a071d98881239991a",
+  "completed_at": "2026-12-22T17:41:25.285743+00:00",
+  "dataset_version": "ai-triage-v1",
+  "environment_manifest_id": "env-eval-host-linux-x86_64",
+  "environment_manifest_sha256": "6507056e482f459fec5bd9d35eb574d5985896a6e0167f7e4954868b20dd5be8",
+  "error": null,
+  "executor_id": "ai-triage-baseline",
+  "experiment_definition_id": "exp-dep124-ai_triage-cal-v1",
+  "experiment_definition_sha256": "14477884ba9bab28ea2fb0e157e428d398ef352e5c3b9076d9b112f6d0f61999",
+  "experiment_definition_version": "1.0.0",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513866240,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "a7e81d01f18b32753641d3408cd0a15b91a60b1a852b07fcbe13fe66b94abfd8",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "lane": "baseline-ai_triage",
+  "manifest_sha256": "08b07255f0f1cfb93f6acbd01b7e962093b3eca6c57bd427a7c88f65d6cfdfd7",
+  "outputs": {
+    "api_spend_usd": 0.0,
+    "artifact_files": [
+      "baseline-metrics.json"
+    ],
+    "baseline_category": "BASELINE",
+    "baseline_definition_id": "AI-TRIAGE-B1",
+    "baseline_definition_version": "deterministic-triage-v1",
+    "comparator_class": "Non-LLM Deterministic Comparator",
+    "dry_run": false,
+    "evidence_refs": [
+      {
+        "bytes": 339,
+        "path": "baseline-metrics.json",
+        "sha256": "8d3b1592e944a42557a671f858e8d2bd8aac2f19fd5e99cb0b56775741ca4d16"
+      }
+    ],
+    "metric_results": {
+      "abstain_rate": 0.25,
+      "anomaly_recall": 1.0,
+      "case_count": 4,
+      "classification_accuracy": 1.0
+    },
+    "metrics_sha256": "8d3b1592e944a42557a671f858e8d2bd8aac2f19fd5e99cb0b56775741ca4d16",
+    "seeds_executed": [
+      101
+    ],
+    "tokens_used": 0
+  },
+  "partition": "CALIBRATION",
+  "protocol_freeze_id": "protocol-dep124-ai_triage-cal-v1",
+  "protocol_freeze_version": "1.0.0",
+  "protocol_sha256": "bf915fbd2428d0b3b83e13ae3ce9925cc06ca01a1fd539b74ecca7c97df5f1b0",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "release_manifest_sha256": "06bbf5e35d74e92cbf541adae7f44ba9aa23380f26afe548c0a52d0e100658ac",
+  "run_id": "run-dep124-ai_triage-cal-001",
+  "scenario_version": "synthetic-triage-cases@1.0.0",
+  "schema": "cap.run-manifest/v1",
+  "seed_set_id": "dep124-cal-seeds-v1",
+  "seeds": [
+    101
+  ],
+  "split_manifest_id": "split-dep124-ai_triage-v1",
+  "started_at": "2026-12-22T17:41:25.195506+00:00",
+  "status": "SUCCEEDED",
+  "working_tree_clean": false
+}

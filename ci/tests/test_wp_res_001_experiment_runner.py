@@ -287,3 +287,65 @@ def test_non_owner_reproducible_cli_invocation_without_home_state(
     assert emitted["partition"] == "CALIBRATION"
     assert emitted["run_id"] == "nonowner-cal-001"
     assert (out_dir / "nonowner-cal-001" / "run-manifest.json").is_file()
+
+
+def test_executable_dev_cal_baseline_runners_emit_verified_baseline_runs(
+    tmp_path: Path,
+) -> None:
+    for executor_id in (
+        "scheduler-dispatch-baselines",
+        "ai-triage-baseline",
+        "m1-history-baselines",
+    ):
+        for partition in ("DEVELOPMENT", "CALIBRATION"):
+            ns = "DEV_SEEDS" if partition == "DEVELOPMENT" else "CAL_SEEDS"
+            bundle = tmp_path / f"{executor_id}_{partition}"
+            defn_path = _write_experiment_fixture(
+                bundle,
+                executor_id=executor_id,
+                default_partition=partition,
+                seed_namespace=ns,
+            )
+            out_dir = bundle / "runs"
+            run_id = f"{executor_id}-{partition.lower()}-001"
+            manifest = execute_experiment_definition(
+                defn_path,
+                output_dir=out_dir,
+                partition_override=partition,
+                run_id=run_id,
+                repo_root=ROOT,
+            )
+            assert manifest["status"] == "SUCCEEDED"
+            assert manifest["outputs"]["dry_run"] is False
+            run_dir = out_dir / run_id
+            baseline_file = run_dir / "baseline-run.json"
+            assert baseline_file.is_file()
+            baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
+            assert baseline["schema"] == "cap.baseline-run/v1"
+            assert baseline["status"] == "SUCCEEDED"
+            assert baseline["partition"] == partition
+            assert baseline["run_manifest_sha256"] == manifest["manifest_sha256"]
+            assert baseline["baseline_run_sha256"] == content_sha256(
+                baseline, "baseline_run_sha256"
+            )
+            assert baseline["metric_results"]
+            assert baseline["resource_usage"]["peak_rss_bytes"] >= 0
+            assert len(baseline["evidence_refs"]) >= 2
+
+
+def test_executable_baseline_runner_blocks_final_test_partition(
+    tmp_path: Path,
+) -> None:
+    defn_path = _write_experiment_fixture(
+        tmp_path / "final_block",
+        executor_id="scheduler-dispatch-baselines",
+        default_partition="FINAL_TEST",
+        seed_namespace="FINAL_SEEDS",
+    )
+    with pytest.raises(ExperimentRunnerError, match="FINAL_TEST"):
+        execute_experiment_definition(
+            defn_path,
+            output_dir=tmp_path / "out",
+            partition_override="FINAL_TEST",
+            repo_root=ROOT,
+        )

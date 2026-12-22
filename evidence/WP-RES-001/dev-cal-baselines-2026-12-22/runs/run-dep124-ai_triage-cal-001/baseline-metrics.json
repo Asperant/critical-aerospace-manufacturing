@@ -1,0 +1,15 @@
+{
+  "baseline_definition_id": "AI-TRIAGE-B1",
+  "baseline_definition_version": "deterministic-triage-v1",
+  "metrics": {
+    "abstain_rate": 0.25,
+    "anomaly_recall": 1.0,
+    "case_count": 4,
+    "classification_accuracy": 1.0
+  },
+  "partition": "CALIBRATION",
+  "schema": "cap.baseline-metrics/v1",
+  "seeds_executed": [
+    101
+  ]
+}
