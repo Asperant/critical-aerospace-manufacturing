@@ -1839,6 +1839,10 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 
 `CHG-129` adds `tools/operations/plane_backup_schedule.py`, `cap-plane-backup.service`, and `cap-plane-backup.timer` to run `plane_backup.backup()` and `plane_backup.verify_restore()` daily under `cap-heavy-run` with bounded `plane-*` retention (`keep=7`), removing only ephemeral `plane-restore-verify-*` containers created during the run.
 
+## CHG-130 — safe worktree GC and developer environment DX hardening
+
+`CHG-130` adds `tools/operations/worktree_gc.py` (fail-closed read-only default, verifying ownership, clean status, no active process/lease/lock, and `origin/main` ancestry before non-forced removal), updates `mfgctl` venv remediation (`recommended_personal_env`) and `doctor` (`check_local_env_perms`), and updates stale `tools/projectctl/README.md` counts.
+
 ## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
 
 `CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.

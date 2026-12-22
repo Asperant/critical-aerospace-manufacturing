@@ -1,0 +1,20 @@
+CHG-130:
+  title: Add safe Git worktree GC, NVMe UV_PROJECT_ENVIRONMENT guidance, local env perm check, and projectctl README update
+  trigger: Platform audit FND-13, FND-17, FND-21, and FND-11 identified 174 merged clean worktrees, root-owned ci/.venv permission friction, permissive local env files, and stale projectctl README counts.
+  reason: Provide fail-closed worktree cleanup tooling, point personal ci/.venv recommendations to NVMe workspace storage, check project_control/local/*.env permissions in mfgctl doctor, and align projectctl documentation.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-066
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Full Platform Recovery & Improvement Campaign (2026-12-22).
+  conditions:
+    - worktree_gc defaults to read-only dry-run and refuses removing dirty, unmerged, locked, leased, or process-active worktrees.
+    - Existing mfgctl environment_path behavior remains backward-compatible.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]
