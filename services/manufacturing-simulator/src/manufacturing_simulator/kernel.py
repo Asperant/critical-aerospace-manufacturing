@@ -13,7 +13,7 @@ retry and no rollback claim for partial mutation made by a failed handler.
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -321,3 +321,38 @@ class Kernel:
             outcome=outcome,
             error=error,
         )
+
+    def export_runtime_state(
+        self,
+    ) -> tuple[
+        RunStatus,
+        TerminationReason | None,
+        int,
+        tuple[ExecutionRecord, ...],
+        dict[str, PayloadValue],
+    ]:
+        """Return kernel execution status, history, and local state."""
+        return (
+            self._status,
+            self._last_termination,
+            self._processed,
+            tuple(self._records),
+            dict(self._world.state),
+        )
+
+    def restore_runtime_state(
+        self,
+        *,
+        status: RunStatus,
+        last_termination: TerminationReason | None,
+        processed: int,
+        records: Sequence[ExecutionRecord],
+        world_state: Mapping[str, PayloadValue],
+    ) -> None:
+        """Restore kernel execution metadata cleanly during snapshot/fork rebuilds."""
+        self._status = status
+        self._last_termination = last_termination
+        self._processed = processed
+        self._records = list(records)
+        self._world.state.clear()
+        self._world.state.update(world_state)
