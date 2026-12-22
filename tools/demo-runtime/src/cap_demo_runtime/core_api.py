@@ -33,6 +33,19 @@ from manufacturing_core.dispatch_policy_facts_v2 import (
     query_core_dispatch_policy_facts_v2,
 )
 from manufacturing_core.domain import Lot
+from manufacturing_core.event_history_v1 import (
+    OPERATION_ID as EVENT_HISTORY_OPERATION_ID,
+)
+from manufacturing_core.event_history_v1 import (
+    ROUTE_PATH as EVENT_HISTORY_ROUTE_PATH,
+)
+from manufacturing_core.event_history_v1 import (
+    EventHistoryError,
+    EventHistoryQueryV1,
+    EventHistoryRequestV1,
+    EventHistoryTrustedContextV1,
+    validate_event_history_context,
+)
 from manufacturing_core.facility_state_http_v1 import (
     OPERATION_ID as FACILITY_STATE_OPERATION_ID,
 )
@@ -415,6 +428,66 @@ def create_app(
         except Exception as exc:
             raise HTTPException(
                 status_code=503, detail="scheduling facts unavailable"
+            ) from exc
+        return result
+
+    @app.post(EVENT_HISTORY_ROUTE_PATH, operation_id=EVENT_HISTORY_OPERATION_ID)
+    def event_history_v1(  # pyright: ignore[reportUnusedFunction]
+        world_id: str, body: dict[str, object], request: Request
+    ) -> dict[str, object]:
+        """Return one bounded page of retained Core events for Twin rebuild."""
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+        except ServiceAuthError as exc:
+            raise HTTPException(
+                status_code=(503 if exc.code == "SIGNING_KEYS_UNAVAILABLE" else 401),
+                detail="authenticated Twin service required",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+        try:
+            query = EventHistoryRequestV1.model_validate(body)
+            validate_event_history_context(
+                query,
+                path_world_id=world_id,
+                configured_world_id=settings.world_id,
+                context=EventHistoryTrustedContextV1(
+                    service_identity=principal.client_id,
+                    authorized_scopes=principal.scopes,
+                ),
+            )
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="event history query rejected"
+            ) from exc
+        except EventHistoryError as exc:
+            status = (
+                409
+                if exc.code
+                in {
+                    "WORLD_SCOPE_MISMATCH",
+                    "CURSOR_SCOPE_MISMATCH",
+                    "CURSOR_AFTER_REPLAY_BOUNDARY",
+                }
+                else 403
+            )
+            raise HTTPException(
+                status_code=status, detail="event history query denied"
+            ) from exc
+        try:
+            with _connect(settings) as connection, connection.transaction():
+                connection.execute(
+                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                )
+                result = EventHistoryQueryV1(connection).read(query)
+        except EventHistoryError as exc:
+            raise HTTPException(
+                status_code=503, detail="event history unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="event history unavailable"
             ) from exc
         return result
 

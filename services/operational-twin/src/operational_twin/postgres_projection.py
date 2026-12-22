@@ -71,6 +71,8 @@ class PostgresProjectionStore:
         connection: Any,
         projector: Projector,
         event: ProjectionEvent,
+        *,
+        keep_stale: bool = False,
     ) -> ApplyResult:
         """Apply one event and persist its ledger, entity, and revision atomically."""
         self._require_transaction(connection)
@@ -172,9 +174,18 @@ class PostgresProjectionStore:
             """,
             (self.consumer_scope, event.world_id, event.branch_id),
         )
+        rebuilding = _fetchone(
+            connection,
+            "SELECT 1 FROM twin.rebuild_state "
+            "WHERE world_id = %s AND branch_id = %s",
+            (event.world_id, event.branch_id),
+        )
         if pending_gap is not None:
             candidate.state.status = "STALE"
             candidate.state.degraded_reason = "projection gap requires reconciliation"
+        elif keep_stale or rebuilding is not None:
+            candidate.state.status = "STALE"
+            candidate.state.degraded_reason = "projection rebuild in progress"
         else:
             candidate.state.status = "FRESH"
             candidate.state.degraded_reason = None
@@ -205,6 +216,110 @@ class PostgresProjectionStore:
             result.event_id,
             result.source_revision,
             candidate.state.status,
+        )
+
+    def begin_rebuild(
+        self,
+        connection: Any,
+        *,
+        world_id: str,
+        branch_id: str,
+        full: bool,
+    ) -> str | None:
+        """Mark one exact projection unavailable and optionally clear its state."""
+        self._require_transaction(connection)
+        self._lock_scope(connection, world_id, branch_id)
+        checkpoint = _fetchone(
+            connection,
+            "SELECT source_event_id FROM twin.projection_revision "
+            "WHERE world_id = %s AND branch_id = %s",
+            (world_id, branch_id),
+        )
+        if full:
+            connection.execute(
+                "DELETE FROM twin.projection_gap "
+                "WHERE consumer_scope = %s AND world_id = %s AND branch_id = %s",
+                (self.consumer_scope, world_id, branch_id),
+            )
+            connection.execute(
+                "DELETE FROM twin.applied_event "
+                "WHERE consumer_scope = %s AND world_id = %s AND branch_id = %s",
+                (self.consumer_scope, world_id, branch_id),
+            )
+            connection.execute(
+                "DELETE FROM twin.projection_entity WHERE world_id = %s AND branch_id = %s",
+                (world_id, branch_id),
+            )
+            checkpoint = None
+        elif (
+            _fetchone(
+                connection,
+                "SELECT 1 FROM twin.projection_gap "
+                "WHERE consumer_scope = %s AND world_id = %s AND branch_id = %s LIMIT 1",
+                (self.consumer_scope, world_id, branch_id),
+            )
+            is not None
+        ):
+            raise AdmissionError(
+                "partial catch-up cannot close an unresolved projection gap"
+            )
+
+        connection.execute(
+            "INSERT INTO twin.rebuild_state (world_id, branch_id, mode) "
+            "VALUES (%s, %s, %s) ON CONFLICT (world_id, branch_id) DO UPDATE "
+            "SET mode = EXCLUDED.mode, started_at = now()",
+            (world_id, branch_id, "FULL" if full else "PARTIAL"),
+        )
+        connection.execute(
+            "INSERT INTO twin.projection_revision (world_id, branch_id, source_event_id, status) "
+            "VALUES (%s, %s, %s, 'STALE') ON CONFLICT (world_id, branch_id) "
+            "DO UPDATE SET status = 'STALE', source_event_id = EXCLUDED.source_event_id, updated_at = now()",
+            (
+                world_id,
+                branch_id,
+                None if full else (checkpoint[0] if checkpoint else None),
+            ),
+        )
+        FacilitySnapshotStore.invalidate(
+            connection, world_id=world_id, branch_id=branch_id
+        )
+        return None if full else (checkpoint[0] if checkpoint else None)
+
+    def finish_rebuild(
+        self,
+        connection: Any,
+        *,
+        world_id: str,
+        branch_id: str,
+    ) -> None:
+        """Mark a complete bounded replay current after checking no gaps remain."""
+        self._require_transaction(connection)
+        self._lock_scope(connection, world_id, branch_id)
+        if (
+            _fetchone(
+                connection,
+                "SELECT 1 FROM twin.projection_gap "
+                "WHERE consumer_scope = %s AND world_id = %s AND branch_id = %s LIMIT 1",
+                (self.consumer_scope, world_id, branch_id),
+            )
+            is not None
+        ):
+            raise AdmissionError("rebuild cannot finish while a projection gap remains")
+        revision = _fetchone(
+            connection,
+            "SELECT 1 FROM twin.projection_revision WHERE world_id = %s AND branch_id = %s",
+            (world_id, branch_id),
+        )
+        if revision is None:
+            raise AdmissionError("rebuild scope has no projection revision marker")
+        connection.execute(
+            "DELETE FROM twin.rebuild_state WHERE world_id = %s AND branch_id = %s",
+            (world_id, branch_id),
+        )
+        connection.execute(
+            "UPDATE twin.projection_revision SET status = 'FRESH', updated_at = now() "
+            "WHERE world_id = %s AND branch_id = %s",
+            (world_id, branch_id),
         )
 
     def mark_stale(self, connection: Any, event: ProjectionEvent) -> bool:
@@ -324,6 +439,14 @@ class PostgresProjectionStore:
         """
         self._require_transaction(connection)
         self._lock_scope(connection, world_id, branch_id)
+        rebuilding = _fetchone(
+            connection,
+            "SELECT 1 FROM twin.rebuild_state "
+            "WHERE world_id = %s AND branch_id = %s",
+            (world_id, branch_id),
+        )
+        if rebuilding is not None:
+            return False
         pending_gap = _fetchone(
             connection,
             """

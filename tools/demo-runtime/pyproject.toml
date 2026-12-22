@@ -24,6 +24,9 @@ dependencies = [
     "numpy>=2,<3",
 ]
 
+[project.scripts]
+twin-rebuild = "cap_demo_runtime.twin_rebuild:main"
+
 [tool.uv.sources]
 cap-observability = { path = "../../packages/observability", editable = true }
 

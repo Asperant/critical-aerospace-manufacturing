@@ -212,7 +212,7 @@
       "identities": [
         "postgres cap_twin_runtime",
         "nats cap-twin (its twin-primary durable only)",
-        "keycloak cap-twin shared by Twin deployables (client credentials; optional read-only scopes core:facility-state:read and core:scheduling-facts:read, audience manufacturing-core)"
+        "keycloak cap-twin shared by Twin deployables (client credentials; optional read-only scopes core:facility-state:read, core:scheduling-facts:read and core:event-history:read, audience manufacturing-core)"
       ]
     },
     "demo-twin-api": {

@@ -344,6 +344,8 @@ jobs:
           printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
           uv run --project ci --locked python -m cap_trace impact --body-file "$RUNNER_TEMP/pr-body.md" --base origin/main
       - name: Platform composition definition tests (WP-PLAT-001)
+        env:
+          PYTHONPATH: tools/demo-runtime/src:services/operational-twin/src:ci:ci/scripts
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m 'not integration' -q -p pytest_quarantine
       - name: Demo runtime migration tests (WP-DOC-004)
         env:
