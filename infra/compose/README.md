@@ -77,7 +77,7 @@ clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
 
 
-WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.1-alpine`, demo
+WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.9-alpine`, demo
 profiles, `127.0.0.1:${CAP_INGRESS_PORT:-29443}`): TLS only (HTTP/1.1 and HTTP/2,
 HSTS), routing the UI (and through it the BFF) and the `cap-platform` realm's pages;
 the master realm and the Keycloak admin console are not routed. Open

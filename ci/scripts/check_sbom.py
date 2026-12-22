@@ -41,7 +41,7 @@ IMAGE_LOCKS: Mapping[str, tuple[str, str] | None] = {
     "demo-runtime": ("infra/compose/demo-runtime/requirements.lock", "pypi"),
     "mlflow": ("infra/compose/mlflow/requirements.lock", "pypi"),
     "command-center-web": ("services/command-center-web/package-lock.json", "npm"),
-    "ingress": None,  # caddy:2.11.1-alpine pinned by digest; only a copied binary is added
+    "ingress": None,  # caddy:2.11.9-alpine pinned by exact tag; only a copied binary is added
 }
 
 ATTESTATION = "attestation-manifest"
