@@ -322,6 +322,17 @@ def _check(name: str, passed: bool, detail: str) -> dict[str, Any]:
     return {"name": name, "passed": bool(passed), "detail": detail}
 
 
+def _slice_result(checks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Mark this legacy driver output as a component slice, never full acceptance."""
+    passed = all(item["passed"] for item in checks)
+    return {
+        "status": "PARTIAL" if passed else "FAIL",
+        "slice_status": "PASS" if passed else "FAIL",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
+    }
+
+
 def _manifest_base(
     scenario_id: str, run_id: str, scope: str, source_sha: str
 ) -> dict[str, Any]:
@@ -335,6 +346,9 @@ def _manifest_base(
         "runtime_mode": "REAL",
         "mocked_boundaries": [],
         "scope": scope,
+        "scope_level": "COMPONENT_SLICE",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
     }
 
 
@@ -482,7 +496,7 @@ def run_av01(run_id: str, browser_path: Path, source_sha: str) -> dict[str, Any]
             "nats": asyncio.run(_nats_info()),
             "surfaces": surfaces,
             "checks": checks,
-            "status": "PASS" if all(item["passed"] for item in checks) else "FAIL",
+            **_slice_result(checks),
         }
     )
     return manifest
@@ -631,7 +645,7 @@ def run_av03(
             "nats": asyncio.run(_nats_info()),
             "surfaces": surfaces,
             "checks": checks,
-            "status": "PASS" if all(item["passed"] for item in checks) else "FAIL",
+            **_slice_result(checks),
         }
     )
     return manifest
@@ -654,6 +668,10 @@ def _failure_payload(
         "run_id": run_id,
         "source_main_sha": source_sha,
         "status": "FAIL",
+        "slice_status": "FAIL",
+        "scope_level": "COMPONENT_SLICE",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
         "runtime_mode": "REAL",
         "error": error,
         "checks": [{"name": "scenario_execution", "passed": False, "detail": error}],
@@ -692,7 +710,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     _write_json(args.output, payload)
     print(json.dumps(payload, indent=2, sort_keys=True, default=str))
-    return 0 if payload["status"] == "PASS" else 1
+    return 0 if payload.get("slice_status") == "PASS" else 1
 
 
 if __name__ == "__main__":
