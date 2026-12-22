@@ -7,7 +7,7 @@ access guard. It does not run experiments or certify a protocol freeze.
 Run the deterministic record audit with:
 
 ```bash
-python tools/research-governance/governance.py audit <records-directory>
+python tools/research_governance/governance.py audit <records-directory>
 ```
 
 The directory may contain `cap.split-manifest/v1` and `cap.seed-set/v1` JSON

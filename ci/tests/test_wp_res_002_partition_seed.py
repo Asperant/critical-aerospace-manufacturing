@@ -7,8 +7,9 @@ from typing import Any
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from governance import (  # noqa: E402
+sys.path.insert(0, "tools")
+
+from research_governance.governance import (
     GovernanceError,
     audit_directory,
     authorize_partition_access,
@@ -26,9 +27,21 @@ def split_manifest() -> dict[str, Any]:
         "dataset_version": "DATA-RCA-01/1.0.0",
         "state": "SEALED",
         "members": [
-            {"entity_id": "case-dev-01", "partition": "DEVELOPMENT", "group_ids": ["lot-a"]},
-            {"entity_id": "case-cal-01", "partition": "CALIBRATION", "group_ids": ["lot-b"]},
-            {"entity_id": "case-final-01", "partition": "FINAL_TEST", "group_ids": ["lot-c"]},
+            {
+                "entity_id": "case-dev-01",
+                "partition": "DEVELOPMENT",
+                "group_ids": ["lot-a"],
+            },
+            {
+                "entity_id": "case-cal-01",
+                "partition": "CALIBRATION",
+                "group_ids": ["lot-b"],
+            },
+            {
+                "entity_id": "case-final-01",
+                "partition": "FINAL_TEST",
+                "group_ids": ["lot-c"],
+            },
         ],
     }
     record["content_sha256"] = content_sha256(record, "content_sha256")
@@ -130,7 +143,10 @@ def test_seed_namespaces_are_disjoint_and_unique() -> None:
     ]
     assert validate_seed_sets(records) == []
     records[2]["seeds"] = [22, 12]
-    assert any("overlapping seed values [12]" in problem for problem in validate_seed_sets(records))
+    assert any(
+        "overlapping seed values [12]" in problem
+        for problem in validate_seed_sets(records)
+    )
 
 
 def test_seed_set_rejects_duplicates_and_invalid_namespace() -> None:
@@ -138,9 +154,13 @@ def test_seed_set_rejects_duplicates_and_invalid_namespace() -> None:
     record["freeze_state"] = "MUTABLE"
     problems = validate_seed_sets([record])
     assert any("duplicate seed within namespace" in problem for problem in problems)
-    assert any("freeze_state must be DRAFT or FROZEN" in problem for problem in problems)
+    assert any(
+        "freeze_state must be DRAFT or FROZEN" in problem for problem in problems
+    )
     record["namespace"] = "FINAL"
-    assert any("unsupported namespace" in problem for problem in validate_seed_sets([record]))
+    assert any(
+        "unsupported namespace" in problem for problem in validate_seed_sets([record])
+    )
 
 
 def test_non_final_partition_access_needs_no_protocol() -> None:
@@ -155,8 +175,12 @@ def test_non_final_partition_access_needs_no_protocol() -> None:
 
 
 @pytest.mark.parametrize("operation", ["TRAIN", "TUNE", "SELECT_MODEL", "VALIDATE"])
-def test_final_partition_is_unavailable_to_training_or_selection(operation: str) -> None:
-    with pytest.raises(GovernanceError, match="sealed from training, tuning, and selection"):
+def test_final_partition_is_unavailable_to_training_or_selection(
+    operation: str,
+) -> None:
+    with pytest.raises(
+        GovernanceError, match="sealed from training, tuning, and selection"
+    ):
         authorize_partition_access(
             partition="FINAL_TEST",
             operation=operation,
@@ -168,7 +192,7 @@ def test_final_partition_is_unavailable_to_training_or_selection(operation: str)
 
 
 def test_final_access_requires_an_exact_frozen_protocol_binding() -> None:
-    args = {
+    args: dict[str, Any] = {
         "partition": "FINAL_TEST",
         "operation": "FINAL_EVALUATION",
         "split_manifest": split_manifest(),
@@ -190,7 +214,7 @@ def test_final_access_requires_an_exact_frozen_protocol_binding() -> None:
 
 
 def test_final_access_requires_sealed_split_and_final_seed_set() -> None:
-    args = {
+    args: dict[str, Any] = {
         "partition": "FINAL_TEST",
         "operation": "FINAL_EVALUATION",
         "split_manifest": split_manifest(),
@@ -225,4 +249,6 @@ def test_audit_directory_reports_overlap_and_seed_reuse(tmp_path: Path) -> None:
     report = audit_directory(tmp_path)
     assert report["state"] == "FAIL"
     assert report["split_audits"][0]["group_overlap"]
-    assert any("overlapping seed values [2]" in problem for problem in report["problems"])
+    assert any(
+        "overlapping seed values [2]" in problem for problem in report["problems"]
+    )

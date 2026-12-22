@@ -34,14 +34,18 @@ def _nonempty(value: Any, name: str) -> str:
 def content_sha256(record: Mapping[str, Any], digest_field: str) -> str:
     """Digest a record without its self-referential content digest field."""
     body = {key: value for key, value in record.items() if key != digest_field}
-    encoded = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    encoded = json.dumps(
+        body, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def _verify_digest(record: Mapping[str, Any], field: str, name: str) -> None:
     digest = record.get(field)
-    if not isinstance(digest, str) or len(digest) != 64 or any(
-        char not in "0123456789abcdef" for char in digest
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(char not in "0123456789abcdef" for char in digest)
     ):
         raise GovernanceError(f"{name}.{field}: lowercase SHA-256 required")
     if content_sha256(record, field) != digest:
@@ -61,7 +65,9 @@ def partition_audit(manifest: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(members, list):
         raise GovernanceError("split manifest members: array required")
 
-    by_partition: dict[str, list[dict[str, Any]]] = {name: [] for name in sorted(PARTITIONS)}
+    by_partition: dict[str, list[dict[str, Any]]] = {
+        name: [] for name in sorted(PARTITIONS)
+    }
     entity_partitions: dict[str, set[str]] = {}
     entity_counts: dict[str, int] = {}
     group_partitions: dict[str, set[str]] = {}
@@ -75,10 +81,14 @@ def partition_audit(manifest: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(groups, list) or any(
             not isinstance(item, str) or not item.strip() for item in groups
         ):
-            raise GovernanceError(f"members[{index}].group_ids: non-empty string array required")
+            raise GovernanceError(
+                f"members[{index}].group_ids: non-empty string array required"
+            )
         if len(groups) != len(set(groups)):
             raise GovernanceError(f"members[{index}].group_ids: duplicate group id")
-        by_partition[partition].append({"entity_id": entity, "group_ids": sorted(groups)})
+        by_partition[partition].append(
+            {"entity_id": entity, "group_ids": sorted(groups)}
+        )
         entity_partitions.setdefault(entity, set()).add(partition)
         entity_counts[entity] = entity_counts.get(entity, 0) + 1
         for group in groups:
@@ -94,16 +104,22 @@ def partition_audit(manifest: Mapping[str, Any]) -> dict[str, Any]:
         for group, partitions in sorted(group_partitions.items())
         if len(partitions) > 1
     ]
-    duplicate_entities = sorted(entity for entity, count in entity_counts.items() if count > 1)
+    duplicate_entities = sorted(
+        entity for entity, count in entity_counts.items() if count > 1
+    )
     sealed = manifest.get("state") == "SEALED"
     if manifest.get("state") not in {"DRAFT", "SEALED"}:
         raise GovernanceError("split manifest state: DRAFT or SEALED required")
     return {
         "schema": "cap.partition-audit/v1",
         "split_manifest_id": manifest_id,
-        "state": "FAIL" if entity_overlap or duplicate_entities or group_overlap else "PASS",
+        "state": "FAIL"
+        if entity_overlap or duplicate_entities or group_overlap
+        else "PASS",
         "sealed": sealed,
-        "partition_counts": {key: len(by_partition[key]) for key in sorted(by_partition)},
+        "partition_counts": {
+            key: len(by_partition[key]) for key in sorted(by_partition)
+        },
         "entity_overlap": entity_overlap,
         "duplicate_entities": duplicate_entities,
         "group_overlap": group_overlap,
@@ -137,11 +153,17 @@ def validate_seed_sets(seed_sets: Sequence[Mapping[str, Any]]) -> list[str]:
         except GovernanceError as error:
             problems.append(str(error))
         seeds = record.get("seeds")
-        if not isinstance(seeds, list) or not seeds or any(
-            not isinstance(seed, int) or isinstance(seed, bool) or seed < 0
-            for seed in seeds
+        if (
+            not isinstance(seeds, list)
+            or not seeds
+            or any(
+                not isinstance(seed, int) or isinstance(seed, bool) or seed < 0
+                for seed in seeds
+            )
         ):
-            problems.append(f"{seed_id}: seeds must be a non-empty array of non-negative integers")
+            problems.append(
+                f"{seed_id}: seeds must be a non-empty array of non-negative integers"
+            )
             continue
         if len(seeds) != len(set(seeds)):
             problems.append(f"{seed_id}: duplicate seed within namespace")
@@ -178,11 +200,15 @@ def authorize_partition_access(
     if partition != "FINAL_TEST":
         return
     if operation != FINAL_OPERATION:
-        raise GovernanceError("FINAL_TEST is sealed from training, tuning, and selection")
+        raise GovernanceError(
+            "FINAL_TEST is sealed from training, tuning, and selection"
+        )
     split = _object(split_manifest, "split manifest")
     split_report = partition_audit(split)
     if split_report["state"] != "PASS" or split_report["duplicate_entities"]:
-        raise GovernanceError("FINAL_TEST access denied: split manifest has entity/group overlap")
+        raise GovernanceError(
+            "FINAL_TEST access denied: split manifest has entity/group overlap"
+        )
     if split.get("state") != "SEALED":
         raise GovernanceError("FINAL_TEST access requires a SEALED split manifest")
     seed = _object(seed_set, "seed set")
@@ -212,11 +238,21 @@ def authorize_partition_access(
         "stopping_rules",
     ):
         values = freeze.get(field)
-        if not isinstance(values, list) or not values or any(
-            not isinstance(value, str) or not value.strip() for value in values
+        if (
+            not isinstance(values, list)
+            or not values
+            or any(not isinstance(value, str) or not value.strip() for value in values)
         ):
-            raise GovernanceError(f"protocol freeze {field}: non-empty string array required")
-    for field in ("dataset_versions", "scenario_versions", "secondary_metrics", "hard_gates", "exclusions"):
+            raise GovernanceError(
+                f"protocol freeze {field}: non-empty string array required"
+            )
+    for field in (
+        "dataset_versions",
+        "scenario_versions",
+        "secondary_metrics",
+        "hard_gates",
+        "exclusions",
+    ):
         values = freeze.get(field)
         if not isinstance(values, list) or any(
             not isinstance(value, str) or not value.strip() for value in values
@@ -234,7 +270,11 @@ def authorize_partition_access(
         "experiment_definition_id": experiment_definition_id,
     }
     if any(bindings.get(field) != value for field, value in expected.items()):
-        raise GovernanceError("protocol freeze does not exactly bind this final evaluation")
+        raise GovernanceError(
+            "protocol freeze does not exactly bind this final evaluation"
+        )
+
+
 def _load_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -273,7 +313,9 @@ def audit_directory(directory: Path) -> dict[str, Any]:
         "problems": sorted(problems),
         "state": "FAIL"
         if problems
-        or any(audit["state"] == "FAIL" or audit["duplicate_entities"] for audit in audits)
+        or any(
+            audit["state"] == "FAIL" or audit["duplicate_entities"] for audit in audits
+        )
         else "PASS",
     }
 
