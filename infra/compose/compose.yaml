@@ -462,7 +462,7 @@ services:
     logging: *bounded-logging
     user: "10001:999"
     build: ./mlflow
-    image: cap-platform/mlflow:3.16.1-cap1
+    image: cap-platform/mlflow:3.18.2-cap1
     profiles: *mlflow-profiles
     environment: *mlflow-env
     env_file:
@@ -483,7 +483,7 @@ services:
     logging: *bounded-logging
     user: "10001:999"
     build: ./mlflow
-    image: cap-platform/mlflow:3.16.1-cap1
+    image: cap-platform/mlflow:3.18.2-cap1
     profiles: *mlflow-profiles
     environment:
       <<: *mlflow-env
@@ -493,15 +493,16 @@ services:
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/mlflow.env
         required: false
+    # The tracking schema is brought to the image's MLflow version first (idempotent
+    # alembic upgrade; an existing 3.16 database is migrated in place), then served.
     command:
-      - mlflow
-      - server
-      - --host=0.0.0.0
-      - --port=5000
-      - --workers=2
-      - --serve-artifacts
-      - --artifacts-destination=s3://cap-mlflow-artifacts
-      - --allowed-hosts=localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow,mlflow:*
+      - sh
+      - -c
+      - >-
+        mlflow db upgrade "$$MLFLOW_BACKEND_STORE_URI"
+        && exec mlflow server --host=0.0.0.0 --port=5000 --workers=2 --serve-artifacts
+        --artifacts-destination=s3://cap-mlflow-artifacts
+        --allowed-hosts='localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow,mlflow:*'
     ports:
       - "127.0.0.1:${CAP_MLFLOW_PORT:-25000}:5000"
     healthcheck:
