@@ -403,6 +403,10 @@ httpx==0.29.0 \
     --hash=sha256:700928ee6c1f4213795e67c47eba8f8553639069fea89199f71d654e38edc593
     # via
     #   cap-artifacts
+    #   cap-demo-runtime
+    #   cap-service-auth
+    #   manufacturing-scheduler
+    #   operational-twin
     #   operations-bff
 idna==3.21 \
     --hash=sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb \
@@ -418,7 +422,9 @@ immutabledict==4.3.1 \
 jsonschema==4.26.0 \
     --hash=sha256:0c26707e2efad8aa1bfc5b7ce170f3fccc2e4918ff85989ba9ffa9facb2be326 \
     --hash=sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce
-    # via cap-contracts
+    # via
+    #   cap-contracts
+    #   operational-twin
 jsonschema-specifications==2025.9.1 \
     --hash=sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe \
     --hash=sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d
@@ -1138,7 +1144,9 @@ pydantic-core==2.50.5 \
 pyjwt==2.15.1 \
     --hash=sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193 \
     --hash=sha256:4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8
-    # via operations-bff
+    # via
+    #   cap-service-auth
+    #   operations-bff
 python-dateutil==4.0.0 \
     --hash=sha256:a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c \
     --hash=sha256:d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06
@@ -1417,4 +1425,5 @@ uvicorn==0.56.0 \
 # vision-service
 # operational-twin
 # operations-bff
+# cap-service-auth
 # cap-demo-runtime
