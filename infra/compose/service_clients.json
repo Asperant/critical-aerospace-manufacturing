@@ -69,6 +69,21 @@
       "description": "Read persisted schedule approval decisions and exact bindings under CHG-121; no approval mutation"
     },
     {
+      "name": "ai:agent-run:create",
+      "audience": "ai-intelligence-service",
+      "description": "Create one authenticated AI AgentRun under CHG-107"
+    },
+    {
+      "name": "ai:agent-run:read",
+      "audience": "ai-intelligence-service",
+      "description": "Read one exact actor/world/run/branch-bound persisted AI AgentRun under CHG-146"
+    },
+    {
+      "name": "hitl:approval:decide",
+      "audience": "approval-authority",
+      "description": "Submit a bound human approval decision under CHG-107"
+    },
+    {
       "name": "simulator:physical-state:read",
       "audience": "manufacturing-simulator",
       "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
@@ -115,7 +130,13 @@
       "client_id": "cap-operations-bff",
       "name": "CHG-114 read-only Core Order Query service principal",
       "secret_env": "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
-      "optional_scopes": ["core:order-query:read"],
+      "optional_scopes": [
+        "core:order-query:read",
+        "ai:agent-run:create",
+        "ai:agent-run:read",
+        "hitl:approval:read",
+        "hitl:approval:decide"
+      ],
       "excluded_default_scopes": ["email", "profile", "roles"]
     },
     {
