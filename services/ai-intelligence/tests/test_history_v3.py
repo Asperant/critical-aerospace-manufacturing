@@ -3,12 +3,15 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
 from ai_intelligence.predictive.history_v3 import (
     HistoryV3Error,
     build_m2_dataset_from_history_v3,
+    history_v3_validation_summary,
     load_history_v3_export,
     m2_binding_gaps,
     m3_binding_gaps,
@@ -90,6 +93,56 @@ def test_loads_exact_v3_manifest_and_jsonl_without_inventing_bindings(
     assert len(export.records) == 1
     assert m2_binding_gaps(export) == ("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING",)
     assert "M3_AUTHENTICATED_VISION_JOIN_REQUIRED" in m3_binding_gaps(export)
+
+
+def test_validation_summary_reports_byte_hashes_exact_run_context_and_binding_gaps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    export_dir = _write_export(tmp_path, [_record(run)])
+    event_bytes = (export_dir / "events.jsonl").read_bytes()
+    manifest_bytes = (export_dir / "manifest.json").read_bytes()
+
+    summary = history_v3_validation_summary(export_dir)
+
+    assert summary["schema_validation"] == "PASS"
+    assert summary["manifest_sha256"] == hashlib.sha256(manifest_bytes).hexdigest()
+    assert summary["event_history_sha256"] == hashlib.sha256(event_bytes).hexdigest()
+    assert summary["record_count"] == 1
+    assert summary["run_count"] == 1
+    assert summary["m2_binding_ready"] is False
+    assert summary["training_eligibility"] == "NOT_ASSESSED_BY_SCHEMA_VALIDATION"
+    run_summary = summary["runs"][0]
+    assert run_summary["world_id"] == run["world_id"]
+    assert run_summary["branch_id"] == run["branch_id"]
+    assert run_summary["scenario_revision_sha256"] == run["scenario_revision_sha256"]
+    assert run_summary["simulation_run_id"] == run["simulation_run_id"]
+
+    namespace = runpy.run_path(
+        str(ROOT / "services/ai-intelligence/scripts/validate_history_v3_export.py")
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["validate_history_v3_export", "--export-dir", str(export_dir)],
+    )
+    assert namespace["main"]() == 0
+    cli_summary = json.loads(capsys.readouterr().out)
+    assert cli_summary["manifest_sha256"] == summary["manifest_sha256"]
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "validate_history_v3_export",
+            "--export-dir",
+            str(export_dir),
+            "--require-m2-bindings",
+        ],
+    )
+    assert namespace["main"]() == 2
 
 
 def test_rejects_duplicate_event_indexes_even_when_digests_are_consistent(

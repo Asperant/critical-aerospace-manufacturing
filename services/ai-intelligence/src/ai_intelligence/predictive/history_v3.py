@@ -46,6 +46,8 @@ class HistoryV3Export:
 
     manifest: Mapping[str, Any]
     records: tuple[Mapping[str, Any], ...]
+    manifest_sha256: str
+    event_history_sha256: str
 
 
 def _canonical_record(record: Mapping[str, Any]) -> bytes:
@@ -80,7 +82,17 @@ def _read_json(path: Path, code: str) -> dict[str, Any]:
 def load_history_v3_export(export_dir: Path) -> HistoryV3Export:
     """Load and validate one on-disk export without normalizing bad evidence."""
     root = Path(export_dir)
-    manifest = _read_json(root / "manifest.json", "MANIFEST_UNREADABLE")
+    manifest_path = root / "manifest.json"
+    try:
+        manifest_bytes = manifest_path.read_bytes()
+    except OSError as error:
+        raise HistoryV3Error("MANIFEST_UNREADABLE") from error
+    try:
+        manifest = json.loads(manifest_bytes)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise HistoryV3Error("MANIFEST_UNREADABLE") from error
+    if not isinstance(manifest, dict):
+        raise HistoryV3Error("MANIFEST_UNREADABLE")
     try:
         event_bytes = (root / "events.jsonl").read_bytes()
     except OSError as error:
@@ -167,7 +179,58 @@ def load_history_v3_export(export_dir: Path) -> HistoryV3Export:
     return HistoryV3Export(
         manifest=immutable_manifest,
         records=tuple(MappingProxyType(record) for record in records),
+        manifest_sha256=hashlib.sha256(manifest_bytes).hexdigest(),
+        event_history_sha256=hashlib.sha256(event_bytes).hexdigest(),
     )
+
+
+def history_v3_validation_summary(export_dir: Path) -> dict[str, Any]:
+    """Return schema, byte-integrity and exact run bindings for a validated export.
+
+    This reports M2 binding gaps separately from schema validity so a caller can
+    distinguish a structurally valid export from data ready for training.
+    """
+    export = load_history_v3_export(export_dir)
+    runs = export.manifest.get("runs")
+    if not isinstance(runs, list):  # Defensive against a future schema change.
+        raise HistoryV3Error("RUNS_REQUIRED")
+    run_summaries = [
+        {
+            key: run.get(key)
+            for key in (
+                "scenario_id",
+                "scenario_version",
+                "seed_set_id",
+                "seed_set_version",
+                "seed",
+                "world_id",
+                "branch_id",
+                "simulator_version",
+                "scenario_revision_sha256",
+                "simulation_run_id",
+                "event_count",
+                "event_history_sha256",
+            )
+        }
+        for run in runs
+    ]
+    gaps = m2_binding_gaps(export)
+    return {
+        "schema_version": "m2-history-v3-validation-summary.v1",
+        "export_schema_version": export.manifest.get("schema_version"),
+        "schema_validation": "PASS",
+        "manifest_sha256": export.manifest_sha256,
+        "event_history_sha256": export.event_history_sha256,
+        "record_count": len(export.records),
+        "run_count": len(runs),
+        "provenance_class": export.manifest.get("provenance_class"),
+        "oracle_data_included": export.manifest.get("oracle_data_included"),
+        "core_binding_status": export.manifest.get("core_binding_status"),
+        "runs": run_summaries,
+        "m2_binding_gaps": list(gaps),
+        "m2_binding_ready": not gaps,
+        "training_eligibility": "NOT_ASSESSED_BY_SCHEMA_VALIDATION",
+    }
 
 
 def m2_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
