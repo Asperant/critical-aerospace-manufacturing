@@ -1,0 +1,64 @@
+CHG-118:
+  title: Register a dedicated AI Core Order Query reader identity
+  trigger: WP-AI-003 requires authenticated Core order reads from the AI runtime, but the current transport identifies cap-ai-intelligence while the project owner has explicitly rejected broadening that identity for Core access.
+  reason: Bind the existing exact Core Order Query read operation to a distinct, least-privilege AI Core reader service identity while preserving service and tool authorization boundaries.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 01
+  raised_on: 2026-12-21
+  owner: Asrın
+  application_control_item: WP-AI-003
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the Campaign 01 continuation dated 2026-12-21. Development review remains advisory with zero approvals under CHG-018.
+  supersedes: CHG-115 exact client identity binding for the WP-AI-003 Core Order Query grant; the permission is assigned to cap-ai-core-reader and must be removed from cap-ai-intelligence.
+  conditions:
+    - The new client identity is exactly cap-ai-core-reader and uses OAuth 2.0 client_credentials at the existing canonical cap-platform issuer http://keycloak:8080/realms/cap-platform.
+    - The resource audience is exactly manufacturing-core and the only scope is core:order-query:read.
+    - Access is READ_ONLY and the sole authorized operation is the existing canonical Core Order Query operation core.order-query v1.
+    - CHG-115's cap-ai-intelligence binding is superseded for this integration: remove core:order-query:read from cap-ai-intelligence and grant it only to cap-ai-core-reader. cap-operations-bff, cap-twin and Automation credentials remain separate.
+    - The identity cannot authorize manufacturing mutations, protected action execution, approval, dispatch, schedule activation or any other Core operation.
+    - Core derives service identity and authority from verified issuer, audience, authorized client and exact scope claims; request headers and AI tool input are not authentication evidence.
+    - Missing, expired, malformed, wrong-issuer, wrong-audience, wrong-client, wrong-scope or otherwise unauthorized credentials fail closed.
+    - Exact catalog and live Keycloak readback are required before authenticated AI-to-Core runtime acceptance; this approval alone does not assert integration or WP acceptance.
+  scope:
+    - Register cap-ai-core-reader with only the exact read-only Core Order Query grant in canonical service-client and authorization catalogs, coordinated with WP-SEC-001/WP-SEC-002.
+    - Reconcile the exact client credential and runtime secret through the supported identity and host configuration procedure.
+    - Bind the AI Core HTTP adapter to cap-ai-core-reader and preserve the existing authenticated Core Order Query v1 context and response validation.
+    - Keep the AI Twin read on its separately approved cap-ai-intelligence grant under CHG-100.
+    - Add exact positive and negative transport, catalog and live boundary acceptance.
+  invariants_preserved:
+    - Core remains the canonical manufacturing authority; the AI reader receives no write or protected execution authority.
+    - AI may read, simulate and propose only.
+    - Core access uses a dedicated service identity and does not broaden cap-ai-intelligence.
+    - The existing Core Order Query contract, world isolation, correlation and trace requirements remain enforced.
+    - No browser credential or caller-supplied identity metadata becomes service authorization evidence.
+  affected_requirements: [FR-SEC-002, FR-AI-003, FR-CORE-001]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-AI-TOOLS, ARCH-SEC-IDP, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: core.order-query.v1
+      compatibility: EXISTING_READ_ONLY_OPERATION_WITH_ADDITIVE_DEDICATED_SERVICE_GRANT
+      consumers_reviewed: [WP-AI-003]
+  affected_work_packages: [WP-AI-003, WP-SEC-001, WP-SEC-002]
+  affected_dependencies: [DEP-067, DEP-069]
+  affected_evidence:
+    - services/ai-intelligence/src/ai_intelligence/http_clients.py
+    - services/ai-intelligence/src/ai_intelligence/runtime_composition.py
+    - services/ai-intelligence/tests/test_runtime_composition.py
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/stack.sh
+  evidence_staleness:
+    question_answered: true
+    stale: [The current AI Core transport binds its authenticated actor check to cap-ai-intelligence, but the project owner requires a separate cap-ai-core-reader identity and no such canonical grant or live Keycloak readback is present.]
+    unaffected: [Existing Core Order Query operation and schema; CHG-100 AI-to-Twin grant; cap-ai-intelligence identity and its existing scopes; all Core mutation and protected action authorization.]
+    rerun_required: [Exact catalog/readback; wrong issuer, audience, client, scope and expiry denial; positive cap-ai-core-reader query; wrong-world denial; unauthorized and malformed AI tool context rejection; current-head CI; live Core runtime acceptance.]
+    limitation: Authenticated AI-to-Core acceptance is pending exact catalog integration, receiver-side Keycloak readback and live runtime verification.
+  security_authority_impact: Adds only core:order-query:read for cap-ai-core-reader at manufacturing-core, limited to core.order-query v1 READ_ONLY. No existing identity or permission is broadened.
+  rollout: Coordinate catalog and host secret ownership with WP-SEC-001/WP-SEC-002 and Agent 3, then validate exact Keycloak claims and authenticated AI-to-Core transport in the supported runtime.
+  rollback: Remove the exact cap-ai-core-reader grant and disable its runtime credential; retain Core fail-closed authentication and all other grants unchanged.
+  required_rerun: [Catalog/schema tests; live Keycloak exact-claim readback; positive authenticated AI-to-Core Order Query; wrong issuer/audience/client/scope/expiry and world-isolation negative tests; current-head required CI and post-merge runtime acceptance.]
+  documentation_updates: [09_change/CHG-118.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

@@ -1,0 +1,26 @@
+{
+  "schema_version": "approval-verification-result.v2",
+  "approval_request_id": "00000000-0000-4000-8000-000000000001",
+  "approval_record_ids": [
+    "fixture-record"
+  ],
+  "binding_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "authenticated_consumer_id": "cap-core-fixture",
+  "approver_ids": [
+    "fixture-human"
+  ],
+  "policy_version": "fixture-policy-v1",
+  "expires_at": "2026-12-22T00:00:00Z",
+  "verified_at": "2026-12-21T12:02:00Z",
+  "world_id": "fixture-world",
+  "run_id": "fixture-run",
+  "branch_id": "fixture-branch",
+  "requester_id": "fixture-requester",
+  "approvers": [
+    {
+      "principal_id": "fixture-human",
+      "actor_type": "HUMAN",
+      "role": "manufacturing-operations"
+    }
+  ]
+}

@@ -4,8 +4,12 @@ import hashlib
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import pytest
+from ai_intelligence.rag import bge_m3
+from ai_intelligence.rag.bge_m3 import BgeM3ConfigurationError, BgeM3DenseEncoder
 from ai_intelligence.rag.retrieval import (
     QdrantRetriever,
     RetrievalEntry,
@@ -170,6 +174,88 @@ def test_vocabulary_is_stable_and_preserves_exact_identifiers() -> None:
     assert "cnc-5ax-07" in forward.tokens
     assert forward.encode("CNC-5AX-07") is not None
     assert forward.encode("UNKNOWN-CODE-999") is None
+
+
+class FakeBgeM3Model:
+    def __init__(self, vectors: list[list[float]]) -> None:
+        self.vectors = vectors
+        self.calls: list[dict[str, Any]] = []
+
+    def encode(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
+        self.calls.append({"texts": texts, **kwargs})
+        return self.vectors
+
+
+class AmbiguousTruthVector(list[float]):
+    def __bool__(self) -> bool:
+        raise ValueError("array truth value is ambiguous")
+
+
+def test_bge_m3_converts_array_vectors_to_safe_sequences() -> None:
+    encoder = BgeM3DenseEncoder.__new__(BgeM3DenseEncoder)
+    encoder._batch_size = 2
+    encoder._model = FakeBgeM3Model(
+        [AmbiguousTruthVector([1.0] + [0.0] * 1023)]  # type: ignore[list-item]
+    )
+
+    vectors = encoder.embed(["machining tool wear"])
+
+    assert isinstance(vectors[0], tuple)
+    assert vectors[0][0] == 1.0
+
+
+def test_approved_bge_m3_identity_and_shared_normalized_encoding() -> None:
+    encoder = BgeM3DenseEncoder.__new__(BgeM3DenseEncoder)
+    encoder._batch_size = 2
+    encoder._model = FakeBgeM3Model([[1.0] + [0.0] * 1023])
+    assert encoder.model_id == "BAAI/bge-m3"
+    assert encoder.dimensions == 1024
+    assert encoder.model_revision == bge_m3.MODEL_REVISION
+    assert bge_m3.MODEL_REVISION in encoder.model_version
+    assert "torch-2.7.1" in encoder.model_version
+    assert "transformers-5.27.0" in encoder.model_version
+    assert "float32:l2:max-seq-512" in encoder.model_version
+    assert encoder.embed(["machining tool wear"])[0][0] == 1.0
+    call = encoder._model.calls[0]
+    assert call["texts"] == ["machining tool wear"]
+    assert call["batch_size"] == 2
+    assert call["normalize_embeddings"] is True
+
+
+def test_approved_bge_m3_rejects_non_normalized_or_invalid_vectors() -> None:
+    encoder = BgeM3DenseEncoder.__new__(BgeM3DenseEncoder)
+    encoder._batch_size = 1
+    encoder._model = FakeBgeM3Model([[0.5] + [0.0] * 1023])
+    with pytest.raises(BgeM3ConfigurationError, match="non-normalized"):
+        encoder.embed(["query"])
+    encoder._model = FakeBgeM3Model([[1.0] + [0.0] * 1022])
+    with pytest.raises(BgeM3ConfigurationError, match="invalid dense vector"):
+        encoder.embed(["query"])
+
+
+def test_approved_bge_m3_artifact_verification_checks_actual_sha256(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = b"approved-model-artifact"
+    (tmp_path / "model.safetensors").write_bytes(payload)
+    monkeypatch.setattr(
+        bge_m3,
+        "MODEL_ARTIFACT_SHA256",
+        {"model.safetensors": hashlib.sha256(payload).hexdigest()},
+    )
+    bge_m3.verify_artifacts(tmp_path)
+    (tmp_path / "model.safetensors").write_bytes(b"tampered")
+    with pytest.raises(BgeM3ConfigurationError, match="checksum mismatch"):
+        bge_m3.verify_artifacts(tmp_path)
+
+
+@pytest.mark.parametrize("batch_size,threads", [(0, 2), (9, 2), (2, 0), (2, 5)])
+def test_approved_bge_m3_enforces_runtime_resource_bounds(
+    batch_size: int, threads: int
+) -> None:
+    # Bounds are validated before the optional torch import or model download.
+    with pytest.raises(BgeM3ConfigurationError):
+        BgeM3DenseEncoder(batch_size=batch_size, torch_threads=threads)
 
 
 def test_qdrant_sparse_dense_and_native_hybrid_modes() -> None:

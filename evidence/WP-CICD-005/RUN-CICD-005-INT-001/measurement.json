@@ -1,0 +1,64 @@
+{
+  "acceptance": "NOT_ACCEPTED: measured within threshold on INTEGRATION, but outside the accepted HardwareProfile envelope; RTM observed stays null",
+  "decision_at": "2026-12-13T19:00:26+00:00",
+  "environment": {
+    "class": "INTEGRATION",
+    "compose_project": "cap-platform",
+    "id": "integration",
+    "profile": "full"
+  },
+  "files_sha256": {
+    "migration-status-before.json": "719c1376acf68a4be833c21f8812769487d6ad7551951f84f473fc8f026c6068",
+    "profiles-envelope.txt": "27cfb974bccc032976f8e3808d44988e2e794a06734848711f42099b2093eac7",
+    "profiles-host.txt": "feaf173481b19500d5c826f02ddfcaa6cff847ba9c590da3af339d4df8dbb573",
+    "rollback.record.json": "65d3efa18c7ace74c7254213c9754e994175614fe85c4ecb4cc7196ffc3b78ae",
+    "rollforward.record.json": "a6bc2df9d1a62df12c7f26c46ca5e821bb36fee73df4af8e4f80b226eadf5ff2",
+    "running-images-after-rollback.txt": "5b32d70b0a57c824683e119d4472d99d50769001caefc757b85294a31644be4f",
+    "running-images-after-rollforward.txt": "8e8769cd5554a7cb93d7e805730291cf23c4e6174a34bdae56dc30ea1ada0ce7",
+    "target-release-manifest.json": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d"
+  },
+  "hardware_profile": {
+    "host_check": "MATCH",
+    "id": "HP-AILAB-01",
+    "resource_envelope": "NOT_ACTIVE (cap-eval-16g.slice not set up on the host; the run was not confined to the 16 GiB envelope)"
+  },
+  "metric": "rollback decision -> known-good compatible release verified (preflight, rollout, health, REAL smoke)",
+  "observed_seconds": 505.956718,
+  "records": {
+    "roll_forward": "DEP-REC-20261221T200445Z-efda2932",
+    "rollback": "DEP-REC-20261213T190026Z-52e00118"
+  },
+  "release": {
+    "rolled_back_from": "REL-4f56e3202eb0-47931178878",
+    "rolled_back_to": "REL-66272f5c5474-47844558405",
+    "target_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+    "target_manifest_sha256": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d"
+  },
+  "requirement": "NFR-REC-005",
+  "roll_forward": {
+    "finished_at": "2026-12-21T20:09:21+00:00",
+    "note": "the first roll-forward attempt (2026-12-13) was interrupted when the operator session ended and left no record; the release services stayed created-not-started until this re-run",
+    "release": "REL-4f56e3202eb0-47931178878",
+    "result": "SUCCEEDED",
+    "started_at": "2026-12-21T20:04:45+00:00"
+  },
+  "run_id": "RUN-CICD-005-INT-001",
+  "schema": "cap.measurement-record/v1",
+  "threshold_seconds": 1200,
+  "tool": {
+    "command": "python -m cap_release rollback --checkout <clean worktree at the target commit>",
+    "source": "wp/WP-CICD-005-rollback at dcdb4af (PR #460)"
+  },
+  "verification": "RESTORE-ROLLBACK-001",
+  "verified_at": "2026-12-13T19:08:52+00:00",
+  "within_threshold": true,
+  "work_package": "WP-CICD-005",
+  "workload": {
+    "migration_compatibility": {
+      "detail": "the database is at the target schema 0007_lot_lineage",
+      "verdict": "SAME_SCHEMA"
+    },
+    "note": "the environment's demo seed world; no WorkloadProfile scale (WP-SMALL/WP-NORMAL) is claimed",
+    "profile": "rollback-safe migration state"
+  }
+}

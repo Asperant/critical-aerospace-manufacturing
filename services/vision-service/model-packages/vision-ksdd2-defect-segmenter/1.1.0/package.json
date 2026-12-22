@@ -1,0 +1,107 @@
+{
+  "schema": "vision.model-package/v2",
+  "package_id": "vision-ksdd2-defect-segmenter",
+  "version": "1.1.0",
+  "task": "segmentation",
+  "model_family": "Ultralytics YOLO11n-seg",
+  "classes": [
+    "defect"
+  ],
+  "artifact": {
+    "format": "onnx",
+    "opset": 17,
+    "sha256": "2b5a8948d5c384c842b1096d786e7ef2799eaf710dfcb316129c82d0352adea3",
+    "bytes": 11685829,
+    "input": {
+      "shape": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "dtype": "float32"
+    },
+    "location": "MLflow artifact store: run e4d186c77cef4197adb6aa20444d80d1, artifact onnx/model.onnx (local tracking server of the training host); not in the repository"
+  },
+  "preprocessing": "letterbox to 640x640 (keep ratio, bilinear, pad 114), BGR->RGB, /255, NCHW float32 (training/evaluate.py letterbox)",
+  "postprocessing": "per anchor: max class score; keep score >= threshold; per-class NMS IoU 0.7; instance mask = coefficients x prototypes, bilinear (half-pixel) to 640x640, zero outside the box, logit > 0; undo letterbox (crop, nearest); masks stored as png-mask/1 inspection_mask artifacts (vision_service.masks). training/segment.decode_segment == cpp/ort_infer segment mode",
+  "operating_threshold": {
+    "value": {
+      "defect": 0.24
+    },
+    "score": "instance confidence",
+    "selected_on": "CALIBRATION",
+    "rule": "max pixel Dice over CALIBRATION pixels"
+  },
+  "lineage": {
+    "dataset_versions": [
+      "kolektorsdd2@1"
+    ],
+    "split_manifest": "kolektorsdd2-official@1",
+    "final_test_digest": "b2dbb6bb1e2cf0abcab0e8b893cfe4141fd06ea7b62daf003e7f635e59af3dcd",
+    "base_commit": "da0d7f1e4e8c72f96ced661cf7a009a5a19872bb",
+    "training_code_sha256": {
+      "services/vision-service/training/prepare.py": "caebbc3283cf5bf03394258e937c309ff6691e42e679c905608214ae8804079b",
+      "services/vision-service/training/train.py": "8ffeb8e13e82c498449616ca2d4e708a9eae201d5597357cc003e1a74dff363b",
+      "services/vision-service/training/tracking.py": "bb90dd394b320f559399754686dd146029f98e4ce7ceb151ffcb6d18039533b7",
+      "services/vision-service/training/segment.py": "d2d9488c344850e33c7b1856e6560aa134afb088d94e47e19ecaf87e7a1c492c",
+      "services/vision-service/training/parity.py": "7eabcd71e8884791ffe3fe0faa0fc85218f87ffd9d71c9ab324f8f036765676d",
+      "services/vision-service/cpp/ort_infer/main.cpp": "cec38d84c3b81c10b81c72a32e334d2dabe87226bf5b3af81be74db1e907ba27"
+    },
+    "training_partitions": "TRAIN (fit) and CALIBRATION (early stopping, threshold); FINAL_TEST only for the evaluation report",
+    "recipe": {
+      "weights": "yolo11n-seg.pt",
+      "imgsz": 640,
+      "epochs": 120,
+      "batch": 16,
+      "patience": 30,
+      "seed": 20261207,
+      "deterministic": true
+    },
+    "pretrained_weights": {
+      "name": "yolo11n-seg.pt",
+      "sha256": "55ed65c56c91713d23e8402371c6c49a6fd84f257f7dce452e8d70e41dcbe152",
+      "licence": "AGPL-3.0 (Ultralytics)"
+    },
+    "best_weights_sha256": "b6fca5b8431ea71da491d7ba01f67abcc16a5b3b38595bd73dbab7b66dfdb02d",
+    "training_record": {
+      "path": "evidence/WP-VDATA-004/training/ksdd2-segment.json",
+      "sha256": "3d6573af46e619e226a2f7f233e436f60ec4f5dacfab6a9d0dd5eae8b308e1e9"
+    },
+    "environment": {
+      "python": "3.11.16",
+      "torch": "2.15.0+cu132",
+      "cuda": "13.2",
+      "gpu": "NVIDIA GeForce RTX 2060 SUPER",
+      "ultralytics": "8.4.230",
+      "ultralytics_licence": "AGPL-3.0"
+    },
+    "training_code_note": "Retraining of 1.0.0 with the same recipe and seed under MLflow tracking. prepare/train/tracking hashes are those recorded on the MLflow run; the others are the committed, unchanged scripts. Model tensors are bitwise identical to 1.0.0 (only checkpoint metadata differs); see evidence/WP-VDATA-004/README.md."
+  },
+  "licences": {
+    "training_dataset_license_refs": [
+      "CC-BY-NC-SA-4.0"
+    ],
+    "model_code_licence": "AGPL-3.0 (Ultralytics YOLO)",
+    "use_restriction": "non-commercial: CC BY-NC-SA 4.0 training data"
+  },
+  "evaluation": {
+    "path": "evidence/WP-VDATA-004/eval/ksdd2-segment-yolo.json",
+    "sha256": "01d9cfea34746bb15903b07118d1305930993c72612fafdd9e4b4666f90a2563"
+  },
+  "parity": {
+    "path": "evidence/WP-VDATA-004/parity/ksdd2-segment.json",
+    "sha256": "fedba90360193bc6459d5381b60dfa35378338366d341416360b8d9981b06652",
+    "runtimes": "PyTorch fp32 / ONNX Runtime 1.32.0 Python / ONNX Runtime 1.32.0 C++ (cpp/ort_infer)"
+  },
+  "promoted": false,
+  "training_run": {
+    "system": "mlflow",
+    "experiment": "vision/ksdd2-segment",
+    "run_id": "e4d186c77cef4197adb6aa20444d80d1",
+    "record": {
+      "path": "evidence/WP-VDATA-004/training/ksdd2-segment.json",
+      "sha256": "3d6573af46e619e226a2f7f233e436f60ec4f5dacfab6a9d0dd5eae8b308e1e9"
+    }
+  }
+}

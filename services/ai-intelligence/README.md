@@ -21,6 +21,16 @@ is outside this boundary. A transport acknowledgement is not a manufacturing
 effect. Each M1/M2/M3 inference and ModelPackage adapter must supply its model
 output and exact input context before the common publisher can emit an event.
 
+`load_m1_model_package` verifies the trusted expected package digest, artifact
+digest, M1 schema version, estimator lineage and calibration binding before it
+reconstructs the calibrated predictor. `M1PredictionAdapter` maps one exact
+target/horizon and caller-supplied revision-bound feature context into the
+common M1 prediction shape. It rejects unknown targets and mismatched
+simulation-run bindings. The adapter does not resolve artifact references or
+choose the trusted package digest; deployment composition supplies those
+inputs, and `PredictionRuntime` plus the event publisher remains the final
+schema and envelope boundary.
+
 The three `prediction.m*.json` registry fixtures are synthetic contract-test
 payloads. They are not model evaluation or factory evidence.
 
@@ -35,10 +45,18 @@ The model-facing request does not select a backend. The service composition
 layer supplies `ToolClientPorts` implementations for Core order reads, Twin
 scheduling snapshots, counterfactual simulation and AI proposal persistence.
 The ports use typed request dataclasses and preserve `ToolContext` for the
-receiving service's own identity and authorization checks. They deliberately do
-not define HTTP paths or credentials: those producers do not currently expose a
-complete agreed AI-facing transport surface. An unbound port returns
-`DEPENDENCY_UNAVAILABLE` through the registry.
+receiving service's own identity and authorization checks. The authenticated
+Core and Twin HTTP adapters bind the published producer paths and contracts;
+their base URLs and scoped credentials remain explicit runtime inputs. An
+unbound port returns `DEPENDENCY_UNAVAILABLE` through the registry.
+
+`compose_authenticated_ai_tool_runtime` assembles those Core and Twin adapters
+with the fixed catalog. The caller must inject a scoped token issuer,
+trace-header provider and receiver-side authorizer; the helper creates no
+credentials, IAM grants, or authorization policy. Simulator and proposal
+adapters remain optional injected ports. Local tests verify assembly through
+mock HTTP transports; DEP-067 remains open until the required service scopes
+and live authenticated integration evidence are available.
 
 The registry does not retry handlers, and applies each catalog timeout. Policy
 errors fail closed. Handler errors are mapped to the declared status set with
@@ -149,3 +167,21 @@ construction of that trusted context, task-policy selection, durable
 checkpointing, task-specific RCA contracts, and AV-SCEN-01 integration remain
 application integration work. This component cannot execute protected
 manufacturing actions; recommendations remain proposals for Automation/HITL.
+
+## BGE-M3 dense retrieval profile
+
+`ai_intelligence.rag.bge_m3.BgeM3DenseEncoder` implements the owner-approved
+OD-RAG-02 initial dense profile. It pins the BAAI/bge-m3 model revision and
+verifies the local weight and tokenizer artifacts before inference. The
+model/profile identity binds that revision, software versions, normalization,
+sequence length, and bounded batch/thread settings. Install its optional
+`rag-bge-m3` dependency set from the locked AI Intelligence project when using
+this encoder; inference runs locally on CPU with batch size 2, two Torch
+threads, and a 512-token maximum.
+
+`QdrantRetriever` combines the existing lexical sparse representation with the
+normalized dense vector using Qdrant-native reciprocal-rank fusion. Retrieval
+still requires the exact `CorpusVersion`, `RetrievalProfile`, and rights/lifecycle
+eligibility policy. The bounded Qdrant smoke is operational evidence only; it
+does not establish relevance quality or acceptance. The approved DEV/CAL
+relevance partition is required for that evaluation, and FINAL remains isolated.

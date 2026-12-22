@@ -65,6 +65,16 @@
       ]
     },
     "started_at": {"type": "string"},
-    "finished_at": {"type": "string"}
+    "finished_at": {"type": "string"},
+    "operation": {
+      "description": "WP-CICD-005: DEPLOY (the default when absent) or an operator ROLLBACK to a known-good release. A ROLLBACK never reverts the schema: its migrate stage is SKIPPED after preflight verified the database is compatible with the target release.",
+      "enum": ["DEPLOY", "ROLLBACK"]
+    },
+    "rollback_of_release_id": {"description": "The release a ROLLBACK replaced.", "type": ["string", "null"]},
+    "migration_compatibility": {
+      "type": "object", "additionalProperties": false, "required": ["verdict", "detail"],
+      "properties": {"verdict": {"enum": ["NOT_APPLICABLE", "SAME_SCHEMA", "EXPAND_ONLY", "UNSAFE", "UNKNOWN"]}, "detail": {"type": "string"}}
+    },
+    "duration_seconds": {"description": "Rollback decision (command start) to the last stage finishing (NFR-REC-005).", "type": "number", "minimum": 0}
   }
 }

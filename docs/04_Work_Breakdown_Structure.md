@@ -237,7 +237,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 
 **Risk hooks (Item 69).** —
 
-**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 12.
+**DoR / DoD.** DOR-WP-01…08 apply; DoD: DOD-WP-01…04, 06, 07, 08, 12. DOD-WP-08 applies because NFR-PERF-005 is allocated to this WP. Its measurement is the p95 interval from the Twin snapshot becoming current to that updated state appearing in the primary Command Center view; the threshold is ≤3 seconds on the environment and network profile accepted by WP-PLAT-005. A local or fixture-backed run is engineering evidence only and does not satisfy acceptance without that accepted profile.
 
 **Cut / fallback semantics.** No cut. Without it no downstream generation is trustworthy; manual spreadsheets are explicitly rejected.
 
@@ -631,7 +631,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 **Inputs / required contracts.** gated by DEP-022 (DN-CORE-LIFECYCLE → DN-CORE-OUTBOX, HARD/INTEGRATION@COMPONENT_READY, need-by M1 (S2))
 
 **Deliverables.**
-- Accepted hold and dispatch commands persist their typed domain event through the same PostgreSQL command transaction. `services/manufacturing-core/tests/persistence/test_transitions_persistence.py` exercises the real hold path and outbox-constraint rollback. `ReleaseMaterialHold` currently changes hold state without an event; 01 §70–74 defines no release-event contract, so FR-CORE-014 is not fully realized and no release event is inferred here.
+- Accepted hold, release and dispatch commands persist their typed domain event through the same PostgreSQL command transaction. CHG-084 adds `MaterialHoldReleased.v1` as a committed fact with hold/lot/revision/world/command provenance. This change adds the release event and Twin projection code; real PostgreSQL 18/NATS release, duplicate-delivery and projection acceptance remains pending required CI, and no WP-DONE claim is made.
 - CHG-035 / BIND-EVT002-NATS-PUBLISHER is implemented at `services/manufacturing-core/src/manufacturing_core/outbox_publisher.py`. `ci/integration/test_core_outbox_twin.py::test_real_core_outbox_to_durable_twin_projection` invokes `PlaceLotOnHold` through `CoreTransitionService` under a restricted Core runtime role, confirms the accepted mutation and same-transaction persisted `LotHeld.v2` outbox record, then exercises PostgreSQL 18, JetStream ACK-retry deduplication and the durable Twin projection with envelope-context preservation. The test harness uses its disposable database's administrative connection for Twin persistence; it does not establish deployment-role permissions for that consumer, cross-world rejection, other event types, or full AV-scenario acceptance.
 - The JetStream publisher records `core.outbox.publication_delay` after a matching durable ACK. Its timestamp starts at row creation in the mutation transaction, making it an upper-bound estimate for commit-to-ACK delay. The Demo relay exports it when `OTEL_EXPORTER_OTLP_ENDPOINT` is configured. This is instrumentation only; the NFR-PERF-003 benchmark is not claimed.
 - outbox table + relay worker
@@ -1161,7 +1161,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-CORE-SNAPCON |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/operational-twin/` SchedulingSnapshot provider and Core source adapter; `tools/demo-runtime/src/cap_demo_runtime/twin_scheduling_server.py` authenticated runtime composition |
 
 **Purpose.** Provide the stable read surface used by UI, AI and Scheduler, including the SchedulingSnapshot contract.
 
@@ -1607,7 +1607,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-SIM-SYNTH |
 | Size band (indicative, no hour estimates) | M (≈4–7 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-simulator/src/manufacturing_simulator/scenario_library.py`; `services/manufacturing-simulator/src/manufacturing_simulator/history_export.py`; `evidence/WP-SIM-007/` |
 
 **Purpose.** Produce versioned, seedable scenario families and the generated history that ML, Scheduler evaluation and RCA cases consume.
 
@@ -4321,7 +4321,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-HITL-APPROVAL |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/approval-audit/src/cap_approval_audit/records.py`; `packages/approval-audit/src/cap_approval_audit/store.py`; `packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql`; `packages/approval-audit/tests/` |
 
 **Purpose.** Persist approvals as canonical application data with a complete audit chain from proposal to verified effect.
 
@@ -5934,6 +5934,8 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - policy enforcement points in Core and Automation
 - unknown-permission deny default
 - authorization negative suite
+- `DispatchLot@v1` ActionCatalog binding: default `UNCLASSIFIED`/`DENIED`; only `ROUTINE_ACTIVE_VALIDATED_SCHEDULE` is L2 after exact permission and deterministic canonical eligibility gates.
+- Core dispatch enforcement requires exact `core.lot.dispatch`; authorization input comes from the trusted authenticated service/actor boundary, never caller-supplied permission strings.
 
 **Major tasks.**
 - define enforcement points per protected action

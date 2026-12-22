@@ -1,0 +1,505 @@
+"""Strict reader and eligibility checks for Simulator history export v3.
+
+The producer writes an immutable ``manifest.json`` plus ``events.jsonl``. This
+module reconstructs the registered v3 bundle without repairing producer data,
+then verifies the raw stream, every run digest, ordering, and exact run context.
+It deliberately does not infer Core or Vision identity bindings.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import defaultdict
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError, ValidationError
+
+from ai_intelligence.predictive.m2 import (
+    M2Dataset,
+    M2Example,
+    M2Feature,
+    M2FeatureOrigin,
+    M2Outcome,
+    M2Partition,
+    M2SplitManifest,
+    M2Target,
+)
+
+
+class HistoryV3Error(ValueError):
+    """A v3 export is malformed, inconsistent, or ineligible for consumption."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryV3Export:
+    """Validated bundle with immutable top-level fields and record sequence."""
+
+    manifest: Mapping[str, Any]
+    records: tuple[Mapping[str, Any], ...]
+
+
+def _canonical_record(record: Mapping[str, Any]) -> bytes:
+    try:
+        return json.dumps(
+            record,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError) as error:
+        raise HistoryV3Error("RECORD_NOT_CANONICAL_JSON") from error
+
+
+def _schema_path() -> Path:
+    return (
+        Path(__file__).resolve().parents[5]
+        / "services/manufacturing-simulator/contracts/v3/operational-history-export.v3.schema.json"
+    )
+
+
+def _read_json(path: Path, code: str) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise HistoryV3Error(code) from error
+    if not isinstance(value, dict):
+        raise HistoryV3Error(code)
+    return value
+
+
+def load_history_v3_export(export_dir: Path) -> HistoryV3Export:
+    """Load and validate one on-disk export without normalizing bad evidence."""
+    root = Path(export_dir)
+    manifest = _read_json(root / "manifest.json", "MANIFEST_UNREADABLE")
+    try:
+        event_bytes = (root / "events.jsonl").read_bytes()
+    except OSError as error:
+        raise HistoryV3Error("EVENT_STREAM_UNREADABLE") from error
+
+    if hashlib.sha256(event_bytes).hexdigest() != manifest.get("event_history_sha256"):
+        raise HistoryV3Error("EVENT_STREAM_DIGEST_MISMATCH")
+
+    records: list[dict[str, Any]] = []
+    lines = event_bytes.splitlines(keepends=True)
+    for line in lines:
+        if not line.endswith(b"\n") or line == b"\n":
+            raise HistoryV3Error("EVENT_STREAM_LINE_INVALID")
+        try:
+            value = json.loads(line)
+        except (UnicodeError, json.JSONDecodeError) as error:
+            raise HistoryV3Error("EVENT_RECORD_UNREADABLE") from error
+        if not isinstance(value, dict) or _canonical_record(value) + b"\n" != line:
+            raise HistoryV3Error("EVENT_RECORD_NOT_CANONICAL")
+        records.append(value)
+
+    bundle = {**manifest, "records": records}
+    try:
+        schema = json.loads(_schema_path().read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        Draft202012Validator(schema).validate(bundle)
+    except (OSError, UnicodeError, json.JSONDecodeError, SchemaError) as error:
+        raise HistoryV3Error("V3_SCHEMA_UNAVAILABLE_OR_INVALID") from error
+    except ValidationError as error:
+        raise HistoryV3Error("V3_SCHEMA_REJECTED") from error
+
+    runs = manifest.get("runs")
+    if not isinstance(runs, list) or not runs:
+        raise HistoryV3Error("RUNS_REQUIRED")
+    by_run: dict[str, list[tuple[dict[str, Any], bytes]]] = defaultdict(list)
+    run_by_id: dict[str, dict[str, Any]] = {}
+    for run in runs:
+        if not isinstance(run, dict):
+            raise HistoryV3Error("RUN_INVALID")
+        run_id = run.get("simulation_run_id")
+        if not isinstance(run_id, str) or not run_id or run_id in run_by_id:
+            raise HistoryV3Error("RUN_ID_INVALID_OR_DUPLICATED")
+        run_by_id[run_id] = run
+
+    for record, line in zip(records, lines, strict=True):
+        run_id = record.get("simulation_run_id")
+        if not isinstance(run_id, str):
+            raise HistoryV3Error("RECORD_RUN_UNKNOWN")
+        run = run_by_id.get(run_id)
+        if run is None:
+            raise HistoryV3Error("RECORD_RUN_UNKNOWN")
+        for field in (
+            "scenario_id",
+            "scenario_version",
+            "seed_set_id",
+            "seed_set_version",
+            "seed",
+            "world_id",
+            "branch_id",
+            "simulator_version",
+            "scenario_revision_sha256",
+            "simulation_run_id",
+        ):
+            if record.get(field) != run.get(field):
+                raise HistoryV3Error("RECORD_RUN_CONTEXT_MISMATCH")
+        if record.get("simulation_time_unit") != run.get("simulation_time", {}).get(
+            "unit"
+        ):
+            raise HistoryV3Error("RECORD_TIME_UNIT_MISMATCH")
+        by_run[run_id].append((record, line))
+
+    for run_id, run in run_by_id.items():
+        rows = by_run.get(run_id, [])
+        if len(rows) != run.get("event_count"):
+            raise HistoryV3Error("RUN_EVENT_COUNT_MISMATCH")
+        if hashlib.sha256(b"".join(line for _, line in rows)).hexdigest() != run.get(
+            "event_history_sha256"
+        ):
+            raise HistoryV3Error("RUN_EVENT_DIGEST_MISMATCH")
+        if [record.get("event_index") for record, _ in rows] != list(range(len(rows))):
+            raise HistoryV3Error("RUN_EVENT_ORDER_OR_INDEX_MISMATCH")
+
+    immutable_manifest = MappingProxyType(dict(manifest))
+    return HistoryV3Export(
+        manifest=immutable_manifest,
+        records=tuple(MappingProxyType(record) for record in records),
+    )
+
+
+def m2_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
+    """Return missing canonical and authenticated operation bindings for M2."""
+    gaps: set[str] = set()
+    authenticated_process_completions = 0
+    for record in export.records:
+        references = record.get("canonical_references")
+        if not isinstance(references, Mapping) or references.get("lot") is None:
+            continue
+        event = record.get("event")
+        event_kind = event.get("kind") if isinstance(event, Mapping) else None
+        binding_status = references.get("binding_status")
+        if event_kind == "PROCESS_COMPLETED":
+            if binding_status != "BOUND":
+                gaps.add("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING")
+            else:
+                authenticated_process_completions += 1
+        for name in ("product_family", "route"):
+            reference = references.get(name)
+            if (
+                not isinstance(reference, Mapping)
+                or not isinstance(reference.get("id"), str)
+                or not reference.get("id")
+                or not isinstance(reference.get("revision"), str)
+                or not reference.get("revision")
+            ):
+                gaps.add(f"M2_{name.upper()}_REFERENCE_MISSING")
+        attributes = event.get("attributes") if isinstance(event, Mapping) else None
+        operation_required = event_kind in {
+            "LOT_QUEUED",
+            "DISPATCH_ACCEPTED",
+            "DISPATCH_STARTED",
+            "PROCESS_COMPLETED",
+        }
+        operation = references.get("operation")
+        if operation_required and (
+            not isinstance(operation, Mapping)
+            or not isinstance(operation.get("id"), str)
+            or not operation.get("id")
+            or not isinstance(operation.get("revision"), str)
+            or not operation.get("revision")
+        ):
+            gaps.add("M2_OPERATION_REFERENCE_MISSING")
+        if operation_required and isinstance(attributes, Mapping):
+            route_step = attributes.get("route_step")
+            if not isinstance(operation, Mapping) or route_step != operation.get("id"):
+                gaps.add("M2_OPERATION_ROUTE_STEP_MISMATCH")
+        if event_kind == "PROCESS_COMPLETED" and binding_status == "BOUND":
+            digest = record.get("core_snapshot_digest")
+            run = next(
+                (
+                    item
+                    for item in export.manifest.get("runs", [])
+                    if item.get("simulation_run_id") == record.get("simulation_run_id")
+                ),
+                None,
+            )
+            if (
+                run is None
+                or not isinstance(digest, str)
+                or digest not in run.get("core_snapshot_digests", [])
+            ):
+                gaps.add("M2_CORE_SNAPSHOT_BINDING_MISSING")
+    if authenticated_process_completions == 0:
+        gaps.add("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING")
+    return tuple(sorted(gaps))
+
+
+def build_m2_dataset_from_history_v3(
+    export: HistoryV3Export,
+    *,
+    nominal_remaining_work_by_route: Mapping[tuple[str, str], float],
+    nominal_work_profile_sha256: str,
+    feature_set_version: str,
+    label_definition_version: str,
+    split_id: str,
+) -> M2Dataset:
+    """Build a leakage-grouped M2 dataset from a verified lot-level v3 export.
+
+    Nominal work is an explicit, versioned input from the active scenario profile;
+    it is never inferred from the observed completion label. FINAL is not assigned.
+    """
+    import math
+
+    from ai_intelligence.predictive.m2 import M2DataError
+
+    gaps = m2_binding_gaps(export)
+    if gaps:
+        raise HistoryV3Error("M2_BINDING_GAPS:" + ",".join(gaps))
+    if len(nominal_work_profile_sha256) != 64 or any(
+        character not in "0123456789abcdef" for character in nominal_work_profile_sha256
+    ):
+        raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_DIGEST_INVALID")
+
+    by_run: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for record in export.records:
+        run_id = record.get("simulation_run_id")
+        if not isinstance(run_id, str):
+            raise HistoryV3Error("RECORD_RUN_UNKNOWN")
+        by_run[run_id].append(record)
+
+    samples: list[tuple[int, M2Example]] = []
+    for run_id, records in by_run.items():
+        lots: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+        for record in records:
+            references = record.get("canonical_references")
+            lot = references.get("lot") if isinstance(references, Mapping) else None
+            if not isinstance(lot, Mapping) or not isinstance(lot.get("id"), str):
+                raise HistoryV3Error("M2_LOT_REFERENCE_MISSING")
+            lots[lot["id"]].append(record)
+
+        for lot_id, lot_records in lots.items():
+            first_refs = lot_records[0]["canonical_references"]
+            assert isinstance(first_refs, Mapping)
+            lot_ref = first_refs["lot"]
+            family_ref = first_refs["product_family"]
+            route_ref = first_refs["route"]
+            assert isinstance(lot_ref, Mapping)
+            assert isinstance(family_ref, Mapping)
+            assert isinstance(route_ref, Mapping)
+            for record in lot_records:
+                references = record.get("canonical_references")
+                event = record.get("event")
+                attributes = (
+                    event.get("attributes") if isinstance(event, Mapping) else None
+                )
+                if not isinstance(references, Mapping):
+                    raise HistoryV3Error("M2_CANONICAL_REFERENCES_INVALID")
+                for name, expected in (
+                    ("lot", lot_ref),
+                    ("product_family", family_ref),
+                    ("route", route_ref),
+                ):
+                    actual = references.get(name)
+                    if not isinstance(actual, Mapping) or (
+                        actual.get("id"),
+                        actual.get("revision"),
+                    ) != (expected.get("id"), expected.get("revision")):
+                        raise HistoryV3Error("M2_CANONICAL_REFERENCE_CONFLICT")
+                if isinstance(attributes, Mapping) and attributes.get("lot_id") not in (
+                    None,
+                    lot_id,
+                ):
+                    raise HistoryV3Error("M2_EVENT_LOT_REFERENCE_MISMATCH")
+            route_key = (str(route_ref["id"]), str(route_ref["revision"]))
+            nominal = nominal_remaining_work_by_route.get(route_key)
+            if (
+                isinstance(nominal, bool)
+                or not isinstance(nominal, int | float)
+                or not math.isfinite(float(nominal))
+                or float(nominal) < 0
+            ):
+                raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_MISSING_OR_INVALID")
+
+            def kind(record: Mapping[str, Any]) -> str | None:
+                event = record.get("event")
+                value = event.get("kind") if isinstance(event, Mapping) else None
+                return value if isinstance(value, str) else None
+
+            def tick(record: Mapping[str, Any]) -> int:
+                simulation_time = record.get("simulation_time")
+                value = (
+                    simulation_time.get("tick")
+                    if isinstance(simulation_time, Mapping)
+                    else None
+                )
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    raise HistoryV3Error("M2_SIMULATION_TICK_INVALID")
+                return value
+
+            starts = [row for row in lot_records if kind(row) == "DISPATCH_STARTED"]
+            completions = [row for row in lot_records if kind(row) == "LOT_COMPLETED"]
+            releases = [row for row in lot_records if kind(row) == "LOT_RELEASED"]
+            if len(starts) != 1 or len(releases) != 1 or len(completions) > 1:
+                raise HistoryV3Error("M2_DECISION_OR_OUTCOME_EVENT_AMBIGUOUS")
+            decision = starts[0]
+            decision_refs = decision["canonical_references"]
+            assert isinstance(decision_refs, Mapping)
+            operation_ref = decision_refs.get("operation")
+            if not isinstance(operation_ref, Mapping):
+                raise HistoryV3Error("M2_OPERATION_REFERENCE_MISSING")
+            decision_tick = tick(decision)
+            release_tick = tick(releases[0])
+            if decision_tick < release_tick:
+                raise HistoryV3Error("M2_DECISION_PRECEDES_RELEASE")
+            completion_tick = tick(completions[0]) if completions else None
+            if completion_tick is not None and completion_tick <= decision_tick:
+                raise HistoryV3Error("M2_COMPLETION_PRECEDES_DECISION")
+
+            visible_records = [
+                row
+                for row in lot_records
+                if tick(row) <= decision_tick
+                and row.get("event_index", -1) <= decision.get("event_index", -1)
+            ]
+            observed_operation_starts = sum(
+                kind(row) == "DISPATCH_STARTED" for row in visible_records
+            )
+            if observed_operation_starts != 1:
+                raise HistoryV3Error("M2_POINT_IN_TIME_OPERATION_STATE_INVALID")
+            unit = decision.get("simulation_time_unit")
+            seed = decision.get("seed")
+            if (
+                not isinstance(unit, str)
+                or isinstance(seed, bool)
+                or not isinstance(seed, int)
+            ):
+                raise HistoryV3Error("M2_RUN_PROVENANCE_INVALID")
+            scenario_id = decision.get("scenario_id")
+            scenario_version = decision.get("scenario_version")
+            config_digest = decision.get("scenario_revision_sha256")
+            if not all(
+                isinstance(value, str) and value
+                for value in (scenario_id, scenario_version, config_digest)
+            ):
+                raise HistoryV3Error("M2_SCENARIO_PROVENANCE_INVALID")
+
+            family_id = str(family_ref["id"])
+            route_position = f"{operation_ref['id']}@{operation_ref['revision']}"
+            feature_lineage = (
+                f"{scenario_id}@{scenario_version}:{config_digest}",
+                f"nominal-work-profile-sha256:{nominal_work_profile_sha256}",
+                f"route:{route_key[0]}@{route_key[1]}",
+                f"operation:{route_position}",
+            )
+            sample_id = f"{run_id}:{lot_id}"
+            example = M2Example(
+                sample_id=sample_id,
+                lot_id=lot_id,
+                simulation_run_id=run_id,
+                prediction_time=decision_tick,
+                feature_cutoff_time=decision_tick,
+                simulation_time_unit=unit,
+                route_position=route_position,
+                product_family=family_id,
+                nominal_remaining_work=M2Feature(
+                    value=float(nominal),
+                    observed_at=decision_tick,
+                    origin=M2FeatureOrigin.ACTIVE_SCHEDULE,
+                    derivation_lineage=feature_lineage,
+                ),
+                due_date=None,
+                due_date_known_at=None,
+                features={
+                    "elapsed_since_release": M2Feature(
+                        value=float(decision_tick - release_tick),
+                        observed_at=decision_tick,
+                        origin=M2FeatureOrigin.OBSERVED_OPERATIONAL,
+                    ),
+                    "nominal_remaining_work": M2Feature(
+                        value=float(nominal),
+                        observed_at=decision_tick,
+                        origin=M2FeatureOrigin.ACTIVE_SCHEDULE,
+                        derivation_lineage=feature_lineage,
+                    ),
+                },
+                outcome=M2Outcome(completion_tick),
+            )
+            samples.append((seed, example))
+
+    if len(samples) < 4:
+        raise HistoryV3Error("M2_REQUIRES_FOUR_INDEPENDENT_RUN_LOT_GROUPS")
+    if len({sample.sample_id for _, sample in samples}) != len(samples):
+        raise HistoryV3Error("M2_SAMPLE_ID_DUPLICATED")
+    ordered = sorted(samples, key=lambda pair: (pair[0], pair[1].split_group_id))
+    validation_count = max(2, round(len(ordered) * 0.2))
+    test_count = max(1, len(ordered) // 5)
+    train_count = len(ordered) - validation_count - test_count
+    if train_count < 1:
+        raise HistoryV3Error("M2_SPLIT_REQUIRES_TRAIN_VALIDATION_AND_TEST_GROUPS")
+    assignments: dict[str, M2Partition] = {}
+    for index, (_, example) in enumerate(ordered):
+        partition = (
+            M2Partition.TRAIN
+            if index < train_count
+            else M2Partition.VALIDATION
+            if index < train_count + validation_count
+            else M2Partition.TEST
+        )
+        assignments[example.split_group_id] = partition
+    split = M2SplitManifest.build(split_id, "1", assignments)
+    source_identity = {
+        "manifest": dict(export.manifest),
+        "nominal_remaining_work_by_route": {
+            f"{route_id}@{revision}": float(value)
+            for (route_id, revision), value in sorted(
+                nominal_remaining_work_by_route.items()
+            )
+        },
+        "nominal_work_profile_sha256": nominal_work_profile_sha256,
+        "feature_set_version": feature_set_version,
+        "label_definition_version": label_definition_version,
+        "split_manifest_sha256": split.manifest_sha256,
+    }
+    dataset_digest = hashlib.sha256(
+        json.dumps(
+            source_identity, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode()
+    ).hexdigest()
+    try:
+        target = M2Target(label_definition_version)
+        dataset = M2Dataset(
+            dataset_version=f"m2-history-v3:{dataset_digest}",
+            feature_set_version=feature_set_version,
+            target=target,
+            split_manifest=split,
+            examples=tuple(example for _, example in ordered),
+        )
+    except (TypeError, ValueError, M2DataError) as error:
+        raise HistoryV3Error("M2_DATASET_CONSTRUCTION_FAILED") from error
+    return dataset
+
+
+def m3_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
+    """Return M3 identity gaps; Vision join is always a separate required input."""
+    gaps = set(m2_binding_gaps(export))
+    component_records = 0
+    for record in export.records:
+        references = record.get("canonical_references")
+        if not isinstance(references, Mapping) or references.get("lot") is None:
+            continue
+        component = references.get("serialized_component")
+        if (
+            isinstance(component, Mapping)
+            and isinstance(component.get("id"), str)
+            and component.get("id")
+            and isinstance(component.get("revision"), str)
+            and component.get("revision")
+        ):
+            component_records += 1
+    if component_records == 0:
+        gaps.add("M3_SERIALIZED_COMPONENT_HISTORY_MISSING")
+    gaps.add("M3_AUTHENTICATED_VISION_JOIN_REQUIRED")
+    return tuple(sorted(gaps))
