@@ -300,6 +300,11 @@ def m2_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:
     return tuple(sorted(gaps))
 
 
+def m2_split_manifest_id_for_export(export: HistoryV3Export) -> str:
+    """Derive an immutable SplitManifest ID from the exact export manifest hash."""
+    return f"m2-history-v3-{export.manifest_sha256[:16]}"
+
+
 def build_m2_dataset_from_history_v3(
     export: HistoryV3Export,
     *,

@@ -14,6 +14,7 @@ from ai_intelligence.predictive.history_v3 import (
     history_v3_validation_summary,
     load_history_v3_export,
     m2_binding_gaps,
+    m2_split_manifest_id_for_export,
     m3_binding_gaps,
 )
 
@@ -92,6 +93,31 @@ def test_loads_exact_v3_manifest_and_jsonl_without_inventing_bindings(
     assert len(export.records) == 1
     assert m2_binding_gaps(export) == ("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING",)
     assert "M3_AUTHENTICATED_VISION_JOIN_REQUIRED" in m3_binding_gaps(export)
+
+
+def test_m2_split_manifest_id_is_bound_to_exact_export_manifest(
+    tmp_path: Path,
+) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    first_dir = tmp_path / "first"
+    second_dir = tmp_path / "second"
+    first_dir.mkdir()
+    second_dir.mkdir()
+    first = load_history_v3_export(_write_export(first_dir, [_record(run)]))
+    second_record = _record(run)
+    event = second_record["event"]
+    assert isinstance(event, dict)
+    event["attributes"] = {"test_variant": "two"}
+    second = load_history_v3_export(_write_export(second_dir, [second_record]))
+
+    assert m2_split_manifest_id_for_export(first) == (
+        f"m2-history-v3-{first.manifest_sha256[:16]}"
+    )
+    assert m2_split_manifest_id_for_export(first) != (
+        m2_split_manifest_id_for_export(second)
+    )
 
 
 def test_validation_summary_reports_byte_hashes_exact_run_context_and_binding_gaps(

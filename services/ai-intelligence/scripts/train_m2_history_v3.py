@@ -21,6 +21,7 @@ from ai_intelligence.predictive.history_v3 import (
     build_m2_dataset_from_history_v3,
     load_history_v3_export,
     m2_binding_gaps,
+    m2_split_manifest_id_for_export,
 )
 from ai_intelligence.predictive.m2 import (
     M2IntervalCalibrator,
@@ -157,7 +158,7 @@ def main() -> int:
         nominal_work_profile_sha256=profile_sha256,
         feature_set_version="m2-history-v3-features-v1",
         label_definition_version="remaining-cycle-time-v1",
-        split_id="m2-history-20261219-001",
+        split_id=m2_split_manifest_id_for_export(export),
     )
 
     estimators = (
