@@ -118,6 +118,10 @@ and stops working when it expires.
 Operator commands: `python -m cap_artifacts ensure-buckets` (admin identity) and
 `python -m cap_artifacts consistency` (writer identity + `CAP_ARTIFACT_REGISTRY_DSN`;
 exit 1 on findings).
+`python -m cap_artifacts expire [--days N] [--dry-run]` (WP-OBJ-002, same identity)
+deletes RC-D versions unchanged for N days (default 7, `infra/retention/policy.json`)
+through DELETE_ELIGIBLE → PENDING_DELETE → object delete → DELETED tombstone; RC-B
+and RC-C never expire, and an interrupted run is resumed. Exit 1 on failures.
 
 Not in this slice: upload capabilities and multipart upload for large datasets
 and snapshots (02 upload flow), and wiring `authorize` into the Operations BFF,
