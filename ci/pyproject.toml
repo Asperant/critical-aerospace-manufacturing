@@ -21,7 +21,7 @@ dependencies = [
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
     "vision-service",
-    "ai-intelligence[ml-m1-hdf5]",
+    "ai-intelligence",
     "operations-bff",
     "ruff==0.7.4",
     "pyright==1.1.389",
@@ -38,6 +38,7 @@ dependencies = [
     "cryptography==50.0.2",
     "uvicorn==0.54.0",
     "numpy==2.4.6",
+    "h5py==3.13.0",
     "ortools==9.15.6755",
     "Pillow==12.3.0",
     "hypothesis==6.168.1",
@@ -76,6 +77,6 @@ torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "scripts", "../packages/contracts/src"]
+pythonpath = [".", "scripts", "../packages/contracts/src", "../services/ai-intelligence/scripts"]
 addopts = "-p no:cacheprovider"
 markers = ["integration: needs real PostgreSQL and NATS JetStream services"]

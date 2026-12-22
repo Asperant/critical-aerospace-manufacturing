@@ -4,12 +4,12 @@ import csv
 import hashlib
 from pathlib import Path
 
-import ai_intelligence.predictive.m1_milling_dataset as milling_dataset
 import h5py
+import m1_milling_dataset as milling_dataset
 import numpy as np
 import pytest
 from ai_intelligence.predictive.dataset import M1TargetKind, Partition
-from ai_intelligence.predictive.m1_milling_dataset import (
+from m1_milling_dataset import (
     SOURCE_ARCHIVE_SHA256,
     MillingDatasetError,
     build_stiehl_m1_dataset,

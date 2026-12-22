@@ -32,7 +32,6 @@ rag-bge-m3 = [
     "requests==2.32.5",
     "Pillow==12.3.0",
 ]
-ml-m1-hdf5 = ["h5py==3.13.0"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

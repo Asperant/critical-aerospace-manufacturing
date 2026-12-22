@@ -16,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from .dataset import (
+from ai_intelligence.predictive.dataset import (
     FeatureOrigin,
     FeatureValue,
     M1Dataset,

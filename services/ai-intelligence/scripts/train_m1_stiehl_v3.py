@@ -20,12 +20,12 @@ from ai_intelligence.predictive.m1 import (
     fit_historical_prior,
     fit_logistic_baseline,
 )
-from ai_intelligence.predictive.m1_milling_dataset import (
+from ai_intelligence.predictive.model_package import build_m1_model_package
+from m1_milling_dataset import (
     SOURCE_ARCHIVE_SHA256,
     build_stiehl_m1_dataset,
     verify_source_archive,
 )
-from ai_intelligence.predictive.model_package import build_m1_model_package
 
 FEATURES = (
     "cumulated_tool_contact_time_s",
