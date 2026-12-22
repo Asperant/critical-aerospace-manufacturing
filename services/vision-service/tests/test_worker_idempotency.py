@@ -139,6 +139,7 @@ def _runtime_database(admin_dsn: str) -> Generator[tuple[str, str], None, None]:
             connection.execute(
                 SQL("CREATE SCHEMA {}").format(Identifier("vision_consumer"))
             )
+            # Verify explicit ::text parameter casts + dict_row grant extraction over PG 18
             assert migrate(connection, runtime_role, reader_role=reader_role)
             assert not migrate(connection, runtime_role, reader_role=reader_role)
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
