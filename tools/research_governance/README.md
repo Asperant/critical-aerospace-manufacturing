@@ -23,6 +23,8 @@ this utility checks the record's content digest and bindings but does not approv
 or authenticate a protocol freeze. All other operations against `FINAL_TEST`
 fail closed.
 
-The current repository has no formal Experiment Runner to wire this guard into.
-That consumer integration remains a handoff dependency; the guard and audit
-mechanisms are independently testable and do not execute final benchmarks.
+`tools/research_governance/experiment_runner.py` (WP-RES-001) provides the
+protocol-bound Experiment Runner CLI (`python -m research_governance.experiment_runner`)
+and `execute_experiment_definition` API binding `ExperimentDefinition`,
+`ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable
+`RunManifest` records while enforcing the `WP-RES-002` `FINAL_TEST` guard.

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.hardware-profile/v1",
+  "title": "Captured execution host hardware profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "platform_system",
+    "platform_release",
+    "machine",
+    "python_version",
+    "cpu_count",
+    "memory_total_bytes",
+    "disk_total_bytes",
+    "disk_free_bytes",
+    "profile_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.hardware-profile/v1"
+    },
+    "platform_system": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform_release": {
+      "type": "string",
+      "minLength": 1
+    },
+    "machine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "python_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cpu_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "memory_total_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "disk_total_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "disk_free_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "profile_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
