@@ -307,11 +307,15 @@ def volume_sizes(runner: Run = run) -> dict[str, int]:
 def registry_bytes(dsn: str) -> dict[str, int]:
     import psycopg
 
-    with psycopg.connect(dsn, connect_timeout=10) as conn:
-        rows = conn.execute(
-            "SELECT retention_class, coalesce(sum(size_bytes), 0) FROM artifact.artifact_version "
-            "WHERE lifecycle_status <> 'DELETED' GROUP BY retention_class"
-        ).fetchall()
+    try:
+        with psycopg.connect(dsn, connect_timeout=10) as conn:
+            rows = conn.execute(
+                "SELECT retention_class, coalesce(sum(size_bytes), 0) FROM artifact.artifact_version "
+                "WHERE lifecycle_status <> 'DELETED' GROUP BY retention_class"
+            ).fetchall()
+    except psycopg.Error as error:
+        # The class name only: a connection error can echo the DSN (credentials).
+        raise Unavailable(f"artifact registry: {type(error).__name__}") from error
     return {str(r[0]): int(r[1]) for r in rows}
 
 
