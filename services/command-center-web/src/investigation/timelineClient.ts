@@ -125,10 +125,11 @@ export async function fetchIncidentTimeline(
     world_id: worldId,
     correlation_id: correlationId,
   });
+  const url = `${TIMELINE_URL}?${query.toString()}`;
   let response: Response;
   try {
     response = await fetchWithDeadline(
-      `${TIMELINE_URL}?${query.toString()}`,
+      url,
       {
         credentials: "include",
         cache: "no-store",
