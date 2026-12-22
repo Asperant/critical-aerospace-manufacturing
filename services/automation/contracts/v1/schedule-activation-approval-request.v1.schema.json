@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:automation:schedule-activation-approval-request:v1",
+  "title": "Automation Schedule Activation Approval Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version", "request_id", "workflow_id", "action_class",
+    "requested_by", "requested_at", "expires_at", "required_approver_role",
+    "required_approval_count", "status", "binding"
+  ],
+  "properties": {
+    "contract_version": {"const": "automation.schedule-activation-approval-request.v1"},
+    "request_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "workflow_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "action_class": {"const": "ActivateSchedule"},
+    "requested_by": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "requested_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "required_approver_role": {"const": "MANUFACTURING_OPERATIONS"},
+    "required_approval_count": {"const": 1},
+    "status": {"enum": ["PENDING", "APPROVED", "REJECTED", "EXPIRED", "CANCELLED", "SUPERSEDED", "REVOKED", "CONSUMED"]},
+    "superseded_at": {"type": ["string", "null"], "format": "date-time"},
+    "superseded_reason": {"type": ["string", "null"], "minLength": 1},
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposal_id", "proposal_revision", "schedule_id", "schedule_revision",
+        "world_id", "world_kind", "run_id", "branch_id", "source_revision",
+        "source_digest", "validator_evidence_id", "validator_evidence_digest",
+        "policy_revision"
+      ],
+      "properties": {
+        "proposal_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "proposal_revision": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "schedule_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "schedule_revision": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "world_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "world_kind": {"const": "PRIMARY"},
+        "run_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "branch_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "source_revision": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "source_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "validator_evidence_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+        "validator_evidence_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "policy_revision": {"type": "string", "minLength": 1, "pattern": "^\\S+$"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "SUPERSEDED"}}},
+      "then": {"required": ["superseded_at", "superseded_reason"]}
+    }
+  ]
+}

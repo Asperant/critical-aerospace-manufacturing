@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:application-run:v1",
+  "title": "Durable AI application run result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "agent_run_id", "state", "state_history", "policy_version", "request_digest"],
+  "properties": {
+    "schema_version": { "const": "ai.application-run.v1" },
+    "agent_run_id": { "type": "string", "format": "uuid" },
+    "state": { "enum": ["COMPLETED", "FAILED", "AUTHORIZATION_BLOCKED", "BUDGET_EXCEEDED"] },
+    "state_history": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "policy_version": { "type": "string", "minLength": 1 },
+    "toolset_version": { "type": "string", "minLength": 1 },
+    "request_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "output": { "type": ["object", "null"] },
+    "failure_code": { "type": ["string", "null"] },
+    "idempotent_replay": { "type": "boolean" }
+  }
+}

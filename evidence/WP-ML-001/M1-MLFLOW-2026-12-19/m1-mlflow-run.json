@@ -1,0 +1,127 @@
+{
+  "calibration_evaluation_sample_counts": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+  ],
+  "calibration_partition": "VALIDATION",
+  "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+  "feature_set_version": "M1-SIM-OBSERVED-FEATURES-1",
+  "final_partition_accessed": false,
+  "label_definition_version": "M1-SIM-FAILURE-LABEL-1",
+  "mlflow_experiment_id": "2",
+  "mlflow_run_id": "e040cc1ed460444199afe507e7b644c7",
+  "model_artifact_sha256": "804904cef8f160cdcaa66a188f64ed5697503090765e6079d1ae0e2057874363",
+  "model_package_sha256": "c7e76edcec1e4ec91de8c81d0e3df5dd2167f95f8da05236665d936bc3733aa6",
+  "oracle_data_included": false,
+  "partition_counts": {
+    "TEST": 50,
+    "TRAIN": 100,
+    "VALIDATION": 50
+  },
+  "performance_claim": "SYNTHETIC_SIMULATOR_ONLY",
+  "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+  "schema_version": "m1-mlflow-training-evidence.v1",
+  "source_runs": [
+    {
+      "event_count": 136,
+      "event_history_sha256": "1063aaac473fd528083efdbbbe92b10b29a66d31f8e5362ae7658fb60d196b4c",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 7,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:487738e72364e2231b96b412352b5a63ff498dcc18de66bcd74837b440a6a1ac",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    },
+    {
+      "event_count": 147,
+      "event_history_sha256": "66606c4a53a7145ea9c8744f8a3c16bdb41e06f99f0ecfaff689bad354a3b66c",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 19,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:840eeed325dcd06651f9aca19784388b6d9a9e07a32da93941b95512e16c3fd9",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    },
+    {
+      "event_count": 137,
+      "event_history_sha256": "698d141a0cd65fb019395d19ca72f30b6da2c04bc232d70fab72dfb9692020d0",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 43,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:75f8fd707466d8d19910d9d72d7776cc855e866ea418ab4d991c53affba393e9",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    },
+    {
+      "event_count": 145,
+      "event_history_sha256": "c1b40a4adc23e35e021585f55f2d714ee503ce7c3813bfa9c6c52256bc8d2689",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 101,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:ce1ac25c289cb6b0ba4189031f1a8cde652e09cf612a779b5cc436834781f22e",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    }
+  ],
+  "split_manifest_id": "m1-simulator-seed-split-v1",
+  "split_manifest_sha256": "f77e431137ceaf65828aa7acf1e3f2e9879e97a6535d317e43a67e88e400a129",
+  "test_metrics": [
+    {
+      "candidate_algorithm": "B2_LOGISTIC_CLASSIFIER",
+      "candidate_brier_score": 0.038016528925619825,
+      "candidate_pr_auc": 0.0825,
+      "candidate_sample_count": 50,
+      "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+      "reference_algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+      "reference_brier_score": 0.038400000000000045,
+      "reference_pr_auc": 0.04,
+      "target_key": "failure_within_horizon@m1-failure-short-10us-v1"
+    },
+    {
+      "candidate_algorithm": "B2_LOGISTIC_CLASSIFIER",
+      "candidate_brier_score": 0.20478677685950403,
+      "candidate_pr_auc": 0.2689393939393939,
+      "candidate_sample_count": 50,
+      "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+      "reference_algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+      "reference_brier_score": 0.1968000000000001,
+      "reference_pr_auc": 0.24,
+      "target_key": "failure_within_horizon@m1-failure-medium-30us-v1"
+    },
+    {
+      "candidate_algorithm": "B2_LOGISTIC_CLASSIFIER",
+      "candidate_brier_score": 0.29181130834977037,
+      "candidate_pr_auc": 0.6086956521739131,
+      "candidate_sample_count": 50,
+      "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+      "reference_algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+      "reference_brier_score": 0.3159999999999998,
+      "reference_pr_auc": 0.46,
+      "target_key": "failure_within_horizon@m1-failure-long-60us-v1"
+    }
+  ]
+}

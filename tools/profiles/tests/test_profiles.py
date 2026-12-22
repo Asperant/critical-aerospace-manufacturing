@@ -17,11 +17,13 @@ from profiles import (  # noqa: E402
     envelope_problems,
     load_records,
     override,
+    slice_cgroup,
 )
 
 RECORDS = load_records()
 HP = RECORDS["HP-AILAB-01"]
 MP = RECORDS["MP-UI-STATE-VISIBILITY-01"]
+BENCH = RECORDS["BENCH-PERF-UI"]
 
 
 def observed() -> dict[str, Any]:
@@ -38,6 +40,20 @@ def test_committed_records_are_valid_and_accepted() -> None:
     assert (
         MP["network"]["kind"] == "LOOPBACK" and MP["workload"]["profile"] == "WP-NORMAL"
     )
+    assert BENCH["status"] == "ACTIVE"
+    assert BENCH["requirements"] == ["NFR-PERF-005"]
+    assert BENCH["measurement_profile"] == MP["id"]
+    assert BENCH["hardware_profile"] == HP["id"]
+    assert BENCH["workload_profile"] == "WP-NORMAL"
+    assert BENCH["sampling"] == {
+        "warmup_samples": 100,
+        "measured_samples": 100,
+        "repetitions": 1,
+        "maximum_wait_seconds": 1200,
+        "percentile": 95,
+        "percentile_method": "nearest-rank",
+    }
+    assert BENCH["measurement"]["threshold_ms"] == 3000
 
 
 @pytest.mark.parametrize(
@@ -69,6 +85,10 @@ def test_committed_records_are_valid_and_accepted() -> None:
         (
             lambda r: r["MP-UI-STATE-VISIBILITY-01"].update(requirements=[]),
             "should be non-empty",
+        ),
+        (
+            lambda r: r["BENCH-PERF-UI"].update(measurement_profile="MP-OTHER-01"),
+            "is not a record",
         ),
         (
             lambda r: r["MP-UI-STATE-VISIBILITY-01"]["workload"].update(
@@ -122,10 +142,17 @@ def test_software_drift_is_reported_not_failed() -> None:
 
 def _slice(tmp_path: Path, value: str | None) -> Path:
     if value is not None:
-        directory = tmp_path / HP["resource_envelope"]["slice"]
-        directory.mkdir()
+        directory = tmp_path / slice_cgroup(HP["resource_envelope"]["slice"])
+        directory.mkdir(parents=True)
         (directory / "memory.max").write_text(value + "\n", encoding="utf-8")
     return tmp_path
+
+
+def test_slice_path_follows_systemd_nesting() -> None:
+    assert slice_cgroup("cap-eval-16g.slice") == Path(
+        "cap.slice/cap-eval.slice/cap-eval-16g.slice"
+    )
+    assert slice_cgroup("plain.slice") == Path("plain.slice")
 
 
 def test_envelope_must_be_active_with_the_exact_limit(tmp_path: Path) -> None:

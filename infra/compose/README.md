@@ -74,6 +74,48 @@ from `keycloak.env`, generated per host by `stack.sh`. Roles, users, the BFF/UI 
 clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
 
+
+WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.1-alpine`, demo
+profiles, `127.0.0.1:${CAP_INGRESS_PORT:-29443}`): TLS only (HTTP/1.1 and HTTP/2,
+HSTS), routing the UI (and through it the BFF) and the `cap-platform` realm's pages;
+the master realm and the Keycloak admin console are not routed. Open
+`https://localhost:29443/`. The certificate comes from Caddy's local CA, kept in the
+`ingress-data` volume; a browser warns until that CA is trusted
+(`docker compose ... cp ingress:/data/caddy/pki/authorities/local/root.crt .`).
+Because an existing realm is never re-imported, `stack.sh up` then adds the
+browser-client redirect URIs and web origins the realm definition declares
+and creates the declared realm roles it lacks — one per 02 persona (`ops-controller`,
+`scheduling-engineer`, `quality-engineer`, `maintenance-engineer`, `process-engineer`,
+`ops-manager`, `platform-admin`, `auditor`) — (`keycloak_clients.py`; add-only, read
+back, exit 1 on failure). The separately declared `MANUFACTURING_OPERATIONS` role is
+the exact CHG-093 L3 schedule-activation approver role; `ops-manager` does not imply it.
+No human account is assigned by this reconciliation. A role is identity only: the BFF
+and backends authorize.
+
+## Container posture (WP-SEC-002)
+
+Every service merges `x-hardened` (`cap_drop: [ALL]`, `no-new-privileges`) and runs as
+a named non-root user. The exceptions live in `posture.py`: nats, qdrant and
+seaweedfs stay root because their images run as root and existing hosts hold
+root-owned volumes, and seaweedfs adds back `DAC_READ_SEARCH` only to read the
+host-owned 0600 `s3.json`. `stack.sh posture` checks the created containers with
+`docker inspect` (CI runs it after `up full`).
+
+## Service identities (WP-SEC-002)
+
+`service_identities.json` is the matrix of which generated credential each service
+receives; a test regenerates the state files and compares them exactly, and fails
+if a long-running client holds a super-credential (PostgreSQL superuser, S3 admin,
+Keycloak admin). Temporal (`cap_temporal`) and MLflow (`cap_mlflow`) log in with
+their own unprivileged roles that own only their databases; the one-shot
+`postgres-identities` job creates them and hands over objects an earlier run
+created as the superuser. NATS accepts no anonymous client: `cap-relay`,
+`cap-twin` and `cap-bff` may each use only the subjects and JetStream API calls
+they make, and host tooling (`stack.sh env` `CAP_NATS_URL`, the AV scenarios) uses
+the read-only `cap-monitor` user from `nats-host.env`. Valkey and the Temporal
+frontend still accept unauthenticated clients; the matrix lists them as open gaps.
+
+
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 
 `readiness.json` lists every runtime edge out of DN-PLAT-INTEG in 05 (DEP-005,

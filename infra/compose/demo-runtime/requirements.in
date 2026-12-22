@@ -8,6 +8,7 @@
 ./packages/event-consumer
 ./packages/artifacts
 ./packages/observability[otel]
+./packages/service-auth
 ./services/manufacturing-core
 ./services/manufacturing-simulator
 ./services/scheduler-service

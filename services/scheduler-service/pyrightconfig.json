@@ -4,7 +4,8 @@
     "src",
     "../../packages/contracts/src",
     "../../ci/scripts",
-    "../operational-twin/src"
+    "../operational-twin/src",
+    "../manufacturing-simulator/src"
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard"
