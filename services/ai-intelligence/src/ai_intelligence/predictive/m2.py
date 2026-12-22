@@ -11,6 +11,8 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TypedDict
 
+from .partition_protocol import calibration_binding
+
 
 class M2DataError(ValueError):
     """An M2 sample, split, or point-in-time contract is invalid."""
@@ -27,6 +29,7 @@ class M2FinalPartitionDenied(M2DataError):
 class M2Partition(StrEnum):
     TRAIN = "TRAIN"
     VALIDATION = "VALIDATION"
+    CAL = "CAL"
     TEST = "TEST"
     FINAL = "FINAL"
 
@@ -266,6 +269,12 @@ class M2SplitManifest:
         }
         if not normalized or any(not key.strip() for key in normalized):
             raise M2DataError("SplitManifest requires non-empty group assignments")
+        if self.version == "2" and {"TRAIN", "VALIDATION", "CAL", "TEST"} - {
+            p.value for p in normalized.values()
+        }:
+            raise M2DataError(
+                "SplitManifest v2 requires disjoint TRAIN, VALIDATION, CAL, and TEST groups"
+            )
         if self.manifest_sha256 != _split_digest(normalized):
             raise M2DataError("SplitManifest digest does not match assignments")
         object.__setattr__(self, "assignments", MappingProxyType(normalized))
@@ -560,6 +569,10 @@ class M2IntervalCalibrator:
     dataset_version: str
     split_manifest_sha256: str
     simulation_time_unit: str
+    fit_partition: str = "VALIDATION"
+    calibration_protocol_version: str = "legacy-validation-calibration-v1"
+    calibration_partition_sha256: str = ""
+    calibration_group_count: int = 0
 
     def __post_init__(self) -> None:
         _text(self.version, "calibration version")
@@ -613,10 +626,17 @@ class M2IntervalCalibrator:
             raise M2TrainingError(
                 "interval coverage level must be finite and in (0, 1)"
             )
-        rows = dataset.labeled_rows(M2Partition.VALIDATION)
+        try:
+            binding = calibration_binding(
+                dataset.split_manifest.version, dataset.split_manifest.assignments
+            )
+        except ValueError as exc:
+            raise M2TrainingError(str(exc)) from exc
+        partition = M2Partition(binding.partition)
+        rows = dataset.labeled_rows(partition)
         if len(rows) < 2:
             raise M2TrainingError(
-                "interval calibration requires two completed VALIDATION rows"
+                f"interval calibration requires two completed {partition.value} rows"
             )
         residuals = tuple(
             actual - estimator.predict_remaining(row) for row, actual in rows
@@ -635,6 +655,10 @@ class M2IntervalCalibrator:
             dataset_version=dataset.dataset_version,
             split_manifest_sha256=dataset.split_manifest.manifest_sha256,
             simulation_time_unit=dataset.examples[0].simulation_time_unit,
+            fit_partition=binding.partition,
+            calibration_protocol_version=binding.protocol_version,
+            calibration_partition_sha256=binding.assignment_sha256,
+            calibration_group_count=binding.group_count,
         )
 
 
@@ -771,6 +795,25 @@ class M2ModelPackage:
             raise M2TrainingError("random_seed must be a non-negative integer or None")
         estimator = self.predictor.estimator
         calibrator = self.predictor.interval_calibrator
+        expected_format = (
+            "m2-model-package-v2"
+            if calibrator.calibration_protocol_version == "disjoint-calibration-v2"
+            else "m2-model-package-v1"
+        )
+        if self.artifact_format_version != expected_format:
+            raise M2TrainingError(
+                "ModelPackage format must match the versioned calibration protocol"
+            )
+        if calibrator.calibration_protocol_version == "disjoint-calibration-v2" and (
+            calibrator.fit_partition != "CAL"
+            or len(calibrator.calibration_partition_sha256) != 64
+            or any(
+                c not in "0123456789abcdef"
+                for c in calibrator.calibration_partition_sha256
+            )
+            or calibrator.calibration_group_count < 1
+        ):
+            raise M2TrainingError("v2 ModelPackage requires an exact CAL binding")
         if (
             self.evaluation.dataset_version != estimator.dataset_version
             or self.evaluation.feature_set_version != estimator.feature_set_version
@@ -794,6 +837,23 @@ class M2ModelPackage:
         estimator = self.predictor.estimator
         calibrator = self.predictor.interval_calibrator
         route_means = estimator.route_family_means or {}
+        calibration_payload = {
+            "calibration_version": calibrator.version,
+            "coverage_level": calibrator.coverage_level,
+            "lower_residual": calibrator.lower_residual,
+            "upper_residual": calibrator.upper_residual,
+            "residual_distribution": list(calibrator.residual_distribution),
+            "validation_sample_count": calibrator.validation_sample_count,
+        }
+        if calibrator.calibration_protocol_version == "disjoint-calibration-v2":
+            calibration_payload.update(
+                {
+                    "fit_partition": calibrator.fit_partition,
+                    "calibration_protocol_version": calibrator.calibration_protocol_version,
+                    "calibration_partition_sha256": calibrator.calibration_partition_sha256,
+                    "calibration_group_count": calibrator.calibration_group_count,
+                }
+            )
         return {
             "artifact_format_version": self.artifact_format_version,
             "model_version": self.model_version,
@@ -824,14 +884,7 @@ class M2ModelPackage:
                     for key, value in sorted(route_means.items())
                 ],
             },
-            "calibration": {
-                "calibration_version": calibrator.version,
-                "coverage_level": calibrator.coverage_level,
-                "lower_residual": calibrator.lower_residual,
-                "upper_residual": calibrator.upper_residual,
-                "residual_distribution": list(calibrator.residual_distribution),
-                "validation_sample_count": calibrator.validation_sample_count,
-            },
+            "calibration": calibration_payload,
             "evaluation": {
                 name: (value.value if isinstance(value, StrEnum) else value)
                 for name, value in (

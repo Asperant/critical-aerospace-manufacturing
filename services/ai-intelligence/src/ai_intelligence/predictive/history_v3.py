@@ -313,6 +313,7 @@ def build_m2_dataset_from_history_v3(
     feature_set_version: str,
     label_definition_version: str,
     split_id: str,
+    split_version: str = "1",
 ) -> M2Dataset:
     """Build a leakage-grouped M2 dataset from a verified lot-level v3 export.
 
@@ -502,9 +503,14 @@ def build_m2_dataset_from_history_v3(
     if len({sample.sample_id for _, sample in samples}) != len(samples):
         raise HistoryV3Error("M2_SAMPLE_ID_DUPLICATED")
     ordered = sorted(samples, key=lambda pair: (pair[0], pair[1].split_group_id))
-    validation_count = max(2, round(len(ordered) * 0.2))
+    validation_count = (
+        max(1, round(len(ordered) * 0.2))
+        if split_version == "2"
+        else max(2, round(len(ordered) * 0.2))
+    )
+    calibration_count = max(2, round(len(ordered) * 0.2)) if split_version == "2" else 0
     test_count = max(1, len(ordered) // 5)
-    train_count = len(ordered) - validation_count - test_count
+    train_count = len(ordered) - validation_count - calibration_count - test_count
     if train_count < 1:
         raise HistoryV3Error("M2_SPLIT_REQUIRES_TRAIN_VALIDATION_AND_TEST_GROUPS")
     assignments: dict[str, M2Partition] = {}
@@ -514,10 +520,14 @@ def build_m2_dataset_from_history_v3(
             if index < train_count
             else M2Partition.VALIDATION
             if index < train_count + validation_count
+            else M2Partition.CAL
+            if split_version == "2" and index < train_count + validation_count + calibration_count
             else M2Partition.TEST
         )
         assignments[example.split_group_id] = partition
-    split = M2SplitManifest.build(split_id, "1", assignments)
+    if split_version not in {"1", "2"}:
+        raise HistoryV3Error("M2_SPLIT_VERSION_UNSUPPORTED")
+    split = M2SplitManifest.build(split_id, split_version, assignments)
     source_identity = {
         "manifest": dict(export.manifest),
         "nominal_remaining_work_by_route": {

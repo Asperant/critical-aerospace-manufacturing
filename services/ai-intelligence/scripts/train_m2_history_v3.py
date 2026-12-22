@@ -110,6 +110,7 @@ def main() -> int:
     parser.add_argument("--nominal-work-profile", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
+    parser.add_argument("--split-version", choices=("1", "2"), default="1")
     parser.add_argument(
         "--mlflow-tracking-uri",
         default=os.environ.get("MLFLOW_TRACKING_URI"),
@@ -159,6 +160,7 @@ def main() -> int:
         feature_set_version="m2-history-v3-features-v1",
         label_definition_version="remaining-cycle-time-v1",
         split_id=m2_split_manifest_id_for_export(export),
+        split_version=args.split_version,
     )
 
     estimators = (
@@ -213,6 +215,11 @@ def main() -> int:
             predictor=predictor,
             label_definition_version=dataset.target.label_definition_version,
             evaluation=evaluation,
+            artifact_format_version=(
+                "m2-model-package-v2"
+                if args.split_version == "2"
+                else "m2-model-package-v1"
+            ),
         )
         for estimator, predictor, evaluation in zip(
             estimators, predictors, evaluations, strict=True
