@@ -39,7 +39,8 @@ class FixtureAdapter:
     def __init__(self, payload: dict[str, Any]) -> None:
         self.payload = payload
 
-    def predict(self, _inputs: object) -> dict[str, Any]:
+    def predict(self, inputs: object) -> dict[str, Any]:
+        del inputs
         return self.payload
 
 
