@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 0dc540dbe9118fbcd847750a4576b81b6f4bd76ec398a572e0e700cad59f9eea
+  sha256: 429f743b5a59b9f5727f026e2d4e81b0897051c4c2ed2a7b5f8eda1b38acf588
 requirements:
   FR-GOV-001:
     meta:
@@ -2848,11 +2848,11 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: Approval Center now maps CHG-122's exact request revision, binding digest, target revision, policy, expiry and presentation from the participant-scoped HITL HTTP contract. Local BFF and browser tests pass; live Keycloak-to-HITL runtime and AV-SCEN-04 remain unexecuted.
+    note: 'Authenticated BFF composition and Approval Center consume the participant-scoped HITL interfaces with exact actor/world/run/branch context, request revision and binding checks. Local BFF/frontend validation is recorded in PR #611; live Keycloak-to-HITL runtime, browser acceptance and AV-SCEN-04 remain pending.'
     realization:
-      surface: pending/completed approvals with bound context
-      deployable: command-center-web (Approval Center)
-      ref: services/operations-bff/src/operations_bff/hitl_http.py; services/operations-bff/src/operations_bff/approval_center.py; services/command-center-web/src/routes/ApprovalsPage.tsx
+      surface: pending/completed approvals with exact HITL-bound context
+      deployable: operations-bff + command-center-web (Approval Center)
+      ref: services/operations-bff/src/operations_bff/hitl_http.py; services/command-center-web/src/routes/ApprovalsPage.tsx
   FR-UI-007:
     meta:
       class: F1
@@ -5931,7 +5931,6 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: EVIDENCE_PENDING
-    note: The UI renders HITL-published presentation, evidence, unknowns, risk and reversibility without synthesizing freshness or consequences. Local browser component checks cover bound-context rendering; authenticated integration evidence remains pending.
     measurement:
       metric: protected approvals without inspectable proposal/plan/revision/risk context
       threshold: = 0
