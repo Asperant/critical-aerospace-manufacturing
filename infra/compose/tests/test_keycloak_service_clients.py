@@ -25,6 +25,17 @@ DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_ORDER_QUERY_SCOPE = "core:order-query:read"
+BFF_AI_CREATE_SCOPE = "ai:agent-run:create"
+BFF_AI_READ_SCOPE = "ai:agent-run:read"
+BFF_HITL_READ_SCOPE = "hitl:approval:read"
+BFF_HITL_DECIDE_SCOPE = "hitl:approval:decide"
+BFF_SCOPES = {
+    BFF_ORDER_QUERY_SCOPE,
+    BFF_AI_CREATE_SCOPE,
+    BFF_AI_READ_SCOPE,
+    BFF_HITL_READ_SCOPE,
+    BFF_HITL_DECIDE_SCOPE,
+}
 AI_TWIN_SCOPE = "twin:scheduling-snapshot:read"
 VISION_OBSERVATION_SCOPE = "vision:inspection-observation:read"
 CORE_SCHEDULE_READER_SCOPES = {
@@ -173,6 +184,10 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-core-schedule-activation-facts-reader granted optional hitl:approval:read"
         in changes
     )
+    assert f"client cap-operations-bff granted optional {BFF_AI_CREATE_SCOPE}" in changes
+    assert f"client cap-operations-bff granted optional {BFF_AI_READ_SCOPE}" in changes
+    assert f"client cap-operations-bff granted optional {BFF_HITL_READ_SCOPE}" in changes
+    assert f"client cap-operations-bff granted optional {BFF_HITL_DECIDE_SCOPE}" in changes
     assert not any("removed optional" in change for change in changes)
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -206,7 +221,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     operations_bff = kc.by_client_id("cap-operations-bff")
     assert {k: kc.clients[operations_bff][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[operations_bff] == "fake-operations-bff-credential"
-    assert kc.optional[operations_bff] == {BFF_ORDER_QUERY_SCOPE}
+    assert kc.optional[operations_bff] == BFF_SCOPES
     assert not (kc.default[operations_bff] & {"email", "profile", "roles"})
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
@@ -380,7 +395,7 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert "core:lot:dispatch" not in declarations["cap-automation-policy-reader"]
     assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
     assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
-    assert declarations["cap-operations-bff"] == {BFF_ORDER_QUERY_SCOPE}
+    assert declarations["cap-operations-bff"] == BFF_SCOPES
     assert declarations["cap-ai-core-reader"] == {AI_ORDER_QUERY_SCOPE}
     assert declarations["cap-ai-intelligence"] == {AI_TWIN_SCOPE}
     assert (
@@ -403,6 +418,10 @@ def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
         "simulator:physical-state:read": "manufacturing-simulator",
     }
     assert scopes[BFF_ORDER_QUERY_SCOPE] == "manufacturing-core"
+    assert scopes[BFF_AI_CREATE_SCOPE] == "ai-intelligence-service"
+    assert scopes[BFF_AI_READ_SCOPE] == "ai-intelligence-service"
+    assert scopes[BFF_HITL_READ_SCOPE] == "approval-authority"
+    assert scopes[BFF_HITL_DECIDE_SCOPE] == "approval-authority"
     assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
     assert scopes[AI_TWIN_SCOPE] == "digital-twin-service"
     assert scopes[VISION_OBSERVATION_SCOPE] == "vision-service"

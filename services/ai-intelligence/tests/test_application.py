@@ -12,6 +12,7 @@ from ai_intelligence.application import (
     CLIENT_ID,
     POLICY_VERSION,
     SERVICE_AUDIENCE,
+    SERVICE_READ_SCOPE,
     SERVICE_SCOPE,
     TOOLSET_VERSION,
     AgentRunApplication,
@@ -99,6 +100,15 @@ class MemoryStore:
             failure_code=values["failure_code"],
         )
         self.rows[record.agent_run_id] = record
+        return record
+
+    async def get_authorized(self, **values: Any) -> AgentRunRecord | None:
+        record = self.rows.get(values["agent_run_id"])
+        if record is None:
+            return None
+        binding = self.last_binding
+        if any(binding.get(key) != value for key, value in values.items() if key != "agent_run_id"):
+            return None
         return record
 
 
@@ -343,3 +353,87 @@ def test_http_surface_returns_safe_error_and_accepts_authenticated_baseline() ->
     assert result["schema_version"] == "ai.application-run.v1"
     assert result["state"] == "COMPLETED"
     assert result["output"]["behavior_mode"] == "DETERMINISTIC_NON_LLM"
+
+
+def test_persisted_read_requires_exact_scope_and_actor_world_run_branch_binding() -> None:
+    app, _store, signer = application()
+    body = invocation()
+    result = _invoke(app, body, signer=signer)
+    # Invocation itself needs create; replace the verifier with the read-only exact scope.
+    object.__setattr__(app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE})))
+    assertion = _actor_assertion(signer, body)
+
+    record = asyncio.run(
+        app.read(
+            result.agent_run_id,
+            world_id=body["world_id"],
+            run_id=body["run_id"],
+            branch_id=body["branch_id"],
+            correlation_id=body["correlation_id"],
+            authorization="Bearer valid-service-token",
+            actor_assertion=assertion,
+            traceparent=TRACEPARENT,
+        )
+    )
+    assert record.output == result.output
+
+    other_context = dict(body, branch_id="OTHER-BRANCH")
+    with pytest.raises(AgentRunStoreError, match="RUN_NOT_FOUND"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id="OTHER-BRANCH",
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, other_context),
+                traceparent=TRACEPARENT,
+            )
+        )
+
+
+def test_persisted_read_denies_create_scope_and_hides_other_actor() -> None:
+    app, _store, signer = application()
+    body = invocation()
+    result = _invoke(app, body, signer=signer)
+    with pytest.raises(AgentRunStoreError, match="AUTHORIZATION_DENIED"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, body),
+                traceparent=TRACEPARENT,
+            )
+        )
+
+    object.__setattr__(app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE})))
+    foreign_signer_verifier, foreign_signer = _actor_pair()
+    object.__setattr__(app, "actor_verifier", foreign_signer_verifier)
+    foreign_assertion = foreign_signer.issue(
+        subject="operator-2",
+        roles=("MAINTENANCE_READ_ONLY",),
+        authenticated_at=datetime.now(UTC) - timedelta(seconds=1),
+        audience="ai-intelligence-service",
+        world_id=body["world_id"],
+        run_id=body["run_id"],
+        branch_id=body["branch_id"],
+        correlation_id=body["correlation_id"],
+    )
+    with pytest.raises(AgentRunStoreError, match="RUN_NOT_FOUND"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=foreign_assertion,
+                traceparent=TRACEPARENT,
+            )
+        )

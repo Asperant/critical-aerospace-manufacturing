@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Protocol, cast
+from uuid import UUID
 
 from cap_agent_run_store import (
     AgentRunRecord,
@@ -54,6 +55,7 @@ CLIENT_ID = "cap-operations-bff"
 SERVICE_IDENTITY = "cap-ai-intelligence"
 SERVICE_AUDIENCE = "ai-intelligence-service"
 SERVICE_SCOPE = "ai:agent-run:create"
+SERVICE_READ_SCOPE = "ai:agent-run:read"
 ACTOR_AUDIENCE = "ai-intelligence-service"
 POLICY_VERSION = "signal-triage-v1"
 TOOLSET_VERSION = "ai.tool-interface.v1"
@@ -65,6 +67,7 @@ _ERRORS = {
     "IDEMPOTENCY_CONFLICT": 409,
     "ACTOR_ASSERTION_REPLAY": 409,
     "RUN_IN_PROGRESS": 409,
+    "RUN_NOT_FOUND": 404,
     "PERSISTENCE_UNAVAILABLE": 503,
 }
 
@@ -99,6 +102,16 @@ class AgentRunStore(Protocol):
         failure_code: str | None,
         now: datetime,
     ) -> AgentRunRecord: ...
+
+    async def get_authorized(
+        self,
+        *,
+        agent_run_id: str,
+        actor_subject: str,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+    ) -> AgentRunRecord | None: ...
 
     async def check(self) -> None: ...
 
@@ -200,6 +213,7 @@ class AgentRunApplication:
             raise
         except Exception as error:
             raise AgentRunStoreError("PERSISTENCE_UNAVAILABLE") from error
+
         if not created:
             if existing.request_digest != request_digest:
                 raise AgentRunStoreError("IDEMPOTENCY_CONFLICT")
@@ -263,6 +277,66 @@ class AgentRunApplication:
         except Exception as error:
             raise AgentRunStoreError("PERSISTENCE_UNAVAILABLE") from error
 
+    async def read(
+        self,
+        agent_run_id: str,
+        *,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+        correlation_id: str | None,
+        authorization: str | None,
+        actor_assertion: str | None,
+        traceparent: str | None,
+    ) -> AgentRunRecord:
+        """Read one durable AgentRun only under its exact authenticated binding."""
+        try:
+            UUID(agent_run_id)
+        except (TypeError, ValueError) as error:
+            raise AgentRunStoreError("INVALID_REQUEST") from error
+        if any(
+            not isinstance(value, str) or not value.strip() or len(value) > 128
+            for value in (world_id, run_id, branch_id, correlation_id)
+        ):
+            raise AgentRunStoreError("INVALID_REQUEST")
+        if not isinstance(traceparent, str) or not TRACEPARENT.fullmatch(traceparent):
+            raise AgentRunStoreError("INVALID_REQUEST")
+        try:
+            principal = self.service_verifier.verify(bearer_token(authorization))
+        except ServiceAuthError as error:
+            raise AgentRunStoreError("AUTHENTICATION_REQUIRED") from error
+        if principal.client_id != CLIENT_ID or principal.audience != SERVICE_AUDIENCE:
+            raise AgentRunStoreError("AUTHORIZATION_DENIED")
+        try:
+            principal.require_exact_scopes(frozenset({SERVICE_READ_SCOPE}))
+        except ServiceAuthError as error:
+            raise AgentRunStoreError("AUTHORIZATION_DENIED") from error
+        try:
+            actor = self.actor_verifier.verify(
+                actor_assertion or "",
+                world_id=world_id,
+                run_id=run_id,
+                branch_id=branch_id,
+                correlation_id=cast(str, correlation_id),
+            )
+        except ServiceAuthError as error:
+            raise AgentRunStoreError("AUTHORIZATION_DENIED") from error
+        try:
+            record = await self.store.get_authorized(
+                agent_run_id=agent_run_id,
+                actor_subject=actor.subject,
+                world_id=world_id,
+                run_id=run_id,
+                branch_id=branch_id,
+            )
+        except Exception as error:
+            raise AgentRunStoreError("PERSISTENCE_UNAVAILABLE") from error
+        if record is None:
+            raise AgentRunStoreError("RUN_NOT_FOUND")
+        if record.state == "ACCEPTED":
+            raise AgentRunStoreError("RUN_IN_PROGRESS")
+        return record
+
 
 def create_app(application: AgentRunApplication) -> FastAPI:
     """Create a strict HTTP surface; no provider, task policy or credentials default."""
@@ -307,21 +381,55 @@ def create_app(application: AgentRunApplication) -> FastAPI:
                 },
             )
         return JSONResponse(
-            content={
-                "schema_version": "ai.application-run.v1",
-                "agent_run_id": record.agent_run_id,
-                "state": record.state,
-                "state_history": list(record.state_history),
-                "policy_version": record.policy_version,
-                "toolset_version": record.toolset_version,
-                "request_digest": record.request_digest,
-                "output": record.output,
-                "failure_code": record.failure_code,
-                "idempotent_replay": record.idempotent_replay,
-            }
+            content=_run_response(record)
         )
 
+    @app.get("/v1/agent-runs/{agent_run_id}")
+    async def read(
+        agent_run_id: str,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+        actor_assertion: str | None = Header(default=None, alias="X-Cap-Actor-Context"),
+        traceparent: str | None = Header(default=None, alias="traceparent"),
+        correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    ) -> JSONResponse:
+        try:
+            record = await application.read(
+                agent_run_id,
+                world_id=world_id,
+                run_id=run_id,
+                branch_id=branch_id,
+                correlation_id=correlation_id,
+                authorization=authorization,
+                actor_assertion=actor_assertion,
+                traceparent=traceparent,
+            )
+        except AgentRunStoreError as error:
+            status = _ERRORS.get(error.code, 400)
+            return JSONResponse(
+                status_code=status,
+                content={"schema_version": "ai.application-error.v1", "code": error.code},
+            )
+        return JSONResponse(content=_run_response(record), headers={"Cache-Control": "no-store"})
+
     return app
+
+
+def _run_response(record: AgentRunRecord) -> dict[str, Any]:
+    return {
+        "schema_version": "ai.application-run.v1",
+        "agent_run_id": record.agent_run_id,
+        "state": record.state,
+        "state_history": list(record.state_history),
+        "policy_version": record.policy_version,
+        "toolset_version": record.toolset_version,
+        "request_digest": record.request_digest,
+        "output": record.output,
+        "failure_code": record.failure_code,
+        "idempotent_replay": record.idempotent_replay,
+    }
 
 
 def app_from_environment() -> FastAPI:

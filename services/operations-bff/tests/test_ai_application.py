@@ -109,6 +109,7 @@ def test_authenticated_session_propagates_service_and_bound_actor_context() -> N
         client=AIApplicationHTTPClient(
             base_url="http://ai-intelligence:8090",
             service_credentials=tokens,
+            read_service_credentials=tokens,
             actor_signer=signer,
             world_id="world-primary",
             http_client=outbound,
@@ -157,6 +158,95 @@ def test_authenticated_session_propagates_service_and_bound_actor_context() -> N
     assert "x-actor-id" not in request.headers
 
 
+def test_persisted_agent_run_read_uses_separate_scope_and_exact_session_binding() -> None:
+    with suppress(Exception):
+        trace.set_tracer_provider(TracerProvider())
+    now = datetime.now(UTC)
+    sessions = SessionManager(InMemorySessionStore(), SessionConfig())
+    record = sessions.create(
+        AuthenticatedIdentity("operator-1", "Operator", ("ops-controller",), "env-1"),
+        now,
+    )
+    tokens = _Tokens()
+    signer, verifier = _signer_pair()
+    received: list[httpx.Request] = []
+    expected_run = {
+        "schema_version": "ai.application-run.v1",
+        "agent_run_id": "00000000-0000-4000-8000-000000000001",
+        "state": "COMPLETED",
+        "state_history": ["CREATED", "COMPLETED"],
+        "policy_version": "rca-v1",
+        "toolset_version": "ai.tool-interface.v1",
+        "request_digest": "a" * 64,
+        "output": {
+            "contract_version": "ai.root-cause-assessment.v1",
+            "status": "INSUFFICIENT_EVIDENCE",
+            "evidence_gaps": [{"source_type": "TWIN_PROJECTION", "status": "FAILED"}],
+        },
+        "failure_code": None,
+        "idempotent_replay": False,
+    }
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(200, json=expected_run)
+
+    outbound = httpx.Client(transport=httpx.MockTransport(handle))
+    app = FastAPI()
+    app.state.sessions = sessions
+
+    @app.middleware("http")
+    async def correlation(request: Request, call_next):
+        request.state.correlation_id = "read-correlation-1"
+        return await call_next(request)
+
+    @app.exception_handler(BffError)
+    def bff_error(_request: Request, error: BffError):
+        return JSONResponse(error.envelope("read-correlation-1"), status_code=error.status)
+
+    mount_ai_application_route(
+        app,
+        sessions=sessions,
+        client=AIApplicationHTTPClient(
+            base_url="http://ai-intelligence:8090",
+            service_credentials=tokens,
+            read_service_credentials=tokens,
+            actor_signer=signer,
+            world_id="world-primary",
+            http_client=outbound,
+        ),
+        clock=lambda: now,
+    )
+    browser = TestClient(app)
+    browser.cookies.set(COOKIE_NAME, record.session_id)
+    result = browser.get(
+        "/v1/ai/agent-runs/00000000-0000-4000-8000-000000000001",
+        params={"run_id": "run-17", "branch_id": "branch-main"},
+    )
+
+    assert result.status_code == 200
+    assert result.json() == expected_run
+    assert result.headers["cache-control"] == "no-store"
+    assert tokens.calls == [(AI_AUDIENCE, "ai:agent-run:read")]
+    assert len(received) == 1
+    request = received[0]
+    assert request.method == "GET"
+    assert request.url.path == "/v1/agent-runs/00000000-0000-4000-8000-000000000001"
+    assert str(request.url.params) == "world_id=world-primary&run_id=run-17&branch_id=branch-main"
+    actor = verifier.verify(
+        request.headers["x-cap-actor-context"],
+        world_id="world-primary",
+        run_id="run-17",
+        branch_id="branch-main",
+        correlation_id="read-correlation-1",
+        now=now,
+    )
+    assert actor.subject == "operator-1"
+    assert actor.audience == AI_AUDIENCE
+    assert "access_token" not in request.headers
+    assert "x-actor-id" not in request.headers
+
+
 def test_ai_route_rejects_anonymous_and_browser_supplied_authority() -> None:
     now = datetime.now(UTC)
     sessions = SessionManager(InMemorySessionStore(), SessionConfig())
@@ -184,6 +274,7 @@ def test_ai_route_rejects_anonymous_and_browser_supplied_authority() -> None:
         client=AIApplicationHTTPClient(
             base_url="http://ai-intelligence:8090",
             service_credentials=_Tokens(),
+            read_service_credentials=_Tokens(),
             actor_signer=signer,
             world_id="world-primary",
             http_client=outbound,
@@ -199,6 +290,13 @@ def test_ai_route_rejects_anonymous_and_browser_supplied_authority() -> None:
         "input_context": {"case_id": "CASE-17", "observations": []},
     }
     assert browser.post("/v1/ai/agent-runs", json=payload).status_code == 401
+    assert (
+        browser.get(
+            "/v1/ai/agent-runs/00000000-0000-4000-8000-000000000001",
+            params={"run_id": "run-17", "branch_id": "branch-main"},
+        ).status_code
+        == 401
+    )
 
     record = sessions.create(
         AuthenticatedIdentity("operator-1", "Operator", ("ops-controller",), "env-1"),

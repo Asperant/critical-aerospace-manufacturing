@@ -141,6 +141,31 @@ class PostgresAgentRunStore:
             raise AgentRunStoreError("RUN_IN_PROGRESS")
         return _record(row)
 
+    async def get_authorized(
+        self,
+        *,
+        agent_run_id: str,
+        actor_subject: str,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+    ) -> AgentRunRecord | None:
+        """Return only a run whose persisted actor and exact context all match."""
+        async with await psycopg.AsyncConnection.connect(self._database_url) as conn:
+            cursor = await conn.execute(
+                """SELECT agent_run_id, state, state_history, policy_version,
+                          toolset_version, request_digest, output, failure_code
+                   FROM ai_intelligence.agent_runs
+                   WHERE agent_run_id = %s
+                     AND actor_subject = %s
+                     AND world_id = %s
+                     AND run_id = %s
+                     AND branch_id = %s""",
+                (agent_run_id, actor_subject, world_id, run_id, branch_id),
+            )
+            row = await cursor.fetchone()
+        return _record(row) if row is not None else None
+
 
 def _record(row: Any) -> AgentRunRecord:
     state_history = row[2]
