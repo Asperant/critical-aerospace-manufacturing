@@ -1,0 +1,40 @@
+{
+  "contract_id": "hitl.schedule-approval-decision-query.v1",
+  "name": "Core read of exact-bound schedule activation human approval",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "hitl-approval-service",
+  "declared_consumers": [
+    "manufacturing-core schedule activation"
+  ],
+  "purpose": "Return one persisted, current L3 decision only when the approval request exactly matches the proposal, schedule revision, world, run, branch, policy revision and expiry selectors.",
+  "input_schema": {
+    "path": "packages/approval-audit/contracts/v1/schedule-approval-decision-query.request.v1.schema.json",
+    "sha256": "0af59514c425dab4852877919dc8bee1ca22dedc2dd19bcd1579f04e611940aa"
+  },
+  "output_schema": {
+    "path": "packages/approval-audit/contracts/v1/schedule-approval-decision-query.response.v1.schema.json",
+    "sha256": "a8555b94786597366ffab8b47285fa00291e960bc9fe422537e569fcd8dce345"
+  },
+  "fixtures": [
+    {
+      "path": "packages/approval-audit/contracts/v1/schedule-approval-decision-query.synthetic.json",
+      "sha256": "3fbc90fae944a3d73dc7617d423ebb808e5abaa0fc255c82f7737eae187e11e0"
+    }
+  ],
+  "authority_level": "Read-only exact-bound L3 approval facts for Core schedule activation; no mutation, consumption or protected action authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal approval identities and exact schedule bindings; no credentials, presentation evidence or Oracle state",
+  "semantics": {
+    "authentication": "Only cap-core-schedule-activation-facts-reader with the approval-authority audience and hitl:approval:read scope may call this query.",
+    "binding": "All selectors are matched to the persisted immutable request; no request selector becomes an approval fact.",
+    "decision": "Only exactly one current APPROVED human decision with MANUFACTURING_OPERATIONS role, valid expiry and a requester distinct from the approver is returned.",
+    "failure": "Missing, pending, stale, expired, consumed, mismatched, contradictory or unavailable records fail closed.",
+    "isolation": "The Core reader receives no creation, decision, verification, consumption, listing, mutation or execution permission."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}
