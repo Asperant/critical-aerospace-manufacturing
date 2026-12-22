@@ -276,7 +276,9 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.tool-interface.v1",
         "automation.outcome.v1",
         "automation.schedule-activation-approval-request.v1",
+        "automation.workflow-history.v1",
         "automation.workflow-state.v1",
+        "core.event-history.v1",
         "core.execute-approved-rework-directive.v1",
         "core.facility-state-query.v1",
         "core.facility-state-snapshot.v1",
@@ -297,6 +299,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "hitl.approval-request.v1",
         "hitl.approval-requests.v1",
         "hitl.approval-verification.v2",
+        "hitl.schedule-approval-decision-query.v1",
         "scheduler.recovery-plan.v1",
         "scheduler.schedule-validation-evidence.v1",
         "security.actor-context.v1",
@@ -307,6 +310,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "simulator.physical-facility-state.v1",
         "vision.defect-cluster.v1",
         "vision.defect-pattern.v1",
+        "vision.inspection-observation-query.v1",
         "vision.inspection-observation.v1",
     )
     registry.verify(REPO)

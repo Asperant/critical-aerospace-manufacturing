@@ -75,12 +75,12 @@ describe("routes and shell", () => {
     const bff = new FakeBff();
     const item = {
       approval_request_id: "APR-1",
-      revision: "REV-2",
+      request_revision: 1,
+      binding_sha256: "a".repeat(64),
       status: "PENDING",
-      requester_actor_id: "other-human",
+      requester_id: "other-human",
       created_at: "2026-12-11T08:00:00Z",
       expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      freshness: "CURRENT",
       binding: {
         action_proposal_id: "PROP-1",
         proposal_revision: "PROP-REV-4",
@@ -88,9 +88,15 @@ describe("routes and shell", () => {
         recovery_plan_content_digest: "sha256-plan-1",
         schedule_candidate_id: null,
         target: "LOT-1",
+        target_revision: "CORE-REV-8",
+        target_scope: { target_id: "LOT-1", lot_id: "LOT-1" },
         world_id: "WORLD-1",
+        run_id: "RUN-1",
+        branch_id: "BRANCH-1",
         base_revision: "CORE-REV-8",
+        expected_revision: "CORE-REV-8",
         decision_context_version: "CTX-1",
+        policy_version: "POLICY-V2",
         authority: {
           risk_class: "L3",
           policy_id: "POLICY-1",
@@ -121,7 +127,16 @@ describe("routes and shell", () => {
       jsonResponse(200, {
         contract_version: "bff.approval-detail.v1",
         item,
-        consequence_summary: "The owning authority may place the lot on hold.",
+        presentation: {
+          summary: "Place the lot on hold",
+          reason: "Quality review required",
+          evidence_refs: ["quality-event-1"],
+          counter_evidence_refs: [],
+          alternatives: [],
+          unknowns: [],
+          risk_summary: "L3 quality action",
+          reversibility: "COMPENSATABLE",
+        },
         audit_records: [
           {
             record_id: "AUD-1",
@@ -139,7 +154,12 @@ describe("routes and shell", () => {
         contract_version: "bff.approval-decision-receipt.v1",
         approval_request_id: id,
         outcome: "RECORDED",
-        revision: "REV-3",
+        request_revision: 1,
+        binding_sha256: "a".repeat(64),
+        decision_id: "DEC-1",
+        decision: "APPROVED",
+        reason: "Reviewed the bound context",
+        idempotency_key: "key-1",
         acted_as: {
           actor_id: contractSession().actor.actor_id,
           derived_from: "SESSION",
@@ -155,6 +175,10 @@ describe("routes and shell", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/PLAN-1.*sha256-plan-1/)).toBeInTheDocument();
     expect(screen.getByText(/Risk L3.*POLICY-V2/)).toBeInTheDocument();
+    const reason = screen.getByLabelText("Decision reason");
+    fireEvent.change(reason, {
+      target: { value: "Reviewed the bound context" },
+    });
     await click(screen.getByRole("button", { name: "Approve bound proposal" }));
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("RECORDED"),
@@ -166,6 +190,12 @@ describe("routes and shell", () => {
       contractSession().csrf_token,
     );
     expect(decision?.credentials).toBe("include");
+    expect(JSON.parse(decision?.body ?? "{}")).toMatchObject({
+      request_revision: 1,
+      binding_sha256: "a".repeat(64),
+      expected_revision: "CORE-REV-8",
+      reason: "Reviewed the bound context",
+    });
   });
 
   it("opens the RCA investigation workspace without inventing an assessment", async () => {

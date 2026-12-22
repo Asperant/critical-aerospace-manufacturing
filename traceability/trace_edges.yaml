@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: e36955cc45fecc7aed328e1998a6af4bcb00b6d8fede6cf8301d2c7e42f5607e
+  sha256: 872e877a4b96fd40481408233b88d9be7b36fe5120a77b59c2ea1201df18c2b4
 requirements:
   FR-GOV-001:
     meta:
@@ -2845,13 +2845,14 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'Authenticated BFF composition and Approval Center consume the participant-scoped HITL interfaces with exact actor/world/run/branch context, request revision and binding checks. Local BFF/frontend validation is recorded in PR #611; live Keycloak-to-HITL runtime, browser acceptance and AV-SCEN-04 remain pending.'
     realization:
-      surface: pending/completed approvals with bound context
-      deployable: command-center-web (Approval Center)
-      ref: TBD_BY_IMPLEMENTATION
+      surface: pending/completed approvals with exact HITL-bound context
+      deployable: operations-bff + command-center-web (Approval Center)
+      ref: services/operations-bff/src/operations_bff/hitl_http.py; services/command-center-web/src/routes/ApprovalsPage.tsx
   FR-UI-007:
     meta:
       class: F1
@@ -5935,9 +5936,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: protected approvals without inspectable proposal/plan/revision/risk context
       threshold: = 0
@@ -7991,7 +7992,8 @@ edges:
 - {"from": "FR-UI-006", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-UI", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/hitl_http.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/ApprovalsPage.tsx", "applicability": "RECORDED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}

@@ -1,0 +1,34 @@
+{
+  "contract_id": "automation.workflow-history.v1",
+  "name": "Workflow history and audit projection (WP-AUTO-006)",
+  "contract_type": "SNAPSHOT",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "automation-service",
+  "declared_consumers": [
+    "Command Center",
+    "Operations BFF",
+    "AI Intelligence"
+  ],
+  "purpose": "Domain-level workflow history linking one protected action run to its ActionBinding, ApprovalRecord reference, and CommandOutcome.",
+  "output_schema": {
+    "path": "services/automation/contracts/v1/automation-workflow-history.v1.schema.json",
+    "sha256": "9c8bca73e0b2c6a3e8ac3c507906cdaa05b5a50675e5f841b9f91956e1e93470"
+  },
+  "fixtures": [
+    {
+      "path": "services/automation/contracts/v1/automation-workflow-history.v1.json",
+      "sha256": "d0116d3595d083da01b4e9164d362078f45acc22b6fa420654bb3ba8f1a7fc81"
+    }
+  ],
+  "authority_level": "Automation workflow audit projection only; not Core canonical state, an approval, or authority to execute, approve or retry",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal workflow audit metadata: identifiers, state transitions, approval references, and outcome digests; no command payload or credentials",
+  "semantics": {
+    "linkage": "approval_link and outcome must match ActionBinding world_id, action_id, and command_digest; consumers must still rely on Core/HITL/Twin for canonical state mutations."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

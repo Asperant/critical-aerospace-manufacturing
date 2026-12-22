@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "core.event-history-page.v1",
+  "title": "Core Event History Page v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "world_id", "simulation_run_id", "branch_id", "records", "has_more", "replay_boundary"],
+  "properties": {
+    "contract_version": {"const": "core.event-history.v1"},
+    "world_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "simulation_run_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "branch_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["outbox_id", "created_at", "event"],
+        "properties": {
+          "outbox_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "event": {"type": "object", "minProperties": 1}
+        }
+      }
+    },
+    "has_more": {"type": "boolean"},
+    "next_cursor": {"$ref": "#/$defs/Cursor"},
+    "replay_boundary": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["created_at", "outbox_id"],
+          "properties": {
+            "created_at": {"type": "string", "format": "date-time"},
+            "outbox_id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"}
+          }
+        },
+        {"type": "null"}
+      ]
+    }
+  },
+  "$defs": {
+    "Id": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created_at", "outbox_id"],
+      "properties": {
+        "created_at": {"type": "string", "format": "date-time"},
+        "outbox_id": {"$ref": "#/$defs/Id"}
+      }
+    },
+    "Cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["world_id", "simulation_run_id", "branch_id", "after", "replay_boundary"],
+      "properties": {
+        "world_id": {"$ref": "#/$defs/Id"},
+        "simulation_run_id": {"$ref": "#/$defs/Id"},
+        "branch_id": {"$ref": "#/$defs/Id"},
+        "after": {"$ref": "#/$defs/Key"},
+        "replay_boundary": {"$ref": "#/$defs/Key"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"has_more": {"const": true}}, "required": ["has_more"]},
+      "then": {"required": ["next_cursor", "replay_boundary"]}
+    }
+  ]
+}

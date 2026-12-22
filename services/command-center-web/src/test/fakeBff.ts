@@ -18,6 +18,7 @@ export interface RecordedCall {
   query: URLSearchParams;
   headers: Record<string, string>;
   credentials: RequestCredentials | undefined;
+  body?: string;
 }
 
 export function jsonResponse(status: number, body?: unknown): Response {
@@ -201,6 +202,7 @@ export class FakeBff {
       query: url.searchParams,
       headers: { ...(init?.headers as Record<string, string> | undefined) },
       credentials: init?.credentials,
+      ...(typeof init?.body === "string" ? { body: init.body } : {}),
     });
     const call = this.calls[this.calls.length - 1];
     const method = call?.method ?? "GET";

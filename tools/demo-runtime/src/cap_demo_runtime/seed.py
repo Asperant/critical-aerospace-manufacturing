@@ -229,7 +229,9 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             ) as publish_connection,
             publish_connection.transaction(),
         ):
-            publish_physical_state_v1(publish_connection, view, checkpoint)
+            publish_physical_state_v1(
+                publish_connection, view, checkpoint, exclude_lot_ids=(HISTORY_LOT_ID,)
+            )
 
 
 if __name__ == "__main__":

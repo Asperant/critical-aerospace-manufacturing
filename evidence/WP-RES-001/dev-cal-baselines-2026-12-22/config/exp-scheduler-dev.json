@@ -1,0 +1,16 @@
+{
+  "dataset_version": "sch-baselines-v1",
+  "default_partition": "DEVELOPMENT",
+  "definition_sha256": "e21a6b95dbacc0bafd9d456fb4b78693e74f315be7ef4bf123171591fa9b5d02",
+  "environment_manifest_path": "environment-manifest.json",
+  "executor_id": "scheduler-dispatch-baselines",
+  "id": "exp-dep124-scheduler-dev-v1",
+  "lane": "baseline-scheduler",
+  "protocol_freeze_path": "protocol-scheduler-dev.json",
+  "release_manifest_path": "release-manifest.json",
+  "scenario_version": "synthetic-dispatch-queues@1.0.0",
+  "schema": "cap.experiment-definition/v1",
+  "seed_set_path": "seed-set-dev.json",
+  "split_manifest_path": "split-scheduler.json",
+  "version": "1.0.0"
+}

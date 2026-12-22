@@ -126,6 +126,23 @@ describe("fetchOverview", () => {
     ).rejects.toBeInstanceOf(OverviewError);
   });
 
+  it("settles a stalled BFF request into the explicit error state", async () => {
+    const hanging = vi.fn<typeof fetch>((_input, init) => {
+      const requestSignal = init?.signal;
+      return new Promise<Response>((_resolve, reject) => {
+        requestSignal?.addEventListener(
+          "abort",
+          () => reject(requestSignal?.reason),
+          { once: true },
+        );
+      });
+    });
+
+    await expect(
+      fetchOverview({ worldId: "W" }, signal(), hanging, 20),
+    ).rejects.toBeInstanceOf(OverviewError);
+  });
+
   it("rejects a 200 that is outside the contract", async () => {
     const broken = {
       ...contractOverview(),

@@ -42,3 +42,8 @@ class SimulationClock:
                 f"clock cannot move backwards from {self._now} to {time}"
             )
         self._now = time
+
+    def restore_now(self, time: int) -> None:
+        """Restore an exact snapshot clock position for snapshot/fork reconstruction."""
+        require_time(time, "restore time")
+        self._now = time

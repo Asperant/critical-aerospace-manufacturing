@@ -1,0 +1,31 @@
+{
+  "content_sha256": "b9d338d630933c89dce4d728efd572fcf443925680c5364acc062e1c1e51da5b",
+  "dataset_version": "m1-history-v2",
+  "id": "split-dep124-m1_history-v1",
+  "members": [
+    {
+      "entity_id": "e-m1_history-dev",
+      "group_ids": [
+        "g-m1_history-dev"
+      ],
+      "partition": "DEVELOPMENT"
+    },
+    {
+      "entity_id": "e-m1_history-cal",
+      "group_ids": [
+        "g-m1_history-cal"
+      ],
+      "partition": "CALIBRATION"
+    },
+    {
+      "entity_id": "e-m1_history-final",
+      "group_ids": [
+        "g-m1_history-final"
+      ],
+      "partition": "FINAL_TEST"
+    }
+  ],
+  "schema": "cap.split-manifest/v1",
+  "state": "SEALED",
+  "version": "1.0.0"
+}

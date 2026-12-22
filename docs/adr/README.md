@@ -16,7 +16,7 @@ matching update to `02` is an incomplete change.
 ## Identity and lifecycle
 
 Every ADR has a stable, global, immutable, never-reused ID: `ADR-0001`,
-`ADR-0002`, and so on. IDs are minted in order. The next unused ID is `ADR-0015`. A record file is named `NNNN-short-slug.md`.
+`ADR-0002`, and so on. IDs are minted in order. The next unused ID is `ADR-0016`. A record file is named `NNNN-short-slug.md`.
 
 Lifecycle: `PROPOSED -> ACCEPTED -> REJECTED -> SUPERSEDED -> DEPRECATED`.
 

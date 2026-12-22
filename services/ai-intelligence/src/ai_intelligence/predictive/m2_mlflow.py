@@ -1,4 +1,4 @@
-"""MLflow lineage for M2 v3 history training, without registration or promotion."""
+"""MLflow lineage and opt-in candidate registration for M2 v3 history training."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class M2MlflowError(M1MlflowError):
 
 
 class M2MlflowTracker:
-    """M2-specific lineage logger using the existing pinned MLflow REST client."""
+    """M2 lineage and candidate-version client over pinned MLflow REST APIs."""
 
     def __init__(self, tracking_uri: str, *, timeout_seconds: float = 15.0) -> None:
         self._client = M1MlflowTracker(tracking_uri, timeout_seconds=timeout_seconds)
@@ -49,6 +49,296 @@ class M2MlflowTracker:
 
     def fail_run(self, run_id: str) -> None:
         self._client.fail_run(run_id)
+
+    @staticmethod
+    def _candidate_model_name(prefix: str, algorithm: str) -> str:
+        name = f"{prefix}-{algorithm.lower()}"
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,250}", name):
+            raise ValueError("M2 registry name prefix contains unsupported characters")
+        return name
+
+    @staticmethod
+    def _version_tags(value: object) -> dict[str, str]:
+        if not isinstance(value, list):
+            return {}
+        return {
+            entry["key"]: entry["value"]
+            for entry in value
+            if isinstance(entry, Mapping)
+            and isinstance(entry.get("key"), str)
+            and isinstance(entry.get("value"), str)
+        }
+
+    def register_m2_candidates(
+        self,
+        *,
+        packages: Sequence[M2ModelPackage],
+        report: Mapping[str, Any],
+        experiment_id: str,
+        run_id: str,
+        registry_name_prefix: str,
+        source_manifest_sha256: str,
+        source_event_sha256: str,
+        nominal_work_profile_sha256: str,
+    ) -> tuple[dict[str, str], ...]:
+        """Opt-in registration of verified packages as candidate versions only.
+
+        This method does not assign a stage or alias, promote a package, or
+        deploy it. ModelPackage identities and lineage remain authoritative.
+        """
+        if not all(
+            value.strip()
+            for value in (
+                experiment_id,
+                run_id,
+                registry_name_prefix,
+                source_manifest_sha256,
+                source_event_sha256,
+                nominal_work_profile_sha256,
+            )
+        ):
+            raise ValueError("M2 registry registration identities are required")
+        if report.get("training_run_id") != run_id:
+            raise M2MlflowError(
+                "M2 candidate registration run ID differs from training"
+            )
+        if (
+            report.get("m2_binding_ready") is not True
+            or report.get("m2_binding_gaps") != []
+        ):
+            raise M2MlflowError(
+                "M2 candidate registration requires complete Core bindings"
+            )
+        if report.get("nominal_work_profile_sha256") != nominal_work_profile_sha256:
+            raise M2MlflowError("M2 candidate registration profile digest differs")
+        if (
+            report.get("provenance_class") != "SYNTHETIC"
+            or report.get("oracle_data_included") is not False
+            or report.get("final_partition_accessed") is not False
+        ):
+            raise M2MlflowError("M2 candidate registration lineage is not eligible")
+        source_export = report.get("source_export")
+        if not isinstance(source_export, Mapping) or any(
+            source_export.get(field) != digest
+            for field, digest in (
+                ("manifest_sha256", source_manifest_sha256),
+                ("event_history_sha256", source_event_sha256),
+            )
+        ):
+            raise M2MlflowError("M2 candidate registration source hashes differ")
+        package_rows = report.get("model_packages")
+        if not isinstance(package_rows, list) or len(package_rows) != len(packages):
+            raise M2MlflowError("M2 candidate package count differs from report")
+        if not packages:
+            raise M2MlflowError("M2 candidate registration requires model packages")
+        report_by_algorithm: dict[str, Mapping[str, Any]] = {}
+        for row in package_rows:
+            if not isinstance(row, Mapping):
+                raise M2MlflowError("M2 candidate report package row is malformed")
+            algorithm = row.get("algorithm")
+            if not isinstance(algorithm, str) or algorithm in report_by_algorithm:
+                raise M2MlflowError(
+                    "M2 candidate report algorithm is invalid or duplicated"
+                )
+            report_by_algorithm[algorithm] = row
+        package_by_algorithm: dict[str, M2ModelPackage] = {}
+        for package in packages:
+            algorithm = package.predictor.estimator.algorithm.value
+            expected = report_by_algorithm.get(algorithm)
+            if (
+                expected is None
+                or package.training_run_id != run_id
+                or expected.get("model_version") != package.model_version
+                or expected.get("artifact_sha256") != package.artifact_sha256
+                or package.predictor.estimator.dataset_version
+                != report.get("dataset_version")
+                or package.predictor.estimator.split_manifest_sha256
+                != report.get("split_manifest_sha256")
+            ):
+                raise M2MlflowError(
+                    "M2 candidate ModelPackage lineage differs from report"
+                )
+            if algorithm in package_by_algorithm:
+                raise M2MlflowError("M2 candidate package algorithm is duplicated")
+            package_by_algorithm[algorithm] = package
+        if set(package_by_algorithm) != set(report_by_algorithm):
+            raise M2MlflowError("M2 candidate package algorithms differ from report")
+
+        registrations: list[dict[str, str]] = []
+        for algorithm, package in sorted(package_by_algorithm.items()):
+            model_name = self._candidate_model_name(registry_name_prefix, algorithm)
+            try:
+                model = self._request(
+                    "GET",
+                    "/api/2.0/mlflow/registered-models/get?"
+                    + urllib.parse.urlencode({"name": model_name}),
+                    None,
+                    content_type="application/json",
+                )
+            except M2MlflowError as error:
+                if "HTTP 404" not in str(error):
+                    raise
+                model = self._json(
+                    "POST",
+                    "/api/2.0/mlflow/registered-models/create",
+                    {
+                        "name": model_name,
+                        "tags": [
+                            {"key": "cap.model_family", "value": "M2"},
+                            {
+                                "key": "cap.promotion_authority",
+                                "value": "CANONICAL_PLATFORM_ONLY",
+                            },
+                        ],
+                    },
+                )
+            registered_model = model.get("registered_model")
+            if (
+                isinstance(registered_model, Mapping)
+                and registered_model.get("name") != model_name
+            ):
+                raise M2MlflowError("MLflow registered model name readback differs")
+
+            package_path = f"m2-model-package-{algorithm.lower()}.json"
+            source = f"runs:/{run_id}/artifacts/{package_path}"
+            expected_tags = {
+                "cap.model_package_sha256": package.artifact_sha256,
+                "cap.dataset_version": package.predictor.estimator.dataset_version,
+                "cap.split_manifest_sha256": package.predictor.estimator.split_manifest_sha256,
+                "cap.source_manifest_sha256": source_manifest_sha256,
+                "cap.source_event_history_sha256": source_event_sha256,
+                "cap.nominal_work_profile_sha256": nominal_work_profile_sha256,
+                "cap.canonical_identity": "ModelPackage",
+                "cap.promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+            }
+            found = self._json(
+                "POST",
+                "/api/2.0/mlflow/model-versions/search",
+                {"filter": f"name='{model_name}'", "max_results": 1000},
+            )
+            raw_versions = found.get("model_versions", [])
+            if not isinstance(raw_versions, list):
+                raise M2MlflowError("MLflow ModelVersion search result is malformed")
+            exact: list[str] = []
+            for raw_version in raw_versions:
+                if not isinstance(raw_version, Mapping):
+                    continue
+                tags = self._version_tags(raw_version.get("tags"))
+                if (
+                    raw_version.get("run_id") == run_id
+                    and raw_version.get("source") == source
+                ):
+                    if tags.get("cap.model_package_sha256") != package.artifact_sha256:
+                        raise M2MlflowError(
+                            "existing M2 ModelVersion has conflicting package lineage"
+                        )
+                    version = raw_version.get("version")
+                    if isinstance(version, str):
+                        exact.append(version)
+            if len(exact) > 1:
+                raise M2MlflowError(
+                    "duplicate M2 candidate ModelVersions are ambiguous"
+                )
+            if exact:
+                version = exact[0]
+            else:
+                created = self._json(
+                    "POST",
+                    "/api/2.0/mlflow/model-versions/create",
+                    {
+                        "name": model_name,
+                        "source": source,
+                        "run_id": run_id,
+                        "tags": [
+                            {"key": key, "value": value}
+                            for key, value in expected_tags.items()
+                        ],
+                    },
+                )
+                created_version = created.get("model_version")
+                version = (
+                    created_version.get("version")
+                    if isinstance(created_version, Mapping)
+                    else None
+                )
+                if not isinstance(version, str) or not version:
+                    raise M2MlflowError("MLflow candidate registration omitted version")
+            readback = self._request(
+                "GET",
+                "/api/2.0/mlflow/model-versions/get?"
+                + urllib.parse.urlencode({"name": model_name, "version": version}),
+                None,
+                content_type="application/json",
+            )
+            version_record = readback.get("model_version")
+            if not isinstance(version_record, Mapping) or any(
+                version_record.get(key) != value
+                for key, value in (
+                    ("name", model_name),
+                    ("version", version),
+                    ("source", source),
+                    ("run_id", run_id),
+                    ("status", "READY"),
+                )
+            ):
+                raise M2MlflowError("MLflow candidate ModelVersion readback differs")
+            if version_record.get("current_stage") not in {None, "", "None"}:
+                raise M2MlflowError(
+                    "candidate registration must not assign a model stage"
+                )
+            aliases = version_record.get("aliases")
+            if aliases not in (None, []):
+                raise M2MlflowError(
+                    "candidate registration must not assign a model alias"
+                )
+            readback_tags = self._version_tags(version_record.get("tags"))
+            if any(
+                readback_tags.get(key) != value for key, value in expected_tags.items()
+            ):
+                raise M2MlflowError("MLflow candidate ModelVersion lineage tags differ")
+            registrations.append(
+                {
+                    "registered_model_name": model_name,
+                    "model_version": version,
+                    "source": source,
+                    "run_id": run_id,
+                    "model_package_sha256": package.artifact_sha256,
+                    "dataset_version": package.predictor.estimator.dataset_version,
+                    "split_manifest_sha256": package.predictor.estimator.split_manifest_sha256,
+                    "status": "READY",
+                    "promotion": "NOT_MADE",
+                    "stage": "NONE",
+                    "alias": "NONE",
+                }
+            )
+        return tuple(registrations)
+
+    def record_m2_registry_registration(
+        self,
+        *,
+        experiment_id: str,
+        run_id: str,
+        registrations: Sequence[Mapping[str, str]],
+    ) -> None:
+        if not experiment_id.strip() or not run_id.strip() or not registrations:
+            raise ValueError("M2 registry registration readback is required")
+        prefix = (
+            "/api/2.0/mlflow-artifacts/artifacts/"
+            f"{urllib.parse.quote(experiment_id, safe='')}/"
+            f"{urllib.parse.quote(run_id, safe='')}/artifacts"
+        )
+        self._put_artifact(
+            prefix,
+            "m2-candidate-model-versions.json",
+            {
+                "schema_version": "m2-candidate-model-versions.v1",
+                "run_id": run_id,
+                "registration_mode": "OPT_IN_CANDIDATE_ONLY",
+                "promotion": "NOT_MADE",
+                "deployment": "NOT_MADE",
+                "versions": [dict(row) for row in registrations],
+            },
+        )
 
     def prepare_m2_run(
         self,

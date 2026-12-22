@@ -1,0 +1,20 @@
+CHG-144:
+  title: Add WP-RES-001 BaselineRun schema, executable DEV/CAL baseline runners, and DEP-124 BaselineRun evidence
+  trigger: Agent 3 confirmed WP-RES-006 remained blocked by DEP-124 because PR #634 provided dry-run executors without cap.baseline-run/v1 records or executed DEV/CAL BaselineRun evidence.
+  reason: Add cap.baseline-run/v1 schema, real resource accounting, executable DEV/CAL baseline runners (scheduler-dispatch-baselines, ai-triage-baseline, m1-history-baselines), execute 6 reproducible DEV/CAL BaselineRuns, and bind DEP-124 READY evidence in docs/05_Dependency_Graph.md without accessing FINAL_TEST.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S10
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-075
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized under Final External Dependency Verification Campaign (2026-12-22) with Agent 3 single-execution-owner coordination.
+  conditions:
+    - FINAL_TEST remains sealed and unexecuted.
+    - Upstream M5 MILESTONE_EXIT gates (DEP-121, DEP-122, DEP-123) remain unweakened.
+  affected_requirements: [FR-EVAL-002, FR-SCH-010, FR-ML-007]
+  affected_architecture: [ARCH-DATA-LINEAGE]

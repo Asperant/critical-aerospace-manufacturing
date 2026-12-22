@@ -62,6 +62,7 @@ from vision_service.pipeline import inspect as inspect_image
 from vision_service.request import parse_request
 
 from .config import Settings
+from .history_seed import HISTORY_LOT_ID
 
 router = APIRouter(prefix="/v1/demo-lab")
 
@@ -588,6 +589,7 @@ def _persist_quality_physical_state(simulator: dict[str, Any]) -> str:
                     event_sequence_digest=simulator["event_sequence_digest"],
                     final_state_digest=simulator["final_state_digest"],
                 ),
+                exclude_lot_ids=(HISTORY_LOT_ID,),
             )
     except Exception as exc:
         raise HTTPException(

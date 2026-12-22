@@ -21,6 +21,7 @@ from ai_intelligence.predictive.history_v3 import (
     build_m2_dataset_from_history_v3,
     load_history_v3_export,
     m2_binding_gaps,
+    m2_split_manifest_id_for_export,
 )
 from ai_intelligence.predictive.m2 import (
     M2IntervalCalibrator,
@@ -119,7 +120,24 @@ def main() -> int:
         default="cap-m2-history-v3",
         help="Existing MLflow experiment name for M2 lineage.",
     )
+    parser.add_argument(
+        "--mlflow-register-candidates",
+        action="store_true",
+        help="Opt in to MLflow candidate ModelVersion registration after validated training.",
+    )
+    parser.add_argument(
+        "--mlflow-registry-name-prefix",
+        help="Required model-name prefix when candidate registration is enabled.",
+    )
     args = parser.parse_args()
+    if args.mlflow_register_candidates and not args.mlflow_tracking_uri:
+        parser.error("candidate ModelVersion registration requires MLflow tracking")
+    if args.mlflow_register_candidates and not args.mlflow_registry_name_prefix:
+        parser.error(
+            "candidate ModelVersion registration requires a registry name prefix"
+        )
+    if args.mlflow_registry_name_prefix and not args.mlflow_register_candidates:
+        parser.error("registry name prefix requires --mlflow-register-candidates")
 
     export = load_history_v3_export(args.export_dir)
     if export.manifest.get("provenance_class") != "SYNTHETIC":
@@ -140,7 +158,7 @@ def main() -> int:
         nominal_work_profile_sha256=profile_sha256,
         feature_set_version="m2-history-v3-features-v1",
         label_definition_version="remaining-cycle-time-v1",
-        split_id="m2-history-20261219-001",
+        split_id=m2_split_manifest_id_for_export(export),
     )
 
     estimators = (
@@ -286,7 +304,12 @@ def main() -> int:
             "profile_sha256": profile_sha256,
             "source_revision": args.source_revision,
         },
+        "m2_binding_ready": True,
+        "m2_binding_gaps": [],
+        "nominal_work_profile_id": profile["profile_id"],
+        "nominal_work_profile_sha256": profile_sha256,
         "mlflow_recording": "PENDING" if tracker is not None else "NOT_CONFIGURED",
+        "registry_registration": "NOT_REQUESTED",
         "provenance_class": "SYNTHETIC",
         "oracle_data_included": False,
         "final_partition_accessed": False,
@@ -328,6 +351,30 @@ def main() -> int:
             model_version=model_version,
         )
         report["mlflow_recording"] = "RECORDED"
+        if args.mlflow_register_candidates:
+            try:
+                registrations = tracker.register_m2_candidates(
+                    packages=packages,
+                    report=report,
+                    experiment_id=experiment_id,
+                    run_id=training_run_id,
+                    registry_name_prefix=args.mlflow_registry_name_prefix,
+                    source_manifest_sha256=source_manifest_sha256,
+                    source_event_sha256=source_event_sha256,
+                    nominal_work_profile_sha256=profile_sha256,
+                )
+                tracker.record_m2_registry_registration(
+                    experiment_id=experiment_id,
+                    run_id=training_run_id,
+                    registrations=registrations,
+                )
+            except Exception as error:
+                report["registry_registration"] = "FAILED_OR_PARTIAL"
+                report["registry_registration_error"] = type(error).__name__
+                write_json("training-report.json", report)
+                raise
+            report["registry_registration"] = "CANDIDATE_VERSIONS_REGISTERED"
+            report["registered_model_versions"] = list(registrations)
         write_json("training-report.json", report)
     (output_dir / "README.md").write_text(
         "# M2 v3 history preparation and baseline run\n\n"
@@ -339,6 +386,11 @@ def main() -> int:
             "MLflow lineage was recorded and read back. "
             if tracker is not None
             else "MLflow recording was not configured. "
+        )
+        + (
+            "Candidate ModelVersions were registered without stage, alias, promotion, or deployment. "
+            if report["registry_registration"] == "CANDIDATE_VERSIONS_REGISTERED"
+            else "No ModelVersion registration was requested. "
         )
         + "FINAL and Oracle data were not accessed.\n",
         encoding="utf-8",

@@ -116,4 +116,17 @@ CHG-126,Reserve canonical identifier for exact Core lifecycle and committed disp
 CHG-127,Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-128,Remove redundant wp and control push triggers in ci.yml so PRs run a single T1 pipeline,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-129,Add scheduled Plane backup with isolated restore verification and bounded retention,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-130,"Add safe Git worktree GC, NVMe UV_PROJECT_ENVIRONMENT guidance, local env perm check, and projectctl README update",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-131,"Adopt canonical cap_observability logging, health, tracing, and metrics in manufacturing-simulator and scheduler-service",C2,CR-2,Asrın,APPROVED,APPROVED,WP-OBS-001
+CHG-132,Fix isolated-mode sibling import in scheduled Plane backup runner,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-133,Add authenticated paginated Core event history for Twin rebuild,C3,CR-3,Asrın,APPROVED,APPROVED,WP-TWIN-004
+CHG-135,"Permit documentary EvidenceRefs in RootCauseAssessment output",C1,CR-2,Asrın,DRAFT,UNDER_REVIEW,WP-RAG-003
+CHG-136,"Fix run-level canonical binding status in history export v3 and isolate synthetic history seed from physical-cut identity binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SIM-007
+CHG-137,"Implement WP-RES-001 experiment runner, ExperimentDefinition, HardwareProfile, and immutable RunManifest binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
+CHG-138,"Provision isolated Core, Twin, Vision, and schedule-activation read service identities (WP-SEC-002)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-139,"Add authenticated Vision InspectionObservation read boundary and contract registry entry (WP-VIS-001)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-VIS-001
+CHG-140,"Add versioned Simulator world snapshot/fork isolation (WP-SIM-004) and Scheduler counterfactual evaluation (WP-SCH-006)",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SIM-004,WP-SCH-006"
+CHG-142,"Check capability-scope equality in Keycloak prerequisite read-back (WP-SEC-002)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-141,"Add domain workflow history and audit projection query boundary (WP-AUTO-006)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-AUTO-006
+CHG-143,"Quote ACTIVE status literal in excluded-lot Core facility binding query (WP-SIM-007)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SIM-007
+CHG-144,"Add WP-RES-001 BaselineRun schema, executable DEV/CAL baseline runners, and DEP-124 BaselineRun evidence",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
