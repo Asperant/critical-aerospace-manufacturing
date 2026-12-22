@@ -23,6 +23,7 @@ from .m1 import (
     ThresholdOperator,
     ThresholdRule,
 )
+from .partition_protocol import calibration_binding
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _GIT_SHA = re.compile(r"[0-9a-f]{40}")
@@ -117,6 +118,9 @@ def load_m1_model_package(
             "split_manifest_sha256",
         )
         _require_digest(split_sha256, "split_manifest_sha256")
+        split_version = normalized_manifest.get("split_manifest_version", "1")
+        if split_version not in {"1", "2"}:
+            raise ModelPackageError("unsupported SplitManifest version")
         calibration_version = _text(
             normalized_manifest.get("calibration_version"), "calibration_version"
         )
@@ -131,6 +135,7 @@ def load_m1_model_package(
                 dataset_version=dataset_version,
                 feature_set_version=feature_set_version,
                 split_sha256=split_sha256,
+                split_version=split_version,
                 calibration_version=calibration_version,
                 label_definition_version=label_definition_version,
             )
@@ -170,6 +175,7 @@ def _load_estimator(
     dataset_version: str,
     feature_set_version: str,
     split_sha256: str,
+    split_version: str,
     calibration_version: str,
     label_definition_version: str,
 ) -> M1Estimator:
@@ -241,7 +247,22 @@ def _load_estimator(
         version=calibration_version,
         dataset_version=dataset_version,
         split_manifest_sha256=split_sha256,
+        fit_partition=raw_calibrator.get("fit_partition", "VALIDATION"),
+        calibration_protocol_version=raw_calibrator.get(
+            "calibration_protocol_version", "legacy-validation-calibration-v1"
+        ),
+        calibration_partition_sha256=raw_calibrator.get(
+            "calibration_partition_sha256", ""
+        ),
+        calibration_group_count=raw_calibrator.get("calibration_group_count", 0),
     )
+    if split_version in {"2", "v2"} and (
+        calibrator.fit_partition != "CAL"
+        or calibrator.calibration_protocol_version != "disjoint-calibration-v2"
+        or not _SHA256.fullmatch(calibrator.calibration_partition_sha256)
+        or calibrator.calibration_group_count < 1
+    ):
+        raise ModelPackageError("v2 ModelPackage lacks exact CAL calibration binding")
 
     threshold_data = raw.get("threshold_rule")
     threshold = None
@@ -399,6 +420,12 @@ def build_m1_model_package(
     if not _GIT_SHA.fullmatch(code_revision):
         raise ModelPackageError("code_revision must be a full Git SHA")
     feature_set = set(dataset.feature_names())
+    try:
+        expected_calibration = calibration_binding(
+            dataset.split_manifest.version, dataset.split_manifest.assignments
+        )
+    except ValueError as exc:
+        raise ModelPackageError(str(exc)) from exc
     label_versions = {
         estimator.target.label_definition_version for estimator in normalized_estimators
     }
@@ -433,6 +460,17 @@ def build_m1_model_package(
             raise ModelPackageError(
                 "calibration version does not match every fitted calibrator"
             )
+        if (
+            calibrator.fit_partition != expected_calibration.partition
+            or calibrator.calibration_protocol_version
+            != expected_calibration.protocol_version
+            or calibrator.calibration_partition_sha256
+            != expected_calibration.assignment_sha256
+            or calibrator.calibration_group_count != expected_calibration.group_count
+        ):
+            raise ModelPackageError(
+                "calibrator does not bind the versioned calibration partition"
+            )
         if any(name not in feature_set for name in estimator.feature_names):
             raise ModelPackageError(
                 "estimator FeatureSetVersion is not present in the DatasetVersion"
@@ -466,6 +504,10 @@ def build_m1_model_package(
                 "validation_sample_count": calibrator.validation_sample_count,
                 "dataset_version": calibrator.dataset_version,
                 "split_manifest_sha256": calibrator.split_manifest_sha256,
+                "fit_partition": calibrator.fit_partition,
+                "calibration_protocol_version": calibrator.calibration_protocol_version,
+                "calibration_partition_sha256": calibrator.calibration_partition_sha256,
+                "calibration_group_count": calibrator.calibration_group_count,
                 "bins": [
                     {
                         "lower_score": item.lower_score,
@@ -512,6 +554,7 @@ def build_m1_model_package(
         "training_run_id": training_run_id,
         "dataset_version": dataset.dataset_version,
         "split_manifest_id": dataset.split_manifest.split_id,
+        "split_manifest_version": dataset.split_manifest.version,
         "split_manifest_sha256": dataset.split_manifest.manifest_sha256,
         "source_runs": [
             {
