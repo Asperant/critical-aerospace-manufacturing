@@ -35,6 +35,7 @@ class FeatureOrigin(StrEnum):
 class Partition(StrEnum):
     TRAIN = "TRAIN"
     VALIDATION = "VALIDATION"
+    CAL = "CAL"
     TEST = "TEST"
     FINAL = "FINAL"
 
@@ -201,6 +202,12 @@ class SplitManifest:
         normalized = {key: Partition(value) for key, value in self.assignments.items()}
         if not normalized or any(not key.strip() for key in normalized):
             raise M1DataError("split manifest requires non-empty group assignments")
+        if self.version == "2" and {"TRAIN", "VALIDATION", "CAL", "TEST"} - {
+            p.value for p in normalized.values()
+        }:
+            raise M1DataError(
+                "SplitManifest v2 requires disjoint TRAIN, VALIDATION, CAL, and TEST groups"
+            )
         if self.manifest_sha256 != _split_digest(normalized):
             raise M1DataError("split manifest digest does not match its assignments")
         object.__setattr__(self, "assignments", MappingProxyType(normalized))

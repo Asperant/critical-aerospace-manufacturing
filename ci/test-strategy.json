@@ -3051,6 +3051,24 @@
           "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
         }
       ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_partition_protocol.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-006",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-DATA-SPLITLEAK"
+      ],
+      "family_note": "Versioned CAL/VALIDATION role isolation, missing-CAL rejection and legacy v1 compatibility",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M1 predictive model contract tests (WP-ML-002)"
+        }
+      ]
     }
   ]
 }

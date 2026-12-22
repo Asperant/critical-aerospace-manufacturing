@@ -81,7 +81,7 @@ def load_m3_model_package(
         raise M3ModelPackageError("M3 ModelPackage envelope schema is invalid")
     if _canonical(envelope, "envelope") != package_bytes:
         raise M3ModelPackageError("M3 ModelPackage serialization is not canonical")
-    if envelope["schema"] != _SCHEMA:
+    if envelope["schema"] not in {_SCHEMA, "m3-model-package/v2"}:
         raise M3ModelPackageError("unsupported M3 ModelPackage schema")
     if envelope["model_version"] != expected_model_version:
         raise M3ModelPackageError(
@@ -133,7 +133,14 @@ def _reconstruct_package(
         },
         "artifact",
     )
-    if artifact["schema"] != "m3-model-artifact/v1" or artifact["target"] != _TARGET:
+    if (
+        artifact["schema"]
+        not in {
+            "m3-model-artifact/v1",
+            "m3-model-artifact/v2",
+        }
+        or artifact["target"] != _TARGET
+    ):
         raise M3ModelPackageError("unsupported M3 model artifact or target")
     lineage = _mapping(artifact["lineage"], "lineage")
     _keys(
@@ -159,7 +166,9 @@ def _reconstruct_package(
     _string(lineage["split_version"], "split_version")
     estimator = _load_estimator(_mapping(artifact["estimator"], "estimator"), lineage)
     calibrator = _load_calibrator(
-        _mapping(artifact["calibration"], "calibration"), estimator
+        _mapping(artifact["calibration"], "calibration"),
+        estimator,
+        split_version=_string(lineage["split_version"], "split_version"),
     )
     evaluation = _load_metrics(_mapping(artifact["evaluation"], "evaluation"))
     if (
@@ -316,19 +325,29 @@ def _load_tree(value: object) -> M3TreeNode:
     )
 
 
-def _load_calibrator(raw: Mapping[str, Any], estimator: M3Estimator) -> M3Calibrator:
+def _load_calibrator(
+    raw: Mapping[str, Any], estimator: M3Estimator, *, split_version: str
+) -> M3Calibrator:
+    calibration_fields = {
+        "version",
+        "method",
+        "validation_sample_count",
+        "validation_cutoff_time",
+        "dataset_version",
+        "split_manifest_sha256",
+        "prevalence_profile",
+        "bins",
+    }
+    if split_version == "2" or split_version.endswith("-v2"):
+        calibration_fields |= {
+            "fit_partition",
+            "calibration_protocol_version",
+            "calibration_partition_sha256",
+            "calibration_group_count",
+        }
     _keys(
         raw,
-        {
-            "version",
-            "method",
-            "validation_sample_count",
-            "validation_cutoff_time",
-            "dataset_version",
-            "split_manifest_sha256",
-            "prevalence_profile",
-            "bins",
-        },
+        calibration_fields,
         "calibration",
     )
     bins: list[M3CalibrationBin] = []
@@ -359,7 +378,29 @@ def _load_calibrator(raw: Mapping[str, Any], estimator: M3Estimator) -> M3Calibr
         prevalence_profile=M3PrevalenceProfile(
             _string(raw["prevalence_profile"], "prevalence_profile")
         ),
+        fit_partition=_string(raw.get("fit_partition", "VALIDATION"), "fit_partition"),
+        calibration_protocol_version=_string(
+            raw.get("calibration_protocol_version", "legacy-validation-calibration-v1"),
+            "calibration_protocol_version",
+        ),
+        calibration_partition_sha256=_string(
+            raw.get("calibration_partition_sha256", "legacy-not-bound"),
+            "calibration_partition_sha256",
+        )
+        if split_version == "2" or split_version.endswith("-v2")
+        else "",
+        calibration_group_count=_integer(
+            raw.get("calibration_group_count", 0), "calibration_group_count"
+        ),
     )
+    is_v2 = split_version == "2" or split_version.endswith("-v2")
+    if is_v2 and (
+        calibrator.fit_partition != "CAL"
+        or calibrator.calibration_protocol_version != "disjoint-calibration-v2"
+        or not _SHA256.fullmatch(calibrator.calibration_partition_sha256)
+        or calibrator.calibration_group_count < 1
+    ):
+        raise M3ModelPackageError("v2 ModelPackage requires an exact CAL binding")
     if (
         calibrator.dataset_version != estimator.dataset_version
         or calibrator.split_manifest_sha256 != estimator.split_manifest_sha256
