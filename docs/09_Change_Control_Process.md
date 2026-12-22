@@ -1851,6 +1851,26 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 
 `CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
 
+## CHG-134 — separate calibration and validation partitions in predictive ML v2
+
+`CHG-134` records the project-lead-authorized partition reconciliation for
+WP-ML-006. The canonical research specification rejects “Calibration =
+Validation”; new M1/M2/M3 SplitManifest v2 contracts therefore keep VALIDATION
+for model selection/tuning and CAL for fitting calibration artifacts. TEST is
+used for independent discrimination and calibration-quality evaluation, and
+FINAL remains sealed until protocol freeze. Group identities must remain
+disjoint across these roles.
+
+The approved CHG-090 M1 v1 recipe remains unchanged: it fits calibration on its
+VALIDATION partition and evaluates on TEST. That behavior is legacy and does not
+provide independent validation evidence. Existing v1 manifests, packages and
+evidence remain byte-for-byte unchanged; there is no implicit CAL-to-VALIDATION
+alias and no retroactive relabeling. New v2 ModelPackages bind the partition
+schema version, split digest, CAL assignment digest/count, calibration version
+and TEST evaluation provenance. Missing CAL assignments fail closed. This
+change defines partition semantics only; it does not create eligible M2/M3 data,
+claim performance, satisfy DEP-074/075, promote models, or mark a WP DONE.
+
 ## CHG-135 — proposed documentary EvidenceRefs in RCA output
 
 `CHG-135` is a draft proposal to add canonical documentary references to
