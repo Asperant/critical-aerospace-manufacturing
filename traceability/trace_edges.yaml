@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 94c8aac09e0cfe416984c53f8a62b067502e7d5708feb62c2b4a1be8cf9211d6
+  sha256: 2e62ea1b3fe1287f64965228e91d93f004b5d272c1ef9cbdc8700bfb28033354
 requirements:
   FR-GOV-001:
     meta:
@@ -748,11 +748,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits.
+    note: Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits. CHG-147 adds a model-local, unpublished run-scoped observation (operations/observation.py, wired by the three Demo Runtime callers); unit tests only, no F0 scenario evidence.
     realization:
       surface: operational event/telemetry publication without Oracle fields
       deployable: manufacturing-simulator
-      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/; services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py; services/manufacturing-simulator/tests/test_ops_observation.py; tools/demo-runtime/src/cap_demo_runtime/demo_lab.py; tools/demo-runtime/scripts/demo_flow.py; tools/demo-runtime/tests/test_demo_lab_simulation_binding.py
   FR-TWIN-001:
     meta:
       class: F0
@@ -5037,15 +5037,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: retained useful Integration logs/metrics/traces under quota
       threshold: ≥ 7 days
       workload: Integration storage quota
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: OpenObserve telemetry retention (8 days) under the telemetry volume quota
+      deployable: cap-observability
+      ref: infra/observability/compose.yaml; infra/retention/policy.json; tools/retention/retention.py
   NFR-REP-001:
     meta:
       class: H0
@@ -5346,15 +5350,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: storage classes without explicit retention/quota limit
       threshold: = 0
       workload: Integration runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges
+      deployable: platform runtime definition + cap-artifacts
+      ref: infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml
   NFR-RES-007:
     meta:
       class: A1
@@ -6508,6 +6516,11 @@ edges:
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/contracts/", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/test_ops_observation.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/demo_lab.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/scripts/demo_flow.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/tests/test_demo_lab_simulation_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-SIM-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "FR-SIM-014", "relation": "VERIFIED_BY", "to": "TEST-SIM-DECISIONIF", "applicability": "PLANNED"}
@@ -9007,6 +9020,9 @@ edges:
 - {"from": "NFR-OBS-009", "relation": "DERIVED_FROM", "to": "ITEM-47", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "DERIVED_FROM", "to": "COST-INV-18", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
 - {"from": "NFR-OBS-009", "relation": "VERIFIED_BY", "to": "INSP-OBS-RETENTION", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "MITIGATES", "to": "PLAT-R02", "applicability": "PLANNED"}
 - {"from": "NFR-REP-001", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
@@ -9113,6 +9129,11 @@ edges:
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-CACHE", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "VERIFIED_BY", "to": "INSP-RES-RETENTION", "applicability": "PLANNED"}
 - {"from": "NFR-RES-007", "relation": "DERIVED_FROM", "to": "ITEM-74", "applicability": "PLANNED"}
 - {"from": "NFR-RES-007", "relation": "DERIVED_FROM", "to": "NFR-INV-43", "applicability": "PLANNED"}

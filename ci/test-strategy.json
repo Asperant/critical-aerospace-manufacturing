@@ -171,7 +171,7 @@
     },
     {
       "path": "ci/tests/test_architecture_boundaries.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-EVT-005",
       "families": [
         "TEST-ARCH-BOUNDARY"
@@ -226,7 +226,7 @@
     },
     {
       "path": "ci/tests/test_wp_test_002_contract_suite.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TEST-002",
       "families": [
         "TEST-DATA-CONTRACTVALID",
@@ -245,7 +245,7 @@
     },
     {
       "path": "ci/tests/test_wp_res_002_partition_seed.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RES-002",
       "families": [
         "TEST-DATA-SPLITLEAK"
@@ -262,7 +262,7 @@
     },
     {
       "path": "ci/tests/test_wp_res_002_experiment_runner.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RES-002",
       "families": [
         "TEST-DATA-SPLITLEAK"
@@ -296,7 +296,7 @@
     },
     {
       "path": "ci/tests/test_ai_tool_contract.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-002",
       "families": [
         "TEST-AI-TOOLS",
@@ -334,7 +334,7 @@
     },
     {
       "path": "ci/tests/test_ml_prediction_contract.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-005",
       "families": [
         "TEST-ML-CONTRACT",
@@ -353,7 +353,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_m1_model_package_serving.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-005",
       "families": [
         "TEST-ML-CONTRACT"
@@ -369,7 +369,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_m3_predictive.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-004",
       "families": [
         "TEST-ML-CONTRACT",
@@ -389,7 +389,7 @@
       "owner": "Yavuz",
       "work_package": "WP-CICD-001",
       "families": [],
-      "family_note": "integration-tier gate integrity (03 §19.2: no planned family)",
+      "family_note": "integration-tier gate integrity (03 \u00a719.2: no planned family)",
       "test_ids": [
         "TEST-CICD-003"
       ],
@@ -403,7 +403,7 @@
     },
     {
       "path": "ci/integration/test_core_outbox_twin.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-005",
       "families": [
         "TEST-CORE-OUTBOX"
@@ -421,7 +421,7 @@
     },
     {
       "path": "ci/integration/test_core_simulator_twin.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-008",
       "families": [
         "AV-SCEN-01",
@@ -441,7 +441,7 @@
     },
     {
       "path": "tools/demo-runtime/tests/test_core_008_consistency.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-008",
       "families": [
         "AV-SCEN-01"
@@ -459,7 +459,7 @@
     },
     {
       "path": "ci/integration/test_prediction_publication.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-005",
       "families": [
         "TEST-ML-CONTRACT",
@@ -478,7 +478,7 @@
     },
     {
       "path": "ci/integration/test_twin_broker_recovery.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-002",
       "families": [
         "TEST-TWIN-FRESHNESS"
@@ -591,7 +591,7 @@
     },
     {
       "path": "infra/compose/tests/test_ai_core_authority_integration.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-006",
       "families": [
         "TEST-AUTH-NEG",
@@ -609,7 +609,7 @@
     },
     {
       "path": "infra/compose/tests/test_twin_scheduling_facts_integration.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-003",
       "families": [
         "TEST-TWIN-READONLY",
@@ -662,6 +662,25 @@
       ]
     },
     {
+      "path": "tools/retention/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-OBJ-002",
+      "families": [
+        "INSP-RES-RETENTION",
+        "INSP-OBS-RETENTION"
+      ],
+      "test_ids": [
+        "TEST-OBJ-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)"
+        }
+      ]
+    },
+    {
       "path": "packages/artifacts/tests",
       "owner": "Yavuz",
       "work_package": "WP-OBJ-001",
@@ -691,8 +710,44 @@
       ]
     },
     {
+      "path": "packages/artifacts/tests/test_retention.py",
+      "owner": "Yavuz",
+      "work_package": "WP-OBJ-002",
+      "families": [
+        "INSP-RES-RETENTION"
+      ],
+      "test_ids": [
+        "TEST-OBJ-002-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Artifact reference contract tests and typing (WP-OBJ-001)"
+        }
+      ]
+    },
+    {
+      "path": "packages/artifacts/tests/test_retention_integration.py",
+      "owner": "Yavuz",
+      "work_package": "WP-OBJ-002",
+      "families": [
+        "INSP-RES-RETENTION"
+      ],
+      "test_ids": [
+        "TEST-OBJ-002-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Artifact store tests (REAL SeaweedFS, WP-OBJ-001)"
+        }
+      ]
+    },
+    {
       "path": "packages/authority-policy/tests/test_policy.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-001",
       "families": [
         "TEST-AUTH-NEG",
@@ -711,7 +766,7 @@
     },
     {
       "path": "packages/approval-audit/tests/test_records.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
       "families": [
         "TEST-HITL-RECORD"
@@ -729,7 +784,7 @@
     },
     {
       "path": "packages/approval-audit/tests/test_store.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
       "families": [
         "TEST-HITL-RECORD"
@@ -747,7 +802,7 @@
     },
     {
       "path": "services/hitl-approval/tests/test_listing.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
       "families": [
         "TEST-HITL-RECORD",
@@ -765,7 +820,7 @@
     },
     {
       "path": "services/hitl-approval/tests/test_schedule_approval_reader.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
       "families": [
         "TEST-HITL-RECORD",
@@ -783,7 +838,7 @@
     },
     {
       "path": "packages/approval-audit/tests/test_verification.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
       "families": [
         "TEST-HITL-RECORD",
@@ -802,7 +857,7 @@
     },
     {
       "path": "packages/approval-audit/tests/test_postgres_store_integration.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
       "families": [
         "TEST-HITL-RECORD"
@@ -820,7 +875,7 @@
     },
     {
       "path": "packages/approval-freshness/tests/test_freshness.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-HITL-003",
       "families": [
         "TEST-HITL-REPLAY-NEG"
@@ -862,7 +917,7 @@
     },
     {
       "path": "services/vision-service/tests/test_worker_idempotency.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-EVT-003",
       "families": [
         "TEST-EVT-CONSUMER-IDEMP"
@@ -1297,7 +1352,7 @@
     },
     {
       "path": "tools/projectctl/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-GOV-001",
       "families": [],
       "family_note": "family allocation by the owning work package",
@@ -1312,7 +1367,7 @@
     },
     {
       "path": "tools/host/plane-queue",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": null,
       "families": [],
       "family_note": "host control items (CTRL-HOST), no product requirement",
@@ -1327,7 +1382,7 @@
     },
     {
       "path": "tools/host/plane-transition",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": null,
       "families": [],
       "family_note": "host control items (CTRL-HOST), no product requirement",
@@ -1342,7 +1397,7 @@
     },
     {
       "path": "evidence/CTRL-HOST-031/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": null,
       "families": [],
       "family_note": "tests of the CTRL-HOST-031 evidence collector (host control item, no product requirement)",
@@ -1357,7 +1412,7 @@
     },
     {
       "path": "packages/event-consumer/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-EVT-003",
       "families": [
         "TEST-EVT-CONSUMER-IDEMP"
@@ -1380,7 +1435,7 @@
     },
     {
       "path": "services/manufacturing-core/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-001",
       "families": [],
       "family_note": "family allocation by the owning work package",
@@ -1395,7 +1450,7 @@
     },
     {
       "path": "services/operational-twin/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-001",
       "families": [
         "TEST-TWIN-PROJECTION",
@@ -1412,7 +1467,7 @@
     },
     {
       "path": "services/operational-twin/tests/test_effect_verification.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-006",
       "families": [
         "TEST-AUTO-OUTCOME"
@@ -1430,7 +1485,7 @@
     },
     {
       "path": "services/operational-twin/tests/test_postgres_projection.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-001",
       "families": [],
       "family_note": "real PostgreSQL persistence acceptance for the existing projection schema",
@@ -1445,7 +1500,7 @@
     },
     {
       "path": "services/operational-twin/tests/test_counterfactual_isolation.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-005",
       "families": [
         "TEST-TWIN-EPISTEMIC"
@@ -1463,7 +1518,7 @@
     },
     {
       "path": "services/operational-twin/tests/test_effect_verification_postgres.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TWIN-006",
       "families": [
         "TEST-AUTO-OUTCOME"
@@ -1481,7 +1536,7 @@
     },
     {
       "path": "services/manufacturing-core/tests/persistence",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-001",
       "families": [],
       "family_note": "family allocation by the owning work package",
@@ -1496,7 +1551,7 @@
     },
     {
       "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-005",
       "families": [
         "TEST-CORE-OUTBOX"
@@ -1514,7 +1569,7 @@
     },
     {
       "path": "services/manufacturing-core/tests/persistence/test_authz_persistence.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-SEC-003",
       "families": [
         "TEST-SEC-AUTHZ-NEG"
@@ -2377,7 +2432,7 @@
     },
     {
       "path": "services/operations-bff/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-001",
       "families": [],
       "family_note": "family allocation by the owning work package",
@@ -2392,7 +2447,7 @@
     },
     {
       "path": "tools/demo-runtime/tests/test_twin_reader_scope.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-002",
       "families": [],
       "family_note": "Twin reader world/branch binding and unavailable-state regression; it does not replace browser, integrated scenario, or accepted latency evidence",
@@ -2407,7 +2462,7 @@
     },
     {
       "path": "tools/demo-runtime/tests/test_wp_test_003.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-TEST-003",
       "families": [
         "AV-SCEN-01",
@@ -2428,7 +2483,7 @@
     },
     {
       "path": "tools/demo-runtime/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-DOC-004",
       "families": [],
       "family_note": "focused demo-runtime regression owned by the demo infrastructure work package",
@@ -2443,7 +2498,7 @@
     },
     {
       "path": "tools/demo-runtime/tests/test_demo_lab_simulation_binding.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-001",
       "families": [],
       "family_note": "Demo Runtime simulator run identity and explicit PRIMARY branch binding regression",
@@ -2458,7 +2513,7 @@
     },
     {
       "path": "tools/demo-runtime/tests/test_core_observability.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-CORE-001",
       "families": [],
       "family_note": "Core runtime health and telemetry regression, executed by the demo-runtime unit suite",
@@ -2473,7 +2528,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_orchestrator.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-001",
       "families": [
         "TEST-AI-BUDGET",
@@ -2492,7 +2547,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_root_cause_assessment.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [
         "TEST-AI-OUTPUT"
@@ -2510,7 +2565,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_core_order_query_http_client.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [
         "TEST-AUTH-NEG"
@@ -2527,7 +2582,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [
         "TEST-AUTH-NEG"
@@ -2544,7 +2599,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_runtime_composition.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [
         "TEST-AUTH-NEG"
@@ -2561,7 +2616,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_service_credentials.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [
         "TEST-AUTH-NEG"
@@ -2578,7 +2633,7 @@
     },
     {
       "path": "tools/demo-runtime/tests/test_core_order_query_http.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [
         "TEST-AUTH-NEG"
@@ -2595,7 +2650,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_vision_rca_integration.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
       "families": [],
       "family_note": "Live SeaweedFS-backed Vision Observation to RCA evidence boundary integration; no performance claim",
@@ -2610,7 +2665,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_action_proposals.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-004",
       "families": [
         "TEST-AI-BINDING",
@@ -2629,7 +2684,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_m1_predictive.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-002",
       "families": [
         "TEST-ML-CONTRACT"
@@ -2645,7 +2700,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_m1_milling_dataset.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-002",
       "families": [
         "TEST-ML-CONTRACT",
@@ -2663,7 +2718,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_m1_history.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-001",
       "families": [
         "TEST-ML-LEAKAGE",
@@ -2680,7 +2735,7 @@
     },
     {
       "path": "services/command-center-web/src",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-001",
       "families": [],
       "family_note": "family allocation by the owning work package",
@@ -2695,7 +2750,7 @@
     },
     {
       "path": "services/command-center-web/src/investigation",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-004",
       "families": [],
       "family_note": "RCA investigation workspace view-model and presentation tests",
@@ -2727,7 +2782,7 @@
     },
     {
       "path": "services/command-center-web/e2e",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-001",
       "families": [
         "TEST-UI-BROWSER"
@@ -2747,7 +2802,7 @@
     },
     {
       "path": "services/command-center-web/e2e/investigation.spec.ts",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-004",
       "families": [
         "TEST-UI-BROWSER"
@@ -2788,7 +2843,7 @@
     },
     {
       "path": "services/command-center-web/e2e/bench.spec.ts",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-UI-001",
       "families": [],
       "family_note": "engineering measurement through the test harness; not acceptance evidence",
@@ -2804,7 +2859,7 @@
     },
     {
       "path": "packages/rag-corpus-registry/tests",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-001",
       "families": [],
       "family_note": "DocumentVersion/CorpusVersion registry mechanics; not real-source licensing approval or final retrieval acceptance",
@@ -2824,7 +2879,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_ingestion.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-001",
       "families": [],
       "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance",
@@ -2839,7 +2894,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_m2_predictive.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-003",
       "families": [
         "TEST-ML-CONTRACT",
@@ -2856,7 +2911,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_history_v3.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-ML-003",
       "families": [
         "TEST-ML-CONTRACT",
@@ -2873,7 +2928,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_repository.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-001",
       "families": [],
       "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance",
@@ -2888,7 +2943,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_retrieval.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-002",
       "families": [
         "TEST-RAG-RETRIEVAL"
@@ -2906,7 +2961,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_provenance.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-003",
       "families": [
         "TEST-RAG-PROVENANCE"
@@ -2922,7 +2977,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_access.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-004",
       "families": [
         "TEST-RAG-RIGHTS",
@@ -2939,7 +2994,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_evidence.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-005",
       "families": [
         "TEST-AI-OUTPUT",
@@ -2956,7 +3011,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_rebuild.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-006",
       "families": [],
       "test_ids": [],
@@ -2971,7 +3026,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_rag_evaluation.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-RAG-007",
       "families": [
         "TEST-RAG-RETRIEVAL"
@@ -2995,7 +3050,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_provider_baseline.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-005",
       "families": [
         "TEST-SEC-EGRESS"
@@ -3031,7 +3086,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_orchestrator_baseline.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-005",
       "families": [
         "TEST-AI-OUTPUT",
@@ -3051,7 +3106,7 @@
     },
     {
       "path": "services/ai-intelligence/tests/test_application.py",
-      "owner": "Asrın",
+      "owner": "Asr\u0131n",
       "work_package": "WP-AI-006",
       "families": [
         "TEST-AUTH-NEG",
@@ -3121,6 +3176,62 @@
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_partition_protocol.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-ML-006",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-DATA-SPLITLEAK"
+      ],
+      "family_note": "Versioned CAL/VALIDATION role isolation, missing-CAL rejection and legacy v1 compatibility",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M1 predictive model contract tests (WP-ML-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_workflow_history_producer.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-006",
+      "families": [
+        "TEST-AUTO-ACTIONCAT",
+        "TEST-SEC-AUDIT"
+      ],
+      "test_ids": [
+        "TEST-AUTO-006-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_automation_workflow_history_postgres.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-006",
+      "families": [
+        "TEST-AUTO-ACTIONCAT",
+        "TEST-SEC-AUDIT"
+      ],
+      "test_ids": [
+        "TEST-AUTO-006-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
         }
       ]
     }

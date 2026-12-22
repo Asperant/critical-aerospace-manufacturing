@@ -179,6 +179,7 @@ jobs:
           name: digest-${{ matrix.image.name }}
           path: digests/digest-${{ matrix.image.name }}.json
           if-no-files-found: error
+          retention-days: 7  # consumed by release-manifest in the same run (WP-OBJ-002)
 
   manifest:
     name: release-manifest

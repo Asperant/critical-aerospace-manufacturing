@@ -1851,6 +1851,26 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 
 `CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
 
+## CHG-134 — separate calibration and validation partitions in predictive ML v2
+
+`CHG-134` records the project-lead-authorized partition reconciliation for
+WP-ML-006. The canonical research specification rejects “Calibration =
+Validation”; new M1/M2/M3 SplitManifest v2 contracts therefore keep VALIDATION
+for model selection/tuning and CAL for fitting calibration artifacts. TEST is
+used for independent discrimination and calibration-quality evaluation, and
+FINAL remains sealed until protocol freeze. Group identities must remain
+disjoint across these roles.
+
+The approved CHG-090 M1 v1 recipe remains unchanged: it fits calibration on its
+VALIDATION partition and evaluates on TEST. That behavior is legacy and does not
+provide independent validation evidence. Existing v1 manifests, packages and
+evidence remain byte-for-byte unchanged; there is no implicit CAL-to-VALIDATION
+alias and no retroactive relabeling. New v2 ModelPackages bind the partition
+schema version, split digest, CAL assignment digest/count, calibration version
+and TEST evaluation provenance. Missing CAL assignments fail closed. This
+change defines partition semantics only; it does not create eligible M2/M3 data,
+claim performance, satisfy DEP-074/075, promote models, or mark a WP DONE.
+
 ## CHG-135 — proposed documentary EvidenceRefs in RCA output
 
 `CHG-135` is a draft proposal to add canonical documentary references to
@@ -1895,3 +1915,37 @@ output. Rights and relevance acceptance for candidate sources remains external.
 ## CHG-144 — WP-RES-001 DEV/CAL BaselineRun evidence and DEP-124 readiness
 
 `CHG-144` adds `tools/research_governance/schemas/baseline-run.v1.schema.json` (`cap.baseline-run/v1`), `tools/research_governance/baseline_runner.py`, process resource accounting in `experiment_runner.py`, executes six non-FINAL DEV/CAL `BaselineRun` runs under `evidence/WP-RES-001/dev-cal-baselines-2026-12-22/`, and binds `DEP-124` `READY` (`evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md`) unblocking `WP-RES-006` START.
+
+## CHG-145 — durable workflow history persistence, Temporal producer, and v2 branch isolation
+
+`CHG-145` completes the producer-side `WP-AUTO-006` persistence and runtime integration for `services/automation` while preserving Batuhan Kaya as canonical WP owner and keeping `automation.workflow-history.v1` intact for existing Operations BFF (`WP-UI-010`) consumers. It adds the `automation.workflow_history_projection` PostgreSQL migration (`automation.migrate`), `PostgresWorkflowHistoryStore` (`cap_automation_runtime` writer / `cap_automation_history_reader` SELECT-only reader), `TemporalWorkflowHistoryProducer` with deterministic `workflow.now()` transitions and `cap_approval_audit` linkage, runtime entrypoints (`automation.history_api`, `automation.history_worker`), and versioned `automation.branch-workflow-history.v1` fail-closed branch-isolated query endpoints.
+
+## CHG-146 — actor-bound read-only lookup for persisted AI AgentRuns
+
+`CHG-146` adds a separate exact `ai:agent-run:read` service capability for
+Operations BFF → AI Intelligence and a read-only lookup by AgentRunID. The
+browser-facing BFF route is `GET /v1/ai/agent-runs/{agent_run_id}` with exact
+`run_id` and `branch_id` query bindings; the internal AI route is
+`GET /v1/agent-runs/{agent_run_id}`. World is taken from BFF configuration.
+The BFF derives subject and roles only from the verified session and signs a
+short-lived assertion for the exact world/run/branch and current read
+correlation. AI compares asserted subject, world, run and branch against the
+durable AgentRun row before returning it; a missing or mismatched row is
+reported generically without revealing foreign-run existence.
+
+The route reuses the existing `ai.application-run.v1` response and preserves
+generic persisted output. If a stored output identifies itself as
+`ai.root-cause-assessment.v1`, the read path validates that contract and requires
+its world to match the authenticated query binding before returning it. This route
+does not produce RCA assessments. Structured `INSUFFICIENT_EVIDENCE`, gaps and
+conflicts remain output, never negative evidence. This capability does not create
+runs or permit Core mutation, approval, dispatch or protected execution.
+The BFF service-client catalog reconciles the exact existing CHG-107 AI-create
+and HITL read/decide grants and the existing CHG-114 Core order-query grant,
+plus this new AI read grant. Separately, the catalog assigns the CHG-118 Core
+order-query grant only to `cap-ai-core-reader` and removes it from
+`cap-ai-intelligence`; the canonical `cap-twin` CHG-100 grants remain intact.
+The dedicated reader secret is plumbed through stack secret generation and the
+identity inventory and is not exposed to the browser or BFF. No wildcard or
+protected-execution scope is added. Exact live Keycloak readback remains
+required before runtime integration acceptance.
