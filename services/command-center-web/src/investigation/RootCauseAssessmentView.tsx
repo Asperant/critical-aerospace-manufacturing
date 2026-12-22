@@ -232,7 +232,9 @@ export function RootCauseAssessmentView({
         </div>
         <div>
           <span>Simulation run / branch</span>
-          <code>{assessment.runId} / {assessment.branchId}</code>
+          <code>
+            {assessment.runId} / {assessment.branchId}
+          </code>
         </div>
       </section>
 

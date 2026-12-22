@@ -1,10 +1,6 @@
 /** Render-only projection of the canonical AI RootCauseAssessment v1 output. */
 export type AssessmentConfidence =
-  | "HIGH"
-  | "MODERATE"
-  | "LOW"
-  | "UNASSESSED"
-  | "INSUFFICIENT_EVIDENCE";
+  "HIGH" | "MODERATE" | "LOW" | "UNASSESSED" | "INSUFFICIENT_EVIDENCE";
 
 export interface EvidenceCardView {
   evidenceId: string;
@@ -251,19 +247,15 @@ export function toInvestigationAssessmentView(
     evidenceById.get(evidenceId)?.source_reference ?? evidenceId;
   const hypotheses = [...output.hypotheses]
     .sort((left, right) => left.rank - right.rank)
-    .map(
-      (item): HypothesisView => ({
-        id: item.hypothesis_id,
-        rank: item.rank,
-        statement: item.statement,
-        confidenceContext: item.confidence_context,
-        supportingEvidenceRefs: item.supporting_evidence_ids.map(
-          sourceReference,
-        ),
-        counterEvidenceRefs: item.counter_evidence_ids.map(sourceReference),
-        alternativeStatements: item.alternatives,
-      }),
-    );
+    .map((item): HypothesisView => ({
+      id: item.hypothesis_id,
+      rank: item.rank,
+      statement: item.statement,
+      confidenceContext: item.confidence_context,
+      supportingEvidenceRefs: item.supporting_evidence_ids.map(sourceReference),
+      counterEvidenceRefs: item.counter_evidence_ids.map(sourceReference),
+      alternativeStatements: item.alternatives,
+    }));
   const supportingIds = new Set(
     output.hypotheses.flatMap((item) => item.supporting_evidence_ids),
   );

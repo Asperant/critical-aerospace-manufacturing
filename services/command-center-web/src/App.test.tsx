@@ -262,8 +262,7 @@ describe("routes and shell", () => {
     ).toBeInTheDocument();
     const query = bff.calls.find(
       (call) =>
-        call.path ===
-        "/v1/ai/agent-runs/00000000-0000-4000-8000-000000000017",
+        call.path === "/v1/ai/agent-runs/00000000-0000-4000-8000-000000000017",
     );
     expect(query?.credentials).toBe("include");
     expect([...(query?.query.entries() ?? [])]).toEqual([
