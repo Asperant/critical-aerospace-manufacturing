@@ -92,6 +92,7 @@ CHG-102,Define immutable bound schedule approval requests,C3,CR-3,Asrın,APPROVE
 CHG-103,Bind Core scheduling facts to the durable Twin snapshot producer,C3,CR-3,Asrın,APPROVED,APPROVED,WP-TWIN-003
 CHG-104,Assign serving of promoted Vision ModelPackages to WP-VIS-007,C2,CR-2,Selman,APPROVED,APPROVED,WP-VIS-007
 CHG-105,Govern the WP-VDATA-005 Vision model-selection campaign and a model-agnostic serving runtime,C2,CR-2,Selman,APPROVED,APPROVED,WP-VDATA-005
+CHG-108,Grant Scheduler an exact Twin scheduling snapshot read capability,C3,CR-3,Asrın,APPROVED,APPROVED,WP-SCH-002
 CHG-107,Define authenticated AI invocation and durable approval application boundaries,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AI-006 / WP-HITL-005
 CHG-109,Keep operation identity outside Core dispatch policy facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-003
 CHG-114,Bind authenticated Operations BFF Order Query and HTTP context propagation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-UI-001
@@ -100,10 +101,17 @@ CHG-110,"Unified acceptance evidence contract v2, scoped fingerprints, post-merg
 CHG-111,Permanent disk-backed temporary storage and resource-aware preflight checks,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-112,"Multi-active advisory queue, structured failure telemetry, scoped reconcile stability, projectctl cache, and prepare cwd decoupling",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-113,"Multi-agent execution lease model, per-WP locking, and lease-aware AUTO_NEXT",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
-CHG-115,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-115,Grant cap-ai-intelligence exact read-only Core Order Query access,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
 CHG-116,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
 CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-119,"Harden cross-profile heavy-workload admission locking, post-lock preflight, subprocess lifetime, and crash recovery",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-120,Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
-CHG-122,"Publish participant-scoped Approval Center listing and exact decision binding",C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
+CHG-122,Publish participant-scoped Approval Center listing and exact decision binding,C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
+CHG-121,"Complete transition.py lease/lock/telemetry wiring, v2 shadow-mode fidelity, durable sync action, and CHG YAML/CSV title validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-123,Implement narrowly authorized profile-bound cap-plane-lease interface and NOSETENV lease-token forwarding,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-124,Add unforgeable nested heavy-workload admission deadlock protection and bounded profile cache pruning,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-125,"Operational governance hardening for multi-active health, lease envelope forwarding, policy-sync systemd paths, canonical cap-projectctl, and scoped shadow_v2",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-126,Reserve canonical identifier for exact Core lifecycle and committed dispatch read for Simulator history,C2,CR-2,Asrın,DRAFT,UNDER_REVIEW,WP-CORE-005
+CHG-127,Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-128,Remove redundant wp and control push triggers in ci.yml so PRs run a single T1 pipeline,C2,CR-2,Asrın,APPROVED,APPROVED,NONE

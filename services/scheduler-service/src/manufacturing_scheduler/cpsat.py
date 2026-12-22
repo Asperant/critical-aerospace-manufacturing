@@ -267,8 +267,14 @@ def solve(
     *,
     commitments: tuple[Commitment, ...] = (),
     tardiness_weight: int = 1,
+    deadline: float | None = None,
 ) -> SolveResult:
-    """Solve ``problem`` under ``profile``; raises ``InvalidProblemError`` on bad input types."""
+    """Solve ``problem`` under ``profile``; raises ``InvalidProblemError`` on bad input types.
+
+    ``deadline`` is a ``time.monotonic`` instant of the caller's decision budget. It
+    is read after the model is built and can only shorten the profile's search limit;
+    past it no search starts.
+    """
     if not isinstance(problem, SchedulingProblem) or not isinstance(
         profile, SolverProfile
     ):
@@ -384,13 +390,18 @@ def solve(
     model.Minimize(tardiness_weight * sum(tardiness) + sum(changes))
     objective = WEIGHTED_OBJECTIVE if changes or tardiness_weight != 1 else OBJECTIVE
 
+    search_seconds = float(profile.time_limit_seconds)
+    if deadline is not None:
+        search_seconds = min(search_seconds, deadline - time.monotonic())
     solver: Any = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(profile.time_limit_seconds)
-    solver.parameters.num_workers = profile.num_workers
-    solver.parameters.random_seed = profile.random_seed
-    solver.parameters.log_search_progress = False
-    code = solver.Solve(model)
-    status, detail = map_status(code)
+    if search_seconds > 0:
+        solver.parameters.max_time_in_seconds = search_seconds
+        solver.parameters.num_workers = profile.num_workers
+        solver.parameters.random_seed = profile.random_seed
+        solver.parameters.log_search_progress = False
+        status, detail = map_status(solver.Solve(model))
+    else:
+        status, detail = map_status(cp_model.UNKNOWN)
     elapsed = int((time.monotonic() - started) * 1000)
     if status is SolveStatus.INFEASIBLE:
         return _refused(

@@ -5122,14 +5122,15 @@ FR-SCH-012:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-012 L170013"}
   DERIVED_FROM: [ITEM-19, ITEM-51, PERF-INV-10, RES-INV-11]
   ALLOCATED_TO: [ARCH-SCH-HEURISTIC, ARCH-SCH-ENGINE]
-  REALIZED_BY: {surface: "bounded fallback policy + explicit failure state", deployable: "scheduler-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "bounded fallback policy + explicit failure state", deployable: "scheduler-service", ref: "services/scheduler-service/src/manufacturing_scheduler/fallback.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/measurement.py; services/scheduler-service/tests/test_fallback.py; services/scheduler-service/tests/test_replanning.py; services/scheduler-service/tests/test_measurement.py"}
   GOVERNED_BY: ["SchedulerPolicy (fallback)"]
   VERIFIED_BY: [TEST-SCH-FALLBACK, BENCH-PERF-SCH]
   MITIGATES: [SCH-R07, SCH-R03]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Local partial implementation only (WP-SCH-005): one decision budget over replanning (not a hard real-time guarantee), a deterministic FIFO earliest-feasible fallback candidate when CP-SAT returns no solution and an explicit no-plan result, tested on synthetic problems. A fallback candidate is not independently validator-certified and not execution-eligible. Formal SP-NORMAL and SP-STRESS measurement has not been run: harness output is raw and unaccepted, and the observed value of NFR-PERF-008 stays null. Realization is not verification."
 FR-SCH-013:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-013 L170014"}
   DERIVED_FROM: [ITEM-19, ITEM-10, SCH-INV-10, AUTO-INV-08]
@@ -6525,12 +6526,13 @@ NFR-REC-005:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-REC-005 L171683"}
   DERIVED_FROM: [ITEM-42, ITEM-53, CD-INV-16]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE, ARCH-PLAT-CICD]
-  MEASUREMENT: {metric: "rollback decision → known-good compatible release verified", threshold: "≤ 20 min where technically safe", workload: "rollback-safe migration state", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
+  REALIZED_BY: {surface: "operator rollback to a known-good release with rollback-safe migration policy", deployable: "release tooling (cap_release rollback)", ref: "tools/release/src/cap_release/rollback.py; release/migration_compatibility.json"}
+  MEASUREMENT: {metric: "rollback decision → known-good compatible release verified", threshold: "≤ 20 min where technically safe", workload: "rollback-safe migration state", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: "747.9 s (RUN-CICD-005-INT-002, INTEGRATION, inside the HP-AILAB-01 16 GiB envelope)"}
   VERIFIED_BY: [RESTORE-ROLLBACK-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-CICD-005-INT-001, RUN-CICD-005-INT-002]  # INT-001 506 s outside the envelope (kept); INT-002 748 s inside the accepted HP-AILAB-01 16 GiB envelope, the acceptance measurement; both rollbacks and roll-forwards SUCCEEDED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_release rollback: known-good target from the environment's DeploymentRecords, the deploy's supply-chain preflight, schema never reverted (SAME_SCHEMA / declared EXPAND_ONLY allowed, otherwise refused as a restore), digest-pinned rollout + health + smoke, duration recorded; RESTORE-ROLLBACK-001 drill measured 748 s inside the accepted envelope (RUN-CICD-005-INT-002, evidence/WP-CICD-005); no sealed evidence bundle yet
 NFR-REC-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-006 L171696"}
   DERIVED_FROM: [ITEM-53, DR-INV-10, DR-INV-30]

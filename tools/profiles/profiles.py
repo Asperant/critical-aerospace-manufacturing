@@ -192,11 +192,21 @@ def compare_host(
     return mismatches, drift
 
 
+def slice_cgroup(name: str) -> Path:
+    """Where systemd puts a slice: every dash opens a parent slice.
+
+    ``cap-eval-16g.slice`` lives at ``cap.slice/cap-eval.slice/cap-eval-16g.slice``.
+    """
+    stem = name.removesuffix(".slice")
+    parts = stem.split("-")
+    return Path(*("-".join(parts[: i + 1]) + ".slice" for i in range(len(parts))))
+
+
 def envelope_problems(
     record: Mapping[str, Any], cgroup_root: Path = Path("/sys/fs/cgroup")
 ) -> list[str]:
     envelope = cast(Mapping[str, Any], record["resource_envelope"])
-    path = cgroup_root / str(envelope["slice"]) / "memory.max"
+    path = cgroup_root / slice_cgroup(str(envelope["slice"])) / "memory.max"
     try:
         value = path.read_text(encoding="utf-8").strip()
     except OSError:
