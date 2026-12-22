@@ -123,32 +123,32 @@ describe("routes and shell", () => {
         generated_at: "2026-12-11T09:00:00Z",
         correlation_id: "corr-1",
       });
-    bff.approvalDetail = () =>
-      jsonResponse(200, {
-        contract_version: "bff.approval-detail.v1",
-        item,
-        presentation: {
-          summary: "Place the lot on hold",
-          reason: "Quality review required",
-          evidence_refs: ["quality-event-1"],
-          counter_evidence_refs: [],
-          alternatives: [],
-          unknowns: [],
-          risk_summary: "L3 quality action",
-          reversibility: "COMPENSATABLE",
+    const approvalDetailBody = {
+      contract_version: "bff.approval-detail.v1",
+      item,
+      presentation: {
+        summary: "Place the lot on hold",
+        reason: "Quality review required",
+        evidence_refs: ["quality-event-1"],
+        counter_evidence_refs: [],
+        alternatives: [],
+        unknowns: [],
+        risk_summary: "L3 quality action",
+        reversibility: "COMPENSATABLE",
+      },
+      audit_records: [
+        {
+          record_id: "AUD-1",
+          decision: "PENDING",
+          actor_id: "other-human",
+          actor_type: "HUMAN",
+          role: "quality",
+          recorded_at: "2026-12-11T08:00:00Z",
+          binding_sha256: "a".repeat(64),
         },
-        audit_records: [
-          {
-            record_id: "AUD-1",
-            decision: "PENDING",
-            actor_id: "other-human",
-            actor_type: "HUMAN",
-            role: "quality",
-            recorded_at: "2026-12-11T08:00:00Z",
-            binding_sha256: "a".repeat(64),
-          },
-        ],
-      });
+      ],
+    };
+    bff.approvalDetail = () => jsonResponse(200, approvalDetailBody);
     bff.approvalDecision = (id) =>
       jsonResponse(200, {
         contract_version: "bff.approval-decision-receipt.v1",
@@ -175,6 +175,23 @@ describe("routes and shell", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/PLAN-1.*sha256-plan-1/)).toBeInTheDocument();
     expect(screen.getByText(/Risk L3.*POLICY-V2/)).toBeInTheDocument();
+    let resolveDetail: ((response: Response) => void) | undefined;
+    bff.approvalDetail = () =>
+      new Promise<Response>((resolve) => {
+        resolveDetail = resolve;
+      });
+    await click(screen.getByRole("button", { name: /PlaceLotOnHold/ }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading selected approval",
+    );
+    expect(screen.queryByLabelText("Decision reason")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Bound decision context/),
+    ).not.toBeInTheDocument();
+    await act(async () => {
+      resolveDetail?.(jsonResponse(200, approvalDetailBody));
+    });
+    expect(await screen.findByLabelText("Decision reason")).toBeInTheDocument();
     const reason = screen.getByLabelText("Decision reason");
     fireEvent.change(reason, {
       target: { value: "Reviewed the bound context" },
