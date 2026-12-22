@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from importlib.resources import files
-from typing import Any
+from typing import Any, cast
 
 from cap_event_consumer.migrate import migrate as migrate_consumer
 from cap_event_consumer.migrate import migrate_owned_schema
@@ -65,14 +66,24 @@ def migrate(
             or reader_role == connection.info.user
         ):
             raise ValueError("restricted Vision reader role required")
-        usage_grant = connection.execute(
-            "SELECT format('GRANT USAGE ON SCHEMA %%I TO %%I', %s, %s)",
+        usage_row = connection.execute(
+            "SELECT format('GRANT USAGE ON SCHEMA %%I TO %%I', %s::text, %s::text) AS grant_sql",
             (VISION_SCHEMA, reader_role),
-        ).fetchone()[0]
-        select_grant = connection.execute(
-            "SELECT format('GRANT SELECT ON TABLE %%I.%%I TO %%I', %s, %s, %s)",
+        ).fetchone()
+        select_row = connection.execute(
+            "SELECT format('GRANT SELECT ON TABLE %%I.%%I TO %%I', %s::text, %s::text, %s::text) AS grant_sql",
             (VISION_SCHEMA, "inspection_observation_outbox", reader_role),
-        ).fetchone()[0]
+        ).fetchone()
+        usage_grant = str(
+            cast(Mapping[str, Any], usage_row)["grant_sql"]
+            if isinstance(usage_row, Mapping)
+            else usage_row[0]
+        )
+        select_grant = str(
+            cast(Mapping[str, Any], select_row)["grant_sql"]
+            if isinstance(select_row, Mapping)
+            else select_row[0]
+        )
         connection.execute(usage_grant)
         connection.execute(select_grant)
     return consumer_changed or vision_changed
