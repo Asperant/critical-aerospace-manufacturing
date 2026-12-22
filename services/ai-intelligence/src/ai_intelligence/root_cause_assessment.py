@@ -220,3 +220,21 @@ def build_assessment(
     if errors:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     return result
+
+
+def validate_persisted_assessment_binding(
+    payload: object, *, expected_world_id: str
+) -> None:
+    """Validate a stored RCA payload before returning it through AgentRun read.
+
+    Generic AgentRun outputs remain generic. When an output identifies itself as
+    ``ai.root-cause-assessment.v1``, validate the complete existing contract and
+    require its world to match the authenticated persisted-row query context.
+    """
+    if not isinstance(payload, Mapping):
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
+    errors = list(_schema_validator(_ASSESSMENT_SCHEMA).iter_errors(dict(payload)))
+    if errors:
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
+    if payload.get("world_id") != expected_world_id:
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_WORLD_MISMATCH")

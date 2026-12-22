@@ -1,7 +1,7 @@
 CHG-146:
   title: Add actor-bound read-only lookup for persisted AI AgentRuns
   trigger: WP-AI-003 persists authenticated AgentRuns but exposes no read-only query for an owning user or consuming WP-UI-004.
-  reason: Allow the authenticated BFF to retrieve one persisted AI run and its existing RootCauseAssessment output without granting creation, proposal execution, Core mutation, approval, dispatch, or protected-action authority.
+  reason: Allow the authenticated BFF to retrieve one persisted AI run and its output under the exact actor/world/run/branch binding without granting creation, proposal execution, Core mutation, approval, dispatch, or protected-action authority. Validate an output marked as ai.root-cause-assessment.v1 against its existing schema and the queried world; this change does not produce RCA assessments.
   class: C2
   review_risk_class: CR-2
   raised_in: Campaign 02
@@ -18,7 +18,7 @@ CHG-146:
     - Keep the browser-facing route GET /v1/ai/agent-runs/{agent_run_id} and the internal AI route GET /v1/agent-runs/{agent_run_id}; require exact run_id and branch_id query bindings and use the BFF-configured world.
     - Derive actor subject and roles only from a live BFF session and a short-lived audience-bound assertion; never accept browser identity or role fields.
     - AI read authorization must compare asserted subject, world, run and branch to the persisted AgentRun row before returning its output; missing or mismatched rows return a generic not-found response.
-    - Return the existing ai.application-run.v1 envelope without changing its semantics; the output may carry ai.root-cause-assessment.v1 with structured abstention, gaps and conflicts.
+    - Return the existing ai.application-run.v1 envelope without changing its semantics. Preserve generic persisted output. If output carries ai.root-cause-assessment.v1, validate its schema and world binding before returning it; this read path does not create an RCA assessment producer.
     - Reconcile only the exact already-approved CHG-107 BFF AI-create and HITL read/decide scopes plus the new AI read scope, preserving the existing CHG-114 Core order-query read scope.
     - Reconcile the separate CHG-118 cap-ai-core-reader identity and its exact core:order-query:read scope, preserving the existing cap-ai-intelligence scope until the CHG-138 remove_optional_scopes_after_verified barrier has fresh successful live read-back. Then remove only that exact legacy scope and preserve canonical CHG-100 cap-twin grants. Keep the Core-reader and Twin credentials distinct from the AI AgentRun caller. No live read-back is claimed by this change.
     - Plumb the dedicated Core-reader client secret through the canonical stack secret writer and identity inventory; do not expose it to browser or BFF. Retain the existing cap-ai-intelligence Core scope until CHG-138 verified read-back succeeds.
@@ -38,4 +38,4 @@ CHG-146:
     - Anonymous, wrong service scope, wrong subject, world, run or branch, malformed assertion and unknown run are rejected without disclosing foreign-run existence.
     - Structured INSUFFICIENT_EVIDENCE, conflicts and source gaps remain output data and are not converted into negative evidence or mutation authority.
     - Current-head CI, contract/auth negative tests, exact Keycloak catalog verification and live authenticated runtime readback.
-  limitations: This change does not establish a live Keycloak readback, live Core/Twin composition, accepted RCA quality, WP-UI-004 completion, or WP DONE.
+  limitations: This change does not produce RCA assessments or establish a live Keycloak readback, live Core/Twin composition, accepted RCA quality, WP-UI-004 completion, or WP DONE.

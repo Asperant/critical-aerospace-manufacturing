@@ -1933,10 +1933,13 @@ correlation. AI compares asserted subject, world, run and branch against the
 durable AgentRun row before returning it; a missing or mismatched row is
 reported generically without revealing foreign-run existence.
 
-The route reuses the existing `ai.application-run.v1` response and persisted
-`ai.root-cause-assessment.v1` output. Structured `INSUFFICIENT_EVIDENCE`, gaps
-and conflicts remain output, never negative evidence. This capability does not
-create runs or permit Core mutation, approval, dispatch or protected execution.
+The route reuses the existing `ai.application-run.v1` response and preserves
+generic persisted output. If a stored output identifies itself as
+`ai.root-cause-assessment.v1`, the read path validates that contract and requires
+its world to match the authenticated query binding before returning it. This route
+does not produce RCA assessments. Structured `INSUFFICIENT_EVIDENCE`, gaps and
+conflicts remain output, never negative evidence. This capability does not create
+runs or permit Core mutation, approval, dispatch or protected execution.
 The BFF service-client catalog reconciles the exact existing CHG-107 AI-create
 and HITL read/decide grants and the existing CHG-114 Core order-query grant,
 plus this new AI read grant. Separately, the catalog assigns the CHG-118 Core

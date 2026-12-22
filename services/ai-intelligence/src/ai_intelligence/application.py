@@ -49,6 +49,10 @@ from .orchestrator import (
     ReferenceConstraint,
     TerminalOutcome,
 )
+from .root_cause_assessment import (
+    AssessmentError,
+    validate_persisted_assessment_binding,
+)
 from .tool_registry import ActorContext, ToolContext, ToolRegistry, WorldKind
 
 CLIENT_ID = "cap-operations-bff"
@@ -335,6 +339,18 @@ class AgentRunApplication:
             raise AgentRunStoreError("RUN_NOT_FOUND")
         if record.state == "ACCEPTED":
             raise AgentRunStoreError("RUN_IN_PROGRESS")
+        output = record.output
+        if (
+            isinstance(output, Mapping)
+            and output.get("contract_version") == "ai.root-cause-assessment.v1"
+        ):
+            try:
+                validate_persisted_assessment_binding(
+                    output, expected_world_id=world_id
+                )
+            except AssessmentError as error:
+                # Do not return malformed or cross-world typed RCA from storage.
+                raise AgentRunStoreError("PERSISTENCE_UNAVAILABLE") from error
         return record
 
 

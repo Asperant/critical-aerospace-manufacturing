@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from ai_intelligence.application import (
     create_app,
 )
 from ai_intelligence.orchestrator import DeterministicOrchestrator
+from ai_intelligence.root_cause_assessment import build_assessment
 from ai_intelligence.tool_registry import ToolRegistry
 from cap_service_auth import (
     ActorContextSigner,
@@ -411,6 +413,64 @@ def test_persisted_read_denies_create_scope_and_hides_other_actor() -> None:
     body = invocation()
     result = _invoke(app, body, signer=signer)
     with pytest.raises(AgentRunStoreError, match="AUTHORIZATION_DENIED"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, body),
+                traceparent=TRACEPARENT,
+            )
+        )
+
+
+def test_persisted_read_validates_typed_rca_schema_and_world_binding() -> None:
+    app, store, signer = application()
+    body = invocation()
+    result = _invoke(app, body, signer=signer)
+    object.__setattr__(
+        app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE}))
+    )
+    assessment = build_assessment(
+        incident_id="CASE-1",
+        world_id=body["world_id"],
+        base_revision="revision-1",
+        evidence=(),
+        hypotheses=(),
+        evidence_gaps=(
+            {
+                "source_type": "VISION_OBSERVATION",
+                "status": "UNAVAILABLE",
+                "reason": "Source query unavailable",
+            },
+        ),
+        created_at=datetime(2026, 12, 22, tzinfo=UTC),
+    )
+    stored = store.rows[result.agent_run_id]
+    store.rows[result.agent_run_id] = replace(stored, output=assessment)
+
+    record = asyncio.run(
+        app.read(
+            result.agent_run_id,
+            world_id=body["world_id"],
+            run_id=body["run_id"],
+            branch_id=body["branch_id"],
+            correlation_id=body["correlation_id"],
+            authorization="Bearer valid-service-token",
+            actor_assertion=_actor_assertion(signer, body),
+            traceparent=TRACEPARENT,
+        )
+    )
+    assert record.output == assessment
+
+    store.rows[result.agent_run_id] = replace(
+        stored,
+        output={**assessment, "world_id": "OTHER-WORLD"},
+    )
+    with pytest.raises(AgentRunStoreError, match="PERSISTENCE_UNAVAILABLE"):
         asyncio.run(
             app.read(
                 result.agent_run_id,
