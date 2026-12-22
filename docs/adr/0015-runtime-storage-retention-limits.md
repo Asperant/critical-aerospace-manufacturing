@@ -2,7 +2,7 @@
 
 - **ADR-ID**: ADR-0015
 - **Title**: Runtime storage retention and quota limits
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
 - **Date**: 2026-12-13
 - **DecisionOwner**: Yavuz Gümüş
 - **Reviewers**: Batuhan Kaya (advisory, Temporal workflow history and artifact lifecycle consumer); Asrın Dündar (advisory, domain event retention)
@@ -88,8 +88,12 @@ scenarios; the usage check reports this before the disk fills.
 
 ## Operational Impact
 
-Operators run `python -m cap_artifacts expire`, `retention.py usage` and
-`retention.py headroom`; the build-cache GC is a host-administrator setting.
+The platform operator's `cap-retention` systemd user timer
+(`tools/retention/cap-retention.{service,timer}`) runs `tools/retention/scheduled.py`
+daily: `python -m cap_artifacts expire`, `retention.py usage --otlp` and
+`retention.py headroom`, failing visibly on any finding or unavailable input
+(`--dry-run` lists expiry candidates only). The build-cache GC is a
+host-administrator setting.
 
 ## Security/Authority Impact
 
