@@ -34,10 +34,17 @@ from ai_intelligence.predictive.m3 import (
     fit_machine_recipe_prior,
     fit_route_prior,
 )
+from ai_intelligence.predictive.m3_dataset_artifact import (
+    M3DatasetArtifactError,
+    load_m3_dataset_artifact,
+    serialize_m3_dataset,
+    write_m3_dataset_file,
+)
 from ai_intelligence.predictive.m3_model_package import (
     M3ModelPackageError,
     load_m3_model_package,
 )
+from ai_intelligence.predictive.m3_training import run_m3_training
 from ai_intelligence.predictive.serving import M3PredictionAdapter
 
 FEATURE_NAMES = ("process_deviation", "telemetry_rms", "prior_inspection_count")
@@ -177,6 +184,96 @@ def test_upcoming_vision_oracle_scenario_and_future_features_are_rejected() -> N
     ):
         with pytest.raises(M3DataError, match="cannot be M3 features"):
             M3Feature(1.0, 10, origin, "forbidden:source")
+
+
+def test_m3_dataset_artifact_round_trip_preserves_dataset_and_split_lineage() -> None:
+    dataset = _dataset()
+    payload = serialize_m3_dataset(dataset)
+    restored, digest = load_m3_dataset_artifact(payload)
+
+    assert digest == hashlib.sha256(
+        json.dumps(
+            json.loads(payload)["dataset"],
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode()
+    ).hexdigest()
+    assert restored.dataset_version == dataset.dataset_version
+    assert restored.defect_taxonomy_version == dataset.defect_taxonomy_version
+    assert (
+        restored.split_manifest.manifest_sha256
+        == dataset.split_manifest.manifest_sha256
+    )
+    assert restored.examples == dataset.examples
+
+
+def test_m3_dataset_artifact_rejects_digest_and_schema_mutations() -> None:
+    payload = json.loads(serialize_m3_dataset(_dataset()))
+    payload["dataset"]["examples"][0]["label"]["source_reference"] = "changed"
+    with pytest.raises(M3DatasetArtifactError, match="digest mismatch"):
+        load_m3_dataset_artifact(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        )
+
+    payload = json.loads(serialize_m3_dataset(_dataset()))
+    payload["dataset"]["unexpected"] = "not allowed"
+    with pytest.raises(M3DatasetArtifactError, match="fields do not match"):
+        load_m3_dataset_artifact(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        )
+
+
+def test_m3_dataset_writer_is_immutable_and_training_packages_all_baselines(
+    tmp_path: Path,
+) -> None:
+    dataset = _dataset()
+    dataset_path = tmp_path / "dataset.json"
+    dataset_sha = write_m3_dataset_file(dataset_path, dataset)
+    with pytest.raises(M3DatasetArtifactError, match="overwrite"):
+        write_m3_dataset_file(dataset_path, dataset)
+
+    restored, loaded_sha = load_m3_dataset_artifact(dataset_path.read_bytes())
+    output_dir = tmp_path / "training-output"
+    report = run_m3_training(
+        restored,
+        output_dir=output_dir,
+        source_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        training_run_id="m3-test-run-001",
+        model_version_prefix="m3-test-v1",
+        calibration_version="m3-test-cal-v1",
+        runtime_environment="pytest-fixture-only",
+        inspection_budget_fraction=0.25,
+        dataset_sha256=loaded_sha,
+    )
+
+    assert loaded_sha == dataset_sha
+    assert set(report["baselines"]) == {algorithm.value for algorithm in M3Algorithm}
+    assert all(
+        result["evaluation_disposition"] == "FIXTURE_OR_NONREPRESENTATIVE_ONLY"
+        for result in report["baselines"].values()
+    )
+    assert report["registry_registration"] == "NOT_ATTEMPTED"
+    assert sorted(path.name for path in output_dir.iterdir()) == [
+        "b0_global_route_defect_prior.model-package.json",
+        "b1_historical_machine_recipe_risk.model-package.json",
+        "b2_logistic_regression.model-package.json",
+        "b3_gradient_boosted_trees.model-package.json",
+        "benchmark.json",
+    ]
+    for result in report["baselines"].values():
+        package_bytes = next(
+            path.read_bytes()
+            for path in output_dir.glob("*.model-package.json")
+            if json.loads(path.read_bytes())["artifact_sha256"]
+            == result["package_sha256"]
+        )
+        loaded = load_m3_model_package(
+            package_bytes,
+            expected_package_sha256=result["package_sha256"],
+            expected_model_version=result["model_version"],
+        )
+        assert loaded.package_sha256 == result["package_sha256"]
 
     with pytest.raises(M3DataError, match="newer than the feature cutoff"):
         replace(
