@@ -180,9 +180,7 @@ export function ApprovalsPage() {
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       {status === "loading" ? <p role="status">Loading approvals…</p> : null}
-      {detailLoading ? (
-        <p role="status">Loading selected approval…</p>
-      ) : null}
+      {detailLoading ? <p role="status">Loading selected approval…</p> : null}
       {status === "error" ? (
         <button type="button" onClick={load}>
           Retry approvals
