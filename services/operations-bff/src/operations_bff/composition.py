@@ -25,12 +25,17 @@ from .config import CookieSettings, LoginConfig, SessionConfig
 from .core_credentials import core_order_query_credentials
 from .core_order_query import CoreOrderQueryHTTPClient
 from .core_query_route import mount_core_order_query_route
-from .delegated_service_credentials import ai_run_credentials
+from .delegated_service_credentials import (
+    ai_run_credentials,
+    hitl_decide_credentials,
+    hitl_read_credentials,
+)
 from .delegation import (
     ActorContextSigningConfigurationError,
     actor_context_signer_from_environment,
 )
 from .facility_state import FacilityStateService
+from .hitl_http import HitlApprovalHTTPClient
 from .login import InMemoryLoginStore, LoginService
 from .observability import SERVICE, SERVICE_VERSION
 from .oidc import OidcIdentityProvider, OidcSettings
@@ -49,6 +54,10 @@ CORE_URL = PREFIX + "CORE_URL"
 CORE_WORLD_ID = PREFIX + "CORE_WORLD_ID"
 AI_URL = PREFIX + "AI_URL"
 AI_WORLD_ID = PREFIX + "AI_WORLD_ID"
+HITL_URL = PREFIX + "HITL_URL"
+HITL_WORLD_ID = PREFIX + "HITL_WORLD_ID"
+HITL_RUN_ID = PREFIX + "HITL_RUN_ID"
+HITL_BRANCH_ID = PREFIX + "HITL_BRANCH_ID"
 ACTOR_SIGNING_KEY_FILE = PREFIX + "ACTOR_CONTEXT_PRIVATE_KEY_FILE"
 
 
@@ -71,6 +80,10 @@ class RuntimeSettings:
     core_world_id: str | None = None
     ai_url: str | None = None
     ai_world_id: str | None = None
+    hitl_url: str | None = None
+    hitl_world_id: str | None = None
+    hitl_run_id: str | None = None
+    hitl_branch_id: str | None = None
     actor_context_private_key_file: str | None = None
 
     @classmethod
@@ -135,6 +148,10 @@ class RuntimeSettings:
         core_world = text(CORE_WORLD_ID)
         ai_url = text(AI_URL)
         ai_world = text(AI_WORLD_ID)
+        hitl_url = text(HITL_URL)
+        hitl_world = text(HITL_WORLD_ID)
+        hitl_run = text(HITL_RUN_ID)
+        hitl_branch = text(HITL_BRANCH_ID)
         actor_key = text(ACTOR_SIGNING_KEY_FILE)
         credential_names = (
             "OPERATIONS_BFF_CORE_TOKEN_URL",
@@ -160,7 +177,7 @@ class RuntimeSettings:
                     problems.append(f"{name} is required when Core query is enabled")
             if core_url and not core_url.startswith(("http://", "https://")):
                 problems.append(f"{CORE_URL} must be an absolute HTTP(S) URL")
-        ai_enabled = any((ai_url, ai_world, actor_key))
+        ai_enabled = any((ai_url, ai_world))
         if ai_enabled:
             if not ai_url:
                 problems.append(f"{AI_URL} is required when AI invocation is enabled")
@@ -170,14 +187,32 @@ class RuntimeSettings:
                 problems.append(
                     f"{AI_WORLD_ID} is required when AI invocation is enabled"
                 )
+        hitl_enabled = any((hitl_url, hitl_world, hitl_run, hitl_branch))
+        if hitl_enabled:
+            if not hitl_url:
+                problems.append(f"{HITL_URL} is required when HITL is enabled")
+            elif not hitl_url.startswith(("http://", "https://")):
+                problems.append(f"{HITL_URL} must be an absolute HTTP(S) URL")
+            for name, value in (
+                (HITL_WORLD_ID, hitl_world),
+                (HITL_RUN_ID, hitl_run),
+                (HITL_BRANCH_ID, hitl_branch),
+            ):
+                if not value:
+                    problems.append(f"{name} is required when HITL is enabled")
+        if ai_enabled or hitl_enabled:
             if not actor_key:
                 problems.append(
-                    f"{ACTOR_SIGNING_KEY_FILE} is required when AI invocation is enabled"
+                    f"{ACTOR_SIGNING_KEY_FILE} is required when AI or HITL is enabled"
                 )
             if not text("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"):
                 problems.append(
-                    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET is required when AI invocation is enabled"
+                    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET is required when AI or HITL is enabled"
                 )
+        elif actor_key:
+            problems.append(
+                f"{ACTOR_SIGNING_KEY_FILE} is set but no AI or HITL service is configured"
+            )
         if problems or oidc is None or session is None or login is None:
             raise ConfigurationError(problems)
         return cls(
@@ -190,6 +225,10 @@ class RuntimeSettings:
             core_world_id=core_world,
             ai_url=ai_url,
             ai_world_id=ai_world,
+            hitl_url=hitl_url,
+            hitl_world_id=hitl_world,
+            hitl_run_id=hitl_run,
+            hitl_branch_id=hitl_branch,
             actor_context_private_key_file=actor_key,
         )
 
@@ -233,6 +272,33 @@ def build_app(
         sessions,
         settings.login,
     )
+    signer = actor_context_signer
+    if signer is None and (settings.ai_url or settings.hitl_url):
+        try:
+            signer = actor_context_signer_from_environment()
+        except ActorContextSigningConfigurationError as exc:
+            raise ConfigurationError([str(exc)]) from exc
+    if settings.hitl_url and approval_center is None:
+        hitl_world_id = settings.hitl_world_id
+        hitl_run_id = settings.hitl_run_id
+        hitl_branch_id = settings.hitl_branch_id
+        if hitl_world_id is None or hitl_run_id is None or hitl_branch_id is None:
+            raise ConfigurationError(["HITL scope configuration is incomplete"])
+        if signer is None:
+            raise ConfigurationError(["HITL ActorContext signer is unavailable"])
+        approval_center = ApprovalCenterService(
+            HitlApprovalHTTPClient(
+                base_url=settings.hitl_url,
+                world_id=hitl_world_id,
+                run_id=hitl_run_id,
+                branch_id=hitl_branch_id,
+                read_credentials=hitl_read_credentials(),
+                decide_credentials=hitl_decide_credentials(),
+                actor_signer=signer,
+                http_client=client,
+                clock=clock,
+            )
+        )
     app = create_app(
         sessions,
         cookie=settings.cookie,
@@ -258,12 +324,8 @@ def build_app(
             clock=clock,
         )
     if settings.ai_url and settings.ai_world_id:
-        signer = actor_context_signer
         if signer is None:
-            try:
-                signer = actor_context_signer_from_environment()
-            except ActorContextSigningConfigurationError as exc:
-                raise ConfigurationError([str(exc)]) from exc
+            raise ConfigurationError(["AI ActorContext signer is unavailable"])
         mount_ai_application_route(
             app,
             sessions=sessions,
