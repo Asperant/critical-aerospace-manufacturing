@@ -22,7 +22,6 @@ FIXTURE = (
     ROOT
     / "services/manufacturing-simulator/contracts/v3/operational-history-export.contract-test.json"
 )
-PUBLISHED_M2_EXPORT = ROOT / "evidence/WP-SIM-007/history-export-20261219-001"
 
 
 def _canonical(document: object) -> bytes:
@@ -169,18 +168,26 @@ def test_rejects_event_stream_tampering_before_contract_use(tmp_path: Path) -> N
         load_history_v3_export(tmp_path)
 
 
-def test_published_unbound_export_is_not_m2_eligible() -> None:
-    export = load_history_v3_export(PUBLISHED_M2_EXPORT)
+def test_unbound_contract_export_is_not_m2_eligible(tmp_path: Path) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    export = load_history_v3_export(_write_export(tmp_path, [_record(run)]))
 
-    assert len(export.records) == 24
+    assert len(export.records) == 1
     assert export.manifest["core_binding_status"] == "UNBOUND"
     assert m2_binding_gaps(export) == ("M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING",)
     assert "M3_SERIALIZED_COMPONENT_HISTORY_MISSING" in m3_binding_gaps(export)
     assert "M3_AUTHENTICATED_VISION_JOIN_REQUIRED" in m3_binding_gaps(export)
 
 
-def test_m2_dataset_builder_rejects_unbound_source_before_training() -> None:
-    export = load_history_v3_export(PUBLISHED_M2_EXPORT)
+def test_m2_dataset_builder_rejects_unbound_contract_before_training(
+    tmp_path: Path,
+) -> None:
+    bundle = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = bundle["runs"][0]
+    assert isinstance(run, dict)
+    export = load_history_v3_export(_write_export(tmp_path, [_record(run)]))
     with pytest.raises(
         HistoryV3Error,
         match="M2_BINDING_GAPS:M2_AUTHENTICATED_PROCESS_COMPLETION_MISSING",
