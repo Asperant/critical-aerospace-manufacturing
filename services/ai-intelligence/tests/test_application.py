@@ -385,20 +385,25 @@ def test_persisted_read_requires_exact_scope_and_actor_world_run_branch_binding(
     )
     assert record.output == result.output
 
-    other_context = dict(body, branch_id="OTHER-BRANCH")
-    with pytest.raises(AgentRunStoreError, match="RUN_NOT_FOUND"):
-        asyncio.run(
-            app.read(
-                result.agent_run_id,
-                world_id=body["world_id"],
-                run_id=body["run_id"],
-                branch_id="OTHER-BRANCH",
-                correlation_id=body["correlation_id"],
-                authorization="Bearer valid-service-token",
-                actor_assertion=_actor_assertion(signer, other_context),
-                traceparent=TRACEPARENT,
+    for field, value in (
+        ("world_id", "OTHER-WORLD"),
+        ("run_id", "OTHER-RUN"),
+        ("branch_id", "OTHER-BRANCH"),
+    ):
+        other_context = dict(body, **{field: value})
+        with pytest.raises(AgentRunStoreError, match="RUN_NOT_FOUND"):
+            asyncio.run(
+                app.read(
+                    result.agent_run_id,
+                    world_id=other_context["world_id"],
+                    run_id=other_context["run_id"],
+                    branch_id=other_context["branch_id"],
+                    correlation_id=other_context["correlation_id"],
+                    authorization="Bearer valid-service-token",
+                    actor_assertion=_actor_assertion(signer, other_context),
+                    traceparent=TRACEPARENT,
+                )
             )
-        )
 
 
 def test_persisted_read_denies_create_scope_and_hides_other_actor() -> None:
