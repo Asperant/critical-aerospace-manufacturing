@@ -1834,3 +1834,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-128 — remove redundant wp/** and control/** push triggers in ci.yml
 
 `CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
+
+## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
+
+`CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.
