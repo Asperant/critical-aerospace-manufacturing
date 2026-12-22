@@ -35,6 +35,7 @@ class CommandType(StrEnum):
     RELEASE_MATERIAL_HOLD = "ReleaseMaterialHold"
     DISPATCH_LOT = "DispatchLot"
     CREATE_MAINTENANCE_WORK_ORDER = "CreateMaintenanceWorkOrder"
+    EXECUTE_APPROVED_REWORK_DIRECTIVE = "ExecuteApprovedReworkDirective"
 
 
 class OutcomeStatus(StrEnum):

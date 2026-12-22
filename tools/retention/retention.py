@@ -38,6 +38,9 @@ from typing import Any, cast
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+# The NATS server configuration (WP-SEC-002 accounts + WP-OBJ-002 JetStream limits).
+NATS_CONF = "/etc/nats/cap.conf"
+NATS_CONFIG = "nats-server-conf"
 POLICY = "infra/retention/policy.json"
 COMPOSE_FILES = ("infra/compose/compose.yaml", "infra/observability/compose.yaml")
 WORKFLOWS = ".github/workflows"
@@ -163,12 +166,12 @@ def definition_problems(root: Path, policy: Mapping[str, Any]) -> list[str]:
 
     compose = load_compose(root, "infra/compose/compose.yaml")
     nats = services.get("nats") or {}
-    if _command(nats)[:2] != ["-c", "/etc/nats/nats.conf"]:
+    if _command(nats)[:2] != ["-c", NATS_CONF]:
         problems.append(
-            "nats: must start from the bounded configuration (-c /etc/nats/nats.conf)"
+            f"nats: must start from the bounded configuration (-c {NATS_CONF})"
         )
     config = str(
-        ((compose.get("configs") or {}).get("nats-config") or {}).get("content", "")
+        ((compose.get("configs") or {}).get(NATS_CONFIG) or {}).get("content", "")
     )
     for key in ("max_file_store", "max_memory_store"):
         expected = by_id["broker"]["limit"][key]

@@ -7,7 +7,7 @@
 | Semantic owner / producer | Asrın Dündar / operations-bff (contract and tested read-adapter slices) |
 | Intended consumers | Command Center web application, contract tests, UI fixtures |
 | OpenAPI | `operations-bff.openapi.yaml` |
-| Schemas | `common`, `overview-query`, `facility-state`, `command`, `stream-message`, `session` (`*.schema.json`) |
+| Schemas | `common`, `overview-query`, `facility-state`, `core-order-query-http-context.v1`, `core-order-query-response.v1`, `command`, `stream-message`, `session` (`*.schema.json`) |
 | Fixtures | `overview-query.normal.json`, `facility-state.normal.json`, `session.normal.json` (SYNTHETIC TEST) |
 | Authority | Presentation composition only; no MaterialHold, scheduling, approval or lifecycle authority |
 | Status / dependency | Initial v1 draft with tested overview and facility-state read surfaces; not a merged CONTRACT_READY declaration |
@@ -20,6 +20,7 @@
 |---|---|---|
 | QUERY | `GET /v1/overview` (`getManufacturingOverview`) | Manufacturing Overview "Needs Attention"; cursor pagination, `world_id` required, optional `as_of` |
 | QUERY | `GET /v1/facility-state` (`getFacilityState`) | Twin-backed equipment and lot state; `world_id` required, optional `as_of` |
+| QUERY | `GET /v1/core/worlds/{world_id}/orders/{order_id}` (`getCoreOrderQuery`) | Authenticated session and business/read-only persona; exact Core Order Query v1 via dedicated cap-operations-bff service identity |
 | COMMAND | `POST /v1/commands` (`submitCommand`) | Intent only; receipt is `ACCEPTED`, `REJECTED`, `CONFLICT` or `STALE`, never completion |
 | SESSION | `GET /v1/session/login`, `GET /v1/session/callback`, `GET /v1/session`, `POST /v1/session/logout` | OIDC authorization-code flow run by the BFF; session query; real server-side logout |
 | STREAMING | `StreamMessage` (`x-bff-streaming`) | `DELTA` and `RESYNC_REQUIRED` after the snapshot query; no path |
@@ -35,6 +36,22 @@ view, not a domain revision; the stream chains `from_revision` to it.
 The facility-state view keeps lot `lifecycle_state`, `execution_state` and
 `hold_state` separate. It is a read-only projection and does not grant the
 browser authority to change any of those dimensions.
+
+## BFF → Core Order Query transport
+
+`bff.core-order-query-context.v1` is an internal HTTP metadata contract for the
+existing `core.order-query.v1` operation. The BFF supplies the exact world route,
+server-generated correlation ID, optional trusted causation ID, W3C `traceparent`,
+and its UTC source timestamp. Core validates the metadata shape, binds the path
+world, derives TraceID from `traceparent`, and records a separate Core processing
+time. Context headers are metadata only; Core authorization is derived from the
+verified `cap-operations-bff` access token and its exact read scope.
+
+The BFF authenticates and authorizes the browser session before calling Core.
+It never forwards browser bearer tokens or actor/role headers. Core Order Query
+has no per-user row policy, so the BFF limits this route to documented
+manufacturing business/read-only roles and the configured world. A missing or
+unauthorized session never reaches Core.
 
 ## Authentication and ActorContext
 

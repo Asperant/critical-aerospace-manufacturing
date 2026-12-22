@@ -29,10 +29,12 @@ CATALOG = Path("services/ai-intelligence/contracts/v1/tool-catalog.v1.json")
 COPIED = (
     "services/ai-intelligence/src",
     "services/ai-intelligence/contracts",
+    "packages/agent-run-store/src",
     "packages/artifacts/src",
     "packages/contracts/src",
     "packages/contracts/registry",
     "packages/rag-corpus-registry/src",
+    "packages/service-auth/src",
     "services/manufacturing-core/contracts",
     "services/scheduler-service/contracts",
     "services/manufacturing-simulator/contracts",

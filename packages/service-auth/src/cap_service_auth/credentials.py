@@ -1,7 +1,9 @@
 """Obtain a client-credentials access token for a calling service.
 
-The client secret is read from a mounted file at every fetch (so a rotated
-secret is picked up without a restart) and is never logged or kept. A token is
+The client secret comes either from a mounted file, read at every fetch (so a
+rotated secret is picked up without a restart), or from one environment
+variable of the process (Compose env files, where a container's non-root user
+cannot read the host's 0600 state files). It is never logged or kept. A token is
 reused until ``refresh_margin`` seconds before it expires. The token endpoint's
 answer must be a Bearer token that grants every requested scope; anything else
 fails closed with ``CredentialError``.
@@ -9,6 +11,7 @@ fails closed with ``CredentialError``.
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -39,15 +42,20 @@ class ClientCredentialsProvider:
         *,
         token_url: str,
         client_id: str,
-        secret_file: Path,
         scopes: frozenset[str],
+        secret_file: Path | None = None,
+        secret_env: str | None = None,
+        environ: Mapping[str, str] = os.environ,
         post: TokenPost = _http_post,
         clock: Callable[[], float] = time.monotonic,
         refresh_margin: float = 30.0,
     ) -> None:
         if not token_url or not client_id or not scopes:
             raise ValueError("token URL, client id and scopes are required")
+        if (secret_file is None) == (secret_env is None):
+            raise ValueError("exactly one of secret_file and secret_env is required")
         self._url, self._client, self._secret_file = token_url, client_id, secret_file
+        self._secret_env, self._environ = secret_env, environ
         self._scopes, self._post, self._clock = scopes, post, clock
         self._margin = refresh_margin
         self._token: str | None = None
@@ -55,10 +63,13 @@ class ClientCredentialsProvider:
         self._lock = threading.Lock()
 
     def _secret(self) -> str:
-        try:
-            secret = self._secret_file.read_text(encoding="utf-8").strip()
-        except OSError as error:
-            raise CredentialError("CLIENT_SECRET_UNREADABLE") from error
+        if self._secret_file is None:
+            secret = self._environ.get(str(self._secret_env), "").strip()
+        else:
+            try:
+                secret = self._secret_file.read_text(encoding="utf-8").strip()
+            except OSError as error:
+                raise CredentialError("CLIENT_SECRET_UNREADABLE") from error
         if not secret:
             raise CredentialError("CLIENT_SECRET_EMPTY")
         return secret

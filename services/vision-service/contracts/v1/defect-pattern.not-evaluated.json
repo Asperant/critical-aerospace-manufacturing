@@ -1,0 +1,66 @@
+{
+  "event_type": "vision.defect-pattern",
+  "schema_version": 1,
+  "pattern_id": "41b723b1-e089-568a-94de-d44722f45ea3",
+  "subject": {
+    "lot_id": "L-REENTRANT-2",
+    "lot_revision": "lot-r6",
+    "serialized_component_id": "C-REENTRANT-1",
+    "serialized_component_revision": "component-r7",
+    "route_visit_id": "V-10"
+  },
+  "context": {
+    "world_id": "world-dev-001",
+    "simulation_run_id": "run-0007",
+    "branch_id": null
+  },
+  "source_observation": {
+    "observation_id": "9e4a2c1b-7d6f-4e58-b3a2-6c5d4e3f2a19",
+    "inspection_run_id": "IRUN-2026-0001-c",
+    "source_artifact": {
+      "ref_schema": "cap.artifact-ref/v1",
+      "artifact_id": "3f2b6c1e-8d4a-4e7b-9a21-5c0d7e9f1a42",
+      "version": 1,
+      "artifact_type": "inspection_image",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+      }
+    },
+    "outcome": "NOT_EVALUATED",
+    "data_quality_status": "INVALID_INPUT"
+  },
+  "frame": "IMAGE_NORMALIZED_SINGLE_VIEW",
+  "pattern_class": "NOT_EVALUATED",
+  "review_required": true,
+  "components": [],
+  "spatial_statistics": {
+    "candidate_count": 0,
+    "analyzed_count": 0,
+    "unlocalized_count": 0,
+    "unknown_count": 0,
+    "centroid": null,
+    "mean_radius": null,
+    "dispersion": null,
+    "extent": null
+  },
+  "embedding": null,
+  "observed_at": "2026-10-25T09:00:01.012000Z",
+  "analysis_identity": {
+    "analyzer_version": "vision-spatial-pattern/1",
+    "spatial_policy_version": "vision-sv-spatial@1.0.0",
+    "source_pipeline_identity": {
+      "models": [
+        {
+          "task": "BASELINE_ALGORITHM",
+          "model_package_id": "vision-baseline-generic",
+          "model_version": "0.1.0"
+        }
+      ],
+      "preprocessing_version": "prep-gray-norm-1",
+      "threshold_policy_version": "tp-dev-1",
+      "output_schema_version": "vision.inspection-observation.v1"
+    }
+  },
+  "analyzed_at": "2026-12-19T12:00:00.000000Z"
+}

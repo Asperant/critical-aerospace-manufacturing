@@ -124,11 +124,11 @@ def _nats_flags(data: dict[str, Any]) -> None:
 
 
 def _nats_max_age(data: dict[str, Any]) -> None:
-    data["configs"]["nats-config"]["content"] += "max_age: 24h\n"
+    data["configs"]["nats-server-conf"]["content"] += "max_age: 24h\n"
 
 
 def _nats_store(data: dict[str, Any]) -> None:
-    data["configs"]["nats-config"]["content"] = data["configs"]["nats-config"][
+    data["configs"]["nats-server-conf"]["content"] = data["configs"]["nats-server-conf"][
         "content"
     ].replace("1G", "100G")
 

@@ -67,3 +67,43 @@ thresholds are chosen on CALIBRATION and recorded in a ThresholdPolicyVersion un
     python services/vision-service/training/ood.py fit $WORK/packages/sv-ood
     python services/vision-service/training/ood.py evaluate $WORK/packages/sv-ood $WORK/packages/sv-detect/model.onnx <out.json>
     python services/vision-service/training/ood.py parity $WORK/packages/sv-ood $BUILD/ort_infer
+
+## Confidence calibration (WP-VIS-005)
+
+Platt calibration of the SV detector's class confidence, fitted on CALIBRATION and
+recorded under `services/vision-service/calibrations/` (checked by
+`python -m vision_service.calibration .`).
+
+    python services/vision-service/training/calibrate.py $WORK/packages/sv-detect/model.onnx <out.json>
+
+## Spatial patterns and clusters (WP-VIS-006)
+
+Selects SpatialPolicyVersion parameters on CALIBRATION and evaluates the pattern and
+cluster analyzer end to end on FINAL_TEST. Policy records live under
+`services/vision-service/spatial-policies/` (checked by `python -m vision_service.spatial .`).
+
+    python services/vision-service/training/patterns.py $WORK/packages/sv-detect/model.onnx $WORK/packages/sv-ood/model.onnx <out.json>
+
+## MLflow tracking and promotion (WP-VDATA-004)
+
+Training runs are recorded in MLflow. MLflow is tracking support only; promotion
+is decided by the repository gate (`python -m vision_service.promotion .`).
+
+    export MLFLOW_TRACKING_URI=<tracking server>   # or CAP_MLFLOW_URL
+    python services/vision-service/training/train.py <task> $WORK/<task> $WORK/runs --name <run name> --track
+    python services/vision-service/training/tracking.py attach <run_id> <eval.json> eval --onnx <model.onnx>
+    python services/vision-service/training/tracking.py attach <run_id> <parity.json> parity
+    python services/vision-service/training/reproduce.py <task> <released run> <new run> <released eval> <new eval> <out.json>
+
+`--weights` and `--seed` override the recipe for size/seed campaigns. A package
+built from a tracked run uses schema `vision.model-package/v2` with
+`training_run`, and must be added to `model-packages/LOCK.json`.
+
+Promotion:
+1. Append an entry to `model-packages/PROMOTIONS.json` with the package, the
+   acceptance criteria (JSON pointers into its evaluation report), the promoter and
+   the UTC time.
+2. Run `python services/vision-service/training/tracking.py register <run_id> <package_id> <version>`.
+   It mirrors the promotion as an MLflow model version with the `promoted` alias.
+   Record the printed version in the entry.
+3. CI checks the gate. Entries can only be appended.

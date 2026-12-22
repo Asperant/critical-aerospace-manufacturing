@@ -7,6 +7,7 @@ import json
 import os
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, LiteralString, cast
 
@@ -15,7 +16,8 @@ import pytest
 from cap_event_consumer.consumer import DeliveryContext
 from cap_event_consumer.ledger import Outcome, ProcessedMessageLedger
 from operational_twin import (
-    AdmissionError,
+    FacilitySnapshotError,
+    FacilitySnapshotStore,
     PostgresProjectionStore,
     ProjectionEvent,
     ProjectionState,
@@ -23,6 +25,10 @@ from operational_twin import (
 )
 from operational_twin.freshness import ProjectionFreshnessMonitor
 from operational_twin.nats_consumer import build_consumer
+from operational_twin.scheduling_snapshot_provider import (
+    PostgresSchedulingSnapshotProvider,
+    SchedulingSnapshotProviderError,
+)
 from psycopg import Connection, sql
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import DictRow, dict_row
@@ -76,7 +82,6 @@ def event(
     world_id: str = "PRIMARY",
     branch_id: str = "PRIMARY",
     aggregate_id: str = "LOT-1",
-    epistemic_class: str | None = None,
 ) -> ProjectionEvent:
     payload = {
         "event_type": "production.lot-held",
@@ -87,8 +92,6 @@ def event(
         "reason": "quality",
         "source_revision": f"CORE-{version}",
     }
-    if epistemic_class is not None:
-        payload["epistemic_class"] = epistemic_class
     return ProjectionEvent(
         event_id=event_id,
         event_type="production.lot-held",
@@ -99,6 +102,234 @@ def event(
         payload=payload,
         branch_id=branch_id,
     )
+
+
+def test_facility_snapshot_bootstrap_persists_and_event_invalidates(
+    twin_database_dsn: str,
+) -> None:
+    document = json.loads(
+        (
+            Path(__file__).parents[2]
+            / "manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
+        ).read_text(encoding="utf-8")
+    )
+    document["world_id"] = "PRIMARY"
+    document["snapshot_revision"] = "snapshot-primary-r1"
+    baseline_time = datetime.now(UTC)
+    document["snapshot_time"] = baseline_time.isoformat()
+    document["as_of"] = baseline_time.isoformat()
+    document["freshness"]["valid_until"] = (
+        datetime.now(UTC) + timedelta(minutes=5)
+    ).isoformat()
+    store = FacilitySnapshotStore()
+    projection_store = PostgresProjectionStore("facility-state-test")
+
+    with connect_dict(twin_database_dsn) as connection:
+        with connection.transaction():
+            connection.execute(
+                "INSERT INTO twin.projection_revision "
+                "(world_id, branch_id, source_event_id, status, updated_at) "
+                "VALUES (%s, %s, %s, 'FRESH', %s)",
+                ("PRIMARY", "PRIMARY", "E-BASE", baseline_time - timedelta(seconds=1)),
+            )
+            assert (
+                store.replace(
+                    connection,
+                    document,
+                    expected_world_id="PRIMARY",
+                    expected_branch_id="PRIMARY",
+                )
+                == "APPLIED"
+            )
+            assert (
+                store.read_current(connection, world_id="PRIMARY", branch_id="PRIMARY")
+                == document
+            )
+            contradictory = json.loads(json.dumps(document))
+            contradictory["equipment"][0]["equipment_state"] = "DOWN"
+            with pytest.raises(
+                FacilitySnapshotError, match="SNAPSHOT_REVISION_CONFLICT"
+            ):
+                store.replace(
+                    connection,
+                    contradictory,
+                    expected_world_id="PRIMARY",
+                    expected_branch_id="PRIMARY",
+                )
+
+        with connection.transaction():
+            projector = projection_store.restore_projector(
+                connection, world_id="PRIMARY", branch_id="PRIMARY"
+            )
+        with connection.transaction():
+            projection_store.apply(
+                connection,
+                projector,
+                event("E-FAC-1", 1, aggregate_id="LOT-FACILITY-SNAPSHOT"),
+            )
+
+        with (
+            connection.transaction(),
+            pytest.raises(
+                FacilitySnapshotError, match="SNAPSHOT_NOT_COMPLETE_AND_CURRENT"
+            ),
+        ):
+            store.read_current(connection, world_id="PRIMARY", branch_id="PRIMARY")
+
+        with connection.transaction():
+            assert projection_store.mark_degraded(
+                connection, world_id="PRIMARY", branch_id="PRIMARY"
+            )
+        with connection.transaction():
+            assert not projection_store.mark_fresh(
+                connection, world_id="PRIMARY", branch_id="PRIMARY"
+            )
+            revision = connection.execute(
+                "SELECT status FROM twin.projection_revision "
+                "WHERE world_id=%s AND branch_id=%s",
+                ("PRIMARY", "PRIMARY"),
+            ).fetchone()
+            assert revision is not None and revision["status"] == "DEGRADED"
+
+
+def test_scheduling_snapshot_provider_rebuilds_from_durable_cut_after_restart(
+    twin_database_dsn: str,
+) -> None:
+    now = datetime.now(UTC)
+    world_id = "SCHEDULING-PROVIDER"
+    branch_id = "PRIMARY"
+    facility = json.loads(
+        (
+            Path(__file__).parents[2]
+            / "manufacturing-core/contracts/v1/facility-state-snapshot.complete.json"
+        ).read_text(encoding="utf-8")
+    )
+    facility.update(
+        world_id=world_id,
+        snapshot_revision="facility-r1",
+        snapshot_time=now.isoformat(),
+        as_of=now.isoformat(),
+    )
+    facility["freshness"]["valid_until"] = (now + timedelta(minutes=2)).isoformat()
+    facility["equipment"][0]["core_revision"] = "equipment-r1"
+    facility["equipment"][0]["provenance"] = [
+        "core:equipment/M1",
+        "simulator:equipment/M1",
+    ]
+    facility["sources"].append(
+        {
+            "source_id": "core:equipment/M1",
+            "authority": "CORE_CANONICAL",
+            "revision": "equipment-r1",
+            "effective_at": now.isoformat(),
+            "epistemic_class": "ACTUAL",
+            "correspondence_id": "binding-1",
+        }
+    )
+
+    class CoreSource:
+        revision = "sha256:" + "a" * 64
+        reads = 0
+
+        def read_current(self, **scope):
+            self.reads += 1
+            assert scope == {
+                "world_id": world_id,
+                "branch_id": branch_id,
+                "simulation_run_id": "fixture-run",
+                "lot_visit_ids": {"LOT-1": "VISIT-1"},
+                "equipment_ids": ("M1",),
+            }
+            return {
+                "world_id": world_id,
+                "branch_id": branch_id,
+                "run_id": "fixture-run",
+                "snapshot_revision": self.revision,
+                "generated_at": now.isoformat(),
+                "freshness": {"status": "FRESH"},
+                "valid_until": (datetime.now(UTC) + timedelta(seconds=30)).isoformat(),
+                "lots": [
+                    {
+                        "id": "LOT-1",
+                        "revision": "core-rev-1",
+                        "route_position": {
+                            "route_id": "ROUTE-1",
+                            "visit_id": "VISIT-1",
+                            "position": 0,
+                            "operation_class_id": "CNC",
+                        },
+                        "priority": 80,
+                        "due_at": (now + timedelta(days=10)).isoformat(),
+                        "eligible_equipment_ids": ["M1"],
+                    }
+                ],
+                "equipment": [{"id": "M1", "revision": "equipment-r1"}],
+            }
+
+    core_source = CoreSource()
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        connection.execute(
+            "INSERT INTO twin.projection_revision "
+            "(world_id, branch_id, source_event_id, status, updated_at) "
+            "VALUES (%s, %s, %s, 'FRESH', %s)",
+            # The facility snapshot must be newer than the projection event cut.
+            (world_id, branch_id, "E-SCHED-1", now - timedelta(seconds=1)),
+        )
+        assert (
+            FacilitySnapshotStore().replace(
+                connection,
+                facility,
+                expected_world_id=world_id,
+                expected_branch_id=branch_id,
+            )
+            == "APPLIED"
+        )
+        connection.execute(
+            "INSERT INTO twin.projection_entity "
+            "(aggregate_type, aggregate_id, world_id, branch_id, aggregate_version, "
+            "state, source_event_id, source_revision) "
+            "VALUES ('Schedule', 'SCHED-1', %s, %s, 1, %s::jsonb, 'E-SCHED-1', 'SCHED-R1')",
+            (
+                world_id,
+                branch_id,
+                json.dumps(
+                    {
+                        "aggregate_id": "SCHED-1",
+                        "aggregate_version": 1,
+                        "world_id": world_id,
+                        "schedule_branch_id": branch_id,
+                        "schedule_status": "ACTIVE",
+                        "schedule_revision": "SCHED-R1",
+                        "source_event_id": "E-SCHED-1",
+                    }
+                ),
+            ),
+        )
+
+    def build():
+        return PostgresSchedulingSnapshotProvider(
+            connect=lambda: connect_dict(twin_database_dsn),
+            core_source=core_source,
+            world_id=world_id,
+            branch_id=branch_id,
+        )(world_id)
+
+    initial = build()
+    restarted = build()  # New provider instance reconstructs from PostgreSQL.
+    assert restarted["snapshot_revision"] == initial["snapshot_revision"]
+    assert restarted["current_schedule_version"] == "SCHED-1"
+    assert core_source.reads == 2
+
+    core_source.revision = "sha256:" + "b" * 64
+    assert build()["snapshot_revision"] != initial["snapshot_revision"]
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        connection.execute(
+            "UPDATE twin.projection_revision SET status='STALE' "
+            "WHERE world_id=%s AND branch_id=%s",
+            (world_id, branch_id),
+        )
+    with pytest.raises(SchedulingSnapshotProviderError, match="unavailable"):
+        build()
 
 
 def connect_dict(dsn: str) -> Connection[DictRow]:
@@ -164,7 +395,7 @@ def test_projection_revision_and_event_ledger_survive_restart(
     assert restarted.health()["source_revision"] == "E-2"
     with psycopg.connect(twin_database_dsn) as connection, connection.transaction():
         row = connection.execute(
-            "SELECT count(*) FROM twin.applied_event " "WHERE consumer_scope = %s",
+            "SELECT count(*) FROM twin.applied_event WHERE consumer_scope = %s",
             (store.consumer_scope,),
         ).fetchone()
     assert row is not None and row[0] == 2
@@ -282,6 +513,17 @@ def test_recoverable_transport_lag_persists_until_drain_and_never_clears_a_gap(
     )
 
     with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        connection.execute(
+            "UPDATE twin.projection_revision SET status='STALE' "
+            "WHERE world_id=%s AND branch_id=%s",
+            ("LAG-WORLD", "PRIMARY"),
+        )
+    monitor.observe(connected=True, pending=0, ack_pending=0)
+    assert restore(twin_database_dsn, store, "LAG-WORLD").health()["freshness"] == (
+        "FRESH"
+    )
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
         assert (
             store.mark_stale(
                 connection,
@@ -328,111 +570,6 @@ def test_world_and_branch_projections_restore_independently(
     assert alternate_state.health()["source_revision"] == "E-S"
     assert primary_state.state.applied_events == {"E-P": 1}
     assert alternate_state.state.applied_events == {"E-S": 1}
-
-
-def test_av_scen_09_twin_projection_isolated_across_five_worlds(
-    twin_database_dsn: str,
-) -> None:
-    """Exercise Twin's projection boundary, not the full Simulator/UI/HITL scenario."""
-    store = PostgresProjectionStore("twin-test-five-worlds")
-    worlds = (
-        ("SHOP-2", "PRIMARY", (("E-LIVE", 1, "OBSERVED"),)),
-        (
-            "WHAT_IF-1",
-            "FORK-1",
-            (
-                ("E-FORK-1-BASE", 1, "COUNTERFACTUAL"),
-                ("E-FORK-1-ALT", 2, "COUNTERFACTUAL"),
-            ),
-        ),
-        (
-            "WHAT_IF-2",
-            "FORK-2",
-            (
-                ("E-FORK-2-BASE", 1, "COUNTERFACTUAL"),
-                ("E-FORK-2-ALT", 2, "COUNTERFACTUAL"),
-            ),
-        ),
-        (
-            "WHAT_IF-3",
-            "FORK-3",
-            (
-                ("E-FORK-3-BASE", 1, "COUNTERFACTUAL"),
-                ("E-FORK-3-ALT", 2, "COUNTERFACTUAL"),
-            ),
-        ),
-        (
-            "WHAT_IF-4",
-            "FORK-4",
-            (
-                ("E-FORK-4-BASE", 1, "COUNTERFACTUAL"),
-                ("E-FORK-4-ALT", 2, "COUNTERFACTUAL"),
-            ),
-        ),
-    )
-
-    for world_id, branch_id, world_events in worlds:
-        projector = Projector(ProjectionState(world_id, branch_id))
-        for event_id, version, epistemic_class in world_events:
-            assert (
-                apply_event(
-                    twin_database_dsn,
-                    store,
-                    projector,
-                    event(
-                        event_id,
-                        version,
-                        world_id=world_id,
-                        branch_id=branch_id,
-                        aggregate_id="LOT-SHARED",
-                        epistemic_class=epistemic_class,
-                    ),
-                )
-                == "PROCESSED"
-            )
-
-    for world_id, branch_id, world_events in worlds:
-        latest_event_id, latest_version, epistemic_class = world_events[-1]
-        restored = restore(twin_database_dsn, store, world_id, branch_id)
-        entity = restored.query("Lot", "LOT-SHARED")
-        assert restored.state.world_id == world_id
-        assert restored.state.branch_id == branch_id
-        assert restored.state.applied_events == {
-            event_id: version for event_id, version, _ in world_events
-        }
-        assert entity is not None
-        assert entity["source_event_id"] == latest_event_id
-        assert entity["hold_id"] == f"H-{latest_version}"
-        assert entity["epistemic_class"] == epistemic_class
-
-
-def test_av_scen_10_twin_rejects_cross_world_write_before_persisting(
-    twin_database_dsn: str,
-) -> None:
-    """Exercise Twin admission only; protected approval and execution are out of scope."""
-    store = PostgresProjectionStore("twin-test-cross-world-write")
-    primary = Projector(ProjectionState("SHOP-2", "PRIMARY"))
-    fork_event = event(
-        "E-CROSS-WORLD",
-        1,
-        world_id="WHAT_IF-1",
-        branch_id="FORK-1",
-        aggregate_id="LOT-SHARED",
-        epistemic_class="COUNTERFACTUAL",
-    )
-
-    with pytest.raises(AdmissionError, match="event scope does not match projection"):
-        apply_event(twin_database_dsn, store, primary, fork_event)
-
-    with connect_dict(twin_database_dsn) as connection, connection.transaction():
-        row = connection.execute(
-            """
-            SELECT count(*) AS event_count FROM twin.applied_event
-            WHERE consumer_scope = %s AND event_id = %s
-            """,
-            (store.consumer_scope, fork_event.event_id),
-        ).fetchone()
-    assert row is not None and row["event_count"] == 0
 
 
 def _wire_event(

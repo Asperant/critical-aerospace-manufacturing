@@ -1,0 +1,30 @@
+{
+  "contract_id": "ai.recommendation.v1",
+  "name": "IC-AI-004 Recommendation and ActionProposal v1",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": ["RCA", "Automation Policy and Approval pipeline"],
+  "purpose": "Carry evidence-backed recommendations and typed, immutable ActionProposal bindings into downstream policy and approval evaluation.",
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/recommendation.v1.schema.json",
+    "sha256": "60fb46b7ef56649ba8b905493a65d5e1ac8b1e60ed19e9000e8498a113fa8eb1"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/recommendation.hold-human-required.example.json",
+      "sha256": "eae2f9415a1c32c2c61c45483f7b59be1d9bf7387112f65fbeacd1ec1b7799c1"
+    }
+  ],
+  "authority_level": "Proposal only. AI has no approval, canonical mutation, command execution or protected-action authority; receivers re-evaluate current action catalog, policy and authorization.",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal operational context and evidence references; no credentials or hidden Simulator Oracle state",
+  "semantics": {
+    "binding": "ActionProposal repeats and binds the exact Recommendation ID, incident, target, evidence set, world, base revision, validity interval and provenance. Its content revision is SHA-256 bound.",
+    "action_definition": "Recommendation type is limited to the versioned contract vocabulary. Action class is bound to the accompanying risk-context action ID and version; downstream authority policy must reject unknown or unsupported actions and independently evaluate current policy.",
+    "authority": "The authority assessment is informational and cannot grant approval. execution_authority is PROPOSAL_ONLY; approval and execution remain downstream governed operations.",
+    "fixture": "The example represents a human-required hold recommendation with no execution command. It is illustrative and is not an approval or acceptance artifact."
+  },
+  "deprecation": {"status": "ACTIVE", "replacement": null}
+}

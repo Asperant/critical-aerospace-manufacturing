@@ -1,0 +1,333 @@
+"""MLflow lineage for M2 v3 history training, without registration or promotion."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import time
+import urllib.parse
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from .m2 import M2Dataset, M2ModelPackage, M2Partition
+from .mlflow_tracking import M1MlflowError, M1MlflowTracker
+
+
+class M2MlflowError(M1MlflowError):
+    """MLflow could not persist the supplied M2 lineage and evaluation."""
+
+
+class M2MlflowTracker:
+    """M2-specific lineage logger using the existing pinned MLflow REST client."""
+
+    def __init__(self, tracking_uri: str, *, timeout_seconds: float = 15.0) -> None:
+        self._client = M1MlflowTracker(tracking_uri, timeout_seconds=timeout_seconds)
+
+    def _request(
+        self, method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        try:
+            return self._client._request(method, path, body, content_type=content_type)
+        except M1MlflowError as error:
+            raise M2MlflowError(str(error)) from error
+
+    def _json(self, method: str, path: str, value: Mapping[str, Any]) -> dict[str, Any]:
+        return self._request(
+            method,
+            path,
+            json.dumps(value, sort_keys=True, separators=(",", ":")).encode(),
+            content_type="application/json",
+        )
+
+    def _experiment_id(self, name: str) -> str:
+        try:
+            return self._client._experiment_id(name)
+        except M1MlflowError as error:
+            raise M2MlflowError(str(error)) from error
+
+    def fail_run(self, run_id: str) -> None:
+        self._client.fail_run(run_id)
+
+    def prepare_m2_run(
+        self,
+        dataset: M2Dataset,
+        *,
+        experiment_name: str,
+        user_id: str,
+        model_version: str,
+        code_revision: str,
+        source_manifest_sha256: str,
+        source_event_sha256: str,
+        nominal_work_profile_sha256: str,
+    ) -> tuple[str, str]:
+        if not all(
+            value.strip()
+            for value in (
+                experiment_name,
+                user_id,
+                model_version,
+                code_revision,
+                source_manifest_sha256,
+                source_event_sha256,
+                nominal_work_profile_sha256,
+            )
+        ):
+            raise ValueError("M2 run identity and source digests are required")
+        experiment_id = self._experiment_id(experiment_name)
+        created = self._json(
+            "POST",
+            "/api/2.0/mlflow/runs/create",
+            {
+                "experiment_id": experiment_id,
+                "user_id": user_id,
+                "start_time": int(time.time() * 1000),
+                "tags": [
+                    {"key": "mlflow.runName", "value": model_version},
+                    {"key": "cap.model_family", "value": "M2"},
+                    {"key": "cap.dataset_version", "value": dataset.dataset_version},
+                    {
+                        "key": "cap.split_manifest_sha256",
+                        "value": dataset.split_manifest.manifest_sha256,
+                    },
+                    {
+                        "key": "cap.feature_set_version",
+                        "value": dataset.feature_set_version,
+                    },
+                    {
+                        "key": "cap.label_definition_version",
+                        "value": dataset.target.label_definition_version,
+                    },
+                    {"key": "cap.code_revision", "value": code_revision},
+                    {
+                        "key": "cap.source_manifest_sha256",
+                        "value": source_manifest_sha256,
+                    },
+                    {
+                        "key": "cap.source_event_history_sha256",
+                        "value": source_event_sha256,
+                    },
+                    {
+                        "key": "cap.nominal_work_profile_sha256",
+                        "value": nominal_work_profile_sha256,
+                    },
+                    {"key": "cap.provenance_class", "value": "SYNTHETIC"},
+                    {"key": "cap.oracle_data_included", "value": "false"},
+                    {"key": "cap.final_partition_accessed", "value": "false"},
+                    {
+                        "key": "cap.promotion_decision",
+                        "value": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+                    },
+                ],
+            },
+        )
+        run = created.get("run")
+        info = run.get("info") if isinstance(run, dict) else None
+        run_id = info.get("run_id") if isinstance(info, dict) else None
+        if not isinstance(run_id, str) or not run_id:
+            raise M2MlflowError("MLflow run response omitted its identity")
+        return experiment_id, run_id
+
+    @staticmethod
+    def _m2_metrics(report: Mapping[str, Any]) -> list[dict[str, Any]]:
+        comparison = report.get("baseline_comparison")
+        if not isinstance(comparison, Mapping):
+            raise M2MlflowError("M2 report omitted its baseline comparison")
+        metrics: list[dict[str, Any]] = []
+        for side in ("reference", "candidate"):
+            evaluation = comparison.get(side)
+            if not isinstance(evaluation, Mapping):
+                raise M2MlflowError("M2 comparison omitted an evaluation")
+            algorithm = evaluation.get("algorithm")
+            if not isinstance(algorithm, str) or not algorithm:
+                raise M2MlflowError("M2 evaluation omitted its algorithm")
+            prefix = f"test/{side}/{algorithm}"
+            for name in (
+                "sample_count",
+                "censored_count",
+                "mae",
+                "rmse",
+                "interval_coverage",
+                "mean_interval_width",
+                "lower_quantile_loss",
+                "upper_quantile_loss",
+                "tardiness_sample_count",
+                "tardy_count",
+                "tardiness_pr_auc",
+                "tardiness_precision",
+                "tardiness_recall",
+                "tardiness_brier_score",
+                "tardiness_calibration_error",
+            ):
+                value = evaluation.get(name)
+                if value is None:
+                    continue
+                numeric = float(value)
+                if not math.isfinite(numeric):
+                    raise M2MlflowError("M2 metrics must be finite")
+                metrics.append(
+                    {
+                        "key": f"{prefix}/{name}",
+                        "value": numeric,
+                        "timestamp": int(time.time() * 1000),
+                        "step": 0,
+                    }
+                )
+        keys = [item["key"] for item in metrics]
+        if len(keys) != len(set(keys)) or any(
+            not re.fullmatch(r"[A-Za-z0-9_\-. :/]+", key) for key in keys
+        ):
+            raise M2MlflowError("M2 MLflow metric names are invalid or duplicated")
+        return metrics
+
+    def log_m2_training(
+        self,
+        *,
+        dataset: M2Dataset,
+        packages: Sequence[M2ModelPackage],
+        report: Mapping[str, Any],
+        dataset_artifact: Mapping[str, Any],
+        split_artifact: Mapping[str, Any],
+        source_manifest_bytes: bytes,
+        source_event_history_bytes: bytes,
+        experiment_id: str,
+        run_id: str,
+        model_version: str,
+    ) -> None:
+        if not experiment_id.strip() or not run_id.strip() or not model_version.strip():
+            raise ValueError("M2 experiment, run and model identities are required")
+        if report.get("training_run_id") != run_id:
+            raise M2MlflowError("M2 training report run ID differs from MLflow")
+        if report.get("dataset_version") != dataset.dataset_version:
+            raise M2MlflowError("M2 report DatasetVersion differs from training")
+        if dataset_artifact.get("dataset_version") != dataset.dataset_version:
+            raise M2MlflowError("M2 DatasetVersion artifact differs from training")
+        if split_artifact.get("sha256") != dataset.split_manifest.manifest_sha256:
+            raise M2MlflowError("M2 SplitManifest artifact differs from training")
+        source_export = report.get("source_export")
+        if (
+            not isinstance(source_export, Mapping)
+            or hashlib.sha256(source_manifest_bytes).hexdigest()
+            != source_export.get("manifest_sha256")
+            or hashlib.sha256(source_event_history_bytes).hexdigest()
+            != source_export.get("event_history_sha256")
+        ):
+            raise M2MlflowError("M2 source export bytes differ from report lineage")
+        if len(packages) != 2 or any(
+            package.training_run_id != run_id
+            or package.predictor.estimator.dataset_version != dataset.dataset_version
+            or package.predictor.estimator.split_manifest_sha256
+            != dataset.split_manifest.manifest_sha256
+            for package in packages
+        ):
+            raise M2MlflowError("M2 package lineage differs from the prepared run")
+        if not dataset.examples:
+            raise M2MlflowError("M2 training dataset cannot be empty")
+        report_payload = dict(report)
+        report_payload["mlflow_recording"] = "RECORDED"
+        try:
+            algorithms = sorted(
+                package.predictor.estimator.algorithm.value for package in packages
+            )
+            self._json(
+                "POST",
+                "/api/2.0/mlflow/runs/log-batch",
+                {
+                    "run_id": run_id,
+                    "params": [
+                        {"key": "model_version", "value": model_version},
+                        {"key": "algorithms", "value": ",".join(algorithms)},
+                        {
+                            "key": "simulation_time_unit",
+                            "value": dataset.examples[0].simulation_time_unit,
+                        },
+                        {"key": "calibration_partition", "value": "VALIDATION"},
+                        {
+                            "key": "test_sample_count",
+                            "value": str(len(dataset.rows(M2Partition.TEST))),
+                        },
+                    ],
+                    "metrics": self._m2_metrics(report),
+                    "tags": [
+                        {
+                            "key": f"cap.model_package_sha256.{package.predictor.estimator.algorithm.value}",
+                            "value": package.artifact_sha256,
+                        }
+                        for package in packages
+                    ],
+                },
+            )
+            prefix = (
+                "/api/2.0/mlflow-artifacts/artifacts/"
+                f"{urllib.parse.quote(experiment_id, safe='')}/"
+                f"{urllib.parse.quote(run_id, safe='')}/artifacts"
+            )
+            artifacts = [
+                ("m2-dataset.json", dataset_artifact),
+                ("m2-split-manifest.json", split_artifact),
+                *[
+                    (
+                        f"m2-model-package-{package.predictor.estimator.algorithm.value.lower()}.json",
+                        json.loads(package.to_json()),
+                    )
+                    for package in packages
+                ],
+            ]
+            for name, value in artifacts:
+                self._put_artifact(prefix, name, value)
+            self._put_bytes(
+                prefix, "source-export-manifest.json", source_manifest_bytes
+            )
+            self._put_bytes(
+                prefix, "source-event-history.jsonl", source_event_history_bytes
+            )
+            self._json(
+                "POST",
+                "/api/2.0/mlflow/runs/update",
+                {
+                    "run_id": run_id,
+                    "status": "FINISHED",
+                    "end_time": int(time.time() * 1000),
+                },
+            )
+            persisted = self._request(
+                "GET",
+                "/api/2.0/mlflow/runs/get?"
+                + urllib.parse.urlencode({"run_id": run_id}),
+                None,
+                content_type="application/json",
+            )
+            run = persisted.get("run")
+            info = run.get("info") if isinstance(run, dict) else None
+            if not isinstance(info, dict) or info.get("status") != "FINISHED":
+                raise M2MlflowError("MLflow did not persist the completed M2 run")
+            self._put_artifact(prefix, "m2-training-report.json", report_payload)
+            persisted = self._request(
+                "GET",
+                "/api/2.0/mlflow/runs/get?"
+                + urllib.parse.urlencode({"run_id": run_id}),
+                None,
+                content_type="application/json",
+            )
+            run = persisted.get("run")
+            info = run.get("info") if isinstance(run, dict) else None
+            if not isinstance(info, dict) or info.get("status") != "FINISHED":
+                raise M2MlflowError("MLflow did not retain the completed M2 run")
+        except Exception:
+            self.fail_run(run_id)
+            raise
+
+    def _put_artifact(self, prefix: str, name: str, value: Mapping[str, Any]) -> None:
+        body = json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode()
+        self._put_bytes(prefix, name, body)
+
+    def _put_bytes(self, prefix: str, name: str, body: bytes) -> None:
+        self._request(
+            "PUT",
+            f"{prefix}/{name}",
+            body,
+            content_type="application/octet-stream",
+        )

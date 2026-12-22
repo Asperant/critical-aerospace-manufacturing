@@ -400,7 +400,12 @@ def test_kolektorsdd2_mask_change_changes_the_sample_hash(tmp_path: Path) -> Non
 def test_committed_manifests_are_sealed_leak_free_and_reproducible() -> None:
     """The frozen manifests load (zero findings), and rebuild from their policies."""
     splits = load_splits(ROOT)
-    assert set(splits) == {"kolektorsdd2-official@1", "vision-synthetic-sv-split@1"}
+    assert set(splits) == {
+        "kolektorsdd2-official@1",
+        "kolektorsdd2-official@2",
+        "vision-synthetic-sv-split@1",
+        "vision-synthetic-sv-split@2",
+    }
     _, versions = load_catalog(ROOT)
     for split in splits.values():
         assert split.sealed
@@ -420,3 +425,61 @@ def test_committed_sv_split_keeps_ood_out_of_train() -> None:
     _, versions = load_catalog(ROOT)
     labels = {s["name"]: s["label"] for s in versions[split.dataset_version].samples}
     assert "SV-10" not in {labels[n] for n in split.members("TRAIN")}
+
+
+# --- DEV partition (CHG-105, WP-VDATA-005) ----------------------------------------
+
+
+def test_dev_is_carved_from_train_only_and_keeps_calibration_and_final(
+    sv: DatasetVersion,
+) -> None:
+    base = {a.sample: a.partition for a in build_assignments(sv, policy())}
+    with_dev = build_assignments(
+        sv, policy(fractions={"CALIBRATION": 0.15, "FINAL_TEST": 0.15, "DEV": 0.2})
+    )
+    moved = [a for a in with_dev if a.partition != base[a.sample]]
+    assert moved and all(
+        base[a.sample] == "TRAIN" and a.partition == "DEV" for a in moved
+    )
+    assert not codes(list(with_dev), sv, train_excluded_labels=["SV-10"])
+
+
+def test_dev_share_is_taken_per_label_stratum(sv: DatasetVersion) -> None:
+    built = build_assignments(
+        sv, policy(fractions={"CALIBRATION": 0.15, "FINAL_TEST": 0.15, "DEV": 0.2})
+    )
+    labels = {s["name"]: s["label"] for s in sv.samples}
+    for label in {labels[a.sample] for a in built if a.partition == "DEV"}:
+        pool = [
+            a
+            for a in built
+            if labels[a.sample] == label and a.partition in {"TRAIN", "DEV"}
+        ]
+        dev = sum(a.partition == "DEV" for a in pool)
+        assert dev == round(0.2 * len(pool))
+
+
+@pytest.mark.parametrize(
+    "fractions",
+    [
+        {"CALIBRATION": 0.15, "DEV": 0.6},
+        {"CALIBRATION": 0.15, "DEV": -0.1},
+        {"CALIBRATION": 0.15, "DEV": "0.1"},
+    ],
+)
+def test_dev_fraction_is_bounded(sv: DatasetVersion, fractions: dict[str, Any]) -> None:
+    with pytest.raises(SplitGovernanceError, match="fractions"):
+        build_assignments(sv, policy(fractions=fractions))
+
+
+def test_committed_dev_splits_match_their_version_1() -> None:
+    splits = load_splits(ROOT)
+    for split_id in ("kolektorsdd2-official", "vision-synthetic-sv-split"):
+        one, two = splits[f"{split_id}@1"], splits[f"{split_id}@2"]
+        for part in ("CALIBRATION", "FINAL_TEST"):
+            assert set(one.members(part)) == set(two.members(part))
+        assert set(two.members("DEV")) <= set(one.members("TRAIN"))
+        assert two.final_test_digest == one.final_test_digest
+        assert samples_for(two, "MODEL_SELECTION", "DEV") == two.members("DEV")
+        with pytest.raises(FinalPartitionAccessError):
+            samples_for(two, "TRAINING", "DEV")

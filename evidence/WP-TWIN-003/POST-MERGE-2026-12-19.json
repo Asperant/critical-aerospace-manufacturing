@@ -1,0 +1,58 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-TWIN-003",
+  "main_sha": "e0ea8b4daea82a1cee7d262fbb022c51df23ee39",
+  "technical_closure_sha": "e0ea8b4daea82a1cee7d262fbb022c51df23ee39",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 50528789327,
+      "conclusion": "success",
+      "main_sha": "e0ea8b4daea82a1cee7d262fbb022c51df23ee39"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50528789281,
+      "conclusion": "success",
+      "main_sha": "e0ea8b4daea82a1cee7d262fbb022c51df23ee39"
+    },
+    {
+      "name": "release",
+      "run_id": 50528789332,
+      "conclusion": "success",
+      "main_sha": "e0ea8b4daea82a1cee7d262fbb022c51df23ee39"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-TWIN-003/ACCEPTANCE-ASSESSMENT-E0EA8B4-2026-12-19.md",
+    "source_sha256": "5e203fabbfc39d75991ee99bd435e2170cb454f00487fb851667908368761bf7",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": "PASS",
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "e0ea8b4daea82a1cee7d262fbb022c51df23ee39",
+    "validation_scope": "Exact-main CI and projectctl regression validated TL-01 through TL-12 and strict drift without requirement-state promotion.",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-TWIN-008",
+      "NFR-PERF-001",
+      "NFR-PERF-004"
+    ]
+  },
+  "acceptance_boundary": {
+    "Core_source_integration": "PASS: authenticated source integration on main run 50524101588 at 8283cc92; current-main code and tests pass at e0ea8b4.",
+    "observability": "PASS: JSON structured correlated request logs, health route and bounded duration histograms.",
+    "performance": "NOT_YET_EXECUTED: NFR-PERF-001 and NFR-PERF-004 measurements.",
+    "integration": "NOT_YET_EXECUTED: AV-SCEN-01 and live authenticated AI-to-Twin query pending CHG-100 IAM grant.",
+    "claim": "DOD-WP-01 and DOD-WP-06 are evidenced; WP-TWIN-003 DONE is not claimed."
+  }
+}

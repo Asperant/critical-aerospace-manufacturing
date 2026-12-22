@@ -1,0 +1,62 @@
+CHG-122:
+  title: Publish participant-scoped Approval Center listing and exact decision binding
+  trigger: WP-HITL-005 and WP-UI-006 require an authenticated bounded Approval Center listing and decisions bound to distinct request, policy and protected-target revisions, while the current HITL interface lacks listing and permits policy_version omission.
+  reason: Add the minimum canonical HITL query contract and require each decision to carry the policy snapshot identity, without changing the underlying approval authority or execution boundary.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: Campaign 02
+  raised_on: 2026-12-21
+  owner: Asrın
+  application_control_item: WP-HITL-005
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner direction in the Campaign 02 continuation dated 2026-12-21. Development review remains advisory with zero approvals under CHG-018.
+  conditions:
+    - Listing requires the authenticated BFF service grant and a verified ActorContext bound to exact world, run and branch; current canonical contracts define no tenant claim, so no tenant semantics are invented.
+    - Visibility is enforced in the query before pagination for the exact scope and requester or eligible human approver roles; unauthorized requests are not disclosed.
+    - Lifecycle filtering and pagination are bounded, and every page reauthenticates and rechecks scope and visibility.
+    - request_revision identifies the immutable approval request snapshot; binding_sha256 identifies the canonical immutable binding; policy_version identifies and must match the bound policy snapshot; binding.expected_revision remains the protected target/Core revision.
+    - Decision, verification, consumption and durable command execution remain distinct; exact binding, authenticated human identity, role, non-self-approval, expiry, replay protection, immutable decision history and dual-approval requirements remain enforced.
+    - Listing grants no decision, consumption, protected action or execution authority.
+  scope:
+    - Add the versioned approval-requests query and page contracts and participant-scoped HITL GET interface.
+    - Add approval-decision-command.v1 with required policy_version and verify it against both bound policy-version fields; preserve the existing approval-decision-submit.v1 contract.
+    - Register and hash-pin the listing contract and refresh affected contract references.
+    - Provide the interface and field mapping to the BFF runtime owner for integration.
+  invariants_preserved:
+    - Core remains canonical authority for manufacturing state and protected target revisions.
+    - HITL is the authority for authenticated approval decisions and immutable decision history.
+    - The BFF does not execute protected actions; a list result is not an approval.
+    - Exact request and policy binding, separation of duties, freshness, replay protection, expiry and quorum remain enforced.
+  affected_requirements: [FR-HITL-001, FR-HITL-002, FR-HITL-003, FR-UI-006, FR-SEC-001, FR-SEC-002]
+  affected_architecture: [ARCH-EDGE-BFF, ARCH-HITL-APPROVAL, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: hitl.approval-requests.v1
+      compatibility: ADDITIVE_INTERNAL_QUERY
+      consumers_reviewed: [WP-UI-006]
+    - id: hitl.approval-decision-command.v1
+      compatibility: ADDITIVE_COMMAND_CONTRACT_WITH_REQUIRED_POLICY_SNAPSHOT
+      consumers_reviewed: [WP-UI-006, WP-HITL-005]
+  affected_work_packages: [WP-HITL-005, WP-UI-006]
+  affected_dependencies: [DEP-107, DEP-108]
+  affected_evidence:
+    - services/hitl-approval/src/hitl_approval/api.py
+    - services/hitl-approval/tests/test_listing.py
+    - packages/approval-audit/contracts/v1/approval-requests-query.v1.schema.json
+    - packages/approval-audit/contracts/v1/approval-requests-page.v1.schema.json
+    - packages/approval-audit/contracts/v1/approval-decision-submit.v1.schema.json
+    - packages/contracts/registry/hitl.approval-requests.v1.json
+  evidence_staleness:
+    question_answered: true
+    stale: [BFF/HITL list and decision adapters must bind to the new exact scope and fields; prior unit evidence did not establish listing or authenticated browser runtime acceptance.]
+    unaffected: [Existing protected-action binding, policy quorum, HITL verification and consumption semantics, Core authority and Automation execution boundary.]
+    rerun_required: [Current-head schema and contract CI; BFF/HITL authenticated list and detail; lifecycle and pagination authorization; required policy-version mismatch and omission denial; expiry, self-approval, replay and quorum negative paths; post-merge authenticated runtime and browser acceptance.]
+    limitation: Contract and unit evidence does not establish authenticated BFF/HITL runtime or WP DONE.
+  security_authority_impact: Adds a participant-scoped read-only HITL listing operation and makes bound policy identity mandatory on decisions. No approval, execution or manufacturing mutation authority is added.
+  rollout: Agent 1 adapts the BFF to obtain and sign exact world/run/branch context, map lifecycle and detail fields without fabricating freshness or consequence data, and pass request_revision, binding_sha256 and policy_version separately.
+  rollback: Disable the listing route and restore the prior decision schema only through a superseding canonical change; preserve all immutable approval and decision records.
+  required_rerun: [Contract registry verification; focused HITL and BFF contract tests; current-main PR CI; authenticated runtime integration and browser acceptance with exact scope, role and negative authorization cases.]
+  documentation_updates: [09_change/CHG-122.yaml, 09_change/change_requests.csv]
+  freeze_context: PRE_M6

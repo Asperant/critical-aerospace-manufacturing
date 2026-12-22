@@ -1,0 +1,3 @@
+memory.max 17179869184
+memory.peak 2525265920
+memory.current 2191822848

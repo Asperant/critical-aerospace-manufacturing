@@ -1,0 +1,62 @@
+CHG-100:
+  title: Grant exact AI scheduling-snapshot read access to Digital Twin
+  trigger: WP-TWIN-003 has a versioned scheduling-snapshot query and canonical scope name, but the platform has no approved inbound AI service audience or catalog grant for the authenticated AI consumer.
+  reason: Authorize the AI service to read only the current Digital Twin scheduling snapshot through its exact versioned query while preserving authentication, world isolation, snapshot freshness and provenance checks.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 01
+  raised_on: 2026-12-19
+  owner: Asrın
+  application_control_item: WP-TWIN-003
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project and control owner authorization in the Campaign 01 continuation dated 2026-12-19. Repository development approvals remain zero under CHG-018. Catalog and Keycloak reconciliation must be coordinated with WP-SEC-001/WP-SEC-002 ownership before implementation is integrated.
+  conditions:
+    - Exact issuer is the existing canonical cap-platform Keycloak issuer `http://keycloak:8080/realms/cap-platform`.
+    - Client identity and authorized client/azp are exactly `cap-ai-intelligence`; grant type is `client_credentials`.
+    - Resource audience is exactly `digital-twin-service` and the only optional scope is `twin:scheduling-snapshot:read`.
+    - The sole permitted operation is `TwinQueryAPI.get_scheduling_snapshot_v1` with READ_ONLY access.
+    - Validate issuer, audience, authorized client, exact scope, token expiry, world isolation, snapshot freshness and provenance before returning data.
+    - Reject caller-supplied identity or scope headers as authorization inputs; bind access to verified token claims and the requested world.
+    - No wildcard scope, Twin write, Core mutation, dispatch, approval, protected execution or unrelated query permission is authorized.
+    - Missing or stale producer facts remain unavailable and fail closed; this grant does not authorize fabricating or defaulting producer state.
+  scope:
+    - Register the exact client/audience/scope/operation binding in the service-client and authorization catalogs in coordination with WP-SEC-001/WP-SEC-002.
+    - Reconcile the exact Keycloak client capability and inject credentials only into the AI runtime that needs this query.
+    - Enforce the exact authenticated query at the Twin boundary and expose no mutation route through this capability.
+    - Preserve world, snapshot revision, freshness and source provenance through the response and AI consumer.
+  invariants_preserved:
+    - Core remains the authority for manufacturing facts; Digital Twin remains a rebuildable projection and read-only query surface.
+    - AI may read and propose but receives no authority to mutate Twin/Core or execute protected actions.
+    - The verified service token, exact world, current snapshot revision and freshness/provenance checks are all required; no client-supplied headers substitute for token claims.
+    - Missing, stale, cross-world or incomplete producer state is denied or reported unavailable, never fabricated.
+  affected_requirements: [FR-SEC-002, FR-TWIN-008, FR-AI-003]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-TWIN-API, ARCH-TWIN-PROJECTOR, ARCH-AI-TOOLS]
+  affected_contracts:
+    - id: TwinQueryAPI.get_scheduling_snapshot_v1
+      compatibility: ADDITIVE_AUTHORIZATION
+      consumers_reviewed: [WP-AI-003]
+  affected_work_packages: [WP-TWIN-003, WP-SEC-001, WP-SEC-002, WP-AI-003]
+  affected_dependencies: [DEP-030, DEP-067]
+  affected_evidence:
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/stack.sh
+    - tools/demo-runtime/src/cap_demo_runtime/twin_scheduling_api.py
+    - tools/demo-runtime/src/cap_demo_runtime/twin_worker.py
+    - tools/demo-runtime/tests/test_twin_scheduling_api.py
+    - services/operational-twin/src/operational_twin/scheduling_snapshot_http.py
+  evidence_staleness:
+    question_answered: true
+    stale: [The platform does not yet register or reconcile the exact inbound AI-to-Twin client capability, and authenticated route/runtime acceptance is incomplete.]
+    unaffected: [Core source authority, the versioned SchedulingSnapshot schema, existing Core-to-Twin projection semantics and all protected-action authorization bindings.]
+    rerun_required: [Positive authenticated client-credentials integration; wrong issuer, audience, client, scope and expired-token denial tests; unauthorized-world denial; stale snapshot and provenance mismatch denial; current-head projectctl and CI; live Keycloak readback.]
+    limitation: This change authorizes only the exact read capability. It does not create missing Core producer fields, prove a complete snapshot, establish DEP-067 readiness or assert WP acceptance.
+  security_authority_impact: Adds only `twin:scheduling-snapshot:read` for `cap-ai-intelligence` at audience `digital-twin-service`, limited to `TwinQueryAPI.get_scheduling_snapshot_v1`. No write, Core command, dispatch, approval or protected execution capability is granted.
+  rollout: Coordinate catalog ownership with WP-SEC-001/WP-SEC-002, reconcile Keycloak and host-generated credentials, wire the authenticated AI query, then validate exact positive and negative runtime paths against a real current Twin projection.
+  rollback: Remove the exact optional scope/catalog grant and disable the AI service credential; keep Twin query authentication fail-closed and preserve all projection history.
+  required_rerun: [Keycloak exact-claim and catalog reconciliation, Twin authentication and world-isolation tests, freshness/provenance checks, authenticated AI-to-Twin integration, DEP-067 reassessment, projectctl validation and current-head CI.]
+  documentation_updates: [09_change/CHG-100.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

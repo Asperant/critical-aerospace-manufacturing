@@ -1,0 +1,56 @@
+CHG-099:
+  title: Generate component-level Simulator history from canonical Core identities
+  trigger: CHG-098 exports exact Core-owned lot, route, operation and equipment references but the registered scenario does not emit component-specific operations even though the authenticated Core snapshot contains canonical serialized-component identities.
+  reason: Add a separately versioned synthetic Simulator scenario that records each Core-bound serialized component's route operations without changing the existing lot-level scenario or operational-history contract.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-19
+  owner: Batuhan
+  application_control_item: WP-SIM-007
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 campaign continuation authorizes the necessary additive Simulator producer and consumer contract evolution for M2/M3 preparation under canonical Core and Simulator ownership. CHG-092 and CHG-094 remain unchanged; CHG-018 requires zero development approvals.
+  scope:
+    - Add `core-bound-component-history@1.0.0` as a new scenario identity with family `component-follows-canonical-lot-route-v1`; preserve `core-bound-history@1.0.0` output and scenario digest semantics.
+    - Populate component references only from the authenticated Core identity snapshot's exact component IDs and revisions, grouped by the canonical lot ID.
+    - Emit a deterministic component-specific operation record for each serialized component at each completed route visit; model each lot component as undergoing the lot's same route sequence and record that assumption in the versioned scenario provenance.
+    - Re-query Core under each deterministic final run ID and fail the export if product-family, route, visit, equipment, lot or serialized-component identity/revision closure changes.
+    - Preserve exact world, run, branch, seed, scenario revision and temporal provenance; retain independent Core and Simulator revisions.
+    - Do not synthesize Vision observations, inspection results, labels or Oracle-derived values. Component operation history alone does not establish M3 dataset eligibility.
+  invariants_preserved:
+    - Core remains the sole owner of serialized-component, lot, route, operation and equipment identities and revisions.
+    - Simulator emits only synthetic operational events for the exact canonical component references it received; it does not create production identities or infer component mappings.
+    - Existing scenario versions and `simulator.operational-history-export.v3` wire schema remain unchanged.
+    - No Vision observation or quality label is inferred; M3 remains ineligible until exact Vision joins and downstream ML checks pass.
+    - Oracle isolation, authenticated read-only `core.simulator-identity-snapshot.v1` access and least privilege remain unchanged.
+  affected_requirements: [FR-SIM-007, FR-ML-007, FR-EVAL-002]
+  affected_architecture: [ARCH-DATA-LINEAGE, ARCH-SIM-ENGINE, ARCH-SIM-SCENARIO]
+  affected_contracts:
+    - id: simulator.operational-history-export.v3
+      compatibility: UNCHANGED
+      consumers_reviewed: [WP-ML-003, WP-ML-004]
+  affected_work_packages: [WP-SIM-007]
+  affected_dependencies: [DEP-048, CHG-092, CHG-094, CHG-098]
+  affected_evidence:
+    - services/manufacturing-simulator/src/manufacturing_simulator/operations/config.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/operations/facility.py
+    - services/manufacturing-simulator/src/manufacturing_simulator/history_binding.py
+    - tools/demo-runtime/src/cap_demo_runtime/core_history_scenario.py
+    - tools/demo-runtime/src/cap_demo_runtime/core_history_export.py
+    - services/manufacturing-simulator/tests/
+    - tools/demo-runtime/tests/
+  evidence_staleness:
+    question_answered: true
+    stale: [The current authenticated export contains no serialized-component operation records and is ineligible for M3 component-history preparation.]
+    unaffected: [Existing core-bound-history@1.0.0 scenario, v1/v2/v3 history schemas, Core-owned identity seed and CHG-094 exact read-only permission.]
+    rerun_required: [Deterministic replay and component-event tests, exact Core component binding tests, isolated authenticated export, content hashes and downstream M3 eligibility reassessment.]
+    limitation: "Vision `InspectionObservation` joins are not present in the producer contract path. This change can establish authenticated component-level operations only; M3 dataset eligibility remains denied until exact component inspection joins are available and Agent 2 validates its DatasetVersion and splits."
+  security_authority_impact: NONE
+  rollout: Use only the new component-history scenario in the isolated synthetic history run. Keep the existing lot-level history scenario unchanged. Publish immutable v3 artifacts with exact references and hashes; do not claim M3 dataset readiness from component operations alone.
+  rollback: Stop using `core-bound-component-history@1.0.0`; preserve its immutable artifacts and the existing history scenarios/contracts.
+  required_rerun: [Simulator scenario and replay tests, Core identity snapshot contract tests, authenticated isolated history export, projectctl validation, strict trace validation and current-head CI.]
+  documentation_updates: [09_change/CHG-099.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

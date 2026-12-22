@@ -1,0 +1,20 @@
+CHG-120:
+  title: Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints
+  trigger: Final governance campaign required lease-aware auto_next acquisition and heavy_workload_admission across Compose integration and ML training entrypoints.
+  reason: Complete end-to-end execution lease integration in cap-auto-next.py while protecting shared rotational disk during Compose integration and ML training runs.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-058
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Final Governance Campaign (2026-12-21).
+  conditions:
+    - Canonical human WP ownership and DONE fail-closed semantics remain strictly enforced.
+    - Resource admission remains separate from canonical WP HARD START eligibility.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

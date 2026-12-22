@@ -1,0 +1,413 @@
+"""WP-SEC-002: service-principal reconciliation against a fake admin API (TEST-SEC-002-004)."""
+
+from __future__ import annotations
+
+import copy
+import itertools
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from keycloak_service_clients import (  # noqa: E402
+    HERE,
+    SERVICE_FLAGS,
+    Realm,
+    ReconcileError,
+    audience_mapper,
+    load,
+    reconcile,
+)
+
+DECLARATION = load(HERE / "service_clients.json")
+SCOPE = "core:facility-state:read"
+BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
+AI_ORDER_QUERY_SCOPE = "core:order-query:read"
+SCHEDULING_FACTS_SCOPE = "core:scheduling-facts:read"
+DISPATCH_SCOPE = "core:lot:dispatch"
+SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
+SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+POLICY_READER_SCOPES = {
+    "core:dispatch-policy-facts:read",
+    "scheduler:dispatch-facts:read",
+    "validator:schedule-evidence:read",
+    "simulator:physical-state:read",
+}
+ENV = {
+    "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+    "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
+    "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
+    "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
+    "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
+    "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET": "policy-reader-secret",
+    "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
+}
+BASE = "http://kc/admin/realms/cap-platform"
+
+
+class FakeKeycloak:
+    def __init__(self) -> None:
+        ids = itertools.count(1)
+        self.next_id = lambda: f"id-{next(ids)}"
+        self.scopes: dict[str, dict[str, Any]] = {
+            "profile": {
+                "id": "s-profile",
+                "name": "profile",
+                "protocol": "openid-connect",
+                "attributes": {},
+            },
+            "roles": {
+                "id": "s-roles",
+                "name": "roles",
+                "protocol": "openid-connect",
+                "attributes": {},
+            },
+            "email": {
+                "id": "s-email",
+                "name": "email",
+                "protocol": "openid-connect",
+                "attributes": {},
+            },
+        }
+        self.clients: dict[str, dict[str, Any]] = {}
+        self.secrets: dict[str, str] = {}
+        self.optional: dict[str, set[str]] = {}
+        self.default: dict[str, set[str]] = {}
+        self.writes: list[str] = []
+        self.add_client(
+            {"clientId": "cap-platform-smoke", "serviceAccountsEnabled": True},
+            "smoke-secret",
+        )
+
+    def add_client(self, body: dict[str, Any], secret: str) -> str:
+        internal = self.next_id()
+        self.clients[internal] = {**copy.deepcopy(body), "id": internal}
+        self.clients[internal].pop("secret", None)
+        self.secrets[internal] = secret
+        self.optional[internal], self.default[internal] = (
+            set(),
+            {"email", "profile", "roles"},
+        )
+        return internal
+
+    def call(self, url: str, *, method: str = "GET", body: Any = None) -> Any:
+        assert url.startswith(BASE)
+        path = url[len(BASE) :]
+        if method != "GET":
+            self.writes.append(f"{method} {path.split('?')[0]}")
+        parts = path.split("?")[0].strip("/").split("/")
+        if parts == ["client-scopes"]:
+            if method == "POST":
+                scope = {**copy.deepcopy(body), "id": self.next_id()}
+                self.scopes[scope["name"]] = scope
+                return None
+            return [copy.deepcopy(s) for s in self.scopes.values()]
+        if parts == ["clients"]:
+            if method == "POST":
+                self.add_client(body, body["secret"])
+                return None
+            if "clientId=" in path:
+                wanted = path.split("clientId=")[1].replace("%3A", ":")
+                return [
+                    copy.deepcopy(c)
+                    for c in self.clients.values()
+                    if c["clientId"] == wanted
+                ]
+            return [copy.deepcopy(c) for c in self.clients.values()]
+        internal = parts[1]
+        if len(parts) == 2 and method == "PUT":
+            secret = body.pop("secret")
+            self.clients[internal] = {**body, "id": internal}
+            self.secrets[internal] = secret
+            return None
+        if parts[2] == "client-secret":
+            return {"type": "secret", "value": self.secrets[internal]}
+        kind = parts[2].split("-")[0]
+        held = self.optional if kind == "optional" else self.default
+        if len(parts) == 4 and method == "DELETE":
+            name = next(n for n, s in self.scopes.items() if s["id"] == parts[3])
+            held[internal].discard(name)
+            return None
+        if len(parts) == 4 and method == "PUT":
+            name = next(n for n, s in self.scopes.items() if s["id"] == parts[3])
+            held[internal].add(name)
+            return None
+        return [{"name": n} for n in sorted(held[internal])]
+
+    def by_client_id(self, client_id: str) -> str:
+        return next(i for i, c in self.clients.items() if c["clientId"] == client_id)
+
+
+def run(kc: FakeKeycloak, env: dict[str, str] | None = None) -> list[str]:
+    return reconcile(
+        Realm("http://kc", "cap-platform", kc.call),
+        DECLARATION,
+        ENV if env is None else env,
+    )
+
+
+def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
+    kc = FakeKeycloak()
+    changes = run(kc)
+    assert changes == [
+        f"scope {BFF_ORDER_QUERY_SCOPE} created",
+        f"scope {SCOPE} created",
+        f"scope {SCHEDULING_FACTS_SCOPE} created",
+        f"scope {DISPATCH_SCOPE} created",
+        f"scope {SCHEDULE_ACTIVATION_SCOPE} created",
+        f"scope {SIMULATOR_IDENTITY_SCOPE} created",
+        "scope core:dispatch-policy-facts:read created",
+        "scope scheduler:dispatch-facts:read created",
+        "scope validator:schedule-evidence:read created",
+        "scope simulator:physical-state:read created",
+        "client cap-twin created",
+        f"client cap-twin granted optional {SCOPE}",
+        f"client cap-twin granted optional {SCHEDULING_FACTS_SCOPE}",
+        "client cap-twin removed default email",
+        "client cap-twin removed default profile",
+        "client cap-twin removed default roles",
+        "client cap-ai-intelligence created",
+        f"client cap-ai-intelligence granted optional {AI_ORDER_QUERY_SCOPE}",
+        "client cap-ai-intelligence removed default email",
+        "client cap-ai-intelligence removed default profile",
+        "client cap-ai-intelligence removed default roles",
+        "client cap-operations-bff created",
+        f"client cap-operations-bff granted optional {BFF_ORDER_QUERY_SCOPE}",
+        "client cap-operations-bff removed default email",
+        "client cap-operations-bff removed default profile",
+        "client cap-operations-bff removed default roles",
+        "client cap-automation-dispatch created",
+        f"client cap-automation-dispatch granted optional {DISPATCH_SCOPE}",
+        "client cap-automation-dispatch removed default email",
+        "client cap-automation-dispatch removed default profile",
+        "client cap-automation-dispatch removed default roles",
+        "client cap-automation-schedule-activation created",
+        f"client cap-automation-schedule-activation granted optional {SCHEDULE_ACTIVATION_SCOPE}",
+        "client cap-automation-schedule-activation removed default email",
+        "client cap-automation-schedule-activation removed default profile",
+        "client cap-automation-schedule-activation removed default roles",
+        "client cap-simulator-history created",
+        f"client cap-simulator-history granted optional {SIMULATOR_IDENTITY_SCOPE}",
+        "client cap-simulator-history removed default email",
+        "client cap-simulator-history removed default profile",
+        "client cap-simulator-history removed default roles",
+        "client cap-automation-policy-reader created",
+        "client cap-automation-policy-reader granted optional core:dispatch-policy-facts:read",
+        "client cap-automation-policy-reader granted optional scheduler:dispatch-facts:read",
+        "client cap-automation-policy-reader granted optional validator:schedule-evidence:read",
+        "client cap-automation-policy-reader granted optional simulator:physical-state:read",
+        "client cap-automation-policy-reader removed default email",
+        "client cap-automation-policy-reader removed default profile",
+        "client cap-automation-policy-reader removed default roles",
+    ]
+    scope = kc.scopes[SCOPE]
+    assert scope["attributes"]["include.in.token.scope"] == "true"
+    assert [
+        m["config"]["included.custom.audience"] for m in scope["protocolMappers"]
+    ] == ["manufacturing-core"]
+    twin = kc.by_client_id("cap-twin")
+    assert {k: kc.clients[twin][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[twin] == "twin-secret"
+    assert kc.optional[twin] == {SCOPE, SCHEDULING_FACTS_SCOPE}
+    assert SCOPE not in kc.default[twin]
+    assert SCHEDULING_FACTS_SCOPE not in kc.default[twin]
+    assert not (kc.default[twin] & {"email", "profile", "roles"})
+    schedule = kc.by_client_id("cap-automation-schedule-activation")
+    assert {k: kc.clients[schedule][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[schedule] == "schedule-secret"
+    assert kc.optional[schedule] == {SCHEDULE_ACTIVATION_SCOPE}
+    assert not (kc.default[schedule] & {"email", "profile", "roles"})
+    history = kc.by_client_id("cap-simulator-history")
+    assert {k: kc.clients[history][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[history] == "sim-history-secret"
+    assert kc.optional[history] == {SIMULATOR_IDENTITY_SCOPE}
+    assert not (kc.default[history] & {"email", "profile", "roles"})
+    policy_reader = kc.by_client_id("cap-automation-policy-reader")
+    assert {k: kc.clients[policy_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[policy_reader] == "policy-reader-secret"
+    assert kc.optional[policy_reader] == POLICY_READER_SCOPES
+    assert SCHEDULING_FACTS_SCOPE not in kc.optional[policy_reader]
+    assert not (kc.default[policy_reader] & {"email", "profile", "roles"})
+    operations_bff = kc.by_client_id("cap-operations-bff")
+    assert {k: kc.clients[operations_bff][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[operations_bff] == "fake-operations-bff-credential"
+    assert kc.optional[operations_bff] == {BFF_ORDER_QUERY_SCOPE}
+    assert not (kc.default[operations_bff] & {"email", "profile", "roles"})
+    ai = kc.by_client_id("cap-ai-intelligence")
+    assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[ai] == "ai-secret"
+    assert kc.optional[ai] == {AI_ORDER_QUERY_SCOPE}
+    assert not (kc.default[ai] & {"email", "profile", "roles"})
+    assert not (kc.default[ai] & {"email", "profile"})
+    automation = kc.by_client_id("cap-automation-dispatch")
+    assert {k: kc.clients[automation][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[automation] == "dispatch-secret"
+    assert kc.optional[automation] == {DISPATCH_SCOPE}
+    assert DISPATCH_SCOPE not in kc.default[automation]
+    assert not (kc.default[automation] & {"email", "profile", "roles"})
+    assert not (kc.default[twin] & {"email", "profile", "roles"})
+
+
+def test_second_run_is_unchanged_and_writes_nothing() -> None:
+    kc = FakeKeycloak()
+    run(kc)
+    kc.writes.clear()
+    assert run(kc) == [] and kc.writes == []
+
+
+def test_drifted_client_flags_and_rotated_secret_are_restored() -> None:
+    kc = FakeKeycloak()
+    run(kc)
+    twin = kc.by_client_id("cap-twin")
+    kc.clients[twin]["directAccessGrantsEnabled"] = True
+    assert run(
+        kc,
+        {
+            **ENV,
+            "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "rotated",
+        },
+    ) == ["client cap-twin updated"]
+    assert (
+        kc.clients[twin]["directAccessGrantsEnabled"] is False
+        and kc.secrets[twin] == "rotated"
+    )
+
+
+def test_scope_on_a_foreign_client_fails_closed_without_touching_it() -> None:
+    kc = FakeKeycloak()
+    run(kc)
+    smoke = kc.by_client_id("cap-platform-smoke")
+    kc.optional[smoke].add(SCOPE)
+    kc.writes.clear()
+    with pytest.raises(
+        ReconcileError, match="cap-platform-smoke holds capability scopes"
+    ):
+        run(kc)
+    assert kc.writes == [] and SCOPE in kc.optional[smoke]
+
+
+def test_capability_as_default_scope_fails_closed() -> None:
+    kc = FakeKeycloak()
+    run(kc)
+    kc.default[kc.by_client_id("cap-twin")].add(SCOPE)
+    with pytest.raises(ReconcileError, match="as a default scope"):
+        run(kc)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (
+            lambda s: s.update(protocolMappers=[audience_mapper("operations-bff")]),
+            "audience mappers",
+        ),
+        (
+            lambda s: s.update(
+                protocolMappers=[audience_mapper("manufacturing-core")] * 2
+            ),
+            "audience mappers",
+        ),
+        (lambda s: s.update(protocolMappers=[]), "audience mappers"),
+        (
+            lambda s: s["attributes"].update({"include.in.token.scope": "false"}),
+            "scope claim",
+        ),
+    ],
+)
+def test_existing_scope_with_wrong_shape_fails_closed(
+    mutate: Any, message: str
+) -> None:
+    kc = FakeKeycloak()
+    run(kc)
+    mutate(kc.scopes[SCOPE])
+    with pytest.raises(ReconcileError, match=message):
+        run(kc)
+
+
+def test_missing_secret_fails_before_creating_the_client() -> None:
+    kc = FakeKeycloak()
+    with pytest.raises(
+        ReconcileError, match="CAP_KEYCLOAK_TWIN_CLIENT_SECRET is not set"
+    ):
+        run(kc, {})
+    assert all(c["clientId"] != "cap-twin" for c in kc.clients.values())
+
+
+def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
+    kc = FakeKeycloak()
+    env = {
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+        "CAP_KEYCLOAK_AI_CLIENT_SECRET": "ai-secret",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
+    }
+    with pytest.raises(
+        ReconcileError,
+        match="CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET is not set",
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != "cap-automation-dispatch"
+        for client in kc.clients.values()
+    )
+
+
+def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
+    kc = FakeKeycloak()
+    env = {
+        "CAP_KEYCLOAK_TWIN_CLIENT_SECRET": "twin-secret",
+        "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
+    }
+    with pytest.raises(
+        ReconcileError, match="CAP_KEYCLOAK_AI_CLIENT_SECRET is not set"
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != "cap-ai-intelligence" for client in kc.clients.values()
+    )
+
+
+def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
+    declarations = {
+        c["client_id"]: set(c["optional_scopes"]) for c in DECLARATION["clients"]
+    }
+    assert declarations["cap-automation-schedule-activation"] == {
+        SCHEDULE_ACTIVATION_SCOPE
+    }
+    assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
+    assert SCHEDULE_ACTIVATION_SCOPE not in declarations["cap-simulator-history"]
+    assert (
+        SIMULATOR_IDENTITY_SCOPE
+        not in declarations["cap-automation-schedule-activation"]
+    )
+    assert declarations["cap-automation-policy-reader"] == POLICY_READER_SCOPES
+    assert "core:lot:dispatch" not in declarations["cap-automation-policy-reader"]
+    assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
+    assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
+    assert declarations["cap-operations-bff"] == {BFF_ORDER_QUERY_SCOPE}
+    assert declarations["cap-ai-intelligence"] == {AI_ORDER_QUERY_SCOPE}
+
+
+def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
+    scopes = {scope["name"]: scope["audience"] for scope in DECLARATION["scopes"]}
+    assert {name: scopes[name] for name in POLICY_READER_SCOPES} == {
+        "core:dispatch-policy-facts:read": "manufacturing-core",
+        "scheduler:dispatch-facts:read": "manufacturing-scheduler",
+        "validator:schedule-evidence:read": "schedule-validator",
+        "simulator:physical-state:read": "manufacturing-simulator",
+    }
+    assert scopes[BFF_ORDER_QUERY_SCOPE] == "manufacturing-core"
+    assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
+
+
+def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:
+    bad = copy.deepcopy(DECLARATION)
+    bad["clients"][0]["optional_scopes"] = ["core:commands:write"]
+    path = tmp_path / "d.json"
+    import json
+
+    path.write_text(json.dumps(bad), encoding="utf-8")
+    with pytest.raises(ReconcileError, match="undeclared scopes"):
+        load(path)

@@ -1,0 +1,784 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:automation:workflow-state:v1",
+  "title": "AutomationWorkflowState.v1 (IC-AUTO-001)",
+  "description": "One run of one protected action, as read from the engine. It is an observation, not canonical manufacturing state, an approval or authority to execute or retry. CURRENT is a sample taken while the run was running, not a freshness or authority guarantee; observed_at is when the reader assembled the record. This schema cannot compare fields: a consumer must check that state is the last lifecycle entry and that an outcome names this record's world_id and action_id. The workflow holds no branch identity: branch_id is always null and this record cannot prove branch isolation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "observation",
+    "engine_status",
+    "observed_at",
+    "workflow_id",
+    "run_id",
+    "definition_id",
+    "definition_version",
+    "environment_id",
+    "world_id",
+    "action_id",
+    "correlation_id",
+    "simulation_run_id",
+    "branch_id",
+    "state",
+    "wait_reason",
+    "lifecycle",
+    "lifecycle_truncated",
+    "end_reason",
+    "outcome"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "automation.workflow-state.v1"
+    },
+    "observation": {
+      "enum": [
+        "CURRENT",
+        "TERMINAL",
+        "LAST_OBSERVED",
+        "UNAVAILABLE"
+      ]
+    },
+    "engine_status": {
+      "enum": [
+        "RUNNING",
+        "COMPLETED",
+        "FAILED",
+        "CANCELED",
+        "TERMINATED",
+        "CONTINUED_AS_NEW",
+        "TIMED_OUT"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "workflow_id": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "definition_id": {
+      "enum": [
+        "SINGLE_PROTECTED_ACTION",
+        null
+      ]
+    },
+    "definition_version": {
+      "enum": [
+        1,
+        null
+      ]
+    },
+    "environment_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\S+$"
+    },
+    "world_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\S+$"
+    },
+    "action_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\S+$"
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\S+$"
+    },
+    "simulation_run_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\S+$"
+    },
+    "branch_id": {
+      "type": "null"
+    },
+    "state": {
+      "enum": [
+        "CREATED",
+        "RUNNING",
+        "WAITING",
+        "COMPLETED",
+        "FAILED",
+        "SUSPENDED",
+        "CANCELLED",
+        "COMPENSATING",
+        "MANUAL_INTERVENTION_REQUIRED",
+        null
+      ]
+    },
+    "wait_reason": {
+      "enum": [
+        "WAITING_FOR_APPROVAL",
+        "WAITING_FOR_SCHEDULER",
+        "WAITING_FOR_EVENT",
+        "WAITING_FOR_TIMER",
+        "WAITING_FOR_DEPENDENCY",
+        null
+      ]
+    },
+    "lifecycle": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "lifecycle_truncated": {
+      "type": "boolean"
+    },
+    "end_reason": {
+      "enum": [
+        "CANCEL_REQUESTED",
+        "APPROVAL_WAIT_EXPIRED",
+        "APPROVAL_NOT_SATISFIED",
+        "NOT_ALLOWED_TO_SEND",
+        null
+      ]
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/outcome"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "WAITING"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wait_reason": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "wait_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "enum": [
+              "CURRENT"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "engine_status": {
+            "const": "RUNNING"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "enum": [
+              "CURRENT",
+              "LAST_OBSERVED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "enum": [
+              "TERMINAL"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "engine_status": {
+            "const": "COMPLETED"
+          },
+          "state": {
+            "enum": [
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED",
+              "MANUAL_INTERVENTION_REQUIRED"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "enum": [
+              "LAST_OBSERVED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "engine_status": {
+            "not": {
+              "const": "RUNNING"
+            }
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "enum": [
+              "UNAVAILABLE"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "type": "null"
+          },
+          "lifecycle": {
+            "maxItems": 0
+          },
+          "lifecycle_truncated": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "enum": [
+              "CURRENT",
+              "LAST_OBSERVED",
+              "UNAVAILABLE"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "type": "null"
+          },
+          "end_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "observation": {
+            "const": "TERMINAL"
+          }
+        }
+      },
+      "then": {
+        "oneOf": [
+          {
+            "properties": {
+              "state": {
+                "enum": [
+                  "CANCELLED"
+                ]
+              },
+              "outcome": {
+                "type": "null"
+              },
+              "end_reason": {
+                "enum": [
+                  "CANCEL_REQUESTED",
+                  "APPROVAL_WAIT_EXPIRED",
+                  "APPROVAL_NOT_SATISFIED"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "state": {
+                "enum": [
+                  "FAILED"
+                ]
+              },
+              "outcome": {
+                "type": "null"
+              },
+              "end_reason": {
+                "enum": [
+                  "NOT_ALLOWED_TO_SEND"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "state": {
+                "enum": [
+                  "COMPLETED"
+                ]
+              },
+              "outcome": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "VERIFIED_SUCCESS"
+                    ]
+                  }
+                }
+              },
+              "end_reason": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "properties": {
+              "state": {
+                "enum": [
+                  "MANUAL_INTERVENTION_REQUIRED"
+                ]
+              },
+              "outcome": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "UNKNOWN_VERIFY_REQUIRED"
+                    ]
+                  }
+                }
+              },
+              "end_reason": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "properties": {
+              "state": {
+                "enum": [
+                  "FAILED"
+                ]
+              },
+              "outcome": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "REJECTED",
+                      "FAILED_KNOWN"
+                    ]
+                  }
+                }
+              },
+              "end_reason": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action_id": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "environment_id": {
+            "type": "null"
+          },
+          "world_id": {
+            "type": "null"
+          },
+          "action_id": {
+            "type": "null"
+          },
+          "correlation_id": {
+            "type": "null"
+          },
+          "simulation_run_id": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "environment_id": {
+            "type": "string"
+          },
+          "world_id": {
+            "type": "string"
+          },
+          "action_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "wait_reason"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "CREATED",
+            "RUNNING",
+            "WAITING",
+            "COMPLETED",
+            "FAILED",
+            "SUSPENDED",
+            "CANCELLED",
+            "COMPENSATING",
+            "MANUAL_INTERVENTION_REQUIRED"
+          ]
+        },
+        "wait_reason": {
+          "enum": [
+            "WAITING_FOR_APPROVAL",
+            "WAITING_FOR_SCHEDULER",
+            "WAITING_FOR_EVENT",
+            "WAITING_FOR_TIMER",
+            "WAITING_FOR_DEPENDENCY",
+            null
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "const": "WAITING"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "wait_reason": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "wait_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "outcome": {
+      "description": "One protected action's outcome, bound to its exact Core command identity. ACCEPTED is Core's durable acceptance only and is never a verified effect; VERIFIED_SUCCESS needs a Core event and a Twin VERIFIED; an uncertain effect is UNKNOWN_VERIFY_REQUIRED, never success.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "state",
+        "terminal",
+        "effect_verified",
+        "reasons",
+        "action_id",
+        "world_id",
+        "command_id",
+        "idempotency_key",
+        "command_digest",
+        "core_outcome",
+        "core_event_id",
+        "twin_status",
+        "attempts"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "automation.outcome.v1"
+        },
+        "state": {
+          "enum": [
+            "ACCEPTED",
+            "VERIFIED_SUCCESS",
+            "REJECTED",
+            "FAILED_KNOWN",
+            "UNKNOWN_VERIFY_REQUIRED",
+            "CANCELED_BEFORE_EFFECT"
+          ]
+        },
+        "terminal": {
+          "type": "boolean"
+        },
+        "effect_verified": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "action_id": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "world_id": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "command_id": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "command_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "core_outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "ACCEPTED",
+                "REJECTED",
+                "CONFLICT",
+                "UNRESOLVED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "core_event_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "twin_status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "VERIFIED_SUCCESS"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effect_verified": {
+                "const": true
+              },
+              "terminal": {
+                "const": true
+              },
+              "reasons": {
+                "maxItems": 0
+              },
+              "core_event_id": {
+                "type": "string",
+                "pattern": "^\\S+$"
+              },
+              "twin_status": {
+                "const": "VERIFIED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "not": {
+                  "const": "VERIFIED_SUCCESS"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effect_verified": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "ACCEPTED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "terminal": {
+                "const": false
+              },
+              "reasons": {
+                "maxItems": 0
+              },
+              "core_outcome": {
+                "const": "ACCEPTED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "not": {
+                  "enum": [
+                    "ACCEPTED",
+                    "VERIFIED_SUCCESS"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "terminal": {
+                "const": true
+              },
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "REJECTED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "core_outcome": {
+                "const": "REJECTED"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

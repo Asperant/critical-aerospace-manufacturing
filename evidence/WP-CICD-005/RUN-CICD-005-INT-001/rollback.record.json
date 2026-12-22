@@ -1,0 +1,70 @@
+{
+  "duration_seconds": 505.956718,
+  "environment": {
+    "class": "INTEGRATION",
+    "id": "integration"
+  },
+  "finished_at": "2026-12-13T19:08:52+00:00",
+  "host_source": {
+    "checked_out_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997",
+    "manual_patches": 0,
+    "release_commit": "66272f5c5474afd9bf809a1606bc2e9d43ad2997"
+  },
+  "manifest_sha256": "5dc0a912d1f12043c27e8957c6610023b0ec176aa2048e0b3134522c7fca7c5d",
+  "migration_compatibility": {
+    "detail": "the database is at the target schema 0007_lot_lineage",
+    "verdict": "SAME_SCHEMA"
+  },
+  "operation": "ROLLBACK",
+  "previous_release_id": "REL-4f56e3202eb0-47931178878",
+  "record_id": "DEP-REC-20261213T190026Z-52e00118",
+  "release_id": "REL-66272f5c5474-47844558405",
+  "result": "SUCCEEDED",
+  "rollback": null,
+  "rollback_of_release_id": "REL-4f56e3202eb0-47931178878",
+  "schema": "cap.deployment-record/v1",
+  "stages": [
+    {
+      "detail": "known-good REL-66272f5c5474-47844558405, main-derived, ci-gate green, digests present, schema SAME_SCHEMA",
+      "finished_at": "2026-12-13T19:00:32+00:00",
+      "result": "PASSED",
+      "stage": "preflight",
+      "started_at": "2026-12-13T19:00:26+00:00"
+    },
+    {
+      "detail": "a rollback never reverts the schema; SAME_SCHEMA: the database is at the target schema 0007_lot_lineage",
+      "finished_at": "2026-12-13T19:00:32+00:00",
+      "result": "SKIPPED",
+      "stage": "migrate",
+      "started_at": "2026-12-13T19:00:32+00:00"
+    },
+    {
+      "detail": "released services started from their digests",
+      "finished_at": "2026-12-13T19:08:47+00:00",
+      "result": "PASSED",
+      "stage": "rollout",
+      "started_at": "2026-12-13T19:00:32+00:00"
+    },
+    {
+      "detail": "every service healthy",
+      "finished_at": "2026-12-13T19:08:48+00:00",
+      "result": "PASSED",
+      "stage": "health",
+      "started_at": "2026-12-13T19:08:47+00:00"
+    },
+    {
+      "detail": "REAL smoke checks passed",
+      "finished_at": "2026-12-13T19:08:52+00:00",
+      "result": "PASSED",
+      "stage": "smoke",
+      "started_at": "2026-12-13T19:08:48+00:00"
+    }
+  ],
+  "started_at": "2026-12-13T19:00:26+00:00",
+  "supply_chain_verification": {
+    "ci_gate": "success",
+    "digests_in_registry": true,
+    "main_derived": true,
+    "tags_trusted": false
+  }
+}

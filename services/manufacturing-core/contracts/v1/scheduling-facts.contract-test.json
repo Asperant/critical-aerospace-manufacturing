@@ -1,0 +1,26 @@
+{
+  "contract_version": "core.scheduling-facts.v1",
+  "world_id": "TEST-WORLD",
+  "branch_id": "PRIMARY",
+  "run_id": "TEST-RUN-1",
+  "snapshot_revision": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "generated_at": "2026-12-19T12:00:00Z",
+  "freshness": {"status": "FRESH"},
+  "valid_until": "2026-12-19T12:00:30Z",
+  "lots": [
+    {
+      "id": "TEST-LOT-1",
+      "revision": "lot-r1",
+      "route_position": {
+        "route_id": "TEST-ROUTE-1",
+        "visit_id": "TEST-VISIT-1",
+        "position": 0,
+        "operation_class_id": "TEST-OP-1"
+      },
+      "priority": 10,
+      "due_at": "2027-01-01T00:00:00Z",
+      "eligible_equipment_ids": ["TEST-MACHINE-1"]
+    }
+  ],
+  "equipment": [{"id": "TEST-MACHINE-1", "revision": "equipment-r1"}]
+}
