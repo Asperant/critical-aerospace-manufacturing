@@ -109,6 +109,7 @@ def run_m3_training(
         "runtime_environment": runtime_environment,
         "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
         "registry_registration": "NOT_ATTEMPTED",
+        "mlflow_recording": "NOT_ATTEMPTED",
         "baselines": results,
     }
     output_dir.parent.mkdir(parents=True, exist_ok=True)

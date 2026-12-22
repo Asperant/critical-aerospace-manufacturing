@@ -40,6 +40,7 @@ from ai_intelligence.predictive.m3_dataset_artifact import (
     serialize_m3_dataset,
     write_m3_dataset_file,
 )
+from ai_intelligence.predictive.m3_mlflow import M3MlflowError, M3MlflowTracker
 from ai_intelligence.predictive.m3_model_package import (
     M3ModelPackageError,
     load_m3_model_package,
@@ -277,6 +278,147 @@ def test_m3_dataset_writer_is_immutable_and_training_packages_all_baselines(
             expected_model_version=result["model_version"],
         )
         assert loaded.package_sha256 == result["package_sha256"]
+
+
+def test_m3_mlflow_records_lineage_packages_and_metrics_with_mocked_rest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dataset = _dataset()
+    dataset_artifact = serialize_m3_dataset(dataset)
+    _, dataset_sha = load_m3_dataset_artifact(dataset_artifact)
+    output_dir = tmp_path / "m3-run"
+    report = run_m3_training(
+        dataset,
+        output_dir=output_dir,
+        source_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        training_run_id="m3-mlflow-run-001",
+        model_version_prefix="m3-mlflow-fixture-v1",
+        calibration_version="m3-mlflow-cal-v1",
+        runtime_environment="pytest-fixture-only",
+        inspection_budget_fraction=0.25,
+        dataset_sha256=dataset_sha,
+    )
+    package_bytes = tuple(
+        path.read_bytes() for path in sorted(output_dir.glob("*.model-package.json"))
+    )
+    tracker = M3MlflowTracker("http://mlflow.test")
+    requests: list[tuple[str, str, dict[str, object]]] = []
+    artifacts: dict[str, bytes] = {}
+    failed_runs: list[str] = []
+
+    monkeypatch.setattr(tracker, "_experiment_id", lambda _: "m3-experiment-1")
+
+    def fake_json(
+        method: str, path: str, value: dict[str, object]
+    ) -> dict[str, object]:
+        requests.append((method, path, value))
+        if path == "/api/2.0/mlflow/runs/create":
+            return {"run": {"info": {"run_id": "m3-mlflow-run-001"}}}
+        return {}
+
+    def fake_request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, object]:
+        if method == "PUT":
+            artifacts[path] = body or b""
+        if method == "GET":
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker, "_json", fake_json)
+    monkeypatch.setattr(tracker, "_request", fake_request)
+    monkeypatch.setattr(tracker, "fail_run", failed_runs.append)
+
+    experiment_id, run_id = tracker.prepare_m3_run(
+        dataset,
+        experiment_name="m3-fixture-test",
+        model_version="m3-fixture-v1",
+        code_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        dataset_sha256=dataset_sha,
+    )
+    assert (experiment_id, run_id) == ("m3-experiment-1", "m3-mlflow-run-001")
+    create_tags = requests[0][2]["tags"]
+    assert {item["key"]: item["value"] for item in create_tags}[  # type: ignore[index]
+        "cap.split_manifest_sha256"
+    ] == dataset.split_manifest.manifest_sha256
+
+    tracker.log_m3_training(
+        dataset=dataset,
+        report=report,
+        dataset_artifact_bytes=dataset_artifact,
+        package_artifact_bytes=package_bytes,
+        experiment_id=experiment_id,
+        run_id=run_id,
+        model_version_prefix="m3-mlflow-fixture-v1",
+        dataset_sha256=dataset_sha,
+    )
+
+    assert not failed_runs
+    assert any(path.endswith("/m3-dataset-version.json") for path in artifacts)
+    assert any(path.endswith("/m3-split-manifest.json") for path in artifacts)
+    assert sum("/m3-model-package-" in path for path in artifacts) == 4
+    logged_report = json.loads(
+        next(
+            body
+            for path, body in artifacts.items()
+            if path.endswith("m3-training-report.json")
+        )
+    )
+    assert logged_report["mlflow_recording"] == "RECORDED"
+    assert logged_report["promotion_decision"] == "NOT_MADE_BY_TRAINING_OR_EVALUATION"
+    assert logged_report["registry_registration"] == "NOT_ATTEMPTED"
+
+
+def test_m3_mlflow_fails_run_on_artifact_write_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dataset = _dataset()
+    dataset_artifact = serialize_m3_dataset(dataset)
+    _, dataset_sha = load_m3_dataset_artifact(dataset_artifact)
+    output_dir = tmp_path / "m3-run-failing"
+    report = run_m3_training(
+        dataset,
+        output_dir=output_dir,
+        source_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        training_run_id="m3-failing-run",
+        model_version_prefix="m3-failing-v1",
+        calibration_version="m3-failing-cal-v1",
+        runtime_environment="pytest-fixture-only",
+        inspection_budget_fraction=0.25,
+        dataset_sha256=dataset_sha,
+    )
+    package_bytes = tuple(
+        path.read_bytes() for path in sorted(output_dir.glob("*.model-package.json"))
+    )
+    tracker = M3MlflowTracker("http://mlflow.test")
+    failed_runs: list[str] = []
+    monkeypatch.setattr(
+        tracker,
+        "_json",
+        lambda method, path, value: {},
+    )
+
+    def fail_artifact_write(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, object]:
+        if method == "PUT":
+            raise M3MlflowError("mock artifact write failed")
+        return {"run": {"info": {"status": "FINISHED"}}}
+
+    monkeypatch.setattr(tracker, "_request", fail_artifact_write)
+    monkeypatch.setattr(tracker, "fail_run", failed_runs.append)
+    with pytest.raises(M3MlflowError, match="mock artifact write failed"):
+        tracker.log_m3_training(
+            dataset=dataset,
+            report=report,
+            dataset_artifact_bytes=dataset_artifact,
+            package_artifact_bytes=package_bytes,
+            experiment_id="m3-experiment-1",
+            run_id="m3-failing-run",
+            model_version_prefix="m3-failing-v1",
+            dataset_sha256=dataset_sha,
+        )
+    assert failed_runs == ["m3-failing-run"]
 
     with pytest.raises(M3DataError, match="newer than the feature cutoff"):
         replace(
