@@ -61,6 +61,13 @@ x-demo-profiles: &demo-profiles
   - full
   - e2e
 
+x-vision-profiles: &vision-profiles
+  - vision
+  - ai
+  - platform
+  - full
+  - e2e
+
 x-temporal-sql: &temporal-sql
   SQL_PLUGIN: postgres12
   SQL_HOST: postgres
@@ -528,6 +535,69 @@ services:
           memory: 384m
     restart: "no"
 
+  vision-migrate:
+    <<: *hardened
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *vision-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/vision-migrate.env
+        required: false
+    command: ["python", "-m", "cap_demo_runtime.vision_migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-vision-migrate.done"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: "no"
+
+  vision-observation-query:
+    <<: *hardened
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *vision-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/vision-query.env
+        required: false
+    command:
+      - uvicorn
+      - vision_service.observation_query:create_observation_query_app_from_env
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8084"
+    depends_on:
+      vision-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8084/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    restart: unless-stopped
+
   demo-seed:
     <<: *hardened
     user: "10001:10001"
@@ -904,25 +974,33 @@ configs:
   # WP-SEC-002: PostgreSQL service roles (run by postgres-identities).
   postgres-identities-sql:
     content: |
-      -- WP-SEC-002 / FR-SEC-002: one login role per PostgreSQL client service, each the
-      -- owner of only its own databases. Run by the one-shot postgres-identities job,
+      -- WP-SEC-002 / FR-SEC-002: provision dedicated PostgreSQL login identities.
+      -- Temporal and MLflow own only their databases; app roles receive schema/table
+      -- grants from their one-shot service migrations. Run by postgres-identities,
       -- the only holder of the superuser password besides the server itself.
       -- Idempotent: existing roles get their current password, existing databases
       -- their owner. Passwords come from the environment, never from this file.
       \set ON_ERROR_STOP on
       \getenv temporal_pw CAP_TEMPORAL_DB_PASSWORD
       \getenv mlflow_pw CAP_MLFLOW_DB_PASSWORD
+      \getenv migration_pw CAP_MIGRATION_PASSWORD
+      \getenv vision_runtime_pw CAP_VISION_RUNTIME_PASSWORD
+      \getenv vision_reader_pw CAP_VISION_READER_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
       SELECT format(
         'ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
         r, pw)
-      FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw')) AS v(r, pw)
+      FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw'),
+                   ('cap_migrator', :'migration_pw'), ('cap_vision_runtime', :'vision_runtime_pw'),
+                   ('cap_vision_reader', :'vision_reader_pw')) AS v(r, pw)
       \gexec
+
+      GRANT CREATE ON DATABASE cap TO cap_migrator;
 
       SELECT format('CREATE DATABASE %I OWNER %I', d, o)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),

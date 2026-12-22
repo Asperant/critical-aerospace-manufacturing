@@ -87,19 +87,22 @@ def request_envelope() -> EventEnvelope:
     )
 
 
-def _runtime_database(admin_dsn: str) -> Generator[str, None, None]:
+def _runtime_database(admin_dsn: str) -> Generator[tuple[str, str], None, None]:
     suffix = uuid.uuid4().hex[:12]
     database = "vision_test_" + suffix
     migration_role = database + "_migration"
     runtime_role = database + "_runtime"
+    reader_role = database + "_reader"
     migration_password = secrets.token_urlsafe(24)
     runtime_password = secrets.token_urlsafe(24)
+    reader_password = secrets.token_urlsafe(24)
     with psycopg.connect(admin_dsn, autocommit=True) as admin:
         if admin.info.server_version < 180000:
             pytest.fail("Vision consumer acceptance requires PostgreSQL 18")
         for role, password in (
             (migration_role, migration_password),
             (runtime_role, runtime_password),
+            (reader_role, reader_password),
         ):
             admin.execute(
                 SQL(
@@ -122,6 +125,9 @@ def _runtime_database(admin_dsn: str) -> Generator[str, None, None]:
     runtime_dsn = make_conninfo(
         admin_dsn, dbname=database, user=runtime_role, password=runtime_password
     )
+    reader_dsn = make_conninfo(
+        admin_dsn, dbname=database, user=reader_role, password=reader_password
+    )
     try:
         with (
             psycopg.Connection[DictRow].connect(
@@ -133,15 +139,15 @@ def _runtime_database(admin_dsn: str) -> Generator[str, None, None]:
             connection.execute(
                 SQL("CREATE SCHEMA {}").format(Identifier("vision_consumer"))
             )
-            assert migrate(connection, runtime_role)
-            assert not migrate(connection, runtime_role)
+            assert migrate(connection, runtime_role, reader_role=reader_role)
+            assert not migrate(connection, runtime_role, reader_role=reader_role)
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
             admin.execute(
                 SQL("REVOKE CREATE ON DATABASE {} FROM {}").format(
                     Identifier(database), Identifier(migration_role)
                 )
             )
-        yield runtime_dsn
+        yield runtime_dsn, reader_dsn
     finally:
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
             admin.execute(
@@ -151,6 +157,9 @@ def _runtime_database(admin_dsn: str) -> Generator[str, None, None]:
             )
             admin.execute(
                 SQL("DROP ROLE IF EXISTS {}").format(Identifier(runtime_role))
+            )
+            admin.execute(
+                SQL("DROP ROLE IF EXISTS {}").format(Identifier(reader_role))
             )
             admin.execute(
                 SQL("DROP ROLE IF EXISTS {}").format(Identifier(migration_role))
@@ -166,7 +175,7 @@ def test_real_vision_consumer_deduplicates_redelivery_and_retries_outbox() -> No
         )
 
     database = _runtime_database(admin_dsn)
-    runtime_dsn = next(database)
+    runtime_dsn, _reader_dsn = next(database)
     suffix = uuid.uuid4().hex[:10]
     stream = "VISION_TEST_" + suffix
     input_subject = "vision.test." + suffix + ".input"
@@ -302,5 +311,62 @@ def test_real_vision_consumer_deduplicates_redelivery_and_retries_outbox() -> No
 
     try:
         asyncio.run(scenario())
+    finally:
+        database.close()
+
+
+def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
+    admin_dsn = os.environ.get("CI_PG_DSN")
+    if not admin_dsn or os.environ.get("VISION_TEST_DISPOSABLE") != "1":
+        pytest.fail(
+            "disposable PostgreSQL and explicit VISION_TEST_DISPOSABLE=1 required"
+        )
+    database = _runtime_database(admin_dsn)
+    runtime_dsn, reader_dsn = next(database)
+    try:
+        with psycopg.connect(runtime_dsn) as writer:
+            writer.execute(
+                "INSERT INTO vision.inspection_observation_outbox "
+                "(source_event_id, event_id, subject, payload) "
+                "VALUES (%s, %s, %s, %s)",
+                (
+                    "source-observation-1",
+                    "observation-1",
+                    "vision.inspection-observation.v1",
+                    '{"observation_id":"observation-1"}',
+                ),
+            )
+        with psycopg.connect(reader_dsn) as reader:
+            row = reader.execute(
+                "SELECT event_id, subject, payload FROM "
+                "vision.inspection_observation_outbox WHERE event_id=%s",
+                ("observation-1",),
+            ).fetchone()
+            assert row is not None
+            assert row[0] == "observation-1"
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), reader.transaction():
+                reader.execute(
+                    "INSERT INTO vision.inspection_observation_outbox "
+                    "(source_event_id, event_id, subject, payload) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (
+                        "source-observation-2",
+                        "observation-2",
+                        "vision.inspection-observation.v1",
+                        '{"observation_id":"observation-2"}',
+                    ),
+                )
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), reader.transaction():
+                reader.execute("SELECT version FROM vision.schema_migration")
+        with (
+            psycopg.connect(runtime_dsn) as writer,
+            pytest.raises(psycopg.errors.InsufficientPrivilege),
+            writer.transaction(),
+        ):
+            writer.execute(
+                "UPDATE vision.inspection_observation_outbox "
+                "SET payload=%s WHERE event_id=%s",
+                ('{"changed":true}', "observation-1"),
+            )
     finally:
         database.close()
