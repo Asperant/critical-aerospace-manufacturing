@@ -1850,3 +1850,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-132 — isolated-mode sibling import in scheduled Plane backup runner
 
 `CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
+
+## CHG-138 — isolated Core, Twin, Vision, and schedule-activation read identities (WP-SEC-002)
+
+`CHG-138` recovers the verified `WP-SEC-002` identity declarations (`cap-ai-core-reader`, `cap-ai-intelligence`, `cap-simulator-history-vision-reader`, `cap-core-schedule-activation-facts-reader`) and ordered scope-removal barrier cleanly without CHG-106/CHG-121/CHG-123 identifier collisions.
