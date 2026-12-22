@@ -7,6 +7,18 @@ import {
 } from "./fetchWithDeadline";
 
 describe("fetchWithDeadline", () => {
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid timeout %s before calling fetch",
+    async (timeoutMs) => {
+      const fetchMock = vi.fn<typeof fetch>();
+
+      await expect(
+        fetchWithDeadline("/v1/overview", {}, fetchMock, timeoutMs),
+      ).rejects.toThrow(RangeError);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("uses a bounded deadline and rejects a stalled request", async () => {
     let requestSignal: AbortSignal | null | undefined;
     const fetchMock = vi.fn<typeof fetch>((_input, init) => {
