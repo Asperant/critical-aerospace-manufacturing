@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 6f926a30241c45221738995c958408cb0192d626ed91c5159ada29095ab1860f
+  sha256: b46bcd24fafa7a84e56f1a95096e64f13a9e37a81c1622af09342d89d0801a87
 requirements:
   FR-GOV-001:
     meta:
@@ -5362,7 +5362,7 @@ requirements:
     realization:
       surface: retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges
       deployable: platform runtime definition + cap-artifacts
-      ref: infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml
+      ref: infra/retention/policy.json; tools/retention/retention.py; tools/retention/scheduled.py; tools/retention/cap-retention.timer; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml
   NFR-RES-007:
     meta:
       class: A1
@@ -9131,6 +9131,8 @@ edges:
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/scheduled.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/cap-retention.timer", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/retention.py", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}

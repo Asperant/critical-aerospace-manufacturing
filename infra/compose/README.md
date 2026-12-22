@@ -53,11 +53,13 @@ the platform PostgreSQL user; a dedicated least-privilege role is a known limita
 | Service | Image (exact pin) | Host port (localhost) | Memory limit | Health / role |
 |---|---|---|---|---|
 | `qdrant` | `qdrant/qdrant:v1.19.2` | 26333 (HTTP), 26334 (gRPC) | 512 MiB | `/readyz`; every API request needs the per-host key `CAP_QDRANT_API_KEY`; rebuildable RAG projection, never a canonical store (02) |
-| `mlflow-init` | `cap-platform/mlflow:3.16.1-cap1` (built from `mlflow/Dockerfile`) | — | 256 MiB | one-shot: creates the `mlflow` database and the `cap-mlflow-artifacts` bucket; the only holder of the S3 admin identity |
+| `mlflow-init` | `cap-platform/mlflow:3.18.2-cap1` (built from `mlflow/Dockerfile`) | — | 256 MiB | one-shot: creates the `mlflow` database and the `cap-mlflow-artifacts` bucket; the only holder of the S3 admin identity |
 | `mlflow` | same image | 25000 | 768 MiB | `/health`; metadata in PostgreSQL, artifacts in SeaweedFS served through the server with the bucket-scoped `cap-mlflow` identity; tracking support, never the model-governance authority (02) |
 
-The MLflow image is the upstream `ghcr.io/mlflow/mlflow:v3.16.1` plus exactly two pinned
-wheels (PostgreSQL driver, S3 client), running as a non-root user. Server-side job
+The MLflow image is MLflow 3.18.2 with the PostgreSQL driver and the S3 client, all
+installed from the hashed `mlflow/requirements.lock` on `python:3.11.18-slim`, running as
+a non-root user. The server runs `mlflow db upgrade` before it starts, so an existing
+tracking database is migrated in place. Server-side job
 execution is disabled: it is not tracking support and its consumer pool exhausted
 the memory limit. `stack.sh` restarts a running SeaweedFS when the S3 identities
 change, because the gateway reads them only at start. `stack.sh env` adds
@@ -75,7 +77,7 @@ clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
 
 
-WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.1-alpine`, demo
+WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.9-alpine`, demo
 profiles, `127.0.0.1:${CAP_INGRESS_PORT:-29443}`): TLS only (HTTP/1.1 and HTTP/2,
 HSTS), routing the UI (and through it the BFF) and the `cap-platform` realm's pages;
 the master realm and the Keycloak admin console are not routed. Open
