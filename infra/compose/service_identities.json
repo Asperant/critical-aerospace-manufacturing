@@ -53,10 +53,13 @@
       "secrets": [
         "CAP_POSTGRES_PASSWORD",
         "CAP_TEMPORAL_DB_PASSWORD",
-        "CAP_MLFLOW_DB_PASSWORD"
+        "CAP_MLFLOW_DB_PASSWORD",
+        "CAP_MIGRATION_PASSWORD",
+        "CAP_VISION_RUNTIME_PASSWORD",
+        "CAP_VISION_READER_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases)"
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime and cap_vision_reader roles)"
       ]
     },
     "nats": {
@@ -163,6 +166,23 @@
       "identities": [
         "postgres cap (one-shot: creates the migration and runtime roles)",
         "postgres cap_migrator"
+      ]
+    },
+    "vision-migrate": {
+      "secrets": [
+        "CAP_MIGRATION_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_migrator (one-shot Vision schema migration and least-privilege reader grants)"
+      ]
+    },
+    "vision-observation-query": {
+      "secrets": [
+        "CAP_VISION_READER_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_vision_reader (SELECT on immutable Vision observation outbox only)",
+        "Keycloak resource server for audience vision-service and scope vision:inspection-observation:read"
       ]
     },
     "demo-seed": {
