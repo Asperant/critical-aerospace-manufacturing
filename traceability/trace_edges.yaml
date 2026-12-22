@@ -7985,7 +7985,8 @@ edges:
 - {"from": "FR-UI-006", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-UI", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/hitl_http.py + repo:services/command-center-web/src/routes/ApprovalsPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/hitl_http.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/ApprovalsPage.tsx", "applicability": "RECORDED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
