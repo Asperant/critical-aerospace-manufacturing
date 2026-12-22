@@ -116,3 +116,4 @@ CHG-126,Reserve canonical identifier for exact Core lifecycle and committed disp
 CHG-127,Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-128,Remove redundant wp and control push triggers in ci.yml so PRs run a single T1 pipeline,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-129,Add scheduled Plane backup with isolated restore verification and bounded retention,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-131,"Adopt canonical cap_observability logging, health, tracing, and metrics in manufacturing-simulator and scheduler-service",C2,CR-2,Asrın,APPROVED,APPROVED,WP-OBS-001

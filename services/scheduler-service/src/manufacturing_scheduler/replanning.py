@@ -59,6 +59,13 @@ from manufacturing_scheduler.fallback import (
     FallbackStatus,
     heuristic_schedule,
 )
+from manufacturing_scheduler.observability import (
+    correlation as scheduler_correlation,
+)
+from manufacturing_scheduler.observability import (
+    record_replan,
+    traced_operation,
+)
 from manufacturing_scheduler.snapshot import PlanningSnapshot, Usability
 
 PROFILE_STATUS = "DEVELOPMENT_UNFROZEN"
@@ -693,12 +700,59 @@ def replan(
     baseline: Baseline | None,
     triggers: tuple[Trigger, ...],
     policy: ReplanPolicy,
+    *,
+    correlation_id: str | None = None,
 ) -> ReplanResult:
     """Decide and compute one replanning step.
 
     Deterministic for one-worker solves that end before the decision deadline.
     """
+    cid = scheduler_correlation(correlation_id)
     started = time.monotonic()
+    world = observation.world_id if isinstance(observation, Observation) else None
+    with traced_operation(
+        "scheduler.replan",
+        correlation_id=cid,
+        attributes={"trigger_count": len(triggers)},
+    ):
+        try:
+            outcome = _replan_inner(
+                observation,
+                baseline,
+                triggers,
+                policy,
+                started=started,
+            )
+        except ReplanError as exc:
+            record_replan(
+                correlation_id=cid,
+                world_id=world,
+                action="ERROR",
+                feasible=False,
+                trigger_count=len(triggers),
+                duration_ms=(time.monotonic() - started) * 1000.0,
+                error_code=exc.code if hasattr(exc, "code") else "REPLAN_ERROR",
+            )
+            raise
+    record_replan(
+        correlation_id=cid,
+        world_id=outcome.world_id,
+        action=outcome.action.value,
+        feasible=outcome.feasible,
+        trigger_count=len(triggers),
+        duration_ms=(time.monotonic() - started) * 1000.0,
+    )
+    return outcome
+
+
+def _replan_inner(
+    observation: Observation,
+    baseline: Baseline | None,
+    triggers: tuple[Trigger, ...],
+    policy: ReplanPolicy,
+    *,
+    started: float,
+) -> ReplanResult:
     if not isinstance(observation, Observation) or not isinstance(policy, ReplanPolicy):
         raise ReplanError("MALFORMED", "observation or policy")
     if baseline is not None:

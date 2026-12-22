@@ -1838,3 +1838,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-129 — scheduled Plane backup and isolated restore verification
 
 `CHG-129` adds `tools/operations/plane_backup_schedule.py`, `cap-plane-backup.service`, and `cap-plane-backup.timer` to run `plane_backup.backup()` and `plane_backup.verify_restore()` daily under `cap-heavy-run` with bounded `plane-*` retention (`keep=7`), removing only ephemeral `plane-restore-verify-*` containers created during the run.
+
+## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
+
+`CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.
