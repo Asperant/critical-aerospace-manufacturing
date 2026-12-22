@@ -13,20 +13,25 @@ packages), and every third-party package of the image's dependency lock must be
 listed in the SBOM at its exact locked version (matched by purl, else by
 name/versionInfo). The merged SPDX document and a summary are written out.
 
-Exit status: 0 verified, 1 SBOM missing/incomplete, 2 input unreadable. Only
-the standard library is used, so the build job needs no toolchain.
+With ``--os-report-out`` the OS (deb/apk) packages are also scanned at OSV;
+an unmitigated Critical fails (see ``os_vulnerability_report``).
+
+Exit status: 0 verified, 1 SBOM missing/incomplete or an unmitigated OS-layer
+Critical, 2 input unreadable or a scan unavailable. Only the standard library
+is used, so the build job needs no toolchain.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import re
 import sys
 import tarfile
 import urllib.parse
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -219,34 +224,128 @@ def os_packages(
     return mapped, sorted(unmapped)
 
 
+DEBIAN_TRACKER = "https://security-tracker.debian.org/tracker/data/json"
+# OSV "Debian:<major>" ecosystem -> Debian Security Tracker release codename.
+DEBIAN_RELEASES: Mapping[str, str] = {
+    "11": "bullseye",
+    "12": "bookworm",
+    "13": "trixie",
+    "14": "forky",
+}
+
+
+def debian_tracker_fetch() -> Mapping[str, Any]:
+    """The Debian Security Tracker's public JSON (source package -> CVE -> releases)."""
+    data: Any = vulnerabilities.http_fetch(DEBIAN_TRACKER, None)
+    if not isinstance(data, dict) or not data:
+        raise vulnerabilities.ScanUnavailable(
+            "Debian Security Tracker returned no data"
+        )
+    return cast(dict[str, Any], data)
+
+
+def debian_triage(
+    finding: vulnerabilities.Finding, tracker: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """A distribution disposition when Debian rates the CVE ``unimportant`` for the
+    image's release (no security impact in Debian; the security team's triage).
+
+    Only Debian findings are triaged, only by the exact source package, CVE and
+    release; anything else (other urgencies, not yet assigned, absent) keeps its
+    CVSS severity and the repository disposition policy.
+    """
+    major = finding.ecosystem.partition(":")[2]
+    if not finding.ecosystem.startswith("Debian:") or major not in DEBIAN_RELEASES:
+        return None
+    codename = DEBIAN_RELEASES[major]
+    cves = sorted(
+        {
+            name.removeprefix("DEBIAN-")
+            for name in (finding.id, *finding.aliases)
+            if name.removeprefix("DEBIAN-").startswith("CVE-")
+        }
+    )
+    package = tracker.get(finding.package)
+    if not isinstance(package, dict):
+        return None
+    for cve in cves:
+        entry: Any = cast(dict[str, Any], package).get(cve)
+        releases: Any = (
+            cast(dict[str, Any], entry).get("releases")
+            if isinstance(entry, dict)
+            else None
+        )
+        release: Any = (
+            cast(dict[str, Any], releases).get(codename)
+            if isinstance(releases, dict)
+            else None
+        )
+        if (
+            isinstance(release, dict)
+            and cast(dict[str, Any], release).get("urgency") == "unimportant"
+        ):
+            return {
+                "status": "NOT_AFFECTED",
+                "source": "debian-security-tracker",
+                "justification": f"Debian Security Tracker: {cve} in {finding.package} "
+                f"is rated unimportant for {codename} (no security impact in Debian)",
+            }
+    return None
+
+
 def os_vulnerability_report(
     image: str,
     documents: Sequence[Mapping[str, Any]],
     fetch: vulnerabilities.Fetch,
+    dispositions: Sequence[Mapping[str, Any]] = (),
+    tracker: Callable[[], Mapping[str, Any]] = debian_tracker_fetch,
+    today: dt.date | None = None,
 ) -> dict[str, Any]:
-    """Report-only OSV scan of the image's OS layer (NFR-SEC-002).
+    """OSV scan of the image's OS layer, gated on Critical findings (NFR-SEC-002).
 
-    Distribution advisories carry no normalised severity in OSV, so findings
-    are reported (severity UNKNOWN unless OSV rates them) and never gate the
-    release; an unreachable OSV is recorded as UNAVAILABLE, not as clean.
+    Severity is the CVSS v3 base score of the distribution advisory (see
+    ``check_vulnerabilities._severity``). A Debian finding that the Debian
+    Security Tracker rates ``unimportant`` for the image's release is recorded
+    as a distribution NOT_AFFECTED disposition. Every other CRITICAL needs a
+    repository disposition ``NOT_AFFECTED`` or ``MITIGATED`` (the
+    ``ci/vulnerability_dispositions.json`` rules); a CRITICAL without one is a
+    violation. HIGH and UNKNOWN findings are reported with the number still
+    lacking a documented disposition, and never counted as passing. An
+    unreachable OSV or tracker is UNAVAILABLE, never clean.
     """
+    today = today or dt.datetime.now(dt.UTC).date()
     packages, unmapped = os_packages(documents)
     source = vulnerabilities.LockSource(
         f"sbom:{image}", "sbom", image, vulnerabilities.DEPLOYED
     )
     report: dict[str, Any] = {
-        "schema": "cap.os-vulnerability-report/v1",
+        "schema": "cap.os-vulnerability-report/v2",
         "image": image,
-        "policy": "REPORT_ONLY",
+        "policy": "CRITICAL_GATED",
         "os_packages": len(packages),
         "unmapped_purls": unmapped,
+        "violations": [],
     }
     try:
         hits = vulnerabilities.query_ids(sorted(packages), fetch)
         findings = vulnerabilities.resolve({p: [source] for p in packages}, hits, fetch)
+        debian = [f for f in findings if f.ecosystem.startswith("Debian:")]
+        triage: Mapping[str, Any] = tracker() if debian else {}
     except vulnerabilities.ScanUnavailable as error:
         report.update(status="UNAVAILABLE", error=str(error), findings=[])
         return report
+    for finding in debian:
+        finding.disposition = debian_triage(finding, triage)
+    critical = [
+        f for f in findings if f.severity == "CRITICAL" and f.disposition is None
+    ]
+    violations, _ = vulnerabilities.apply_policy(critical, dispositions, today)
+    critical_violations = [v for v in violations if "(CRITICAL," in v]
+    review = [
+        f
+        for f in findings
+        if f.severity in ("HIGH", "UNKNOWN") and f.disposition is None
+    ]
     report.update(
         status="SCANNED",
         affected_packages=len({(f.ecosystem, f.package) for f in findings}),
@@ -255,14 +354,19 @@ def os_vulnerability_report(
             for s in vulnerabilities.SEVERITIES
         },
         fixable=sum(1 for f in findings if f.fixed),
+        critical_unmitigated=len(critical_violations),
+        high_or_unknown_without_disposition=len(review),
+        violations=critical_violations,
         findings=[
             {
                 "id": f.id,
+                "aliases": f.aliases,
                 "ecosystem": f.ecosystem,
                 "package": f.package,
                 "version": f.version,
                 "severity": f.severity,
                 "fixed": f.fixed,
+                "disposition": f.disposition,
             }
             for f in findings
         ],
@@ -348,7 +452,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--os-report-out",
         type=Path,
-        help="also write a report-only OSV scan of the OS (deb/apk) packages",
+        help="also scan the OS (deb/apk) packages at OSV; an unmitigated Critical fails",
     )
     args = parser.parse_args(argv)
     try:
@@ -376,24 +480,43 @@ def main(argv: Sequence[str] | None = None) -> int:
             else f"lock coverage {summary['locked_packages_in_sbom']}/{summary['locked_packages']}"
         )
     )
+    os_status = 0
     if args.os_report_out:
+        try:
+            dispositions = vulnerabilities.load_dispositions(
+                (args.root / vulnerabilities.DISPOSITIONS).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError) as error:
+            print(
+                f"OS layer UNAVAILABLE: {vulnerabilities.DISPOSITIONS}: {error}",
+                file=sys.stderr,
+            )
+            return 2
         report = os_vulnerability_report(
-            args.image, documents, vulnerabilities.http_fetch
+            args.image, documents, vulnerabilities.http_fetch, dispositions
         )
         args.os_report_out.write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         counts = report.get("severity_counts", {})
         print(
-            f"{args.image}: OS layer {report['status']} (report-only): "
+            f"{args.image}: OS layer {report['status']} (Critical-gated): "
             f"{report['os_packages']} packages, {len(report['findings'])} findings "
             + ", ".join(f"{s} {n}" for s, n in counts.items())
             + f", {report.get('fixable', 0)} with a fixed version, "
-            f"{len(report['unmapped_purls'])} unmapped purls"
+            f"{len(report['unmapped_purls'])} unmapped purls; "
+            f"unmitigated Critical {report.get('critical_unmitigated', 'UNKNOWN')}, "
+            f"High/Unknown without disposition {report.get('high_or_unknown_without_disposition', 'UNKNOWN')}"
         )
+        for violation in report["violations"]:
+            print(f"VIOLATION {violation}", file=sys.stderr)
+        if report["status"] != "SCANNED":
+            os_status = 2
+        elif report["violations"]:
+            os_status = 1
     for problem in problems:
         print(f"PROBLEM {problem}", file=sys.stderr)
-    return 1 if problems else 0
+    return max(1 if problems else 0, os_status)
 
 
 if __name__ == "__main__":

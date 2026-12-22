@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import io
 import json
@@ -312,35 +313,159 @@ def test_os_packages_map_to_osv_distribution_ecosystems() -> None:
     assert unmapped == ["pkg:deb/ubuntu/odd@1?distro=ubuntu-24.04"]
 
 
-def test_os_report_lists_findings_without_gating() -> None:
+CRITICAL_VECTOR = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"  # 9.8
+HIGH_VECTOR = "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"  # 7.8
+TODAY = dt.date(2026, 12, 23)
+
+
+def osv(records: dict[str, tuple[str, str | None]]) -> Any:
+    """Fake OSV: source package -> (advisory id, CVSS vector or None)."""
+
     def fetch(url: str, body: dict[str, Any] | None) -> Any:
         if url.endswith("/querybatch"):
             assert body is not None
             return {
                 "results": [
-                    {"vulns": [{"id": "DEBIAN-CVE-2026-0001"}]}
-                    if q["package"]["name"] == "openssl"
+                    {"vulns": [{"id": records[q["package"]["name"]][0]}]}
+                    if q["package"]["name"] in records
                     else {}
                     for q in body["queries"]
                 ]
             }
+        vuln_id = url.rsplit("/", 1)[-1]
+        name, (_, vector) = next((n, r) for n, r in records.items() if r[0] == vuln_id)
+        ecosystem = "Debian:13" if vuln_id.startswith("DEBIAN-") else "Alpine:v3.22"
         return {
-            "id": "DEBIAN-CVE-2026-0001",
+            "id": vuln_id,
+            "aliases": [vuln_id.split("-", 1)[1]],
+            "severity": [{"type": "CVSS_V3", "score": vector}] if vector else [],
             "affected": [
                 {
-                    "package": {"ecosystem": "Debian:13", "name": "openssl"},
-                    "ranges": [{"events": [{"introduced": "0"}, {"fixed": "3.5.2-1"}]}],
+                    "package": {"ecosystem": ecosystem, "name": name},
+                    "ranges": [{"events": [{"introduced": "0"}, {"fixed": "9"}]}],
                 }
             ],
         }
 
+    return fetch
+
+
+def tracker(urgency: str) -> Any:
+    return lambda: {
+        "openssl": {"CVE-2026-0001": {"releases": {"trixie": {"urgency": urgency}}}}
+    }
+
+
+def disposition(status: str, review_by: str = "2027-01-31") -> dict[str, Any]:
+    return {
+        "id": "DEBIAN-CVE-2026-0001",
+        "ecosystem": "Debian:13",
+        "package": "openssl",
+        "versions": ["3.5.1-1"],
+        "status": status,
+        "justification": "reviewed",
+        "owner": "Yavuz",
+        "recorded_on": "2026-12-23",
+        "review_by": review_by,
+    }
+
+
+def test_os_critical_without_disposition_is_a_violation() -> None:
     report = os_vulnerability_report(
-        "demo-runtime", [spdx(("a", "1", DEB), ("b", "1", APK))], fetch
+        "demo-runtime",
+        [spdx(("libssl3t64", "3.5.1-1", DEB))],
+        osv({"openssl": ("DEBIAN-CVE-2026-0001", CRITICAL_VECTOR)}),
+        tracker=tracker("not yet assigned"),
+        today=TODAY,
     )
-    assert report["status"] == "SCANNED" and report["policy"] == "REPORT_ONLY"
-    assert report["os_packages"] == 2 and report["fixable"] == 1
+    assert report["status"] == "SCANNED" and report["policy"] == "CRITICAL_GATED"
+    assert report["severity_counts"]["CRITICAL"] == 1
+    assert report["critical_unmitigated"] == 1
+    assert "DEBIAN-CVE-2026-0001" in report["violations"][0]
+
+
+def test_debian_unimportant_is_a_distribution_not_affected() -> None:
+    report = os_vulnerability_report(
+        "demo-runtime",
+        [spdx(("libssl3t64", "3.5.1-1", DEB))],
+        osv({"openssl": ("DEBIAN-CVE-2026-0001", CRITICAL_VECTOR)}),
+        tracker=tracker("unimportant"),
+        today=TODAY,
+    )
+    assert report["violations"] == [] and report["critical_unmitigated"] == 0
+    triaged = report["findings"][0]["disposition"]
+    assert triaged["status"] == "NOT_AFFECTED"
+    assert triaged["source"] == "debian-security-tracker"
+
+
+@pytest.mark.parametrize(
+    ("status", "review_by", "violations"),
+    [
+        ("NOT_AFFECTED", "2027-01-31", 0),
+        ("MITIGATED", "2027-01-31", 0),
+        ("ACCEPTED_RISK", "2027-01-31", 1),
+        ("NOT_AFFECTED", "2026-12-01", 1),
+    ],
+)
+def test_repository_disposition_rules_apply_to_os_criticals(
+    status: str, review_by: str, violations: int
+) -> None:
+    report = os_vulnerability_report(
+        "demo-runtime",
+        [spdx(("libssl3t64", "3.5.1-1", DEB))],
+        osv({"openssl": ("DEBIAN-CVE-2026-0001", CRITICAL_VECTOR)}),
+        dispositions=[disposition(status, review_by)],
+        tracker=tracker("not yet assigned"),
+        today=TODAY,
+    )
+    assert len(report["violations"]) == violations
+
+
+def test_high_and_unknown_are_counted_never_passed_and_do_not_gate() -> None:
+    report = os_vulnerability_report(
+        "demo-runtime",
+        [spdx(("libssl3t64", "3.5.1-1", DEB), ("busybox", "1.37.0-r18", APK))],
+        osv(
+            {
+                "openssl": ("DEBIAN-CVE-2026-0001", HIGH_VECTOR),
+                "busybox": ("ALPINE-CVE-2026-0002", None),
+            }
+        ),
+        tracker=tracker("not yet assigned"),
+        today=TODAY,
+    )
+    assert report["severity_counts"]["HIGH"] == 1
     assert report["severity_counts"]["UNKNOWN"] == 1
-    assert report["findings"][0]["fixed"] == ["3.5.2-1"]
+    assert report["high_or_unknown_without_disposition"] == 2
+    assert report["violations"] == []
+
+
+def test_alpine_only_image_does_not_fetch_the_debian_tracker() -> None:
+    def unreachable() -> Any:
+        raise ScanUnavailable("tracker must not be fetched")
+
+    report = os_vulnerability_report(
+        "ingress",
+        [spdx(("busybox", "1.37.0-r18", APK))],
+        osv({"busybox": ("ALPINE-CVE-2026-0002", CRITICAL_VECTOR)}),
+        tracker=unreachable,
+        today=TODAY,
+    )
+    assert report["status"] == "SCANNED" and report["critical_unmitigated"] == 1
+
+
+def test_unreachable_tracker_is_unavailable_not_clean() -> None:
+    def unreachable() -> Any:
+        raise ScanUnavailable("offline")
+
+    report = os_vulnerability_report(
+        "demo-runtime",
+        [spdx(("libssl3t64", "3.5.1-1", DEB))],
+        osv({"openssl": ("DEBIAN-CVE-2026-0001", CRITICAL_VECTOR)}),
+        tracker=unreachable,
+        today=TODAY,
+    )
+    assert report["status"] == "UNAVAILABLE" and "critical_unmitigated" not in report
 
 
 def test_unreachable_osv_is_reported_unavailable_not_clean() -> None:

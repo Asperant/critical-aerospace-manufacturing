@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 2e62ea1b3fe1287f64965228e91d93f004b5d272c1ef9cbdc8700bfb28033354
+  sha256: 6f926a30241c45221738995c958408cb0192d626ed91c5159ada29095ab1860f
 requirements:
   FR-GOV-001:
     meta:
