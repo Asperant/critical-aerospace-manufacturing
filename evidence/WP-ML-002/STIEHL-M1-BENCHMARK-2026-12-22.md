@@ -1,7 +1,7 @@
 # WP-ML-002 Stiehl M1 benchmark
 
-**Run revision:** `a6609bd79a8e3bd81b3393c5eed6c414bf8053fa`  
-**Machine-readable results:** `STIEHL-M1-BENCHMARK-2026-12-22.json`  
+**Run revision:** `77b0d54d72be31a980f4c56e9735166b6368564b`
+**Machine-readable results:** `STIEHL-M1-BENCHMARK-2026-12-22.json`
 **Source:** [Mendeley Data, version 3](https://data.mendeley.com/datasets/zpxs87bjt8/3), DOI `10.17632/zpxs87bjt8.3`, CC BY 4.0. This is open experimental milling data, not aerospace-factory data.
 
 ## Frozen dataset and split
@@ -28,7 +28,7 @@ B2 improves PR-AUC at all three horizons. Calibration error is worse than B0 at 
 
 ## Package and reproduction
 
-The calibrated three-horizon ModelPackage round-tripped through `load_m1_model_package` with the expected digest. Model version: `m1-stiehl-v3-logistic-research-v1`; package SHA-256: `623ea305745938121a97d1f27035e446c6d7e3e32237306c6c968bc137c2db28`; model artifact SHA-256: `80cba3478854284ac5b5d7fc15b9e7954c3fe4166e3b6414723786ad0cd655ef`. The model manifest and artifact are retained under `/srv/ailab/workspaces/asrin/tmp/wp-ml002-stiehl-v3-a6609bd7/` and are not committed.
+The calibrated three-horizon ModelPackage round-tripped through `load_m1_model_package` with the expected digest. Model version: `m1-stiehl-v3-logistic-research-v1`; package SHA-256: `27019622a23742e6152056076db36da137b8b53bb2473061a77ac7e4e7203046`; model artifact SHA-256: `80cba3478854284ac5b5d7fc15b9e7954c3fe4166e3b6414723786ad0cd655ef`. The model manifest and artifact are retained under `/srv/ailab/workspaces/asrin/tmp/wp-ml002-stiehl-v3-77b0d54d/` and are not committed.
 
 Reproduction command (after downloading and extracting the pinned source archive):
 
@@ -38,7 +38,7 @@ cap-disk-tmp cap-heavy-run env PYTHONPATH=services/ai-intelligence/src \
   services/ai-intelligence/scripts/train_m1_stiehl_v3.py \
   --archive /srv/ailab/workspaces/asrin/tmp/milling-tool-wear-zpxs87bjt8-v3.zip \
   --extraction-root /srv/ailab/workspaces/asrin/tmp/milling-tool-wear-zpxs87bjt8-v3 \
-  --output-dir /srv/ailab/workspaces/asrin/tmp/wp-ml002-stiehl-v3-a6609bd7
+  --output-dir /srv/ailab/workspaces/asrin/tmp/wp-ml002-stiehl-v3-77b0d54d
 ```
 
 ## Limits

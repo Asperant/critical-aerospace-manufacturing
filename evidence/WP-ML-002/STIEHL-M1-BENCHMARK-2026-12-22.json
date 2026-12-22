@@ -1,5 +1,5 @@
 {
-  "code_revision": "a6609bd79a8e3bd81b3393c5eed6c414bf8053fa",
+  "code_revision": "77b0d54d72be31a980f4c56e9735166b6368564b",
   "dataset_version": "m1-stiehl-milling-v3:sha256:86b7729f4b618188d6ac4fb9d9545d810b9d192689901078735ab9d94798138a:filelist:a9d974cdadf6a00a847dd8ac05bd6ef65a08f927e32fa7356b3ae982f896b5cb",
   "decision_threshold": 0.5,
   "example_count": 6337,
@@ -9,7 +9,7 @@
   "model_package": {
     "model_artifact_sha256": "80cba3478854284ac5b5d7fc15b9e7954c3fe4166e3b6414723786ad0cd655ef",
     "model_version": "m1-stiehl-v3-logistic-research-v1",
-    "package_sha256": "623ea305745938121a97d1f27035e446c6d7e3e32237306c6c968bc137c2db28",
+    "package_sha256": "27019622a23742e6152056076db36da137b8b53bb2473061a77ac7e4e7203046",
     "target_count": 3
   },
   "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
