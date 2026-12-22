@@ -1858,3 +1858,6 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-137 — WP-RES-001 experiment runner and RunManifest binding
 
 `CHG-137` adds `tools/research_governance/experiment_runner.py` and versioned JSON schemas (`cap.experiment-definition/v1`, `cap.hardware-profile/v1`, `cap.run-manifest/v1`) binding `WP-RES-002` protocol-freeze/split/seed governance to `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable `RunManifest` emission with non-owner CLI invocation and `FINAL_TEST` isolation.
+## CHG-138 — isolated Core, Twin, Vision, and schedule-activation read identities (WP-SEC-002)
+
+`CHG-138` recovers the verified `WP-SEC-002` identity declarations (`cap-ai-core-reader`, `cap-simulator-history-vision-reader`, `cap-core-schedule-activation-facts-reader`, and `cap-ai-intelligence` `twin:scheduling-snapshot:read`) with ordered scope-removal barrier cleanly under canonical `CHG-138`.
