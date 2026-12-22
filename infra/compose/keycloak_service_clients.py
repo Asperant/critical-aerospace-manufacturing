@@ -327,7 +327,11 @@ def reconcile(
                 f"scope-removal prerequisite client {prerequisite_id} secret read-back failed"
             )
         expected_scopes = set(prerequisite_declared["optional_scopes"])
-        if realm.assigned(str(prerequisite["id"]), "optional") != expected_scopes:
+        assigned_optional = realm.assigned(str(prerequisite["id"]), "optional")
+        if (
+            not expected_scopes <= assigned_optional
+            or (assigned_optional & capability) != expected_scopes
+        ):
             raise ReconcileError(
                 f"scope-removal prerequisite client {prerequisite_id} scope read-back failed"
             )
