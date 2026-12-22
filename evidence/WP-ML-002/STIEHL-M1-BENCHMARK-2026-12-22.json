@@ -1,0 +1,210 @@
+{
+  "code_revision": "a6609bd79a8e3bd81b3393c5eed6c414bf8053fa",
+  "dataset_version": "m1-stiehl-milling-v3:sha256:86b7729f4b618188d6ac4fb9d9545d810b9d192689901078735ab9d94798138a:filelist:a9d974cdadf6a00a847dd8ac05bd6ef65a08f927e32fa7356b3ae982f896b5cb",
+  "decision_threshold": 0.5,
+  "example_count": 6337,
+  "false_alarm_rate_limit_per_milling_run": 0.1,
+  "feature_set_version": "m1-stiehl-force-sensor-summary-v1",
+  "label_definition_version": "m1-stiehl-vb-150um-contact-time-horizon-v1",
+  "model_package": {
+    "model_artifact_sha256": "80cba3478854284ac5b5d7fc15b9e7954c3fe4166e3b6414723786ad0cd655ef",
+    "model_version": "m1-stiehl-v3-logistic-research-v1",
+    "package_sha256": "623ea305745938121a97d1f27035e446c6d7e3e32237306c6c968bc137c2db28",
+    "target_count": 3
+  },
+  "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+  "reports": [
+    {
+      "candidate_minus_reference_brier_score": -0.0005521388434654023,
+      "candidate_minus_reference_pr_auc": 0.06874106754489528,
+      "candidate_status": "EVALUATED",
+      "candidate_test_metrics": {
+        "algorithm": "B2_LOGISTIC_CLASSIFIER",
+        "brier_score": 0.009699770258980788,
+        "calibration_error": 0.0068765664160401,
+        "censored_count": 13,
+        "exposure_unit": "milling_run",
+        "false_alarms_per_exposure_unit": 0.0,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 2106,
+        "partition": "TEST",
+        "positive_count": 22,
+        "pr_auc": 0.07907941340955693,
+        "precision_at_0_5": 0.0,
+        "recall_at_0_5": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.5454545454545454,
+        "sample_count": 2128,
+        "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-60s-v1"
+      },
+      "partition_counts": {
+        "TEST": {
+          "censored": 13,
+          "labeled": 2128,
+          "positive": 22
+        },
+        "TRAIN": {
+          "censored": 13,
+          "labeled": 2094,
+          "positive": 19
+        },
+        "VALIDATION": {
+          "censored": 26,
+          "labeled": 2063,
+          "positive": 12
+        }
+      },
+      "reference_test_metrics": {
+        "algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+        "brier_score": 0.01025190910244619,
+        "calibration_error": 0.004521574172950554,
+        "censored_count": 13,
+        "exposure_unit": "milling_run",
+        "false_alarms_per_exposure_unit": 0.0,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 2106,
+        "partition": "TEST",
+        "positive_count": 22,
+        "pr_auc": 0.010338345864661654,
+        "precision_at_0_5": 0.0,
+        "recall_at_0_5": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.0,
+        "sample_count": 2128,
+        "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-60s-v1"
+      },
+      "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-60s-v1"
+    },
+    {
+      "candidate_minus_reference_brier_score": -4.138476223065901e-05,
+      "candidate_minus_reference_pr_auc": 0.22721087880842217,
+      "candidate_status": "EVALUATED",
+      "candidate_test_metrics": {
+        "algorithm": "B2_LOGISTIC_CLASSIFIER",
+        "brier_score": 0.04797615200741563,
+        "calibration_error": 0.05202452112709123,
+        "censored_count": 57,
+        "exposure_unit": "milling_run",
+        "false_alarms_per_exposure_unit": 0.021717171717171718,
+        "mean_detected_event_lead_time_seconds": 139.34004000000002,
+        "negative_count": 1980,
+        "partition": "TEST",
+        "positive_count": 104,
+        "pr_auc": 0.2771149095185949,
+        "precision_at_0_5": 0.5274725274725275,
+        "recall_at_0_5": 0.46153846153846156,
+        "recall_at_false_alarm_rate_limit": 0.4807692307692308,
+        "sample_count": 2084,
+        "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-300s-v1"
+      },
+      "partition_counts": {
+        "TEST": {
+          "censored": 57,
+          "labeled": 2084,
+          "positive": 104
+        },
+        "TRAIN": {
+          "censored": 57,
+          "labeled": 2050,
+          "positive": 100
+        },
+        "VALIDATION": {
+          "censored": 115,
+          "labeled": 1974,
+          "positive": 50
+        }
+      },
+      "reference_test_metrics": {
+        "algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+        "brier_score": 0.04801753676964629,
+        "calibration_error": 0.02457475006174316,
+        "censored_count": 57,
+        "exposure_unit": "milling_run",
+        "false_alarms_per_exposure_unit": 0.0,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 1980,
+        "partition": "TEST",
+        "positive_count": 104,
+        "pr_auc": 0.04990403071017274,
+        "precision_at_0_5": 0.0,
+        "recall_at_0_5": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.0,
+        "sample_count": 2084,
+        "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-300s-v1"
+      },
+      "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-300s-v1"
+    },
+    {
+      "candidate_minus_reference_brier_score": -0.0721683671393092,
+      "candidate_minus_reference_pr_auc": 0.5517682399068633,
+      "candidate_status": "EVALUATED",
+      "candidate_test_metrics": {
+        "algorithm": "B2_LOGISTIC_CLASSIFIER",
+        "brier_score": 0.06661013509636816,
+        "calibration_error": 0.05463468020183084,
+        "censored_count": 165,
+        "exposure_unit": "milling_run",
+        "false_alarms_per_exposure_unit": 0.07766405779650813,
+        "mean_detected_event_lead_time_seconds": 480.25890764705974,
+        "negative_count": 1661,
+        "partition": "TEST",
+        "positive_count": 315,
+        "pr_auc": 0.7111811953724503,
+        "precision_at_0_5": 0.6783042394014963,
+        "recall_at_0_5": 0.8634920634920635,
+        "recall_at_false_alarm_rate_limit": 0.8698412698412699,
+        "sample_count": 1976,
+        "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-900s-v1"
+      },
+      "partition_counts": {
+        "TEST": {
+          "censored": 165,
+          "labeled": 1976,
+          "positive": 315
+        },
+        "TRAIN": {
+          "censored": 164,
+          "labeled": 1943,
+          "positive": 310
+        },
+        "VALIDATION": {
+          "censored": 328,
+          "labeled": 1761,
+          "positive": 159
+        }
+      },
+      "reference_test_metrics": {
+        "algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+        "brier_score": 0.13877850223567736,
+        "calibration_error": 0.06912334728841497,
+        "censored_count": 165,
+        "exposure_unit": "milling_run",
+        "false_alarms_per_exposure_unit": 0.0,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 1661,
+        "partition": "TEST",
+        "positive_count": 315,
+        "pr_auc": 0.15941295546558704,
+        "precision_at_0_5": 0.0,
+        "recall_at_0_5": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.0,
+        "sample_count": 1976,
+        "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-900s-v1"
+      },
+      "target_key": "degradation_event_within_horizon@m1-stiehl-vb-150um-900s-v1"
+    }
+  ],
+  "source_archive_sha256": "86b7729f4b618188d6ac4fb9d9545d810b9d192689901078735ab9d94798138a",
+  "source_doi": "10.17632/zpxs87bjt8.3",
+  "split_assignments": {
+    "10.17632/zpxs87bjt8.3:machine-1:tool-1": "TRAIN",
+    "10.17632/zpxs87bjt8.3:machine-1:tool-2": "VALIDATION",
+    "10.17632/zpxs87bjt8.3:machine-1:tool-3": "TEST",
+    "10.17632/zpxs87bjt8.3:machine-2:tool-4": "TRAIN",
+    "10.17632/zpxs87bjt8.3:machine-2:tool-5": "VALIDATION",
+    "10.17632/zpxs87bjt8.3:machine-2:tool-6": "TEST",
+    "10.17632/zpxs87bjt8.3:machine-3:tool-7": "TRAIN",
+    "10.17632/zpxs87bjt8.3:machine-3:tool-8": "VALIDATION",
+    "10.17632/zpxs87bjt8.3:machine-3:tool-9": "TEST"
+  },
+  "split_id": "m1-stiehl-tool-held-out-v1",
+  "split_manifest_sha256": "ba83d4c48ff82862b31a77fcbfa3edccbc7fad0514f568cab795ec97915c721a"
+}
