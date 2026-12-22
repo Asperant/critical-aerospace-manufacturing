@@ -20,6 +20,12 @@ from manufacturing_simulator.operations.facility import (
     StepExecution,
     scenario_config,
 )
+from manufacturing_simulator.operations.observation import (
+    PRIMARY_BRANCH,
+    ModelObservation,
+    ObservationScope,
+    ObservedEquipment,
+)
 from manufacturing_simulator.operations.physical import (
     MaintenanceActivity,
     PhysicalEquipment,
@@ -58,6 +64,7 @@ __all__ = [
     "EXECUTION_EDGES",
     "KINDS",
     "LOT_EDGES",
+    "PRIMARY_BRANCH",
     "EquipmentReport",
     "CoreComponentBindingV1",
     "CoreEquipmentBindingV1",
@@ -78,6 +85,9 @@ __all__ = [
     "LotSpec",
     "MaintenanceActivity",
     "MaintenanceSpec",
+    "ModelObservation",
+    "ObservationScope",
+    "ObservedEquipment",
     "OperationalFacility",
     "PhysicalEquipment",
     "PhysicalFacilityView",

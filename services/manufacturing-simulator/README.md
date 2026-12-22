@@ -133,3 +133,29 @@ The command creates the export inside that container's temporary filesystem. Cop
 an artifact to an approved evidence destination only after verifying its manifest,
 contract, exact canonical references and dataset eligibility; do not commit generated
 datasets to Git.
+
+## Model observation context (WP-SIM-006, CHG-145)
+
+A facility constructed with an `ObservationScope` numbers what it exposes. Without one
+it behaves as before and `observe` is refused.
+
+```python
+scope = ObservationScope(run_id, PRIMARY_BRANCH)  # both explicit, no default
+facility = OperationalFacility(config, provider=fifo(), observation=scope)
+...
+observation = facility.observe(kernel.status().now, TimeUnit.MICROSECOND)
+observation.observation_sequence, observation.equipment[0].local_revision
+```
+
+- `observation_sequence` orders observations of one world, run and branch, once per
+  applied event that changes what is shown. Reading and hidden health do not advance it.
+- A machine's `local_revision` is compared for equality only.
+- `planned_window_waiting` is a maintenance window that opened while the machine was busy.
+- Observe between events; a call from inside an event is refused.
+- Only `PRIMARY` is accepted. The model keeps no run registry, so the launcher must not
+  reuse a run id. Neither value authenticates or authorizes anything.
+- The Demo Lab (`_simulator_run`, `_quality_simulator`) and `scripts/demo_flow.py`
+  (`_run_simulator`) pass the fresh run id and `PRIMARY` they already create, and already
+  give to `physical_view`, as the scope. `physical_view` itself is unchanged.
+- The observation is a local value, not a registered or event contract. It has no Core
+  identity, revision, `maintenance_state` or timestamp.
