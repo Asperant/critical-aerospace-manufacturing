@@ -76,7 +76,7 @@ RUNTIME_LOCKS = (
         name="mlflow",
         requirements_in="infra/compose/mlflow/requirements.in",
         lock="infra/compose/mlflow/requirements.lock",
-        python_version="3.11",  # ghcr.io/mlflow/mlflow:v3.16.1 ships CPython 3.11
+        python_version="3.11",  # FROM python:3.11.x-slim (the CPython line of the upstream MLflow images)
         only_binary=True,
     ),
 )
