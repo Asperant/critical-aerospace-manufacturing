@@ -1,0 +1,73 @@
+{
+  "code_revision": "2f6a7e5e336d9af51314514a071d98881239991a",
+  "completed_at": "2026-12-22T17:41:24.279789+00:00",
+  "dataset_version": "sch-baselines-v1",
+  "environment_manifest_id": "env-eval-host-linux-x86_64",
+  "environment_manifest_sha256": "6507056e482f459fec5bd9d35eb574d5985896a6e0167f7e4954868b20dd5be8",
+  "error": null,
+  "executor_id": "scheduler-dispatch-baselines",
+  "experiment_definition_id": "exp-dep124-scheduler-cal-v1",
+  "experiment_definition_sha256": "96cfd45574a06f3751f27436730791150c1cb93fb5663b3eed5ef33ca8400d23",
+  "experiment_definition_version": "1.0.0",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513894912,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "058cb00ddfbcf2a02fc95d38bea2b9fce654fe7c750ad11ab56a69286f94dac1",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "lane": "baseline-scheduler",
+  "manifest_sha256": "543b3add3394d227fdea0c20261e440c4ca88cc4c3061a59501fc53965d6a1a1",
+  "outputs": {
+    "api_spend_usd": 0.0,
+    "artifact_files": [
+      "baseline-metrics.json"
+    ],
+    "baseline_category": "BASELINE",
+    "baseline_definition_id": "SCH-B1..SCH-B5",
+    "baseline_definition_version": "1.0.0",
+    "comparator_class": "BC-2 Operational Baseline / BC-3 Strong Baseline",
+    "dry_run": false,
+    "evidence_refs": [
+      {
+        "bytes": 1835,
+        "path": "baseline-metrics.json",
+        "sha256": "1d8cbcc29efddfc9e4368f2f9426b45630de2015984e8b3c8f2c901ef5721f16"
+      }
+    ],
+    "metric_results": {
+      "edd_max_tardiness_ticks": 82,
+      "fifo_mean_tardiness_ticks": 30.833333,
+      "fifo_on_time_rate": 0.25,
+      "policies_evaluated": 5,
+      "spt_mean_flow_ticks": 59.583333
+    },
+    "metrics_sha256": "1d8cbcc29efddfc9e4368f2f9426b45630de2015984e8b3c8f2c901ef5721f16",
+    "seeds_executed": [
+      101
+    ],
+    "tokens_used": 0
+  },
+  "partition": "CALIBRATION",
+  "protocol_freeze_id": "protocol-dep124-scheduler-cal-v1",
+  "protocol_freeze_version": "1.0.0",
+  "protocol_sha256": "64e56e62190feffa0df399742c320476311cecf4982a991ecded008b99479ffa",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "release_manifest_sha256": "06bbf5e35d74e92cbf541adae7f44ba9aa23380f26afe548c0a52d0e100658ac",
+  "run_id": "run-dep124-scheduler-cal-001",
+  "scenario_version": "synthetic-dispatch-queues@1.0.0",
+  "schema": "cap.run-manifest/v1",
+  "seed_set_id": "dep124-cal-seeds-v1",
+  "seeds": [
+    101
+  ],
+  "split_manifest_id": "split-dep124-scheduler-v1",
+  "started_at": "2026-12-22T17:41:24.213224+00:00",
+  "status": "SUCCEEDED",
+  "working_tree_clean": false
+}

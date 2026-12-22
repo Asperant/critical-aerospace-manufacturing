@@ -174,6 +174,14 @@ async def run() -> None:
     )
 
     async def observe_freshness() -> None:
+        # A supported operator rebuild may complete in a separate process. Keep
+        # the worker's in-memory health state aligned with the durable projection.
+        with connect() as connection, connection.transaction():
+            projector.state = projection_store.restore_projector(
+                connection,
+                world_id=settings.world_id,
+                branch_id=settings.branch_id,
+            ).state
         if not nc.is_connected:
             await asyncio.to_thread(freshness.observe, connected=False)
             return

@@ -34,6 +34,32 @@ schema and envelope boundary.
 The three `prediction.m*.json` registry fixtures are synthetic contract-test
 payloads. They are not model evaluation or factory evidence.
 
+## M2 Simulator v3 export validation (WP-ML-003)
+
+Validate an immutable export without training or rewriting its files:
+
+```bash
+PYTHONPATH=ci:services/ai-intelligence/src uv run --project ci --locked \
+  python services/ai-intelligence/scripts/validate_history_v3_export.py \
+  --export-dir /path/to/export
+```
+
+The JSON summary reports the current v3 schema result, exact manifest and event
+stream SHA-256 values, and each run's scenario, revision, world, run and branch
+bindings. Schema validity and M2 binding readiness are reported separately;
+`--require-m2-bindings` returns a nonzero status when binding gaps remain. This
+command does not assess nominal-work-profile readiness, training eligibility or
+dataset quality, and it does not modify the export.
+
+After a fresh export passes the M2 binding gate and its nominal-work profile
+matches that export's scenario and route revisions, the M2 history runner can
+optionally register its immutable packages as candidate Model Versions in MLflow
+with `--mlflow-register-candidates --mlflow-registry-name-prefix <name>`. This
+requires MLflow tracking to be configured. Registration is opt-in and records
+the exact run, package, dataset, split, export, and profile hashes. It assigns no
+stage or alias, and does not authorize promotion or deployment. Default training
+only logs run lineage and package artifacts.
+
 `ai_intelligence.tool_registry.ToolRegistry` loads the existing versioned
 `ai.tool-interface.v1` contract and binds its exact four tool identities to a
 fixed runtime catalog. Dispatch checks schema, identity/version, authority,

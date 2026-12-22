@@ -19,6 +19,11 @@
           "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
+          "family": "core.event-history",
+          "contract_type": "QUERY",
+          "authority_level": "Core retained event read for rebuildable projections; no database or mutation authority"
+        },
+        {
           "family": "core.simulator-identity-snapshot",
           "contract_type": "QUERY",
           "authority_level": "Core domain read; no command, approval or execution authority"
@@ -164,6 +169,11 @@
           "family": "automation.schedule-activation-approval-request",
           "contract_type": "ARTIFACT",
           "authority_level": "Approval request only; not a decision, active schedule or execution authority"
+        },
+        {
+          "family": "automation.workflow-history",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Automation workflow audit projection only; not Core canonical state, an approval, or authority to execute, approve or retry"
         }
       ]
     },
@@ -222,6 +232,11 @@
           "family": "vision.defect-cluster",
           "contract_type": "EVENT",
           "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority"
+        },
+        {
+          "family": "vision.inspection-observation-query",
+          "contract_type": "QUERY",
+          "authority_level": "READ_ONLY immutable Vision perception evidence; no image bytes, Oracle, Core mutation, disposition or label authority"
         }
       ]
     },
@@ -256,6 +271,11 @@
           "family": "hitl.approval-verification",
           "contract_type": "QUERY",
           "authority_level": "Read-only verified human quorum; not consumption or command execution"
+        },
+        {
+          "family": "hitl.schedule-approval-decision-query",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only exact-bound L3 approval facts for Core schedule activation; no mutation, consumption or protected action authority"
         }
       ]
     },

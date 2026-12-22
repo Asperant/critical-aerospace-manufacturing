@@ -1,0 +1,54 @@
+{
+  "baseline_definitions": [
+    "ML-M1-PRIOR-LOGISTIC-V1"
+  ],
+  "bindings": {
+    "experiment_definition_id": "exp-dep124-m1_history-dev-v1",
+    "seed_set_id": "dep124-dev-seeds-v1",
+    "split_manifest_id": "split-dep124-m1_history-v1"
+  },
+  "compute_budget": {
+    "cpu_seconds": 30
+  },
+  "dataset_versions": [
+    "m1-history-v2"
+  ],
+  "exclusions": [
+    "FINAL_TEST"
+  ],
+  "hard_gates": [
+    "final-partition-sealed",
+    "oracle-excluded"
+  ],
+  "hypotheses": [
+    "DEV/CAL baseline reproducibility for m1_history"
+  ],
+  "id": "protocol-dep124-m1_history-dev-v1",
+  "mpid": {
+    "brier_score": 0.05
+  },
+  "primary_metrics": [
+    "brier_score",
+    "pr_auc",
+    "calibration_error"
+  ],
+  "protocol_sha256": "4ee72114fbfd51a55ff1024e5985f35764b8d67439babd5efcd28f9e72afbe44",
+  "scenario_versions": [
+    "synthetic-rework@1.0.0"
+  ],
+  "schema": "cap.protocol-freeze/v1",
+  "secondary_metrics": [
+    "wall_clock_seconds"
+  ],
+  "seed_set_ids": [
+    "dep124-dev-seeds-v1"
+  ],
+  "state": "FROZEN",
+  "statistical_procedures": [
+    "deterministic-seed-aggregation"
+  ],
+  "stopping_rules": [
+    "fixed-seed-set"
+  ],
+  "version": "1.0.0"
+}

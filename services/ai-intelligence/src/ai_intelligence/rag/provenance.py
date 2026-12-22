@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from cap_rag_corpus_registry.records import (
     CorpusVersionRecord,
+    DocumentVersionRecord,
     KnowledgeChunkRecord,
 )
 
@@ -63,11 +64,30 @@ class CitationResolver:
         *,
         corpus: CorpusVersionRecord,
         canonical_chunks: Sequence[KnowledgeChunkRecord],
+        canonical_document_versions: Sequence[DocumentVersionRecord] = (),
+        retrieval_profile_ids: Sequence[str] = (),
     ) -> None:
         self._corpus = corpus
+        profiles = tuple(retrieval_profile_ids)
+        if any(not profile_id.strip() for profile_id in profiles):
+            raise RetrievalError("retrieval profile ids must not be blank")
+        if len(profiles) != len(set(profiles)):
+            raise RetrievalError("retrieval profile ids must be unique")
+        self._retrieval_profile_ids = frozenset(profiles)
         if not canonical_chunks:
             raise RetrievalError("citation resolver needs canonical chunk records")
         members = set(corpus.document_version_ids)
+        documents = {
+            version.document_version_id: version
+            for version in canonical_document_versions
+        }
+        if len(documents) != len(canonical_document_versions):
+            raise RetrievalError("canonical document-version ids must be unique")
+        if documents and set(documents) != members:
+            raise RetrievalError(
+                "canonical DocumentVersions must cover exact CorpusVersion membership"
+            )
+        self._documents: Mapping[str, DocumentVersionRecord] = documents
         by_id: dict[str, KnowledgeChunkRecord] = {}
         for chunk in canonical_chunks:
             if chunk.document_version_id not in members:
@@ -94,6 +114,20 @@ class CitationResolver:
             raise RetrievalError("canonical chunk lacks a citable source location")
         self._validate_payload(payload, chunk)
         return self._citation(chunk)
+
+    def resolve_document_version(
+        self, document_version_id: str
+    ) -> DocumentVersionRecord:
+        """Return the exact canonical DocumentVersion in this corpus snapshot."""
+        version = self._documents.get(document_version_id)
+        if version is None:
+            raise RetrievalError("DocumentVersion is outside exact CorpusVersion")
+        return version
+
+    def require_retrieval_profile(self, retrieval_profile_id: str) -> None:
+        """Require one profile identity explicitly bound to this citation context."""
+        if retrieval_profile_id not in self._retrieval_profile_ids:
+            raise RetrievalError("retrieval profile is not bound to citation context")
 
     def resolve_reference(self, citation: DocumentaryCitation) -> DocumentaryCitation:
         """Revalidate an RCA reference before accepting or rendering it."""

@@ -186,6 +186,60 @@ def test_optional_settings_are_applied_when_present() -> None:
     assert settings.cookie.same_site == "strict"
 
 
+def test_hitl_runtime_requires_exact_scope_and_composes_approval_routes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hitl_env = env(
+        OPERATIONS_BFF_HITL_URL="http://hitl-approval:8080",
+        OPERATIONS_BFF_HITL_WORLD_ID="WORLD-1",
+        OPERATIONS_BFF_HITL_RUN_ID="RUN-1",
+        OPERATIONS_BFF_HITL_BRANCH_ID="BRANCH-1",
+        OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE="<synthetic-key-file>",
+        CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET="synthetic-runtime-fixture",
+    )
+    settings = RuntimeSettings.from_environ(hitl_env)
+    assert settings.hitl_url == "http://hitl-approval:8080"
+    assert (settings.hitl_world_id, settings.hitl_run_id, settings.hitl_branch_id) == (
+        "WORLD-1",
+        "RUN-1",
+        "BRANCH-1",
+    )
+
+    class Signer:
+        def issue(self, **claims: Any) -> str:
+            del claims
+            return "signed"
+
+    class Credentials:
+        def access_token(self, *, audience: str, scope: str) -> str:
+            assert audience == "hitl-approval-service"
+            assert scope in {"hitl:approval:read", "hitl:approval:decide"}
+            return "token"
+
+    monkeypatch.setattr(composition, "hitl_read_credentials", Credentials)
+    monkeypatch.setattr(composition, "hitl_decide_credentials", Credentials)
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(404))
+    )
+    app = build_app(settings, http_client=client, actor_context_signer=Signer())
+    paths = {getattr(route, "path", None) for route in app.routes}
+    assert "/v1/approvals" in paths
+    assert "/v1/approvals/{approval_request_id}/decision" in paths
+
+
+def test_hitl_runtime_rejects_incomplete_world_run_branch_binding() -> None:
+    partial = env(
+        OPERATIONS_BFF_HITL_URL="http://hitl-approval:8080",
+        OPERATIONS_BFF_HITL_WORLD_ID="WORLD-1",
+    )
+    with pytest.raises(ConfigurationError) as caught:
+        RuntimeSettings.from_environ(partial)
+    assert any("OPERATIONS_BFF_HITL_RUN_ID" in item for item in caught.value.problems)
+    assert any(
+        "OPERATIONS_BFF_HITL_BRANCH_ID" in item for item in caught.value.problems
+    )
+
+
 def test_entrypoint_fails_fast_and_builds_from_the_process_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

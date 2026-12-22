@@ -8,6 +8,7 @@ Queries and commands are not wired.
 from __future__ import annotations
 
 import os
+import re
 import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -242,6 +243,7 @@ def _add_approval_center_routes(
             limit=limit,
             cursor=cursor,
             actor=derive_actor_context(auth.session, None),
+            authenticated=auth,
             correlation_id=correlation_id_of(request),
         )
         return JSONResponse(
@@ -259,6 +261,7 @@ def _add_approval_center_routes(
             limit=1,
             cursor=None,
             actor=derive_actor_context(auth.session, None),
+            authenticated=auth,
             correlation_id=correlation_id_of(request),
         )
         return JSONResponse(
@@ -284,14 +287,24 @@ def _add_approval_center_routes(
         if set(payload) != {
             "contract_version",
             "decision",
+            "request_revision",
+            "binding_sha256",
             "expected_revision",
             "policy_version",
             "idempotency_key",
-            "rejection_reason",
+            "reason",
         }:
             raise BadRequest("Decision request fields are missing or unknown")
         if payload["contract_version"] != "bff.approval-decision.v1":
             raise BadRequest("Unsupported decision contract version")
+        if (
+            not isinstance(payload["request_revision"], int)
+            or isinstance(payload["request_revision"], bool)
+            or payload["request_revision"] != 1
+            or not isinstance(payload["binding_sha256"], str)
+            or re.fullmatch(r"[0-9a-f]{64}", payload["binding_sha256"]) is None
+        ):
+            raise BadRequest("Request revision or binding digest is invalid")
         if not all(
             isinstance(payload[k], str) and payload[k].strip()
             for k in (
@@ -299,24 +312,25 @@ def _add_approval_center_routes(
                 "expected_revision",
                 "policy_version",
                 "idempotency_key",
+                "reason",
             )
         ):
             raise BadRequest(
-                "Decision, expected_revision, policy_version and idempotency_key are required"
+                "Exact decision binding and a decision reason are required"
             )
         if payload["decision"] not in {"APPROVE", "REJECT"}:
             raise BadRequest("decision must be APPROVE or REJECT")
-        reason = payload["rejection_reason"]
-        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
-            raise BadRequest("rejection_reason must be null or nonblank text")
         decision = ApprovalDecision(
             approval_request_id=approval_request_id,
             decision=payload["decision"],
+            request_revision=payload["request_revision"],
+            binding_sha256=payload["binding_sha256"],
             expected_revision=payload["expected_revision"],
             policy_version=payload["policy_version"],
             idempotency_key=payload["idempotency_key"],
-            rejection_reason=reason,
+            reason=payload["reason"],
             actor=derive_actor_context(auth.session, None),
+            authenticated=auth,
             correlation_id=correlation_id_of(request),
             decided_at=clock(),
         )

@@ -2611,10 +2611,10 @@ DEP-124:
   need_by: "M5 (S10)"   # sprint 10
   fallback: null
   unblock_evidence: "baselines executed on DEV/CAL partitions"
-  precise_requirement: null
+  precise_requirement: "Satisfied for WP-RES-006 START by CHG-144 (evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md): tools/research_governance/baseline_runner.py and schemas/baseline-run.v1.schema.json emit schema- and SHA-256-verified RunManifest + BaselineRun (cap.baseline-run/v1) records across genuine DEVELOPMENT and CALIBRATION partitions for scheduler-dispatch-baselines (SCH-B1..SCH-B5), ai-triage-baseline (AI-TRIAGE-B1), and m1-history-baselines (ML-M1-PRIOR-LOGISTIC-V1) with measured metrics and resource usage while keeping FINAL_TEST sealed and Oracle data excluded. Upstream M5 MILESTONE_EXIT data gates (DEP-121, DEP-122, DEP-123) remain independently gated."
   risk_class: DR-7
   source: "Item 66 #83, #110"
-  status: NOT_READY
+  status: READY
 DEP-125:
   predecessor: {node: DN-RES-BASELINES, owner: "Asrın"}
   successor: {node: DN-RES-HARNESS, owner: "Yavuz"}
@@ -3891,7 +3891,7 @@ For original window labels Sx–Sy, Mx/My and Mx→My, the already-published §1
 | DEP-121 | DN-RES-DATASCEN at MILESTONE_EXIT | DN-SIM-SYNTH: Synthetic operational data / generated history (ScenarioInstances); EVALUATION_READY; evaluation-ready scenarios/data with partitions | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-122 | DN-RES-DATASCEN at MILESTONE_EXIT | DN-VIS-SPLIT: Vision DatasetVersion / SplitManifest; EVALUATION_READY; Vision splits evaluation-ready | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-123 | DN-RES-DATASCEN at MILESTONE_EXIT | DN-RAG-CORPUS: Documentary corpus (DocumentVersion/CorpusVersion); EVALUATION_READY; governed RCA case set + corpus | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
-| DEP-124 | DN-RES-BASELINES at START | DN-RES-DATASCEN: Evaluation datasets / scenario families (DEV/CAL/FINAL partitions); EVALUATION_READY; baselines executed on DEV/CAL partitions | Existing DATA planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
+| DEP-124 | DN-RES-BASELINES at START | DN-RES-DATASCEN: Evaluation datasets / scenario families (DEV/CAL/FINAL partitions); EVALUATION_READY; baselines executed on DEV/CAL partitions | Bound to `evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md` (CHG-144): six DEV and CALIBRATION `cap.baseline-run/v1` and `cap.run-manifest/v1` runs executed for Scheduler SCH-B1..SCH-B5, AI triage, and M1 prior/logistic baselines with zero `FINAL_TEST` access; unblocks `WP-RES-006` START while `DEP-121..123` MILESTONE_EXIT gates remain independent. |
 | DEP-125 | DN-RES-HARNESS at INTEGRATION | DN-RES-BASELINES: Baselines (RCA-B*, scheduler/Vision/ML baselines, BaselineRuns); EVALUATION_READY; harness reproduces baseline numbers | Existing EVIDENCE planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-126 | DN-RES-HARNESS at INTEGRATION | DN-PLAT-RUNNER: Experiment runner (manifest binding, BenchmarkRun registry); COMPONENT_READY; harness runs through experiment runner | Existing CAPABILITY planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |
 | DEP-127 | DN-RES-CALIB at FREEZE | DN-RES-HARNESS: Evaluation harnesses (per lane); EVALUATION_READY; calibration on CAL partition recorded | Existing EVIDENCE planning predicate is explicit; exact implementation version/fields are not yet produced. Consumer must bind them before READY (DOR-WP-04); null is not satisfied evidence. |

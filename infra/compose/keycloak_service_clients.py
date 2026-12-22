@@ -75,6 +75,27 @@ def load(path: Path) -> dict[str, Any]:
             raise ReconcileError(
                 f"{client['client_id']} excludes a declared capability scope"
             )
+    clients_by_id = {client["client_id"]: client for client in declaration["clients"]}
+    if len(clients_by_id) != len(declaration["clients"]):
+        raise ReconcileError("a service client is declared twice")
+    for client in declaration["clients"]:
+        barrier = client.get("remove_optional_scopes_after_verified")
+        if barrier is None:
+            continue
+        prerequisite = clients_by_id.get(str(barrier.get("client_id", "")))
+        removals = set(barrier.get("scopes", []))
+        if prerequisite is None or not removals:
+            raise ReconcileError(
+                f"{client['client_id']} has an invalid scope-removal barrier"
+            )
+        if not removals <= set(prerequisite["optional_scopes"]):
+            raise ReconcileError(
+                f"{client['client_id']} removal barrier is not granted to its verified client"
+            )
+        if removals & set(client["optional_scopes"]):
+            raise ReconcileError(
+                f"{client['client_id']} cannot remove a scope it still requests"
+            )
     return declaration
 
 
@@ -275,6 +296,65 @@ def reconcile(
         if remaining_excluded:
             raise ReconcileError(
                 f"client {client_id}: excluded default scopes remain {sorted(remaining_excluded)}"
+            )
+    # Remove only explicitly declared legacy grants, after every declared client,
+    # secret and required optional scope has been reconciled and read back above.
+    for declared in declaration["clients"]:
+        barrier = declared.get("remove_optional_scopes_after_verified")
+        if barrier is None:
+            continue
+        prerequisite_id = str(barrier["client_id"])
+        prerequisite_declared = next(
+            client
+            for client in declaration["clients"]
+            if client["client_id"] == prerequisite_id
+        )
+        prerequisite = realm.client(prerequisite_id)
+        if prerequisite is None or client_problems(prerequisite):
+            raise ReconcileError(
+                f"scope-removal prerequisite client {prerequisite_id} is not verified"
+            )
+        prerequisite_secret = environ.get(prerequisite_declared["secret_env"], "")
+        live_secret = realm.call(
+            realm.url(f"/clients/{prerequisite['id']}/client-secret")
+        )
+        if (
+            not prerequisite_secret
+            or not isinstance(live_secret, dict)
+            or live_secret.get("value") != prerequisite_secret
+        ):
+            raise ReconcileError(
+                f"scope-removal prerequisite client {prerequisite_id} secret read-back failed"
+            )
+        expected_scopes = set(prerequisite_declared["optional_scopes"])
+        assigned_optional = realm.assigned(str(prerequisite["id"]), "optional")
+        if (
+            not expected_scopes <= assigned_optional
+            or (assigned_optional & capability) != expected_scopes
+        ):
+            raise ReconcileError(
+                f"scope-removal prerequisite client {prerequisite_id} scope read-back failed"
+            )
+        source = realm.client(str(declared["client_id"]))
+        if source is None:
+            raise ReconcileError(
+                f"scope-removal source client {declared['client_id']} is absent"
+            )
+        for name in barrier["scopes"]:
+            if name not in realm.assigned(str(source["id"]), "optional"):
+                continue
+            scope_id = live_scopes[name]["id"]
+            realm.call(
+                realm.url(f"/clients/{source['id']}/optional-client-scopes/{scope_id}"),
+                method="DELETE",
+            )
+            changes.append(
+                f"client {declared['client_id']} removed optional {name} after {prerequisite_id} read-back"
+            )
+        remaining = realm.assigned(str(source["id"]), "optional")
+        if set(barrier["scopes"]) & remaining:
+            raise ReconcileError(
+                f"client {declared['client_id']}: retired optional scope remains after read-back"
             )
     return changes
 

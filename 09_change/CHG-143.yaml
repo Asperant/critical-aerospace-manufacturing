@@ -1,0 +1,19 @@
+CHG-143:
+  title: Quote ACTIVE status literal in excluded-lot Core facility binding query (WP-SIM-007)
+  trigger: Post-merge main t1-integration failed with psycopg.errors.UndefinedColumn column "active" does not exist in demo-simulator-producer capture_core_facility_bindings_v1.
+  reason: Quote h.status='ACTIVE' in the excluded-lot SQL query branch of capture_core_facility_bindings_v1 and verify the quoted literal in unit tests so real PostgreSQL startup succeeds.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-075
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Immediate CI/integration blocker fix for PR #633 regression within Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Preserves synthetic history lot exclusion and CORE_BINDING_IDENTITIES_MISMATCH semantics.
+  affected_requirements: [FR-SIM-007]
+  affected_architecture: [NONE]
