@@ -21,7 +21,7 @@ dependencies = [
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
     "vision-service",
-    "ai-intelligence",
+    "ai-intelligence[ml-m1-hdf5]",
     "operations-bff",
     "ruff==0.7.4",
     "pyright==1.1.389",
