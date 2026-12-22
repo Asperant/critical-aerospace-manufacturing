@@ -297,6 +297,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "hitl.approval-request.v1",
         "hitl.approval-requests.v1",
         "hitl.approval-verification.v2",
+        "hitl.schedule-approval-decision-query.v1",
         "scheduler.recovery-plan.v1",
         "scheduler.schedule-validation-evidence.v1",
         "security.actor-context.v1",

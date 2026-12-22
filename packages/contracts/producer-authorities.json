@@ -3,7 +3,7 @@
   "producers": [
     {
       "producer": "manufacturing-core",
-      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "semantic_owner": "Asrın Dündar",
       "source_roots": [
         "services/manufacturing-core/contracts/"
       ],
@@ -82,7 +82,7 @@
     },
     {
       "producer": "ai-intelligence",
-      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "semantic_owner": "Asrın Dündar",
       "source_roots": [
         "services/ai-intelligence/contracts/"
       ],
@@ -203,7 +203,7 @@
     },
     {
       "producer": "vision-service",
-      "semantic_owner": "Selman \u00d6zdemir",
+      "semantic_owner": "Selman Özdemir",
       "source_roots": [
         "services/vision-service/contracts/"
       ],
@@ -227,7 +227,7 @@
     },
     {
       "producer": "hitl-approval-service",
-      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "semantic_owner": "Asrın Dündar",
       "source_roots": [
         "packages/approval-audit/contracts/"
       ],
@@ -256,12 +256,17 @@
           "family": "hitl.approval-verification",
           "contract_type": "QUERY",
           "authority_level": "Read-only verified human quorum; not consumption or command execution"
+        },
+        {
+          "family": "hitl.schedule-approval-decision-query",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only exact-bound L3 approval facts for Core schedule activation; no mutation, consumption or protected action authority"
         }
       ]
     },
     {
       "producer": "operations-bff",
-      "semantic_owner": "Yavuz G\u00fcm\u00fc\u015f",
+      "semantic_owner": "Yavuz Gümüş",
       "source_roots": [
         "services/operations-bff/contracts/"
       ],
