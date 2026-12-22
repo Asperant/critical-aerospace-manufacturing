@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Any, cast
 
 import pytest
 from manufacturing_core.event_history_v1 import (
@@ -16,7 +17,9 @@ from pydantic import ValidationError
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
 
 
-def _request(*, cursor=None, limit=2):
+def _request(
+    *, cursor: EventHistoryCursorV1 | None = None, limit: int = 2
+) -> EventHistoryRequestV1:
     return EventHistoryRequestV1(
         contract_version="core.event-history.v1",
         world_id="world-a",
@@ -153,7 +156,7 @@ def test_first_page_captures_boundary_and_preserves_original_event():
         rows=[_record(1, event=event), _record(2), _record(3)],
     )
 
-    page = EventHistoryQueryV1(connection).read(_request())
+    page = cast(dict[str, Any], EventHistoryQueryV1(connection).read(_request()))
 
     assert [row["outbox_id"] for row in page["records"]] == [
         "outbox-1",
@@ -185,7 +188,9 @@ def test_continuation_uses_original_boundary_and_ends_without_new_cursor():
     )
     connection = _Connection(rows=[_record(2), _record(3)])
 
-    page = EventHistoryQueryV1(connection).read(_request(cursor=cursor))
+    page = cast(
+        dict[str, Any], EventHistoryQueryV1(connection).read(_request(cursor=cursor))
+    )
 
     assert [row["outbox_id"] for row in page["records"]] == [
         "outbox-2",
@@ -199,7 +204,7 @@ def test_continuation_uses_original_boundary_and_ends_without_new_cursor():
 
 
 def test_empty_history_returns_empty_page_with_no_boundary():
-    page = EventHistoryQueryV1(_Connection()).read(_request())
+    page = cast(dict[str, Any], EventHistoryQueryV1(_Connection()).read(_request()))
 
     assert page["records"] == []
     assert page["has_more"] is False
@@ -212,7 +217,7 @@ def test_partial_replay_starts_after_retained_event_identity():
     request = _request()
     request = request.model_copy(update={"after_event_id": "event-1"})
 
-    page = EventHistoryQueryV1(connection).read(request)
+    page = cast(dict[str, Any], EventHistoryQueryV1(connection).read(request))
 
     assert [row["outbox_id"] for row in page["records"]] == [
         "outbox-2",

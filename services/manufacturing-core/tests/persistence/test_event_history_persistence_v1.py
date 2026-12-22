@@ -1,22 +1,24 @@
 """Read-only event-history pages against Core's retained PostgreSQL outbox."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 import pytest
 from conftest import Database
 from manufacturing_core.event_history_v1 import (
+    EventHistoryCursorV1,
     EventHistoryQueryV1,
     EventHistoryRequestV1,
 )
 from psycopg import Connection
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 
 pytestmark = pytest.mark.integration
 
 
 def _insert_event(
-    connection: Connection,
+    connection: Connection[Any],
     *,
     event_id: str,
     outbox_id: str,
@@ -65,7 +67,9 @@ def test_history_pages_keep_boundary_and_exact_carried_run_branch_scope(
     database: Database,
 ) -> None:
     base = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
-    with Connection.connect(database.runtime_dsn, row_factory=dict_row) as connection:
+    with Connection[DictRow].connect(
+        database.runtime_dsn, row_factory=dict_row
+    ) as connection:
         with connection.transaction():
             _insert_event(
                 connection,
@@ -90,18 +94,21 @@ def test_history_pages_keep_boundary_and_exact_carried_run_branch_scope(
                 branch_id="other-branch",
             )
 
-        first = EventHistoryQueryV1(connection).read(
-            EventHistoryRequestV1(
-                contract_version="core.event-history.v1",
-                world_id="WORLD-HISTORY",
-                simulation_run_id="run-history",
-                branch_id="branch-history",
-                limit=1,
-            )
+        first = cast(
+            dict[str, Any],
+            EventHistoryQueryV1(connection).read(
+                EventHistoryRequestV1(
+                    contract_version="core.event-history.v1",
+                    world_id="WORLD-HISTORY",
+                    simulation_run_id="run-history",
+                    branch_id="branch-history",
+                    limit=1,
+                )
+            ),
         )
         assert [row["event"]["event_id"] for row in first["records"]] == ["event-1"]
         assert first["has_more"] is True
-        cursor = first["next_cursor"]
+        cursor = EventHistoryCursorV1.model_validate(first["next_cursor"])
 
         with connection.transaction():
             _insert_event(
@@ -111,15 +118,18 @@ def test_history_pages_keep_boundary_and_exact_carried_run_branch_scope(
                 created_at=base + timedelta(seconds=3),
             )
 
-        second = EventHistoryQueryV1(connection).read(
-            EventHistoryRequestV1(
-                contract_version="core.event-history.v1",
-                world_id="WORLD-HISTORY",
-                simulation_run_id="run-history",
-                branch_id="branch-history",
-                limit=1,
-                cursor=cursor,
-            )
+        second = cast(
+            dict[str, Any],
+            EventHistoryQueryV1(connection).read(
+                EventHistoryRequestV1(
+                    contract_version="core.event-history.v1",
+                    world_id="WORLD-HISTORY",
+                    simulation_run_id="run-history",
+                    branch_id="branch-history",
+                    limit=1,
+                    cursor=cursor,
+                )
+            ),
         )
         assert [row["event"]["event_id"] for row in second["records"]] == ["event-2"]
         assert second["has_more"] is False

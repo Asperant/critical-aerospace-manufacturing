@@ -31,10 +31,8 @@ class EventHistoryKeyV1(BaseModel):
 
     @model_validator(mode="after")
     def utc_timestamp(self) -> Self:
-        if (
-            self.created_at.utcoffset() is None
-            or self.created_at.utcoffset().total_seconds() != 0
-        ):
+        offset = self.created_at.utcoffset()
+        if offset is None or offset.total_seconds() != 0:
             raise ValueError("created_at must be UTC")
         return self
 
