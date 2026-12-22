@@ -18,7 +18,9 @@ DECISION_ID = "00000000-0000-4000-8000-000000000042"
 
 
 class _Principal:
-    def __init__(self, client_id: str = CLIENT, scopes: frozenset[str] = frozenset({SCOPE})) -> None:
+    def __init__(
+        self, client_id: str = CLIENT, scopes: frozenset[str] = frozenset({SCOPE})
+    ) -> None:
         self.client_id = client_id
         self.scopes = scopes
 
@@ -38,7 +40,9 @@ class _Verifier:
 
 
 class _Rows:
-    def __init__(self, rows: list[tuple[object, ...]], one: tuple[object, ...] | None = None) -> None:
+    def __init__(
+        self, rows: list[tuple[object, ...]], one: tuple[object, ...] | None = None
+    ) -> None:
         self.rows = rows
         self.one = one
 
@@ -114,9 +118,7 @@ def _app(
     request_row, record, expires = _fixtures()
     request_row = (*request_row[:1], requester_id, *request_row[2:])
     persisted_decisions = (
-        [(record, "decision-key")]
-        if decision_records is None
-        else decision_records
+        [(record, "decision-key")] if decision_records is None else decision_records
     )
 
     class _Store:
@@ -153,7 +155,9 @@ def _app(
 def _get(app: object, expires: datetime, **overrides: str):
     async def send():
         transport = httpx.ASGITransport(app=app)  # type: ignore[arg-type]
-        async with httpx.AsyncClient(transport=transport, base_url="http://hitl") as client:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://hitl"
+        ) as client:
             params = {
                 "proposal_id": "proposal-7",
                 "proposal_revision": "proposal-rev-7",
@@ -208,9 +212,7 @@ def test_core_reader_rejects_mismatched_schedule_revision(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     app, expires = _app(monkeypatch, _Principal())
-    response = _get(
-        app, expires, schedule_revision="stale-revision"
-    )
+    response = _get(app, expires, schedule_revision="stale-revision")
     assert response.status_code == 404
 
 
@@ -230,9 +232,7 @@ def test_core_reader_rejects_other_exact_binding_fields(
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize(
-    "case", ["consumed", "missing", "duplicate", "self-approval"]
-)
+@pytest.mark.parametrize("case", ["consumed", "missing", "duplicate", "self-approval"])
 def test_core_reader_rejects_consumed_missing_duplicate_or_self_approval(
     monkeypatch: pytest.MonkeyPatch,
     case: str,

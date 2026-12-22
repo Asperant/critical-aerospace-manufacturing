@@ -391,9 +391,7 @@ def create_app(
         )
         return _validate_response(request_response_schema, response)
 
-    @app.get(
-        "/internal/v1/schedule-approval-decision-facts/{approval_request_id}"
-    )
+    @app.get("/internal/v1/schedule-approval-decision-facts/{approval_request_id}")
     async def read_schedule_approval_decision_facts(
         approval_request_id: str,
         expires_at: datetime,
