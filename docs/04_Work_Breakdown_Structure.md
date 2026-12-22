@@ -2732,9 +2732,9 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - uncertainty fields in contract
 
 **Major tasks.**
-- implement calibration on CAL partition
+- implement calibration on the disjoint CAL partition; keep VALIDATION for model selection/tuning and preserve CHG-090 M1 v1 as legacy
 - evaluate calibration quality separately from discrimination
-- bind calibration artifact to ModelPackage
+- evaluate discrimination and calibration quality on TEST; bind CAL and TEST lineage to ModelPackage v2
 
 **Verification work (03 planned families).** BENCH-ML-M1-001, BENCH-ML-M2-001, BENCH-ML-M3-001
 

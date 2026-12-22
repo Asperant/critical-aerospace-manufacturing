@@ -187,7 +187,7 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_rebuild.py -q -p pytest_quarantine
 
       - name: M1 predictive model contract tests (WP-ML-002)
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py services/ai-intelligence/tests/test_m1_history.py -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py services/ai-intelligence/tests/test_m1_history.py services/ai-intelligence/tests/test_partition_protocol.py -q -p pytest_quarantine
 
       - name: M1 model package serving tests (WP-ML-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_model_package_serving.py -q -p pytest_quarantine
