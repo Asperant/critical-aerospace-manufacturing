@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass, is_dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -93,12 +93,24 @@ class CoreFacilityBindingsV1:
     components: tuple[CoreComponentBindingV1, ...]
 
 
+def _normalize_excluded_lot_ids(
+    exclude_lot_ids: Collection[str],
+) -> tuple[str, ...]:
+    normalized: list[str] = []
+    for item in exclude_lot_ids:
+        if not isinstance(item, str) or not item.strip():
+            raise PhysicalStateStoreError("CORE_BINDING_FILTER_INVALID")
+        normalized.append(item.strip())
+    return tuple(sorted(set(normalized)))
+
+
 def capture_core_facility_bindings_v1(
     connection: object,
     *,
     world_id: str,
     simulation_run_id: str,
     branch_id: str,
+    exclude_lot_ids: Collection[str] = (),
 ) -> CoreFacilityBindingsV1:
     """Capture exact read-only Core identities/revisions for one configured world.
 
@@ -113,37 +125,79 @@ def capture_core_facility_bindings_v1(
         raise PhysicalStateStoreError("CORE_BINDING_CONTEXT_INCOMPLETE")
     if not hasattr(connection, "execute"):
         raise PhysicalStateStoreError("DATABASE_CONNECTION_REQUIRED")
+    excluded = _normalize_excluded_lot_ids(exclude_lot_ids)
     try:
-        lot_rows = connection.execute(  # type: ignore[attr-defined]
-            "SELECT l.id AS lot_id, l.revision AS core_revision, o.id AS order_id, "
-            "o.revision AS order_revision, o.route_id, "
-            "COALESCE((SELECT array_agg(h.id ORDER BY h.placed_at, h.id) "
-            "FROM core.material_hold h WHERE h.lot_id=l.id AND h.status='ACTIVE'), "
-            "ARRAY[]::text[]) AS active_hold_ids "
-            "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id "
-            "ORDER BY l.id"
-        ).fetchall()
-        route_rows = connection.execute(  # type: ignore[attr-defined]
-            "SELECT DISTINCT r.id AS route_id, r.revision AS route_revision, "
-            "v.id AS visit_id, v.revision AS visit_revision, v.position, "
-            "v.operation_class_id, v.equipment_id "
-            "FROM core.manufacturing_route r "
-            "LEFT JOIN core.route_visit v ON v.route_id=r.id "
-            "WHERE EXISTS (SELECT 1 FROM core.production_order o "
-            "JOIN core.lot l ON l.order_id=o.id WHERE o.route_id=r.id) "
-            "ORDER BY r.id, v.position"
-        ).fetchall()
-        equipment_rows = connection.execute(  # type: ignore[attr-defined]
-            "SELECT DISTINCT e.id AS equipment_id, e.revision AS core_revision "
-            "FROM core.equipment e JOIN core.route_visit v ON v.equipment_id=e.id "
-            "WHERE EXISTS (SELECT 1 FROM core.production_order o "
-            "JOIN core.lot l ON l.order_id=o.id WHERE o.route_id=v.route_id) "
-            "ORDER BY e.id"
-        ).fetchall()
-        component_rows = connection.execute(  # type: ignore[attr-defined]
-            "SELECT c.id AS component_id, c.revision AS core_revision, c.lot_id "
-            "FROM core.serialized_component c ORDER BY c.lot_id, c.id"
-        ).fetchall()
+        if excluded:
+            excluded_param = (list(excluded),)
+            lot_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT l.id AS lot_id, l.revision AS core_revision, o.id AS order_id, "
+                "o.revision AS order_revision, o.route_id, "
+                "COALESCE((SELECT array_agg(h.id ORDER BY h.placed_at, h.id) "
+                "FROM core.material_hold h WHERE h.lot_id=l.id AND h.status=ACTIVE), "
+                "ARRAY[]::text[]) AS active_hold_ids "
+                "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id "
+                "WHERE NOT (l.id = ANY(%s)) "
+                "ORDER BY l.id",
+                excluded_param,
+            ).fetchall()
+            route_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT DISTINCT r.id AS route_id, r.revision AS route_revision, "
+                "v.id AS visit_id, v.revision AS visit_revision, v.position, "
+                "v.operation_class_id, v.equipment_id "
+                "FROM core.manufacturing_route r "
+                "LEFT JOIN core.route_visit v ON v.route_id=r.id "
+                "WHERE EXISTS (SELECT 1 FROM core.production_order o "
+                "JOIN core.lot l ON l.order_id=o.id "
+                "WHERE o.route_id=r.id AND NOT (l.id = ANY(%s))) "
+                "ORDER BY r.id, v.position",
+                excluded_param,
+            ).fetchall()
+            equipment_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT DISTINCT e.id AS equipment_id, e.revision AS core_revision "
+                "FROM core.equipment e JOIN core.route_visit v ON v.equipment_id=e.id "
+                "WHERE EXISTS (SELECT 1 FROM core.production_order o "
+                "JOIN core.lot l ON l.order_id=o.id "
+                "WHERE o.route_id=v.route_id AND NOT (l.id = ANY(%s))) "
+                "ORDER BY e.id",
+                excluded_param,
+            ).fetchall()
+            component_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT c.id AS component_id, c.revision AS core_revision, c.lot_id "
+                "FROM core.serialized_component c WHERE NOT (c.lot_id = ANY(%s)) "
+                "ORDER BY c.lot_id, c.id",
+                excluded_param,
+            ).fetchall()
+        else:
+            lot_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT l.id AS lot_id, l.revision AS core_revision, o.id AS order_id, "
+                "o.revision AS order_revision, o.route_id, "
+                "COALESCE((SELECT array_agg(h.id ORDER BY h.placed_at, h.id) "
+                "FROM core.material_hold h WHERE h.lot_id=l.id AND h.status='ACTIVE'), "
+                "ARRAY[]::text[]) AS active_hold_ids "
+                "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id "
+                "ORDER BY l.id"
+            ).fetchall()
+            route_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT DISTINCT r.id AS route_id, r.revision AS route_revision, "
+                "v.id AS visit_id, v.revision AS visit_revision, v.position, "
+                "v.operation_class_id, v.equipment_id "
+                "FROM core.manufacturing_route r "
+                "LEFT JOIN core.route_visit v ON v.route_id=r.id "
+                "WHERE EXISTS (SELECT 1 FROM core.production_order o "
+                "JOIN core.lot l ON l.order_id=o.id WHERE o.route_id=r.id) "
+                "ORDER BY r.id, v.position"
+            ).fetchall()
+            equipment_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT DISTINCT e.id AS equipment_id, e.revision AS core_revision "
+                "FROM core.equipment e JOIN core.route_visit v ON v.equipment_id=e.id "
+                "WHERE EXISTS (SELECT 1 FROM core.production_order o "
+                "JOIN core.lot l ON l.order_id=o.id WHERE o.route_id=v.route_id) "
+                "ORDER BY e.id"
+            ).fetchall()
+            component_rows = connection.execute(  # type: ignore[attr-defined]
+                "SELECT c.id AS component_id, c.revision AS core_revision, c.lot_id "
+                "FROM core.serialized_component c ORDER BY c.lot_id, c.id"
+            ).fetchall()
     except Exception as exc:
         raise PhysicalStateStoreError("CORE_BINDING_READ_FAILED") from exc
 
@@ -356,6 +410,7 @@ def publish_physical_state_v1(
     checkpoint: ReplayCheckpointV1,
     *,
     captured_at: datetime | None = None,
+    exclude_lot_ids: Collection[str] = (),
 ) -> str:
     """Capture the exact Core cut and append one Simulator snapshot atomically.
 
@@ -375,6 +430,7 @@ def publish_physical_state_v1(
             world_id=view.world_id,
             simulation_run_id=view.simulation_run_id,
             branch_id=view.branch_id,
+            exclude_lot_ids=exclude_lot_ids,
         )
         document = physical_state_document_v1(
             view, checkpoint, bindings, captured_at=captured_at
