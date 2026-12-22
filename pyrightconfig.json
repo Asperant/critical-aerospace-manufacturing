@@ -10,10 +10,15 @@
     "services/automation/src",
     "services/automation/tests"
   ],
-  "exclude": ["**/.venv", "**/__pycache__"],
+  "exclude": [
+    "**/.venv",
+    "**/__pycache__"
+  ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard",
-  "strict": ["ci"],
+  "strict": [
+    "ci"
+  ],
   "reportMissingModuleSource": "none",
   "executionEnvironments": [
     {
@@ -23,12 +28,31 @@
         "ci/scripts",
         "ci/tests",
         "packages/contracts/src",
-        "tools"
+        "tools",
+        "services/automation/src"
       ]
     },
-    {"root": "tools/trace", "extraPaths": ["tools/trace/src"]},
-    {"root": "tools/release", "extraPaths": ["tools/release/src", "tools/release/tests"]},
-    {"root": "tools/e2e", "extraPaths": ["tools/e2e/src", "tools/e2e/tests", "tools/release/src"]},
+    {
+      "root": "tools/trace",
+      "extraPaths": [
+        "tools/trace/src"
+      ]
+    },
+    {
+      "root": "tools/release",
+      "extraPaths": [
+        "tools/release/src",
+        "tools/release/tests"
+      ]
+    },
+    {
+      "root": "tools/e2e",
+      "extraPaths": [
+        "tools/e2e/src",
+        "tools/e2e/tests",
+        "tools/release/src"
+      ]
+    },
     {"root": "tools/retention", "extraPaths": ["tools/retention", "packages/observability/src", "packages/artifacts/src"]},
     {"root": "tools/profiles", "extraPaths": ["tools/profiles", "tools/retention"]},
     {
@@ -54,7 +78,10 @@
         "services/automation/src",
         "services/automation/tests",
         "packages/contracts/src",
-        "packages/authority-policy/src"
+        "packages/authority-policy/src",
+        "packages/approval-audit/src",
+        "packages/event-consumer/src",
+        "packages/service-auth/src"
       ]
     },
     {

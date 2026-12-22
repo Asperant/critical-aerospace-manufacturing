@@ -274,6 +274,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.recommendation.v1",
         "ai.root-cause-assessment.v1",
         "ai.tool-interface.v1",
+        "automation.branch-workflow-history.v1",
         "automation.outcome.v1",
         "automation.schedule-activation-approval-request.v1",
         "automation.workflow-history.v1",

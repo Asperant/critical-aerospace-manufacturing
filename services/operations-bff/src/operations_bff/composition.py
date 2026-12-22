@@ -27,6 +27,7 @@ from .core_order_query import CoreOrderQueryHTTPClient
 from .core_query_route import mount_core_order_query_route
 from .delegated_service_credentials import (
     ai_run_credentials,
+    ai_run_read_credentials,
     hitl_decide_credentials,
     hitl_read_credentials,
 )
@@ -332,6 +333,7 @@ def build_app(
             client=AIApplicationHTTPClient(
                 base_url=settings.ai_url,
                 service_credentials=ai_run_credentials(),
+                read_service_credentials=ai_run_read_credentials(),
                 actor_signer=signer,
                 http_client=client,
                 world_id=settings.ai_world_id,
