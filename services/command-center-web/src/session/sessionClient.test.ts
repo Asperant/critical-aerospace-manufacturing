@@ -47,7 +47,8 @@ describe("fetchSession", () => {
     expect(init?.method ?? "GET").toBe("GET");
     expect(init?.body ?? null).toBeNull();
     expect(init?.headers).toEqual({ Accept: "application/json" });
-    expect(init?.signal).toBe(controller.signal);
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.signal).not.toBe(controller.signal);
   });
 
   it("treats 401 as unauthenticated", async () => {

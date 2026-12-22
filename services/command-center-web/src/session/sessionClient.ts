@@ -1,4 +1,5 @@
 import type { ErrorEnvelope, SessionResponse } from "../contract/generated";
+import { fetchWithDeadline } from "../http/fetchWithDeadline";
 
 /** Outcome of asking the BFF who the current session belongs to. */
 export type SessionResult =
@@ -53,12 +54,16 @@ export async function fetchSession(
 ): Promise<SessionResult> {
   let response: Response;
   try {
-    response = await fetchImpl(SESSION_URL, {
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-      signal,
-    });
+    response = await fetchWithDeadline(
+      SESSION_URL,
+      {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal,
+      },
+      fetchImpl,
+    );
   } catch (error) {
     if (signal.aborted) throw error;
     throw new SessionError("The BFF could not be reached");
@@ -91,13 +96,17 @@ export async function signOut(
 ): Promise<void> {
   let response: Response;
   try {
-    response = await fetchImpl(LOGOUT_URL, {
-      method: "POST",
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json", "X-CSRF-Token": csrfToken },
-      signal,
-    });
+    response = await fetchWithDeadline(
+      LOGOUT_URL,
+      {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json", "X-CSRF-Token": csrfToken },
+        signal,
+      },
+      fetchImpl,
+    );
   } catch (error) {
     if (signal.aborted) throw error;
     throw new SessionError("The BFF could not be reached");
