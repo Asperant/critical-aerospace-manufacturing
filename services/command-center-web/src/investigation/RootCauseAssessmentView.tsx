@@ -316,7 +316,6 @@ export function RootCauseAssessmentView({
           items={assessment.missingEvidence}
         />
       </div>
-
     </div>
   );
 }
