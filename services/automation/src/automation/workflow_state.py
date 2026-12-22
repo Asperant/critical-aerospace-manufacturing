@@ -146,6 +146,7 @@ class WorkflowStateRecord:
     lifecycle_truncated: bool = False
     end_reason: str | None = None
     outcome: AutomationOutcome | None = None
+    branch_id: str | None = None
 
     def __post_init__(self) -> None:
         if not utc(self.observed_at):
@@ -154,7 +155,12 @@ class WorkflowStateRecord:
         identity = (self.environment_id, self.world_id, self.action_id)
         if None in identity and any(
             value is not None
-            for value in (*identity, self.correlation_id, self.simulation_run_id)
+            for value in (
+                *identity,
+                self.correlation_id,
+                self.simulation_run_id,
+                self.branch_id,
+            )
         ):
             raise WorkflowStateError("the admitted identity is whole or absent")
         definition = (self.definition_id, self.definition_version)
@@ -204,7 +210,7 @@ class WorkflowStateRecord:
             "action_id": self.action_id,
             "correlation_id": self.correlation_id,
             "simulation_run_id": self.simulation_run_id,
-            "branch_id": None,
+            "branch_id": self.branch_id,
             "state": state,
             "wait_reason": wait_reason,
             "lifecycle": [{"state": s, "wait_reason": r} for s, r in steps],
@@ -247,7 +253,7 @@ async def _ask(
     named = (snapshot.environment_id, snapshot.world_id, snapshot.action_id)
     if snapshot.run_id != run_id or named not in (identity, (None, None, None)):
         raise WorkflowStateError("the answer names another run or action")
-    carried = (snapshot.correlation_id, snapshot.simulation_run_id)
+    carried = (snapshot.correlation_id, snapshot.simulation_run_id, snapshot.branch_id)
     if named == (None, None, None) and (snapshot.lifecycle or any(carried)):
         raise WorkflowStateError("state without an admitted identity")
     return snapshot
@@ -360,6 +366,7 @@ async def read_workflow_state(
         action_id=None if snapshot is None else snapshot.action_id,
         correlation_id=None if snapshot is None else snapshot.correlation_id,
         simulation_run_id=None if snapshot is None else snapshot.simulation_run_id,
+        branch_id=None if snapshot is None else snapshot.branch_id,
         lifecycle=tail,
         lifecycle_truncated=truncated,
         end_reason=(

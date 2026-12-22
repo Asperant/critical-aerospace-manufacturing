@@ -131,4 +131,5 @@ CHG-141,"Add domain workflow history and audit projection query boundary (WP-AUT
 CHG-143,"Quote ACTIVE status literal in excluded-lot Core facility binding query (WP-SIM-007)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SIM-007
 CHG-134,"Separate calibration and validation partitions in predictive ML v2",C3,CR-3,Asrın,APPROVED,APPROVED,WP-ML-006
 CHG-144,"Add WP-RES-001 BaselineRun schema, executable DEV/CAL baseline runners, and DEP-124 BaselineRun evidence",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
-CHG-145,Add model-local run identity and observation ordering to the Simulator,C2,CR-2,Batuhan,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,WP-SIM-006
+CHG-145,"Add durable workflow history persistence, Temporal producer binding, and v2 branch isolation (WP-AUTO-006)",C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-006
+CHG-146,Add model-local run identity and observation ordering to the Simulator,C2,CR-2,Batuhan,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,WP-SIM-006

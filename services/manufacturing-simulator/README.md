@@ -134,7 +134,7 @@ an artifact to an approved evidence destination only after verifying its manifes
 contract, exact canonical references and dataset eligibility; do not commit generated
 datasets to Git.
 
-## Model observation context (WP-SIM-006, CHG-145)
+## Model observation context (WP-SIM-006, CHG-146)
 
 A facility constructed with an `ObservationScope` numbers what it exposes. Without one
 it behaves as before and `observe` is refused.
