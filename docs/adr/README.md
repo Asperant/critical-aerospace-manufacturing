@@ -146,4 +146,4 @@ all 13 records are now written.
 | ADR ID | Decision | Specification source | Status | Record |
 |---|---|---|---|---|
 | ADR-0014 | SHA-256 over the exact bytes as artifact content identity | Open decision OD-DATA-01 (Data Store, Event Backbone, Object Storage, and Local Development Bindings) | ACCEPTED | [0014-sha256-artifact-content-identity.md](0014-sha256-artifact-content-identity.md) |
-| ADR-0015 | Runtime storage retention and quota limits | Deferred retention durations (Observability Architecture open decision; Item 82 NFR-RES-006, NFR-OBS-009) | PROPOSED | [0015-runtime-storage-retention-limits.md](0015-runtime-storage-retention-limits.md) |
+| ADR-0015 | Runtime storage retention and quota limits | Deferred retention durations (Observability Architecture open decision; Item 82 NFR-RES-006, NFR-OBS-009) | ACCEPTED | [0015-runtime-storage-retention-limits.md](0015-runtime-storage-retention-limits.md) |

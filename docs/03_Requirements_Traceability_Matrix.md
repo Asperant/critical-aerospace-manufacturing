@@ -6997,13 +6997,13 @@ NFR-RES-006:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-006 L172221"}
   DERIVED_FROM: [ITEM-54, NFR-INV-42, COST-INV-18]
   ALLOCATED_TO: [ARCH-OBS-STORE, ARCH-DATA-CACHE, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges", deployable: "platform runtime definition + cap-artifacts", ref: "infra/retention/policy.json; tools/retention/retention.py; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml"}
+  REALIZED_BY: {surface: "retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges", deployable: "platform runtime definition + cap-artifacts", ref: "infra/retention/policy.json; tools/retention/retention.py; tools/retention/scheduled.py; tools/retention/cap-retention.timer; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml"}
   MEASUREMENT: {metric: "storage classes without explicit retention/quota limit", threshold: "= 0", workload: "Integration runtime", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-RES-RETENTION]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # infra/retention/policy.json classifies every log, telemetry, broker, cache, object-store, database, CI-artifact and build-cache family with an EXPIRE/QUOTA/RETAINED limit; retention.py check enforces it against the Compose definitions and workflows (bounded json-file logs on every container, JetStream max_file_store, Valkey maxmemory, SeaweedFS cap); RC-D artifacts expire via `python -m cap_artifacts expire` (real PostgreSQL/SeaweedFS tests); retention.py usage measures quotas and exports cap.storage.* gauges; the INTEGRATION inspection run pending
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # infra/retention/policy.json classifies every log, telemetry, broker, cache, object-store, database, CI-artifact and build-cache family with an EXPIRE/QUOTA/RETAINED limit; retention.py check enforces it against the Compose definitions and workflows (bounded json-file logs on every container, JetStream max_file_store, Valkey maxmemory, SeaweedFS cap); RC-D artifacts expire via `python -m cap_artifacts expire` (real PostgreSQL/SeaweedFS tests), run daily with usage and headroom by the cap-retention user timer (ADR-0015 accepted); retention.py usage measures quotas and exports cap.storage.* gauges; the INTEGRATION inspection run pending
 NFR-RES-007:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-007 L172234"}
   DERIVED_FROM: [ITEM-74, NFR-INV-43, DX-INV-35, LOCAL-INV-10]
