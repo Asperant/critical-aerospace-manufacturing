@@ -313,7 +313,9 @@ def mount_ai_application_route(
         response_class=JSONResponse,
     )
 
-    def read(request: Request, agent_run_id: str, run_id: str, branch_id: str) -> JSONResponse:
+    def read(
+        request: Request, agent_run_id: str, run_id: str, branch_id: str
+    ) -> JSONResponse:
         authenticated = authenticate_request(
             sessions,
             method="GET",

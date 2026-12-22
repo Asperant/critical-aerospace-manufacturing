@@ -380,9 +380,7 @@ def create_app(application: AgentRunApplication) -> FastAPI:
                     "code": error.code,
                 },
             )
-        return JSONResponse(
-            content=_run_response(record)
-        )
+        return JSONResponse(content=_run_response(record))
 
     @app.get("/v1/agent-runs/{agent_run_id}")
     async def read(
@@ -410,9 +408,14 @@ def create_app(application: AgentRunApplication) -> FastAPI:
             status = _ERRORS.get(error.code, 400)
             return JSONResponse(
                 status_code=status,
-                content={"schema_version": "ai.application-error.v1", "code": error.code},
+                content={
+                    "schema_version": "ai.application-error.v1",
+                    "code": error.code,
+                },
             )
-        return JSONResponse(content=_run_response(record), headers={"Cache-Control": "no-store"})
+        return JSONResponse(
+            content=_run_response(record), headers={"Cache-Control": "no-store"}
+        )
 
     return app
 

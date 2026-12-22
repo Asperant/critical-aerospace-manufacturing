@@ -107,7 +107,11 @@ class MemoryStore:
         if record is None:
             return None
         binding = self.last_binding
-        if any(binding.get(key) != value for key, value in values.items() if key != "agent_run_id"):
+        if any(
+            binding.get(key) != value
+            for key, value in values.items()
+            if key != "agent_run_id"
+        ):
             return None
         return record
 
@@ -355,12 +359,16 @@ def test_http_surface_returns_safe_error_and_accepts_authenticated_baseline() ->
     assert result["output"]["behavior_mode"] == "DETERMINISTIC_NON_LLM"
 
 
-def test_persisted_read_requires_exact_scope_and_actor_world_run_branch_binding() -> None:
+def test_persisted_read_requires_exact_scope_and_actor_world_run_branch_binding() -> (
+    None
+):
     app, _store, signer = application()
     body = invocation()
     result = _invoke(app, body, signer=signer)
     # Invocation itself needs create; replace the verifier with the read-only exact scope.
-    object.__setattr__(app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE})))
+    object.__setattr__(
+        app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE}))
+    )
     assertion = _actor_assertion(signer, body)
 
     record = asyncio.run(
@@ -411,7 +419,9 @@ def test_persisted_read_denies_create_scope_and_hides_other_actor() -> None:
             )
         )
 
-    object.__setattr__(app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE})))
+    object.__setattr__(
+        app, "service_verifier", ServiceVerifier(scopes=frozenset({SERVICE_READ_SCOPE}))
+    )
     foreign_signer_verifier, foreign_signer = _actor_pair()
     object.__setattr__(app, "actor_verifier", foreign_signer_verifier)
     foreign_assertion = foreign_signer.issue(

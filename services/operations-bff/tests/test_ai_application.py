@@ -158,7 +158,9 @@ def test_authenticated_session_propagates_service_and_bound_actor_context() -> N
     assert "x-actor-id" not in request.headers
 
 
-def test_persisted_agent_run_read_uses_separate_scope_and_exact_session_binding() -> None:
+def test_persisted_agent_run_read_uses_separate_scope_and_exact_session_binding() -> (
+    None
+):
     with suppress(Exception):
         trace.set_tracer_provider(TracerProvider())
     now = datetime.now(UTC)
@@ -202,7 +204,9 @@ def test_persisted_agent_run_read_uses_separate_scope_and_exact_session_binding(
 
     @app.exception_handler(BffError)
     def bff_error(_request: Request, error: BffError):
-        return JSONResponse(error.envelope("read-correlation-1"), status_code=error.status)
+        return JSONResponse(
+            error.envelope("read-correlation-1"), status_code=error.status
+        )
 
     mount_ai_application_route(
         app,
@@ -232,7 +236,10 @@ def test_persisted_agent_run_read_uses_separate_scope_and_exact_session_binding(
     request = received[0]
     assert request.method == "GET"
     assert request.url.path == "/v1/agent-runs/00000000-0000-4000-8000-000000000001"
-    assert str(request.url.params) == "world_id=world-primary&run_id=run-17&branch_id=branch-main"
+    assert (
+        str(request.url.params)
+        == "world_id=world-primary&run_id=run-17&branch_id=branch-main"
+    )
     actor = verifier.verify(
         request.headers["x-cap-actor-context"],
         world_id="world-primary",

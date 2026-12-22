@@ -378,6 +378,23 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
     )
 
 
+def test_missing_core_reader_secret_does_not_create_the_core_reader() -> None:
+    kc = FakeKeycloak()
+    env = {
+        key: value
+        for key, value in ENV.items()
+        if key != "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET"
+    }
+    with pytest.raises(
+        ReconcileError,
+        match="CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET is not set",
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != AI_CORE_READER_CLIENT for client in kc.clients.values()
+    )
+
+
 def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     declarations = {
         c["client_id"]: set(c["optional_scopes"]) for c in DECLARATION["clients"]
