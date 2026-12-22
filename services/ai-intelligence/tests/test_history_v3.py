@@ -128,6 +128,36 @@ def test_m2_lineage_grouping_keeps_repeated_lots_and_connected_components_togeth
     assert dict(groups) == dict(m2_lineage_groups_for_history_v3_exports(exports[::-1]))
 
 
+def test_m2_lineage_group_id_ignores_revisions_but_binds_canonical_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ai_intelligence.predictive.history_v3 as history_v3
+
+    monkeypatch.setattr(history_v3, "m2_binding_gaps", lambda _: ())
+    exports = (
+        _bound_lineage_export("run-rev-a", "lot-stable", "component-stable"),
+        _bound_lineage_export(
+            "run-rev-b", "lot-stable", "component-stable", revision="r9"
+        ),
+    )
+
+    groups = m2_lineage_groups_for_history_v3_exports(exports)
+
+    assert groups[("run-rev-a", "lot-stable")] == groups[("run-rev-b", "lot-stable")]
+
+    changed_identity = (
+        _bound_lineage_export("run-rev-a", "lot-other", "component-stable"),
+        _bound_lineage_export(
+            "run-rev-b", "lot-other", "component-stable", revision="r9"
+        ),
+    )
+    changed_groups = m2_lineage_groups_for_history_v3_exports(changed_identity)
+    assert (
+        groups[("run-rev-a", "lot-stable")]
+        != changed_groups[("run-rev-a", "lot-other")]
+    )
+
+
 def test_m2_lineage_grouping_rejects_incomplete_canonical_component(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
