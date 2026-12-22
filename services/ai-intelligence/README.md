@@ -31,6 +31,14 @@ choose the trusted package digest; deployment composition supplies those
 inputs, and `PredictionRuntime` plus the event publisher remains the final
 schema and envelope boundary.
 
+`ai_intelligence.predictive.runtime_composition.compose_prediction_runtime`
+is the production wiring point: deployment supplies adapters built from
+digest-verified ModelPackages and an already connected, authorized JetStream
+context. The factory loads the registered `ai.prediction.v1` declaration and
+installs the JetStream event-ID deduplication adapter. Missing model families
+remain unavailable and fail closed. It does not resolve package references,
+select registry stages, create credentials, or infer features from raw events.
+
 The three `prediction.m*.json` registry fixtures are synthetic contract-test
 payloads. They are not model evaluation or factory evidence.
 

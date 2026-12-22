@@ -46,6 +46,7 @@ from .model_package import (
     build_m1_model_package,
     load_m1_model_package,
 )
+from .runtime_composition import compose_prediction_runtime
 from .serving import M1PredictionAdapter, M1PredictionInput
 
 __all__ = [
@@ -82,6 +83,7 @@ __all__ = [
     "build_m1_dataset",
     "calibrate_on_validation",
     "calibrate_on_cal",
+    "compose_prediction_runtime",
     "compare_baselines",
     "evaluate_on_partition",
     "evaluate_on_test",
