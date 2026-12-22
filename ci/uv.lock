@@ -2173,9 +2173,13 @@ dependencies = [
     { name = "cap-artifacts" },
     { name = "cap-event-consumer" },
     { name = "cap-observability" },
+    { name = "cap-service-auth" },
+    { name = "fastapi" },
     { name = "nats-py" },
     { name = "numpy" },
     { name = "pillow" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.metadata]
@@ -2183,9 +2187,13 @@ requires-dist = [
     { name = "cap-artifacts" },
     { name = "cap-event-consumer", editable = "../packages/event-consumer" },
     { name = "cap-observability", editable = "../packages/observability" },
+    { name = "cap-service-auth", editable = "../packages/service-auth" },
+    { name = "fastapi", specifier = ">=0.142,<1" },
     { name = "nats-py", specifier = ">=2.9,<3" },
     { name = "numpy", specifier = ">=2,<3" },
     { name = "pillow", specifier = ">=12,<13" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
 
 [[package]]

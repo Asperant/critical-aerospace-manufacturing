@@ -167,6 +167,23 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
 
 
+def test_schedule_activation_facts_reader_secret_is_core_only() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    secret_name = "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+    assert secret_name in secret_vars
+    core_end = script.index('> "${STATE_DIR}/demo-core.env"')
+    core_start = script.rfind("printf '", 0, core_end)
+    core_definition = script[core_start:core_end]
+    assert secret_name in core_definition
+    assert (
+        "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID=cap-core-schedule-activation-facts-reader"
+        in core_definition
+    )
+    twin_start = script.rfind('"${STATE_DIR}/demo-twin.env"', 0, core_end)
+    assert secret_name not in script[twin_start:core_end]
+
+
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
     environment = SERVICES["demo-seed"].get("environment", {})
     assert (
