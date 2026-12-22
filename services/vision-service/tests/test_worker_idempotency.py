@@ -158,9 +158,7 @@ def _runtime_database(admin_dsn: str) -> Generator[tuple[str, str], None, None]:
             admin.execute(
                 SQL("DROP ROLE IF EXISTS {}").format(Identifier(runtime_role))
             )
-            admin.execute(
-                SQL("DROP ROLE IF EXISTS {}").format(Identifier(reader_role))
-            )
+            admin.execute(SQL("DROP ROLE IF EXISTS {}").format(Identifier(reader_role)))
             admin.execute(
                 SQL("DROP ROLE IF EXISTS {}").format(Identifier(migration_role))
             )
@@ -344,7 +342,10 @@ def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
             ).fetchone()
             assert row is not None
             assert row[0] == "observation-1"
-            with pytest.raises(psycopg.errors.InsufficientPrivilege), reader.transaction():
+            with (
+                pytest.raises(psycopg.errors.InsufficientPrivilege),
+                reader.transaction(),
+            ):
                 reader.execute(
                     "INSERT INTO vision.inspection_observation_outbox "
                     "(source_event_id, event_id, subject, payload) "
@@ -356,7 +357,10 @@ def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
                         '{"observation_id":"observation-2"}',
                     ),
                 )
-            with pytest.raises(psycopg.errors.InsufficientPrivilege), reader.transaction():
+            with (
+                pytest.raises(psycopg.errors.InsufficientPrivilege),
+                reader.transaction(),
+            ):
                 reader.execute("SELECT version FROM vision.schema_migration")
         with (
             psycopg.connect(runtime_dsn) as writer,

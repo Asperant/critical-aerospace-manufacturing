@@ -5,7 +5,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 from vision_service.migrate import migrate as migrate_vision
 
 
@@ -16,10 +16,11 @@ def main() -> None:
     migration_password = os.environ["CAP_MIGRATION_PASSWORD"]
     runtime_role = os.environ.get("CAP_VISION_RUNTIME_ROLE", "cap_vision_runtime")
     reader_role = os.environ.get("CAP_VISION_READER_ROLE", "cap_vision_reader")
-    dsn = (
-        f"postgresql://{migration_user}:{migration_password}@{host}:5432/{database}"
-    )
-    with psycopg.connect(dsn, row_factory=dict_row) as connection, connection.transaction():
+    dsn = f"postgresql://{migration_user}:{migration_password}@{host}:5432/{database}"
+    with (
+        psycopg.Connection[DictRow].connect(dsn, row_factory=dict_row) as connection,
+        connection.transaction(),
+    ):
         if connection.info.user != migration_user:
             raise RuntimeError("Vision migration connected with an unexpected identity")
         for schema in ("vision", "vision_consumer"):

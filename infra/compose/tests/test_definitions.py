@@ -195,8 +195,12 @@ def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
     assert "cap_vision_reader" in script
     assert "CAP_VISION_READ_AUDIENCE=vision-service" in script
     assert "CAP_VISION_READ_CLIENT_ID=cap-simulator-history-vision-reader" in script
-    assert "cap_vision_runtime" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
-    assert "cap_vision_reader" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    assert (
+        "cap_vision_runtime" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert (
+        "cap_vision_reader" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
     assert migration["command"] == ["python", "-m", "cap_demo_runtime.vision_migrate"]
     query_env_start = script.index("CAP_VISION_DATABASE_URL=")
     query_env_end = script.index('> "${STATE_DIR}/vision-query.env"', query_env_start)

@@ -7,7 +7,6 @@ from typing import Any
 
 from cap_event_consumer.migrate import migrate as migrate_consumer
 from cap_event_consumer.migrate import migrate_owned_schema
-from psycopg import sql
 
 VERSION = "0001_inspection_observation_outbox"
 VISION_SCHEMA = "vision"
@@ -49,29 +48,31 @@ def migrate(
             "FROM pg_catalog.pg_roles AS r WHERE r.rolname = %s",
             (runtime_role, reader_role),
         ).fetchone()
-        if reader is None or any(
-            reader[name]
-            for name in (
-                "rolsuper",
-                "rolcreatedb",
-                "rolcreaterole",
-                "rolreplication",
-                "rolbypassrls",
-                "member",
-                "runtime_member",
+        if (
+            reader is None
+            or any(
+                reader[name]
+                for name in (
+                    "rolsuper",
+                    "rolcreatedb",
+                    "rolcreaterole",
+                    "rolreplication",
+                    "rolbypassrls",
+                    "member",
+                    "runtime_member",
+                )
             )
-        ) or reader_role == connection.info.user:
+            or reader_role == connection.info.user
+        ):
             raise ValueError("restricted Vision reader role required")
-        connection.execute(
-            sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(
-                sql.Identifier(VISION_SCHEMA), sql.Identifier(reader_role)
-            )
-        )
-        connection.execute(
-            sql.SQL("GRANT SELECT ON TABLE {}.{} TO {}").format(
-                sql.Identifier(VISION_SCHEMA),
-                sql.Identifier("inspection_observation_outbox"),
-                sql.Identifier(reader_role),
-            )
-        )
+        usage_grant = connection.execute(
+            "SELECT format('GRANT USAGE ON SCHEMA %I TO %I', %s, %s)",
+            (VISION_SCHEMA, reader_role),
+        ).fetchone()[0]
+        select_grant = connection.execute(
+            "SELECT format('GRANT SELECT ON TABLE %I.%I TO %I', %s, %s, %s)",
+            (VISION_SCHEMA, "inspection_observation_outbox", reader_role),
+        ).fetchone()[0]
+        connection.execute(usage_grant)
+        connection.execute(select_grant)
     return consumer_changed or vision_changed
