@@ -1,0 +1,25 @@
+{
+  "schema_version": "m2-nominal-work-profile.v1",
+  "status": "CANDIDATE_PROFILE_PENDING_EXPORT_SCHEMA_VALIDATION",
+  "profile_id": "core-bound-component-history-nominal-work-v1",
+  "source_export": "evidence/WP-SIM-007/component-history-export-20261219-001",
+  "scenario_id": "core-bound-component-history",
+  "scenario_version": "1.0.0",
+  "scenario_config_sha256": "sha256:c1c6015f762014b8fe7cf2075c39e9e33117969dd340f36b022f35d46faafcbc",
+  "time_unit": "us",
+  "source": "tools/demo-runtime/src/cap_demo_runtime/core_history_scenario.py:CORE_BOUND_HISTORY_OPERATION_TICKS",
+  "interpretation": "Synthetic deterministic scenario mean operation duration; not a measured factory duration.",
+  "routes": [
+    {
+      "id": "SIM-HISTORY-ROUTE-001",
+      "revision": "route-r1",
+      "nominal_remaining_work": 4
+    }
+  ],
+  "training_eligibility": "NOT_ELIGIBLE_UNTIL_SCHEMA_VALID_EXPORT_AND_M2_GATES_PASS",
+  "notes": [
+    "Duration is sourced from the producer scenario constant; it is not inferred from a completion label.",
+    "This candidate is not a DatasetVersion, SplitManifest, model run, evaluation result, or promotion record.",
+    "The current producer manifest has a bare scenario.config_sha256 where the v3 contract requires a sha256: prefix; the export loader rejects it."
+  ]
+}

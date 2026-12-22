@@ -23,6 +23,7 @@ DEFAULT_STAGING_POLICY = Path(
 DEFAULT_POLICY_DEST = Path("/etc/cap-plane-queue/transition-policy.json")
 DEFAULT_CATALOG_DEST = Path("/etc/cap-plane-queue/catalog.json")
 DEFAULT_STATE_DIR = Path("/var/lib/cap-plane-sync")
+DEFAULT_PROJECTCTL_SRC = Path("/usr/local/libexec/cap-projectctl-src")
 
 
 def _atomic_write(dest: Path, data: bytes, mode: int) -> None:
@@ -247,6 +248,40 @@ def rollback_policy(
     return status
 
 
+def sync_projectctl_bundle(
+    ref_repo: Path,
+    dest_src: Path = DEFAULT_PROJECTCTL_SRC,
+) -> bool:
+    """Atomically sync world-readable projectctl source from canonical ref_repo."""
+    import shutil
+
+    src_pkg = ref_repo / "tools/projectctl/src/projectctl"
+    if not src_pkg.is_dir():
+        return False
+    dest_src.mkdir(parents=True, exist_ok=True)
+    os.chmod(dest_src, 0o755)
+    stage_dir = dest_src / ".stage-projectctl"
+    target_pkg = dest_src / "projectctl"
+    if stage_dir.exists():
+        shutil.rmtree(stage_dir)
+    shutil.copytree(src_pkg, stage_dir)
+    for root_dir, dirs, files in os.walk(stage_dir):
+        os.chmod(root_dir, 0o755)
+        for d in dirs:
+            os.chmod(Path(root_dir) / d, 0o755)
+        for f in files:
+            os.chmod(Path(root_dir) / f, 0o644)
+    old_dir = dest_src / ".old-projectctl"
+    if old_dir.exists():
+        shutil.rmtree(old_dir)
+    if target_pkg.exists():
+        target_pkg.rename(old_dir)
+    stage_dir.rename(target_pkg)
+    if old_dir.exists():
+        shutil.rmtree(old_dir)
+    return True
+
+
 def freshness_report(
     policy_dest: Path = DEFAULT_POLICY_DEST,
     ref_repo: Path = DEFAULT_REF_REPO,
@@ -367,6 +402,8 @@ def sync_from_canonical(
                 check=True,
                 timeout=20,
             )
+            if DEFAULT_PROJECTCTL_SRC.parent.exists() and os.geteuid() == 0:
+                sync_projectctl_bundle(ref_repo)
             rep = freshness_report(policy_dest, ref_repo, state_dir)
             if rep.get("fresh"):
                 return {
@@ -394,6 +431,8 @@ def sync_from_canonical(
         rep_before = freshness_report(policy_dest, ref_repo, state_dir)
         if rep_before.get("fresh") and head == remote:
             return {"status": "ALREADY_FRESH", "ref_sha": head, "fresh": True}
+        if DEFAULT_PROJECTCTL_SRC.parent.exists() and os.geteuid() == 0:
+            sync_projectctl_bundle(ref_repo)
         env = {**os.environ, "PYTHONPATH": str(ref_repo / "tools/projectctl/src")}
         subprocess.run(
             [

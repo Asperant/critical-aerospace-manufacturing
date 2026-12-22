@@ -97,6 +97,33 @@ def evaluate_acceptance_v2(
     }
 
 
+NON_DELIVERABLE_TRACE_FILES = frozenset(
+    {
+        "docs/03_Requirements_Traceability_Matrix.md",
+        "traceability/generated/requirements.csv",
+        "traceability/trace_edges.yaml",
+        "traceability/generated/evidence_coverage.csv",
+    }
+)
+
+
+def is_unrelated_trace_drift_only(v1_payload: dict[str, Any]) -> bool:
+    """Return True when v1 UNKNOWN stems solely from global traceability file hashes."""
+    if v1_payload.get("result") == "PASS":
+        return False
+    missing = v1_payload.get("missing_evidence")
+    if not isinstance(missing, list) or not missing:
+        return False
+    prefix = "EvidenceBundle artifact hash mismatch: "
+    for item in missing:
+        if not isinstance(item, str) or not item.startswith(prefix):
+            return False
+        rel = item[len(prefix) :].strip()
+        if rel not in NON_DELIVERABLE_TRACE_FILES:
+            return False
+    return True
+
+
 def shadow_compare_v1_v2(
     v1_result: dict[str, Any], v2_result: dict[str, Any]
 ) -> dict[str, Any]:

@@ -396,6 +396,14 @@ class TransitionTests(unittest.TestCase):
         with self.assertRaises(t.Denied): run_case(mutate=missing)
         with self.assertRaises(t.Denied):
             t.parse_input(json.dumps({'reason':'Two revision sources','evidence_refs':['commit:'+HEAD,'pr:1']}))
+        leased = t.parse_input(json.dumps({
+            'reason': 'With lease token',
+            'evidence_refs': ['pr:1'],
+            'lease_id': 'lease-uuid-1',
+            'lease_generation': 3,
+        }).encode())
+        self.assertEqual(leased['lease_id'], 'lease-uuid-1')
+        self.assertEqual(leased['lease_generation'], 3)
 
     def test_start_commit_contract_rejects_foreign_missing_ambiguous_or_unchanged(self):
         wp,policy,plane,gh,envelope=fixture()

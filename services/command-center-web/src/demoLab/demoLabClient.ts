@@ -1,3 +1,5 @@
+import { fetchWithDeadline } from "../http/fetchWithDeadline";
+
 export interface VisionDefect {
   defect_id: string;
   anomaly_score: number;
@@ -241,16 +243,20 @@ async function requestJson<T>(
   fetchImpl: typeof fetch = fetch,
 ): Promise<DemoLabResult<T>> {
   try {
-    const response = await fetchImpl(url, {
-      ...init,
-      credentials: "include",
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-        ...init.headers,
+    const response = await fetchWithDeadline(
+      url,
+      {
+        ...init,
+        credentials: "include",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          ...init.headers,
+        },
       },
-    });
+      fetchImpl,
+    );
     if (response.status === 401) return { status: "unauthenticated" };
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as {

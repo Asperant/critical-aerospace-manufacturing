@@ -1,14 +1,22 @@
 """Rolling-horizon and event-triggered rescheduling (WP-SCH-004, FR-SCH-002/003).
 
 ``replan`` compares the baseline plan with the current, caller-stated problem and
-answers NO_ACTION, LOCAL_REPAIR or FULL_RESCHEDULE (docs/02 Dynamic Rescheduling).
+answers NO_ACTION, LOCAL_REPAIR or FULL_RESCHEDULE (docs/02 Dynamic Rescheduling),
+or HEURISTIC_FALLBACK when CP-SAT gives no solution; that value is in-process only.
 The current state decides what is still feasible; events say why to look and can
 only add reasons, so a missed or repeated event never keeps an infeasible plan.
 Moving a commitment always costs something (SCH-INV-12); hard constraints are
 never traded for that cost or for tardiness.
 
 The result is a candidate. This module activates nothing, mutates nothing, is not
-the independent validator and grants no execution eligibility. Durations, capacity,
+the independent validator and grants no execution eligibility.
+
+One wall-clock decision budget covers a replan (WP-SCH-005, FR-SCH-012): the
+policy's solver limit, capped at 30 s for an operational profile. Every CP-SAT
+attempt searches only until the same deadline, and when CP-SAT returns no solution
+the heuristic fallback answers with a candidate or an explicit failure. Model
+building and solver shutdown are not preemptible, so the budget is not a hard
+real-time guarantee. Durations, capacity,
 windows, holds, execution progress and the baseline are inputs: the published
 snapshot carries none of the first five, and no published contract carries the
 active schedule's assignments. Progress is never inferred from planned times.
@@ -21,6 +29,7 @@ The policy is a development policy until a profile is frozen.
 
 from __future__ import annotations
 
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
@@ -30,6 +39,7 @@ from manufacturing_scheduler.cpsat import (
     MAX_WEIGHT,
     Commitment,
     Placement,
+    ProfileMode,
     SolveResult,
     SolverProfile,
     SolveStatus,
@@ -44,9 +54,24 @@ from manufacturing_scheduler.cpsat_problem import (
     Window,
 )
 from manufacturing_scheduler.errors import ReplanError
+from manufacturing_scheduler.fallback import (
+    FallbackResult,
+    FallbackStatus,
+    heuristic_schedule,
+)
+from manufacturing_scheduler.observability import (
+    correlation as scheduler_correlation,
+)
+from manufacturing_scheduler.observability import (
+    record_replan,
+    traced_operation,
+)
 from manufacturing_scheduler.snapshot import PlanningSnapshot, Usability
 
 PROFILE_STATUS = "DEVELOPMENT_UNFROZEN"
+OPERATIONAL_BUDGET_CEILING_SECONDS = 30.0  # NFR-PERF-008
+#: The rest of the budget is kept for solver shutdown, extraction and the fallback.
+SEARCH_BUDGET_SHARE = 0.9
 _SOLVED = (SolveStatus.OPTIMAL, SolveStatus.TIME_LIMIT_WITH_SOLUTION)
 Key = tuple[str, str]
 
@@ -235,6 +260,8 @@ class ReplanAction(StrEnum):
     NO_ACTION = "NO_ACTION"
     LOCAL_REPAIR = "LOCAL_REPAIR"
     FULL_RESCHEDULE = "FULL_RESCHEDULE"
+    #: CP-SAT gave no solution; ``feasible`` says whether the heuristic found one.
+    HEURISTIC_FALLBACK = "HEURISTIC_FALLBACK"
 
 
 class ReplanReason(StrEnum):
@@ -250,6 +277,9 @@ class ReplanReason(StrEnum):
     LOCAL_REPAIR_INFEASIBLE = "LOCAL_REPAIR_INFEASIBLE"
     LOCAL_REPAIR_NO_SOLUTION = "LOCAL_REPAIR_NO_SOLUTION"
     BLOCKED_BY_INTERRUPTED_WORK = "BLOCKED_BY_INTERRUPTED_WORK"
+    BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"  # an attempt was skipped, not run
+    HEURISTIC_FALLBACK = "HEURISTIC_FALLBACK"
+    FALLBACK_NO_CANDIDATE = "FALLBACK_NO_CANDIDATE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +318,9 @@ class ReplanResult:
     unaccepted_event_ids: tuple[str, ...]
     handled_event_ids: frozenset[str]
     stability: Stability | None
+    #: Set when CP-SAT gave no solution; its candidate is then in ``placements``.
+    fallback: FallbackResult | None = None
+    decision_budget_seconds: float | None = None  # None when nothing was solved
     profile_status: str = PROFILE_STATUS
 
     @property
@@ -667,8 +700,59 @@ def replan(
     baseline: Baseline | None,
     triggers: tuple[Trigger, ...],
     policy: ReplanPolicy,
+    *,
+    correlation_id: str | None = None,
 ) -> ReplanResult:
-    """Decide and compute one replanning step. Deterministic for one-worker solves."""
+    """Decide and compute one replanning step.
+
+    Deterministic for one-worker solves that end before the decision deadline.
+    """
+    cid = scheduler_correlation(correlation_id)
+    started = time.monotonic()
+    world = observation.world_id if isinstance(observation, Observation) else None
+    with traced_operation(
+        "scheduler.replan",
+        correlation_id=cid,
+        attributes={"trigger_count": len(triggers)},
+    ):
+        try:
+            outcome = _replan_inner(
+                observation,
+                baseline,
+                triggers,
+                policy,
+                started=started,
+            )
+        except ReplanError as exc:
+            record_replan(
+                correlation_id=cid,
+                world_id=world,
+                action="ERROR",
+                feasible=False,
+                trigger_count=len(triggers),
+                duration_ms=(time.monotonic() - started) * 1000.0,
+                error_code=exc.code if hasattr(exc, "code") else "REPLAN_ERROR",
+            )
+            raise
+    record_replan(
+        correlation_id=cid,
+        world_id=outcome.world_id,
+        action=outcome.action.value,
+        feasible=outcome.feasible,
+        trigger_count=len(triggers),
+        duration_ms=(time.monotonic() - started) * 1000.0,
+    )
+    return outcome
+
+
+def _replan_inner(
+    observation: Observation,
+    baseline: Baseline | None,
+    triggers: tuple[Trigger, ...],
+    policy: ReplanPolicy,
+    *,
+    started: float,
+) -> ReplanResult:
     if not isinstance(observation, Observation) or not isinstance(policy, ReplanPolicy):
         raise ReplanError("MALFORMED", "observation or policy")
     if baseline is not None:
@@ -725,6 +809,8 @@ def replan(
         solved: SolveResult | None,
         placements: tuple[Placement, ...],
         feasible: bool,
+        fallback: FallbackResult | None = None,
+        budget_seconds: float | None = None,
     ) -> ReplanResult:
         planned = now
         if action is ReplanAction.NO_ACTION and baseline is not None:
@@ -751,6 +837,8 @@ def replan(
             events.unaccepted,
             handled,
             _stability(baseline, placements) if feasible else None,
+            fallback,
+            budget_seconds,
         )
 
     unchanged = tuple(
@@ -786,33 +874,69 @@ def replan(
         tuple(work.jobs),
     )
 
-    def attempt(*, local: bool) -> SolveResult:
+    budget = float(policy.solver.time_limit_seconds)
+    if policy.solver.mode is ProfileMode.OPERATIONAL:
+        budget = min(budget, OPERATIONAL_BUDGET_CEILING_SECONDS)
+    deadline = started + budget * SEARCH_BUDGET_SHARE
+
+    def attempt(*, local: bool) -> SolveResult | None:
+        if time.monotonic() >= deadline:
+            return None
         return solve(
             problem,
             policy.solver,
             commitments=_commitments(work, policy, now, repair=local),
             tardiness_weight=policy.tardiness_weight,
+            deadline=deadline,
         )
 
     reasons = full + repair
+    last: SolveResult | None = None
     if not full and work.valid:
-        solved = attempt(local=True)
-        if solved.status in _SOLVED:
-            return result(
-                ReplanAction.LOCAL_REPAIR, reasons, solved, solved.placements, True
+        last = attempt(local=True)
+        if last is not None:
+            if last.status in _SOLVED:
+                return result(
+                    ReplanAction.LOCAL_REPAIR,
+                    reasons,
+                    last,
+                    last.placements,
+                    True,
+                    budget_seconds=budget,
+                )
+            reasons.append(
+                ReplanReason.LOCAL_REPAIR_INFEASIBLE
+                if last.status is SolveStatus.INFEASIBLE
+                else ReplanReason.LOCAL_REPAIR_NO_SOLUTION
             )
-        reasons.append(
-            ReplanReason.LOCAL_REPAIR_INFEASIBLE
-            if solved.status is SolveStatus.INFEASIBLE
-            else ReplanReason.LOCAL_REPAIR_NO_SOLUTION
-        )
     solved = attempt(local=False)
+    if solved is None:
+        reasons.append(ReplanReason.BUDGET_EXHAUSTED)
+    elif solved.status is not SolveStatus.FAILED:
+        # A proven INFEASIBLE needs no fallback: no rule can schedule around it.
+        return result(
+            ReplanAction.FULL_RESCHEDULE,
+            reasons,
+            solved,
+            solved.placements,
+            solved.status in _SOLVED,
+            budget_seconds=budget,
+        )
+    fallback = heuristic_schedule(
+        problem, commitments=_commitments(work, policy, now, repair=False)
+    )
+    found = fallback.status is FallbackStatus.CANDIDATE
+    reasons.append(
+        ReplanReason.HEURISTIC_FALLBACK if found else ReplanReason.FALLBACK_NO_CANDIDATE
+    )
     return result(
-        ReplanAction.FULL_RESCHEDULE,
+        ReplanAction.HEURISTIC_FALLBACK,
         reasons,
-        solved,
-        solved.placements,
-        solved.status in _SOLVED,
+        solved or last,
+        fallback.placements,
+        found,
+        fallback,
+        budget,
     )
 
 

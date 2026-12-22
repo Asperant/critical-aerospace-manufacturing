@@ -90,12 +90,29 @@ def parse_input(raw):
     need(len(raw) <= 8192, 'INPUT_TOO_LARGE')
     need(bool(raw.strip()), 'REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN')
     data = json.loads(raw, object_pairs_hook=q.unique)
-    need(isinstance(data, dict) and set(data) == {'reason','evidence_refs'}, 'INVALID_EVIDENCE_ENVELOPE')
+    allowed_keys = {'reason', 'evidence_refs', 'lease_id', 'lease_generation'}
+    need(
+        isinstance(data, dict)
+        and {'reason', 'evidence_refs'}.issubset(data)
+        and set(data).issubset(allowed_keys),
+        'INVALID_EVIDENCE_ENVELOPE',
+    )
     reason = safe_text(data['reason'])
     refs = data['evidence_refs']
     need(isinstance(refs, list) and 1 <= len(refs) <= 16 and all(isinstance(r,str) and REF.fullmatch(r) for r in refs), 'INVALID_EVIDENCE_REFS')
     need(len(refs) == len(set(refs)) and sum(r.startswith(('pr:','commit:')) for r in refs) <= 1, 'AMBIGUOUS_EVIDENCE_REFS')
-    return {'reason':reason, 'evidence_refs':refs}
+    out = {'reason':reason, 'evidence_refs':refs}
+    if 'lease_id' in data or 'lease_generation' in data:
+        lid = data.get('lease_id')
+        lgen = data.get('lease_generation')
+        lid_clean = lid.strip() if isinstance(lid, str) else ''
+        need(
+            bool(lid_clean) and type(lgen) is int and lgen >= 1,
+            'INVALID_EVIDENCE_ENVELOPE',
+        )
+        out['lease_id'] = lid_clean
+        out['lease_generation'] = lgen
+    return out
 
 
 def read_failure_code(route, stderr):
@@ -1451,15 +1468,16 @@ def execute(profile,wp,target,envelope,policy,plane,gh,audit,key,previous=None,p
     if prewrite is not None:
         prewrite()
     lease_mod = _optional_libexec("lease")
-    lease_id = os.environ.get("CAP_LEASE_ID")
-    lease_gen = os.environ.get("CAP_LEASE_GENERATION")
+    lease_id = os.environ.get("CAP_LEASE_ID") or envelope.get("lease_id")
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION") or envelope.get("lease_generation")
     if lease_mod is not None and lease_id and lease_gen:
         try:
             lease_mod.verify_fencing(wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen))
         except Exception as exc:
-            tel_mod = _optional_libexec("telemetry")
-            if tel_mod is not None:
-                tel_mod.emit_telemetry(operation="TRANSITION", wp_id=wp, profile=profile, result="DENIED", reason_code=f"LEASE_CONFLICT:{exc}")
+            with contextlib.suppress(Exception):
+                tel_mod = _optional_libexec("telemetry")
+                if tel_mod is not None:
+                    tel_mod.emit_telemetry(operation="TRANSITION", wp_id=wp, profile=profile, result="DENIED", reason_code=f"LEASE_CONFLICT:{exc}")
             raise Denied("LEASE_CONFLICT") from None
     locks_mod = _optional_libexec("locks")
     lock_ctx = (
@@ -1518,13 +1536,21 @@ def main():
     wp = None
     target = 'UNKNOWN'
     try:
-        need(os.geteuid()==0 and len(sys.argv)==4, 'INVALID_INVOCATION')
+        need(os.geteuid()==0 and len(sys.argv) in {4, 8}, 'INVALID_INVOCATION')
+        _cli_lease_id = None
+        _cli_lease_gen = None
+        if len(sys.argv) == 8:
+            need(sys.argv[4] == '--lease-id' and sys.argv[6] == '--lease-generation', 'INVALID_INVOCATION')
+            _cli_lease_id, _cli_lease_gen = sys.argv[5], sys.argv[7]
         if q is None: q=load_support()
         need(TARGETS-{'BLOCKED','UNBLOCKED'} == q.STATES, 'CANONICAL_WORKFLOW_SCHEMA_CHANGED')
-        profile,wp,target=sys.argv[1:]
+        profile,wp,target=sys.argv[1:4]
         need(profile in q.PEOPLE and q.WP.fullmatch(wp) and target in TARGETS, 'INVALID_ARGUMENTS')
         caller_uid=int(os.environ.get('SUDO_UID',str(os.getuid())))
         os.environ.clear()
+        if _cli_lease_id and _cli_lease_gen:
+            os.environ['CAP_LEASE_ID'] = _cli_lease_id
+            os.environ['CAP_LEASE_GENERATION'] = _cli_lease_gen
         need(not getattr(sys.stdin,'isatty',lambda:False)(), 'REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN')
         envelope=parse_input(sys.stdin.buffer.read(8193))
         policy=json.loads((ROOT/'transition-policy.json').read_text(), object_pairs_hook=q.unique)

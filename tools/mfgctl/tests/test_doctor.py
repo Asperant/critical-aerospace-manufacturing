@@ -11,6 +11,7 @@ from mfgctl.doctor import (
     SCHEMA,
     Report,
     Status,
+    check_local_env_perms,
     pinned_uv_version,
     render_json,
     render_text,
@@ -45,6 +46,7 @@ def test_healthy_machine_passes_every_check(repo: Path) -> None:
         "disk",
         "ports",
         "lock",
+        "local_env",
     ]
 
 
@@ -167,3 +169,16 @@ def test_runner_turns_missing_binary_and_timeout_into_results() -> None:
     assert missing.returncode == probe.NOT_FOUND
     slow = probe.run_command(["sleep", "5"], 0.2)
     assert slow.returncode == probe.TIMED_OUT
+
+
+def test_local_env_perms_warns_when_world_readable(repo: Path) -> None:
+    local_dir = repo / "project_control" / "local"
+    local_dir.mkdir(parents=True, exist_ok=True)
+    env_file = local_dir / "smtp.env"
+    env_file.write_text("KEY=val\n", encoding="utf-8")
+    env_file.chmod(0o644)
+    c1 = check_local_env_perms(make_env(repo))
+    assert c1.status is Status.WARN
+    env_file.chmod(0o600)
+    c2 = check_local_env_perms(make_env(repo))
+    assert c2.status is Status.OK

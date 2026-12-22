@@ -1687,6 +1687,22 @@ Selection rules:
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
 
+## CHG-108 — exact Scheduler read access to the Twin scheduling snapshot
+
+CHG-108 records the project-owner-approved read-only service binding for
+WP-SCH-002. The dedicated `cap-scheduler-candidate-reader` identity may request
+only `twin:scheduling-snapshot:read` for the `digital-twin-service` audience and
+may call only the existing world-scoped `TwinQueryAPI.get_scheduling_snapshot_v1`
+route. Twin continues to validate the exact issuer, client, audience, scope,
+expiry, world, freshness and provenance. The existing AI grant is unchanged.
+
+This grant supplies a snapshot read only. It creates no Scheduler activation,
+Validator, Core, dispatch, approval, Oracle or mutation authority. The Scheduler
+must preserve the snapshot revision and freshness; run and branch correspondence
+must come from independent canonical facts. Missing or stale facts remain
+unavailable. Client registration, Twin allowlist integration and the Scheduler
+consumer are delivered in scoped PRs and require live authenticated acceptance;
+this record does not claim dependency readiness or WP DONE.
 ## CHG-107 — authenticated AI invocation and durable approval application boundaries
 
 CHG-107 authorizes versioned inbound application contracts and implementations
@@ -1786,3 +1802,47 @@ Catalog changes and client-credential provisioning require coordination with
 WP-SEC-001/WP-SEC-002. Exact live Keycloak readback and authenticated AI-to-Core
 runtime acceptance remain required before integration acceptance; this change
 does not assert that either has occurred.
+
+## CHG-125 — operational governance hardening and policy-sync path repair
+
+CHG-125 hardens `cap-policy-sync.service` (`ReadWritePaths`), adds world-readable
+canonical `cap-projectctl` source synchronization, passes configurable
+multi-active slot limits in `cap-plane-health` and `lease.py`, allows signed
+`lease_id`/`lease_generation` metadata in `transition.py` and `reconcile.py`
+stdin envelopes under `sudo NOSETENV`, and distinguishes global traceability-hash
+drift (`V1_DRIFT_RESOLVED_BY_V2`) in `check-done --` `shadow_v2` evaluation.
+
+## CHG-126 — canonical identifier reservation for Core simulator-history-facts read (CHG-124 collision resolution)
+
+`CHG-124` was assigned and merged by PR #613 (`a60076cc`). Agent 3's preserved
+branch `wp/WP-CORE-005-simulator-history-reader` provisionally referenced
+`CHG-124` in documentation and README notes prior to merge. Canonical registry
+identifier `CHG-126` is reserved (`DRAFT` / `UNDER_REVIEW`) for the
+`core.simulator-history-facts.v1` / `cap-simulator-history-core-lifecycle-reader`
+change so Agent 3's preserved implementation requires only updating its doc/README
+identifier references from `CHG-124` to `CHG-126` upon resumption.
+## CHG-127 — fail-closed lease canonical ownership path and telemetry wrapper
+
+`CHG-127` updates `tools/host/plane-transition/lease.py` (`DEFAULT_POLICY_PATH`)
+to point to the installed `/etc/cap-plane-queue/transition-policy.json` and fail
+closed (`POLICY_UNAVAILABLE`) when the policy file is absent, exports
+`emit_telemetry(...)` in `tools/host/plane-transition/telemetry.py` for
+`LEASE_CONFLICT` and `VERIFIED` outcomes, guards `LEASE_CONFLICT` telemetry
+calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
+`locks.py`, and `telemetry.py` in `install_auto_next.py` deployment mapping.
+
+## CHG-128 — remove redundant wp/** and control/** push triggers in ci.yml
+
+`CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
+
+## CHG-129 — scheduled Plane backup and isolated restore verification
+
+`CHG-129` adds `tools/operations/plane_backup_schedule.py`, `cap-plane-backup.service`, and `cap-plane-backup.timer` to run `plane_backup.backup()` and `plane_backup.verify_restore()` daily under `cap-heavy-run` with bounded `plane-*` retention (`keep=7`), removing only ephemeral `plane-restore-verify-*` containers created during the run.
+
+## CHG-130 — safe worktree GC and developer environment DX hardening
+
+`CHG-130` adds `tools/operations/worktree_gc.py` (fail-closed read-only default, verifying ownership, clean status, no active process/lease/lock, and `origin/main` ancestry before non-forced removal), updates `mfgctl` venv remediation (`recommended_personal_env`) and `doctor` (`check_local_env_perms`), and updates stale `tools/projectctl/README.md` counts.
+
+## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
+
+`CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.

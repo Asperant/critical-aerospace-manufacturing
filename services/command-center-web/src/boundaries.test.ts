@@ -87,8 +87,12 @@ describe("browser boundaries", () => {
   });
 
   it("reaches the network only from BFF clients", () => {
-    const users = applicationCode.filter((file) => /\bfetch\b/.test(file.text));
-    expect(users.map((file) => file.name).sort()).toEqual(networkModules);
+    const directFetchUsers = applicationCode.filter((file) =>
+      /\bfetchImpl\s*\(/.test(file.text),
+    );
+    expect(directFetchUsers.map((file) => file.name)).toEqual([
+      "src/http/fetchWithDeadline.ts",
+    ]);
     expect(
       applicationCode.filter((file) => /https?:\/\//.test(file.text)),
     ).toEqual([]);
@@ -103,8 +107,10 @@ describe("browser boundaries", () => {
         constants[match[1] ?? ""] = match[2] ?? "";
       }
       const body = text(name);
-      const calls = [...body.matchAll(/fetchImpl\(\s*(\w+)/g)].map((m) => m[1]);
-      const requests = (body.match(/fetchImpl\(/g) ?? []).length;
+      const calls = [...body.matchAll(/fetchWithDeadline\(\s*(\w+)/g)].map(
+        (m) => m[1],
+      );
+      const requests = (body.match(/fetchWithDeadline\(/g) ?? []).length;
       expect(requests).toBeGreaterThan(0);
       expect(calls).toHaveLength(requests);
       expect(

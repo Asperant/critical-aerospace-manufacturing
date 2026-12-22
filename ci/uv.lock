@@ -200,6 +200,7 @@ dependencies = [
     { name = "cap-service-auth" },
     { name = "cryptography" },
     { name = "fastapi" },
+    { name = "h5py" },
     { name = "httpx" },
     { name = "hypothesis" },
     { name = "jsonschema" },
@@ -245,6 +246,7 @@ requires-dist = [
     { name = "cap-service-auth", editable = "../packages/service-auth" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "fastapi", specifier = "==0.142.4" },
+    { name = "h5py", specifier = "==3.13.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "hypothesis", specifier = "==6.168.1" },
     { name = "jsonschema", specifier = "==4.23.0" },
@@ -605,6 +607,22 @@ wheels = [
 ]
 
 [[package]]
+name = "h5py"
+version = "3.13.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/03/2e/a22d6a8bfa6f8be33e7febd985680fba531562795f0a9077ed1eb047bfb0/h5py-3.13.0.tar.gz", hash = "sha256:1870e46518720023da85d0895a1960ff2ce398c5671eac3b1a41ec696b7105c3", size = 414876, upload-time = "2025-02-18T16:04:01.824Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/86/2b/50b15fdefb577d073b49699e6ea6a0a77a3a1016c2b67e2149fc50124a10/h5py-3.13.0-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:8a8e38ef4ceb969f832cc230c0cf808c613cc47e31e768fd7b1106c55afa1cb8", size = 3422922, upload-time = "2025-02-18T16:02:36.376Z" },
+    { url = "https://files.pythonhosted.org/packages/94/59/36d87a559cab9c59b59088d52e86008d27a9602ce3afc9d3b51823014bf3/h5py-3.13.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:f35640e81b03c02a88b8bf99fb6a9d3023cc52f7c627694db2f379e0028f2868", size = 2921619, upload-time = "2025-02-18T16:02:40.722Z" },
+    { url = "https://files.pythonhosted.org/packages/37/ef/6f80b19682c0b0835bbee7b253bec9c16af9004f2fd6427b1dd858100273/h5py-3.13.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:337af114616f3656da0c83b68fcf53ecd9ce9989a700b0883a6e7c483c3235d4", size = 4259366, upload-time = "2025-02-18T16:02:44.544Z" },
+    { url = "https://files.pythonhosted.org/packages/03/71/c99f662d4832c8835453cf3476f95daa28372023bda4aa1fca9e97c24f09/h5py-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a", size = 4509058, upload-time = "2025-02-18T16:02:49.035Z" },
+    { url = "https://files.pythonhosted.org/packages/56/89/e3ff23e07131ff73a72a349be9639e4de84e163af89c1c218b939459a98a/h5py-3.13.0-cp311-cp311-win_amd64.whl", hash = "sha256:22ffe2a25770a2d67213a1b94f58006c14dce06933a42d2aaa0318c5868d1508", size = 2966428, upload-time = "2025-02-18T16:02:52.061Z" },
+]
+
+[[package]]
 name = "hf-xet"
 version = "1.8.2"
 source = { registry = "https://pypi.org/simple" }
@@ -939,6 +957,9 @@ name = "manufacturing-scheduler"
 version = "0.1.0"
 source = { editable = "../services/scheduler-service" }
 dependencies = [
+    { name = "cap-observability", extra = ["otel"] },
+    { name = "cap-service-auth" },
+    { name = "httpx" },
     { name = "numpy" },
     { name = "ortools" },
 ]
@@ -951,6 +972,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
+    { name = "cap-service-auth", editable = "../packages/service-auth" },
+    { name = "httpx", specifier = ">=0.28,<1" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "ortools", specifier = ">=9.15,<10" },
@@ -963,6 +987,7 @@ name = "manufacturing-simulator"
 version = "0.1.0"
 source = { editable = "../services/manufacturing-simulator" }
 dependencies = [
+    { name = "cap-observability", extra = ["otel"] },
     { name = "numpy" },
 ]
 
@@ -974,6 +999,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },

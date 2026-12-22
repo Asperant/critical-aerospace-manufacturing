@@ -7,7 +7,17 @@ name = "manufacturing-scheduler"
 version = "0.1.0"
 description = "Offline dispatch baselines and scheduling instance generator (WP-SCH-001)"
 requires-python = ">=3.11"
-dependencies = ["numpy>=2.4,<2.5", "ortools>=9.15,<10"]
+dependencies = [
+    "cap-observability[otel]",
+    "cap-service-auth",
+    "httpx>=0.28,<1",
+    "numpy>=2.4,<2.5",
+    "ortools>=9.15,<10",
+]
+
+[tool.uv.sources]
+cap-observability = { path = "../../packages/observability", editable = true }
+cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [project.optional-dependencies]
 dev = ["hypothesis>=6.168,<7", "pytest>=8,<10"]

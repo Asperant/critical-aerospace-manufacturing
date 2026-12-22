@@ -965,23 +965,28 @@ def reconcile(
     record["result"] = "INTENT"
     audit(record, key)  # an unwritable durable audit sink blocks the mutation
     lease_mod = _optional_libexec("lease")
-    lease_id = os.environ.get("CAP_LEASE_ID")
-    lease_gen = os.environ.get("CAP_LEASE_GENERATION")
+    lease_id = os.environ.get("CAP_LEASE_ID") or (
+        envelope.get("lease_id") if isinstance(envelope, dict) else None
+    )
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION") or (
+        envelope.get("lease_generation") if isinstance(envelope, dict) else None
+    )
     if lease_mod is not None and lease_id and lease_gen:
         try:
             lease_mod.verify_fencing(
                 wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen)
             )
         except Exception as exc:
-            tel_mod = _optional_libexec("telemetry")
-            if tel_mod is not None:
-                tel_mod.emit_telemetry(
-                    operation=OPERATION,
-                    wp_id=wp,
-                    profile=profile,
-                    result="DENIED",
-                    reason_code=f"LEASE_CONFLICT:{exc}",
-                )
+            with contextlib.suppress(Exception):
+                tel_mod = _optional_libexec("telemetry")
+                if tel_mod is not None:
+                    tel_mod.emit_telemetry(
+                        operation=OPERATION,
+                        wp_id=wp,
+                        profile=profile,
+                        result="DENIED",
+                        reason_code=f"LEASE_CONFLICT:{exc}",
+                    )
             raise t.Denied("LEASE_CONFLICT") from None
     locks_mod = _optional_libexec("locks")
     lock_ctx = (
@@ -1028,18 +1033,29 @@ def main() -> int:
     try:
         if t is None:
             t = load_transition()
-        need(os.geteuid() == 0 and len(sys.argv) == 4, "INVALID_INVOCATION")
+        need(os.geteuid() == 0 and len(sys.argv) in {4, 8}, "INVALID_INVOCATION")
+        _cli_lease_id = None
+        _cli_lease_gen = None
+        if len(sys.argv) == 8:
+            need(
+                sys.argv[4] == "--lease-id" and sys.argv[6] == "--lease-generation",
+                "INVALID_INVOCATION",
+            )
+            _cli_lease_id, _cli_lease_gen = sys.argv[5], sys.argv[7]
         need(
             t.TARGETS - {"BLOCKED", "UNBLOCKED"} == t.q.STATES,
             "CANONICAL_WORKFLOW_SCHEMA_CHANGED",
         )
-        profile, wp, target = sys.argv[1:]
+        profile, wp, target = sys.argv[1:4]
         need(
             profile in t.q.PEOPLE and t.q.WP.fullmatch(wp) and target in TARGETS,
             "INVALID_ARGUMENTS",
         )
         caller_uid = int(os.environ.get("SUDO_UID", str(os.getuid())))
         os.environ.clear()
+        if _cli_lease_id and _cli_lease_gen:
+            os.environ["CAP_LEASE_ID"] = _cli_lease_id
+            os.environ["CAP_LEASE_GENERATION"] = _cli_lease_gen
         need(
             not getattr(sys.stdin, "isatty", lambda: False)(),
             "REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN",

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:hitl:schedule-approval-decision-query-response:v1",
+  "title": "Persisted exact-bound L3 human approval facts for Core",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "approval_id", "request_revision", "binding_sha256", "status",
+    "proposal_id", "proposal_revision", "schedule_id", "schedule_revision", "world_id",
+    "run_id", "branch_id", "policy_revision", "requester_id", "approver_id",
+    "approver_role", "authenticated", "human", "approved_at", "expires_at", "decision_id"
+  ],
+  "properties": {
+    "schema_version": {"const": "hitl.schedule-approval-decision-query.response.v1"},
+    "approval_id": {"type": "string", "minLength": 1},
+    "request_revision": {"const": 1},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "status": {"const": "APPROVED"},
+    "proposal_id": {"type": "string", "minLength": 1},
+    "proposal_revision": {"type": "string", "minLength": 1},
+    "schedule_id": {"type": "string", "minLength": 1},
+    "schedule_revision": {"type": "string", "minLength": 1},
+    "world_id": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "branch_id": {"type": "string", "minLength": 1},
+    "policy_revision": {"type": "string", "minLength": 1},
+    "requester_id": {"type": "string", "minLength": 1},
+    "approver_id": {"type": "string", "minLength": 1},
+    "approver_role": {"const": "MANUFACTURING_OPERATIONS"},
+    "authenticated": {"const": true},
+    "human": {"const": true},
+    "approved_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "decision_id": {"type": "string", "format": "uuid"}
+  }
+}

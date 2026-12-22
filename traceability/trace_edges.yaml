@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 8aac2bc5ebc927a166e9204333858dcc2a982f086fc0c7fad5e0ae801d3747eb
+  sha256: 0dc540dbe9118fbcd847750a4576b81b6f4bd76ec398a572e0e700cad59f9eea
 requirements:
   FR-GOV-001:
     meta:
@@ -2218,13 +2218,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-005): one decision budget over replanning (not a hard real-time guarantee), a deterministic FIFO earliest-feasible fallback candidate when CP-SAT returns no solution and an explicit no-plan result, tested on synthetic problems. A fallback candidate is not independently validator-certified and not execution-eligible. Formal SP-NORMAL and SP-STRESS measurement has not been run: harness output is raw and unaccepted, and the observed value of NFR-PERF-008 stays null. Realization is not verification.'
     realization:
       surface: bounded fallback policy + explicit failure state
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/fallback.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/measurement.py; services/scheduler-service/tests/test_fallback.py; services/scheduler-service/tests/test_replanning.py; services/scheduler-service/tests/test_measurement.py
   FR-SCH-013:
     meta:
       class: F1
@@ -4480,15 +4481,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: rollback decision → known-good compatible release verified
       threshold: ≤ 20 min where technically safe
       workload: rollback-safe migration state
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
-      observed: null
+      observed: 747.9 s (RUN-CICD-005-INT-002, INTEGRATION, inside the HP-AILAB-01 16 GiB envelope)
+    realization:
+      surface: operator rollback to a known-good release with rollback-safe migration policy
+      deployable: release tooling (cap_release rollback)
+      ref: tools/release/src/cap_release/rollback.py; release/migration_compatibility.json
   NFR-REC-006:
     meta:
       class: H0
@@ -7567,7 +7572,13 @@ edges:
 - {"from": "FR-SCH-012", "relation": "DERIVED_FROM", "to": "RES-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-HEURISTIC", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
-- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/fallback.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/measurement.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_fallback.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_measurement.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-012", "relation": "GOVERNED_BY", "to": "SchedulerPolicy (fallback)", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "VERIFIED_BY", "to": "TEST-SCH-FALLBACK", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "VERIFIED_BY", "to": "BENCH-PERF-SCH", "applicability": "PLANNED"}
@@ -8782,7 +8793,11 @@ edges:
 - {"from": "NFR-REC-005", "relation": "DERIVED_FROM", "to": "CD-INV-16", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
+- {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/rollback.py", "applicability": "RECORDED"}
+- {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:release/migration_compatibility.json", "applicability": "RECORDED"}
 - {"from": "NFR-REC-005", "relation": "VERIFIED_BY", "to": "RESTORE-ROLLBACK-001", "applicability": "PLANNED"}
+- {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-001", "applicability": "RECORDED"}
+- {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-10", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-30", "applicability": "PLANNED"}

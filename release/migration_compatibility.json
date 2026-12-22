@@ -1,0 +1,8 @@
+{
+  "schema": "cap.migration-compatibility/v1",
+  "work_package": "WP-CICD-005",
+  "note": "Rollback-safe migration policy (NFR-REC-005). A rollback never reverts the schema, so an earlier release must run on the schema the database holds. A migration listed here with previous_release_compatible true is declared expand-only: the release before the one that introduced it still runs correctly on it (additive columns/tables with defaults, no drop, rename or tightened constraint). `python -m cap_release rollback` reads this file at the commit of the release being replaced and refuses to roll back across any newer migration that is not declared compatible; an undeclared migration is treated as incompatible, and such an environment is restored (WP-DR), not rolled back.",
+  "migrations": {
+    "manufacturing-core": {}
+  }
+}
