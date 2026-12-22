@@ -60,7 +60,7 @@ from .runtime_composition import (
     AuthenticatedAiToolRuntime,
     compose_ai_tool_runtime_from_environment,
 )
-from .tool_registry import ActorContext, ToolContext, ToolRegistry, WorldKind
+from .tool_registry import ActorContext, ToolContext, WorldKind
 
 CLIENT_ID = "cap-operations-bff"
 SERVICE_IDENTITY = "cap-ai-intelligence"
