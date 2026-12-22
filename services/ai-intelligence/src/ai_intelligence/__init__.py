@@ -14,8 +14,11 @@ from .clients import (
 from .http_clients import (
     CoreOrderQueryHttpClient,
     CoreOrderQueryTransportError,
+    M3VisionRouteVisitBinding,
     TwinSchedulingSnapshotHttpClient,
     TwinSchedulingSnapshotTransportError,
+    VisionObservationQueryHttpClient,
+    VisionObservationQueryTransportError,
 )
 from .orchestrator import (
     AgentBudgetProfile,
@@ -69,6 +72,7 @@ __all__ = [
     "CoreOrderQueryHttpClient",
     "CoreOrderReadRequest",
     "CoreOrderQueryTransportError",
+    "M3VisionRouteVisitBinding",
     "CounterfactualRecoveryRequest",
     "CounterfactualSimulationClient",
     "DeterministicOrchestrator",
@@ -89,6 +93,8 @@ __all__ = [
     "TwinSchedulingSnapshotClient",
     "TwinSchedulingSnapshotHttpClient",
     "TwinSchedulingSnapshotTransportError",
+    "VisionObservationQueryHttpClient",
+    "VisionObservationQueryTransportError",
     "TwinSnapshotReadRequest",
     "WorldKind",
     "compose_authenticated_ai_tool_runtime",
