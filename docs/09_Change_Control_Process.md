@@ -1858,3 +1858,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-137 — WP-RES-001 experiment runner and RunManifest binding
 
 `CHG-137` adds `tools/research_governance/experiment_runner.py` and versioned JSON schemas (`cap.experiment-definition/v1`, `cap.hardware-profile/v1`, `cap.run-manifest/v1`) binding `WP-RES-002` protocol-freeze/split/seed governance to `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable `RunManifest` emission with non-owner CLI invocation and `FINAL_TEST` isolation.
+
+## CHG-141 — Automation workflow history and audit surface
+
+`CHG-141` implements `WP-AUTO-006` (`services/automation/src/automation/workflow_history.py`, contract `automation.workflow-history.v1`) projecting protected-action workflow state alongside verified `ActionBinding`, `ApprovalAuditLink`, and `CommandOutcome` records with content-digest integrity and authenticated FastAPI read endpoints (`/internal/v1/workflows/history`, `/internal/v1/workflows/{workflow_id}/runs/{run_id}/history`, `/healthz`).
