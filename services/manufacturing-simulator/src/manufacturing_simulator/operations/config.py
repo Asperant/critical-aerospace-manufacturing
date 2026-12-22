@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -292,3 +292,102 @@ class FacilityConfig:
     def digest(self) -> str:
         text = json.dumps(self.to_document(), sort_keys=True, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("ascii")).hexdigest()
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> FacilityConfig:
+        """Reconstruct a validated :class:`FacilityConfig` from :meth:`to_document`."""
+        if not isinstance(document, Mapping):
+            raise InvalidConfigurationError(
+                "facility config document must be a mapping"
+            )
+
+        def parse_visit(raw: Mapping[str, Any]) -> VisitSpec:
+            return VisitSpec(
+                visit_id=str(raw["visit_id"]),
+                operation_class=str(raw["operation_class"]),
+                eligible_equipment=tuple(str(x) for x in raw["eligible_equipment"]),
+                mean_duration=int(raw["mean_duration"]),
+                inspect=bool(raw.get("inspect", False)),
+                defect_per_mille=int(raw.get("defect_per_mille", 0)),
+            )
+
+        def parse_route(raw: Mapping[str, Any]) -> RouteSpec:
+            return RouteSpec(
+                route_id=str(raw["route_id"]),
+                revision=str(raw["revision"]),
+                visits=tuple(parse_visit(v) for v in raw["visits"]),
+            )
+
+        return cls(
+            world_id=str(document["world_id"]),
+            equipment=tuple(
+                EquipmentSpec(
+                    equipment_id=str(e["equipment_id"]),
+                    operation_classes=tuple(str(c) for c in e["operation_classes"]),
+                    mtbf=None if e.get("mtbf") is None else int(e["mtbf"]),
+                    mttr=int(e.get("mttr", 10)),
+                    qualification=int(e.get("qualification", 0)),
+                    degrade_after=None
+                    if e.get("degrade_after") is None
+                    else int(e["degrade_after"]),
+                    critical_after=None
+                    if e.get("critical_after") is None
+                    else int(e["critical_after"]),
+                )
+                for e in document["equipment"]
+            ),
+            routes=tuple(parse_route(r) for r in document["routes"]),
+            lots=tuple(
+                LotSpec(
+                    lot_id=str(lot["lot_id"]),
+                    order_id=str(lot["order_id"]),
+                    route_id=str(lot["route_id"]),
+                    release_at=int(lot.get("release_at", 0)),
+                    priority=int(lot.get("priority", 1)),
+                    due_at=int(lot.get("due_at", MAX_TICKS)),
+                )
+                for lot in document["lots"]
+            ),
+            failures=tuple(
+                FailureSpec(equipment_id=str(f["equipment_id"]), at=int(f["at"]))
+                for f in document.get("failures", ())
+            ),
+            maintenance=tuple(
+                MaintenanceSpec(
+                    equipment_id=str(m["equipment_id"]),
+                    start_at=int(m["start_at"]),
+                    duration=int(m["duration"]),
+                )
+                for m in document.get("maintenance", ())
+            ),
+            holds=tuple(
+                HoldSpec(
+                    lot_id=str(h["lot_id"]),
+                    placed_at=int(h["placed_at"]),
+                    released_at=None
+                    if h.get("released_at") is None
+                    else int(h["released_at"]),
+                )
+                for h in document.get("holds", ())
+            ),
+            reworks=tuple(
+                ReworkDirectiveSpec(
+                    directive_id=str(r["directive_id"]),
+                    lot_id=str(r["lot_id"]),
+                    at=int(r["at"]),
+                    origin_visit_id=str(r["origin_visit_id"]),
+                    return_visit_id=str(r["return_visit_id"]),
+                    rework_route_id=str(r["rework_route_id"]),
+                    approval=str(r.get("approval", "APPROVED")),
+                )
+                for r in document.get("reworks", ())
+            ),
+            scraps=tuple(
+                ScrapSpec(lot_id=str(s["lot_id"]), at=int(s["at"]))
+                for s in document.get("scraps", ())
+            ),
+            rework_routes=tuple(
+                parse_route(r) for r in document.get("rework_routes", ())
+            ),
+            max_rework=int(document.get("max_rework", 2)),
+        )

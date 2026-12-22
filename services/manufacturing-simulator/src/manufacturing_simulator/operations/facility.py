@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from manufacturing_simulator.clock import TimeUnit
 from manufacturing_simulator.decision import DispatchIntake
@@ -362,6 +363,117 @@ class OperationalFacility:
                 for name, e in sorted(self._equipment.items())
             ),
         )
+
+    def export_runtime_state(self) -> dict[str, Any]:
+        """Return JSON-safe mutable operational state for deterministic snapshot/fork."""
+        return {
+            "revision": self._revision,
+            "lots": {
+                lot_id: {
+                    "spec_id": lot.spec_id,
+                    "order_id": lot.order_id,
+                    "priority": lot.priority,
+                    "due_at": lot.due_at,
+                    "plan": [[rid, v.visit_id] for rid, v in lot.plan],
+                    "index": lot.index,
+                    "lifecycle": lot.lifecycle.value,
+                    "execution": lot.execution.value,
+                    "held": lot.held,
+                    "queued_at": lot.queued_at,
+                    "rev": lot.rev,
+                    "rework_count": lot.rework_count,
+                    "directives": list(lot.directives),
+                    "executions": [
+                        {
+                            "execution_id": ex.execution_id,
+                            "visit_id": ex.visit_id,
+                            "equipment_id": ex.equipment_id,
+                            "started_at": ex.started_at,
+                            "ended_at": ex.ended_at,
+                            "interruptions": ex.interruptions,
+                        }
+                        for ex in lot.executions
+                    ],
+                }
+                for lot_id, lot in sorted(self._lots.items())
+            },
+            "equipment": {
+                eq_id: {
+                    "state": eq.state.value,
+                    "health": eq.health.value,
+                    "usage": eq.usage,
+                    "token": eq.token,
+                    "arm_gen": eq.arm_gen,
+                    "svc": eq.svc,
+                    "lot_id": eq.lot_id,
+                    "ends_at": eq.ends_at,
+                    "remaining": eq.remaining,
+                    "pending_maintenance": eq.pending_maintenance,
+                }
+                for eq_id, eq in sorted(self._equipment.items())
+            },
+            "gate": self.gate.export_state(),
+        }
+
+    def restore_runtime_state(
+        self, state: Mapping[str, Any], *, target_world_id: str | None = None
+    ) -> None:
+        """Restore mutable operational state cleanly into this facility."""
+        self._revision = int(state["revision"])
+        visits_by_route: dict[str, dict[str, VisitSpec]] = {
+            rid: {v.visit_id: v for v in route.visits}
+            for rid, route in self._routes.items()
+        }
+        restored_lots: dict[str, _Lot] = {}
+        raw_lots: Mapping[str, Any] = state["lots"]
+        for lot_id, item in raw_lots.items():
+            plan: list[tuple[str, VisitSpec]] = []
+            for pair in item["plan"]:
+                rid, vid = str(pair[0]), str(pair[1])
+                plan.append((rid, visits_by_route[rid][vid]))
+            restored_lots[str(lot_id)] = _Lot(
+                spec_id=str(item["spec_id"]),
+                order_id=str(item["order_id"]),
+                priority=int(item["priority"]),
+                due_at=int(item["due_at"]),
+                plan=plan,
+                index=int(item["index"]),
+                lifecycle=LotLifecycle(str(item["lifecycle"])),
+                execution=ExecutionState(str(item["execution"])),
+                held=bool(item["held"]),
+                queued_at=int(item["queued_at"]),
+                rev=int(item["rev"]),
+                rework_count=int(item["rework_count"]),
+                executions=[
+                    StepExecution(
+                        execution_id=str(ex["execution_id"]),
+                        visit_id=str(ex["visit_id"]),
+                        equipment_id=str(ex["equipment_id"]),
+                        started_at=int(ex["started_at"]),
+                        ended_at=None
+                        if ex["ended_at"] is None
+                        else int(ex["ended_at"]),
+                        interruptions=int(ex["interruptions"]),
+                    )
+                    for ex in item["executions"]
+                ],
+                directives=[str(d) for d in item["directives"]],
+            )
+        self._lots = restored_lots
+        raw_eq: Mapping[str, Any] = state["equipment"]
+        for eq_id, item in raw_eq.items():
+            eq = self._equipment[str(eq_id)]
+            eq.state = EquipmentState(str(item["state"]))
+            eq.health = Health(str(item["health"]))
+            eq.usage = int(item["usage"])
+            eq.token = int(item["token"])
+            eq.arm_gen = int(item["arm_gen"])
+            eq.svc = int(item["svc"])
+            eq.lot_id = None if item["lot_id"] is None else str(item["lot_id"])
+            eq.ends_at = int(item["ends_at"])
+            eq.remaining = int(item["remaining"])
+            eq.pending_maintenance = int(item["pending_maintenance"])
+        self.gate.restore_state(state["gate"], target_world_id=target_world_id)
 
     def _route_position(self, lot: _Lot) -> RoutePosition | None:
         if lot.lifecycle is not LotLifecycle.IN_PRODUCTION:

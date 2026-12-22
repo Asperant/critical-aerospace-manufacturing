@@ -1858,3 +1858,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-137 — WP-RES-001 experiment runner and RunManifest binding
 
 `CHG-137` adds `tools/research_governance/experiment_runner.py` and versioned JSON schemas (`cap.experiment-definition/v1`, `cap.hardware-profile/v1`, `cap.run-manifest/v1`) binding `WP-RES-002` protocol-freeze/split/seed governance to `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable `RunManifest` emission with non-owner CLI invocation and `FINAL_TEST` isolation.
+
+## CHG-140 — Simulator world snapshot/fork isolation and Scheduler counterfactual evaluation
+
+`CHG-140` implements `WP-SIM-004` (`services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py`) providing digest-verified `WorldSnapshotV1`, bit-identical `restore_world_snapshot`, `fork_isolated_world` with Common Random Numbers (`common_random_numbers=True`) or `seed_override`, strict `WorldScopeMismatchError` guards, and Oracle-field rejection; and `WP-SCH-006` (`services/scheduler-service/src/manufacturing_scheduler/counterfactual.py`) evaluating candidate `RecoveryPlan` schedules in isolated forked worlds and binding `CounterfactualStatus.AVAILABLE` metrics onto `Candidate.counterfactual`.
