@@ -5,19 +5,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import httpx
-from fastapi import FastAPI, Query, Request
-from fastapi.responses import JSONResponse
 
-from .actor import authenticate_request
 from .errors import PermissionDenied, Unavailable
 from .observability import CORRELATION_HEADER
-from .session import SessionManager
 
 AUTOMATION_HISTORY_CONTRACT = "automation.workflow-history.v1"
 AUTOMATION_HISTORY_AUDIENCE = "automation-service"
@@ -289,39 +285,3 @@ def _approval_link_valid(value: object) -> bool:
         and _nonblank(value.get("approval_request_id"))
         and _sha256_digest(value.get("binding_digest"))
     )
-
-
-def mount_incident_timeline_route(
-    app: FastAPI,
-    *,
-    sessions: SessionManager,
-    service: IncidentTimelineService | None,
-    clock: Callable[[], datetime],
-) -> None:
-    @app.get("/v1/incidents/timeline", operation_id="getIncidentTimeline")
-    def get_incident_timeline(
-        request: Request,
-        world_id: str = Query(min_length=1, max_length=128, pattern=r"\S"),
-        correlation_id: str = Query(min_length=1, max_length=256, pattern=r"\S"),
-    ) -> JSONResponse:
-        authenticate_request(
-            sessions,
-            method="GET",
-            cookies=request.cookies,
-            headers=request.headers,
-            now=clock(),
-        )
-        request_correlation_id = getattr(request.state, "correlation_id", None)
-        if not isinstance(request_correlation_id, str) or not request_correlation_id:
-            raise Unavailable("BFF correlation context is unavailable")
-        if service is None:
-            raise Unavailable("Automation history integration is unavailable")
-        result = service.get(
-            IncidentTimelineQuery(
-                world_id=world_id,
-                correlation_id=correlation_id,
-                request_correlation_id=request_correlation_id,
-            ),
-            generated_at=clock(),
-        )
-        return JSONResponse(result, headers={"Cache-Control": "no-store"})

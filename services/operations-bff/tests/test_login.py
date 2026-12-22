@@ -394,7 +394,13 @@ def test_login_routes_match_the_anonymous_contract_operations() -> None:
         for r in rig.app.routes
         if getattr(r, "operation_id", None)
     }
-    assert set(wired) == {"getSession", "logout", "startLogin", "completeLogin"}
+    assert set(wired) == {
+        "getIncidentTimeline",
+        "getSession",
+        "logout",
+        "startLogin",
+        "completeLogin",
+    }
     contract = operations()
     for name in ("startLogin", "completeLogin"):
         path, method, op = contract[name]

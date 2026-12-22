@@ -27,9 +27,9 @@ from .actor import (
 )
 from .approval_center import ApprovalCenterService, ApprovalDecision, ApprovalQuery
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
-from .errors import BadRequest, BffError
+from .errors import BadRequest, BffError, Unavailable
 from .facility_state import FacilityStateQuery, FacilityStateService
-from .incident_timeline import IncidentTimelineService, mount_incident_timeline_route
+from .incident_timeline import IncidentTimelineQuery, IncidentTimelineService
 from .login import LoginService
 from .observability import (
     CORRELATION_HEADER,
@@ -227,10 +227,45 @@ def create_app(
         _add_facility_state_route(app, facility_state, clock)
     if approval_center is not None:
         _add_approval_center_routes(app, approval_center, clock)
-    mount_incident_timeline_route(
-        app, sessions=manager, service=incident_timeline, clock=clock
-    )
+    _add_incident_timeline_route(app, manager, incident_timeline, clock)
     return app
+
+
+def _add_incident_timeline_route(
+    app: FastAPI,
+    sessions: SessionManager,
+    service: IncidentTimelineService | None,
+    clock: Callable[[], datetime],
+) -> None:
+    @app.get("/v1/incidents/timeline", operation_id="getIncidentTimeline")
+    def get_incident_timeline(
+        request: Request,
+        world_id: Annotated[str, Query(min_length=1, max_length=128, pattern=r"\S")],
+        correlation_id: Annotated[
+            str, Query(min_length=1, max_length=256, pattern=r"\S")
+        ],
+    ) -> JSONResponse:
+        authenticate_request(
+            sessions,
+            method="GET",
+            cookies=request.cookies,
+            headers=request.headers,
+            now=clock(),
+        )
+        request_correlation_id = getattr(request.state, "correlation_id", None)
+        if not isinstance(request_correlation_id, str) or not request_correlation_id:
+            raise Unavailable("BFF correlation context is unavailable")
+        if service is None:
+            raise Unavailable("Automation history integration is unavailable")
+        result = service.get(
+            IncidentTimelineQuery(
+                world_id=world_id,
+                correlation_id=correlation_id,
+                request_correlation_id=request_correlation_id,
+            ),
+            generated_at=clock(),
+        )
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 def _add_approval_center_routes(

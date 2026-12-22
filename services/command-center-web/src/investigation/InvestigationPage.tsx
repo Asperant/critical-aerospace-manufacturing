@@ -119,38 +119,44 @@ export function InvestigationPage({
 
   const worldId = queryParams.get("world_id")?.trim() ?? "";
   const correlationId = queryParams.get("correlation_id")?.trim() ?? "";
-  const [timeline, setTimeline] = useState<IncidentTimeline | null>(null);
-  const [timelineState, setTimelineState] = useState<
-    "idle" | "loading" | "ready" | "error"
-  >("idle");
-  const [timelineError, setTimelineError] = useState<string | null>(null);
+  const [timelineResult, setTimelineResult] = useState<{
+    key: string;
+    status: "ready" | "error";
+    timeline: IncidentTimeline | null;
+    error: string | null;
+  } | null>(null);
+  const timelineKey =
+    worldId && correlationId ? JSON.stringify([worldId, correlationId]) : "";
+  const currentTimelineResult =
+    timelineKey && timelineResult?.key === timelineKey ? timelineResult : null;
+  const timeline = currentTimelineResult?.timeline ?? null;
+  const timelineState = !timelineKey
+    ? "idle"
+    : currentTimelineResult?.status ?? "loading";
+  const timelineError = currentTimelineResult?.error ?? null;
 
   useEffect(() => {
-    if (!worldId || !correlationId) {
-      setTimeline(null);
-      setTimelineState("idle");
-      setTimelineError(null);
-      return;
-    }
+    if (!worldId || !correlationId) return;
     const controller = new AbortController();
-    setTimeline(null);
-    setTimelineState("loading");
-    setTimelineError(null);
+    const key = JSON.stringify([worldId, correlationId]);
     void fetchIncidentTimeline(worldId, correlationId, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
-        setTimeline(result);
-        setTimelineState("ready");
+        setTimelineResult({ key, status: "ready", timeline: result, error: null });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof IncidentTimelineError && error.status === 401)
           expire();
-        setTimeline(null);
-        setTimelineState("error");
-        setTimelineError(
-          error instanceof Error ? error.message : "Timeline is unavailable.",
-        );
+        setTimelineResult({
+          key,
+          status: "error",
+          timeline: null,
+          error: error instanceof Error ? error.message : "Timeline is unavailable.",
+        });
+      });
+    return () => controller.abort();
+  }, [worldId, correlationId, expire]);
       });
     return () => controller.abort();
   }, [worldId, correlationId, expire]);

@@ -210,7 +210,7 @@ def test_only_the_wired_contract_operations_are_exposed() -> None:
         operation_id = getattr(route, "operation_id", None)
         if operation_id:
             wired[operation_id] = (route.path, route.methods)  # type: ignore[attr-defined]
-    assert set(wired) == {"getSession", "logout"}
+    assert set(wired) == {"getIncidentTimeline", "getSession", "logout"}
     contract = operations()
     for operation_id, (path, methods) in wired.items():
         contract_path, contract_method, _ = contract[operation_id]

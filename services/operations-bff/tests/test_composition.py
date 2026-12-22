@@ -261,12 +261,24 @@ def test_routes_are_registered_exactly_once() -> None:
             seen.append((operation_id, frozenset(route.methods)))  # type: ignore[attr-defined]
     assert sorted(op for op, _ in seen) == [
         "completeLogin",
+        "getIncidentTimeline",
         "getSession",
         "logout",
         "startLogin",
     ]
     paths = [r.path for r in app.routes if getattr(r, "operation_id", None)]  # type: ignore[attr-defined]
-    assert len(paths) == len(set(paths)) == 4
+    assert len(paths) == len(set(paths)) == 5
+
+
+def test_incident_timeline_requires_an_authenticated_session() -> None:
+    app, provider = wired()
+    with TestClient(app, base_url="https://cc.invalid") as browser:
+        response = browser.get(
+            "/v1/incidents/timeline",
+            params={"world_id": "WORLD-1", "correlation_id": "CORR-1"},
+        )
+    assert response.status_code == 401
+    assert provider.calls == []
 
 
 def test_approval_center_routes_are_composed_only_with_an_authority_adapter() -> None:
