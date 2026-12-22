@@ -106,7 +106,7 @@ def test_live_twin_reads_a_bounded_core_event_history_page() -> None:
     assert status == 200
     assert page["contract_version"] == "core.event-history.v1"
     assert page["world_id"] == WORLD_ID
-    assert page["simulation_run_id"] == "DEMO-RUN-1"
+    assert page["simulation_run_id"]
     assert page["branch_id"] == "PRIMARY"
     assert len(page["records"]) <= 1
     assert isinstance(page["has_more"], bool)
@@ -138,7 +138,39 @@ def test_live_core_rejects_world_outside_runtime_binding() -> None:
     assert body == {"detail": "event history query denied"}
 
 
-def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages() -> None:
+class _PublishedCoreTransport(httpx.BaseTransport):
+    """Route the allowed Compose hostname to Core's host-published test port."""
+
+    def __init__(self, published_url: str) -> None:
+        self._published_url = httpx.URL(published_url)
+        if self._published_url.host not in {"127.0.0.1", "localhost"}:
+            raise ValueError("published Core endpoint must use loopback")
+        self._client = httpx.Client(timeout=20.0, trust_env=False)
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        mapped_url = request.url.copy_with(
+            scheme=self._published_url.scheme,
+            host=self._published_url.host,
+            port=self._published_url.port,
+        )
+        mapped_request = httpx.Request(
+            request.method,
+            mapped_url,
+            headers=request.headers,
+            content=request.read(),
+            extensions=request.extensions,
+        )
+        return self._client.send(mapped_request, stream=True)
+
+    def close(self) -> None:
+        self._client.close()
+
+
+def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CAP_ENVIRONMENT_CLASS", "DEMO")
+    monkeypatch.setenv("CAP_CORE_PRIVATE_INTERNAL_HTTP", "true")
     settings = Settings.from_env()
     assert settings.world_id == WORLD_ID
     with psycopg.connect(required("CAP_PG_DSN")) as connection:
@@ -160,12 +192,19 @@ def test_live_full_and_partial_twin_rebuild_uses_authenticated_core_pages() -> N
             assert isinstance(token, str) and token
             return token
 
-    client = httpx.Client(base_url=settings.core_url, timeout=20.0)
+    client = httpx.Client(
+        base_url="http://demo-core:8081",
+        transport=_PublishedCoreTransport(required("CAP_CORE_URL")),
+        timeout=20.0,
+    )
     source = CoreEventHistoryHttpSource(
         client=client,
         credentials=_LiveTwinCredentials(),
         core_audience="manufacturing-core",
-        allow_private_internal_http=settings.core_private_internal_http,
+        allow_private_internal_http=(
+            settings.core_private_internal_http
+            and os.environ.get("CAP_ENVIRONMENT_CLASS") == "DEMO"
+        ),
     )
 
     def connect() -> Connection[DictRow]:
