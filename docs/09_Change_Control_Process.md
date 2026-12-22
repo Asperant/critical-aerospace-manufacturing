@@ -1864,3 +1864,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
 
 `CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
+
+## CHG-142 — Keycloak scope-removal prerequisite capability read-back
+
+`CHG-142` updates `infra/compose/keycloak_service_clients.py` so the `remove_optional_scopes_after_verified` prerequisite read-back verifies `expected_scopes <= assigned_optional` and `(assigned_optional & capability) == expected_scopes`, preventing real Keycloak built-in OIDC optional scopes (`address`, `offline_access`, `phone`, `organization`, `microprofile-jwt`) from failing `t1-integration`.

@@ -462,3 +462,25 @@ def test_declaration_rejects_undeclared_scope(tmp_path: Path) -> None:
     path.write_text(json.dumps(bad), encoding="utf-8")
     with pytest.raises(ReconcileError, match="undeclared scopes"):
         load(path)
+
+
+def test_scope_removal_barrier_allows_builtin_oidc_optional_scopes_and_rejects_extra_capability_scope() -> (
+    None
+):
+    kc = FakeKeycloak()
+    run(kc)
+    core_reader = kc.by_client_id("cap-ai-core-reader")
+    for builtin in (
+        "address",
+        "microprofile-jwt",
+        "offline_access",
+        "organization",
+        "phone",
+    ):
+        kc.optional[core_reader].add(builtin)
+    assert run(kc) == []
+
+    # An extra undeclared capability scope must still fail closed on read-back
+    kc.optional[core_reader].add("core:lot:dispatch")
+    with pytest.raises(ReconcileError, match="scope read-back failed"):
+        run(kc)
