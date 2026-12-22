@@ -61,3 +61,25 @@ def test_scenario_manifest_binds_resolved_revision() -> None:
     manifest = av_scenarios._manifest_base("AV-SCEN-01", "run-1", "slice", "c" * 40)
 
     assert manifest["source_main_sha"] == "c" * 40
+    assert manifest["scope_level"] == "COMPONENT_SLICE"
+    assert manifest["full_scope"] is False
+    assert manifest["acceptance_claim"] == "NONE"
+
+
+def test_component_slice_success_is_never_reported_as_scenario_acceptance() -> None:
+    result = av_scenarios._slice_result([{"passed": True}])
+
+    assert result == {
+        "status": "PARTIAL",
+        "slice_status": "PASS",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
+    }
+
+
+def test_component_slice_failure_stays_failed() -> None:
+    result = av_scenarios._slice_result([{"passed": True}, {"passed": False}])
+
+    assert result["status"] == "FAIL"
+    assert result["slice_status"] == "FAIL"
+    assert result["full_scope"] is False

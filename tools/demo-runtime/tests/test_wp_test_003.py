@@ -59,6 +59,17 @@ def test_fixture_report_cannot_pass_full_scenario_acceptance() -> None:
     assert "runtime mode is not REAL" in result.reasons
 
 
+def test_component_slice_report_cannot_pass_full_scenario_acceptance() -> None:
+    report = _report("AV-SCEN-01")
+    report["full_scope"] = False
+    report["scope_level"] = "COMPONENT_SLICE"
+
+    result = evaluate_scenario_report("AV-SCEN-01", report, expected_main_sha=MAIN_SHA)
+
+    assert result.status == "PARTIAL"
+    assert "report does not claim the full canonical scenario scope" in result.reasons
+
+
 def test_missing_check_evidence_stays_partial() -> None:
     report = _report("AV-SCEN-03")
     checks = report["checks"]
