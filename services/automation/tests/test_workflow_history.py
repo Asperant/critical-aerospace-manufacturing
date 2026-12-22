@@ -15,6 +15,7 @@ from automation.workflow_history import (
     AUTOMATION_AUDIENCE,
     WORKFLOW_HISTORY_CONTRACT,
     WORKFLOW_HISTORY_READ_SCOPE,
+    WORKFLOW_HISTORY_V2_CONTRACT,
     ApprovalAuditLink,
     InMemoryWorkflowHistoryStore,
     WorkflowHistoryBindingError,
@@ -22,6 +23,8 @@ from automation.workflow_history import (
     WorkflowTimelineEntry,
     build_workflow_history_projection,
     create_workflow_history_app,
+    create_workflow_history_app_from_env,
+    resolve_authoritative_branch_id,
     workflow_history_verifier,
 )
 from automation.workflow_state import Observation, WorkflowStateRecord
@@ -303,3 +306,156 @@ def test_checked_in_fixture_matches_registry_sha() -> None:
     assert (
         hashlib.sha256(fix.read_bytes()).hexdigest() == reg_doc["fixtures"][0]["sha256"]
     )
+
+
+def test_v2_branch_isolated_history_routes_and_fail_closed_guards() -> None:
+    t0, binding, state_rec, approval, timeline = _fixtures()
+    state_branched = replace(state_rec, branch_id="branch-primary-1")
+    proj_branched = build_workflow_history_projection(
+        binding=binding,
+        state_record=state_branched,
+        recorded_at=t0 + timedelta(seconds=10),
+        timeline=timeline,
+        approval_link=approval,
+        branch_id="branch-primary-1",
+        branch_binding_source="WORKFLOW_CONTEXT",
+    )
+    legacy_binding = (
+        replace(binding, action_id="act-legacy", workflow_id="wf-legacy")
+        if hasattr(binding, "workflow_id")
+        else replace(binding, action_id="act-legacy")
+    )
+    assert state_rec.outcome is not None
+    legacy_state = replace(
+        state_rec,
+        workflow_id="wf-legacy",
+        run_id="run-legacy",
+        action_id="act-legacy",
+        outcome=replace(state_rec.outcome, action_id="act-legacy"),
+    )
+    legacy_approval = replace(approval, action_id="act-legacy")
+    proj_legacy = build_workflow_history_projection(
+        binding=legacy_binding,
+        state_record=legacy_state,
+        recorded_at=t0 + timedelta(seconds=9),
+        timeline=timeline,
+        approval_link=legacy_approval,
+    )
+    assert proj_legacy.branch_id is None
+    assert proj_branched.branch_id == "branch-primary-1"
+
+    store = InMemoryWorkflowHistoryStore()
+    store.record_history(proj_branched)
+    store.record_history(proj_legacy)
+
+    verifier = _StubVerifier(
+        {
+            "tok-bff": ServicePrincipal(
+                client_id="cap-operations-bff",
+                audience=AUTOMATION_AUDIENCE,
+                scopes=frozenset({WORKFLOW_HISTORY_READ_SCOPE}),
+                subject="bff",
+                expires_at=t0 + timedelta(hours=1),
+            ),
+        }
+    )
+    health_broken = False
+
+    def _health() -> None:
+        if health_broken:
+            raise RuntimeError("db down")
+
+    client = TestClient(
+        create_workflow_history_app(store, verifier, health_check=_health)
+    )
+    assert client.get("/healthz").status_code == 200
+    health_broken = True
+    assert client.get("/healthz").status_code == 503
+    health_broken = False
+
+    # v1 remains intact for existing consumers (includes both legacy & branched)
+    v1_list = client.get(
+        "/internal/v1/workflows/history?world_id=DEMO-WORLD",
+        headers={"Authorization": "Bearer tok-bff"},
+    )
+    assert v1_list.status_code == 200
+    assert len(v1_list.json()["items"]) == 2
+    assert "branch_id" not in v1_list.json()["items"][0]
+
+    # v2 list isolates strictly by branch_id and omits ambiguous un-branched records
+    v2_list = client.get(
+        "/internal/v2/workflows/history?world_id=DEMO-WORLD&branch_id=branch-primary-1",
+        headers={"Authorization": "Bearer tok-bff"},
+    )
+    assert v2_list.status_code == 200
+    assert v2_list.json()["contract_version"] == WORKFLOW_HISTORY_V2_CONTRACT
+    assert [item["workflow_id"] for item in v2_list.json()["items"]] == ["wf-act-101"]
+    assert v2_list.json()["items"][0]["branch_id"] == "branch-primary-1"
+
+    assert (
+        client.get(
+            "/internal/v2/workflows/wf-act-101/runs/run-101/history"
+            "?world_id=DEMO-WORLD&branch_id=branch-primary-1",
+            headers={"Authorization": "Bearer tok-bff"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            "/internal/v2/workflows/wf-act-101/runs/run-101/history"
+            "?world_id=DEMO-WORLD&branch_id=other-branch",
+            headers={"Authorization": "Bearer tok-bff"},
+        ).status_code
+        == 409
+    )
+    assert (
+        client.get(
+            "/internal/v2/workflows/wf-legacy/runs/run-legacy/history"
+            "?world_id=DEMO-WORLD&branch_id=branch-primary-1",
+            headers={"Authorization": "Bearer tok-bff"},
+        ).status_code
+        == 409
+    )
+    assert (
+        client.get(
+            "/internal/v2/workflows/history?world_id=DEMO-WORLD&branch_id= ",
+            headers={"Authorization": "Bearer tok-bff"},
+        ).status_code
+        == 422
+    )
+    with pytest.raises(WorkflowHistoryError, match="CAP_AUTOMATION_HISTORY_DSN"):
+        create_workflow_history_app_from_env({})
+
+
+def test_checked_in_v2_fixture_matches_registry_sha_and_branch_resolution() -> None:
+    root = Path(__file__).resolve().parents[3]
+    fix = (
+        root
+        / "services/automation/contracts/v1/automation-branch-workflow-history.v1.json"
+    )
+    reg = (
+        root / "packages/contracts/registry/automation.branch-workflow-history.v1.json"
+    )
+    reg_doc = json.loads(reg.read_text(encoding="utf-8"))
+    assert (
+        hashlib.sha256(fix.read_bytes()).hexdigest() == reg_doc["fixtures"][0]["sha256"]
+    )
+    t0, binding, _, _, _ = _fixtures()
+    assert resolve_authoritative_branch_id(binding=binding) == (None, None)
+    with pytest.raises(
+        WorkflowHistoryBindingError, match="AUTHORITATIVE_BRANCH_MISMATCH"
+    ):
+        from automation.workflow_context import WorkflowContext
+
+        resolve_authoritative_branch_id(
+            binding=binding,
+            context=WorkflowContext(
+                world_id="DEMO-WORLD",
+                correlation_id="corr-1",
+                causation_id=None,
+                trace_id="trace-1",
+                utc_time=t0,
+                branch_id="branch-a",
+            ),
+            approval_request_branch_id="branch-b",
+        )

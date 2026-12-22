@@ -6,8 +6,10 @@
   "extraPaths": [
     "src",
     "tests",
+    "../../packages/approval-audit/src",
     "../../packages/contracts/src",
     "../../packages/authority-policy/src",
+    "../../packages/event-consumer/src",
     "../../packages/service-auth/src"
   ],
   "pythonVersion": "3.11",
