@@ -34,6 +34,13 @@ from manufacturing_scheduler.cpsat_problem import (
     SchedulingProblem,
 )
 from manufacturing_scheduler.errors import InvalidProblemError
+from manufacturing_scheduler.observability import (
+    correlation as scheduler_correlation,
+)
+from manufacturing_scheduler.observability import (
+    record_solve,
+    traced_operation,
+)
 from manufacturing_scheduler.validation import require_int, require_text
 
 OBJECTIVE = "TOTAL_TARDINESS_TICKS"
@@ -268,6 +275,7 @@ def solve(
     commitments: tuple[Commitment, ...] = (),
     tardiness_weight: int = 1,
     deadline: float | None = None,
+    correlation_id: str | None = None,
 ) -> SolveResult:
     """Solve ``problem`` under ``profile``; raises ``InvalidProblemError`` on bad input types.
 
@@ -275,6 +283,56 @@ def solve(
     is read after the model is built and can only shorten the profile's search limit;
     past it no search starts.
     """
+    cid = scheduler_correlation(correlation_id)
+    started = time.monotonic()
+    mode = profile.mode.value if isinstance(profile, SolverProfile) else "UNKNOWN"
+    job_count = len(problem.jobs) if isinstance(problem, SchedulingProblem) else 0
+    machine_count = (
+        len(problem.machines) if isinstance(problem, SchedulingProblem) else 0
+    )
+    with traced_operation(
+        "scheduler.cpsat.solve",
+        correlation_id=cid,
+        attributes={"mode": mode, "jobs": job_count, "machines": machine_count},
+    ):
+        try:
+            outcome = _solve_inner(
+                problem,
+                profile,
+                commitments=commitments,
+                tardiness_weight=tardiness_weight,
+                deadline=deadline,
+            )
+        except InvalidProblemError:
+            record_solve(
+                correlation_id=cid,
+                mode=mode,
+                status="INVALID",
+                jobs=job_count,
+                machines=machine_count,
+                duration_ms=(time.monotonic() - started) * 1000.0,
+                error_code="INVALID_SCHEDULING_PROBLEM",
+            )
+            raise
+    record_solve(
+        correlation_id=cid,
+        mode=mode,
+        status=outcome.status.value,
+        jobs=job_count,
+        machines=machine_count,
+        duration_ms=(time.monotonic() - started) * 1000.0,
+    )
+    return outcome
+
+
+def _solve_inner(
+    problem: SchedulingProblem,
+    profile: SolverProfile,
+    *,
+    commitments: tuple[Commitment, ...] = (),
+    tardiness_weight: int = 1,
+    deadline: float | None = None,
+) -> SolveResult:
     if not isinstance(problem, SchedulingProblem) or not isinstance(
         profile, SolverProfile
     ):
