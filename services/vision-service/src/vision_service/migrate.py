@@ -66,11 +66,11 @@ def migrate(
         ):
             raise ValueError("restricted Vision reader role required")
         usage_grant = connection.execute(
-            "SELECT format('GRANT USAGE ON SCHEMA %I TO %I', %s, %s)",
+            "SELECT format('GRANT USAGE ON SCHEMA %%I TO %%I', %s, %s)",
             (VISION_SCHEMA, reader_role),
         ).fetchone()[0]
         select_grant = connection.execute(
-            "SELECT format('GRANT SELECT ON TABLE %I.%I TO %I', %s, %s, %s)",
+            "SELECT format('GRANT SELECT ON TABLE %%I.%%I TO %%I', %s, %s, %s)",
             (VISION_SCHEMA, "inspection_observation_outbox", reader_role),
         ).fetchone()[0]
         connection.execute(usage_grant)
