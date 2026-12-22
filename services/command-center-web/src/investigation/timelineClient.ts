@@ -61,7 +61,11 @@ function isText(value: unknown): value is string {
 }
 
 function isTimeline(value: unknown): value is IncidentTimeline {
-  if (!isRecord(value) || value["contract_version"] !== "bff.incident-timeline.v1") return false;
+  if (
+    !isRecord(value) ||
+    value["contract_version"] !== "bff.incident-timeline.v1"
+  )
+    return false;
   const meta = value["meta"];
   const events = value["events"];
   const records = value["records"];
@@ -75,33 +79,36 @@ function isTimeline(value: unknown): value is IncidentTimeline {
     Array.isArray(meta["sources"]) &&
     meta["sources"].every(isText) &&
     Array.isArray(events) &&
-    events.every((event) =>
-      isRecord(event) &&
-      isText(event["occurred_at"]) &&
-      isText(event["source"]) &&
-      isText(event["workflow_id"]) &&
-      isText(event["run_id"]) &&
-      isText(event["action_id"]) &&
-      Number.isInteger(event["sequence"]) &&
-      isText(event["state"]) &&
-      (event["wait_reason"] === null || isText(event["wait_reason"])) &&
-      isText(event["actor_kind"]) &&
-      isText(event["summary"]) &&
-      (event["evidence_ref"] === null || isText(event["evidence_ref"])),
+    events.every(
+      (event) =>
+        isRecord(event) &&
+        isText(event["occurred_at"]) &&
+        isText(event["source"]) &&
+        isText(event["workflow_id"]) &&
+        isText(event["run_id"]) &&
+        isText(event["action_id"]) &&
+        Number.isInteger(event["sequence"]) &&
+        isText(event["state"]) &&
+        (event["wait_reason"] === null || isText(event["wait_reason"])) &&
+        isText(event["actor_kind"]) &&
+        isText(event["summary"]) &&
+        (event["evidence_ref"] === null || isText(event["evidence_ref"])),
     ) &&
     Array.isArray(records) &&
-    records.every((record) =>
-      isRecord(record) &&
-      isText(record["workflow_id"]) &&
-      isText(record["run_id"]) &&
-      isText(record["action_id"]) &&
-      isText(record["content_digest"]) &&
-      isText(record["proposal_id"]) &&
-      isText(record["proposal_revision"]) &&
-      isText(record["plan_id"]) &&
-      (record["approval_request_id"] === null || isText(record["approval_request_id"])) &&
-      isText(record["command_digest"]) &&
-      (record["outcome"] === null || isRecord(record["outcome"])),
+    records.every(
+      (record) =>
+        isRecord(record) &&
+        isText(record["workflow_id"]) &&
+        isText(record["run_id"]) &&
+        isText(record["action_id"]) &&
+        isText(record["content_digest"]) &&
+        isText(record["proposal_id"]) &&
+        isText(record["proposal_revision"]) &&
+        isText(record["plan_id"]) &&
+        (record["approval_request_id"] === null ||
+          isText(record["approval_request_id"])) &&
+        isText(record["command_digest"]) &&
+        (record["outcome"] === null || isRecord(record["outcome"])),
     )
   );
 }
@@ -114,30 +121,56 @@ export async function fetchIncidentTimeline(
 ): Promise<IncidentTimeline> {
   if (!worldId.trim() || !correlationId.trim())
     throw new IncidentTimelineError("World and correlation IDs are required.");
-  const query = new URLSearchParams({ world_id: worldId, correlation_id: correlationId });
+  const query = new URLSearchParams({
+    world_id: worldId,
+    correlation_id: correlationId,
+  });
   let response: Response;
   try {
     response = await fetchWithDeadline(
       `${TIMELINE_URL}?${query.toString()}`,
-      { credentials: "include", cache: "no-store", headers: { Accept: "application/json" }, signal },
+      {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal,
+      },
       fetchImpl,
     );
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new IncidentTimelineError("The incident timeline service could not be reached.");
+    throw new IncidentTimelineError(
+      "The incident timeline service could not be reached.",
+    );
   }
   if (response.status !== 200) {
-    if (response.status === 401) throw new IncidentTimelineError("Your session has expired.", 401);
-    if (response.status === 503) throw new IncidentTimelineError("A required history source is unavailable.", 503);
-    throw new IncidentTimelineError(`Incident timeline request failed (${response.status}).`, response.status);
+    if (response.status === 401)
+      throw new IncidentTimelineError("Your session has expired.", 401);
+    if (response.status === 503)
+      throw new IncidentTimelineError(
+        "A required history source is unavailable.",
+        503,
+      );
+    throw new IncidentTimelineError(
+      `Incident timeline request failed (${response.status}).`,
+      response.status,
+    );
   }
   let body: unknown;
   try {
     body = await response.json();
   } catch {
-    throw new IncidentTimelineError("The incident timeline response was not JSON.");
+    throw new IncidentTimelineError(
+      "The incident timeline response was not JSON.",
+    );
   }
-  if (!isTimeline(body) || body.meta.world_id !== worldId || body.meta.correlation_id !== correlationId)
-    throw new IncidentTimelineError("The incident timeline response does not match the requested binding.");
+  if (
+    !isTimeline(body) ||
+    body.meta.world_id !== worldId ||
+    body.meta.correlation_id !== correlationId
+  )
+    throw new IncidentTimelineError(
+      "The incident timeline response does not match the requested binding.",
+    );
   return body;
 }

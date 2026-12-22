@@ -132,7 +132,7 @@ export function InvestigationPage({
   const timeline = currentTimelineResult?.timeline ?? null;
   const timelineState = !timelineKey
     ? "idle"
-    : currentTimelineResult?.status ?? "loading";
+    : (currentTimelineResult?.status ?? "loading");
   const timelineError = currentTimelineResult?.error ?? null;
 
   useEffect(() => {
@@ -142,7 +142,12 @@ export function InvestigationPage({
     void fetchIncidentTimeline(worldId, correlationId, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
-        setTimelineResult({ key, status: "ready", timeline: result, error: null });
+        setTimelineResult({
+          key,
+          status: "ready",
+          timeline: result,
+          error: null,
+        });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -152,7 +157,8 @@ export function InvestigationPage({
           key,
           status: "error",
           timeline: null,
-          error: error instanceof Error ? error.message : "Timeline is unavailable.",
+          error:
+            error instanceof Error ? error.message : "Timeline is unavailable.",
         });
       });
     return () => controller.abort();
@@ -197,7 +203,10 @@ export function InvestigationPage({
           <code className="rca-incident-chip">{incidentId}</code>
         ) : null}
       </header>
-      <section className="card incident-timeline" aria-labelledby="timeline-heading">
+      <section
+        className="card incident-timeline"
+        aria-labelledby="timeline-heading"
+      >
         <div className="incident-timeline-heading">
           <div>
             <p className="eyebrow">Correlated audit history</p>
@@ -250,7 +259,10 @@ export function InvestigationPage({
               Read-only composition · {timeline.meta.sources.join(", ")} ·
               captured {timeline.meta.generated_at}
             </p>
-            <div className="timeline-cross-records" aria-label="Related records">
+            <div
+              className="timeline-cross-records"
+              aria-label="Related records"
+            >
               {timeline.records.map((record) => (
                 <article
                   className="timeline-record"
@@ -344,15 +356,17 @@ export function InvestigationPage({
                         {event.actor_kind}
                         {event.wait_reason ? ` · ${event.wait_reason}` : ""}
                       </small>
-                      {event.evidence_ref ? <code>{event.evidence_ref}</code> : null}
+                      {event.evidence_ref ? (
+                        <code>{event.evidence_ref}</code>
+                      ) : null}
                     </div>
                   </li>
                 ))}
               </ol>
             )}
             <p className="timeline-source-limit">
-              Observation and RCA evidence appear only when their producer records
-              are linked to this correlation by an authenticated source.
+              Observation and RCA evidence appear only when their producer
+              records are linked to this correlation by an authenticated source.
             </p>
           </>
         ) : null}
