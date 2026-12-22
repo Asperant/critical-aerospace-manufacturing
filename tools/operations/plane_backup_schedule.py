@@ -4,14 +4,35 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
-import plane_backup
+
+def _load_plane_backup() -> Any:
+    if "plane_backup" in sys.modules:
+        return sys.modules["plane_backup"]
+    try:
+        import plane_backup as loaded
+
+        return loaded
+    except ModuleNotFoundError:
+        sibling = Path(__file__).resolve().parent / "plane_backup.py"
+        spec = importlib.util.spec_from_file_location("plane_backup", sibling)
+        if spec is None or spec.loader is None:
+            raise
+        loaded = importlib.util.module_from_spec(spec)
+        sys.modules["plane_backup"] = loaded
+        spec.loader.exec_module(loaded)
+        return loaded
+
+
+plane_backup = _load_plane_backup()
 
 BACKUP_DIR_RE = re.compile(r"^plane-\d{8}T\d{6}Z-[0-9a-f]{8}$")
 VERIFY_CONTAINER_RE = re.compile(r"^plane-restore-verify-[0-9a-f]{32}$")
