@@ -19,9 +19,11 @@ from typing import Any
 from ai_intelligence.predictive.history_v3 import (
     HistoryV3Error,
     build_m2_dataset_from_history_v3,
+    build_m2_dataset_from_history_v3_exports,
     load_history_v3_export,
     m2_binding_gaps,
     m2_split_manifest_id_for_export,
+    m2_split_manifest_id_for_exports,
 )
 from ai_intelligence.predictive.m2 import (
     M2IntervalCalibrator,
@@ -106,11 +108,22 @@ def _evaluation_dict(evaluation: Any) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--export-dir", type=Path, required=True)
+    parser.add_argument(
+        "--export-dir",
+        type=Path,
+        action="append",
+        required=True,
+        help="Immutable Simulator export directory; repeat for cross-export v2 datasets.",
+    )
     parser.add_argument("--nominal-work-profile", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--split-version", choices=("1", "2"), default="1")
+    parser.add_argument(
+        "--split-assignments",
+        type=Path,
+        help="JSON object mapping every computed v2 lineage group ID to TRAIN/VALIDATION/CAL/TEST.",
+    )
     parser.add_argument(
         "--mlflow-tracking-uri",
         default=os.environ.get("MLFLOW_TRACKING_URI"),
@@ -140,28 +153,70 @@ def main() -> int:
     if args.mlflow_registry_name_prefix and not args.mlflow_register_candidates:
         parser.error("registry name prefix requires --mlflow-register-candidates")
 
-    export = load_history_v3_export(args.export_dir)
-    if export.manifest.get("provenance_class") != "SYNTHETIC":
-        parser.error(
-            "this research run accepts only the declared synthetic export lane"
-        )
-    if export.manifest.get("oracle_data_included") is not False:
-        parser.error("Oracle-containing exports are denied")
-    gaps = m2_binding_gaps(export)
-    if gaps:
-        parser.error("M2 export binding gaps: " + ", ".join(gaps))
+    exports = tuple(load_history_v3_export(path) for path in args.export_dir)
+    if args.split_version == "1" and (len(exports) != 1 or args.split_assignments):
+        parser.error("v1 requires one export and does not accept v2 split assignments")
+    if args.split_version == "2" and (len(exports) < 2 or not args.split_assignments):
+        parser.error("v2 requires at least two exports and an explicit split assignment file")
+    for export in exports:
+        if export.manifest.get("provenance_class") != "SYNTHETIC":
+            parser.error("this research run accepts only the declared synthetic export lane")
+        if export.manifest.get("oracle_data_included") is not False:
+            parser.error("Oracle-containing exports are denied")
+        gaps = m2_binding_gaps(export)
+        if gaps:
+            parser.error("M2 export binding gaps: " + ", ".join(gaps))
+    export = exports[0]
+    reference_scenario = export.manifest.get("scenario")
+    if not isinstance(reference_scenario, Mapping):
+        parser.error("M2 scenario provenance is missing")
+    for candidate in exports[1:]:
+        candidate_scenario = candidate.manifest.get("scenario")
+        if not isinstance(candidate_scenario, Mapping) or any(
+            candidate_scenario.get(field) != reference_scenario.get(field)
+            for field in (
+                "scenario_id",
+                "scenario_version",
+                "scenario_family",
+                "simulator_version",
+                "simulation_time_unit",
+                "config_sha256",
+            )
+        ):
+            parser.error("cross-export M2 dataset scenarios must match exactly")
     nominal_work, profile = _read_profile(args.nominal_work_profile, export)
     profile_bytes = args.nominal_work_profile.read_bytes()
     profile_sha256 = hashlib.sha256(profile_bytes).hexdigest()
-    dataset = build_m2_dataset_from_history_v3(
-        export,
-        nominal_remaining_work_by_route=nominal_work,
-        nominal_work_profile_sha256=profile_sha256,
-        feature_set_version="m2-history-v3-features-v1",
-        label_definition_version="remaining-cycle-time-v1",
-        split_id=m2_split_manifest_id_for_export(export),
-        split_version=args.split_version,
-    )
+    if args.split_version == "2":
+        try:
+            split_payload = json.loads(args.split_assignments.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            parser.error(f"v2 split assignment file is unreadable: {error}")
+        if not isinstance(split_payload, dict):
+            parser.error("v2 split assignment file must be a JSON object")
+        try:
+            split_assignments = {key: M2Partition(value) for key, value in split_payload.items()}
+            dataset = build_m2_dataset_from_history_v3_exports(
+                exports,
+                nominal_remaining_work_by_route=nominal_work,
+                nominal_work_profile_sha256=profile_sha256,
+                feature_set_version="m2-history-v3-features-v2",
+                label_definition_version="remaining-cycle-time-v1",
+                split_id=m2_split_manifest_id_for_exports(exports),
+                split_assignments=split_assignments,
+            )
+        except (KeyError, TypeError, ValueError, HistoryV3Error) as error:
+            parser.error(f"v2 DatasetVersion construction failed: {error}")
+    else:
+        dataset = build_m2_dataset_from_history_v3(
+            export,
+            nominal_remaining_work_by_route=nominal_work,
+            nominal_work_profile_sha256=profile_sha256,
+            feature_set_version="m2-history-v3-features-v1",
+            label_definition_version="remaining-cycle-time-v1",
+            split_id=m2_split_manifest_id_for_export(export),
+            split_version=args.split_version,
+        )
 
     estimators = (
         fit_nominal_remaining_work(dataset),
@@ -181,10 +236,20 @@ def main() -> int:
     )
     comparison = compare_m2_baselines(predictors[0], predictors[1], dataset)
     evaluations = tuple(evaluate_m2(predictor, dataset) for predictor in predictors)
-    source_manifest_bytes = (args.export_dir / "manifest.json").read_bytes()
-    source_event_history_bytes = (args.export_dir / "events.jsonl").read_bytes()
-    source_manifest_sha256 = hashlib.sha256(source_manifest_bytes).hexdigest()
-    source_event_sha256 = str(export.manifest["event_history_sha256"])
+    if len(args.export_dir) == 1:
+        source_manifest_bytes = (args.export_dir[0] / "manifest.json").read_bytes()
+        source_event_history_bytes = (args.export_dir[0] / "events.jsonl").read_bytes()
+        source_manifest_sha256 = hashlib.sha256(source_manifest_bytes).hexdigest()
+        source_event_sha256 = hashlib.sha256(source_event_history_bytes).hexdigest()
+    else:
+        source_manifest_bytes = None
+        source_event_history_bytes = None
+        source_manifest_sha256 = hashlib.sha256(
+            json.dumps([item[0] for item in dataset.source_export_hashes], separators=(",", ":")).encode()
+        ).hexdigest()
+        source_event_sha256 = hashlib.sha256(
+            json.dumps([item[1] for item in dataset.source_export_hashes], separators=(",", ":")).encode()
+        ).hexdigest()
     model_version = f"m2-baselines-{dataset.dataset_version[-16:]}"
     tracker = (
         M2MlflowTracker(args.mlflow_tracking_uri) if args.mlflow_tracking_uri else None
@@ -232,6 +297,7 @@ def main() -> int:
         "schema_version": "m2-split-manifest-evidence.v1",
         "split_id": dataset.split_manifest.split_id,
         "version": dataset.split_manifest.version,
+        "grouping_policy_version": dataset.split_manifest.grouping_policy_version,
         "frozen": dataset.split_manifest.frozen,
         "assignments": {
             key: value.value
@@ -244,6 +310,8 @@ def main() -> int:
         "dataset_version": dataset.dataset_version,
         "source_manifest_sha256": source_manifest_sha256,
         "source_event_history_sha256": source_event_sha256,
+        "source_export_hashes": [list(pair) for pair in dataset.source_export_hashes],
+        "grouping_policy_version": dataset.grouping_policy_version,
         "nominal_work_profile_id": profile["profile_id"],
         "nominal_work_profile_sha256": profile_sha256,
         "feature_set_version": dataset.feature_set_version,
@@ -282,10 +350,11 @@ def main() -> int:
             for partition in (
                 M2Partition.TRAIN,
                 M2Partition.VALIDATION,
+            M2Partition.CAL,
                 M2Partition.TEST,
             )
         },
-        "calibration_partition": "VALIDATION",
+        "calibration_partition": "CAL" if args.split_version == "2" else "VALIDATION",
         "calibration_sample_counts": [
             predictor.interval_calibrator.validation_sample_count
             for predictor in predictors
@@ -307,7 +376,8 @@ def main() -> int:
         ],
         "source_export": {
             "manifest_sha256": dataset_payload["source_manifest_sha256"],
-            "event_history_sha256": export.manifest["event_history_sha256"],
+            "event_history_sha256": dataset_payload["source_event_history_sha256"],
+            "exports": [list(pair) for pair in dataset.source_export_hashes],
             "profile_sha256": profile_sha256,
             "source_revision": args.source_revision,
         },

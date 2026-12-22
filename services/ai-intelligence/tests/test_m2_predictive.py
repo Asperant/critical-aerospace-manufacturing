@@ -128,6 +128,28 @@ def _b2_predictor(dataset) -> M2Predictor:
     return M2Predictor(estimator, calibrator)
 
 
+def test_m2_split_v2_keeps_cal_distinct_and_binds_lineage_policy() -> None:
+    assignments = {
+        "m2-lineage-v1:train": M2Partition.TRAIN,
+        "m2-lineage-v1:validation": M2Partition.VALIDATION,
+        "m2-lineage-v1:cal": M2Partition.CAL,
+        "m2-lineage-v1:test": M2Partition.TEST,
+    }
+
+    split = M2SplitManifest.build(
+        "split-v2",
+        "2",
+        assignments,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+
+    assert split.assignments["m2-lineage-v1:validation"] is M2Partition.VALIDATION
+    assert split.assignments["m2-lineage-v1:cal"] is M2Partition.CAL
+    assert split.grouping_policy_version == "m2-canonical-lot-component-lineage-v1"
+    with pytest.raises(M2DataError, match="canonical lot/component lineage"):
+        M2SplitManifest.build("bad-v2", "2", assignments)
+
+
 def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
     packages: list[M2ModelPackage] = []
     for estimator in (

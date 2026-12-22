@@ -10,10 +10,12 @@ from pathlib import Path
 import pytest
 from ai_intelligence.predictive.history_v3 import (
     HistoryV3Error,
+    HistoryV3Export,
     build_m2_dataset_from_history_v3,
     history_v3_validation_summary,
     load_history_v3_export,
     m2_binding_gaps,
+    m2_lineage_groups_for_history_v3_exports,
     m2_split_manifest_id_for_export,
     m3_binding_gaps,
 )
@@ -80,6 +82,71 @@ def _write_export(tmp_path: Path, records: list[dict[str, object]]) -> Path:
     manifest = {key: value for key, value in bundle.items() if key != "records"}
     (tmp_path / "manifest.json").write_bytes(_canonical(manifest) + b"\n")
     return tmp_path
+
+
+def _bound_lineage_export(
+    run_id: str, lot_id: str, component_id: str, *, revision: str = "r1"
+) -> HistoryV3Export:
+    record = {
+        "simulation_run_id": run_id,
+        "canonical_references": {
+            "binding_status": "BOUND",
+            "lot": {"id": lot_id, "revision": revision},
+            "serialized_component": {"id": component_id, "revision": revision},
+        },
+    }
+    return HistoryV3Export(
+        manifest={
+            "provenance_class": "SYNTHETIC",
+            "oracle_data_included": False,
+            "core_binding_status": "BOUND",
+            "runs": [{"simulation_run_id": run_id}],
+        },
+        records=(record,),
+        manifest_sha256=hashlib.sha256((run_id + "-manifest").encode()).hexdigest(),
+        event_history_sha256=hashlib.sha256((run_id + "-events").encode()).hexdigest(),
+    )
+
+
+def test_m2_lineage_grouping_keeps_repeated_lots_and_connected_components_together(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ai_intelligence.predictive.history_v3 as history_v3
+
+    monkeypatch.setattr(history_v3, "m2_binding_gaps", lambda _: ())
+    exports = (
+        _bound_lineage_export("run-a", "lot-shared", "component-a"),
+        _bound_lineage_export("run-b", "lot-shared", "component-b", revision="r2"),
+        _bound_lineage_export("run-c", "lot-other", "component-b"),
+    )
+
+    groups = m2_lineage_groups_for_history_v3_exports(exports)
+
+    assert groups[("run-a", "lot-shared")] == groups[("run-b", "lot-shared")]
+    assert groups[("run-b", "lot-shared")] == groups[("run-c", "lot-other")]
+    assert groups[("run-a", "lot-shared")].startswith("m2-lineage-v1:")
+
+
+def test_m2_lineage_grouping_rejects_incomplete_canonical_component(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ai_intelligence.predictive.history_v3 as history_v3
+
+    monkeypatch.setattr(history_v3, "m2_binding_gaps", lambda _: ())
+    incomplete = _bound_lineage_export("run-a", "lot-a", "component-a")
+    record = dict(incomplete.records[0])
+    refs = dict(record["canonical_references"])
+    refs["serialized_component"] = None
+    record["canonical_references"] = refs
+    incomplete = HistoryV3Export(
+        manifest=incomplete.manifest,
+        records=(record,),
+        manifest_sha256=incomplete.manifest_sha256,
+        event_history_sha256=incomplete.event_history_sha256,
+    )
+
+    with pytest.raises(HistoryV3Error, match="M2_LINEAGE_SERIALIZED_COMPONENT_MISSING"):
+        m2_lineage_groups_for_history_v3_exports((incomplete,))
 
 
 def test_loads_exact_v3_manifest_and_jsonl_without_inventing_bindings(

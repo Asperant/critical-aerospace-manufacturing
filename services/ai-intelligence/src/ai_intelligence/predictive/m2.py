@@ -167,6 +167,7 @@ class M2Example:
     due_date_known_at: int | None
     features: Mapping[str, M2Feature]
     outcome: M2Outcome
+    lineage_group_id: str | None = None
 
     def __post_init__(self) -> None:
         for name in (
@@ -203,6 +204,8 @@ class M2Example:
             raise M2DataError("due_date_known_at cannot exist without a due_date")
         if not isinstance(self.outcome, M2Outcome):
             raise M2DataError("outcome must be a typed M2Outcome")
+        if self.lineage_group_id is not None:
+            _text(self.lineage_group_id, "lineage_group_id")
         if (
             self.outcome.actual_completion_time is not None
             and self.outcome.actual_completion_time <= self.prediction_time
@@ -221,7 +224,9 @@ class M2Example:
 
     @property
     def split_group_id(self) -> str:
-        """A Lot remains in one partition within a SimulationRun."""
+        """Return the cross-run canonical lineage group when a v2 dataset binds one."""
+        if self.lineage_group_id is not None:
+            return self.lineage_group_id
         return json.dumps([self.simulation_run_id, self.lot_id], separators=(",", ":"))
 
     @property
@@ -251,17 +256,31 @@ class M2SplitManifest:
     assignments: Mapping[str, M2Partition]
     manifest_sha256: str
     frozen: bool
+    grouping_policy_version: str = "m2-run-lot-v1"
 
     @classmethod
     def build(
-        cls, split_id: str, version: str, assignments: Mapping[str, M2Partition]
+        cls,
+        split_id: str,
+        version: str,
+        assignments: Mapping[str, M2Partition],
+        *,
+        grouping_policy_version: str = "m2-run-lot-v1",
     ) -> M2SplitManifest:
         normalized = {key: M2Partition(value) for key, value in assignments.items()}
-        return cls(split_id, version, normalized, _split_digest(normalized), True)
+        return cls(
+            split_id,
+            version,
+            normalized,
+            _split_digest(normalized),
+            True,
+            grouping_policy_version,
+        )
 
     def __post_init__(self) -> None:
         _text(self.split_id, "split_id")
         _text(self.version, "split version")
+        _text(self.grouping_policy_version, "grouping_policy_version")
         if not self.frozen:
             raise M2DataError("M2 requires a frozen SplitManifest")
         normalized = {
@@ -275,6 +294,8 @@ class M2SplitManifest:
             raise M2DataError(
                 "SplitManifest v2 requires disjoint TRAIN, VALIDATION, CAL, and TEST groups"
             )
+        if self.version == "2" and self.grouping_policy_version != "m2-canonical-lot-component-lineage-v1":
+            raise M2DataError("SplitManifest v2 requires canonical lot/component lineage grouping")
         if self.manifest_sha256 != _split_digest(normalized):
             raise M2DataError("SplitManifest digest does not match assignments")
         object.__setattr__(self, "assignments", MappingProxyType(normalized))
@@ -287,6 +308,8 @@ class M2Dataset:
     target: M2Target
     split_manifest: M2SplitManifest
     examples: tuple[M2Example, ...]
+    source_export_hashes: tuple[tuple[str, str], ...] = ()
+    grouping_policy_version: str = "m2-run-lot-v1"
 
     def __post_init__(self) -> None:
         _text(self.dataset_version, "dataset_version")
@@ -294,6 +317,18 @@ class M2Dataset:
         examples = tuple(self.examples)
         if not isinstance(self.target, M2Target) or not examples:
             raise M2DataError("M2Dataset requires a target and examples")
+        _text(self.grouping_policy_version, "grouping_policy_version")
+        source_hashes = tuple(tuple(pair) for pair in self.source_export_hashes)
+        if any(
+            len(pair) != 2
+            or any(
+                len(digest) != 64
+                or any(character not in "0123456789abcdef" for character in digest)
+                for digest in pair
+            )
+            for pair in source_hashes
+        ):
+            raise M2DataError("source export hashes must be SHA-256 pairs")
         if any(not isinstance(example, M2Example) for example in examples):
             raise M2DataError("M2Dataset examples must be typed M2Example values")
         if len({example.sample_id for example in examples}) != len(examples):
@@ -306,6 +341,7 @@ class M2Dataset:
         if not groups.issubset(self.split_manifest.assignments):
             raise M2DataError("Lot + SimulationRun group is missing from SplitManifest")
         object.__setattr__(self, "examples", examples)
+        object.__setattr__(self, "source_export_hashes", source_hashes)
 
     def rows(self, partition: M2Partition) -> tuple[M2Example, ...]:
         partition = M2Partition(partition)

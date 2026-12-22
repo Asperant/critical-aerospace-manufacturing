@@ -305,6 +305,19 @@ def m2_split_manifest_id_for_export(export: HistoryV3Export) -> str:
     return f"m2-history-v3-{export.manifest_sha256[:16]}"
 
 
+def m2_split_manifest_id_for_exports(exports: tuple[HistoryV3Export, ...]) -> str:
+    """Derive a stable v2 SplitManifest ID from every immutable source hash."""
+    if not exports:
+        raise HistoryV3Error("M2_LINEAGE_EXPORTS_REQUIRED")
+    source_hashes = sorted(
+        (item.manifest_sha256, item.event_history_sha256) for item in exports
+    )
+    digest = hashlib.sha256(
+        json.dumps(source_hashes, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return f"m2-history-v3-lineage-{digest[:16]}"
+
+
 def build_m2_dataset_from_history_v3(
     export: HistoryV3Export,
     *,
@@ -314,6 +327,9 @@ def build_m2_dataset_from_history_v3(
     label_definition_version: str,
     split_id: str,
     split_version: str = "1",
+    split_assignments: Mapping[str, M2Partition] | None = None,
+    lineage_group_by_run_lot: Mapping[tuple[str, str], str] | None = None,
+    source_export_hashes: tuple[tuple[str, str], ...] = (),
 ) -> M2Dataset:
     """Build a leakage-grouped M2 dataset from a verified lot-level v3 export.
 
@@ -495,6 +511,11 @@ def build_m2_dataset_from_history_v3(
                     ),
                 },
                 outcome=M2Outcome(completion_tick),
+                lineage_group_id=(
+                    lineage_group_by_run_lot.get((run_id, lot_id))
+                    if lineage_group_by_run_lot is not None
+                    else None
+                ),
             )
             samples.append((seed, example))
 
@@ -503,32 +524,57 @@ def build_m2_dataset_from_history_v3(
     if len({sample.sample_id for _, sample in samples}) != len(samples):
         raise HistoryV3Error("M2_SAMPLE_ID_DUPLICATED")
     ordered = sorted(samples, key=lambda pair: (pair[0], pair[1].split_group_id))
-    validation_count = (
-        max(1, round(len(ordered) * 0.2))
-        if split_version == "2"
-        else max(2, round(len(ordered) * 0.2))
-    )
-    calibration_count = max(2, round(len(ordered) * 0.2)) if split_version == "2" else 0
-    test_count = max(1, len(ordered) // 5)
-    train_count = len(ordered) - validation_count - calibration_count - test_count
-    if train_count < 1:
-        raise HistoryV3Error("M2_SPLIT_REQUIRES_TRAIN_VALIDATION_AND_TEST_GROUPS")
-    assignments: dict[str, M2Partition] = {}
-    for index, (_, example) in enumerate(ordered):
-        partition = (
-            M2Partition.TRAIN
-            if index < train_count
-            else M2Partition.VALIDATION
-            if index < train_count + validation_count
-            else M2Partition.CAL
-            if split_version == "2"
-            and index < train_count + validation_count + calibration_count
-            else M2Partition.TEST
-        )
-        assignments[example.split_group_id] = partition
     if split_version not in {"1", "2"}:
         raise HistoryV3Error("M2_SPLIT_VERSION_UNSUPPORTED")
-    split = M2SplitManifest.build(split_id, split_version, assignments)
+    groups = {example.split_group_id for _, example in ordered}
+    if split_assignments is not None:
+        assignments = {key: M2Partition(value) for key, value in split_assignments.items()}
+        if groups != set(assignments):
+            raise HistoryV3Error("M2_LINEAGE_SPLIT_ASSIGNMENTS_NOT_EXACT")
+        if split_version != "2":
+            raise HistoryV3Error("M2_LINEAGE_SPLIT_REQUIRES_V2")
+        if {M2Partition.TRAIN, M2Partition.VALIDATION, M2Partition.CAL, M2Partition.TEST} - set(assignments.values()):
+            raise HistoryV3Error("M2_V2_SPLIT_REQUIRES_TRAIN_VALIDATION_CAL_AND_TEST")
+        if M2Partition.FINAL in assignments.values():
+            raise HistoryV3Error("M2_FINAL_ASSIGNMENT_FORBIDDEN")
+    else:
+        validation_count = (
+            max(1, round(len(ordered) * 0.2))
+            if split_version == "2"
+            else max(2, round(len(ordered) * 0.2))
+        )
+        calibration_count = max(2, round(len(ordered) * 0.2)) if split_version == "2" else 0
+        test_count = max(1, len(ordered) // 5)
+        train_count = len(ordered) - validation_count - calibration_count - test_count
+        if train_count < 1:
+            raise HistoryV3Error("M2_SPLIT_REQUIRES_TRAIN_VALIDATION_AND_TEST_GROUPS")
+        assignments = {}
+        for index, (_, example) in enumerate(ordered):
+            partition = (
+                M2Partition.TRAIN
+                if index < train_count
+                else M2Partition.VALIDATION
+                if index < train_count + validation_count
+                else M2Partition.CAL
+                if split_version == "2"
+                and index < train_count + validation_count + calibration_count
+                else M2Partition.TEST
+            )
+            assignments[example.split_group_id] = partition
+    grouping_policy_version = (
+        "m2-canonical-lot-component-lineage-v1"
+        if lineage_group_by_run_lot is not None
+        else "m2-run-lot-v1"
+    )
+    split = M2SplitManifest.build(
+        split_id,
+        split_version,
+        assignments,
+        grouping_policy_version=grouping_policy_version,
+    )
+    persisted_source_hashes = tuple(sorted(source_export_hashes)) or (
+        (export.manifest_sha256, export.event_history_sha256),
+    )
     source_identity = {
         "manifest": dict(export.manifest),
         "nominal_remaining_work_by_route": {
@@ -541,6 +587,8 @@ def build_m2_dataset_from_history_v3(
         "feature_set_version": feature_set_version,
         "label_definition_version": label_definition_version,
         "split_manifest_sha256": split.manifest_sha256,
+        "grouping_policy_version": grouping_policy_version,
+        "source_export_hashes": [list(item) for item in persisted_source_hashes],
     }
     dataset_digest = hashlib.sha256(
         json.dumps(
@@ -555,10 +603,156 @@ def build_m2_dataset_from_history_v3(
             target=target,
             split_manifest=split,
             examples=tuple(example for _, example in ordered),
+            source_export_hashes=persisted_source_hashes,
+            grouping_policy_version=grouping_policy_version,
         )
     except (TypeError, ValueError, M2DataError) as error:
         raise HistoryV3Error("M2_DATASET_CONSTRUCTION_FAILED") from error
     return dataset
+
+
+def m2_lineage_groups_for_history_v3_exports(
+    exports: tuple[HistoryV3Export, ...],
+) -> Mapping[tuple[str, str], str]:
+    """Bind run/lot samples to connected canonical lot/component lineage groups.
+
+    Grouping uses canonical IDs (not revisions, seeds, export IDs, or branches),
+    so every repeated lot and every component shared across lots remains together.
+    Revisions and execution provenance remain in the immutable source exports.
+    """
+    if not exports:
+        raise HistoryV3Error("M2_LINEAGE_EXPORTS_REQUIRED")
+    run_ids: set[str] = set()
+    parent: dict[str, str] = {}
+    sample_nodes: dict[tuple[str, str], set[str]] = {}
+
+    def find(node: str) -> str:
+        parent.setdefault(node, node)
+        if parent[node] != node:
+            parent[node] = find(parent[node])
+        return parent[node]
+
+    def union(left: str, right: str) -> None:
+        left_root, right_root = find(left), find(right)
+        if left_root != right_root:
+            parent[max(left_root, right_root)] = min(left_root, right_root)
+
+    for export in exports:
+        if (
+            export.manifest.get("provenance_class") != "SYNTHETIC"
+            or export.manifest.get("oracle_data_included") is not False
+            or export.manifest.get("core_binding_status") != "BOUND"
+        ):
+            raise HistoryV3Error("M2_LINEAGE_EXPORT_NOT_AUTHENTICATED_SYNTHETIC")
+        gaps = m2_binding_gaps(export)
+        if gaps:
+            raise HistoryV3Error("M2_BINDING_GAPS:" + ",".join(gaps))
+        export_run_ids: set[str] = set()
+        for run in export.manifest.get("runs", []):
+            run_id = run.get("simulation_run_id") if isinstance(run, Mapping) else None
+            if not isinstance(run_id, str) or run_id in run_ids:
+                raise HistoryV3Error("M2_LINEAGE_RUN_ID_DUPLICATED_OR_INVALID")
+            run_ids.add(run_id)
+            export_run_ids.add(run_id)
+        for record in export.records:
+            run_id = record.get("simulation_run_id")
+            references = record.get("canonical_references")
+            if (
+                not isinstance(run_id, str)
+                or run_id not in export_run_ids
+                or not isinstance(references, Mapping)
+            ):
+                raise HistoryV3Error("M2_LINEAGE_BINDING_INCOMPLETE")
+            lot = references.get("lot")
+            component = references.get("serialized_component")
+            if references.get("binding_status") != "BOUND":
+                raise HistoryV3Error("M2_LINEAGE_BINDING_NOT_BOUND")
+            for name, reference in (("lot", lot), ("serialized_component", component)):
+                if (
+                    not isinstance(reference, Mapping)
+                    or not isinstance(reference.get("id"), str)
+                    or not reference["id"].strip()
+                    or not isinstance(reference.get("revision"), str)
+                    or not reference["revision"].strip()
+                ):
+                    raise HistoryV3Error("M2_LINEAGE_" + name.upper() + "_MISSING")
+            assert isinstance(lot, Mapping) and isinstance(component, Mapping)
+            lot_node = "lot:" + str(lot["id"])
+            component_node = "serialized_component:" + str(component["id"])
+            union(lot_node, component_node)
+            sample_nodes.setdefault((run_id, str(lot["id"])), set()).update(
+                (lot_node, component_node)
+            )
+
+    members_by_root: dict[str, set[str]] = defaultdict(set)
+    for node in parent:
+        members_by_root[find(node)].add(node)
+    group_by_root = {
+        root: "m2-lineage-v1:" + hashlib.sha256(
+            json.dumps(sorted(members), separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        for root, members in members_by_root.items()
+    }
+    result = {
+        sample: group_by_root[find(next(iter(nodes)))]
+        for sample, nodes in sample_nodes.items()
+    }
+    return MappingProxyType(result)
+
+
+def build_m2_dataset_from_history_v3_exports(
+    exports: tuple[HistoryV3Export, ...],
+    *,
+    nominal_remaining_work_by_route: Mapping[tuple[str, str], float],
+    nominal_work_profile_sha256: str,
+    feature_set_version: str,
+    label_definition_version: str,
+    split_id: str,
+    split_assignments: Mapping[str, M2Partition],
+) -> M2Dataset:
+    """Persist a v2 dataset from multiple immutable, authenticated exports.
+
+    Callers must provide the exact, versioned split decision. DatasetVersion binds
+    every source manifest/event digest and the grouping policy; no FINAL group can
+    enter this development dataset.
+    """
+    groups = m2_lineage_groups_for_history_v3_exports(exports)
+    if len({(item.manifest_sha256, item.event_history_sha256) for item in exports}) != len(exports):
+        raise HistoryV3Error("M2_LINEAGE_SOURCE_EXPORT_DUPLICATED")
+    runs = [run for export in exports for run in export.manifest.get("runs", [])]
+    records = tuple(record for export in exports for record in export.records)
+    combined_manifest = {**dict(exports[0].manifest), "runs": runs}
+    combined_export = HistoryV3Export(
+        manifest=MappingProxyType(combined_manifest),
+        records=records,
+        manifest_sha256=hashlib.sha256(
+            json.dumps(
+                sorted(export.manifest_sha256 for export in exports),
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest(),
+        event_history_sha256=hashlib.sha256(
+            json.dumps(
+                sorted(export.event_history_sha256 for export in exports),
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest(),
+    )
+    hashes = tuple(
+        sorted((export.manifest_sha256, export.event_history_sha256) for export in exports)
+    )
+    return build_m2_dataset_from_history_v3(
+        combined_export,
+        nominal_remaining_work_by_route=nominal_remaining_work_by_route,
+        nominal_work_profile_sha256=nominal_work_profile_sha256,
+        feature_set_version=feature_set_version,
+        label_definition_version=label_definition_version,
+        split_id=split_id,
+        split_version="2",
+        split_assignments=split_assignments,
+        lineage_group_by_run_lot=groups,
+        source_export_hashes=hashes,
+    )
 
 
 def m3_binding_gaps(export: HistoryV3Export) -> tuple[str, ...]:

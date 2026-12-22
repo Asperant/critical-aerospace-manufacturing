@@ -1,0 +1,48 @@
+CHG-148:
+  title: Version cross-export M2 canonical lineage grouping
+  trigger: WP-ML-003 cross-export evaluation could place repeated canonical lots or components from separate Simulator runs, seeds, exports, or branches in different partitions.
+  reason: M2 must prevent entity leakage at the strongest approved canonical boundary and preserve immutable export provenance in DatasetVersion and SplitManifest records.
+  class: C2
+  review_risk_class: CR-3
+  raised_in: S10
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-ML-003
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-lead authorization in the AI/ML technical-completion campaign dated 2026-12-23 explicitly authorizes a versioned, leakage-resistant cross-export dataset grouping policy.
+  conditions:
+    - Canonical lot and serialized-component IDs form the grouping boundary; repeated IDs across runs, seeds, exports, and branches remain in one connected group.
+    - Missing, unbound, or incomplete lot/component lineage fails closed. Canonical revisions and exact source export manifest/event hashes remain preserved in immutable source provenance.
+    - Split assignment is an explicit exact map over computed lineage groups and is bound to SplitManifest v2. TRAIN, VALIDATION, CAL, and TEST remain separate; FINAL is never assigned or accessed by this flow.
+    - Existing v1 DatasetVersion, SplitManifest, export, model, and evidence bytes are not rewritten. The v1 reader remains available for legacy artifacts; new cross-export datasets use the v2 grouping policy.
+    - This change defines dataset integrity and grouping only. It does not assert sufficient sample size, model quality, independent evaluation, dependency acceptance, or WP completion.
+  affected_requirements: [FR-ML-002]
+  affected_architecture: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE]
+  affected_contracts:
+    - id: M2-CrossExport-LineageGrouping-v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [WP-ML-003, WP-ML-005, WP-RES-001]
+  affected_work_packages: [WP-ML-003]
+  affected_dependencies: [DEP-074, DEP-075]
+  affected_evidence:
+    - services/ai-intelligence/src/ai_intelligence/predictive/history_v3.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/m2.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/m2_mlflow.py
+    - services/ai-intelligence/scripts/plan_m2_history_v3_split.py
+    - services/ai-intelligence/scripts/train_m2_history_v3.py
+    - services/ai-intelligence/tests/test_history_v3.py
+  evidence_staleness:
+    question_answered: true
+    stale: [Any prior M2 split whose group key includes SimulationRun identity cannot establish cross-export canonical lot/component isolation.]
+    unaffected: [Immutable source export bytes and their schema/binding validation; existing v1 dataset/model artifact bytes; sealed FINAL data and access controls.]
+    rerun_required: [Cross-export canonical identity overlap tests; incomplete-lineage rejection; deterministic v2 SplitManifest construction; TRAIN/VALIDATION/CAL/TEST group-disjointness; FINAL access-denial regression; reproducible DatasetVersion provenance round-trip.]
+    limitation: This change does not create independent Core lots/components, train or evaluate a model, satisfy DEP-074/DEP-075, or claim model quality.
+  security_authority_impact: NONE
+  rollout: Use the v2 builder only for new multi-export M2 DatasetVersions after independently bound source exports and explicit split assignments are eligible; retain v1 artifacts without migration.
+  rollback: Stop creating v2 grouped datasets and continue consuming existing immutable v1 artifacts under their original semantics; do not rewrite export or dataset bytes.
+  required_rerun: [Focused M2 history and partition tests; current-head CI; exact source-hash and grouping-policy reproducibility checks.]
+  documentation_updates: [09_change/CHG-148.yaml, 09_change/change_requests.csv]
+  freeze_context: PRE_M6
