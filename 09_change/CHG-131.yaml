@@ -16,5 +16,5 @@ CHG-131:
   conditions:
     - Canonical WP ownership (WP-OBS-001 Yavuz; manufacturing-simulator and scheduler-service Batu) and deterministic kernel/solver behavior remain unchanged.
     - ci/uv.lock matches updated editable cap-observability dependencies offline.
-  affected_requirements: [WP-OBS-001]
+  affected_requirements: [FR-PLAT-006, NFR-OBS-001, NFR-OBS-002]
   affected_architecture: [NONE]
