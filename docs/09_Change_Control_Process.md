@@ -1861,3 +1861,6 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-138 — isolated Core, Twin, Vision, and schedule-activation read identities (WP-SEC-002)
 
 `CHG-138` recovers the verified `WP-SEC-002` identity declarations (`cap-ai-core-reader`, `cap-simulator-history-vision-reader`, `cap-core-schedule-activation-facts-reader`, and `cap-ai-intelligence` `twin:scheduling-snapshot:read`) with ordered scope-removal barrier cleanly under canonical `CHG-138`.
+## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
+
+`CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
