@@ -7,8 +7,8 @@
   },
   "totals": {
     "ruff": 272,
-    "pyright": 181,
-    "unformatted_files": 50
+    "pyright": 178,
+    "unformatted_files": 49
   },
   "ruff": {
     "project_control/documentation-reconciliation/audit.py": {
@@ -242,10 +242,6 @@
       "reportAttributeAccessIssue": 8,
       "reportInvalidTypeForm": 2
     },
-    "tools/projectctl/tests/test_backup_safety.py": {
-      "reportArgumentType": 1,
-      "reportOptionalMemberAccess": 2
-    },
     "tools/projectctl/tests/test_dependencies.py": {
       "reportArgumentType": 1,
       "reportOptionalSubscript": 2
@@ -311,7 +307,6 @@
     "tools/projectctl/src/projectctl/validators/schedule.py",
     "tools/projectctl/src/projectctl/validators/wbs.py",
     "tools/projectctl/tests/conftest.py",
-    "tools/projectctl/tests/test_backup_safety.py",
     "tools/projectctl/tests/test_cli.py",
     "tools/projectctl/tests/test_control_plane.py",
     "tools/projectctl/tests/test_dependencies.py",
