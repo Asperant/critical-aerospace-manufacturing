@@ -383,6 +383,7 @@ def test_capture_core_facility_bindings_respects_explicit_exclude_lot_ids() -> N
         def execute(self, query: str, params: tuple[Any, ...] = ()) -> _Result:
             seen_params.append(params)
             if "WHERE NOT (l.id = ANY(%s))" in query:
+                assert "h.status='ACTIVE'" in query
                 assert params == (["SIM-HISTORY-LOT-001"],)
                 return _Result(
                     [

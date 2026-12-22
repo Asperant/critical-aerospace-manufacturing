@@ -1875,3 +1875,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-141 — Automation workflow history and audit surface
 
 `CHG-141` implements `WP-AUTO-006` (`services/automation/src/automation/workflow_history.py`, contract `automation.workflow-history.v1`) projecting protected-action workflow state alongside verified `ActionBinding`, `ApprovalAuditLink`, and `CommandOutcome` records with content-digest integrity and authenticated FastAPI read endpoints (`/internal/v1/workflows/history`, `/internal/v1/workflows/{workflow_id}/runs/{run_id}/history`, `/healthz`).
+
+## CHG-143 — quote ACTIVE status literal in excluded-lot binding query
+
+`CHG-143` fixes a PostgreSQL SQL literal quoting bug (`h.status='ACTIVE'`) in `capture_core_facility_bindings_v1` in `services/manufacturing-simulator/src/manufacturing_simulator/operations/physical_state_store.py` so `demo-simulator-producer` startup succeeds against live PostgreSQL.

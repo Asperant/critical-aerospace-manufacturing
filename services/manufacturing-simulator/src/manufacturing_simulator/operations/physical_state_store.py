@@ -133,7 +133,7 @@ def capture_core_facility_bindings_v1(
                 "SELECT l.id AS lot_id, l.revision AS core_revision, o.id AS order_id, "
                 "o.revision AS order_revision, o.route_id, "
                 "COALESCE((SELECT array_agg(h.id ORDER BY h.placed_at, h.id) "
-                "FROM core.material_hold h WHERE h.lot_id=l.id AND h.status=ACTIVE), "
+                "FROM core.material_hold h WHERE h.lot_id=l.id AND h.status='ACTIVE'), "
                 "ARRAY[]::text[]) AS active_hold_ids "
                 "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id "
                 "WHERE NOT (l.id = ANY(%s)) "
