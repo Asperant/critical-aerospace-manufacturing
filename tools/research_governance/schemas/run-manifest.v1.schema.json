@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.run-manifest/v1",
+  "title": "Immutable experiment run manifest binding identity, hardware and outcomes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "experiment_definition_id",
+    "experiment_definition_version",
+    "experiment_definition_sha256",
+    "lane",
+    "executor_id",
+    "partition",
+    "dataset_version",
+    "scenario_version",
+    "split_manifest_id",
+    "seed_set_id",
+    "seeds",
+    "protocol_freeze_id",
+    "protocol_freeze_version",
+    "protocol_sha256",
+    "release_manifest_id",
+    "release_manifest_sha256",
+    "environment_manifest_id",
+    "environment_manifest_sha256",
+    "code_revision",
+    "working_tree_clean",
+    "hardware_profile",
+    "status",
+    "started_at",
+    "completed_at",
+    "outputs",
+    "manifest_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.run-manifest/v1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_definition_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_definition_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_definition_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "lane": {
+      "type": "string",
+      "minLength": 1
+    },
+    "executor_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "partition": {
+      "enum": [
+        "DEVELOPMENT",
+        "CALIBRATION",
+        "FINAL_TEST"
+      ]
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed_set_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seeds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "protocol_freeze_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocol_freeze_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocol_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "release_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "release_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "environment_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "environment_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "code_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "working_tree_clean": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "hardware_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "platform_system",
+        "platform_release",
+        "machine",
+        "python_version",
+        "cpu_count",
+        "memory_total_bytes",
+        "disk_total_bytes",
+        "disk_free_bytes",
+        "profile_sha256"
+      ],
+      "properties": {
+        "schema": {
+          "const": "cap.hardware-profile/v1"
+        },
+        "platform_system": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform_release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "machine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "python_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cpu_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "memory_total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "disk_total_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disk_free_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "profile_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "SUCCEEDED",
+        "FAILED"
+      ]
+    },
+    "started_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "completed_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outputs": {
+      "type": "object"
+    },
+    "error": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

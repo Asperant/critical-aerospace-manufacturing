@@ -1854,3 +1854,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-136 — run-level canonical binding status and synthetic history seed isolation
 
 `CHG-136` updates `services/manufacturing-simulator/src/manufacturing_simulator/history_binding.py` so `canonical_binding_status` (and bundle `core_binding_status`) reports `BOUND` only when every lot-level event carries verified Core snapshot, family, lot, route, operation, and resource bindings AND every `PROCESS_COMPLETED` event is `BOUND` with its serialized component. It also adds explicit `exclude_lot_ids` filtering in `capture_core_facility_bindings_v1` and `publish_physical_state_v1` so `seed.py` and `demo_lab.py` exclude `HISTORY_LOT_ID` consistently without weakening `CORE_BINDING_IDENTITIES_MISMATCH`.
+
+## CHG-137 — WP-RES-001 experiment runner and RunManifest binding
+
+`CHG-137` adds `tools/research_governance/experiment_runner.py` and versioned JSON schemas (`cap.experiment-definition/v1`, `cap.hardware-profile/v1`, `cap.run-manifest/v1`) binding `WP-RES-002` protocol-freeze/split/seed governance to `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable `RunManifest` emission with non-owner CLI invocation and `FINAL_TEST` isolation.
