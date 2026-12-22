@@ -38,7 +38,9 @@ def _canonical(value: object) -> bytes:
             value, sort_keys=True, separators=(",", ":"), allow_nan=False
         ).encode("utf-8")
     except (TypeError, ValueError) as error:
-        raise M3DatasetArtifactError("M3 dataset artifact is not canonical JSON") from error
+        raise M3DatasetArtifactError(
+            "M3 dataset artifact is not canonical JSON"
+        ) from error
 
 
 def _keys(value: object, expected: set[str], name: str) -> Mapping[str, Any]:
@@ -252,9 +254,7 @@ def _from_payload(payload: Mapping[str, Any]) -> M3Dataset:
             },
             f"example[{index}].label",
         )
-        examples.append(
-            M3Example(input_data, M3Label(**raw_label))
-        )
+        examples.append(M3Example(input_data, M3Label(**raw_label)))
     return M3Dataset(
         dataset_version=payload["dataset_version"],
         feature_set_version=payload["feature_set_version"],
@@ -274,10 +274,18 @@ def load_m3_dataset_artifact(data: bytes) -> tuple[M3Dataset, str]:
     raw = _keys(envelope, {"schema", "dataset_sha256", "dataset"}, "envelope")
     if raw["schema"] != _SCHEMA:
         raise M3DatasetArtifactError("unsupported M3 dataset artifact schema")
-    payload = _keys(raw["dataset"], {
-        "dataset_version", "feature_set_version", "label_definition_version",
-        "defect_taxonomy_version", "split_manifest", "examples",
-    }, "dataset")
+    payload = _keys(
+        raw["dataset"],
+        {
+            "dataset_version",
+            "feature_set_version",
+            "label_definition_version",
+            "defect_taxonomy_version",
+            "split_manifest",
+            "examples",
+        },
+        "dataset",
+    )
     digest = hashlib.sha256(_canonical(payload)).hexdigest()
     if raw["dataset_sha256"] != digest:
         raise M3DatasetArtifactError("M3 dataset artifact digest mismatch")
@@ -286,7 +294,9 @@ def load_m3_dataset_artifact(data: bytes) -> tuple[M3Dataset, str]:
     try:
         return _from_payload(payload), digest
     except (KeyError, TypeError, ValueError) as error:
-        raise M3DatasetArtifactError(f"M3 dataset artifact is invalid: {error}") from error
+        raise M3DatasetArtifactError(
+            f"M3 dataset artifact is invalid: {error}"
+        ) from error
 
 
 def load_m3_dataset_file(path: Path) -> tuple[M3Dataset, str]:
@@ -309,5 +319,7 @@ def write_m3_dataset_file(path: Path, dataset: M3Dataset) -> str:
             stream.write(data)
             stream.flush()
     except FileExistsError as error:
-        raise M3DatasetArtifactError("refusing to overwrite an M3 dataset artifact") from error
+        raise M3DatasetArtifactError(
+            "refusing to overwrite an M3 dataset artifact"
+        ) from error
     return hashlib.sha256(_canonical(_dataset_payload(dataset))).hexdigest()

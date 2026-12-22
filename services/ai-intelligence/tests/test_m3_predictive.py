@@ -191,14 +191,17 @@ def test_m3_dataset_artifact_round_trip_preserves_dataset_and_split_lineage() ->
     payload = serialize_m3_dataset(dataset)
     restored, digest = load_m3_dataset_artifact(payload)
 
-    assert digest == hashlib.sha256(
-        json.dumps(
-            json.loads(payload)["dataset"],
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode()
-    ).hexdigest()
+    assert (
+        digest
+        == hashlib.sha256(
+            json.dumps(
+                json.loads(payload)["dataset"],
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode()
+        ).hexdigest()
+    )
     assert restored.dataset_version == dataset.dataset_version
     assert restored.defect_taxonomy_version == dataset.defect_taxonomy_version
     assert (
