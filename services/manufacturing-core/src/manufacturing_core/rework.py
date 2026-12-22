@@ -6,7 +6,10 @@ Approval/policy states and counts are provenance, not an authorization decision.
 No numeric policy limits or public command contract are defined here.
 """
 
+import hashlib
+import json
 from typing import Annotated, Self
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -82,6 +85,85 @@ class ReworkExecutionSegment(ExecutionSegment):
             for record in self.executions
         ):
             raise ValueError("rework execution targets a different component")
+        return self
+
+
+class ReworkCommandRecord(BaseModel):
+    """Append-only Core acceptance genealogy; never a physical execution fact."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    command_id: UUID
+    idempotency_key: Identity
+    approval_request_id: Identity
+    approval_binding: dict[str, object]
+    approval_record_ids: Annotated[tuple[Identity, ...], Field(min_length=1)]
+    approver_ids: Annotated[tuple[Identity, ...], Field(min_length=1)]
+    authenticated_consumer_id: Identity
+    binding_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    consumption_id: Identity
+    directive_id: Identity
+    directive_revision: Revision
+    proposal_id: Identity
+    proposal_revision: Revision
+    component_id: Identity
+    lot_id: Identity
+    target_revision: Revision
+    world_id: Identity
+    policy_version: Identity
+    expires_at: AwareDatetime
+    route_id: Identity
+    route_revision: Revision
+    route_visit_id: Identity
+    operation_id: Identity
+    requested_by: Identity
+    consumed_at: AwareDatetime
+    accepted_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def valid_approval_provenance(self) -> Self:
+        canonical_binding = json.dumps(
+            self.approval_binding,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        if hashlib.sha256(canonical_binding).hexdigest() != self.binding_sha256:
+            raise ValueError("approval binding does not match its recorded digest")
+        scope = self.approval_binding.get("target_scope")
+        authority = self.approval_binding.get("authority")
+        if not isinstance(scope, dict) or not isinstance(authority, dict):
+            raise ValueError("approval binding is missing target or authority scope")
+        if (
+            self.approval_binding.get("directive_id") != self.directive_id
+            or self.approval_binding.get("directive_revision")
+            != self.directive_revision
+            or self.approval_binding.get("action_proposal_id") != self.proposal_id
+            or self.approval_binding.get("proposal_revision") != self.proposal_revision
+            or self.approval_binding.get("expected_revision") != self.target_revision
+            or self.approval_binding.get("world_id") != self.world_id
+            or self.approval_binding.get("policy_version") != self.policy_version
+            or self.approval_binding.get("route_visit_id") != self.route_visit_id
+            or self.approval_binding.get("operation_id") != self.operation_id
+            or self.approval_binding.get("requested_by") != self.requested_by
+            or scope.get("component_id") != self.component_id
+            or scope.get("lot_id") != self.lot_id
+            or authority.get("policy_version") != self.policy_version
+        ):
+            raise ValueError(
+                "command genealogy differs from its exact approval binding"
+            )
+        if len(set(self.approval_record_ids)) != len(self.approval_record_ids):
+            raise ValueError("approval record IDs must be unique")
+        if len(set(self.approver_ids)) != len(self.approver_ids):
+            raise ValueError("approver IDs must be distinct")
+        if self.requested_by in self.approver_ids:
+            raise ValueError("self-approval is prohibited")
+        if self.consumed_at >= self.expires_at:
+            raise ValueError("approval receipt was consumed after expiry")
+        if self.accepted_at < self.consumed_at:
+            raise ValueError("Core acceptance precedes HITL consumption")
         return self
 
 

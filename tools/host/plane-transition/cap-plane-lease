@@ -1,0 +1,15 @@
+#!/bin/sh
+# Narrow, profile-bound execution lease CLI (CHG-123 / P0-A).
+set -eu
+caller=$(/usr/bin/id -un)
+case "$caller" in
+    asrin|selman|batuhan|yavuz) ;;
+    *) printf '%s
+' '{"status":"DENIED","reason":"INVALID_CALLER_UID"}'; exit 2 ;;
+esac
+if [ -n "${CAP_PROFILE-}" ] && [ "$CAP_PROFILE" != "$caller" ]; then
+    printf '%s
+' '{"status":"DENIED","reason":"CROSS_PROFILE_DENIED"}'
+    exit 2
+fi
+exec /usr/bin/sudo -n "/usr/local/libexec/cap-plane-lease-$caller" "$@"

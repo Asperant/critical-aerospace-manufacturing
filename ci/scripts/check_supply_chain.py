@@ -68,6 +68,7 @@ RUNTIME_LOCKS = (
             "vision-service",
             "operational-twin",
             "operations-bff",
+            "cap-service-auth",
             "cap-demo-runtime",
         ),
     ),

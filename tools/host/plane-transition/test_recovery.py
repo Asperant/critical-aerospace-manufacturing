@@ -269,10 +269,17 @@ class RecoveryBase(unittest.TestCase):
             self.prove(wp, policy, gh, **kwargs)
         return caught.exception.code
 
-    def live(self, wp, policy, plane, gh):
+    def live(self, wp, policy, plane, gh, today=TODAY):
+        real_recovery = auto.recovery_proof
+
+        def recovery_on_day(*args, **kwargs):
+            kwargs.setdefault("today", today)
+            return real_recovery(*args, **kwargs)
+
         with (
             patch.object(t, "last_blocker", return_value=self.verified),
             patch.object(t, "blocker_rows", return_value=[self.verified, self.again]),
+            patch.object(auto, "recovery_proof", side_effect=recovery_on_day),
         ):
             return auto.live_view(t, plane, policy, "asrin", gh)["items"][wp]
 

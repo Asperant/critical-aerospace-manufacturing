@@ -1,0 +1,82 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-001-CURRENT-MAIN-9D387021-20261219",
+  "work_package": "WP-CORE-001",
+  "date": "2026-12-19",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+  "technical_closure_pr": 264,
+  "technical_closure_sha": "a5d1919efa1fc07baa9abee48e87ed9852f48d76",
+  "boundary_mode": "REAL",
+  "environment": "Exact-main GitHub Actions CI with disposable PostgreSQL 18 and NATS JetStream; no shared-host services.",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 50531366611,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50531366503,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "release",
+      "run_id": 50531366591,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-CORE-DOMAIN",
+      "asset": "services/manufacturing-core/tests",
+      "workflow_run_id": 50531366611,
+      "job_id": 155918399982,
+      "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+      "result": "PASS; current-main Core pure domain and query-contract test step passed."
+    },
+    {
+      "test_id": "TEST-CORE-PERSISTENCE",
+      "asset": "services/manufacturing-core/tests/persistence/test_query_round_trip.py",
+      "workflow_run_id": 50531366611,
+      "job_id": 155918463270,
+      "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+      "result": "PASS as part of 138 real PostgreSQL 18 migration/persistence integration tests."
+    },
+    {
+      "test_id": "TEST-CORE-OUTBOX-TWIN",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 50531366611,
+      "job_id": 155918463270,
+      "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+      "result": "PASS; 2 tests with PostgreSQL 18 and NATS JetStream."
+    }
+  ],
+  "trace": {
+    "validation_source": "Exact source-main trace validation and strict drift checks; current-main projectctl-full-regression run 50531366503 also passed.",
+    "requirements": [
+      "FR-CORE-001",
+      "FR-CORE-002",
+      "FR-CORE-013"
+    ],
+    "evidence_state_promotion": false,
+    "validated_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+  },
+  "result": "PASS for selected WP-CORE-001 technical criteria that have evidence at exact main 9d38702132edc2aaf277d6aff3f38f4290394c9a; DOD-WP-05 remains PENDING.",
+  "claim_boundary": "No no-fixture F0 E2E-01/AV-SCEN-01 acceptance, BFF-to-Core HTTP exchange, complete architecture-boundary/service-identity authorization acceptance, factory or production claim.",
+  "acceptance_boundary": {
+    "DOD-WP-05": "PENDING: no canonical HTTP route/wire schema/service-auth mapping for the BFF-to-Core path under CHG-035; no real BFF/Core exchange or no-fixture F0 scenario."
+  },
+  "latest_main_context": {
+    "revision": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+    "t1_integration": "PASS",
+    "ci_run": 50531366611,
+    "projectctl_full_regression_run": 50531366503,
+    "release_run": 50531366591,
+    "t1_unit_job": 155918399982,
+    "t1_integration_job": 155918463270
+  }
+}

@@ -84,6 +84,16 @@ def test_startability_ignores_queue_or_plane_diagnostics():
     assert result["blockers"] == []
 
 
+def test_missing_dependency_catalog_fails_closed_without_crash():
+    from projectctl.execution_queue import evaluate_startability
+
+    project = load_project(ROOT)
+    project.catalog.dependencies = None
+    result = evaluate_startability(project, "WP-GOV-001")
+    assert result["result"] == "BLOCK"
+    assert result["blockers"] == ["CANONICAL_CATALOG_INVALID"]
+
+
 def test_startability_blocks_only_unresolved_hard_start():
     result = startability_from_view(
         startability_view(edge("DEP-018", status="NOT_READY")), "WP-TEST-001"
@@ -748,3 +758,18 @@ def test_candidate_window_helper_preserves_order_and_minimum():
     assert candidate_window([]) == ([], None)
     rows[4]["status"] = "PREPARED"
     assert candidate_window(rows)[1] == "WP-X-005"
+
+
+def test_preflight_health_multi_active_slots(baseline):
+    from projectctl.execution_queue import preflight_health
+
+    data = deepcopy(baseline)
+    data[2]["items"]["WP-CORE-001"]["state"] = "IN_PROGRESS"
+    data[2]["items"]["WP-CORE-002"]["state"] = "IN_PROGRESS"
+    qualify(data, "WP-CORE-003")
+    p, prefs, live, evidence = data
+    result = preflight_health(
+        p, live, evidence, "asrin", prefs, max_concurrent_slots=16
+    )
+    assert result["health"] == "HEALTHY"
+    assert "MULTIPLE_ACTIVE_WORK" not in result["reasons"]

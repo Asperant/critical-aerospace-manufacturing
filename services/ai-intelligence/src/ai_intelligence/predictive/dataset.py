@@ -207,6 +207,62 @@ class SplitManifest:
 
 
 @dataclass(frozen=True, slots=True)
+class M1SourceRun:
+    """Exact producer provenance for one immutable operational-history run."""
+
+    scenario_id: str
+    scenario_version: str
+    seed_set_id: str
+    seed_set_version: str
+    seed: int
+    world_id: str
+    simulator_version: str
+    scenario_revision_sha256: str
+    simulation_run_id: str
+    event_history_sha256: str
+    simulation_time_unit: str
+    event_count: int
+    provenance_class: str = "SYNTHETIC"
+    oracle_data_included: bool = False
+
+    def __post_init__(self) -> None:
+        for field in (
+            "scenario_id",
+            "scenario_version",
+            "seed_set_id",
+            "seed_set_version",
+            "world_id",
+            "simulator_version",
+            "simulation_run_id",
+            "simulation_time_unit",
+        ):
+            _nonempty(getattr(self, field), field)
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int):
+            raise M1DataError("source seed must be an integer")
+        if (
+            isinstance(self.event_count, bool)
+            or not isinstance(self.event_count, int)
+            or self.event_count < 1
+        ):
+            raise M1DataError("source event count must be positive")
+        revision = self.scenario_revision_sha256
+        history = self.event_history_sha256
+        if (
+            len(revision) != 71
+            or not revision.startswith("sha256:")
+            or any(character not in "0123456789abcdef" for character in revision[7:])
+            or len(history) != 64
+            or any(character not in "0123456789abcdef" for character in history)
+        ):
+            raise M1DataError("source revision and history digests must be SHA-256")
+        if (
+            self.provenance_class != "SYNTHETIC"
+            or self.oracle_data_included is not False
+        ):
+            raise M1DataError("M1 source runs must exclude Oracle data")
+
+
+@dataclass(frozen=True, slots=True)
 class M1Dataset:
     dataset_version: str
     feature_set_version: str
@@ -214,10 +270,12 @@ class M1Dataset:
     targets: tuple[M1Target, ...]
     split_manifest: SplitManifest
     examples: tuple[M1Example, ...]
+    source_runs: tuple[M1SourceRun, ...] = ()
 
     def __post_init__(self) -> None:
         targets = tuple(self.targets)
         examples = tuple(self.examples)
+        source_runs = tuple(self.source_runs)
         for field in (
             "dataset_version",
             "feature_set_version",
@@ -230,6 +288,12 @@ class M1Dataset:
             raise M1DataError("target definitions must be typed M1Target values")
         if any(not isinstance(example, M1Example) for example in examples):
             raise M1DataError("examples must be typed M1Example values")
+        if any(not isinstance(source, M1SourceRun) for source in source_runs):
+            raise M1DataError("source lineage must contain typed M1SourceRun values")
+        if len({source.simulation_run_id for source in source_runs}) != len(
+            source_runs
+        ):
+            raise M1DataError("source run identities must be unique")
         target_keys = {target.key for target in targets}
         if len(target_keys) != len(targets):
             raise M1DataError("target definitions must be unique")
@@ -257,6 +321,7 @@ class M1Dataset:
                 )
         object.__setattr__(self, "targets", targets)
         object.__setattr__(self, "examples", examples)
+        object.__setattr__(self, "source_runs", source_runs)
 
     def rows(self, partition: Partition) -> tuple[M1Example, ...]:
         partition = Partition(partition)

@@ -7,11 +7,17 @@ name = "cap-automation"
 version = "0.1.0"
 description = "Pre-execution revalidation and command identity guard (WP-AUTO-003)"
 requires-python = ">=3.11"
-dependencies = ["cap-contracts", "cap-authority-policy"]
+dependencies = [
+    "cap-contracts",
+    "cap-authority-policy",
+    "cap-service-auth",
+    "temporalio==1.38.0",
+]
 
 [tool.uv.sources]
 cap-contracts = { path = "../../packages/contracts", editable = true }
 cap-authority-policy = { path = "../../packages/authority-policy", editable = true }
+cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]

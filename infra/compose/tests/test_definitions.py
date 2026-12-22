@@ -46,6 +46,24 @@ def test_infra_layer_is_complete() -> None:
     assert set(SERVICES) >= INFRA
 
 
+def test_nats_password_environment_expansions_are_parser_safe() -> None:
+    config = COMPOSE["configs"]["nats-server-conf"]["content"]
+    for identity in ("RELAY", "TWIN", "BFF", "MONITOR"):
+        assert f"password: $$CAP_NATS_{identity}_PASSWORD" in config
+    stack = (HERE / "stack.sh").read_text("utf-8")
+    assert "secret() { printf 's'; od -An -N16 -tx1" in stack
+    assert '[[ "${!var}" =~ ^[0-9.] ]]' in stack
+
+
+def test_temporal_schema_uses_databases_created_by_identity_bootstrap() -> None:
+    temporal_schema = SERVICES["temporal-schema"]
+    command = " ".join(temporal_schema["command"])
+    assert "create-database" not in command
+    assert temporal_schema["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+
+
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_profiles_are_canonical(name: str) -> None:
     profiles = set(SERVICES[name].get("profiles", []))
@@ -115,6 +133,46 @@ def test_stack_script_knows_the_canonical_profiles() -> None:
     match = re.search(r"PROFILES_ALL=\(([^)]*)\)", script)
     assert match and set(match[1].split()) == CANONICAL_PROFILES
     assert "--wait" in script and "add-mask" in script and "smoke)" in script
+
+
+def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    compose = (HERE / "compose.yaml").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    assert "CAP_SIMULATOR_RUNTIME_PASSWORD" in secret_vars
+    assert "CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime" in compose
+    assert "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:" in script
+    bff_env_index = script.index('> "${STATE_DIR}/demo-bff.env"')
+    simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=", bff_env_index - 250)
+    bootstrap_env_index = script.index('> "${STATE_DIR}/demo-simulator-producer.env"')
+    assert 0 < bff_env_index - simulator_dsn_index < 250
+    simulator_env_definition = script[bootstrap_env_index - 600 : bootstrap_env_index]
+    assert (
+        "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s"
+        in simulator_env_definition
+    )
+    assert "CAP_CORE_IDENTITY_CLIENT_SECRET=%s" in simulator_env_definition
+    assert "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET" in simulator_env_definition
+    seed_env_definition = script[
+        script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") : script.index(
+            '> "${STATE_DIR}/demo-seed.env"'
+        )
+    ]
+    assert "CAP_SIMULATOR_DSN" not in seed_env_definition
+    core_env_definition = script[
+        script.index('> "${STATE_DIR}/demo-core.env"') - 300 : script.index(
+            '> "${STATE_DIR}/demo-core.env"'
+        )
+    ]
+    assert "CAP_SIMULATOR_DSN" not in core_env_definition
+
+
+def test_synthetic_history_identity_seed_is_opt_in() -> None:
+    environment = SERVICES["demo-seed"].get("environment", {})
+    assert (
+        environment.get("CAP_ENABLE_SYNTHETIC_HISTORY_SEED")
+        == "${CAP_ENABLE_SYNTHETIC_HISTORY_SEED:-0}"
+    )
 
 
 def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
@@ -219,6 +277,7 @@ def test_mlflow_server_never_holds_the_s3_admin_identity() -> None:
 STARTUP_LAYERS = {
     "keycloak": 0,
     "postgres": 1,
+    "postgres-identities": 1,
     "seaweedfs": 1,
     "valkey": 1,
     "qdrant": 1,
@@ -231,10 +290,13 @@ STARTUP_LAYERS = {
     "demo-migrate": 3,
     "demo-seed": 3,
     "demo-relay": 3,
-    "demo-twin": 3,
+    "demo-simulator-producer": 4,
     "demo-core": 4,
+    "demo-twin": 4,
+    "demo-twin-api": 4,
     "demo-bff": 4,
     "demo-ui": 4,
+    "ingress": 5,
 }
 
 
@@ -333,6 +395,26 @@ def test_platform_realm_carries_no_secret() -> None:
     )
 
 
+def test_keycloak_service_clients_are_reconciled_before_workers_start() -> None:
+    """WP-SEC-002/WP-PLAT-003: workers may request client credentials at startup."""
+    script = (HERE / "stack.sh").read_text("utf-8")
+    keycloak_start = script.index('"${COMPOSE[@]}" "${args[@]}" up keycloak')
+    reconcile = script.index('python3 "${HERE}/keycloak_service_clients.py"')
+    profile_start = script.index('"${COMPOSE[@]}" "${args[@]}" up --detach')
+    assert keycloak_start < reconcile < profile_start
+
+
+def test_demo_stale_injection_updates_both_twin_projection_records() -> None:
+    """WP-TWIN-002: stale acceptance injects a coherent persisted Twin state."""
+    demo = (HERE.parents[1] / "tools/demo-runtime/demo.sh").read_text("utf-8")
+    freshness = demo.split("set_twin_freshness() {", 1)[1].split("\n}\n", 1)[0]
+    assert "twin.projection_revision AS revision" in freshness
+    assert "twin.facility_snapshot AS snapshot" in freshness
+    assert "FOR UPDATE OF revision, snapshot" in freshness
+    assert "UPDATE twin.projection_revision SET status=%s" in freshness
+    assert "UPDATE twin.facility_snapshot SET projection_status=%s" in freshness
+
+
 # ------------------------------ WP-PLAT-003: runtime readiness checklist ---
 
 READINESS = __import__("json").loads((HERE / "readiness.json").read_text("utf-8"))
@@ -417,3 +499,89 @@ def test_readiness_view_never_reports_a_missing_service_healthy() -> None:
     spec.loader.exec_module(module)
     assert module.service_health("cap-no-such-project") == {}
     assert module.probe("http://127.0.0.1:1/") == "unreachable"
+
+
+# ------------------------------------------- WP-SEC-001: TLS browser ingress ---
+
+CADDYFILE: str = COMPOSE["configs"]["ingress-caddyfile"]["content"]
+
+
+def caddy_sites(text: str) -> dict[str, str]:
+    """Top-level blocks of a Caddyfile, without their braces: address -> body."""
+    sites: dict[str, str] = {}
+    address: str | None = None
+    body: list[str] = []
+    depth = 0
+    for line in text.splitlines():
+        opening = depth == 0 and line.strip().endswith("{")
+        depth += line.count("{") - line.count("}")
+        if opening:
+            address, body = line.strip()[:-1].strip(), []
+        elif address is not None and depth == 0:
+            sites[address] = "\n".join(body)
+            address = None
+        elif address is not None:
+            body.append(line)
+    return sites
+
+
+def test_the_only_published_browser_listener_is_tls() -> None:
+    """NFR-SEC-003: the published ingress port reaches the HTTPS site and nothing else."""
+    sites = caddy_sites(CADDYFILE)
+    assert set(sites) == {"", "https://localhost:8443", "http://:8081"}
+    assert SERVICES["ingress"]["ports"] == ["127.0.0.1:${CAP_INGRESS_PORT:-29443}:8443"]
+    tls_site = sites["https://localhost:8443"]
+    assert "tls internal" in tls_site
+    assert 'Strict-Transport-Security "max-age=31536000"' in tls_site
+    # The plain-HTTP site serves the container health probe only and is never published.
+    assert sites["http://:8081"].strip() == 'respond /healthz "ok" 200'
+    assert "auto_https disable_redirects" in sites[""] and "admin off" in sites[""]
+
+
+def test_hardened_ingress_image_preserves_caddy_run_arguments() -> None:
+    service = SERVICES["ingress"]
+    assert service["user"] == "100:100"
+    assert service["cap_drop"] == ["ALL"]
+    assert "no-new-privileges:true" in service["security_opt"]
+    assert service["image"] == "cap-platform/ingress:2.11.1"
+    assert service["build"] == {"context": "ingress", "dockerfile": "Dockerfile"}
+    dockerfile = (HERE / "ingress" / "Dockerfile").read_text("utf-8")
+    assert 'ENTRYPOINT ["/usr/bin/caddy-unprivileged"]' in dockerfile
+    assert (
+        'CMD ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]'
+        in dockerfile
+    )
+    assert '"caddy", "run"' not in dockerfile
+
+
+def test_ingress_routes_only_the_platform_realm_and_the_ui() -> None:
+    tls_site = caddy_sites(CADDYFILE)["https://localhost:8443"]
+    assert "@identity path /realms/cap-platform/* /resources/*" in tls_site
+    assert re.findall(r"reverse_proxy (\S+)", tls_site) == [
+        "keycloak:8080",
+        "demo-ui:8080",
+    ]
+    assert "/admin" not in tls_site and "/realms/master" not in tls_site
+    assert "ingress" not in SERVICES["keycloak"].get("depends_on", {})
+
+
+def test_bff_accepts_the_ingress_callback_paired_with_its_issuer() -> None:
+    """The ingress pair leads both lists, so an exposure's appended pair stays aligned."""
+    env = SERVICES["demo-bff"]["environment"]
+    origin = "https://localhost:${CAP_INGRESS_PORT:-29443}"
+    redirects = env["OPERATIONS_BFF_OIDC_REDIRECT_URIS"].split()
+    issuers = env["OPERATIONS_BFF_OIDC_BROWSER_ISSUERS"].split()
+    assert redirects == [
+        f"{origin}/v1/session/callback",
+        "${CAP_DEMO_OIDC_REDIRECT_URIS:-}",
+    ]
+    assert issuers == [
+        f"{origin}/realms/cap-platform",
+        "${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}",
+    ]
+    import json
+
+    realm = json.loads(COMPOSE["configs"]["keycloak-platform-realm"]["content"])
+    (browser,) = (c for c in realm["clients"] if c["clientId"] == "command-center-web")
+    assert f"{origin}/v1/session/callback" in browser["redirectUris"]
+    assert origin in browser["webOrigins"]
