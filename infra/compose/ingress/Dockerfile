@@ -1,4 +1,4 @@
-FROM caddy:2.11.1-alpine
+FROM caddy:2.11.9-alpine
 
 # The upstream binary has cap_net_bind_service. In this service all listeners are
 # unprivileged ports, so copy it to an entrypoint without that file capability.

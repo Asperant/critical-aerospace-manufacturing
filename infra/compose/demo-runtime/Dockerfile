@@ -1,4 +1,4 @@
-FROM python:3.13.7-slim
+FROM python:3.13.18-slim
 
 WORKDIR /app
 ENV PYTHONPATH=/app/services/manufacturing-core/src
