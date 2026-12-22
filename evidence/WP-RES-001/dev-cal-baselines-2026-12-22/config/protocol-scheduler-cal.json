@@ -1,0 +1,58 @@
+{
+  "baseline_definitions": [
+    "SCH-B1",
+    "SCH-B2",
+    "SCH-B3",
+    "SCH-B4",
+    "SCH-B5"
+  ],
+  "bindings": {
+    "experiment_definition_id": "exp-dep124-scheduler-cal-v1",
+    "seed_set_id": "dep124-cal-seeds-v1",
+    "split_manifest_id": "split-dep124-scheduler-v1"
+  },
+  "compute_budget": {
+    "cpu_seconds": 30
+  },
+  "dataset_versions": [
+    "sch-baselines-v1"
+  ],
+  "exclusions": [
+    "FINAL_TEST"
+  ],
+  "hard_gates": [
+    "final-partition-sealed",
+    "oracle-excluded"
+  ],
+  "hypotheses": [
+    "DEV/CAL baseline reproducibility for scheduler"
+  ],
+  "id": "protocol-dep124-scheduler-cal-v1",
+  "mpid": {
+    "mean_tardiness_ticks": 0.05
+  },
+  "primary_metrics": [
+    "mean_tardiness_ticks",
+    "on_time_rate",
+    "mean_flow_ticks"
+  ],
+  "protocol_sha256": "64e56e62190feffa0df399742c320476311cecf4982a991ecded008b99479ffa",
+  "scenario_versions": [
+    "synthetic-dispatch-queues@1.0.0"
+  ],
+  "schema": "cap.protocol-freeze/v1",
+  "secondary_metrics": [
+    "wall_clock_seconds"
+  ],
+  "seed_set_ids": [
+    "dep124-cal-seeds-v1"
+  ],
+  "state": "FROZEN",
+  "statistical_procedures": [
+    "deterministic-seed-aggregation"
+  ],
+  "stopping_rules": [
+    "fixed-seed-set"
+  ],
+  "version": "1.0.0"
+}

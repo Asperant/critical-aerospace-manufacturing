@@ -1879,3 +1879,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-143 — quote ACTIVE status literal in excluded-lot binding query
 
 `CHG-143` fixes a PostgreSQL SQL literal quoting bug (`h.status='ACTIVE'`) in `capture_core_facility_bindings_v1` in `services/manufacturing-simulator/src/manufacturing_simulator/operations/physical_state_store.py` so `demo-simulator-producer` startup succeeds against live PostgreSQL.
+
+## CHG-144 — WP-RES-001 DEV/CAL BaselineRun evidence and DEP-124 readiness
+
+`CHG-144` adds `tools/research_governance/schemas/baseline-run.v1.schema.json` (`cap.baseline-run/v1`), `tools/research_governance/baseline_runner.py`, process resource accounting in `experiment_runner.py`, executes six non-FINAL DEV/CAL `BaselineRun` runs under `evidence/WP-RES-001/dev-cal-baselines-2026-12-22/`, and binds `DEP-124` `READY` (`evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md`) unblocking `WP-RES-006` START.

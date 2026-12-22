@@ -1,0 +1,31 @@
+{
+  "content_sha256": "028fcb255bc169014a81775fc8c5020c1ca078ef156524d1e9c308022286e269",
+  "dataset_version": "sch-baselines-v1",
+  "id": "split-dep124-scheduler-v1",
+  "members": [
+    {
+      "entity_id": "e-scheduler-dev",
+      "group_ids": [
+        "g-scheduler-dev"
+      ],
+      "partition": "DEVELOPMENT"
+    },
+    {
+      "entity_id": "e-scheduler-cal",
+      "group_ids": [
+        "g-scheduler-cal"
+      ],
+      "partition": "CALIBRATION"
+    },
+    {
+      "entity_id": "e-scheduler-final",
+      "group_ids": [
+        "g-scheduler-final"
+      ],
+      "partition": "FINAL_TEST"
+    }
+  ],
+  "schema": "cap.split-manifest/v1",
+  "state": "SEALED",
+  "version": "1.0.0"
+}
