@@ -119,4 +119,5 @@ CHG-129,Add scheduled Plane backup with isolated restore verification and bounde
 CHG-130,"Add safe Git worktree GC, NVMe UV_PROJECT_ENVIRONMENT guidance, local env perm check, and projectctl README update",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
 CHG-131,"Adopt canonical cap_observability logging, health, tracing, and metrics in manufacturing-simulator and scheduler-service",C2,CR-2,Asrın,APPROVED,APPROVED,WP-OBS-001
 CHG-132,Fix isolated-mode sibling import in scheduled Plane backup runner,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-136,"Fix run-level canonical binding status in history export v3 and isolate synthetic history seed from physical-cut identity binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SIM-007
 CHG-137,"Implement WP-RES-001 experiment runner, ExperimentDefinition, HardwareProfile, and immutable RunManifest binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
