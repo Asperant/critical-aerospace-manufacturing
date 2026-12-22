@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 581960cb0eada062513ee34a7abe99335c48511cc3b656f494254c66c2af830f
+  sha256: 3dc8e727d617d7424a96da3621bd2e44cbe23bf5b474093177e5bc95cfb44292
 requirements:
   FR-GOV-001:
     meta:
@@ -748,11 +748,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits.
+    note: Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits. CHG-147 adds a model-local, unpublished run-scoped observation (operations/observation.py, wired by the three Demo Runtime callers); unit tests only, no F0 scenario evidence.
     realization:
       surface: operational event/telemetry publication without Oracle fields
       deployable: manufacturing-simulator
-      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/; services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py; services/manufacturing-simulator/tests/test_ops_observation.py; tools/demo-runtime/src/cap_demo_runtime/demo_lab.py; tools/demo-runtime/scripts/demo_flow.py; tools/demo-runtime/tests/test_demo_lab_simulation_binding.py
   FR-TWIN-001:
     meta:
       class: F0
@@ -6504,6 +6504,11 @@ edges:
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/contracts/", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/test_ops_observation.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/demo_lab.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/scripts/demo_flow.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/tests/test_demo_lab_simulation_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-SIM-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "FR-SIM-014", "relation": "VERIFIED_BY", "to": "TEST-SIM-DECISIONIF", "applicability": "PLANNED"}

@@ -133,3 +133,4 @@ CHG-134,"Separate calibration and validation partitions in predictive ML v2",C3,
 CHG-144,"Add WP-RES-001 BaselineRun schema, executable DEV/CAL baseline runners, and DEP-124 BaselineRun evidence",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
 CHG-145,"Add durable workflow history persistence, Temporal producer binding, and v2 branch isolation (WP-AUTO-006)",C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-006
 CHG-146,"Add actor-bound read-only lookup for persisted AI AgentRuns",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-UI-004"
+CHG-147,Add model-local run identity and observation ordering to the Simulator,C2,CR-2,Batuhan,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,WP-SIM-006

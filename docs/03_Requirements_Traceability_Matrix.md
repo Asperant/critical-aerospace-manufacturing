@@ -4094,7 +4094,7 @@ FR-SIM-014:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SIM-014 L169885"}
   DERIVED_FROM: [ITEM-10, ITEM-22, INT-INV-14, SRE-INV-11]
   ALLOCATED_TO: [ARCH-SIM-ENGINE, ARCH-WORLD-EVALZONE]
-  REALIZED_BY: {surface: "operational event/telemetry publication without Oracle fields", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/"}
+  REALIZED_BY: {surface: "operational event/telemetry publication without Oracle fields", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/; services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py; services/manufacturing-simulator/tests/test_ops_observation.py; tools/demo-runtime/src/cap_demo_runtime/demo_lab.py; tools/demo-runtime/scripts/demo_flow.py; tools/demo-runtime/tests/test_demo_lab_simulation_binding.py"}
   EXPOSED_BY: ["physical execution events", "telemetry stream"]
   VERIFIED_BY: [TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION]
   EXERCISED_IN: [AV-SCEN-01, AV-SCEN-11]
@@ -4102,7 +4102,7 @@ FR-SIM-014:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits."
+  note: "Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits. CHG-147 adds a model-local, unpublished run-scoped observation (operations/observation.py, wired by the three Demo Runtime callers); unit tests only, no F0 scenario evidence."
 ```
 
 ### 17.FD FR-TWIN
