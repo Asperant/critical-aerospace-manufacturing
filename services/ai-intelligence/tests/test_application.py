@@ -23,6 +23,7 @@ from ai_intelligence.application import (
 )
 from ai_intelligence.orchestrator import DeterministicOrchestrator
 from ai_intelligence.root_cause_assessment import build_assessment
+from ai_intelligence.runtime_composition import AuthenticatedAiToolRuntime
 from ai_intelligence.tool_registry import ToolRegistry
 from cap_service_auth import (
     ActorContextSigner,
@@ -298,6 +299,27 @@ def test_unapproved_task_and_tool_authority_are_not_exposed() -> None:
         headers={"Authorization": "Bearer valid-service-token"},
     )
     assert response.status_code == 404
+
+
+def test_application_owns_and_closes_the_composed_tool_runtime() -> None:
+    app_model, _store, _signer = application()
+
+    class Client:
+        closed = False
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    client_resource = Client()
+    runtime = AuthenticatedAiToolRuntime(
+        registry=app_model.orchestrator._registry,
+        _clients=(client_resource,),  # type: ignore[arg-type]
+    )
+    app = create_app(app_model, tool_runtime=runtime)
+    assert app.state.ai_tool_runtime is runtime
+    with TestClient(app) as client:
+        assert client.get("/health/live").json() == {"status": "live"}
+    assert client_resource.closed
 
 
 def test_actor_assertion_scope_mismatch_fails_closed_before_storage() -> None:
