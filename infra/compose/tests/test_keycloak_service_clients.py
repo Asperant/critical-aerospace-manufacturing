@@ -25,6 +25,7 @@ DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_ORDER_QUERY_SCOPE = "core:order-query:read"
+AI_CORE_READER_CLIENT = "cap-ai-core-reader"
 BFF_AI_CREATE_SCOPE = "ai:agent-run:create"
 BFF_AI_READ_SCOPE = "ai:agent-run:read"
 BFF_HITL_READ_SCOPE = "hitl:approval:read"
@@ -184,10 +185,16 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         "client cap-core-schedule-activation-facts-reader granted optional hitl:approval:read"
         in changes
     )
-    assert f"client cap-operations-bff granted optional {BFF_AI_CREATE_SCOPE}" in changes
+    assert (
+        f"client cap-operations-bff granted optional {BFF_AI_CREATE_SCOPE}" in changes
+    )
     assert f"client cap-operations-bff granted optional {BFF_AI_READ_SCOPE}" in changes
-    assert f"client cap-operations-bff granted optional {BFF_HITL_READ_SCOPE}" in changes
-    assert f"client cap-operations-bff granted optional {BFF_HITL_DECIDE_SCOPE}" in changes
+    assert (
+        f"client cap-operations-bff granted optional {BFF_HITL_READ_SCOPE}" in changes
+    )
+    assert (
+        f"client cap-operations-bff granted optional {BFF_HITL_DECIDE_SCOPE}" in changes
+    )
     assert not any("removed optional" in change for change in changes)
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
