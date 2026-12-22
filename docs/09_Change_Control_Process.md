@@ -1850,3 +1850,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-132 — isolated-mode sibling import in scheduled Plane backup runner
 
 `CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
+
+## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
+
+`CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
