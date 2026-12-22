@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useSession, useSessionActions } from "../session/SessionProvider";
@@ -17,6 +17,8 @@ export function ApprovalsPage() {
   const [filter, setFilter] = useState<"PENDING" | "COMPLETED">("PENDING");
   const [items, setItems] = useState<ApprovalSummary[]>([]);
   const [detail, setDetail] = useState<ApprovalDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const detailRequestId = useRef(0);
   const actorId =
     session.status === "authenticated" ? session.session.actor.actor_id : null;
   const selfApproval = detail !== null && actorId === detail.item.requester_id;
@@ -33,6 +35,9 @@ export function ApprovalsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    detailRequestId.current += 1;
+    setDetail(null);
+    setDetailLoading(false);
     const loadData = async () => {
       setStatus("loading");
       setError(null);
@@ -60,22 +65,28 @@ export function ApprovalsPage() {
   }, [filter, reloads, expire]);
 
   async function open(item: ApprovalSummary) {
+    const requestId = detailRequestId.current + 1;
+    detailRequestId.current = requestId;
     setError(null);
     setReceipt(null);
+    setDetail(null);
+    setDetailLoading(true);
     try {
-      setDetail(
-        await getApproval(
-          item.approval_request_id,
-          new AbortController().signal,
-        ),
+      const result = await getApproval(
+        item.approval_request_id,
+        new AbortController().signal,
       );
+      if (detailRequestId.current === requestId) setDetail(result);
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Approval detail is unavailable.",
-      );
-      setDetail(null);
+      if (detailRequestId.current === requestId) {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Approval detail is unavailable.",
+        );
+      }
+    } finally {
+      if (detailRequestId.current === requestId) setDetailLoading(false);
     }
   }
 
@@ -166,6 +177,9 @@ export function ApprovalsPage() {
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       {status === "loading" ? <p role="status">Loading approvals…</p> : null}
+      {detailLoading ? (
+        <p role="status">Loading selected approval…</p>
+      ) : null}
       {status === "error" ? (
         <button type="button" onClick={load}>
           Retry approvals
