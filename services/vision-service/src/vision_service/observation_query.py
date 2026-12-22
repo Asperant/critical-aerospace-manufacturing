@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol, cast
 
+from cap_event_consumer.database import connect_runtime
 from cap_service_auth import (
     JwksKeySource,
     ServiceAuthError,
@@ -22,8 +23,6 @@ from cap_service_auth import (
     bearer_token,
 )
 from fastapi import FastAPI, HTTPException, Query, Request
-from psycopg import connect
-from psycopg.rows import dict_row
 
 VISION_ISSUER = "http://keycloak:8080/realms/cap-platform"
 VISION_JWKS_URL = f"{VISION_ISSUER}/protocol/openid-connect/certs"
@@ -301,7 +300,10 @@ def create_observation_query_app_from_env(
         raise RuntimeError("CAP_VISION_DATABASE_URL is required")
 
     def db_connect() -> ConnectionLike:
-        return cast(ConnectionLike, connect(dsn, row_factory=cast(Any, dict_row)))
+        return cast(
+            ConnectionLike,
+            connect_runtime(dsn, application_name="vision-observation-query"),
+        )
 
     return create_observation_query_app(
         ObservationReader(db_connect), observation_reader_verifier(environ)
