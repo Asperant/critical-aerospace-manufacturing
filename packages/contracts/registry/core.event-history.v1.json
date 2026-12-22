@@ -31,7 +31,7 @@
     "limits": "Page limit is 1..250. Empty retained history returns an empty page with no continuation. Invalid cursor, scope mismatch or source-read failure is an error, never a partial page presented as complete.",
     "authority": "Core remains the canonical source. The query grants no database access or mutation, approval, dispatch, schedule activation or protected execution authority. Historical replay is restricted to rebuildable projections."
   },
-  "authority_level": "Core canonical event read; no mutation or execution authority",
+  "authority_level": "Core retained event read for rebuildable projections; no database or mutation authority",
   "sync_semantics": "SYNC",
   "security_classification": "Authenticated internal manufacturing event history; no credentials or hidden Simulator Oracle state",
   "deprecation": {"status": "ACTIVE", "replacement": null}
