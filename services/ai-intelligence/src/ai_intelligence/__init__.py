@@ -38,8 +38,10 @@ from .orchestrator import (
 )
 from .runtime_composition import (
     AuthenticatedAiToolRuntime,
+    compose_ai_tool_runtime_from_environment,
     compose_authenticated_ai_tool_runtime,
 )
+from .tool_authorization import RunScopedToolAuthorizer, RunToolGrant
 from .tool_registry import (
     ActorContext,
     ToolContext,
@@ -90,6 +92,9 @@ __all__ = [
     "TwinSnapshotReadRequest",
     "WorldKind",
     "compose_authenticated_ai_tool_runtime",
+    "compose_ai_tool_runtime_from_environment",
+    "RunScopedToolAuthorizer",
+    "RunToolGrant",
     "ModelUsage",
     "PhaseArtifact",
     "ProviderRequest",
