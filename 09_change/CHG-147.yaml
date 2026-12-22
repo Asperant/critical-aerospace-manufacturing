@@ -62,5 +62,5 @@ CHG-147:
   release_obligation: >-
     docs/09 requires a new ReleaseManifest at IMPLEMENTED for C2. The release workflow builds it for the merged main
     revision (the Simulator is in the demo-runtime image). It does not exist yet.
-  documentation_updates: [09_change/CHG-147.yaml, 09_change/change_requests.csv, services/manufacturing-simulator/README.md]
+  documentation_updates: [09_change/CHG-147.yaml, 09_change/change_requests.csv, services/manufacturing-simulator/README.md, docs/03_Requirements_Traceability_Matrix.md, traceability/trace_edges.yaml, traceability/generated/requirements.csv]
   freeze_context: PRE_M6
