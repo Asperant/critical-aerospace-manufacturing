@@ -12,6 +12,12 @@ import "./investigation.css";
 
 type LoadState = "idle" | "loading" | "ready" | "unavailable";
 
+interface LoadedAssessment {
+  key: string;
+  assessment: InvestigationAssessmentView | null;
+  message: string;
+}
+
 export function InvestigationPage({
   assessment: suppliedAssessment,
   onOpenEvidence,
@@ -21,15 +27,8 @@ export function InvestigationPage({
 } = {}) {
   const [searchParams] = useSearchParams();
   const { expire } = useSessionActions();
-  const [assessment, setAssessment] = useState<InvestigationAssessmentView | null>(
-    suppliedAssessment ?? null,
-  );
-  const [state, setState] = useState<LoadState>(
-    suppliedAssessment ? "ready" : "idle",
-  );
-  const [message, setMessage] = useState<string | null>(null);
-  const incidentId =
-    assessment?.incidentId ?? searchParams.get("incident_id")?.trim();
+  const [loaded, setLoaded] = useState<LoadedAssessment | null>(null);
+  const requestedIncidentId = searchParams.get("incident_id")?.trim() || undefined;
   const binding = useMemo(() => {
     const agentRunId = searchParams.get("agent_run_id")?.trim() ?? "";
     const runId = searchParams.get("run_id")?.trim() ?? "";
@@ -38,23 +37,33 @@ export function InvestigationPage({
       ? { agentRunId, runId, branchId }
       : null;
   }, [searchParams]);
+  const bindingKey = binding
+    ? JSON.stringify([binding.agentRunId, binding.runId, binding.branchId, requestedIncidentId])
+    : null;
+  const currentResult = loaded?.key === bindingKey ? loaded : null;
+  const assessment =
+    suppliedAssessment !== undefined
+      ? suppliedAssessment
+      : (currentResult?.assessment ?? null);
+  const state: LoadState =
+    suppliedAssessment !== undefined
+      ? suppliedAssessment
+        ? "ready"
+        : "unavailable"
+      : !binding
+        ? "idle"
+        : currentResult
+          ? currentResult.assessment
+            ? "ready"
+            : "unavailable"
+          : "loading";
+  const incidentId = assessment?.incidentId ?? requestedIncidentId;
+  const message = suppliedAssessment !== undefined ? null : currentResult?.message;
 
   useEffect(() => {
-    if (suppliedAssessment !== undefined) {
-      setAssessment(suppliedAssessment);
-      setState(suppliedAssessment ? "ready" : "unavailable");
+    if (!binding || bindingKey === null || suppliedAssessment !== undefined)
       return;
-    }
-    if (!binding) {
-      setAssessment(null);
-      setState("idle");
-      setMessage(null);
-      return;
-    }
     const controller = new AbortController();
-    setAssessment(null);
-    setState("loading");
-    setMessage(null);
     void readAiAgentRun(binding, controller.signal).then(
       (run) => {
         if (controller.signal.aborted) return;
@@ -63,33 +72,35 @@ export function InvestigationPage({
             ? toInvestigationAssessmentView(
                 run.output,
                 binding,
-                searchParams.get("incident_id")?.trim() || undefined,
+                requestedIncidentId,
               )
             : null;
-        setAssessment(view);
-        setState(view ? "ready" : "unavailable");
-        if (!view)
-          setMessage(
-            run.state === "COMPLETED"
+        setLoaded({
+          key: bindingKey,
+          assessment: view,
+          message: view
+            ? ""
+            : run.state === "COMPLETED"
               ? "This persisted run has no typed RootCauseAssessment. Generic AI output is not displayed as an RCA."
               : "This persisted AgentRun did not complete successfully; its output is unavailable as an RCA.",
-          );
+        });
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof AgentRunReadError && error.kind === "unauthenticated")
           expire();
-        setAssessment(null);
-        setState("unavailable");
-        setMessage(
-          error instanceof Error
-            ? error.message
-            : "The persisted assessment is unavailable.",
-        );
+        setLoaded({
+          key: bindingKey,
+          assessment: null,
+          message:
+            error instanceof Error
+              ? error.message
+              : "The persisted assessment is unavailable.",
+        });
       },
     );
     return () => controller.abort();
-  }, [binding, expire, searchParams, suppliedAssessment]);
+  }, [binding, bindingKey, expire, requestedIncidentId, suppliedAssessment]);
 
   return (
     <div className="page-stack investigation-page">
