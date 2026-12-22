@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:hitl:schedule-approval-decision-query-request:v1",
+  "title": "Exact read of one persisted schedule activation approval decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "approval_request_id", "proposal_id", "proposal_revision",
+    "schedule_id", "schedule_revision", "world_id", "run_id", "branch_id",
+    "policy_revision", "expires_at"
+  ],
+  "properties": {
+    "schema_version": {"const": "hitl.schedule-approval-decision-query.request.v1"},
+    "approval_request_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "proposal_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "proposal_revision": {"type": "string", "minLength": 1, "maxLength": 256},
+    "schedule_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "schedule_revision": {"type": "string", "minLength": 1, "maxLength": 256},
+    "world_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "branch_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "policy_revision": {"type": "string", "minLength": 1, "maxLength": 256},
+    "expires_at": {"type": "string", "format": "date-time"}
+  }
+}

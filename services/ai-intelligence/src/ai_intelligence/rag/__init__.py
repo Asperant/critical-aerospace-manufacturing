@@ -7,6 +7,10 @@ from ai_intelligence.rag.access import (
     UntrustedDocument,
     assemble_untrusted_document_data,
 )
+from ai_intelligence.rag.citation_validation import (
+    ResolvedDocumentaryEvidenceSet,
+    validate_documentary_evidence_set,
+)
 from ai_intelligence.rag.evidence import (
     DocumentaryEvidence,
     EvidenceClass,
@@ -64,6 +68,7 @@ __all__ = [
     "RetrievalMode",
     "RetrievalProfile",
     "RetrievalResult",
+    "ResolvedDocumentaryEvidenceSet",
     "RightsReviewStatus",
     "SearchHit",
     "SparseVocabulary",
@@ -73,4 +78,5 @@ __all__ = [
     "UntrustedDocument",
     "assemble_untrusted_document_data",
     "evidence_payload",
+    "validate_documentary_evidence_set",
 ]

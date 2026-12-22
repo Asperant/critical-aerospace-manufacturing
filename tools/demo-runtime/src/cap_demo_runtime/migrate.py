@@ -108,13 +108,18 @@ def migrate_twin_state(
         "facility_snapshot",
     ):
         connection.execute(
-            sql.SQL("GRANT SELECT, INSERT, UPDATE ON TABLE twin.{} TO {}").format(
-                sql.Identifier(table), sql.Identifier(runtime_role)
-            )
+            sql.SQL(
+                "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE twin.{} TO {}"
+            ).format(sql.Identifier(table), sql.Identifier(runtime_role))
         )
     connection.execute(
         sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE twin.{} TO {}").format(
             sql.Identifier("projection_gap"), sql.Identifier(runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE twin.{} TO {}").format(
+            sql.Identifier("rebuild_state"), sql.Identifier(runtime_role)
         )
     )
     connection.execute(

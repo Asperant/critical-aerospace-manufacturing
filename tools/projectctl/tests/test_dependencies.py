@@ -19,15 +19,15 @@ def test_dependency_baseline_and_findings(graph):
     assert not [d for d in findings if d.severity == Severity.ERROR]
     assert {d.record_id for d in findings if d.code == "READINESS_INCOMPATIBLE"} == set()
     # Approved readiness bindings change the warning set without changing
-    # graph shape. DEP-048 (CHG-088), DEP-066, DEP-076, DEP-094 and DEP-107 now
-    # have exact producer/COMPONENT_READY precision.
+    # graph shape. DEP-048 (CHG-088), DEP-066, DEP-076, DEP-094, DEP-107 and
+    # DEP-124 (CHG-144) now have exact producer readiness precision.
     precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
-    assert len(precision_missing) == 157, (
-        "expected 157 PRECISION_MISSING records after governed DEP-048, "
-        "DEP-066, DEP-076, DEP-094 and DEP-107 readiness bindings; "
+    assert len(precision_missing) == 156, (
+        "expected 156 PRECISION_MISSING records after governed DEP-048, "
+        "DEP-066, DEP-076, DEP-094, DEP-107 and DEP-124 readiness bindings; "
         f"found {sorted(precision_missing)}"
     )
-    bound = {"DEP-048", "DEP-066", "DEP-076", "DEP-094", "DEP-107"}
+    bound = {"DEP-048", "DEP-066", "DEP-076", "DEP-094", "DEP-107", "DEP-124"}
     assert not bound & precision_missing
     # Binding DEP-094 adds precision only; its predicate stays as approved.
     design = next(e for e in graph.edges if e.id == "DEP-094")
@@ -40,6 +40,15 @@ def test_dependency_baseline_and_findings(graph):
     }
     assert design.unblock_evidence == "workflow tests with stub activities"
     assert design.fallback is None and design.status == "READY"
+    dep124 = next(e for e in graph.edges if e.id == "DEP-124")
+    assert dep124.precise_requirement
+    assert dep124.semantics.model_dump(mode="json") == {
+        "kind": "DATA",
+        "strength": "HARD",
+        "blocking_stage": "START",
+        "required_readiness": "EVALUATION_READY",
+    }
+    assert dep124.status == "READY"
     assert {d.record_id for d in findings if d.code == "FIXTURE_SEMANTICS"} == set()
 
 

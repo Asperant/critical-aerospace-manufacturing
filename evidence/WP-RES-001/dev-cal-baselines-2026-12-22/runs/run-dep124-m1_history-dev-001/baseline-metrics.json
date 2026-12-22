@@ -1,0 +1,44 @@
+{
+  "baseline_definition_id": "ML-M1-PRIOR-LOGISTIC-V1",
+  "baseline_definition_version": "1.0.0",
+  "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+  "final_partition_accessed": false,
+  "horizons": {
+    "M1Target(kind=<M1TargetKind.FAILURE_WITHIN_HORIZON: 'failure_within_horizon'>, horizon_id='m1-failure-long-60us-v1', label_definition_version='M1-SIM-FAILURE-LABEL-1')": {
+      "logistic_brier": 0.221061,
+      "logistic_ece": 0.148654,
+      "logistic_pr_auc": 0.470588,
+      "negative_count": 66,
+      "positive_count": 34,
+      "prior_brier": 0.244,
+      "prior_pr_auc": 0.34,
+      "sample_count": 100
+    },
+    "M1Target(kind=<M1TargetKind.FAILURE_WITHIN_HORIZON: 'failure_within_horizon'>, horizon_id='m1-failure-medium-30us-v1', label_definition_version='M1-SIM-FAILURE-LABEL-1')": {
+      "logistic_brier": 0.141271,
+      "logistic_ece": 0.077818,
+      "logistic_pr_auc": 0.348096,
+      "negative_count": 81,
+      "positive_count": 19,
+      "prior_brier": 0.1588,
+      "prior_pr_auc": 0.19,
+      "sample_count": 100
+    },
+    "M1Target(kind=<M1TargetKind.FAILURE_WITHIN_HORIZON: 'failure_within_horizon'>, horizon_id='m1-failure-short-10us-v1', label_definition_version='M1-SIM-FAILURE-LABEL-1')": {
+      "logistic_brier": 0.070744,
+      "logistic_ece": 0.050909,
+      "logistic_pr_auc": 0.165,
+      "negative_count": 92,
+      "positive_count": 8,
+      "prior_brier": 0.0752,
+      "prior_pr_auc": 0.08,
+      "sample_count": 100
+    }
+  },
+  "m1_split_evaluated": "TRAIN",
+  "oracle_data_included": false,
+  "partition": "DEVELOPMENT",
+  "schema": "cap.baseline-metrics/v1",
+  "source_event_history_sha256": "4d3193c173c43c6896e0cda82b03a5c7ba3347109afccfeee4ca4edb34737471",
+  "split_manifest_id": "m1-simulator-seed-split-v1"
+}

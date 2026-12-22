@@ -144,3 +144,28 @@ class FutureEventQueue:
     def pending(self) -> tuple[ScheduledEvent, ...]:
         """All queued events in execution order (a copy; the queue is unchanged)."""
         return tuple(entry[2] for entry in sorted(self._heap))
+
+    def export_state(self) -> tuple[int, tuple[ScheduledEvent, ...]]:
+        """Return ``(next_sequence, pending_events)`` without mutating the queue."""
+        return self._next_sequence, self.pending()
+
+    def restore_state(
+        self, next_sequence: int, events: Sequence[ScheduledEvent]
+    ) -> None:
+        """Restore exact queued events and sequence counter for snapshot/fork rebuilds."""
+        if type(next_sequence) is not int or next_sequence < 0:
+            raise InvalidConfigurationError("next_sequence must be a non-negative int")
+        self._heap = []
+        seen_seq: set[int] = set()
+        for ev in events:
+            if ev.sequence in seen_seq:
+                raise InvalidConfigurationError(
+                    f"duplicate event sequence {ev.sequence} in snapshot queue"
+                )
+            seen_seq.add(ev.sequence)
+            if ev.sequence >= next_sequence:
+                raise InvalidConfigurationError(
+                    "snapshot queue event sequence exceeds next_sequence"
+                )
+            heapq.heappush(self._heap, (ev.time, ev.sequence, ev))
+        self._next_sequence = next_sequence

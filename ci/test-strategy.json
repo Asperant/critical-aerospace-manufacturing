@@ -1,343 +1,3074 @@
 {
   "schema": "cap.test-strategy/v1",
-  "boundary_modes": ["REAL", "FIXTURE_ALLOWED", "STUB_ALLOWED", "MOCK_ONLY"],
+  "boundary_modes": [
+    "REAL",
+    "FIXTURE_ALLOWED",
+    "STUB_ALLOWED",
+    "MOCK_ONLY"
+  ],
   "tiers": [
-    {"name": "unit", "purpose": "one module or package in isolation; no network, no containers", "ci_job": "unit", "budget_s": 600, "boundary_modes": ["FIXTURE_ALLOWED", "STUB_ALLOWED", "MOCK_ONLY"]},
-    {"name": "component", "purpose": "one deployable through its own interfaces, external boundaries replaced", "ci_job": "unit", "budget_s": 600, "boundary_modes": ["FIXTURE_ALLOWED", "STUB_ALLOWED"]},
-    {"name": "contract", "purpose": "published schemas, examples and API contracts against their consumers' expectations", "ci_job": "contract", "budget_s": 300, "boundary_modes": ["REAL", "FIXTURE_ALLOWED"]},
-    {"name": "integration", "purpose": "real infrastructure (PostgreSQL, NATS JetStream, Collector, OpenObserve, Compose profiles) and real processes", "ci_job": "integration", "budget_s": 1200, "boundary_modes": ["REAL", "FIXTURE_ALLOWED"]},
-    {"name": "scenario", "purpose": "integrated acceptance paths (E2E-*, AV-SCEN-*) across deployables", "ci_job": null, "budget_s": 3600, "boundary_modes": ["REAL"]},
-    {"name": "benchmark", "purpose": "measurements against NFR thresholds on a documented HardwareProfile; run on request, never a pass/fail gate by retry", "ci_job": null, "budget_s": 3600, "boundary_modes": ["REAL"]}
+    {
+      "name": "unit",
+      "purpose": "one module or package in isolation; no network, no containers",
+      "ci_job": "unit",
+      "budget_s": 600,
+      "boundary_modes": [
+        "FIXTURE_ALLOWED",
+        "STUB_ALLOWED",
+        "MOCK_ONLY"
+      ]
+    },
+    {
+      "name": "component",
+      "purpose": "one deployable through its own interfaces, external boundaries replaced",
+      "ci_job": "unit",
+      "budget_s": 600,
+      "boundary_modes": [
+        "FIXTURE_ALLOWED",
+        "STUB_ALLOWED"
+      ]
+    },
+    {
+      "name": "contract",
+      "purpose": "published schemas, examples and API contracts against their consumers' expectations",
+      "ci_job": "contract",
+      "budget_s": 300,
+      "boundary_modes": [
+        "REAL",
+        "FIXTURE_ALLOWED"
+      ]
+    },
+    {
+      "name": "integration",
+      "purpose": "real infrastructure (PostgreSQL, NATS JetStream, Collector, OpenObserve, Compose profiles) and real processes",
+      "ci_job": "integration",
+      "budget_s": 1200,
+      "boundary_modes": [
+        "REAL",
+        "FIXTURE_ALLOWED"
+      ]
+    },
+    {
+      "name": "scenario",
+      "purpose": "integrated acceptance paths (E2E-*, AV-SCEN-*) across deployables",
+      "ci_job": null,
+      "budget_s": 3600,
+      "boundary_modes": [
+        "REAL"
+      ]
+    },
+    {
+      "name": "benchmark",
+      "purpose": "measurements against NFR thresholds on a documented HardwareProfile; run on request, never a pass/fail gate by retry",
+      "ci_job": null,
+      "budget_s": 3600,
+      "boundary_modes": [
+        "REAL"
+      ]
+    }
   ],
   "test_id": {
     "pattern": "^TEST-[A-Z]+-[0-9]{3}-[0-9]{3}$",
     "rule": "TEST-<AREA>-<NNN>-<SSS>: AREA-NNN is the producing work package WP-<AREA>-<NNN>, SSS a sequence within it; each concrete asset names its 03 planned family",
-    "legacy": ["TEST-CICD-001", "TEST-CICD-002", "TEST-CICD-003"]
+    "legacy": [
+      "TEST-CICD-001",
+      "TEST-CICD-002",
+      "TEST-CICD-003"
+    ]
   },
   "suites": [
-    {"path": "ci/tests", "owner": "Yavuz", "work_package": "WP-CICD-001", "families": ["TEST-DX-FLAKE"], "test_ids": ["TEST-CICD-001", "TEST-CICD-002", "TEST-TEST-001-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_architecture_boundaries.py", "owner": "Asrın", "work_package": "WP-EVT-005", "families": ["TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-EVT-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_check_supply_chain.py", "owner": "Yavuz", "work_package": "WP-CICD-004", "families": ["TEST-REP-LOCKS"], "test_ids": ["TEST-CICD-004-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_architecture_rules.py", "owner": "Yavuz", "work_package": "WP-TEST-007", "families": ["TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-TEST-007-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_required_gates.py", "owner": "Yavuz", "work_package": "WP-TEST-007", "families": ["TEST-ARCH-BOUNDARY", "TEST-GOV-TRACELINT"], "test_ids": ["TEST-TEST-007-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_wp_test_002_contract_suite.py", "owner": "Asrın", "work_package": "WP-TEST-002", "families": ["TEST-DATA-CONTRACTVALID", "TEST-EVT-SCHEMA"], "test_ids": ["TEST-TEST-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_ai_tool_contract.py", "owner": "Asrın", "work_package": "WP-AI-002", "families": ["TEST-AI-TOOLS", "TEST-AUTH-NEG", "TEST-SEC-AISURFACE"], "test_ids": ["TEST-AI-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_vision_inspection_observation_contract.py", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-EVT-SCHEMA"], "test_ids": ["TEST-VIS-001-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "ci/tests/test_ml_prediction_contract.py", "owner": "Asrın", "work_package": "WP-ML-005", "families": ["TEST-ML-CONTRACT", "TEST-EVT-SCHEMA"], "test_ids": ["TEST-ML-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "CI tooling tests"}]},
-    {"path": "services/ai-intelligence/tests/test_m1_model_package_serving.py", "owner": "Asrın", "work_package": "WP-ML-005", "families": ["TEST-ML-CONTRACT"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M1 model package serving tests (WP-ML-005)"}]},
-    {"path": "services/ai-intelligence/tests/test_m3_predictive.py", "owner": "Asrın", "work_package": "WP-ML-004", "families": ["TEST-ML-CONTRACT", "TEST-ML-LEAKAGE"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M3 predictive model contract and leakage tests (WP-ML-004)"}]},
-    {"path": "ci/integration", "owner": "Yavuz", "work_package": "WP-CICD-001", "families": [], "family_note": "integration-tier gate integrity (03 §19.2: no planned family)", "test_ids": ["TEST-CICD-003"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Integration smoke (boundary mode REAL)"}]},
-    {"path": "ci/integration/test_core_outbox_twin.py", "owner": "Asrın", "work_package": "WP-CORE-005", "families": ["TEST-CORE-OUTBOX"], "test_ids": ["TEST-CORE-005-001"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)"}]},
-    {"path": "ci/integration/test_core_simulator_twin.py", "owner": "Asrın", "work_package": "WP-CORE-008", "families": ["AV-SCEN-01", "TEST-CORE-STATEMACHINE"], "test_ids": ["TEST-CORE-008-001", "TEST-CORE-008-003"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Integration smoke (boundary mode REAL)"}]},
-    {"path": "tools/demo-runtime/tests/test_core_008_consistency.py", "owner": "Asrın", "work_package": "WP-CORE-008", "families": ["AV-SCEN-01"], "test_ids": ["TEST-CORE-008-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
-    {"path": "ci/integration/test_prediction_publication.py", "owner": "Asrın", "work_package": "WP-ML-005", "families": ["TEST-ML-CONTRACT", "TEST-EVT-SCHEMA"], "test_ids": ["TEST-ML-005-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "AI PredictionGenerated real JetStream publication (WP-ML-005)"}]},
-    {"path": "ci/integration/test_twin_broker_recovery.py", "owner": "Asrın", "work_package": "WP-TWIN-002", "families": ["TEST-TWIN-FRESHNESS"], "test_ids": ["TEST-TWIN-002-001"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Integration smoke (boundary mode REAL)"}]},
-    {"path": "packages/observability/tests", "owner": "Yavuz", "work_package": "WP-OBS-001", "families": ["TEST-OBS-LOGS", "TEST-OBS-HEALTH"], "test_ids": ["TEST-OBS-001-001", "TEST-OBS-001-003", "TEST-OBS-001-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Observability standard tests and typing (WP-OBS-001)"}]},
-    {"path": "packages/service-auth/tests", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID", "TEST-SEC-AUTHN"], "test_ids": ["TEST-SEC-002-003"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Service token verification and client credentials (WP-SEC-002)"}]},
-    {"path": "infra/compose/tests/test_keycloak_service_clients.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Platform composition definition tests (WP-PLAT-001)"}]},
-    {"path": "infra/compose/tests/test_qdrant_roles_integration.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-007"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
-    {"path": "infra/compose/tests/test_service_clients_integration.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID", "TEST-SEC-AUTHN"], "test_ids": ["TEST-SEC-002-006"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
-    {"path": "infra/compose/tests/test_ai_core_authority_integration.py", "owner": "Asrın", "work_package": "WP-AI-006", "families": ["TEST-AUTH-NEG", "TEST-SEC-AUTHZ-NEG", "TEST-SEC-SVCID"], "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
-    {"path": "infra/compose/tests/test_twin_scheduling_facts_integration.py", "owner": "Asrın", "work_package": "WP-TWIN-003", "families": ["TEST-TWIN-READONLY", "TEST-AUTH-NEG"], "test_ids": [], "family_note": "Live Core scheduling-facts source acceptance with exact Twin client scope, revision-bound Simulator context, canonical facts, world isolation, wrong-scope denial and missing-fact fail-closed behavior.",
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
-    {"path": "tools/demo-runtime/tests/test_service_auth_wiring.py", "owner": "Yavuz", "work_package": "WP-SEC-002", "families": ["TEST-SEC-SVCID"], "test_ids": ["TEST-SEC-002-005"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
-    {"path": "tools/profiles/tests", "owner": "Yavuz", "work_package": "WP-PLAT-005", "families": ["INSP-DEP-HOST"], "test_ids": ["TEST-PLAT-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"}]},
-    {"path": "packages/artifacts/tests", "owner": "Yavuz", "work_package": "WP-OBJ-001", "families": ["TEST-DATA-CHECKSUM"], "test_ids": ["TEST-OBJ-001-001", "TEST-OBJ-001-002", "TEST-OBJ-001-003", "TEST-OBJ-001-004", "TEST-OBJ-001-005", "TEST-OBJ-001-006", "TEST-OBJ-001-007"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Artifact reference contract tests and typing (WP-OBJ-001)"},
-              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Artifact store tests (REAL SeaweedFS, WP-OBJ-001)"}]},
-    {"path": "packages/authority-policy/tests/test_policy.py", "owner": "Asrın", "work_package": "WP-HITL-001", "families": ["TEST-AUTH-NEG", "TEST-HITL-POLICY"], "test_ids": ["TEST-HITL-001-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Authority policy tests and typing (WP-HITL-001)"}]},
-    {"path": "packages/approval-audit/tests/test_records.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
-    {"path": "packages/approval-audit/tests/test_store.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
-    {"path": "services/hitl-approval/tests/test_listing.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD", "TEST-HITL-REPLAY-NEG"], "test_ids": [], "family_note": "Participant-scoped approval listing and decision binding checks for authenticated actor scope, visibility, cursor and policy snapshot.",
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
-    {"path": "packages/approval-audit/tests/test_verification.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD", "TEST-HITL-REPLAY-NEG"], "test_ids": ["TEST-HITL-005-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval audit record tests (WP-HITL-005)"}]},
-    {"path": "packages/approval-audit/tests/test_postgres_store_integration.py", "owner": "Asrın", "work_package": "WP-HITL-005", "families": ["TEST-HITL-RECORD"], "test_ids": ["TEST-HITL-005-003"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Approval audit PostgreSQL store tests (WP-HITL-005)"}]},
-    {"path": "packages/approval-freshness/tests/test_freshness.py", "owner": "Asrın", "work_package": "WP-HITL-003", "families": ["TEST-HITL-REPLAY-NEG"], "test_ids": ["TEST-HITL-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Approval freshness tests and typing (WP-HITL-003)"}]},
-    {"path": "services/vision-service/tests", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-001-002", "TEST-VIS-001-003"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"},
-              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision pipeline over REAL SeaweedFS (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_worker_idempotency.py", "owner": "Asrın", "work_package": "WP-EVT-003", "families": ["TEST-EVT-CONSUMER-IDEMP"], "test_ids": ["TEST-EVT-003-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision idempotent consumer over real PostgreSQL and JetStream (WP-EVT-003)"}]},
-    {"path": "services/vision-service/tests/test_smoke.py", "owner": "Selman", "work_package": "WP-VIS-008", "families": ["TEST-VIS-CPUSMOKE", "TEST-RES-CPUONLY"], "test_ids": ["TEST-VIS-008-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_oracle_taint.py", "owner": "Selman", "work_package": "WP-VIS-009", "families": ["TEST-VIS-ORACLE-NEG"], "test_ids": ["TEST-VIS-009-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_worker_real_store_broker.py", "owner": "Selman", "work_package": "WP-VIS-001", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-001-004"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision serving worker over REAL SeaweedFS, PostgreSQL and JetStream (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_oracle_taint_integration.py", "owner": "Selman", "work_package": "WP-VIS-009", "families": ["TEST-VIS-ORACLE-NEG"], "test_ids": ["TEST-VIS-009-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)"}]},
-    {"path": "services/vision-service/tests/test_datasets.py", "owner": "Selman", "work_package": "WP-VDATA-001", "families": ["INSP-VIS-DATASET"], "test_ids": ["TEST-VDATA-001-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_synthetic.py", "owner": "Selman", "work_package": "WP-VDATA-003", "families": ["INSP-VIS-DATASET"], "test_ids": ["TEST-VDATA-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_splits.py", "owner": "Selman", "work_package": "WP-VDATA-002", "families": ["TEST-DATA-SPLITLEAK", "INSP-VIS-DATASET"], "test_ids": ["TEST-VDATA-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_model_packages.py", "owner": "Selman", "work_package": "WP-VIS-002", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_masks.py", "owner": "Selman", "work_package": "WP-VIS-003", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_spatial.py", "owner": "Selman", "work_package": "WP-VIS-006", "families": ["TEST-VIS-PIPELINE"], "test_ids": ["TEST-VIS-006-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_promotion.py", "owner": "Selman", "work_package": "WP-VDATA-004", "families": ["TEST-VIS-PROVENANCE"], "test_ids": ["TEST-VDATA-004-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_provenance.py", "owner": "Selman", "work_package": "WP-VIS-005", "families": ["TEST-VIS-PROVENANCE"], "test_ids": ["TEST-VIS-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "services/vision-service/tests/test_open_set.py", "owner": "Selman", "work_package": "WP-VIS-004", "families": ["TEST-VIS-OOD"], "test_ids": ["TEST-VIS-004-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"}]},
-    {"path": "infra/observability/tests", "owner": "Yavuz", "work_package": "WP-OBS-001", "families": ["TEST-OBS-TELEMETRY"], "test_ids": ["TEST-OBS-001-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Observability standard tests and typing (WP-OBS-001)"},
-              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Telemetry pipeline smoke (boundary mode REAL)"}]},
-    {"path": "infra/compose/tests", "owner": "Yavuz", "work_package": "WP-PLAT-001", "families": ["TEST-PLAT-COMPOSE"], "test_ids": ["TEST-PLAT-001-001", "TEST-PLAT-001-002", "TEST-PLAT-003-001", "TEST-PLAT-003-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Platform composition definition tests (WP-PLAT-001)"},
-              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Platform runtime tests (boundary mode REAL)"}]},
-    {"path": "tools/e2e/tests", "owner": "Batu", "work_package": "WP-TEST-006", "families": [], "family_note": "self-tests of the checkpoint harness with a test-double driver, not E2E-01 execution", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "E2E checkpoint harness tests and typing (WP-TEST-006)"}]},
-    {"path": "tools/release/tests", "owner": "Yavuz", "work_package": "WP-CICD-002", "families": ["TEST-PLAT-CD"], "test_ids": ["TEST-CICD-002-001", "TEST-CICD-002-002", "TEST-CICD-002-003", "TEST-CICD-002-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Release tooling lint and tests (WP-CICD-002)"}]},
-    {"path": "tools/release/tests/test_migrations.py", "owner": "Yavuz", "work_package": "WP-CICD-003", "families": ["TEST-DEP-MIGRATION"], "test_ids": ["TEST-CICD-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Release tooling lint and tests (WP-CICD-002)"}]},
-    {"path": "tools/release/tests/test_rollback.py", "owner": "Yavuz", "work_package": "WP-CICD-005", "families": [], "family_note": "fixture-level decisions of the rollback tool; the 03 family RESTORE-ROLLBACK-001 is the REAL INTEGRATION drill, recorded as evidence", "test_ids": ["TEST-CICD-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Release tooling lint and tests (WP-CICD-002)"}]},
-    {"path": "tools/release/tests/test_migrations_real.py", "owner": "Yavuz", "work_package": "WP-CICD-003", "families": ["TEST-DEP-MIGRATION"], "test_ids": ["TEST-CICD-003-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Migration stage tests (REAL PostgreSQL, WP-CICD-003)"}]},
-    {"path": "tools/mfgctl/tests", "owner": "Yavuz", "work_package": "WP-PLAT-002", "families": ["TEST-PLAT-FABCTL"], "test_ids": ["TEST-PLAT-002-001", "TEST-PLAT-002-002", "TEST-PLAT-002-003", "TEST-PLAT-002-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "mfgctl tests (quarantine-aware)"}]},
-    {"path": "tools/trace/tests", "owner": "Yavuz", "work_package": "WP-GOV-002", "families": ["TEST-GOV-TRACELINT"], "test_ids": ["TEST-GOV-002-001", "TEST-GOV-002-002", "TEST-GOV-002-003", "TEST-GOV-002-004", "TEST-GOV-002-005"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Trace registry lint and tests (WP-GOV-002)"}]},
-    {"path": "tools/projectctl/tests", "owner": "Asrın", "work_package": "WP-GOV-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Projectctl changed-scope regressions (PR)"}]},
-    {"path": "tools/host/plane-queue", "owner": "Asrın", "work_package": null, "families": [], "family_note": "host control items (CTRL-HOST), no product requirement", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Host Plane queue tests (offline)"}]},
-    {"path": "tools/host/plane-transition", "owner": "Asrın", "work_package": null, "families": [], "family_note": "host control items (CTRL-HOST), no product requirement", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Host Plane transition tests (offline)"}]},
-    {"path": "evidence/CTRL-HOST-031/tests", "owner": "Asrın", "work_package": null, "families": [], "family_note": "tests of the CTRL-HOST-031 evidence collector (host control item, no product requirement)", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Host Plane transition tests (offline)"}]},
-    {"path": "packages/event-consumer/tests", "owner": "Asrın", "work_package": "WP-EVT-003", "families": ["TEST-EVT-CONSUMER-IDEMP"], "test_ids": ["TEST-EVT-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Consumer framework pure checks (WP-EVT-003)"},
-              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)"}]},
-    {"path": "services/manufacturing-core/tests", "owner": "Asrın", "work_package": "WP-CORE-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Core pure domain tests and typing (WP-CORE-001)"}]},
-    {"path": "services/operational-twin/tests", "owner": "Asrın", "work_package": "WP-TWIN-001", "families": ["TEST-TWIN-PROJECTION", "TEST-TWIN-READONLY"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Twin local projection tests and typing (WP-TWIN-001)"}]},
-    {"path": "services/operational-twin/tests/test_effect_verification.py", "owner": "Asrın", "work_package": "WP-TWIN-006", "families": ["TEST-AUTO-OUTCOME"], "test_ids": ["TEST-TWIN-006-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Twin effect verification tests (WP-TWIN-006)"}]},
-    {"path": "services/operational-twin/tests/test_postgres_projection.py", "owner": "Asrın", "work_package": "WP-TWIN-001", "families": [], "family_note": "real PostgreSQL persistence acceptance for the existing projection schema", "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)"}]},
-    {"path": "services/operational-twin/tests/test_counterfactual_isolation.py", "owner": "Asrın", "work_package": "WP-TWIN-005", "families": ["TEST-TWIN-EPISTEMIC"], "test_ids": ["TEST-TWIN-005-001"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Twin counterfactual isolation (real PostgreSQL, WP-TWIN-005)"}]},
-    {"path": "services/operational-twin/tests/test_effect_verification_postgres.py", "owner": "Asrın", "work_package": "WP-TWIN-006", "families": ["TEST-AUTO-OUTCOME"], "test_ids": ["TEST-TWIN-006-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Twin effect verification query (real PostgreSQL, WP-TWIN-006)"}]},
-    {"path": "services/manufacturing-core/tests/persistence", "owner": "Asrın", "work_package": "WP-CORE-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"}]},
-    {"path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py", "owner": "Asrın", "work_package": "WP-CORE-005", "families": ["TEST-CORE-OUTBOX"], "test_ids": ["TEST-CORE-005-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"}]},
-    {"path": "services/manufacturing-core/tests/persistence/test_authz_persistence.py", "owner": "Asrın", "work_package": "WP-SEC-003", "families": ["TEST-SEC-AUTHZ-NEG"], "test_ids": ["TEST-SEC-003-002"],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"}]},
-    {"path": "services/manufacturing-simulator/tests", "owner": "Batu", "work_package": "WP-SIM-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_serialization.py", "owner": "Batu", "work_package": "WP-SIM-002", "families": ["TEST-SIM-DETERMINISM"], "test_ids": ["TEST-SIM-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_replay.py", "owner": "Batu", "work_package": "WP-SIM-002", "families": ["TEST-SIM-DETERMINISM"], "test_ids": ["TEST-SIM-002-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_replay_validation.py", "owner": "Batu", "work_package": "WP-SIM-002", "families": ["TEST-SIM-DETERMINISM"], "test_ids": ["TEST-SIM-002-003"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"}]},
-    {"path": "evidence/WP-SIM-002/tests", "owner": "Batu", "work_package": "WP-SIM-002", "families": [], "family_note": "tests of the evidence collector, not a verification family", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_decision_messages.py", "owner": "Batu", "work_package": "WP-SIM-006", "families": ["TEST-SIM-DECISIONIF"], "test_ids": ["TEST-SIM-006-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_decision_contract.py", "owner": "Batu", "work_package": "WP-SIM-006", "families": ["TEST-SIM-DECISIONIF"], "test_ids": ["TEST-SIM-006-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_dispatch_gate.py", "owner": "Batu", "work_package": "WP-SIM-006", "families": ["TEST-SIM-DECISIONIF"], "test_ids": ["TEST-SIM-006-003"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_baseline.py", "owner": "Batu", "work_package": "WP-SIM-006", "families": ["TEST-SIM-DECISIONIF"], "test_ids": ["TEST-SIM-006-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_exposure.py", "owner": "Batu", "work_package": "WP-SIM-006", "families": ["TEST-SIM-DECISIONIF", "TEST-SIM-ISOLATION"], "test_ids": ["TEST-SIM-006-005"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_dispatch_replay.py", "owner": "Batu", "work_package": "WP-SIM-006", "families": ["TEST-SIM-DECISIONIF"], "test_ids": ["TEST-SIM-006-006"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_states.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_config.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_routing.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-003"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_failures.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-004"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_rework.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-005"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_replay.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-006"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_contract.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-007"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "services/manufacturing-simulator/tests/test_ops_properties.py", "owner": "Batu", "work_package": "WP-SIM-003", "families": ["TEST-SIM-KERNEL"], "test_ids": ["TEST-SIM-003-008"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"}]},
-    {"path": "evidence/WP-SIM-003/tests", "owner": "Batu", "work_package": "WP-SIM-003", "families": [], "family_note": "tests of the evidence collector, not a verification family", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator operational model evidence collector tests (WP-SIM-003)"}]},
-    {"path": "evidence/WP-SIM-006/tests", "owner": "Batu", "work_package": "WP-SIM-006", "families": [], "family_note": "tests of the evidence collector, not a verification family", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Simulator dispatch interface evidence collector tests (WP-SIM-006)"}]},
-    {"path": "services/scheduler-service/tests/test_snapshot.py", "owner": "Batu", "work_package": "WP-SCH-002", "families": ["TEST-AUTO-FRESHNESS", "TEST-SCH-PLAN"], "test_ids": ["TEST-SCH-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"}]},
-    {"path": "services/scheduler-service/tests/test_snapshot_twin.py", "owner": "Batu", "work_package": "WP-SCH-002", "families": ["TEST-SCH-PLAN"], "test_ids": ["TEST-SCH-002-002"],
-     "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"}]},
-    {"path": "services/scheduler-service/tests/test_plans.py", "owner": "Batu", "work_package": "WP-SCH-002", "families": ["TEST-SCH-PLAN"], "test_ids": ["TEST-SCH-002-003"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"}]},
-    {"path": "services/scheduler-service/tests/test_plan_contract.py", "owner": "Batu", "work_package": "WP-SCH-002", "families": ["TEST-SCH-PLAN"], "test_ids": ["TEST-SCH-002-004"],
-     "runs": [{"tier": "contract", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler RecoveryPlan contract tests (WP-SCH-002)"}]},
-    {"path": "evidence/WP-SCH-002/tests", "owner": "Batu", "work_package": "WP-SCH-002", "families": [], "family_note": "tests of the evidence collector, not a verification family", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"}]},
-    {"path": "services/automation/tests", "owner": "Batu", "work_package": "WP-AUTO-003", "families": ["TEST-AUTO-FRESHNESS"], "test_ids": ["TEST-AUTO-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_workflow.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "workflow design tests with stub activities (DN-AUTO-DESIGN); not Temporal workflow semantics or restart evidence", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_workflow.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "SDK engine-double workflow mechanics, replay and exact admission; supports planned TEST-AUTO-WORKFLOW but not REAL formal acceptance", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_restart.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "full worker SIGKILL with uncached SDK engine-double profile; not shared-server TEST-AUTO-RESTART-001 acceptance", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_boundaries.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "context, conversion, supported input bounds and unavailable worker entrypoint; no real adapter acceptance", "test_ids": [], "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_admission.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "undecodable single start input on the SDK engine double and replay of a history recorded before the change; not acceptance", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_concurrency.py", "owner": "Batu", "work_package": "WP-AUTO-007", "families": [], "family_note": "50 actions waiting on one SDK engine-double worker and a replaced worker; state integrity support only, not NFR-CAP-008 capacity or BENCH-PERF-WF", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_timing.py", "owner": "Batu", "work_package": "WP-AUTO-007", "families": [], "family_note": "approval-wait and elapsed observation on the SDK engine double; not an overhead or performance measurement", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_workflow_state.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "IC-AUTO-001 reader over SDK engine-double runs, pinned run identity and fail-closed reads; not a live status source or acceptance", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_workflow_state_contract.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "IC-AUTO-001 schema, fixtures and record rules over invented identifiers", "test_ids": [], "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_clock.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "injected UTC clock admission negatives; no production clock attestation", "test_ids": [], "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_server.py", "owner": "Batu", "work_package": "WP-AUTO-001", "families": [], "family_note": "bounded archive and binary checksum verification before execution; fake download inputs", "test_ids": [], "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_temporal_verify_retry.py", "owner": "Batu", "work_package": "WP-AUTO-002", "families": [], "family_note": "opt-in VERIFY-only retry: full worker SIGKILL, malformed counts and history on the SDK engine double; not TEST-AUTO-RESTART-001 acceptance or recovery-time measurement", "test_ids": [], "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_eligibility.py", "owner": "Batu", "work_package": "WP-VALID-002", "families": ["TEST-SCH-VALIDATOR", "TEST-AUTH-NEG"], "test_ids": ["TEST-VALID-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_catalog_gate.py", "owner": "Batu", "work_package": "WP-AUTO-004", "families": ["TEST-AUTO-ACTIONCAT", "TEST-AUTH-NEG"], "test_ids": ["TEST-AUTO-004-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/scheduler-service/tests/test_cpsat.py", "owner": "Batu", "work_package": "WP-SCH-003", "families": ["TEST-SCH-CONSTRAINTS"], "test_ids": ["TEST-SCH-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "services/automation/tests/test_outcome.py", "owner": "Batu", "work_package": "WP-AUTO-005", "families": ["TEST-AUTO-OUTCOME"], "test_ids": ["TEST-AUTO-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/automation/tests/test_outcome_contract.py", "owner": "Batu", "work_package": "WP-AUTO-005", "families": ["TEST-AUTO-OUTCOME"], "test_ids": ["TEST-AUTO-005-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"}]},
-    {"path": "services/scheduler-service/tests/test_schedule_validator.py", "owner": "Batu", "work_package": "WP-VALID-001", "families": ["TEST-SCH-VALIDATOR"], "test_ids": ["TEST-VALID-001-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "services/scheduler-service/tests/test_replanning.py", "owner": "Batu", "work_package": "WP-SCH-004", "families": ["TEST-SCH-REPLAN"], "family_note": "component tests on synthetic problems, published snapshot fixtures and in-process Simulator transitions; no subscription, AV-SCEN-02 or benchmark", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "services/scheduler-service/tests/test_fallback.py", "owner": "Batu", "work_package": "WP-SCH-005", "families": ["TEST-SCH-FALLBACK"], "test_ids": ["TEST-SCH-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "services/scheduler-service/tests/test_measurement.py", "owner": "Batu", "work_package": "WP-SCH-005", "families": [], "family_note": "auxiliary: checks the harness record and input rejection on synthetic instances; neither TEST-SCH-FALLBACK nor a BENCH-PERF-SCH measurement", "test_ids": ["TEST-SCH-005-002"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "services/scheduler-service/tests", "owner": "Batu", "work_package": "WP-SCH-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "evidence/WP-SCH-001/tests", "owner": "Batu", "work_package": "WP-SCH-001", "families": [], "family_note": "tests of the evidence collector, not a verification family", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"}]},
-    {"path": "services/operations-bff/tests", "owner": "Asrın", "work_package": "WP-UI-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "contract", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Operations BFF v1 contract tests and typing (WP-UI-001)"}]},
-    {"path": "tools/demo-runtime/tests/test_twin_reader_scope.py", "owner": "Asrın", "work_package": "WP-UI-002", "families": [], "family_note": "Twin reader world/branch binding and unavailable-state regression; it does not replace browser, integrated scenario, or accepted latency evidence", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
-    {"path": "tools/demo-runtime/tests/test_wp_test_003.py", "owner": "Asrın", "work_package": "WP-TEST-003", "families": ["AV-SCEN-01", "AV-SCEN-02", "AV-SCEN-03", "AV-SCEN-04"], "test_ids": ["TEST-TEST-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
-    {"path": "tools/demo-runtime/tests", "owner": "Asrın", "work_package": "WP-DOC-004", "families": [], "family_note": "focused demo-runtime regression owned by the demo infrastructure work package", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
-    {"path": "tools/demo-runtime/tests/test_demo_lab_simulation_binding.py", "owner": "Asrın", "work_package": "WP-CORE-001", "families": [], "family_note": "Demo Runtime simulator run identity and explicit PRIMARY branch binding regression", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo Runtime facility run binding tests (WP-CORE-001)"}]},
-    {"path": "tools/demo-runtime/tests/test_core_observability.py", "owner": "Asrın", "work_package": "WP-CORE-001", "families": [], "family_note": "Core runtime health and telemetry regression, executed by the demo-runtime unit suite", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Demo runtime migration tests (WP-DOC-004)"}]},
-    {"path": "services/ai-intelligence/tests/test_orchestrator.py", "owner": "Asrın", "work_package": "WP-AI-001", "families": ["TEST-AI-BUDGET", "TEST-AI-OUTPUT"], "test_ids": ["TEST-AI-001-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic orchestrator tests (WP-AI-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_root_cause_assessment.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AI-OUTPUT"], "test_ids": ["TEST-AI-003-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI evidence-grounded RCA tests (WP-AI-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_core_order_query_http_client.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Core order-query consumer scope, world binding and fail-closed response contract; mocked transport, no live Keycloak acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Twin SchedulingSnapshot consumer scope, trace/world/revision binding and fail-closed freshness checks; mocked transport, no live Keycloak acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_runtime_composition.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Explicit fixed-catalog composition with injected Core/Twin auth, trace and receiver policy; mocked transports, no live Keycloak acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_service_credentials.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Distinct exact AI Core-reader and Twin-reader client, audience, scope, and secret-env bindings; injected provider, no live Keycloak acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
-    {"path": "tools/demo-runtime/tests/test_core_order_query_http.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": ["TEST-AUTH-NEG"], "family_note": "Core order-query producer auth, world and unavailable-response boundary; injected verifier, no live Keycloak acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI Core order query capability tests (WP-AI-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_vision_rca_integration.py", "owner": "Asrın", "work_package": "WP-AI-003", "families": [], "family_note": "Live SeaweedFS-backed Vision Observation to RCA evidence boundary integration; no performance claim", "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "REAL", "ci_step": "Vision observation to RCA evidence over REAL SeaweedFS (WP-AI-003)"}]},
-
-    {"path": "services/ai-intelligence/tests/test_action_proposals.py", "owner": "Asrın", "work_package": "WP-AI-004", "families": ["TEST-AI-BINDING", "TEST-AUTH-NEG"], "test_ids": ["TEST-AI-004-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI proposal binding tests (WP-AI-004)"}]},
-
-    {"path": "services/ai-intelligence/tests/test_m1_predictive.py", "owner": "Asrın", "work_package": "WP-ML-002", "families": ["TEST-ML-CONTRACT"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M1 predictive model contract tests (WP-ML-002)"}]},
-    {"path": "services/ai-intelligence/tests/test_m1_history.py", "owner": "Asrın", "work_package": "WP-ML-001", "families": ["TEST-ML-LEAKAGE", "TEST-DATA-SPLITLEAK"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M1 predictive model contract tests (WP-ML-002)"}]},
-
-    {"path": "services/command-center-web/src", "owner": "Asrın", "work_package": "WP-UI-001", "families": [], "family_note": "family allocation by the owning work package", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Frontend component tests (WP-UI-001)"}]},
-    {"path": "services/command-center-web/src/investigation", "owner": "Asrın", "work_package": "WP-UI-004", "families": [], "family_note": "RCA investigation workspace view-model and presentation tests", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "Frontend component tests (WP-UI-001)"}]},
-    {"path": "services/command-center-web/src/planning", "owner": "Batu", "work_package": "WP-UI-005", "families": ["TEST-UI-PLAN"], "family_note": "component tests on producer fixtures; not integration acceptance of the family", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "Frontend component tests (WP-UI-001)"}]},
-    {"path": "services/command-center-web/e2e", "owner": "Asrın", "work_package": "WP-UI-001", "families": ["TEST-UI-BROWSER"], "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "FIXTURE_ALLOWED", "fixture_boundaries": ["scripted identity provider", "fixture Core and Twin readers"], "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"}]},
-    {"path": "services/command-center-web/e2e/investigation.spec.ts", "owner": "Asrın", "work_package": "WP-UI-004", "families": ["TEST-UI-BROWSER"], "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "FIXTURE_ALLOWED", "fixture_boundaries": ["scripted identity provider", "fixture Core and Twin readers"], "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"}]},
-    {"path": "services/command-center-web/e2e/planning.spec.ts", "owner": "Batu", "work_package": "WP-UI-005", "families": ["TEST-UI-BROWSER"], "family_note": "shipped planning route in its unavailable state; no plan data and no integrated acceptance", "test_ids": [],
-     "runs": [{"tier": "integration", "boundary_mode": "FIXTURE_ALLOWED", "fixture_boundaries": ["scripted identity provider", "fixture Core and Twin readers"], "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"}]},
-    {"path": "services/command-center-web/e2e/bench.spec.ts", "owner": "Asrın", "work_package": "WP-UI-001", "families": [], "family_note": "engineering measurement through the test harness; not acceptance evidence", "test_ids": [],
-     "runs": [{"tier": "component", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": null, "on_request": "npm run bench:ui (BENCH=1); never a CI gate"}]},
-    {"path": "packages/rag-corpus-registry/tests", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "DocumentVersion/CorpusVersion registry mechanics; not real-source licensing approval or final retrieval acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"},
-              {"tier": "integration", "boundary_mode": "REAL", "ci_step": "RAG corpus PostgreSQL registry tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_ingestion.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_m2_predictive.py", "owner": "Asrın", "work_package": "WP-ML-003", "families": ["TEST-ML-CONTRACT", "TEST-ML-LEAKAGE"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M2 predictive model contract and leakage tests (WP-ML-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_history_v3.py", "owner": "Asrın", "work_package": "WP-ML-003", "families": ["TEST-ML-CONTRACT", "TEST-ML-LEAKAGE"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "M2 predictive model contract and leakage tests (WP-ML-003)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_repository.py", "owner": "Asrın", "work_package": "WP-RAG-001", "families": [], "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_retrieval.py", "owner": "Asrın", "work_package": "WP-RAG-002", "families": ["TEST-RAG-RETRIEVAL"], "test_ids": ["TEST-RAG-002-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_provenance.py", "owner": "Asrın", "work_package": "WP-RAG-003", "families": ["TEST-RAG-PROVENANCE"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_access.py", "owner": "Asrın", "work_package": "WP-RAG-004", "families": ["TEST-RAG-RIGHTS", "TEST-RAG-INJECTION"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_evidence.py", "owner": "Asrın", "work_package": "WP-RAG-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_rebuild.py", "owner": "Asrın", "work_package": "WP-RAG-006", "families": [], "test_ids": [],
-     "family_note": "Deterministic rebuild and recovery mechanics with fixture corpus; not final-corpus time-bound acceptance", "runs": [
-       {"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG index rebuild tests (WP-RAG-006)"}]},
-    {"path": "services/ai-intelligence/tests/test_rag_evaluation.py", "owner": "Asrın", "work_package": "WP-RAG-007", "families": ["TEST-RAG-RETRIEVAL"], "test_ids": ["TEST-RAG-007-001"],
-     "family_note": "Deterministic ablation runner mechanics and live Qdrant projection smoke; fixture output is not research evaluation evidence", "runs": [
-       {"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "RAG retrieval ablation unit tests (WP-RAG-007)"},
-       {"tier": "integration", "boundary_mode": "REAL", "ci_step": "RAG live Qdrant integration tests (WP-RAG-007)"}]},
-    {"path": "services/ai-intelligence/tests/test_provider_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-AI-005-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"}]},
-    {"path": "services/ai-intelligence/tests/test_egress_inspection.py", "owner": "Yavuz", "work_package": "WP-SEC-008", "families": ["TEST-SEC-EGRESS"], "test_ids": ["TEST-SEC-008-001"],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI egress content inspection tests (WP-SEC-008)"}]},
-    {"path": "services/ai-intelligence/tests/test_orchestrator_baseline.py", "owner": "Asrın", "work_package": "WP-AI-005", "families": ["TEST-AI-OUTPUT", "TEST-ARCH-BOUNDARY"], "test_ids": ["TEST-AI-005-002"],
-     "family_note": "No-LLM triage executes within trusted orchestrator context and structured-output gates; no RCA task policy is inferred", "runs": [
-       {"tier": "unit", "boundary_mode": "STUB_ALLOWED", "ci_step": "AI deterministic baseline composition tests (WP-AI-005)"}]},
-    {"path": "services/ai-intelligence/tests/test_application.py", "owner": "Asrın", "work_package": "WP-AI-006", "families": ["TEST-AUTH-NEG", "TEST-SEC-SVCID", "TEST-AI-OUTPUT"], "family_note": "Signed actor binding, exact service scope, idempotent store contract, deterministic baseline and fail-closed HTTP surface; injected token and storage ports, not live Keycloak or PostgreSQL acceptance", "test_ids": [],
-     "runs": [{"tier": "unit", "boundary_mode": "FIXTURE_ALLOWED", "ci_step": "AI authenticated application boundary tests (WP-AI-006)"}]}
+    {
+      "path": "ci/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-001",
+      "families": [
+        "TEST-DX-FLAKE"
+      ],
+      "test_ids": [
+        "TEST-CICD-001",
+        "TEST-CICD-002",
+        "TEST-TEST-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_check_supply_chain.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-004",
+      "families": [
+        "TEST-REP-LOCKS"
+      ],
+      "test_ids": [
+        "TEST-CICD-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_architecture_boundaries.py",
+      "owner": "Asrın",
+      "work_package": "WP-EVT-005",
+      "families": [
+        "TEST-ARCH-BOUNDARY"
+      ],
+      "test_ids": [
+        "TEST-EVT-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_architecture_rules.py",
+      "owner": "Yavuz",
+      "work_package": "WP-TEST-007",
+      "families": [
+        "TEST-ARCH-BOUNDARY"
+      ],
+      "test_ids": [
+        "TEST-TEST-007-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_required_gates.py",
+      "owner": "Yavuz",
+      "work_package": "WP-TEST-007",
+      "families": [
+        "TEST-ARCH-BOUNDARY",
+        "TEST-GOV-TRACELINT"
+      ],
+      "test_ids": [
+        "TEST-TEST-007-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_test_002_contract_suite.py",
+      "owner": "Asrın",
+      "work_package": "WP-TEST-002",
+      "families": [
+        "TEST-DATA-CONTRACTVALID",
+        "TEST-EVT-SCHEMA"
+      ],
+      "test_ids": [
+        "TEST-TEST-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_res_002_partition_seed.py",
+      "owner": "Asrın",
+      "work_package": "WP-RES-002",
+      "families": [
+        "TEST-DATA-SPLITLEAK"
+      ],
+      "test_ids": [],
+      "family_note": "Partition entity/group isolation, seed namespace governance and protocol-bound execution guard; no protected final benchmark is executed",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_res_002_experiment_runner.py",
+      "owner": "Asrın",
+      "work_package": "WP-RES-002",
+      "families": [
+        "TEST-DATA-SPLITLEAK"
+      ],
+      "test_ids": [],
+      "family_note": "Frozen protocol is loaded and validated before any executor is called; final partition negative-path only",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_res_001_experiment_runner.py",
+      "owner": "Yavuz",
+      "work_package": "WP-RES-001",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [],
+      "family_note": "ExperimentDefinition, ReleaseManifest, EnvironmentManifest, HardwareProfile, RunManifest emission, non-owner CLI, and FINAL_TEST refusal",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_ai_tool_contract.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-002",
+      "families": [
+        "TEST-AI-TOOLS",
+        "TEST-AUTH-NEG",
+        "TEST-SEC-AISURFACE"
+      ],
+      "test_ids": [
+        "TEST-AI-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_vision_inspection_observation_contract.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-001",
+      "families": [
+        "TEST-EVT-SCHEMA"
+      ],
+      "test_ids": [
+        "TEST-VIS-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_ml_prediction_contract.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-005",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-EVT-SCHEMA"
+      ],
+      "test_ids": [
+        "TEST-ML-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m1_model_package_serving.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-005",
+      "families": [
+        "TEST-ML-CONTRACT"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M1 model package serving tests (WP-ML-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m3_predictive.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-004",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M3 predictive model contract and leakage tests (WP-ML-004)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-001",
+      "families": [],
+      "family_note": "integration-tier gate integrity (03 §19.2: no planned family)",
+      "test_ids": [
+        "TEST-CICD-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_core_outbox_twin.py",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-005",
+      "families": [
+        "TEST-CORE-OUTBOX"
+      ],
+      "test_ids": [
+        "TEST-CORE-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_core_simulator_twin.py",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-008",
+      "families": [
+        "AV-SCEN-01",
+        "TEST-CORE-STATEMACHINE"
+      ],
+      "test_ids": [
+        "TEST-CORE-008-001",
+        "TEST-CORE-008-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_core_008_consistency.py",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-008",
+      "families": [
+        "AV-SCEN-01"
+      ],
+      "test_ids": [
+        "TEST-CORE-008-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_prediction_publication.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-005",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-EVT-SCHEMA"
+      ],
+      "test_ids": [
+        "TEST-ML-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "AI PredictionGenerated real JetStream publication (WP-ML-005)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_twin_broker_recovery.py",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-002",
+      "families": [
+        "TEST-TWIN-FRESHNESS"
+      ],
+      "test_ids": [
+        "TEST-TWIN-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "packages/observability/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-OBS-001",
+      "families": [
+        "TEST-OBS-LOGS",
+        "TEST-OBS-HEALTH"
+      ],
+      "test_ids": [
+        "TEST-OBS-001-001",
+        "TEST-OBS-001-003",
+        "TEST-OBS-001-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Observability standard tests and typing (WP-OBS-001)"
+        }
+      ]
+    },
+    {
+      "path": "packages/service-auth/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-002",
+      "families": [
+        "TEST-SEC-SVCID",
+        "TEST-SEC-AUTHN"
+      ],
+      "test_ids": [
+        "TEST-SEC-002-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Service token verification and client credentials (WP-SEC-002)"
+        }
+      ]
+    },
+    {
+      "path": "infra/compose/tests/test_keycloak_service_clients.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-002",
+      "families": [
+        "TEST-SEC-SVCID"
+      ],
+      "test_ids": [
+        "TEST-SEC-002-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Platform composition definition tests (WP-PLAT-001)"
+        }
+      ]
+    },
+    {
+      "path": "infra/compose/tests/test_qdrant_roles_integration.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-002",
+      "families": [
+        "TEST-SEC-SVCID"
+      ],
+      "test_ids": [
+        "TEST-SEC-002-007"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Platform runtime tests (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "infra/compose/tests/test_service_clients_integration.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-002",
+      "families": [
+        "TEST-SEC-SVCID",
+        "TEST-SEC-AUTHN"
+      ],
+      "test_ids": [
+        "TEST-SEC-002-006"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Platform runtime tests (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "infra/compose/tests/test_ai_core_authority_integration.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-006",
+      "families": [
+        "TEST-AUTH-NEG",
+        "TEST-SEC-AUTHZ-NEG",
+        "TEST-SEC-SVCID"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Platform runtime tests (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "infra/compose/tests/test_twin_scheduling_facts_integration.py",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-003",
+      "families": [
+        "TEST-TWIN-READONLY",
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [],
+      "family_note": "Live Core scheduling-facts source acceptance with exact Twin client scope, revision-bound Simulator context, canonical facts, world isolation, wrong-scope denial and missing-fact fail-closed behavior.",
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Platform runtime tests (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_service_auth_wiring.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-002",
+      "families": [
+        "TEST-SEC-SVCID"
+      ],
+      "test_ids": [
+        "TEST-SEC-002-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "tools/profiles/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "INSP-DEP-HOST"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"
+        }
+      ]
+    },
+    {
+      "path": "packages/artifacts/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-OBJ-001",
+      "families": [
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-OBJ-001-001",
+        "TEST-OBJ-001-002",
+        "TEST-OBJ-001-003",
+        "TEST-OBJ-001-004",
+        "TEST-OBJ-001-005",
+        "TEST-OBJ-001-006",
+        "TEST-OBJ-001-007"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Artifact reference contract tests and typing (WP-OBJ-001)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Artifact store tests (REAL SeaweedFS, WP-OBJ-001)"
+        }
+      ]
+    },
+    {
+      "path": "packages/authority-policy/tests/test_policy.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-001",
+      "families": [
+        "TEST-AUTH-NEG",
+        "TEST-HITL-POLICY"
+      ],
+      "test_ids": [
+        "TEST-HITL-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Authority policy tests and typing (WP-HITL-001)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_records.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD"
+      ],
+      "test_ids": [
+        "TEST-HITL-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_store.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD"
+      ],
+      "test_ids": [
+        "TEST-HITL-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/hitl-approval/tests/test_listing.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD",
+        "TEST-HITL-REPLAY-NEG"
+      ],
+      "test_ids": [],
+      "family_note": "Participant-scoped approval listing and decision binding checks for authenticated actor scope, visibility, cursor and policy snapshot.",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/hitl-approval/tests/test_schedule_approval_reader.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD",
+        "TEST-HITL-REPLAY-NEG"
+      ],
+      "test_ids": [],
+      "family_note": "FR-HITL-008/NFR-SEC-010: authenticated exact-bound schedule approval facts query, including stale, consumed and invalid binding rejection.",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_verification.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD",
+        "TEST-HITL-REPLAY-NEG"
+      ],
+      "test_ids": [
+        "TEST-HITL-005-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_postgres_store_integration.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD"
+      ],
+      "test_ids": [
+        "TEST-HITL-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Approval audit PostgreSQL store tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-freshness/tests/test_freshness.py",
+      "owner": "Asrın",
+      "work_package": "WP-HITL-003",
+      "families": [
+        "TEST-HITL-REPLAY-NEG"
+      ],
+      "test_ids": [
+        "TEST-HITL-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval freshness tests and typing (WP-HITL-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests",
+      "owner": "Selman",
+      "work_package": "WP-VIS-001",
+      "families": [
+        "TEST-VIS-PIPELINE"
+      ],
+      "test_ids": [
+        "TEST-VIS-001-002",
+        "TEST-VIS-001-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Vision pipeline over REAL SeaweedFS (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_worker_idempotency.py",
+      "owner": "Asrın",
+      "work_package": "WP-EVT-003",
+      "families": [
+        "TEST-EVT-CONSUMER-IDEMP"
+      ],
+      "test_ids": [
+        "TEST-EVT-003-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Vision idempotent consumer over real PostgreSQL and JetStream (WP-EVT-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_smoke.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-008",
+      "families": [
+        "TEST-VIS-CPUSMOKE",
+        "TEST-RES-CPUONLY"
+      ],
+      "test_ids": [
+        "TEST-VIS-008-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_oracle_taint.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-009",
+      "families": [
+        "TEST-VIS-ORACLE-NEG"
+      ],
+      "test_ids": [
+        "TEST-VIS-009-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_worker_real_store_broker.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-001",
+      "families": [
+        "TEST-VIS-PIPELINE"
+      ],
+      "test_ids": [
+        "TEST-VIS-001-004"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Vision serving worker over REAL SeaweedFS, PostgreSQL and JetStream (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_oracle_taint_integration.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-009",
+      "families": [
+        "TEST-VIS-ORACLE-NEG"
+      ],
+      "test_ids": [
+        "TEST-VIS-009-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Vision Oracle-taint negative tests over REAL SeaweedFS (WP-VIS-009)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_datasets.py",
+      "owner": "Selman",
+      "work_package": "WP-VDATA-001",
+      "families": [
+        "INSP-VIS-DATASET"
+      ],
+      "test_ids": [
+        "TEST-VDATA-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_synthetic.py",
+      "owner": "Selman",
+      "work_package": "WP-VDATA-003",
+      "families": [
+        "INSP-VIS-DATASET"
+      ],
+      "test_ids": [
+        "TEST-VDATA-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_splits.py",
+      "owner": "Selman",
+      "work_package": "WP-VDATA-002",
+      "families": [
+        "TEST-DATA-SPLITLEAK",
+        "INSP-VIS-DATASET"
+      ],
+      "test_ids": [
+        "TEST-VDATA-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_model_packages.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-002",
+      "families": [
+        "TEST-VIS-PIPELINE"
+      ],
+      "test_ids": [
+        "TEST-VIS-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_masks.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-003",
+      "families": [
+        "TEST-VIS-PIPELINE"
+      ],
+      "test_ids": [
+        "TEST-VIS-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_spatial.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-006",
+      "families": [
+        "TEST-VIS-PIPELINE"
+      ],
+      "test_ids": [
+        "TEST-VIS-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_promotion.py",
+      "owner": "Selman",
+      "work_package": "WP-VDATA-004",
+      "families": [
+        "TEST-VIS-PROVENANCE"
+      ],
+      "test_ids": [
+        "TEST-VDATA-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_provenance.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-005",
+      "families": [
+        "TEST-VIS-PROVENANCE"
+      ],
+      "test_ids": [
+        "TEST-VIS-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/vision-service/tests/test_open_set.py",
+      "owner": "Selman",
+      "work_package": "WP-VIS-004",
+      "families": [
+        "TEST-VIS-OOD"
+      ],
+      "test_ids": [
+        "TEST-VIS-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Vision inspection pipeline tests and typing (WP-VIS-001)"
+        }
+      ]
+    },
+    {
+      "path": "infra/observability/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-OBS-001",
+      "families": [
+        "TEST-OBS-TELEMETRY"
+      ],
+      "test_ids": [
+        "TEST-OBS-001-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Observability standard tests and typing (WP-OBS-001)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Telemetry pipeline smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "infra/compose/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-001",
+      "families": [
+        "TEST-PLAT-COMPOSE"
+      ],
+      "test_ids": [
+        "TEST-PLAT-001-001",
+        "TEST-PLAT-001-002",
+        "TEST-PLAT-003-001",
+        "TEST-PLAT-003-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Platform composition definition tests (WP-PLAT-001)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Platform runtime tests (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "tools/e2e/tests",
+      "owner": "Batu",
+      "work_package": "WP-TEST-006",
+      "families": [],
+      "family_note": "self-tests of the checkpoint harness with a test-double driver, not E2E-01 execution",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "E2E checkpoint harness tests and typing (WP-TEST-006)"
+        }
+      ]
+    },
+    {
+      "path": "tools/release/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-002",
+      "families": [
+        "TEST-PLAT-CD"
+      ],
+      "test_ids": [
+        "TEST-CICD-002-001",
+        "TEST-CICD-002-002",
+        "TEST-CICD-002-003",
+        "TEST-CICD-002-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/release/tests/test_migrations.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-003",
+      "families": [
+        "TEST-DEP-MIGRATION"
+      ],
+      "test_ids": [
+        "TEST-CICD-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/release/tests/test_rollback.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-005",
+      "families": [],
+      "family_note": "fixture-level decisions of the rollback tool; the 03 family RESTORE-ROLLBACK-001 is the REAL INTEGRATION drill, recorded as evidence",
+      "test_ids": [
+        "TEST-CICD-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/release/tests/test_migrations_real.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-003",
+      "families": [
+        "TEST-DEP-MIGRATION"
+      ],
+      "test_ids": [
+        "TEST-CICD-003-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Migration stage tests (REAL PostgreSQL, WP-CICD-003)"
+        }
+      ]
+    },
+    {
+      "path": "tools/mfgctl/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-002",
+      "families": [
+        "TEST-PLAT-FABCTL"
+      ],
+      "test_ids": [
+        "TEST-PLAT-002-001",
+        "TEST-PLAT-002-002",
+        "TEST-PLAT-002-003",
+        "TEST-PLAT-002-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "mfgctl tests (quarantine-aware)"
+        }
+      ]
+    },
+    {
+      "path": "tools/trace/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-GOV-002",
+      "families": [
+        "TEST-GOV-TRACELINT"
+      ],
+      "test_ids": [
+        "TEST-GOV-002-001",
+        "TEST-GOV-002-002",
+        "TEST-GOV-002-003",
+        "TEST-GOV-002-004",
+        "TEST-GOV-002-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Trace registry lint and tests (WP-GOV-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/projectctl/tests",
+      "owner": "Asrın",
+      "work_package": "WP-GOV-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Projectctl changed-scope regressions (PR)"
+        }
+      ]
+    },
+    {
+      "path": "tools/host/plane-queue",
+      "owner": "Asrın",
+      "work_package": null,
+      "families": [],
+      "family_note": "host control items (CTRL-HOST), no product requirement",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Host Plane queue tests (offline)"
+        }
+      ]
+    },
+    {
+      "path": "tools/host/plane-transition",
+      "owner": "Asrın",
+      "work_package": null,
+      "families": [],
+      "family_note": "host control items (CTRL-HOST), no product requirement",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Host Plane transition tests (offline)"
+        }
+      ]
+    },
+    {
+      "path": "evidence/CTRL-HOST-031/tests",
+      "owner": "Asrın",
+      "work_package": null,
+      "families": [],
+      "family_note": "tests of the CTRL-HOST-031 evidence collector (host control item, no product requirement)",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Host Plane transition tests (offline)"
+        }
+      ]
+    },
+    {
+      "path": "packages/event-consumer/tests",
+      "owner": "Asrın",
+      "work_package": "WP-EVT-003",
+      "families": [
+        "TEST-EVT-CONSUMER-IDEMP"
+      ],
+      "test_ids": [
+        "TEST-EVT-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Consumer framework pure checks (WP-EVT-003)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-core/tests",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Core pure domain tests and typing (WP-CORE-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/operational-twin/tests",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-001",
+      "families": [
+        "TEST-TWIN-PROJECTION",
+        "TEST-TWIN-READONLY"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Twin local projection tests and typing (WP-TWIN-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/operational-twin/tests/test_effect_verification.py",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-006",
+      "families": [
+        "TEST-AUTO-OUTCOME"
+      ],
+      "test_ids": [
+        "TEST-TWIN-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Twin effect verification tests (WP-TWIN-006)"
+        }
+      ]
+    },
+    {
+      "path": "services/operational-twin/tests/test_postgres_projection.py",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-001",
+      "families": [],
+      "family_note": "real PostgreSQL persistence acceptance for the existing projection schema",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Twin durable projection persistence (real PostgreSQL, WP-TWIN-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/operational-twin/tests/test_counterfactual_isolation.py",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-005",
+      "families": [
+        "TEST-TWIN-EPISTEMIC"
+      ],
+      "test_ids": [
+        "TEST-TWIN-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Twin counterfactual isolation (real PostgreSQL, WP-TWIN-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/operational-twin/tests/test_effect_verification_postgres.py",
+      "owner": "Asrın",
+      "work_package": "WP-TWIN-006",
+      "families": [
+        "TEST-AUTO-OUTCOME"
+      ],
+      "test_ids": [
+        "TEST-TWIN-006-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Twin effect verification query (real PostgreSQL, WP-TWIN-006)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_transitions_persistence.py",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-005",
+      "families": [
+        "TEST-CORE-OUTBOX"
+      ],
+      "test_ids": [
+        "TEST-CORE-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-core/tests/persistence/test_authz_persistence.py",
+      "owner": "Asrın",
+      "work_package": "WP-SEC-003",
+      "families": [
+        "TEST-SEC-AUTHZ-NEG"
+      ],
+      "test_ids": [
+        "TEST-SEC-003-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Core initial migration and persistence (real PostgreSQL 18)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests",
+      "owner": "Batu",
+      "work_package": "WP-SIM-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_serialization.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-002",
+      "families": [
+        "TEST-SIM-DETERMINISM"
+      ],
+      "test_ids": [
+        "TEST-SIM-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_replay.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-002",
+      "families": [
+        "TEST-SIM-DETERMINISM"
+      ],
+      "test_ids": [
+        "TEST-SIM-002-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_replay_validation.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-002",
+      "families": [
+        "TEST-SIM-DETERMINISM"
+      ],
+      "test_ids": [
+        "TEST-SIM-002-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"
+        }
+      ]
+    },
+    {
+      "path": "evidence/WP-SIM-002/tests",
+      "owner": "Batu",
+      "work_package": "WP-SIM-002",
+      "families": [],
+      "family_note": "tests of the evidence collector, not a verification family",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator replay and hash determinism regression (WP-SIM-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_decision_messages.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [
+        "TEST-SIM-DECISIONIF"
+      ],
+      "test_ids": [
+        "TEST-SIM-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_decision_contract.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [
+        "TEST-SIM-DECISIONIF"
+      ],
+      "test_ids": [
+        "TEST-SIM-006-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_dispatch_gate.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [
+        "TEST-SIM-DECISIONIF"
+      ],
+      "test_ids": [
+        "TEST-SIM-006-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_baseline.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [
+        "TEST-SIM-DECISIONIF"
+      ],
+      "test_ids": [
+        "TEST-SIM-006-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_exposure.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [
+        "TEST-SIM-DECISIONIF",
+        "TEST-SIM-ISOLATION"
+      ],
+      "test_ids": [
+        "TEST-SIM-006-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_dispatch_replay.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [
+        "TEST-SIM-DECISIONIF"
+      ],
+      "test_ids": [
+        "TEST-SIM-006-006"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_states.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_config.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_routing.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_failures.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_rework.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_replay.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-006"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_contract.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-007"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_ops_properties.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [
+        "TEST-SIM-KERNEL"
+      ],
+      "test_ids": [
+        "TEST-SIM-003-008"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "evidence/WP-SIM-003/tests",
+      "owner": "Batu",
+      "work_package": "WP-SIM-003",
+      "families": [],
+      "family_note": "tests of the evidence collector, not a verification family",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator operational model evidence collector tests (WP-SIM-003)"
+        }
+      ]
+    },
+    {
+      "path": "evidence/WP-SIM-006/tests",
+      "owner": "Batu",
+      "work_package": "WP-SIM-006",
+      "families": [],
+      "family_note": "tests of the evidence collector, not a verification family",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator dispatch interface evidence collector tests (WP-SIM-006)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_snapshot.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-002",
+      "families": [
+        "TEST-AUTO-FRESHNESS",
+        "TEST-SCH-PLAN"
+      ],
+      "test_ids": [
+        "TEST-SCH-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_snapshot_twin.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-002",
+      "families": [
+        "TEST-SCH-PLAN"
+      ],
+      "test_ids": [
+        "TEST-SCH-002-002"
+      ],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_plans.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-002",
+      "families": [
+        "TEST-SCH-PLAN"
+      ],
+      "test_ids": [
+        "TEST-SCH-002-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_plan_contract.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-002",
+      "families": [
+        "TEST-SCH-PLAN"
+      ],
+      "test_ids": [
+        "TEST-SCH-002-004"
+      ],
+      "runs": [
+        {
+          "tier": "contract",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler RecoveryPlan contract tests (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "evidence/WP-SCH-002/tests",
+      "owner": "Batu",
+      "work_package": "WP-SCH-002",
+      "families": [],
+      "family_note": "tests of the evidence collector, not a verification family",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-003",
+      "families": [
+        "TEST-AUTO-FRESHNESS"
+      ],
+      "test_ids": [
+        "TEST-AUTO-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_workflow.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "workflow design tests with stub activities (DN-AUTO-DESIGN); not Temporal workflow semantics or restart evidence",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_workflow.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "SDK engine-double workflow mechanics, replay and exact admission; supports planned TEST-AUTO-WORKFLOW but not REAL formal acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_restart.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "full worker SIGKILL with uncached SDK engine-double profile; not shared-server TEST-AUTO-RESTART-001 acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_boundaries.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "context, conversion, supported input bounds and unavailable worker entrypoint; no real adapter acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_admission.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "undecodable single start input on the SDK engine double and replay of a history recorded before the change; not acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_concurrency.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-007",
+      "families": [],
+      "family_note": "50 actions waiting on one SDK engine-double worker and a replaced worker; state integrity support only, not NFR-CAP-008 capacity or BENCH-PERF-WF",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_timing.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-007",
+      "families": [],
+      "family_note": "approval-wait and elapsed observation on the SDK engine double; not an overhead or performance measurement",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_workflow_state.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "IC-AUTO-001 reader over SDK engine-double runs, pinned run identity and fail-closed reads; not a live status source or acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_workflow_state_contract.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "IC-AUTO-001 schema, fixtures and record rules over invented identifiers",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_clock.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "injected UTC clock admission negatives; no production clock attestation",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_server.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [],
+      "family_note": "bounded archive and binary checksum verification before execution; fake download inputs",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_temporal_verify_retry.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-002",
+      "families": [],
+      "family_note": "opt-in VERIFY-only retry: full worker SIGKILL, malformed counts and history on the SDK engine double; not TEST-AUTO-RESTART-001 acceptance or recovery-time measurement",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_eligibility.py",
+      "owner": "Batu",
+      "work_package": "WP-VALID-002",
+      "families": [
+        "TEST-SCH-VALIDATOR",
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [
+        "TEST-VALID-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_catalog_gate.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-004",
+      "families": [
+        "TEST-AUTO-ACTIONCAT",
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [
+        "TEST-AUTO-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_cpsat.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-003",
+      "families": [
+        "TEST-SCH-CONSTRAINTS"
+      ],
+      "test_ids": [
+        "TEST-SCH-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_outcome.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-005",
+      "families": [
+        "TEST-AUTO-OUTCOME"
+      ],
+      "test_ids": [
+        "TEST-AUTO-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_outcome_contract.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-005",
+      "families": [
+        "TEST-AUTO-OUTCOME"
+      ],
+      "test_ids": [
+        "TEST-AUTO-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_schedule_validator.py",
+      "owner": "Batu",
+      "work_package": "WP-VALID-001",
+      "families": [
+        "TEST-SCH-VALIDATOR"
+      ],
+      "test_ids": [
+        "TEST-VALID-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_replanning.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-004",
+      "families": [
+        "TEST-SCH-REPLAN"
+      ],
+      "family_note": "component tests on synthetic problems, published snapshot fixtures and in-process Simulator transitions; no subscription, AV-SCEN-02 or benchmark",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_fallback.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-005",
+      "families": [
+        "TEST-SCH-FALLBACK"
+      ],
+      "test_ids": [
+        "TEST-SCH-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_measurement.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-005",
+      "families": [],
+      "family_note": "auxiliary: checks the harness record and input rejection on synthetic instances; neither TEST-SCH-FALLBACK nor a BENCH-PERF-SCH measurement",
+      "test_ids": [
+        "TEST-SCH-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests",
+      "owner": "Batu",
+      "work_package": "WP-SCH-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "evidence/WP-SCH-001/tests",
+      "owner": "Batu",
+      "work_package": "WP-SCH-001",
+      "families": [],
+      "family_note": "tests of the evidence collector, not a verification family",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/operations-bff/tests",
+      "owner": "Asrın",
+      "work_package": "WP-UI-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "contract",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Operations BFF v1 contract tests and typing (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_twin_reader_scope.py",
+      "owner": "Asrın",
+      "work_package": "WP-UI-002",
+      "families": [],
+      "family_note": "Twin reader world/branch binding and unavailable-state regression; it does not replace browser, integrated scenario, or accepted latency evidence",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_wp_test_003.py",
+      "owner": "Asrın",
+      "work_package": "WP-TEST-003",
+      "families": [
+        "AV-SCEN-01",
+        "AV-SCEN-02",
+        "AV-SCEN-03",
+        "AV-SCEN-04"
+      ],
+      "test_ids": [
+        "TEST-TEST-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests",
+      "owner": "Asrın",
+      "work_package": "WP-DOC-004",
+      "families": [],
+      "family_note": "focused demo-runtime regression owned by the demo infrastructure work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_demo_lab_simulation_binding.py",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-001",
+      "families": [],
+      "family_note": "Demo Runtime simulator run identity and explicit PRIMARY branch binding regression",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo Runtime facility run binding tests (WP-CORE-001)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_core_observability.py",
+      "owner": "Asrın",
+      "work_package": "WP-CORE-001",
+      "families": [],
+      "family_note": "Core runtime health and telemetry regression, executed by the demo-runtime unit suite",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_orchestrator.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-001",
+      "families": [
+        "TEST-AI-BUDGET",
+        "TEST-AI-OUTPUT"
+      ],
+      "test_ids": [
+        "TEST-AI-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "AI deterministic orchestrator tests (WP-AI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_root_cause_assessment.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AI-OUTPUT"
+      ],
+      "test_ids": [
+        "TEST-AI-003-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI evidence-grounded RCA tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_core_order_query_http_client.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core order-query consumer scope, world binding and fail-closed response contract; mocked transport, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Twin SchedulingSnapshot consumer scope, trace/world/revision binding and fail-closed freshness checks; mocked transport, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_runtime_composition.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Explicit fixed-catalog composition with injected Core/Twin auth, trace and receiver policy; mocked transports, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_service_credentials.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Distinct exact AI Core-reader and Twin-reader client, audience, scope, and secret-env bindings; injected provider, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_core_order_query_http.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core order-query producer auth, world and unavailable-response boundary; injected verifier, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_vision_rca_integration.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-003",
+      "families": [],
+      "family_note": "Live SeaweedFS-backed Vision Observation to RCA evidence boundary integration; no performance claim",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Vision observation to RCA evidence over REAL SeaweedFS (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_action_proposals.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-004",
+      "families": [
+        "TEST-AI-BINDING",
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [
+        "TEST-AI-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI proposal binding tests (WP-AI-004)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m1_predictive.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-002",
+      "families": [
+        "TEST-ML-CONTRACT"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M1 predictive model contract tests (WP-ML-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m1_milling_dataset.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-002",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE",
+        "TEST-DATA-SPLITLEAK"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M1 predictive model contract tests (WP-ML-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m1_history.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-001",
+      "families": [
+        "TEST-ML-LEAKAGE",
+        "TEST-DATA-SPLITLEAK"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M1 predictive model contract tests (WP-ML-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/src",
+      "owner": "Asrın",
+      "work_package": "WP-UI-001",
+      "families": [],
+      "family_note": "family allocation by the owning work package",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Frontend component tests (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/src/investigation",
+      "owner": "Asrın",
+      "work_package": "WP-UI-004",
+      "families": [],
+      "family_note": "RCA investigation workspace view-model and presentation tests",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Frontend component tests (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/src/planning",
+      "owner": "Batu",
+      "work_package": "WP-UI-005",
+      "families": [
+        "TEST-UI-PLAN"
+      ],
+      "family_note": "component tests on producer fixtures; not integration acceptance of the family",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Frontend component tests (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/e2e",
+      "owner": "Asrın",
+      "work_package": "WP-UI-001",
+      "families": [
+        "TEST-UI-BROWSER"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "fixture_boundaries": [
+            "scripted identity provider",
+            "fixture Core and Twin readers"
+          ],
+          "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/e2e/investigation.spec.ts",
+      "owner": "Asrın",
+      "work_package": "WP-UI-004",
+      "families": [
+        "TEST-UI-BROWSER"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "fixture_boundaries": [
+            "scripted identity provider",
+            "fixture Core and Twin readers"
+          ],
+          "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/e2e/planning.spec.ts",
+      "owner": "Batu",
+      "work_package": "WP-UI-005",
+      "families": [
+        "TEST-UI-BROWSER"
+      ],
+      "family_note": "shipped planning route in its unavailable state; no plan data and no integrated acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "fixture_boundaries": [
+            "scripted identity provider",
+            "fixture Core and Twin readers"
+          ],
+          "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/e2e/bench.spec.ts",
+      "owner": "Asrın",
+      "work_package": "WP-UI-001",
+      "families": [],
+      "family_note": "engineering measurement through the test harness; not acceptance evidence",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "component",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": null,
+          "on_request": "npm run bench:ui (BENCH=1); never a CI gate"
+        }
+      ]
+    },
+    {
+      "path": "packages/rag-corpus-registry/tests",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-001",
+      "families": [],
+      "family_note": "DocumentVersion/CorpusVersion registry mechanics; not real-source licensing approval or final retrieval acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "RAG corpus PostgreSQL registry tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_ingestion.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-001",
+      "families": [],
+      "family_note": "RAG deterministic ingestion metadata; not retrieval acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m2_predictive.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-003",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M2 predictive model contract and leakage tests (WP-ML-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_history_v3.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-003",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M2 predictive model contract and leakage tests (WP-ML-003)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_repository.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-001",
+      "families": [],
+      "family_note": "RAG domain-to-registry adapter mapping; not final retrieval acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_retrieval.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-002",
+      "families": [
+        "TEST-RAG-RETRIEVAL"
+      ],
+      "test_ids": [
+        "TEST-RAG-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_provenance.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-003",
+      "families": [
+        "TEST-RAG-PROVENANCE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_access.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-004",
+      "families": [
+        "TEST-RAG-RIGHTS",
+        "TEST-RAG-INJECTION"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_evidence.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-005",
+      "families": [
+        "TEST-AI-OUTPUT",
+        "TEST-ARCH-BOUNDARY"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_rebuild.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-006",
+      "families": [],
+      "test_ids": [],
+      "family_note": "Deterministic rebuild and recovery mechanics with fixture corpus; not final-corpus time-bound acceptance",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG index rebuild tests (WP-RAG-006)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_evaluation.py",
+      "owner": "Asrın",
+      "work_package": "WP-RAG-007",
+      "families": [
+        "TEST-RAG-RETRIEVAL"
+      ],
+      "test_ids": [
+        "TEST-RAG-007-001"
+      ],
+      "family_note": "Deterministic ablation runner mechanics and live Qdrant projection smoke; fixture output is not research evaluation evidence",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG retrieval ablation unit tests (WP-RAG-007)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "RAG live Qdrant integration tests (WP-RAG-007)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_provider_baseline.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-AI-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_egress_inspection.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-008",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-SEC-008-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI egress content inspection tests (WP-SEC-008)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_orchestrator_baseline.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-AI-OUTPUT",
+        "TEST-ARCH-BOUNDARY"
+      ],
+      "test_ids": [
+        "TEST-AI-005-002"
+      ],
+      "family_note": "No-LLM triage executes within trusted orchestrator context and structured-output gates; no RCA task policy is inferred",
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "AI deterministic baseline composition tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_application.py",
+      "owner": "Asrın",
+      "work_package": "WP-AI-006",
+      "families": [
+        "TEST-AUTH-NEG",
+        "TEST-SEC-SVCID",
+        "TEST-AI-OUTPUT"
+      ],
+      "family_note": "Signed actor binding, exact service scope, idempotent store contract, deterministic baseline and fail-closed HTTP surface; injected token and storage ports, not live Keycloak or PostgreSQL acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI authenticated application boundary tests (WP-AI-006)"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-simulator/tests/test_snapshot_fork.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-004",
+      "families": [
+        "TEST-SIM-SNAPSHOT",
+        "TEST-SIM-ISOLATION"
+      ],
+      "test_ids": [
+        "TEST-SIM-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Simulator kernel unit/property tests and typing (WP-SIM-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_counterfactual_evaluation.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-006",
+      "families": [
+        "TEST-SCH-COUNTERFACTUAL"
+      ],
+      "test_ids": [
+        "TEST-SCH-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "services/automation/tests/test_workflow_history.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-006",
+      "families": [
+        "TEST-AUTO-ACTIONCAT",
+        "TEST-SEC-AUDIT"
+      ],
+      "test_ids": [
+        "TEST-AUTO-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    }
   ]
 }

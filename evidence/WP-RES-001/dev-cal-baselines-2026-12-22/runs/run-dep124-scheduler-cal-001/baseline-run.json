@@ -1,0 +1,65 @@
+{
+  "baseline_category": "BASELINE",
+  "baseline_definition_id": "SCH-B1..SCH-B5",
+  "baseline_definition_version": "1.0.0",
+  "baseline_run_id": "bl-run-dep124-scheduler-cal-001",
+  "baseline_run_sha256": "6fe87d602b7c9c24788b2e8f03929ff19d5bbf1f763b674e2691901646f17efa",
+  "comparator_class": "BC-2 Operational Baseline / BC-3 Strong Baseline",
+  "completed_at": "2026-12-22T17:41:24.279789+00:00",
+  "dataset_version": "sch-baselines-v1",
+  "environment_id": "env-eval-host-linux-x86_64",
+  "error": null,
+  "evidence_refs": [
+    {
+      "bytes": 2770,
+      "path": "run-manifest.json",
+      "sha256": "c2dcc24ccd82d9a46c8cdc86ac279c6699da287a36bea36025b57a5139510fd6"
+    },
+    {
+      "bytes": 1835,
+      "path": "baseline-metrics.json",
+      "sha256": "1d8cbcc29efddfc9e4368f2f9426b45630de2015984e8b3c8f2c901ef5721f16"
+    }
+  ],
+  "experiment_definition_id": "exp-dep124-scheduler-cal-v1",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513894912,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "058cb00ddfbcf2a02fc95d38bea2b9fce654fe7c750ad11ab56a69286f94dac1",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "metric_results": {
+    "edd_max_tardiness_ticks": 82,
+    "fifo_mean_tardiness_ticks": 30.833333,
+    "fifo_on_time_rate": 0.25,
+    "policies_evaluated": 5,
+    "spt_mean_flow_ticks": 59.583333
+  },
+  "partition": "CALIBRATION",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "resource_usage": {
+    "api_spend_usd": 0.0,
+    "cpu_system_seconds": 0.0045,
+    "cpu_user_seconds": 0.251441,
+    "peak_rss_bytes": 42586112,
+    "tokens_used": 0,
+    "wall_clock_seconds": 0.066568
+  },
+  "run_manifest_id": "run-dep124-scheduler-cal-001",
+  "run_manifest_sha256": "543b3add3394d227fdea0c20261e440c4ca88cc4c3061a59501fc53965d6a1a1",
+  "scenario_version": "synthetic-dispatch-queues@1.0.0",
+  "schema": "cap.baseline-run/v1",
+  "seed_set_id": "dep124-cal-seeds-v1",
+  "seeds": [
+    101
+  ],
+  "split_manifest_id": "split-dep124-scheduler-v1",
+  "started_at": "2026-12-22T17:41:24.213224+00:00",
+  "status": "SUCCEEDED"
+}

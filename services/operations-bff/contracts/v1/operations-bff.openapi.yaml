@@ -196,8 +196,10 @@ paths:
       summary: List pending or completed HITL approvals (Query)
       description: >-
         Read-only approval request records. The BFF forwards authenticated
-        session identity to the approval authority and returns exact binding,
-        policy and freshness facts. Missing or incomplete context fails closed.
+        session-derived signed actor context to the approval authority and
+        returns exact request revision, binding digest, policy and expiry facts.
+        Freshness is not synthesized when the authority does not publish it.
+        Missing or incomplete context fails closed.
       x-bff-class: QUERY
       security:
         - browserSession: []
@@ -236,7 +238,7 @@ paths:
           schema: {$ref: "common.schema.json#/$defs/OpaqueId"}
       responses:
         "200":
-          description: Exact proposal/plan binding, policy, freshness, consequence and audit facts.
+          description: Exact proposal/plan binding, policy, expiry, presentation and audit facts.
           content:
             application/json:
               schema: {$ref: "approval-detail.schema.json"}
@@ -248,7 +250,7 @@ paths:
       summary: Record an authenticated human approval decision (Command)
       description: >-
         Records approval intent only. The owning authority rechecks exact
-        binding, expected revision and submitted policy version, freshness, expiry, role,
+        request revision, binding digest, expected target revision, policy version, expiry, role,
         quorum and non-self-approval. It does not execute protected actions.
       x-bff-class: COMMAND
       security:
