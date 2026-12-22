@@ -1,7 +1,7 @@
 CHG-135:
-  title: Resolve canonical documentary EvidenceRefs in RCA output
-  trigger: The ai.evidence.v1 contract and CitationResolver already carry canonical documentary provenance, but root-cause-assessment.v1 accepts only operational evidence and build_assessment has no citation resolver boundary.
-  reason: Make the already approved documentary Evidence representation consumable in structured RCA while rejecting citations that do not resolve against the exact canonical CorpusVersion and chunk span.
+  title: Permit documentary EvidenceRefs in RootCauseAssessment output
+  trigger: The ai.evidence.v1 contract and standalone RAG resolver represent documentary provenance, but root-cause-assessment.v1 has no documentary evidence field.
+  reason: Bind canonical documentary EvidenceRefs into the RCA output after the contract compatibility gate can verify an additive schema change.
   class: C1
   review_risk_class: CR-2
   raised_in: WP-RAG-003
@@ -10,31 +10,28 @@ CHG-135:
   application_control_item: WP-RAG-003
   required_human_approvals: 0
   reviewers: []
-  decision: APPROVED
-  status: APPROVED
-  decision_basis: The project lead's Campaign 02 instruction prioritizes actual RAG and HITL product implementation, and canonical WP-RAG-003 explicitly requires EvidenceRef resolution in RCA output. This is an additive, backward-compatible extension using the existing ai.evidence.v1 documentary representation; CHG-018 makes repository development approvals advisory with zero required approvals.
+  decision: DRAFT
+  status: UNDER_REVIEW
+  decision_basis: The current contract comparator fails closed on pre-existing allOf and format keywords in root-cause-assessment.v1, so the output binding requires a separately scoped compatibility change before this contract change can be approved or implemented.
   conditions:
-    - Preserve existing operational evidence input and output behavior.
-    - Accept documentary evidence only when its citation resolves through a caller-supplied CitationResolver backed by the exact CorpusVersion, its complete canonical DocumentVersion set, canonical chunks, and explicitly bound RetrievalProfile identities.
-    - Bind documentary evidence to exact CorpusVersion, DocumentVersion, chunk, content digest, source location, and RetrievalProfile identity; reject missing, fabricated, mismatched or tampered references.
-    - Keep documentary evidence distinct from operational observations. Relevance score remains RELEVANCE_ONLY and is never a truth probability.
-    - Do not create, approve, ingest, parse, chunk, embed or assert relevance for any pending candidate document in this change.
+    - No RootCauseAssessment v1 schema, registry declaration, or output behavior changes are included in WP-RAG-003 until the compatibility prerequisite is resolved.
+    - Preserve the existing operational evidence array and assessment behavior when the output change proceeds.
+    - The eventual documentary field must validate exact CorpusVersion, complete canonical DocumentVersion membership, chunk span, content digest, and explicitly selected RetrievalProfile identities.
+    - Documentary and operational evidence remain distinct. Relevance remains RELEVANCE_ONLY, never a truth probability.
+    - Do not approve, ingest, parse, chunk, embed, or claim relevance for pending candidate documents.
     - Add no manufacturing, quality-disposition, proposal-execution or protected-action authority.
   affected_requirements: [FR-RAG-006, FR-RAG-010]
   affected_architecture: [ARCH-AI-ORCH, ARCH-AI-RAG]
   affected_contracts:
     - id: ai.root-cause-assessment.v1
-      compatibility: ADDITIVE
+      compatibility: PROPOSED_ADDITIVE
     - id: ai.evidence.v1
       compatibility: REUSED
   affected_work_packages: [WP-RAG-003]
-  security_authority_impact: Adds no principal, scope, permission, mutation, approval or execution authority. Documentary evidence remains untrusted informational reference material.
+  security_authority_impact: Adds no principal, scope, permission, mutation, approval or execution authority.
   required_verification:
-    - Existing operational RCA fixtures and insufficient-evidence abstention remain valid.
-    - Canonical documentary evidence serializes in RCA and its evidence reference resolves to the exact registered citation.
-    - Missing resolver, fabricated identity, wrong CorpusVersion, wrong DocumentVersion metadata, unbound RetrievalProfile, tampered span or excerpt, and invalid evidence schema are rejected.
-    - Current-head contract validation, static checks and focused AI/RAG tests pass.
-  limitations: This change does not approve candidate documents, create a production CorpusVersion, establish external rights or relevance acceptance, or claim retrieval quality/runtime acceptance.
-  rollback: Stop producing documentary evidence in RootCauseAssessment and restore the previous operational-only evidence branch; leave ai.evidence.v1 and canonical corpus records untouched.
+    - Contract compatibility check passes against the current root-cause-assessment.v1 baseline.
+    - Missing resolver, fabricated identity, wrong CorpusVersion, wrong DocumentVersion metadata, unbound RetrievalProfile, tampered span or excerpt, and invalid schema are rejected.
+    - Existing operational RCA evidence and insufficient-evidence behavior remain valid.
+  limitations: BLOCKED pending a separately scoped contract-compatibility implementation; this draft is not approval to change the canonical RCA output contract.
   documentation_updates: [09_change/CHG-135.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
-  freeze_context: PRE_M6

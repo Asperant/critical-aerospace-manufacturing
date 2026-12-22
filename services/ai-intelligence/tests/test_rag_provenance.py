@@ -5,6 +5,7 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from ai_intelligence.rag.citation_validation import validate_documentary_evidence_set
 from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
 from ai_intelligence.rag.retrieval import (
     QdrantRetriever,
@@ -15,7 +16,6 @@ from ai_intelligence.rag.retrieval import (
     SearchHit,
     SparseVocabulary,
 )
-from ai_intelligence.root_cause_assessment import AssessmentError, build_assessment
 from cap_rag_corpus_registry.records import (
     CorpusVersionRecord,
     DocumentLifecycle,
@@ -213,7 +213,7 @@ def test_qdrant_retrieval_hit_resolves_to_canonical_citation() -> None:
         client.close()
 
 
-def test_documentary_evidence_must_resolve_before_entering_rca_output() -> None:
+def test_documentary_evidence_set_requires_canonical_reference_validation() -> None:
     corpus, chunk, resolver, payload = fixtures()
     citation = resolver.resolve_hit(SearchHit("point-6", 0.8, payload))
     evidence = {
@@ -235,84 +235,31 @@ def test_documentary_evidence_must_resolve_before_entering_rca_output() -> None:
         "excerpt": chunk.content,
         "retrieval_profile_id": "rp_fixture_1",
     }
-    hypothesis = {
-        "hypothesis_id": "H-1",
-        "rank": 1,
-        "statement": "The cited manual describes an applicable inspection threshold.",
-        "supporting_evidence_ids": [citation.citation_id],
-        "counter_evidence_ids": [],
-        "confidence_context": "LOW",
-        "alternatives": [],
-    }
-
-    assessment = build_assessment(
-        incident_id="incident-documentary-fixture",
-        world_id="world-fixture",
-        base_revision="twin-r1",
-        evidence=(evidence,),
-        hypotheses=(hypothesis,),
-        citation_resolver=resolver,
-        created_at=datetime(2026, 12, 17, tzinfo=UTC),
+    result = validate_documentary_evidence_set(
+        (evidence,), corpus=corpus, resolver=resolver
     )
-    assert assessment["evidence"][0]["corpus_version_id"] == corpus.corpus_version_id
-    assert assessment["hypotheses"][0]["supporting_evidence_ids"] == [
-        citation.citation_id
-    ]
-
-    with pytest.raises(AssessmentError, match="CITATION_RESOLVER_REQUIRED"):
-        build_assessment(
-            incident_id="incident-documentary-fixture",
-            world_id="world-fixture",
-            base_revision="twin-r1",
-            evidence=(evidence,),
-            hypotheses=(hypothesis,),
-            created_at=datetime(2026, 12, 17, tzinfo=UTC),
-        )
+    assert result.corpus_version_id == corpus.corpus_version_id
+    assert result.evidence[0].citation == citation
+    assert len(result.evidence_set_sha256) == 64
 
     tampered = dict(evidence, source_location="page:999")
-    with pytest.raises(AssessmentError, match="CITATION_UNRESOLVABLE"):
-        build_assessment(
-            incident_id="incident-documentary-fixture",
-            world_id="world-fixture",
-            base_revision="twin-r1",
-            evidence=(tampered,),
-            hypotheses=(hypothesis,),
-            citation_resolver=resolver,
-            created_at=datetime(2026, 12, 17, tzinfo=UTC),
-        )
+    with pytest.raises(RetrievalError, match="reference is unresolved"):
+        validate_documentary_evidence_set((tampered,), corpus=corpus, resolver=resolver)
 
     wrong_document = dict(evidence, document_id="doc_fabricated")
-    with pytest.raises(AssessmentError, match="VERSION_METADATA_MISMATCH"):
-        build_assessment(
-            incident_id="incident-documentary-fixture",
-            world_id="world-fixture",
-            base_revision="twin-r1",
-            evidence=(wrong_document,),
-            hypotheses=(hypothesis,),
-            citation_resolver=resolver,
-            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+    with pytest.raises(RetrievalError, match="differs from canonical"):
+        validate_documentary_evidence_set(
+            (wrong_document,), corpus=corpus, resolver=resolver
         )
 
     wrong_excerpt = dict(evidence, excerpt="tampered documentary text")
-    with pytest.raises(AssessmentError, match="EXCERPT_MISMATCH"):
-        build_assessment(
-            incident_id="incident-documentary-fixture",
-            world_id="world-fixture",
-            base_revision="twin-r1",
-            evidence=(wrong_excerpt,),
-            hypotheses=(hypothesis,),
-            citation_resolver=resolver,
-            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+    with pytest.raises(RetrievalError, match="evidence values are invalid"):
+        validate_documentary_evidence_set(
+            (wrong_excerpt,), corpus=corpus, resolver=resolver
         )
 
     wrong_profile = dict(evidence, retrieval_profile_id="rp_unbound")
-    with pytest.raises(AssessmentError, match="CITATION_UNRESOLVABLE"):
-        build_assessment(
-            incident_id="incident-documentary-fixture",
-            world_id="world-fixture",
-            base_revision="twin-r1",
-            evidence=(wrong_profile,),
-            hypotheses=(hypothesis,),
-            citation_resolver=resolver,
-            created_at=datetime(2026, 12, 17, tzinfo=UTC),
+    with pytest.raises(RetrievalError, match="reference is unresolved"):
+        validate_documentary_evidence_set(
+            (wrong_profile,), corpus=corpus, resolver=resolver
         )

@@ -1851,21 +1851,17 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 
 `CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
 
-## CHG-135 — resolve canonical documentary EvidenceRefs in RCA output
+## CHG-135 — proposed documentary EvidenceRefs in RCA output
 
-`CHG-135` extends the existing `ai.root-cause-assessment.v1` evidence array
-additively so it can carry the already defined `ai.evidence.v1` documentary
-evidence representation as well as its existing operational evidence shape.
-RCA assembly requires a canonical `CitationResolver` for documentary records
-with the complete DocumentVersion set, canonical chunks and explicitly bound
-RetrievalProfile identities for the exact CorpusVersion. It verifies each
-reference against its DocumentVersion metadata, chunk, source span and content
-digest. Missing or mismatched references and excerpt tampering fail closed;
-operational evidence and insufficient-evidence behavior remain intact.
-Relevance remains `RELEVANCE_ONLY`, never a truth probability. This change adds
-no authority and does not approve, ingest or claim relevance for pending
-candidate documents or create a production CorpusVersion. Live rights/relevance
-review and runtime acceptance remain external acceptance requirements.
+`CHG-135` is a draft proposal to add canonical documentary references to
+`ai.root-cause-assessment.v1`. It is blocked because the current contract
+compatibility gate cannot verify a schema change while the existing v1 schema
+contains unsupported `allOf` and `format` keywords. A separately scoped
+compatibility change is required before the output schema or registry can
+change. WP-RAG-003 therefore implements standalone documentary evidence
+validation against the existing `ai.evidence.v1` contract and does not claim
+that documentary references are accepted by the current RootCauseAssessment
+output. Rights and relevance acceptance for candidate sources remains external.
 
 ## CHG-136 — run-level canonical binding status and synthetic history seed isolation
 

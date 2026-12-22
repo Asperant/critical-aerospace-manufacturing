@@ -28,15 +28,15 @@ state, actor, and evidence reference.
 
 Documentary text remains untrusted reference material. It cannot change
 manufacturing state, override executable policy, or establish a present
-operational fact. `CitationResolver` binds a retrieval hit to the exact
+operational fact. `CitationResolver` can bind a retrieval hit to the exact
 CorpusVersion, its complete canonical DocumentVersion set, chunk spans and
-explicit RetrievalProfile identities. `build_assessment` requires that
-resolver for documentary evidence and rejects unresolvable references and
-excerpts that do not match the cited content digest. The RCA
-contract preserves documentary and operational evidence as distinct types;
-retrieval relevance remains separate from truth confidence.
+explicit RetrievalProfile identities. The standalone
+`validate_documentary_evidence_set` tooling validates records against the
+existing `ai.evidence.v1` contract and returns typed, digest-bound evidence for
+retrieval and evaluation. It does not change the RootCauseAssessment v1 output;
+that binding is pending the separate compatibility work in draft CHG-135.
+Retrieval relevance remains separate from truth confidence.
 
-This output validation does not approve sources or create a production
-CorpusVersion. Rights and relevance acceptance for candidate documents remains
-external and is required before the ingestion boundary can read candidate
-bytes.
+This tooling does not approve sources or create a production CorpusVersion.
+Rights and relevance acceptance for candidate documents remains external and
+is required before the ingestion boundary can read candidate bytes.

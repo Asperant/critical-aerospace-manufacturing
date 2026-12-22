@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,9 +16,6 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
-
-from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
-from ai_intelligence.rag.retrieval import RetrievalError
 
 _ASSESSMENT_SCHEMA = Path(
     "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json"
@@ -125,7 +121,6 @@ def build_assessment(
     hypotheses: Sequence[Mapping[str, Any]],
     evidence_gaps: Sequence[Mapping[str, Any]] = (),
     conflicts: Sequence[Mapping[str, Any]] = (),
-    citation_resolver: CitationResolver | None = None,
     assessment_id: str | None = None,
     created_at: datetime | None = None,
 ) -> dict[str, Any]:
@@ -143,67 +138,9 @@ def build_assessment(
         if not isinstance(evidence_id, str) or not evidence_id:
             raise AssessmentError("EVIDENCE_ID_REQUIRED")
         known_ids.append(evidence_id)
-        if item.get("evidence_class") == "DOCUMENTARY":
-            if citation_resolver is None:
-                raise AssessmentError("DOCUMENTARY_CITATION_RESOLVER_REQUIRED")
-            try:
-                citation = DocumentaryCitation(
-                    citation_id=evidence_id,
-                    evidence_type="DOCUMENTARY",
-                    corpus_version_id=_require_text(
-                        item.get("corpus_version_id"), "corpus_version_id"
-                    ),
-                    document_version_id=_require_text(
-                        item.get("document_version_id"), "document_version_id"
-                    ),
-                    chunk_id=_require_text(item.get("chunk_id"), "chunk_id"),
-                    section_path=tuple(
-                        _require_text(part, "section_path")
-                        for part in item.get("section_path", ())
-                    ),
-                    source_location=_require_text(
-                        item.get("source_location"), "source_location"
-                    ),
-                    content_sha256=_require_text(
-                        item.get("content_sha256"), "content_sha256"
-                    ),
-                )
-                citation_resolver.resolve_reference(citation)
-                document_version = citation_resolver.resolve_document_version(
-                    citation.document_version_id
-                )
-                retrieval_profile_id = _require_text(
-                    item.get("retrieval_profile_id"), "retrieval_profile_id"
-                )
-                citation_resolver.require_retrieval_profile(retrieval_profile_id)
-            except (TypeError, AssessmentError, RetrievalError) as error:
-                raise AssessmentError("DOCUMENTARY_CITATION_UNRESOLVABLE") from error
-            if (
-                item.get("document_id") != document_version.document_id
-                or item.get("authority_class") != document_version.authority_class
-                or item.get("effective_status") != document_version.lifecycle.value
-            ):
-                raise AssessmentError("DOCUMENTARY_VERSION_METADATA_MISMATCH")
-            relevance_score = item.get("relevance_score")
-            if (
-                isinstance(relevance_score, bool)
-                or not isinstance(relevance_score, int | float)
-                or not math.isfinite(relevance_score)
-            ):
-                raise AssessmentError("DOCUMENTARY_RELEVANCE_SCORE_INVALID")
-            excerpt = item.get("excerpt")
-            if (
-                not isinstance(excerpt, str)
-                or hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
-                != citation.content_sha256
-            ):
-                raise AssessmentError("DOCUMENTARY_EXCERPT_MISMATCH")
     if len(known_ids) != len(set(known_ids)):
         raise AssessmentError("EVIDENCE_ID_DUPLICATE")
-    if any(
-        item.get("evidence_class") != "DOCUMENTARY" and item.get("world_id") != world_id
-        for item in evidence_docs
-    ):
+    if any(item.get("world_id") != world_id for item in evidence_docs):
         raise AssessmentError("EVIDENCE_WORLD_MISMATCH")
     allowed = set(known_ids)
     for hypothesis in hypothesis_docs:
@@ -260,12 +197,7 @@ def build_assessment(
             )
     stable_evidence = sorted(evidence_docs, key=lambda item: item["evidence_id"])
     evidence_digest = hashlib.sha256(
-        json.dumps(
-            stable_evidence,
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode()
+        json.dumps(stable_evidence, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
     timestamp = created_at or datetime.now(UTC)
     if timestamp.tzinfo is None or timestamp.utcoffset() is None:
