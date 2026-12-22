@@ -521,7 +521,8 @@ def build_m2_dataset_from_history_v3(
             else M2Partition.VALIDATION
             if index < train_count + validation_count
             else M2Partition.CAL
-            if split_version == "2" and index < train_count + validation_count + calibration_count
+            if split_version == "2"
+            and index < train_count + validation_count + calibration_count
             else M2Partition.TEST
         )
         assignments[example.split_group_id] = partition
