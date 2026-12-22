@@ -33,6 +33,7 @@ CORE_SCHEDULE_READER_SCOPES = {
     "hitl:approval:read",
 }
 SCHEDULING_FACTS_SCOPE = "core:scheduling-facts:read"
+EVENT_HISTORY_SCOPE = "core:event-history:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
@@ -167,6 +168,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"client cap-ai-core-reader granted optional {AI_ORDER_QUERY_SCOPE}" in changes
     )
     assert f"client cap-ai-intelligence granted optional {AI_TWIN_SCOPE}" in changes
+    assert f"client cap-twin granted optional {EVENT_HISTORY_SCOPE}" in changes
     assert (
         "client cap-core-schedule-activation-facts-reader granted optional hitl:approval:read"
         in changes
@@ -180,9 +182,10 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     twin = kc.by_client_id("cap-twin")
     assert {k: kc.clients[twin][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[twin] == "twin-secret"
-    assert kc.optional[twin] == {SCOPE, SCHEDULING_FACTS_SCOPE}
+    assert kc.optional[twin] == {SCOPE, SCHEDULING_FACTS_SCOPE, EVENT_HISTORY_SCOPE}
     assert SCOPE not in kc.default[twin]
     assert SCHEDULING_FACTS_SCOPE not in kc.default[twin]
+    assert EVENT_HISTORY_SCOPE not in kc.default[twin]
     assert not (kc.default[twin] & {"email", "profile", "roles"})
     schedule = kc.by_client_id("cap-automation-schedule-activation")
     assert {k: kc.clients[schedule][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS

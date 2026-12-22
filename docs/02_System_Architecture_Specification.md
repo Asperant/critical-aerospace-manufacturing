@@ -508,6 +508,8 @@ Four semantic classes are kept structurally distinct everywhere in this architec
 
 It must be **rebuildable** from canonical sources (a Twin snapshot plus subsequent domain events, or a full replay) — Twin persistence loss is a `REBUILDABLE` data-recoverability class, never `CRITICAL_AUTHORITATIVE` (§"Data Architecture"). Twin invariant `DT-INV-01` ("Twin cannot directly change authoritative physical-world state") and `DT-INV-09` ("Twin current-state persistence does not replace historical source-of-record") are the two invariants every other section must respect when tempted to treat the Twin as an authority.
 
+Under CHG-133, the Twin rebuild worker obtains retained Core-owned event envelopes only through the authenticated, versioned, read-only `core.event-history.v1` query. The query binds every page and continuation to the exact trusted world/run/branch context, returns original event identity and provenance with deterministic `(created_at, outbox_id)` keyset ordering and a fixed replay upper boundary, and never grants Twin Core database access. Events without source-carried run/branch identity remain explicitly world-scoped; the query does not invent source identity. Cross-aggregate page order is not causal order: Twin continues to enforce each aggregate's version sequence, duplicate idempotency and gap handling. Historical replay targets Twin projections only and cannot invoke live side-effect consumers.
+
 ### Vision
 
 `vision-service` (Selman; Item 16) is the canonical authority for **observed visual inspection evidence**:

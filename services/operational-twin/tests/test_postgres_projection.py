@@ -401,6 +401,95 @@ def test_projection_revision_and_event_ledger_survive_restart(
     assert row is not None and row[0] == 2
 
 
+def test_full_rebuild_stays_stale_until_boundary_and_partial_catchup_uses_checkpoint(
+    twin_database_dsn: str,
+) -> None:
+    store = PostgresProjectionStore("twin-test-rebuild")
+    projector = restore(twin_database_dsn, store, "REBUILD-WORLD")
+    assert (
+        apply_event(
+            twin_database_dsn,
+            store,
+            projector,
+            event("R-1", 1, world_id="REBUILD-WORLD"),
+        )
+        == "PROCESSED"
+    )
+    assert (
+        apply_event(
+            twin_database_dsn,
+            store,
+            projector,
+            event("R-2", 2, world_id="REBUILD-WORLD"),
+        )
+        == "PROCESSED"
+    )
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        checkpoint = store.begin_rebuild(
+            connection,
+            world_id="REBUILD-WORLD",
+            branch_id="PRIMARY",
+            full=True,
+        )
+        assert checkpoint is None
+        rebuilding = store.restore_projector(
+            connection, world_id="REBUILD-WORLD", branch_id="PRIMARY"
+        )
+        assert rebuilding.health()["status"] == "STALE"
+        assert rebuilding.query("Lot", "LOT-1") is None
+
+    assert (
+        apply_event(
+            twin_database_dsn,
+            store,
+            rebuilding,
+            event("R-1", 1, world_id="REBUILD-WORLD"),
+        )
+        == "PROCESSED"
+    )
+    stale = restore(twin_database_dsn, store, "REBUILD-WORLD")
+    assert stale.health()["status"] == "STALE"
+    assert stale.health()["source_revision"] == "R-1"
+    assert (
+        apply_event(
+            twin_database_dsn,
+            store,
+            stale,
+            event("R-2", 2, world_id="REBUILD-WORLD"),
+        )
+        == "PROCESSED"
+    )
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        store.finish_rebuild(connection, world_id="REBUILD-WORLD", branch_id="PRIMARY")
+    fresh = restore(twin_database_dsn, store, "REBUILD-WORLD")
+    assert fresh.health()["status"] == "FRESH"
+    assert fresh.health()["source_revision"] == "R-2"
+
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        checkpoint = store.begin_rebuild(
+            connection,
+            world_id="REBUILD-WORLD",
+            branch_id="PRIMARY",
+            full=False,
+        )
+        assert checkpoint == "R-2"
+    assert (
+        apply_event(
+            twin_database_dsn,
+            store,
+            restore(twin_database_dsn, store, "REBUILD-WORLD"),
+            event("R-3", 3, world_id="REBUILD-WORLD"),
+        )
+        == "PROCESSED"
+    )
+    with connect_dict(twin_database_dsn) as connection, connection.transaction():
+        store.finish_rebuild(connection, world_id="REBUILD-WORLD", branch_id="PRIMARY")
+    assert (
+        restore(twin_database_dsn, store, "REBUILD-WORLD").health()["status"] == "FRESH"
+    )
+
+
 def test_gap_marker_is_ignored_after_the_missing_revision_wins_the_race(
     twin_database_dsn: str,
 ) -> None:

@@ -19,6 +19,11 @@
           "authority_level": "Core domain read; no command, approval or execution authority"
         },
         {
+          "family": "core.event-history",
+          "contract_type": "QUERY",
+          "authority_level": "Core retained event read for rebuildable projections; no database or mutation authority"
+        },
+        {
           "family": "core.simulator-identity-snapshot",
           "contract_type": "QUERY",
           "authority_level": "Core domain read; no command, approval or execution authority"

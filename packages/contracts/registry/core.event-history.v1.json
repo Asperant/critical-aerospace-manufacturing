@@ -1,0 +1,38 @@
+{
+  "contract_id": "core.event-history.v1",
+  "name": "Authenticated Core event history query",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": ["Digital Twin"],
+  "purpose": "Return retained canonical Core event envelopes for deterministic Twin full and partial rebuild through a bounded, authenticated, read-only query.",
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/event-history-query-request.v1.schema.json",
+    "sha256": "ad7ab531abceff771fcd145c3294e277e5fbde51e388542b07d98ebaeffb7c9e"
+  },
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/event-history-page.v1.schema.json",
+    "sha256": "a4fe7f93bf3b676af7e9bb921a675b075833f972edd38e35cf2422a0e56b140b"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/event-history-page.contract-test.json",
+      "sha256": "8c8f09990b12c9a550e792d80b49ee2f9ac345f698bd56a87952fde058fa7adf"
+    }
+  ],
+  "semantics": {
+    "http_operation": "POST /internal/v1/worlds/{world_id}/event-history/query; operationId getCoreEventHistoryV1; operation version 1; READ_ONLY.",
+    "authorization": "Client cap-twin, audience manufacturing-core, exact scope core:event-history:read using client_credentials and verified Core service authentication.",
+    "scope": "The request, cursor and response bind the exact world_id, simulation_run_id and branch_id. Core requires event world identity to match; event-carried run/branch values, when present, match exactly. Events with absent source run/branch remain explicitly world-scoped and unchanged.",
+    "ordering": "Pages use deterministic ascending (created_at, outbox_id) keyset order. Original event envelopes, event_id, provenance, occurred_at and aggregate_version are returned unchanged. Global page order is not cross-aggregate causal order.",
+    "replay_boundary": "The first page captures the highest matching (created_at, outbox_id) key as an inclusive fixed upper boundary. Every continuation is bound to the same scope and boundary. Newer outbox rows are excluded from that replay.",
+    "partial_replay": "An optional after_event_id starts exclusively after that retained source event in the exact requested scope. The first page still captures a fixed upper boundary; absent or cross-scope checkpoints fail closed.",
+    "limits": "Page limit is 1..250. Empty retained history returns an empty page with no continuation. Invalid cursor, scope mismatch or source-read failure is an error, never a partial page presented as complete.",
+    "authority": "Core remains the canonical source. The query grants no database access or mutation, approval, dispatch, schedule activation or protected execution authority. Historical replay is restricted to rebuildable projections."
+  },
+  "authority_level": "Core canonical event read; no mutation or execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Authenticated internal manufacturing event history; no credentials or hidden Simulator Oracle state",
+  "deprecation": {"status": "ACTIVE", "replacement": null}
+}
