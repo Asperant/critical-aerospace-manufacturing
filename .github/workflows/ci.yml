@@ -63,6 +63,8 @@ jobs:
               text=True,
           ).splitlines()
           integration_prefixes = (
+              # CI workflow changes can add or alter real integration wiring.
+              ".github/workflows/ci.yml",
               "ci/integration/",
               "ci/scripts/integration_services.sh",
               "infra/",
