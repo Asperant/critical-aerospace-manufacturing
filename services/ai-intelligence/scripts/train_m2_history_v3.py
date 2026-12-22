@@ -157,10 +157,14 @@ def main() -> int:
     if args.split_version == "1" and (len(exports) != 1 or args.split_assignments):
         parser.error("v1 requires one export and does not accept v2 split assignments")
     if args.split_version == "2" and (len(exports) < 2 or not args.split_assignments):
-        parser.error("v2 requires at least two exports and an explicit split assignment file")
+        parser.error(
+            "v2 requires at least two exports and an explicit split assignment file"
+        )
     for export in exports:
         if export.manifest.get("provenance_class") != "SYNTHETIC":
-            parser.error("this research run accepts only the declared synthetic export lane")
+            parser.error(
+                "this research run accepts only the declared synthetic export lane"
+            )
         if export.manifest.get("oracle_data_included") is not False:
             parser.error("Oracle-containing exports are denied")
         gaps = m2_binding_gaps(export)
@@ -189,13 +193,17 @@ def main() -> int:
     profile_sha256 = hashlib.sha256(profile_bytes).hexdigest()
     if args.split_version == "2":
         try:
-            split_payload = json.loads(args.split_assignments.read_text(encoding="utf-8"))
+            split_payload = json.loads(
+                args.split_assignments.read_text(encoding="utf-8")
+            )
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             parser.error(f"v2 split assignment file is unreadable: {error}")
         if not isinstance(split_payload, dict):
             parser.error("v2 split assignment file must be a JSON object")
         try:
-            split_assignments = {key: M2Partition(value) for key, value in split_payload.items()}
+            split_assignments = {
+                key: M2Partition(value) for key, value in split_payload.items()
+            }
             dataset = build_m2_dataset_from_history_v3_exports(
                 exports,
                 nominal_remaining_work_by_route=nominal_work,
@@ -245,10 +253,16 @@ def main() -> int:
         source_manifest_bytes = None
         source_event_history_bytes = None
         source_manifest_sha256 = hashlib.sha256(
-            json.dumps([item[0] for item in dataset.source_export_hashes], separators=(",", ":")).encode()
+            json.dumps(
+                [item[0] for item in dataset.source_export_hashes],
+                separators=(",", ":"),
+            ).encode()
         ).hexdigest()
         source_event_sha256 = hashlib.sha256(
-            json.dumps([item[1] for item in dataset.source_export_hashes], separators=(",", ":")).encode()
+            json.dumps(
+                [item[1] for item in dataset.source_export_hashes],
+                separators=(",", ":"),
+            ).encode()
         ).hexdigest()
     model_version = f"m2-baselines-{dataset.dataset_version[-16:]}"
     tracker = (
@@ -350,7 +364,7 @@ def main() -> int:
             for partition in (
                 M2Partition.TRAIN,
                 M2Partition.VALIDATION,
-            M2Partition.CAL,
+                M2Partition.CAL,
                 M2Partition.TEST,
             )
         },

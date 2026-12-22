@@ -528,12 +528,19 @@ def build_m2_dataset_from_history_v3(
         raise HistoryV3Error("M2_SPLIT_VERSION_UNSUPPORTED")
     groups = {example.split_group_id for _, example in ordered}
     if split_assignments is not None:
-        assignments = {key: M2Partition(value) for key, value in split_assignments.items()}
+        assignments = {
+            key: M2Partition(value) for key, value in split_assignments.items()
+        }
         if groups != set(assignments):
             raise HistoryV3Error("M2_LINEAGE_SPLIT_ASSIGNMENTS_NOT_EXACT")
         if split_version != "2":
             raise HistoryV3Error("M2_LINEAGE_SPLIT_REQUIRES_V2")
-        if {M2Partition.TRAIN, M2Partition.VALIDATION, M2Partition.CAL, M2Partition.TEST} - set(assignments.values()):
+        if {
+            M2Partition.TRAIN,
+            M2Partition.VALIDATION,
+            M2Partition.CAL,
+            M2Partition.TEST,
+        } - set(assignments.values()):
             raise HistoryV3Error("M2_V2_SPLIT_REQUIRES_TRAIN_VALIDATION_CAL_AND_TEST")
         if M2Partition.FINAL in assignments.values():
             raise HistoryV3Error("M2_FINAL_ASSIGNMENT_FORBIDDEN")
@@ -543,7 +550,9 @@ def build_m2_dataset_from_history_v3(
             if split_version == "2"
             else max(2, round(len(ordered) * 0.2))
         )
-        calibration_count = max(2, round(len(ordered) * 0.2)) if split_version == "2" else 0
+        calibration_count = (
+            max(2, round(len(ordered) * 0.2)) if split_version == "2" else 0
+        )
         test_count = max(1, len(ordered) // 5)
         train_count = len(ordered) - validation_count - calibration_count - test_count
         if train_count < 1:
@@ -688,7 +697,8 @@ def m2_lineage_groups_for_history_v3_exports(
     for node in parent:
         members_by_root[find(node)].add(node)
     group_by_root = {
-        root: "m2-lineage-v1:" + hashlib.sha256(
+        root: "m2-lineage-v1:"
+        + hashlib.sha256(
             json.dumps(sorted(members), separators=(",", ":")).encode("utf-8")
         ).hexdigest()
         for root, members in members_by_root.items()
@@ -717,7 +727,9 @@ def build_m2_dataset_from_history_v3_exports(
     enter this development dataset.
     """
     groups = m2_lineage_groups_for_history_v3_exports(exports)
-    if len({(item.manifest_sha256, item.event_history_sha256) for item in exports}) != len(exports):
+    if len(
+        {(item.manifest_sha256, item.event_history_sha256) for item in exports}
+    ) != len(exports):
         raise HistoryV3Error("M2_LINEAGE_SOURCE_EXPORT_DUPLICATED")
     runs = [run for export in exports for run in export.manifest.get("runs", [])]
     records = tuple(record for export in exports for record in export.records)
@@ -739,7 +751,9 @@ def build_m2_dataset_from_history_v3_exports(
         ).hexdigest(),
     )
     hashes = tuple(
-        sorted((export.manifest_sha256, export.event_history_sha256) for export in exports)
+        sorted(
+            (export.manifest_sha256, export.event_history_sha256) for export in exports
+        )
     )
     return build_m2_dataset_from_history_v3(
         combined_export,

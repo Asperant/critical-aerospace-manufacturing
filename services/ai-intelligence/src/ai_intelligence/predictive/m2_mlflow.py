@@ -525,8 +525,13 @@ class M2MlflowTracker:
         ):
             raise M2MlflowError("M2 source export bytes differ from report lineage")
         expected_source_pairs = [list(pair) for pair in dataset.source_export_hashes]
-        if dataset.source_export_hashes and source_export.get("exports") != expected_source_pairs:
-            raise M2MlflowError("M2 source export hash index differs from DatasetVersion")
+        if (
+            dataset.source_export_hashes
+            and source_export.get("exports") != expected_source_pairs
+        ):
+            raise M2MlflowError(
+                "M2 source export hash index differs from DatasetVersion"
+            )
         if len(packages) != 2 or any(
             package.training_run_id != run_id
             or package.predictor.estimator.dataset_version != dataset.dataset_version
@@ -590,9 +595,13 @@ class M2MlflowTracker:
             for name, value in artifacts:
                 self._put_artifact(prefix, name, value)
             if source_manifest_bytes is not None:
-                self._put_bytes(prefix, "source-export-manifest.json", source_manifest_bytes)
+                self._put_bytes(
+                    prefix, "source-export-manifest.json", source_manifest_bytes
+                )
             if source_event_history_bytes is not None:
-                self._put_bytes(prefix, "source-event-history.jsonl", source_event_history_bytes)
+                self._put_bytes(
+                    prefix, "source-event-history.jsonl", source_event_history_bytes
+                )
             if dataset.source_export_hashes:
                 self._put_artifact(
                     prefix,

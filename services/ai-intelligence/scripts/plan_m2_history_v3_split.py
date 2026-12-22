@@ -41,8 +41,7 @@ def main() -> int:
         "schema_version": "m2-lineage-split-plan.v1",
         "grouping_policy_version": "m2-canonical-lot-component-lineage-v1",
         "source_export_hashes": [
-            [export.manifest_sha256, export.event_history_sha256]
-            for export in exports
+            [export.manifest_sha256, export.event_history_sha256] for export in exports
         ],
         "groups": [
             {"group_id": group_id, "samples": samples}

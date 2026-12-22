@@ -294,8 +294,13 @@ class M2SplitManifest:
             raise M2DataError(
                 "SplitManifest v2 requires disjoint TRAIN, VALIDATION, CAL, and TEST groups"
             )
-        if self.version == "2" and self.grouping_policy_version != "m2-canonical-lot-component-lineage-v1":
-            raise M2DataError("SplitManifest v2 requires canonical lot/component lineage grouping")
+        if (
+            self.version == "2"
+            and self.grouping_policy_version != "m2-canonical-lot-component-lineage-v1"
+        ):
+            raise M2DataError(
+                "SplitManifest v2 requires canonical lot/component lineage grouping"
+            )
         if self.manifest_sha256 != _split_digest(normalized):
             raise M2DataError("SplitManifest digest does not match assignments")
         object.__setattr__(self, "assignments", MappingProxyType(normalized))
