@@ -342,11 +342,8 @@ def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
             ).fetchone()
             assert row is not None
             assert row[0] == "observation-1"
-            with (
-                pytest.raises(psycopg.errors.InsufficientPrivilege),
-                reader.transaction(),
-            ):
-                reader.execute(
+            denied_statements = (
+                (
                     "INSERT INTO vision.inspection_observation_outbox "
                     "(source_event_id, event_id, subject, payload) "
                     "VALUES (%s, %s, %s, %s)",
@@ -356,12 +353,32 @@ def test_vision_query_role_is_read_only_and_schema_scoped() -> None:
                         "vision.inspection-observation.v1",
                         '{"observation_id":"observation-2"}',
                     ),
-                )
-            with (
-                pytest.raises(psycopg.errors.InsufficientPrivilege),
-                reader.transaction(),
-            ):
-                reader.execute("SELECT version FROM vision.schema_migration")
+                ),
+                (
+                    "UPDATE vision.inspection_observation_outbox "
+                    "SET payload=%s WHERE event_id=%s",
+                    ('{"changed":true}', "observation-1"),
+                ),
+                (
+                    "DELETE FROM vision.inspection_observation_outbox "
+                    "WHERE event_id=%s",
+                    ("observation-1",),
+                ),
+                ("CREATE TABLE vision.reader_forbidden (id integer)", ()),
+                (
+                    "ALTER TABLE vision.inspection_observation_outbox "
+                    "ADD COLUMN reader_forbidden integer",
+                    (),
+                ),
+                ("CREATE SCHEMA reader_forbidden", ()),
+                ("SELECT version FROM vision.schema_migration", ()),
+            )
+            for statement, parameters in denied_statements:
+                with (
+                    pytest.raises(psycopg.errors.InsufficientPrivilege),
+                    reader.transaction(),
+                ):
+                    reader.execute(statement, parameters)
         with (
             psycopg.connect(runtime_dsn) as writer,
             pytest.raises(psycopg.errors.InsufficientPrivilege),
