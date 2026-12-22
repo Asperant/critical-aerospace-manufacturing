@@ -240,3 +240,75 @@ def test_observation_query_healthz_endpoint_responds_ok() -> None:
     response = client.get("/healthz")
     assert response.status_code == 200
     assert response.json()["service"] == "vision-service"
+
+
+def test_vision_migrate_reader_role_handles_dict_row_and_explicit_text_casts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from vision_service import migrate as vision_migrate
+
+    monkeypatch.setattr(
+        vision_migrate, "migrate_consumer", lambda *args, **kwargs: False
+    )
+    monkeypatch.setattr(
+        vision_migrate, "migrate_owned_schema", lambda *args, **kwargs: False
+    )
+    seen_sql: list[tuple[str, tuple[object, ...]]] = []
+
+    class _FakeCursor:
+        def __init__(self, row: object) -> None:
+            self._row = row
+
+        def fetchone(self) -> object:
+            return self._row
+
+    class _FakeInfo:
+        user = "cap_migrator"
+
+    class _FakeConn:
+        info = _FakeInfo()
+
+        def execute(
+            self, sql_text: str, params: tuple[object, ...] = ()
+        ) -> _FakeCursor:
+            seen_sql.append((sql_text, params))
+            if "FROM pg_catalog.pg_roles" in sql_text:
+                return _FakeCursor(
+                    {
+                        "rolname": "cap_vision_reader",
+                        "rolsuper": False,
+                        "rolcreatedb": False,
+                        "rolcreaterole": False,
+                        "rolreplication": False,
+                        "rolbypassrls": False,
+                        "member": False,
+                        "runtime_member": False,
+                    }
+                )
+            if "GRANT USAGE ON SCHEMA" in sql_text:
+                return _FakeCursor(
+                    {"grant_sql": "GRANT USAGE ON SCHEMA vision TO cap_vision_reader"}
+                )
+            if "GRANT SELECT ON TABLE" in sql_text:
+                return _FakeCursor(
+                    {
+                        "grant_sql": "GRANT SELECT ON TABLE vision.inspection_observation_outbox TO cap_vision_reader"
+                    }
+                )
+            return _FakeCursor(None)
+
+    vision_migrate.migrate(
+        _FakeConn(), "cap_vision_runtime", reader_role="cap_vision_reader"
+    )
+    format_queries = [stmt for stmt, _ in seen_sql if "SELECT format(" in stmt]
+    assert len(format_queries) == 2
+    assert all("%s::text" in stmt and "AS grant_sql" in stmt for stmt in format_queries)
+    assert any(
+        stmt == "GRANT USAGE ON SCHEMA vision TO cap_vision_reader"
+        for stmt, _ in seen_sql
+    )
+    assert any(
+        stmt
+        == "GRANT SELECT ON TABLE vision.inspection_observation_outbox TO cap_vision_reader"
+        for stmt, _ in seen_sql
+    )
