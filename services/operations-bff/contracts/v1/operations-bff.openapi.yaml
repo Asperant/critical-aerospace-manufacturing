@@ -220,6 +220,49 @@ paths:
                 $ref: "common.schema.json#/$defs/ErrorEnvelope"
         "503":
           $ref: "#/components/responses/Error"
+  /v1/incidents/timeline:
+    get:
+      operationId: getIncidentTimeline
+      summary: Correlated read-only incident and decision timeline
+      description: >-
+        Reads authenticated Automation workflow history for one explicit world
+        and correlation ID. The BFF preserves source event time, workflow and
+        run identity, exact action/plan/approval references, command digest,
+        outcome and source projection digest. This operation grants no approval,
+        retry, proposal or execution authority.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: world_id
+          in: query
+          required: true
+          description: Explicit canonical world binding.
+          schema:
+            type: string
+            minLength: 1
+        - name: correlation_id
+          in: query
+          required: true
+          description: Exact CorrelationID shared by the incident records.
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: Read-only correlated history view.
+          content:
+            application/json:
+              schema:
+                $ref: "incident-timeline.schema.json"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Error"
   /v1/core/worlds/{world_id}/orders/{order_id}:
     get:
       operationId: getCoreOrderQuery

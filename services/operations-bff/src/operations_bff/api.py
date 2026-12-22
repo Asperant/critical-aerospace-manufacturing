@@ -29,6 +29,7 @@ from .approval_center import ApprovalCenterService, ApprovalDecision, ApprovalQu
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
 from .errors import BadRequest, BffError
 from .facility_state import FacilityStateQuery, FacilityStateService
+from .incident_timeline import IncidentTimelineService, mount_incident_timeline_route
 from .login import LoginService
 from .observability import (
     CORRELATION_HEADER,
@@ -128,6 +129,7 @@ def create_app(
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
     approval_center: ApprovalCenterService | None = None,
+    incident_timeline: IncidentTimelineService | None = None,
     health_environment_id: str | None = None,
 ) -> FastAPI:
     if not post_login_redirect.startswith("/") or post_login_redirect.startswith("//"):
@@ -187,6 +189,7 @@ def create_app(
                 overview=overview is not None,
                 facility_state=facility_state is not None,
                 approval_center=approval_center is not None,
+                incident_timeline=incident_timeline is not None,
                 correlation_id=correlation_id_of(request),
             ),
             headers={"Cache-Control": "no-store"},
@@ -224,6 +227,9 @@ def create_app(
         _add_facility_state_route(app, facility_state, clock)
     if approval_center is not None:
         _add_approval_center_routes(app, approval_center, clock)
+    mount_incident_timeline_route(
+        app, sessions=manager, service=incident_timeline, clock=clock
+    )
     return app
 
 

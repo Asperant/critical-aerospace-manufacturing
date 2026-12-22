@@ -37,6 +37,11 @@ from .delegation import (
 )
 from .facility_state import FacilityStateService
 from .hitl_http import HitlApprovalHTTPClient
+from .incident_timeline import (
+    AutomationHistoryHTTPClient,
+    IncidentTimelineService,
+    ScopedTokenProvider,
+)
 from .login import InMemoryLoginStore, LoginService
 from .observability import SERVICE, SERVICE_VERSION
 from .oidc import OidcIdentityProvider, OidcSettings
@@ -59,6 +64,7 @@ HITL_URL = PREFIX + "HITL_URL"
 HITL_WORLD_ID = PREFIX + "HITL_WORLD_ID"
 HITL_RUN_ID = PREFIX + "HITL_RUN_ID"
 HITL_BRANCH_ID = PREFIX + "HITL_BRANCH_ID"
+AUTOMATION_HISTORY_URL = PREFIX + "AUTOMATION_HISTORY_URL"
 ACTOR_SIGNING_KEY_FILE = PREFIX + "ACTOR_CONTEXT_PRIVATE_KEY_FILE"
 
 
@@ -85,6 +91,7 @@ class RuntimeSettings:
     hitl_world_id: str | None = None
     hitl_run_id: str | None = None
     hitl_branch_id: str | None = None
+    automation_history_url: str | None = None
     actor_context_private_key_file: str | None = None
 
     @classmethod
@@ -153,6 +160,11 @@ class RuntimeSettings:
         hitl_world = text(HITL_WORLD_ID)
         hitl_run = text(HITL_RUN_ID)
         hitl_branch = text(HITL_BRANCH_ID)
+        automation_history_url = text(AUTOMATION_HISTORY_URL)
+        if automation_history_url and not automation_history_url.startswith(
+            ("http://", "https://")
+        ):
+            problems.append(f"{AUTOMATION_HISTORY_URL} must be an absolute HTTP(S) URL")
         actor_key = text(ACTOR_SIGNING_KEY_FILE)
         credential_names = (
             "OPERATIONS_BFF_CORE_TOKEN_URL",
@@ -230,6 +242,7 @@ class RuntimeSettings:
             hitl_world_id=hitl_world,
             hitl_run_id=hitl_run,
             hitl_branch_id=hitl_branch,
+            automation_history_url=automation_history_url,
             actor_context_private_key_file=actor_key,
         )
 
@@ -243,6 +256,7 @@ def build_app(
     facility_state: FacilityStateService | None = None,
     approval_center: ApprovalCenterService | None = None,
     actor_context_signer=None,
+    automation_history_credentials: ScopedTokenProvider | None = None,
 ) -> FastAPI:
     """Wire settings, OIDC adapter, stores, services and the transport adapter.
 
@@ -300,6 +314,21 @@ def build_app(
                 clock=clock,
             )
         )
+    incident_timeline = None
+    if settings.automation_history_url:
+        if automation_history_credentials is None:
+            raise ConfigurationError(
+                [
+                    "Automation history is configured without its canonical exact-scope reader identity"
+                ]
+            )
+        incident_timeline = IncidentTimelineService(
+            AutomationHistoryHTTPClient(
+                base_url=settings.automation_history_url,
+                credentials=automation_history_credentials,
+                http_client=client,
+            )
+        )
     app = create_app(
         sessions,
         cookie=settings.cookie,
@@ -310,6 +339,7 @@ def build_app(
         overview=overview,
         facility_state=facility_state,
         approval_center=approval_center,
+        incident_timeline=incident_timeline,
         health_environment_id=telemetry.resource["deployment.environment.name"],
     )
     if settings.core_url and settings.core_world_id:

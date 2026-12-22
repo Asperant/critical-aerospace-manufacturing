@@ -15,6 +15,7 @@ const networkModules = [
   "src/investigation/agentRunClient.ts",
   "src/demoLab/demoLabClient.ts",
   "src/facilityState/facilityStateClient.ts",
+  "src/investigation/timelineClient.ts",
   "src/overview/overviewClient.ts",
   "src/session/sessionClient.ts",
   "src/showcase/showcaseClient.ts",
@@ -27,6 +28,7 @@ const bffPaths = {
   SHOWCASE_URL: "/v1/showcase",
   APPROVALS_URL: "/v1/approvals",
   AGENT_RUN_URL: "/v1/ai/agent-runs",
+  TIMELINE_URL: "/v1/incidents/timeline",
 };
 
 interface Manifest {
@@ -141,6 +143,7 @@ describe("browser boundaries", () => {
       ["/v1/session/logout", "post", "logout"],
       ["/v1/overview", "get", "getManufacturingOverview"],
       ["/v1/facility-state", "get", "getFacilityState"],
+      ["/v1/incidents/timeline", "get", "getIncidentTimeline"],
       ["/v1/approvals", "get", "listApprovals"],
       ["/v1/approvals/{approval_request_id}", "get", "getApproval"],
       [

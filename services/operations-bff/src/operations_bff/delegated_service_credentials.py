@@ -55,7 +55,11 @@ def _provider(scope: str, environ: Mapping[str, str]) -> BffScopedCredentials:
         audience=(
             "ai-intelligence-service"
             if scope in {AI_RUN_SCOPE, AI_RUN_READ_SCOPE}
-            else "hitl-approval-service"
+            else {
+                HITL_READ_SCOPE: "hitl-approval-service",
+                HITL_DECIDE_SCOPE: "hitl-approval-service",
+                AUTOMATION_HISTORY_SCOPE: "automation-service",
+            }[scope]
         ),
         scope=scope,
         provider=ClientCredentialsProvider(
