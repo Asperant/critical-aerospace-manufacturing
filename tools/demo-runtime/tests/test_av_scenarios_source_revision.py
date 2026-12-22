@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -83,3 +84,29 @@ def test_component_slice_failure_stays_failed() -> None:
     assert result["status"] == "FAIL"
     assert result["slice_status"] == "FAIL"
     assert result["full_scope"] is False
+
+
+def test_successful_component_slice_exits_successfully_without_claiming_full_pass(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    expected = {
+        "status": "PARTIAL",
+        "slice_status": "PASS",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
+    }
+    written: list[dict[str, object]] = []
+    monkeypatch.setattr(av_scenarios, "_source_revision", lambda: "d" * 40)
+    monkeypatch.setattr(av_scenarios, "run_av01", lambda *_args: expected)
+    monkeypatch.setattr(
+        av_scenarios, "_write_json", lambda _path, payload: written.append(payload)
+    )
+
+    status = av_scenarios.main(
+        ["AV-SCEN-01", "--run-id", "unit-run", "--output", str(tmp_path / "report.json")]
+    )
+
+    assert status == 0
+    assert written == [expected]
+    assert written[0]["status"] == "PARTIAL"
+    assert written[0]["acceptance_claim"] == "NONE"
