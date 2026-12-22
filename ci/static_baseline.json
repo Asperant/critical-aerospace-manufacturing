@@ -6,9 +6,9 @@
     "pyright": "pyright 1.1.389"
   },
   "totals": {
-    "ruff": 276,
-    "pyright": 181,
-    "unformatted_files": 50
+    "ruff": 272,
+    "pyright": 178,
+    "unformatted_files": 49
   },
   "ruff": {
     "project_control/documentation-reconciliation/audit.py": {
@@ -51,12 +51,8 @@
       "I001": 1
     },
     "tools/host/plane-transition/transition.py": {
-      "B905": 1,
       "E701": 21,
-      "I001": 1,
-      "SIM105": 1,
-      "SIM300": 1,
-      "UP017": 1
+      "I001": 1
     },
     "tools/operations/developer_workspace.py": {
       "I001": 1
@@ -246,10 +242,6 @@
       "reportAttributeAccessIssue": 8,
       "reportInvalidTypeForm": 2
     },
-    "tools/projectctl/tests/test_backup_safety.py": {
-      "reportArgumentType": 1,
-      "reportOptionalMemberAccess": 2
-    },
     "tools/projectctl/tests/test_dependencies.py": {
       "reportArgumentType": 1,
       "reportOptionalSubscript": 2
@@ -315,7 +307,6 @@
     "tools/projectctl/src/projectctl/validators/schedule.py",
     "tools/projectctl/src/projectctl/validators/wbs.py",
     "tools/projectctl/tests/conftest.py",
-    "tools/projectctl/tests/test_backup_safety.py",
     "tools/projectctl/tests/test_cli.py",
     "tools/projectctl/tests/test_control_plane.py",
     "tools/projectctl/tests/test_dependencies.py",

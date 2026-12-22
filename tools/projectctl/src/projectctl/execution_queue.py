@@ -605,11 +605,22 @@ def preflight_health(
     owner,
     preferences,
     actionable: Callable[[dict[str, Any]], bool] | None = None,
+    *,
+    active_leases: dict[str, dict[str, Any]] | None = None,
+    max_concurrent_slots: int = 1,
 ):
     """Derived control-plane status only. Never mutates inputs or Plane."""
     owner = OWNERS.get(owner, owner)
     view = project_view(project)
-    decision = compute_next_eligible(view, live, evidence, owner, preferences)
+    decision = compute_next_eligible(
+        view,
+        live,
+        evidence,
+        owner,
+        preferences,
+        active_leases=active_leases,
+        max_concurrent_slots=max_concurrent_slots,
+    )
     result = {
         "owner": owner,
         "current": None,

@@ -939,6 +939,9 @@ name = "manufacturing-scheduler"
 version = "0.1.0"
 source = { editable = "../services/scheduler-service" }
 dependencies = [
+    { name = "cap-observability", extra = ["otel"] },
+    { name = "cap-service-auth" },
+    { name = "httpx" },
     { name = "numpy" },
     { name = "ortools" },
 ]
@@ -951,6 +954,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
+    { name = "cap-service-auth", editable = "../packages/service-auth" },
+    { name = "httpx", specifier = ">=0.28,<1" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "ortools", specifier = ">=9.15,<10" },
@@ -963,6 +969,7 @@ name = "manufacturing-simulator"
 version = "0.1.0"
 source = { editable = "../services/manufacturing-simulator" }
 dependencies = [
+    { name = "cap-observability", extra = ["otel"] },
     { name = "numpy" },
 ]
 
@@ -974,6 +981,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },

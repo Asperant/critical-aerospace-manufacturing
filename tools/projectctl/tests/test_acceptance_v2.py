@@ -205,3 +205,24 @@ def test_v2_comprehensive_evidence_gates(tmp_path: Path):
     # Shadow comparison: v1 PASS vs v2 FAIL
     shadow = shadow_compare_v1_v2({"result": "PASS", "missing_evidence": []}, bad_ext)
     assert shadow["discrepancy"] is not None
+
+    from projectctl.acceptance_contract import is_unrelated_trace_drift_only
+
+    assert is_unrelated_trace_drift_only(
+        {
+            "result": "UNKNOWN",
+            "missing_evidence": [
+                "EvidenceBundle artifact hash mismatch: docs/03_Requirements_Traceability_Matrix.md",
+                "EvidenceBundle artifact hash mismatch: traceability/trace_edges.yaml",
+            ],
+        }
+    )
+    assert not is_unrelated_trace_drift_only(
+        {
+            "result": "UNKNOWN",
+            "missing_evidence": [
+                "EvidenceBundle artifact hash mismatch: services/manufacturing-core/src/http.py",
+                "required DoD assessment is not PASS: DOD-WP-05",
+            ],
+        }
+    )

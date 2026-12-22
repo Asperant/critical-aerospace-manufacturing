@@ -758,3 +758,18 @@ def test_candidate_window_helper_preserves_order_and_minimum():
     assert candidate_window([]) == ([], None)
     rows[4]["status"] = "PREPARED"
     assert candidate_window(rows)[1] == "WP-X-005"
+
+
+def test_preflight_health_multi_active_slots(baseline):
+    from projectctl.execution_queue import preflight_health
+
+    data = deepcopy(baseline)
+    data[2]["items"]["WP-CORE-001"]["state"] = "IN_PROGRESS"
+    data[2]["items"]["WP-CORE-002"]["state"] = "IN_PROGRESS"
+    qualify(data, "WP-CORE-003")
+    p, prefs, live, evidence = data
+    result = preflight_health(
+        p, live, evidence, "asrin", prefs, max_concurrent_slots=16
+    )
+    assert result["health"] == "HEALTHY"
+    assert "MULTIPLE_ACTIVE_WORK" not in result["reasons"]

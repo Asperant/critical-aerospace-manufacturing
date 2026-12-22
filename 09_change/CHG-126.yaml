@@ -1,0 +1,19 @@
+CHG-126:
+  title: Reserve canonical identifier for exact Core lifecycle and committed dispatch read for Simulator history
+  trigger: Agent 3's preserved WP-CORE-005 simulator-history-reader worktree provisionally referenced CHG-124 in docs before PR #613 merged CHG-124 to main.
+  reason: Resolve the CHG-124 identifier collision through canonical change governance without altering or discarding Agent 3's preserved product implementation.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-CORE-SIM-HISTORY-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: DRAFT
+  status: UNDER_REVIEW
+  decision_basis: Canonical identifier reservation only; Agent 3 updates doc references from CHG-124 to CHG-126 upon resumption and submits standard review/approval.
+  conditions:
+    - Does not authorize Core capability provisioning or WP acceptance until standard CHG approval and Keycloak/runtime checks complete.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]
