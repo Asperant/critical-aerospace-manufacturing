@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,14 @@ FEATURES = (
     "force_sensor_z_std",
     "force_sensor_z_rms",
 )
+
+
+def _plain_json(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {str(key): _plain_json(item) for key, item in value.items()}
+    if isinstance(value, tuple | list):
+        return [_plain_json(item) for item in value]
+    return value
 
 
 def _metrics(value: Any) -> dict[str, Any]:
@@ -136,7 +145,13 @@ def train(archive: Path, extraction_root: Path, output_dir: Path) -> None:
             model_artifact_ref="local-research-artifact://m1-model-artifact.json",
         )
         (output_dir / "m1-model-manifest.json").write_text(
-            json.dumps(dict(package.manifest), indent=2, sort_keys=True) + "\n",
+            json.dumps(
+                _plain_json(package.manifest),
+                indent=2,
+                sort_keys=True,
+                allow_nan=False,
+            )
+            + "\n",
             encoding="utf-8",
         )
         (output_dir / "m1-model-artifact.json").write_bytes(package.model_artifact)
