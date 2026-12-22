@@ -202,11 +202,18 @@ def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
         "cap_vision_reader" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
     )
     assert migration["command"] == ["python", "-m", "cap_demo_runtime.vision_migrate"]
+    assert migration["env_file"][0]["path"].endswith("vision-migrate.env")
+    migration_env_end = script.index('> "${STATE_DIR}/vision-migrate.env"')
+    migration_env_start = script.rfind("printf '", 0, migration_env_end)
+    migration_env = script[migration_env_start:migration_env_end]
+    assert "CAP_MIGRATION_PASSWORD" in migration_env
+    assert "CAP_VISION_RUNTIME_PASSWORD" not in migration_env
     query_env_start = script.index("CAP_VISION_DATABASE_URL=")
     query_env_end = script.index('> "${STATE_DIR}/vision-query.env"', query_env_start)
     query_env = script[query_env_start:query_env_end]
     assert "cap_vision_reader" in query_env
     assert "cap_vision_runtime" not in query_env
+    assert "CAP_MIGRATION_PASSWORD" not in query_env
 
 
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
