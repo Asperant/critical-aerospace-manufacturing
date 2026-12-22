@@ -197,6 +197,22 @@
       "enforced_by": "`retention.py usage` quota and the headroom check"
     },
     {
+      "id": "ingress-tls-state",
+      "families": [
+        "Caddy ingress state (its internal CA and issued certificate)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "ingress",
+        "volume": "ingress-data"
+      },
+      "kind": "RETAINED",
+      "limit": {
+        "quota_bytes": 67108864
+      },
+      "enforced_by": "`retention.py usage` quota and the headroom check; kept so the internal certificate survives restarts"
+    },
+    {
       "id": "retrieval-projection",
       "families": [
         "Qdrant collections (rebuildable RAG projection)"

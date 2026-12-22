@@ -519,6 +519,7 @@ jobs:
           name: m1-mlflow-run-${{ github.sha }}
           path: .ci-artifacts/m1-mlflow-run.json
           if-no-files-found: ignore
+          retention-days: 30
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
           python3 ci/scripts/secret_scan.py \

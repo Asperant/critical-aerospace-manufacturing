@@ -128,9 +128,9 @@ def _nats_max_age(data: dict[str, Any]) -> None:
 
 
 def _nats_store(data: dict[str, Any]) -> None:
-    data["configs"]["nats-server-conf"]["content"] = data["configs"]["nats-server-conf"][
-        "content"
-    ].replace("1G", "100G")
+    data["configs"]["nats-server-conf"]["content"] = data["configs"][
+        "nats-server-conf"
+    ]["content"].replace("1G", "100G")
 
 
 def _valkey(data: dict[str, Any]) -> None:
