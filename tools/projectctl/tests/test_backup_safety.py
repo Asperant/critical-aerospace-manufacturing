@@ -132,3 +132,20 @@ def test_scheduled_backup_only_prunes_after_isolated_restore_pass(
     with pytest.raises(RuntimeError, match="Isolated restore verification"):
         schedule_module.run_scheduled_backup(keep=1)
     assert b1.is_dir()
+
+
+def test_schedule_script_imports_under_python_isolated_mode():
+    import subprocess
+    import sys
+
+    schedule_path = (
+        Path(__file__).resolve().parents[2] / "operations" / "plane_backup_schedule.py"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-I", str(schedule_path), "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "--keep" in proc.stdout

@@ -1846,3 +1846,7 @@ calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
 ## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
 
 `CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.
+
+## CHG-132 — isolated-mode sibling import in scheduled Plane backup runner
+
+`CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
