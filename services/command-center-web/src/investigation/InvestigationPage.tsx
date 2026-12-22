@@ -28,7 +28,8 @@ export function InvestigationPage({
   const [searchParams] = useSearchParams();
   const { expire } = useSessionActions();
   const [loaded, setLoaded] = useState<LoadedAssessment | null>(null);
-  const requestedIncidentId = searchParams.get("incident_id")?.trim() || undefined;
+  const requestedIncidentId =
+    searchParams.get("incident_id")?.trim() || undefined;
   const binding = useMemo(() => {
     const agentRunId = searchParams.get("agent_run_id")?.trim() ?? "";
     const runId = searchParams.get("run_id")?.trim() ?? "";
@@ -38,7 +39,12 @@ export function InvestigationPage({
       : null;
   }, [searchParams]);
   const bindingKey = binding
-    ? JSON.stringify([binding.agentRunId, binding.runId, binding.branchId, requestedIncidentId])
+    ? JSON.stringify([
+        binding.agentRunId,
+        binding.runId,
+        binding.branchId,
+        requestedIncidentId,
+      ])
     : null;
   const currentResult = loaded?.key === bindingKey ? loaded : null;
   const assessment =
@@ -58,7 +64,8 @@ export function InvestigationPage({
             : "unavailable"
           : "loading";
   const incidentId = assessment?.incidentId ?? requestedIncidentId;
-  const message = suppliedAssessment !== undefined ? null : currentResult?.message;
+  const message =
+    suppliedAssessment !== undefined ? null : currentResult?.message;
 
   useEffect(() => {
     if (!binding || bindingKey === null || suppliedAssessment !== undefined)
@@ -87,7 +94,10 @@ export function InvestigationPage({
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof AgentRunReadError && error.kind === "unauthenticated")
+        if (
+          error instanceof AgentRunReadError &&
+          error.kind === "unauthenticated"
+        )
           expire();
         setLoaded({
           key: bindingKey,
@@ -112,7 +122,9 @@ export function InvestigationPage({
             Review hypotheses, evidence, conflicts, and unresolved questions.
           </p>
         </div>
-        {incidentId ? <code className="rca-incident-chip">{incidentId}</code> : null}
+        {incidentId ? (
+          <code className="rca-incident-chip">{incidentId}</code>
+        ) : null}
       </header>
       {assessment ? (
         <RootCauseAssessmentView

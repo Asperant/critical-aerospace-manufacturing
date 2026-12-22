@@ -119,9 +119,9 @@ describe("browser boundaries", () => {
         (body.match(/^\s+credentials:\s*"include",$/gm) ?? []).length,
       ).toBe(requests);
       for (const call of calls)
-        expect(["SESSION_URL", "LOGOUT_URL", "STATE_URL", "AGENT_RUN_URL", "url"]).toContain(
-          call,
-        );
+        expect(
+          ["SESSION_URL", "LOGOUT_URL", "STATE_URL", "AGENT_RUN_URL", "url"],
+        ).toContain(call);
     }
     expect(constants).toEqual(bffPaths);
     expect(text("src/overview/overviewClient.ts")).toContain(

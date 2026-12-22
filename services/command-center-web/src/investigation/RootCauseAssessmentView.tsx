@@ -6,7 +6,11 @@ import type {
 } from "./investigationViewModel";
 import "./investigation.css";
 
-function HypothesisStatus({ value }: { value: HypothesisView["confidenceContext"] }) {
+function HypothesisStatus({
+  value,
+}: {
+  value: HypothesisView["confidenceContext"];
+}) {
   return <span className="rca-status">{value.replaceAll("_", " ")}</span>;
 }
 

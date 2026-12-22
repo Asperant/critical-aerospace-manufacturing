@@ -49,37 +49,49 @@ const output = {
     },
   ],
   evidence_gaps: [
-    { source_type: "VISION_OBSERVATION", status: "MISSING", reason: "Inspection is not available." },
+    {
+      source_type: "VISION_OBSERVATION",
+      status: "MISSING",
+      reason: "Inspection is not available.",
+    },
   ],
   conflicts: [
     {
       conflict_id: "CONFLICT-1",
       evidence_ids: ["E-1", "E-2"],
-      description: "Telemetry indicates drift while metrology remains within tolerance.",
+      description:
+        "Telemetry indicates drift while metrology remains within tolerance.",
     },
   ],
   created_at: "2026-12-08T11:00:00Z",
 };
 
 describe("RootCauseAssessmentView", () => {
-  it("renders canonical hypotheses, provenance, abstention and conflict references", () => {
-    const assessment = toInvestigationAssessmentView(output, binding);
-    expect(assessment).not.toBeNull();
-    render(<RootCauseAssessmentView assessment={assessment!} />);
+  it(
+    "renders canonical hypotheses, provenance, abstention and conflict references",
+    () => {
+      const assessment = toInvestigationAssessmentView(output, binding);
+      expect(assessment).not.toBeNull();
+      render(<RootCauseAssessmentView assessment={assessment!} />);
 
-    expect(screen.getAllByText("MODERATE").length).toBeGreaterThan(0);
-    expect(screen.getByText(output.hypotheses[0]!.statement)).toBeInTheDocument();
-    expect(screen.getByLabelText("Counter-evidence")).toHaveTextContent(
-      "The prior measurement was within tolerance.",
-    );
-    expect(screen.getByLabelText("Conflicting evidence")).toHaveTextContent(
-      "CONFLICT-1",
-    );
-    expect(screen.getByLabelText("Missing evidence")).toHaveTextContent(
-      "Inspection is not available.",
-    );
-    expect(screen.queryByLabelText("Operational recommendation")).not.toBeInTheDocument();
-  });
+      expect(screen.getAllByText("MODERATE").length).toBeGreaterThan(0);
+      expect(
+        screen.getByText(output.hypotheses[0]!.statement),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Counter-evidence")).toHaveTextContent(
+        "The prior measurement was within tolerance.",
+      );
+      expect(screen.getByLabelText("Conflicting evidence")).toHaveTextContent(
+        "CONFLICT-1",
+      );
+      expect(screen.getByLabelText("Missing evidence")).toHaveTextContent(
+        "Inspection is not available.",
+      );
+      expect(
+        screen.queryByLabelText("Operational recommendation"),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("opens source evidence by the canonical source reference", () => {
     const onOpenEvidence = vi.fn();
@@ -90,7 +102,9 @@ describe("RootCauseAssessmentView", () => {
         onOpenEvidence={onOpenEvidence}
       />,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: /Open source record/ })[0]!);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Open source record/ })[0]!,
+    );
     expect(onOpenEvidence).toHaveBeenCalledWith("telemetry:TEL-44");
   });
 
@@ -110,37 +124,48 @@ describe("RootCauseAssessmentView", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Insufficient evidence to establish a primary root cause.",
     );
-    expect(screen.queryByText(output.hypotheses[0]!.statement)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(output.hypotheses[0]!.statement),
+    ).not.toBeInTheDocument();
   });
 
-  it("rejects generic output, cross-world evidence, and dangling evidence references", () => {
-    expect(
-      toInvestigationAssessmentView(
-        { contract_version: "ai.signal-triage.v1", incident_id: "INC-17" },
-        binding,
-      ),
-    ).toBeNull();
-    expect(
-      toInvestigationAssessmentView(
-        {
-          ...output,
-          evidence: output.evidence.map((item, index) =>
-            index === 0 ? { ...item, world_id: "WORLD-OTHER" } : item,
-          ),
-        },
-        binding,
-      ),
-    ).toBeNull();
-    expect(
-      toInvestigationAssessmentView(
-        {
-          ...output,
-          hypotheses: [
-            { ...output.hypotheses[0]!, supporting_evidence_ids: ["missing"] },
-          ],
-        },
-        binding,
-      ),
-    ).toBeNull();
-  });
+  it(
+    "rejects generic output, cross-world evidence, and dangling evidence references",
+    () => {
+      expect(
+        toInvestigationAssessmentView(
+          {
+            contract_version: "ai.signal-triage.v1",
+            incident_id: "INC-17",
+          },
+          binding,
+        ),
+      ).toBeNull();
+      expect(
+        toInvestigationAssessmentView(
+          {
+            ...output,
+            evidence: output.evidence.map((item, index) =>
+              index === 0 ? { ...item, world_id: "WORLD-OTHER" } : item,
+            ),
+          },
+          binding,
+        ),
+      ).toBeNull();
+      expect(
+        toInvestigationAssessmentView(
+          {
+            ...output,
+            hypotheses: [
+              {
+                ...output.hypotheses[0]!,
+                supporting_evidence_ids: ["missing"],
+              },
+            ],
+          },
+          binding,
+        ),
+      ).toBeNull();
+    },
+  );
 });

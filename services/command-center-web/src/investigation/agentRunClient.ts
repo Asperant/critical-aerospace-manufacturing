@@ -51,14 +51,19 @@ function isAgentRunResponse(
     isRecord(value) &&
     value.schema_version === "ai.application-run.v1" &&
     value.agent_run_id === expectedAgentRunId &&
-    ["COMPLETED", "FAILED", "AUTHORIZATION_BLOCKED", "BUDGET_EXCEEDED"].includes(
-      String(value.state),
-    ) &&
+    [
+      "COMPLETED",
+      "FAILED",
+      "AUTHORIZATION_BLOCKED",
+      "BUDGET_EXCEEDED",
+    ].includes(String(value.state)) &&
     Array.isArray(value.state_history) &&
     value.state_history.every(isText) &&
     isText(value.policy_version) &&
     /^[a-f0-9]{64}$/.test(String(value.request_digest)) &&
-    (value.output === undefined || value.output === null || isRecord(value.output))
+    (value.output === undefined ||
+      value.output === null ||
+      isRecord(value.output))
   );
 }
 
@@ -107,14 +112,20 @@ export async function readAiAgentRun(
       "forbidden",
     );
   if (response.status === 404)
-    throw new AgentRunReadError("The persisted run was not found.", "not-found");
+    throw new AgentRunReadError(
+      "The persisted run was not found.",
+      "not-found",
+    );
   if (response.status === 409)
     throw new AgentRunReadError(
       "The persisted run is still in progress.",
       "in-progress",
     );
   if (!response.ok)
-    throw new AgentRunReadError("The persisted AI run could not be read.", "unavailable");
+    throw new AgentRunReadError(
+      "The persisted AI run could not be read.",
+      "unavailable",
+    );
 
   let body: unknown;
   try {

@@ -264,7 +264,10 @@ export class FakeBff {
           401,
           envelope("UNAUTHORIZED", "Authentication required"),
         );
-      return this.agentRun(decodeURIComponent(agentRun[1] ?? ""), url.searchParams);
+      return this.agentRun(
+        decodeURIComponent(agentRun[1] ?? ""),
+        url.searchParams,
+      );
     }
     if (url.pathname === "/v1/approvals" && method === "GET") {
       if (!this.session)

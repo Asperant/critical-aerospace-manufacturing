@@ -190,7 +190,9 @@ function isCanonicalAssessment(value: unknown): value is CanonicalAssessment {
     (status === "ASSESSMENT_READY" || status === "INSUFFICIENT_EVIDENCE") &&
     Array.isArray(hypotheses) &&
     hypotheses.every(isHypothesis) &&
-    (status === "ASSESSMENT_READY" ? hypotheses.length > 0 : hypotheses.length === 0) &&
+    (status === "ASSESSMENT_READY"
+      ? hypotheses.length > 0
+      : hypotheses.length === 0) &&
     Array.isArray(evidence) &&
     evidence.every(isEvidence) &&
     evidence.every((item) => item.world_id === value.world_id) &&
@@ -255,7 +257,9 @@ export function toInvestigationAssessmentView(
         rank: item.rank,
         statement: item.statement,
         confidenceContext: item.confidence_context,
-        supportingEvidenceRefs: item.supporting_evidence_ids.map(sourceReference),
+        supportingEvidenceRefs: item.supporting_evidence_ids.map(
+          sourceReference,
+        ),
         counterEvidenceRefs: item.counter_evidence_ids.map(sourceReference),
         alternativeStatements: item.alternatives,
       }),
@@ -291,7 +295,10 @@ export function toInvestigationAssessmentView(
     alternatives: hypotheses.slice(1),
     unknowns: output.evidence_gaps
       .filter((gap) => gap.status !== "MISSING")
-      .map((gap) => `${sourceLabel(gap.source_type)} (${gap.status}): ${gap.reason}`),
+      .map(
+        (gap) =>
+          `${sourceLabel(gap.source_type)} (${gap.status}): ${gap.reason}`,
+      ),
     missingEvidence: output.evidence_gaps
       .filter((gap) => gap.status === "MISSING")
       .map((gap) => `${sourceLabel(gap.source_type)}: ${gap.reason}`),
