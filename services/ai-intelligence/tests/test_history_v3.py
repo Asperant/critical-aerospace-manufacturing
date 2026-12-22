@@ -125,6 +125,7 @@ def test_m2_lineage_grouping_keeps_repeated_lots_and_connected_components_togeth
     assert groups[("run-a", "lot-shared")] == groups[("run-b", "lot-shared")]
     assert groups[("run-b", "lot-shared")] == groups[("run-c", "lot-other")]
     assert groups[("run-a", "lot-shared")].startswith("m2-lineage-v1:")
+    assert dict(groups) == dict(m2_lineage_groups_for_history_v3_exports(exports[::-1]))
 
 
 def test_m2_lineage_grouping_rejects_incomplete_canonical_component(
