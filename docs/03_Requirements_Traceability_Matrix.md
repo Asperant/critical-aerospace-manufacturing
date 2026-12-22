@@ -5326,12 +5326,12 @@ FR-AUTO-012:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
-  note: "Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification."
+  note: "Local implementation only (WP-AUTO-004): a closed catalog of four actions that each have a HITL-AUTHORITY classification and a core.operational-command.v1 command (PlaceLotOnHold, ReleaseMaterialHold, CreateMaintenanceWorkOrder, DispatchLot), and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot is classified by the approved CHG-086 and stays denied by default. The other five policy actions are not catalogued and stay unsupported: none is in the core.operational-command.v1 set, although Core publishes separate v1 contracts for ActivateSchedule (request) and ExecuteApprovedReworkDirective (command); permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification."
 FR-AUTO-013:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-013 L170036"}
   DERIVED_FROM: [ITEM-18, ITEM-24, SEC-INV-08, HITL-INV-12]
   ALLOCATED_TO: [ARCH-AUTO-ACTIONCAT, ARCH-HITL-POLICY]
-  REALIZED_BY: {surface: "external-approval gate (no self-authorization)", deployable: "automation-service", ref: "services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION"}
+  REALIZED_BY: {surface: "external-approval gate (no self-authorization)", deployable: "automation-service", ref: "services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; served policy-context producers and real approval integration remain TBD_BY_IMPLEMENTATION"}
   GOVERNED_BY: ["AuthorityPolicy"]
   VERIFIED_BY: [TEST-AUTO-ACTIONCAT, TEST-AUTH-NEG]
   EXERCISED_IN: [AV-SCEN-04]
@@ -5339,7 +5339,7 @@ FR-AUTO-013:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
-  note: "Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification."
+  note: "Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. Source has a DispatchLot policy-context join (trusted_policy_context.py), authenticated readers and activity composition, but the Scheduler dispatch-facts, Validator evidence and Simulator physical-state reads are unserved, so no context can be assembled. HITL records decisions and evaluates the dual-approval quorum, while this gate still denies dual approval; no approval adapter is wired into Automation. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification."
 FR-AUTO-014:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-AUTO-014 L170037"}
   DERIVED_FROM: [ITEM-07, ITEM-67, ITEM-68, E2E-INV-13, E2E-INV-14]
