@@ -168,6 +168,7 @@ export class FakeBff {
   showcase: (query: URLSearchParams) => Response = () => jsonResponse(404);
   approvals: (query: URLSearchParams) => Response = () => jsonResponse(503);
   approvalDetail: (id: string) => Response | Promise<Response> = () =>
+    jsonResponse(503);
   agentRun: (id: string, query: URLSearchParams) => Response = () =>
     jsonResponse(503);
   approvalDecision: (id: string, body: unknown) => Response = () =>
