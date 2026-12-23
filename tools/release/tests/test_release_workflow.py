@@ -21,9 +21,15 @@ from cap_release.registry import load_registry
 from test_deploy import make_manifest
 
 REPO = Path(__file__).resolve().parents[3]
-TEXT = (REPO / ".github/workflows/release.yml").read_text("utf-8")
-WORKFLOW: dict[Any, Any] = yaml.safe_load(TEXT)
-BUILD: dict[str, Any] = WORKFLOW["jobs"]["build"]
+RELEASE_TEXT = (REPO / ".github/workflows/release.yml").read_text("utf-8")
+BUILD_TEXT = (REPO / ".github/workflows/release-build.yml").read_text("utf-8")
+TEXT = RELEASE_TEXT + BUILD_TEXT
+WORKFLOW: dict[Any, Any] = yaml.safe_load(RELEASE_TEXT)
+BUILD_WORKFLOW: dict[Any, Any] = yaml.safe_load(BUILD_TEXT)
+BUILD: dict[str, Any] = BUILD_WORKFLOW["jobs"]["build"]
+PR_CALLER: dict[str, Any] = WORKFLOW["jobs"]["build"]
+MAIN_CALLER: dict[str, Any] = WORKFLOW["jobs"]["publish"]
+MAIN_ONLY = "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"
 
 
 def steps(job: dict[str, Any]) -> list[dict[str, Any]]:
@@ -40,9 +46,13 @@ def test_pull_requests_only_dry_run_and_only_for_release_paths() -> None:
     triggers = WORKFLOW[True]  # YAML reads the key `on` as the boolean True
     assert triggers["push"] == {"branches": ["main"]}
     assert "release/**" in triggers["pull_request"]["paths"]
+    assert BUILD["env"]["PUBLISH"] == "${{ inputs.publish && " + MAIN_ONLY + " }}"
+    assert PR_CALLER["with"]["publish"] is False
+    assert MAIN_CALLER["with"]["publish"] is True
+    assert MAIN_CALLER["if"] == MAIN_ONLY
     assert (
-        BUILD["env"]["PUBLISH"]
-        == "${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}"
+        PR_CALLER["if"]
+        == "github.event_name == 'pull_request' || github.ref != 'refs/heads/main'"
     )
     assert (
         step(BUILD, "docker/build-push-action")["with"]["push"]
@@ -54,22 +64,26 @@ def test_everything_that_pushes_or_signs_is_guarded_by_the_publish_flag() -> Non
     for name in ("docker/login-action", "actions/attest-build-provenance"):
         assert step(BUILD, name)["if"] == "env.PUBLISH == 'true'"
     manifest = WORKFLOW["jobs"]["manifest"]
-    assert (
-        manifest["if"]
-        == "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"
-    )
+    assert manifest["if"] == MAIN_ONLY and manifest["needs"] == "publish"
 
 
-def test_permissions_are_read_only_by_default_and_widened_only_for_the_build_job() -> (
+def test_permissions_are_read_only_by_default_and_widened_only_for_the_main_publish() -> (
     None
 ):
     assert WORKFLOW["permissions"] == {"contents": "read"}
-    assert BUILD["permissions"] == {
+    # NFR-SEC-011: the pull-request caller gets a read-only token; the called build
+    # workflow declares nothing, so it can never widen what its caller granted.
+    assert PR_CALLER["permissions"] == {"contents": "read"}
+    assert MAIN_CALLER["permissions"] == {
         "contents": "read",
         "packages": "write",
         "id-token": "write",
         "attestations": "write",
     }
+    assert "permissions" not in BUILD_WORKFLOW and "permissions" not in BUILD
+    for caller in (PR_CALLER, MAIN_CALLER):
+        assert caller["uses"] == "./.github/workflows/release-build.yml"
+        assert caller["with"]["matrix"] == "${{ needs.plan.outputs.matrix }}"
     for name in ("plan", "manifest"):
         assert (
             "permissions" not in WORKFLOW["jobs"][name]
@@ -84,8 +98,8 @@ def test_no_secret_but_the_job_token_is_used() -> None:
 
 
 def test_every_checkout_drops_the_credentials() -> None:
-    for job in WORKFLOW["jobs"].values():
-        for item in steps(job):
+    for job in [*WORKFLOW["jobs"].values(), *BUILD_WORKFLOW["jobs"].values()]:
+        for item in job.get("steps", []):
             if str(item.get("uses", "")).startswith("actions/checkout"):
                 assert item["with"]["persist-credentials"] is False
 
@@ -124,7 +138,7 @@ def test_the_image_owner_comes_from_the_registry_not_from_the_workflow() -> None
 def test_the_workflow_checks_the_registry_before_it_builds() -> None:
     plan = "\n".join(str(s.get("run", "")) for s in steps(WORKFLOW["jobs"]["plan"]))
     assert "cap_release registry-check" in plan
-    assert WORKFLOW["jobs"]["build"]["needs"] == "plan"
+    assert PR_CALLER["needs"] == "plan" and MAIN_CALLER["needs"] == "plan"
 
 
 def test_stack_sh_pulls_by_override_and_never_builds_on_the_host_when_it_is_set() -> (

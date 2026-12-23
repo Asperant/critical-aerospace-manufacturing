@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 34e6c4b583dcf80b221c2de874a3125bde47dbc03f6b47227d50510ba2fc6915
+  sha256: c704dc4ca5dddb589bd75eb6d1e213d8bff275ebab2c6386c2a1a14e6305d2f0
 requirements:
   FR-GOV-001:
     meta:
@@ -4829,15 +4829,19 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: privileged credentials / sensitive runners available to untrusted fork/PR jobs
       threshold: = 0
       workload: CI configuration
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: workflow permission model and untrusted-job isolation check
+      deployable: CI (t1-static)
+      ref: ci/scripts/check_ci_isolation.py; .github/workflows/release-build.yml
   NFR-SEC-012:
     meta:
       class: H0
@@ -8949,6 +8953,8 @@ edges:
 - {"from": "NFR-SEC-011", "relation": "DERIVED_FROM", "to": "CI-INV-14", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-011", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_ci_isolation.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-011", "relation": "REALIZED_BY", "to": "repo:.github/workflows/release-build.yml", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-011", "relation": "VERIFIED_BY", "to": "TEST-SEC-CIISOLATION", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "MITIGATES", "to": "PLAT-R07", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-012", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
