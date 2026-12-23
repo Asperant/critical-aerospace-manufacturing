@@ -24,6 +24,7 @@ from keycloak_service_clients import (  # noqa: E402
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
+BFF_AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 AI_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_CORE_READER_CLIENT = "cap-ai-core-reader"
 BFF_AI_CREATE_SCOPE = "ai:agent-run:create"
@@ -40,7 +41,6 @@ BFF_SCOPES = {
     BFF_AUTOMATION_HISTORY_SCOPE,
 }
 AI_TWIN_SCOPE = "twin:scheduling-snapshot:read"
-AI_AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 VISION_OBSERVATION_SCOPE = "vision:inspection-observation:read"
 CORE_SCHEDULE_READER_SCOPES = {
     "scheduler:dispatch-facts:read",
@@ -184,10 +184,6 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
         f"client cap-ai-core-reader granted optional {AI_ORDER_QUERY_SCOPE}" in changes
     )
     assert f"client cap-ai-intelligence granted optional {AI_TWIN_SCOPE}" in changes
-    assert (
-        f"client cap-ai-intelligence granted optional {AI_AUTOMATION_HISTORY_SCOPE}"
-        in changes
-    )
     assert f"client cap-twin granted optional {EVENT_HISTORY_SCOPE}" in changes
     assert (
         "client cap-core-schedule-activation-facts-reader granted optional hitl:approval:read"
@@ -245,7 +241,7 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     ai = kc.by_client_id("cap-ai-intelligence")
     assert {k: kc.clients[ai][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai] == "ai-secret"
-    assert kc.optional[ai] == {AI_TWIN_SCOPE, AI_AUTOMATION_HISTORY_SCOPE}
+    assert kc.optional[ai] == {AI_TWIN_SCOPE}
     ai_core = kc.by_client_id("cap-ai-core-reader")
     assert {k: kc.clients[ai_core][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[ai_core] == "ai-core-reader-secret"
@@ -436,11 +432,10 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
     assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
     assert declarations["cap-operations-bff"] == BFF_SCOPES
+    assert BFF_AUTOMATION_HISTORY_SCOPE not in declarations["cap-automation-dispatch"]
+    assert BFF_AUTOMATION_HISTORY_SCOPE not in declarations["cap-ai-intelligence"]
     assert declarations["cap-ai-core-reader"] == {AI_ORDER_QUERY_SCOPE}
-    assert declarations["cap-ai-intelligence"] == {
-        AI_TWIN_SCOPE,
-        AI_AUTOMATION_HISTORY_SCOPE,
-    }
+    assert declarations["cap-ai-intelligence"] == {AI_TWIN_SCOPE}
     assert (
         declarations["cap-core-schedule-activation-facts-reader"]
         == CORE_SCHEDULE_READER_SCOPES
@@ -483,7 +478,7 @@ def test_core_scope_is_removed_only_after_dedicated_reader_readback() -> None:
     changes = run(kc)
 
     assert AI_ORDER_QUERY_SCOPE not in kc.optional[ai]
-    assert kc.optional[ai] == {AI_TWIN_SCOPE, AI_AUTOMATION_HISTORY_SCOPE}
+    assert kc.optional[ai] == {AI_TWIN_SCOPE}
     assert kc.optional[core_reader] == {AI_ORDER_QUERY_SCOPE}
     removal = f"DELETE /clients/{ai}/optional-client-scopes/"
     removal_index = next(

@@ -128,8 +128,7 @@
       "name": "CHG-100 read-only AI Twin scheduling snapshot principal",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
       "optional_scopes": [
-        "twin:scheduling-snapshot:read",
-        "automation:workflow-history:read"
+        "twin:scheduling-snapshot:read"
       ],
       "excluded_default_scopes": [
         "email",
@@ -158,7 +157,7 @@
     },
     {
       "client_id": "cap-operations-bff",
-      "name": "CHG-114 read-only Core Order Query service principal",
+      "name": "CHG-114 Core order query and CHG-141 Automation history read principal",
       "secret_env": "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
       "optional_scopes": [
         "core:order-query:read",
