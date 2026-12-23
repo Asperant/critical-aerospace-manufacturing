@@ -163,9 +163,6 @@ export function InvestigationPage({
       });
     return () => controller.abort();
   }, [worldId, correlationId, expire]);
-      });
-    return () => controller.abort();
-  }, [worldId, correlationId, expire]);
 
   function openTimeline(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
