@@ -12,6 +12,7 @@ import pytest
 from ai_intelligence.application import (
     CLIENT_ID,
     POLICY_VERSION,
+    RCA_POLICY_VERSION,
     SERVICE_AUDIENCE,
     SERVICE_READ_SCOPE,
     SERVICE_SCOPE,
@@ -19,17 +20,28 @@ from ai_intelligence.application import (
     AgentRunApplication,
     AgentRunRecord,
     AgentRunStoreError,
+    RcaInvocationApplication,
+    _rca_request_validator,
     create_app,
 )
-from ai_intelligence.orchestrator import DeterministicOrchestrator
+from ai_intelligence.orchestrator import (
+    AgentRunResult,
+    AgentState,
+    BudgetUsage,
+    DeterministicOrchestrator,
+    RunEvent,
+    TerminalOutcome,
+)
+from ai_intelligence.rca_invocation import BoundRcaInvocationHandler
 from ai_intelligence.root_cause_assessment import build_assessment, build_assessment_v2
 from ai_intelligence.runtime_composition import AuthenticatedAiToolRuntime
-from ai_intelligence.tool_registry import ToolRegistry
+from ai_intelligence.tool_registry import ToolRegistry, WorldKind
 from cap_service_auth import (
     ActorContextSigner,
     ActorContextVerifier,
     ServicePrincipal,
 )
+from cap_service_auth.actor_context import VerifiedActorContext
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
@@ -80,7 +92,7 @@ class MemoryStore:
             agent_run_id=values["agent_run_id"],
             state="ACCEPTED",
             state_history=("CREATED", "AUTHENTICATED", "CONTEXT_BOUND", "ACCEPTED"),
-            policy_version=POLICY_VERSION,
+            policy_version=values.get("policy_version", POLICY_VERSION),
             toolset_version=TOOLSET_VERSION,
             request_digest=values["request_digest"],
             output=None,
@@ -142,6 +154,94 @@ def invocation() -> dict[str, Any]:
             "observations": [{"evidence_id": "OBS-1", "signal": "ANOMALOUS"}],
         },
     }
+
+
+def rca_invocation() -> dict[str, Any]:
+    return {
+        "schema_version": "ai.rca-invocation.v2",
+        "agent_run_id": str(uuid4()),
+        "world_id": "WORLD-1",
+        "run_id": "RUN-1",
+        "branch_id": "BRANCH-1",
+        "correlation_id": "CORR-1",
+        "idempotency_key": "idempotency-key-rca-0001",
+        "task_type": "ROOT_CAUSE_ASSESSMENT",
+        "input_context": {
+            "incident_id": "INCIDENT-1",
+            "base_revision": "revision-1",
+            "retrieval_query": "tool wear anomaly and inspection evidence",
+        },
+    }
+
+
+class CompletedRcaHandler:
+    def __init__(
+        self, *, wrong_world: bool = False, wrong_revision: bool = False
+    ) -> None:
+        self.calls = 0
+        self.wrong_world = wrong_world
+        self.wrong_revision = wrong_revision
+
+    async def execute(
+        self,
+        body: dict[str, Any],
+        *,
+        actor: Any,
+        traceparent: str,
+        causation_id: str | None,
+    ) -> AgentRunResult:
+        self.calls += 1
+        assert actor.world_id == body["world_id"]
+        assert traceparent == TRACEPARENT
+        assert causation_id == "CAUSE-1"
+        assessment = build_assessment_v2(
+            incident_id=body["input_context"]["incident_id"],
+            world_id="WORLD-OTHER" if self.wrong_world else body["world_id"],
+            base_revision=(
+                "revision-other"
+                if self.wrong_revision
+                else body["input_context"]["base_revision"]
+            ),
+            evidence=(),
+            hypotheses=(),
+            evidence_gaps=(
+                {
+                    "source_type": "CORE_ORDER_HISTORY",
+                    "status": "UNAVAILABLE",
+                    "reason": "Source query unavailable",
+                },
+            ),
+        )
+        return AgentRunResult(
+            agent_run_id=body["agent_run_id"],
+            outcome=TerminalOutcome.COMPLETED,
+            state_history=(
+                RunEvent(AgentState.CREATED, 0),
+                RunEvent(AgentState.AUTHORIZED, 0),
+                RunEvent(AgentState.CONTEXT_BOUND, 0),
+                RunEvent(AgentState.COMPLETED, 0),
+            ),
+            tool_trace=(),
+            usage=BudgetUsage(),
+            output=assessment,
+        )
+
+
+class RecordingRcaCaller:
+    def __init__(self) -> None:
+        self.request: Any = None
+        self.retrieval_query: str | None = None
+
+    async def execute(self, request: Any, *, retrieval_query: str) -> AgentRunResult:
+        self.request = request
+        self.retrieval_query = retrieval_query
+        return AgentRunResult(
+            agent_run_id=request.agent_run_id,
+            outcome=TerminalOutcome.ROOT_CAUSE_NOT_ESTABLISHED,
+            state_history=(RunEvent(AgentState.CREATED, 0),),
+            tool_trace=(),
+            usage=BudgetUsage(),
+        )
 
 
 def application(
@@ -247,6 +347,225 @@ def test_authenticated_application_runs_deterministic_baseline_and_persists_prov
     assert store.last_binding["actor_subject"] == "operator-1"
     assert store.last_binding["traceparent"] == TRACEPARENT
     assert store.last_binding["causation_id"] == "CAUSE-1"
+
+
+def test_authenticated_v2_route_persists_only_world_bound_rca_v2_output() -> None:
+    app, store, signer = application()
+    handler = CompletedRcaHandler()
+    rca_app = RcaInvocationApplication(
+        service_verifier=app.service_verifier,
+        actor_verifier=app.actor_verifier,
+        store=store,
+        request_validator=_rca_request_validator(ROOT),
+        handler=handler,
+    )
+    client = TestClient(create_app(app, rca_application=rca_app))
+    body = rca_invocation()
+    headers = {
+        "Authorization": "Bearer valid-service-token",
+        "X-Cap-Actor-Context": _actor_assertion(signer, body),
+        "traceparent": TRACEPARENT,
+        "X-Cap-Causation-ID": "CAUSE-1",
+    }
+
+    response = client.post(
+        "/v2/agent-runs",
+        json=body,
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["state"] == "COMPLETED"
+    assert payload["idempotent_replay"] is False
+    assert payload["policy_version"] == RCA_POLICY_VERSION
+    assert payload["output"]["contract_version"] == "ai.root-cause-assessment.v2"
+    assert payload["output"]["world_id"] == body["world_id"]
+    assert handler.calls == 1
+
+    replay = client.post(
+        "/v2/agent-runs",
+        json=body,
+        headers=headers,
+    )
+
+    assert replay.status_code == 200
+    assert replay.json()["idempotent_replay"] is True
+    assert handler.calls == 1
+
+
+def test_v2_route_rejects_caller_supplied_evidence_before_runtime() -> None:
+    app, store, signer = application()
+    handler = CompletedRcaHandler()
+    rca_app = RcaInvocationApplication(
+        service_verifier=app.service_verifier,
+        actor_verifier=app.actor_verifier,
+        store=store,
+        request_validator=_rca_request_validator(ROOT),
+        handler=handler,
+    )
+    client = TestClient(create_app(app, rca_application=rca_app))
+    body = rca_invocation()
+    body["input_context"]["evidence"] = [{"evidence_id": "CALLER-CLAIMED"}]
+
+    response = client.post(
+        "/v2/agent-runs",
+        json=body,
+        headers={
+            "Authorization": "Bearer valid-service-token",
+            "X-Cap-Actor-Context": _actor_assertion(signer, body),
+            "traceparent": TRACEPARENT,
+            "X-Cap-Causation-ID": "CAUSE-1",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "INVALID_REQUEST"
+    assert handler.calls == 0
+    assert store.rows == {}
+
+
+def test_v2_route_rejects_missing_signed_actor_before_runtime() -> None:
+    app, store, _signer = application()
+    handler = CompletedRcaHandler()
+    rca_app = RcaInvocationApplication(
+        service_verifier=app.service_verifier,
+        actor_verifier=app.actor_verifier,
+        store=store,
+        request_validator=_rca_request_validator(ROOT),
+        handler=handler,
+    )
+    client = TestClient(create_app(app, rca_application=rca_app))
+
+    response = client.post(
+        "/v2/agent-runs",
+        json=rca_invocation(),
+        headers={
+            "Authorization": "Bearer valid-service-token",
+            "traceparent": TRACEPARENT,
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "AUTHORIZATION_DENIED"
+    assert handler.calls == 0
+    assert store.rows == {}
+
+
+def test_v2_route_does_not_register_without_trusted_runtime_composition() -> None:
+    app, _store, _signer = application()
+    client = TestClient(create_app(app))
+
+    response = client.post("/v2/agent-runs", json=rca_invocation())
+
+    assert response.status_code == 404
+
+
+def test_bound_handler_uses_verified_world_context_and_server_caller() -> None:
+    app, _store, signer = application()
+    body = rca_invocation()
+    actor_assertion = _actor_assertion(signer, body)
+    actor = app.actor_verifier.verify(
+        actor_assertion,
+        world_id=body["world_id"],
+        run_id=body["run_id"],
+        branch_id=body["branch_id"],
+        correlation_id=body["correlation_id"],
+    )
+    assert isinstance(actor, VerifiedActorContext)
+    caller = RecordingRcaCaller()
+    handler = BoundRcaInvocationHandler(
+        caller=caller,
+        resolve_operational_context=lambda _body, _actor: {
+            "validated_sources": ["core.order.read"]
+        },
+        resolve_world_kind=lambda _actor: WorldKind.WHAT_IF,
+        allowed_tool_ids=frozenset({"core.order.read"}),
+    )
+
+    asyncio.run(
+        handler.execute(
+            body,
+            actor=actor,
+            traceparent=TRACEPARENT,
+            causation_id="CAUSE-1",
+        )
+    )
+
+    assert caller.request is not None
+    assert caller.request.agent_run_id == body["agent_run_id"]
+    assert caller.request.tool_context.world_id == body["world_id"]
+    assert caller.request.tool_context.world_kind.value == "WHAT_IF"
+    assert caller.request.tool_context.allowed_tool_ids == frozenset(
+        {"core.order.read"}
+    )
+    assert caller.request.tool_context.actor_context.delegated_actor == actor.subject
+    assert caller.request.input_context == {
+        "validated_sources": ["core.order.read"],
+        "incident_id": "INCIDENT-1",
+        "base_revision": "revision-1",
+    }
+    assert caller.retrieval_query == body["input_context"]["retrieval_query"]
+
+
+def test_v2_route_fails_closed_on_wrong_world_output_binding() -> None:
+    app, store, signer = application()
+    handler = CompletedRcaHandler(wrong_world=True)
+    rca_app = RcaInvocationApplication(
+        service_verifier=app.service_verifier,
+        actor_verifier=app.actor_verifier,
+        store=store,
+        request_validator=_rca_request_validator(ROOT),
+        handler=handler,
+    )
+    client = TestClient(create_app(app, rca_application=rca_app))
+    body = rca_invocation()
+
+    response = client.post(
+        "/v2/agent-runs",
+        json=body,
+        headers={
+            "Authorization": "Bearer valid-service-token",
+            "X-Cap-Actor-Context": _actor_assertion(signer, body),
+            "traceparent": TRACEPARENT,
+            "X-Cap-Causation-ID": "CAUSE-1",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["state"] == "FAILED"
+    assert response.json()["failure_code"] == "RCA_OUTPUT_BINDING_INVALID"
+    assert response.json()["output"] is None
+
+
+def test_v2_route_fails_closed_on_wrong_revision_output_binding() -> None:
+    app, store, signer = application()
+    handler = CompletedRcaHandler(wrong_revision=True)
+    rca_app = RcaInvocationApplication(
+        service_verifier=app.service_verifier,
+        actor_verifier=app.actor_verifier,
+        store=store,
+        request_validator=_rca_request_validator(ROOT),
+        handler=handler,
+    )
+    client = TestClient(create_app(app, rca_application=rca_app))
+    body = rca_invocation()
+
+    response = client.post(
+        "/v2/agent-runs",
+        json=body,
+        headers={
+            "Authorization": "Bearer valid-service-token",
+            "X-Cap-Actor-Context": _actor_assertion(signer, body),
+            "traceparent": TRACEPARENT,
+            "X-Cap-Causation-ID": "CAUSE-1",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["state"] == "FAILED"
+    assert response.json()["failure_code"] == "RCA_OUTPUT_BINDING_INVALID"
+    assert response.json()["output"] is None
 
 
 def test_exact_idempotent_replay_returns_durable_result_without_running_again() -> None:
