@@ -41,8 +41,9 @@ from manufacturing_simulator.serialization import (
 from psycopg.rows import DictRow, dict_row
 
 from cap_demo_runtime.history_seed import (
-    HISTORY_LOT_ID,
+    HISTORY_ALL_LOT_IDS,
     ensure_history_identity_seed_if_enabled,
+    ensure_independent_history_cohort_seed_if_enabled,
 )
 
 
@@ -52,6 +53,7 @@ def main() -> None:
         repository = CoreRepository(connection)
         with connection.transaction():
             ensure_history_identity_seed_if_enabled(repository)
+            ensure_independent_history_cohort_seed_if_enabled(repository)
             if repository.get(Equipment, "DEMO-CNC-01") is None:
                 repository.insert(
                     Equipment(id="DEMO-CNC-01", revision="equipment-rev-1")
@@ -154,8 +156,8 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             "EXISTS (SELECT 1 FROM core.material_hold h "
             "WHERE h.lot_id=l.id AND h.status='ACTIVE') AS held "
             "FROM core.lot l JOIN core.production_order o ON o.id=l.order_id "
-            "WHERE l.id <> %s ORDER BY l.id",
-            (HISTORY_LOT_ID,),
+            "WHERE NOT (l.id = ANY(%s)) ORDER BY l.id",
+            (list(HISTORY_ALL_LOT_IDS),),
         ).fetchall()
         if not lots or any(row["held"] for row in lots):
             return
@@ -164,9 +166,9 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             "v.operation_class_id, v.equipment_id "
             "FROM core.manufacturing_route r JOIN core.route_visit v ON v.route_id=r.id "
             "WHERE EXISTS (SELECT 1 FROM core.production_order o JOIN core.lot l "
-            "ON l.order_id=o.id WHERE o.route_id=r.id AND l.id <> %s) "
+            "ON l.order_id=o.id WHERE o.route_id=r.id AND NOT (l.id = ANY(%s))) "
             "ORDER BY r.id, v.position",
-            (HISTORY_LOT_ID,),
+            (list(HISTORY_ALL_LOT_IDS),),
         ).fetchall()
         if not route_rows:
             return
@@ -230,7 +232,10 @@ def _publish_initial_physical_cut(*, force_refresh: bool = False) -> None:
             publish_connection.transaction(),
         ):
             publish_physical_state_v1(
-                publish_connection, view, checkpoint, exclude_lot_ids=(HISTORY_LOT_ID,)
+                publish_connection,
+                view,
+                checkpoint,
+                exclude_lot_ids=HISTORY_ALL_LOT_IDS,
             )
 
 
