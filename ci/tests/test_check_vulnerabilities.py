@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import check_vulnerabilities as vulnerabilities
 import pytest
 from check_vulnerabilities import (
     DEPLOYED,
@@ -419,3 +420,55 @@ def test_scan_without_disposition_file_fails_closed(tmp_path: Path) -> None:
     (tmp_path / "ci/vulnerability_dispositions.json").unlink()
     with pytest.raises(ScanUnavailable):
         scan(tmp_path, FakeOsv({}, []), TODAY)
+
+
+@pytest.mark.parametrize(
+    ("vector", "score"),
+    [
+        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8),
+        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", 10.0),
+        ("CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H", 7.8),
+        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", 6.1),
+        ("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N", 3.7),
+        ("CVSS:3.1/AV:P/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N", 1.6),
+        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0),
+        ("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8),
+    ],
+)
+def test_cvss3_base_score_matches_the_first_specification(
+    vector: str, score: float
+) -> None:
+    assert vulnerabilities.cvss3_base_score(vector) == score
+
+
+@pytest.mark.parametrize(
+    "vector",
+    [
+        "CVSS:4.0/AV:N/AC:L",
+        "CVSS:3.1/AV:X/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "garbage",
+        "",
+    ],
+)
+def test_malformed_or_other_cvss_versions_are_not_scored(vector: str) -> None:
+    assert vulnerabilities.cvss3_base_score(vector) is None
+
+
+def test_distribution_advisory_severity_comes_from_its_cvss_vector() -> None:
+    record = {
+        "severity": [
+            {
+                "type": "CVSS_V3",
+                "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
+            },
+            {
+                "type": "CVSS_V3",
+                "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+            },
+        ]
+    }
+    assert vulnerabilities._severity(record) == "CRITICAL"  # pyright: ignore[reportPrivateUsage]
+    reviewed = dict(record, database_specific={"severity": "MODERATE"})
+    assert vulnerabilities._severity(reviewed) == "MEDIUM"  # pyright: ignore[reportPrivateUsage]
+    v4_only = {"severity": [{"type": "CVSS_V4", "score": "CVSS:4.0/AV:N"}]}
+    assert vulnerabilities._severity(v4_only) == "UNKNOWN"  # pyright: ignore[reportPrivateUsage]

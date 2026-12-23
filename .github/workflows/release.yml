@@ -17,9 +17,14 @@ on:
       - 'release/**'
       - 'tools/release/**'
       - 'ci/scripts/check_sbom.py'
+      - 'ci/scripts/check_vulnerabilities.py'  # imported by check_sbom.py (OS-layer gate)
+      - 'ci/vulnerability_dispositions.json'
       - 'ci/scripts/check_generated.py'
       - 'ci/generated_artifacts.json'
       - 'infra/compose/mlflow/**'
+      - 'infra/compose/demo-runtime/**'
+      - 'infra/compose/ingress/**'
+      - 'services/command-center-web/Dockerfile'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 

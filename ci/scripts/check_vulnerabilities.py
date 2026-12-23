@@ -12,8 +12,9 @@ uv workspaces. Every lock carries a scope:
 Each (ecosystem, package, version) is queried at OSV (``/v1/querybatch``) and
 every hit is resolved through ``/v1/vulns/{id}``. Aliases are folded into one
 finding whose id is the GHSA identifier when one exists. Severity is the
-GitHub-reviewed ``database_specific.severity``; a finding without one is
-``UNKNOWN`` and treated like HIGH.
+GitHub-reviewed ``database_specific.severity``; without one, the highest CVSS
+v3 base score of the record's ``severity`` vectors (FIRST bands); a finding with
+neither is ``UNKNOWN`` and treated like HIGH.
 
 Policy for ``deployed`` findings (the release gate of NFR-SEC-002):
 
@@ -35,6 +36,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import sys
 import tomllib
 import urllib.error
@@ -248,14 +250,95 @@ class Finding:
     problems: list[str] = field(default_factory=list)
 
 
+_CVSS3 = {
+    "AV": {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2},
+    "AC": {"L": 0.77, "H": 0.44},
+    "UI": {"N": 0.85, "R": 0.62},
+    "CIA": {"H": 0.56, "L": 0.22, "N": 0.0},
+}
+
+
+def _roundup(value: float, v30: bool) -> float:
+    """CVSS round-up to one decimal (3.1 uses the integer-exact variant)."""
+    if v30:
+        return math.ceil(value * 10) / 10
+    scaled = round(value * 100000)
+    return (
+        scaled / 100000.0
+        if scaled % 10000 == 0
+        else (math.floor(scaled / 10000) + 1) / 10.0
+    )
+
+
+def cvss3_base_score(vector: str) -> float | None:
+    """Base score of a CVSS v3.0/v3.1 vector (FIRST specification), None if malformed."""
+    parts = vector.split("/")
+    if parts[0] not in ("CVSS:3.0", "CVSS:3.1"):
+        return None
+    try:
+        metrics = dict(part.split(":", 1) for part in parts[1:])
+        scope = metrics["S"]
+        privileges = {
+            "N": 0.85,
+            "L": 0.62 if scope == "U" else 0.68,
+            "H": 0.27 if scope == "U" else 0.5,
+        }[metrics["PR"]]
+        isc = 1 - (
+            (1 - _CVSS3["CIA"][metrics["C"]])
+            * (1 - _CVSS3["CIA"][metrics["I"]])
+            * (1 - _CVSS3["CIA"][metrics["A"]])
+        )
+        exploitability = (
+            8.22
+            * _CVSS3["AV"][metrics["AV"]]
+            * _CVSS3["AC"][metrics["AC"]]
+            * privileges
+            * _CVSS3["UI"][metrics["UI"]]
+        )
+    except (KeyError, ValueError):
+        return None
+    if scope == "U":
+        impact = 6.42 * isc
+    elif scope == "C":
+        impact = 7.52 * (isc - 0.029) - 3.25 * (isc - 0.02) ** 15
+    else:
+        return None
+    if impact <= 0:
+        return 0.0
+    total = (
+        impact + exploitability if scope == "U" else 1.08 * (impact + exploitability)
+    )
+    return _roundup(min(total, 10.0), parts[0] == "CVSS:3.0")
+
+
+def cvss_band(score: float) -> str:
+    """FIRST qualitative rating; None (0.0) is reported as LOW."""
+    if score >= 9.0:
+        return "CRITICAL"
+    if score >= 7.0:
+        return "HIGH"
+    if score >= 4.0:
+        return "MEDIUM"
+    return "LOW"
+
+
 def _severity(document: Mapping[str, Any]) -> str:
+    """GitHub-reviewed severity; else the highest CVSS v3 base score; else UNKNOWN.
+
+    Distribution advisories (DEBIAN-*, ALPINE-*) carry no database_specific
+    severity but do carry the CVE's CVSS v3 vector.
+    """
     specific = cast(Mapping[str, Any], document.get("database_specific") or {})
     raw = str(specific.get("severity", "")).upper()
-    return (
-        {"MODERATE": "MEDIUM"}.get(raw, raw)
-        if raw in ("CRITICAL", "HIGH", "MODERATE", "MEDIUM", "LOW")
-        else "UNKNOWN"
-    )
+    if raw in ("CRITICAL", "HIGH", "MODERATE", "MEDIUM", "LOW"):
+        return {"MODERATE": "MEDIUM"}.get(raw, raw)
+    scores = [
+        score
+        for entry in cast(list[Mapping[str, Any]], document.get("severity") or [])
+        if str(entry.get("type", "")).startswith("CVSS_V3")
+        and (score := cvss3_base_score(str(entry.get("score", "")))) is not None
+    ]
+    return cvss_band(max(scores)) if scores else "UNKNOWN"
 
 
 def _fixed(document: Mapping[str, Any], package: Package) -> list[str]:
