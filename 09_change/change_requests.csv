@@ -134,3 +134,4 @@ CHG-144,"Add WP-RES-001 BaselineRun schema, executable DEV/CAL baseline runners,
 CHG-145,"Add durable workflow history persistence, Temporal producer binding, and v2 branch isolation (WP-AUTO-006)",C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-006
 CHG-146,"Add actor-bound read-only lookup for persisted AI AgentRuns",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-UI-004"
 CHG-147,Add model-local run identity and observation ordering to the Simulator,C2,CR-2,Batuhan,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,WP-SIM-006
+CHG-150,"Add offline synthetic M3 defect taxonomy and traceable labeling pipeline (Decision D)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-ML-004
