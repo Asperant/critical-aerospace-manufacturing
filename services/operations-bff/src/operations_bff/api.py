@@ -26,6 +26,7 @@ from .actor import (
     reject_browser_authority,
 )
 from .approval_center import ApprovalCenterService, ApprovalDecision, ApprovalQuery
+from .bounded_auth import MARKER_HEADER, BoundedTestAuth
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
 from .errors import BadRequest, BffError, Unavailable
 from .facility_state import FacilityStateQuery, FacilityStateService
@@ -131,6 +132,7 @@ def create_app(
     approval_center: ApprovalCenterService | None = None,
     incident_timeline: IncidentTimelineService | None = None,
     health_environment_id: str | None = None,
+    test_auth: BoundedTestAuth | None = None,
 ) -> FastAPI:
     if not post_login_redirect.startswith("/") or post_login_redirect.startswith("//"):
         raise ValueError("post_login_redirect must be a same-origin absolute path")
@@ -153,6 +155,8 @@ def create_app(
             response = await call_next(request)
             status = response.status_code
             response.headers[CORRELATION_HEADER] = correlation_id
+            if test_auth is not None:  # never invisible (01 Item 52 #88, #90)
+                response.headers[MARKER_HEADER] = "ENABLED"
             return response
         finally:
             route = request.scope.get("route")
@@ -191,6 +195,7 @@ def create_app(
                 approval_center=approval_center is not None,
                 incident_timeline=incident_timeline is not None,
                 correlation_id=correlation_id_of(request),
+                test_auth=test_auth,
             ),
             headers={"Cache-Control": "no-store"},
         )
