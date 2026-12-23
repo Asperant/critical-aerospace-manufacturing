@@ -9,6 +9,12 @@ from typing import Any
 
 import numpy as np
 import pytest
+from ai_intelligence.orchestrator import AgentState
+from ai_intelligence.rca_composition import (
+    RCA_ALLOWED_TOOL_IDS,
+    RCA_PHASES,
+    rca_task_policy,
+)
 from ai_intelligence.root_cause_assessment import (
     AssessmentError,
     build_assessment,
@@ -26,6 +32,21 @@ _VISION_FIXTURE = (
     / "services/vision-service/contracts/v1/inspection-observation.defect-candidates.json"
 )
 _NOW = datetime(2026, 12, 17, 10, 0, tzinfo=UTC)
+
+
+def test_server_rca_policy_binds_v2_contract_counter_evidence_and_read_tools() -> None:
+    policy = rca_task_policy(_ROOT)
+
+    assert policy.task_type == "ROOT_CAUSE_ANALYSIS"
+    assert policy.phases == RCA_PHASES
+    assert policy.require_counter_evidence is True
+    assert policy.required_tool_phases == frozenset(
+        {AgentState.EVIDENCE_GATHERING, AgentState.COUNTER_EVIDENCE_SEARCH}
+    )
+    assert policy.output_schema["$id"] == "urn:cap:ai:root-cause-assessment:v2"
+    assert "ai.recovery.propose" not in RCA_ALLOWED_TOOL_IDS
+    assert "core.order.read" in RCA_ALLOWED_TOOL_IDS
+    assert "sim.recovery.counterfactual" in RCA_ALLOWED_TOOL_IDS
 
 
 def _observation(name: str = "inspection-observation.defect-candidates.json"):
