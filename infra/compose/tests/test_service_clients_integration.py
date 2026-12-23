@@ -44,6 +44,7 @@ BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+SIMULATOR_HISTORY_FACTS_SCOPE = "core:simulator-history-lifecycle:read"
 VISION_OBSERVATION_SCOPE = "vision:inspection-observation:read"
 AI_CORE_QUERY_SCOPE = "core:order-query:read"
 AI_TWIN_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
@@ -160,6 +161,12 @@ def simulator_history() -> tuple[str, str]:
     )
 
 
+def simulator_history_core_lifecycle_reader() -> tuple[str, str]:
+    return required(
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_ID"
+    ), required("CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET")
+
+
 def automation_policy_reader() -> tuple[str, str]:
     return required("CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_ID"), required(
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET"
@@ -221,6 +228,69 @@ def test_simulator_history_token_carries_only_its_read_capability() -> None:
     principal = verifier().verify(body["access_token"])
     assert principal.client_id == "cap-simulator-history"
     assert principal.scopes == frozenset({SIMULATOR_IDENTITY_SCOPE})
+
+
+def test_chg126_core_history_reader_gets_only_its_exact_read_capability() -> None:
+    status, body = token(
+        *simulator_history_core_lifecycle_reader(), SIMULATOR_HISTORY_FACTS_SCOPE
+    )
+    assert status == 200
+    principal = verifier(
+        allowed_clients=frozenset({"cap-simulator-history-core-lifecycle-reader"})
+    ).verify(body["access_token"])
+    assert principal.client_id == "cap-simulator-history-core-lifecycle-reader"
+    assert principal.scopes == frozenset({SIMULATOR_HISTORY_FACTS_SCOPE})
+    principal.require_scope(SIMULATOR_HISTORY_FACTS_SCOPE)
+
+    status, body = token(
+        *simulator_history_core_lifecycle_reader(), "core:lot:dispatch"
+    )
+    assert status == 200
+    principal = verifier(
+        allowed_clients=frozenset({"cap-simulator-history-core-lifecycle-reader"})
+    ).verify(body["access_token"])
+    assert SIMULATOR_HISTORY_FACTS_SCOPE not in principal.scopes
+    assert "core:lot:dispatch" not in principal.scopes
+
+
+def test_chg126_core_history_route_requires_the_exact_service_grant() -> None:
+    """Exercise Core's auth boundary without inventing a valid production query."""
+    route = (
+        required("CAP_CORE_URL").rstrip("/")
+        + "/internal/v1/simulator-history/lifecycle-dispatch-facts"
+    )
+    status, body = token(
+        *simulator_history_core_lifecycle_reader(), SIMULATOR_HISTORY_FACTS_SCOPE
+    )
+    assert status == 200
+    authorized = verifier(
+        allowed_clients=frozenset({"cap-simulator-history-core-lifecycle-reader"})
+    ).verify(body["access_token"])
+    assert authorized.scopes == frozenset({SIMULATOR_HISTORY_FACTS_SCOPE})
+    accepted = httpx.post(
+        route,
+        json={},
+        headers={"Authorization": f"Bearer {body['access_token']}"},
+        timeout=15,
+    )
+    assert (
+        accepted.status_code == 422
+    )  # Auth passed; contract validation rejected the empty query.
+
+    anonymous = httpx.post(route, json={}, timeout=15)
+    assert anonymous.status_code == 401
+
+    status, wrong = token(
+        *simulator_history_core_lifecycle_reader(), "core:lot:dispatch"
+    )
+    assert status == 200
+    denied = httpx.post(
+        route,
+        json={},
+        headers={"Authorization": f"Bearer {wrong['access_token']}"},
+        timeout=15,
+    )
+    assert denied.status_code == 403
 
 
 @pytest.mark.parametrize(("scope", "audience"), POLICY_READER_SCOPE_AUDIENCES.items())
