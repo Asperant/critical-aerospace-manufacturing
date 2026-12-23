@@ -30,6 +30,7 @@ from manufacturing_core.identity_snapshot_v1 import (
     SimulatorIdentitySnapshotV1,
     query_simulator_identity_snapshot_v1,
 )
+from manufacturing_core.repository import CoreRepository
 from manufacturing_simulator.scenario_library import SeedSet
 
 EntityModel = TypeVar("EntityModel", bound=Entity)
@@ -73,7 +74,9 @@ class _CoreSnapshotAdapter:
     def query(
         self, request: SimulatorIdentitySnapshotRequestV1
     ) -> SimulatorIdentitySnapshotV1:
-        return query_simulator_identity_snapshot_v1(self._repo, request)
+        return query_simulator_identity_snapshot_v1(
+            cast(CoreRepository, self._repo), request
+        )
 
 
 def test_independent_cohort_seed_inserts_10_disjoint_closures_and_respects_flag(
