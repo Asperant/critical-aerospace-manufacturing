@@ -135,3 +135,4 @@ CHG-145,"Add durable workflow history persistence, Temporal producer binding, an
 CHG-146,"Add actor-bound read-only lookup for persisted AI AgentRuns",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-UI-004"
 CHG-147,Add model-local run identity and observation ordering to the Simulator,C2,CR-2,Batuhan,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,WP-SIM-006
 CHG-150,"Add offline synthetic M3 defect taxonomy and traceable labeling pipeline (Decision D)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-ML-004
+CHG-149,"Add dedicated cap-ai-vision-reader service identity and Vision observation query allowlist",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-VIS-001,WP-ML-004"

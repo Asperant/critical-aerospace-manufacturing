@@ -104,14 +104,24 @@
         "core:scheduling-facts:read",
         "core:event-history:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-ai-core-reader",
       "name": "CHG-118 dedicated read-only AI Core Order Query principal",
       "secret_env": "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
-      "optional_scopes": ["core:order-query:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "core:order-query:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-ai-intelligence",
@@ -121,18 +131,30 @@
         "twin:scheduling-snapshot:read",
         "automation:workflow-history:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ],
       "remove_optional_scopes_after_verified": {
         "client_id": "cap-ai-core-reader",
-        "scopes": ["core:order-query:read"]
+        "scopes": [
+          "core:order-query:read"
+        ]
       }
     },
     {
       "client_id": "cap-simulator-history-vision-reader",
       "name": "CHG-123 authenticated M3 Vision observation reader",
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
-      "optional_scopes": ["vision:inspection-observation:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-operations-bff",
@@ -146,7 +168,11 @@
         "hitl:approval:decide",
         "automation:workflow-history:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-automation-dispatch",
@@ -155,21 +181,37 @@
       "optional_scopes": [
         "core:lot:dispatch"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-automation-schedule-activation",
       "name": "CHG-093 schedule activation service principal",
       "secret_env": "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
-      "optional_scopes": ["core:schedule:activate"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "core:schedule:activate"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-simulator-history",
       "name": "CHG-094 read-only Simulator identity query principal",
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
-      "optional_scopes": ["core:simulator-identity:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "core:simulator-identity:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-automation-policy-reader",
@@ -181,7 +223,11 @@
         "validator:schedule-evidence:read",
         "simulator:physical-state:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-core-schedule-activation-facts-reader",
@@ -192,7 +238,24 @@
         "validator:schedule-evidence:read",
         "hitl:approval:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-ai-vision-reader",
+      "name": "CHG-149 authenticated AI M3 Vision observation reader",
+      "secret_env": "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     }
   ]
 }

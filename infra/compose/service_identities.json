@@ -102,7 +102,8 @@
         "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
-        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
+        "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -306,6 +307,7 @@
     "cap-simulator-history-vision-reader": "Dedicated CHG-123 M3 consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-simulator-history and has no mutation, artifact, Oracle, disposition, label or protected action authority.",
     "cap-ai-intelligence": "AI service principal retaining only the separate CHG-100 read-only Twin scheduling snapshot capability; its redundant Core Order Query scope is removed only after cap-ai-core-reader readback.",
     "cap-core-schedule-activation-facts-reader": "Core-only CHG-121 read-only Scheduler candidate, independent Validator evidence and persisted HITL approval fact reader; no approval mutation or execution capability.",
-    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 only; no Core mutation or protected-action authority."
+    "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 only; no Core mutation or protected-action authority.",
+    "cap-ai-vision-reader": "Dedicated CHG-149 AI-to-Vision consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-ai-core-reader, Twin-only cap-ai-intelligence, and Simulator-history cap-simulator-history-vision-reader."
   }
 }

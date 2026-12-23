@@ -64,6 +64,7 @@ ENV = {
     "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET": "ai-core-reader-secret",
     "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
+    "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET": "ai-vision-reader-secret",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
@@ -257,6 +258,10 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[vision_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[vision_reader] == "sim-history-vision-secret"
     assert kc.optional[vision_reader] == {VISION_OBSERVATION_SCOPE}
+    ai_vision_reader = kc.by_client_id("cap-ai-vision-reader")
+    assert {k: kc.clients[ai_vision_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[ai_vision_reader] == "ai-vision-reader-secret"
+    assert kc.optional[ai_vision_reader] == {VISION_OBSERVATION_SCOPE}
     history = kc.by_client_id("cap-simulator-history")
     assert kc.optional[history] == {SIMULATOR_IDENTITY_SCOPE}
     assert VISION_OBSERVATION_SCOPE not in kc.optional[history]
@@ -443,6 +448,7 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert declarations["cap-simulator-history-vision-reader"] == {
         VISION_OBSERVATION_SCOPE
     }
+    assert declarations["cap-ai-vision-reader"] == {VISION_OBSERVATION_SCOPE}
     assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
     assert VISION_OBSERVATION_SCOPE not in declarations["cap-simulator-history"]
 
@@ -545,3 +551,20 @@ def test_scope_removal_barrier_allows_builtin_oidc_optional_scopes_and_rejects_e
     kc.optional[core_reader].add("core:lot:dispatch")
     with pytest.raises(ReconcileError, match="scope read-back failed"):
         run(kc)
+
+
+def test_missing_ai_vision_reader_secret_fails_closed() -> None:
+    kc = FakeKeycloak()
+    env = {
+        key: value
+        for key, value in ENV.items()
+        if key != "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET"
+    }
+    with pytest.raises(
+        ReconcileError,
+        match="CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET is not set",
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != "cap-ai-vision-reader" for client in kc.clients.values()
+    )
