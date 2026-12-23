@@ -959,9 +959,12 @@ source = { editable = "../services/scheduler-service" }
 dependencies = [
     { name = "cap-observability", extra = ["otel"] },
     { name = "cap-service-auth" },
+    { name = "fastapi" },
     { name = "httpx" },
     { name = "numpy" },
     { name = "ortools" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.optional-dependencies]
@@ -974,11 +977,14 @@ dev = [
 requires-dist = [
     { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
     { name = "cap-service-auth", editable = "../packages/service-auth" },
+    { name = "fastapi", specifier = ">=0.142,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "ortools", specifier = ">=9.15,<10" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
 provides-extras = ["dev"]
 

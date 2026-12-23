@@ -137,3 +137,4 @@ CHG-147,Add model-local run identity and observation ordering to the Simulator,C
 CHG-150,"Add offline synthetic M3 defect taxonomy and traceable labeling pipeline (Decision D)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-ML-004
 CHG-149,"Add dedicated cap-ai-vision-reader service identity and Vision observation query allowlist",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-VIS-001,WP-ML-004"
 CHG-151,"Add independent canonical Core cohort seed and disjoint M2 history exporter",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SIM-007,WP-ML-003"
+CHG-152,"Add Scheduler candidate-generation HTTP runtime service, PostgreSQL persistence, and dispatch-facts API",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SCH-002,WP-SCH-006"

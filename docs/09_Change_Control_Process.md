@@ -1961,3 +1961,7 @@ required before runtime integration acceptance.
 ## CHG-151 — independent canonical Core cohort seed and disjoint M2 history exporter
 
 `CHG-151` extends `cap_demo_runtime.history_seed` with an explicit opt-in 10-cohort independent Core entity seed (`CAP_ENABLE_INDEPENDENT_HISTORY_COHORT_SEED=1`) and adds `cap_demo_runtime.m2_cohort_export` to generate immutable Core-bound `simulator.operational-history-export.v3` bundles across 10 disjoint `(product_family, equipment, route, order, lot, serialized_component)` lineages with fail-closed cross-export overlap verification and no-overwrite protection.
+
+## CHG-152 — Scheduler candidate-generation HTTP runtime service and dispatch-facts producer
+
+`CHG-152` adds `manufacturing_scheduler.migrate`, `manufacturing_scheduler.store`, `manufacturing_scheduler.api`, and `manufacturing_scheduler.__main__` (`serve` / `migrate`), persisting immutable `CANDIDATE_ONLY` `RecoveryPlan` proposals (`ValidationStatus.NOT_RUN`) and bound `DispatchFactRecord` rows in a least-privilege PostgreSQL 18 `scheduler` schema while serving authenticated `GET /internal/v1/dispatch-facts` (`scheduler.dispatch-facts-query.v1`) and `POST /internal/v1/recovery-plans`.
