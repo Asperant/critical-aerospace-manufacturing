@@ -14,6 +14,7 @@ CHG-154:
   status: APPROVED
   decision_basis: Authorized by Project Lead External Dependency Resolution Phase II Sections 6 and 7 dated 2026-12-23; development reviews remain advisory under CHG-018.
   conditions:
+    - Ensure cap_demo_runtime.migrate.migrate_automation_state creates the private automation schema before invoking automation.migrate.
     - Restrict grant_approval_audit_reader to USAGE and SELECT on audit.approval_records, audit.approval_consumptions, and audit.approval_requests for verified restricted non-superuser roles.
     - Keep RCA-B1 and VIS-F2 baseline evaluators strictly bounded to DEVELOPMENT and CALIBRATION synthetic cases, rejecting FINAL_TEST and Oracle/prediction-derived labels.
   affected_requirements: [FR-RES-006, FR-AUTO-006, FR-SEC-002]

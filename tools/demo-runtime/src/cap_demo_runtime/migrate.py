@@ -208,6 +208,29 @@ def migrate_simulator_state(
         )
 
 
+def migrate_automation_state(
+    connection: psycopg.Connection[DictRow],
+    migration_role: str,
+    runtime_role: str,
+    *,
+    reader_role: str | None = None,
+) -> None:
+    """Create private Automation schema owned by migration_role and apply grants."""
+    if not migration_role.strip() or not runtime_role.strip():
+        raise ValueError("explicit Automation migration and runtime roles are required")
+    connection.execute(
+        sql.SQL("CREATE SCHEMA IF NOT EXISTS {} AUTHORIZATION {}").format(
+            sql.Identifier("automation"), sql.Identifier(migration_role)
+        )
+    )
+    connection.execute("REVOKE ALL ON SCHEMA automation FROM PUBLIC")
+    migrate_automation(
+        connection,
+        runtime_role,
+        reader_role=reader_role,
+    )
+
+
 def _run_once() -> None:
     host = os.environ.get("CAP_PG_HOST", "postgres")
     database = os.environ.get("CAP_PG_DATABASE", "cap")
@@ -277,8 +300,9 @@ def _run_once() -> None:
             connection, simulator_sql, simulator_runtime, core_runtime, twin_runtime
         )
         migrate_twin_state(connection, twin_sql, migrator, twin_runtime)
-        migrate_automation(
+        migrate_automation_state(
             connection,
+            migrator,
             automation_runtime,
             reader_role=automation_history_reader,
         )
