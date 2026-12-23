@@ -4055,7 +4055,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-AUTO-DURABLE |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/automation/src/automation/workflow_history.py`; `services/automation/src/automation/history_api.py`; `services/automation/src/automation/history_worker.py`; `services/automation/src/automation/history_producer.py`; `services/automation/src/automation/history_store.py`; `services/operations-bff/src/operations_bff/incident_timeline.py` |
 
 **Purpose.** Make every execution inspectable in domain terms, not only as engine internals.
 

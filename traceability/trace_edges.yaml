@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 7a0a6fe2dfcf83f81c7b510b44fd95caf57498847b35c1c7ee6e6938a73728e4
+  sha256: 662f862d46d413944ef754a0b42a62711252c763d5670e412b8cd2f6449853fc
 requirements:
   FR-GOV-001:
     meta:
@@ -2476,13 +2476,14 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Source implementation only (WP-AUTO-006): a read-only history API, a Temporal-derived history worker and the BFF history consumer. The composed worker is given a read-only approval-audit DSN, but the Compose profile has no approval producer, so approval_link is neither populated nor demonstrated in that runtime. Real Temporal persistence through worker restart (DEP-095), real-identity acceptance and EV-L3 evidence remain pending. Realization is not verification.'
     realization:
       surface: workflow history query surface + audit linkage
       deployable: automation-service + Temporal history
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/workflow_history.py; services/automation/src/automation/history_api.py; services/automation/src/automation/history_worker.py; services/automation/src/automation/history_producer.py; services/automation/src/automation/history_store.py; services/automation/src/automation/migrations/0001_workflow_history_projection.sql; services/operations-bff/src/operations_bff/incident_timeline.py
   FR-AUTO-012:
     meta:
       class: F1
@@ -7778,7 +7779,13 @@ edges:
 - {"from": "FR-AUTO-011", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-WORKFLOW", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-011", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-011", "relation": "EXPOSED_BY", "to": "IC-AUTO-001 WorkflowState", "applicability": "PLANNED"}
-- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow_history.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/history_api.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/history_worker.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/history_producer.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/history_store.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/migrations/0001_workflow_history_projection.sql", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-011", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/incident_timeline.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-011", "relation": "VERIFIED_BY", "to": "TEST-AUTO-ACTIONCAT", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-011", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-012", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}

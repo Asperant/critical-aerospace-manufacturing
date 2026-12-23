@@ -258,6 +258,45 @@ always null because the workflow holds none. A mismatched or self-contradicting 
 `WorkflowStateError`. The lifecycle is the newest 64 entries, not an audit history. No HTTP route,
 caller authorization or UI consumer exists.
 
+## Workflow history API and worker (WP-AUTO-006, FR-AUTO-011)
+
+`automation.history_worker` polls Temporal and writes the workflow-history projection;
+`automation.history_api` serves it to `cap-operations-bff` and `cap-ai-intelligence`
+(scope `automation:workflow-history:read`). Both are Compose services
+(`automation-history-worker`, `automation-history-api`). The projection is an audit view:
+it grants no approval, sends no command and changes no Core state.
+
+- **Environment.** `infra/compose/stack.sh` writes `automation-history-api.env` and
+  `automation-history-worker.env` under `CAP_PLATFORM_STATE_DIR`; do not commit or copy them.
+  The API connects as `cap_automation_history_reader`, which reads the projection only. The
+  worker writes the projection as `cap_automation_runtime` (`CAP_AUTOMATION_HISTORY_DSN`) and
+  looks up approvals as `cap_automation_approval_audit_reader` (`CAP_APPROVAL_AUDIT_DSN`), a
+  role no other service uses. Compose sets the telemetry identity;
+  `OTEL_EXPORTER_OTLP_ENDPOINT` is optional.
+- **Audit binding (CHG-154).** `demo-migrate` applies the approval-audit schema and grants the
+  worker's audit reader `USAGE` on `audit` and `SELECT` on `approval_records`, `approval_consumptions` and
+  `approval_requests`, nothing else there. `approval_link` stays empty until a matching
+  approval record exists; no Compose service writes one.
+- **Health.** `GET /healthz` on port 8086 returns 503 when the projection store is
+  unavailable. The worker's container check only proves that the process is alive, not that a
+  sync succeeded.
+- **Logs.** `cap.log/v1` JSON lines on stdout, service `automation-service`.
+  Successful health probes are not logged. An idle poll is logged once at start, then stays
+  below `INFO`.
+
+| Event | Meaning and next check |
+|---|---|
+| `automation.history_request_completed` | Route, status and duration; `correlation_id` is the caller's `X-Correlation-Id` or a new one |
+| `automation.history_request_failed` | 401/403: caller identity or scope. 503: signing keys or store. 500: see `error_type` |
+| `automation.history_api_unavailable` | Rejected configuration; the message names the setting |
+| `automation.history_run_synced` | A run was inserted or updated, with its correlation and workflow ids |
+| `automation.history_run_failed` | The named run could not be projected; the cycle stops there |
+| `automation.history_sync_completed` | Counts for one poll |
+| `automation.history_sync_failed` | The worker exits 2 and Compose restarts it; check Temporal, PostgreSQL and `error_type` |
+
+Error events carry the exception type, not its text. Persistence through a real Temporal
+worker restart (DEP-095, owned by Yavuz) is not evidenced yet.
+
 ## Outcomes and effect verification (WP-AUTO-005)
 
 `automation.outcome` is read-only and never sends. `classify(request, submission.outcome)`

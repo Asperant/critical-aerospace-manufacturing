@@ -18,6 +18,7 @@ dependencies = [
     "manufacturing-simulator==0.1.0",
     "manufacturing-scheduler==0.1.0",
     "vision-service==0.1.0",
+    "cap-approval-audit",
     "cap-artifacts",
     "cap-service-auth",
     "cap-observability[otel]",
@@ -28,6 +29,8 @@ dependencies = [
 twin-rebuild = "cap_demo_runtime.twin_rebuild:main"
 
 [tool.uv.sources]
+cap-approval-audit = { path = "../../packages/approval-audit", editable = true }
+cap-approval-binding = { path = "../../packages/approval-binding", editable = true }
 cap-observability = { path = "../../packages/observability", editable = true }
 
 [tool.setuptools.packages.find]

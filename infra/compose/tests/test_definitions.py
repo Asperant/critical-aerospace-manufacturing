@@ -263,12 +263,37 @@ def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
     api_env = script[api_env_start:api_env_end]
     assert "cap_automation_history_reader" in api_env
     assert "cap_automation_runtime" not in api_env
+    assert "approval_audit" not in api_env.lower()
     worker_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=", api_env_end)
     worker_env_end = script.index('> "${STATE_DIR}/automation-history-worker.env"')
     worker_env = script[worker_env_start:worker_env_end]
-    assert "cap_automation_runtime" in worker_env
+    assert "CAP_AUTOMATION_HISTORY_DSN=postgresql://cap_automation_runtime:%s@" in (
+        worker_env
+    )
+    audit_role = "cap_automation_approval_audit_reader"
+    assert f"CAP_APPROVAL_AUDIT_DSN=postgresql://{audit_role}:%s@" in worker_env
+    assert (
+        '"${CAP_AUTOMATION_RUNTIME_PASSWORD}" '
+        '"${CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD}"'
+    ) in worker_env
     assert "cap_automation_history_reader" not in worker_env
-    assert "CAP_APPROVAL_AUDIT_DSN" not in worker_env
+    migrate_environment = SERVICES["demo-migrate"]["environment"]
+    assert migrate_environment["CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE"] == (
+        audit_role
+    )
+    identities = json.loads((HERE / "service_identities.json").read_text("utf-8"))
+    holders = {
+        name
+        for name, entry in identities["services"].items()
+        if "CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD" in entry["secrets"]
+    }
+    assert holders == {"demo-migrate", "automation-history-worker"}
+    for service in (api, worker):
+        environment = service["environment"]
+        assert environment["CAP_ENVIRONMENT"] == "demo"
+        assert environment["CAP_ENVIRONMENT_CLASS"] == "DEMO"
+        assert environment["CAP_RELEASE_ID"] == "0.1.0"
+        assert "OTEL_EXPORTER_OTLP_ENDPOINT" in environment
 
 
 def test_synthetic_history_identity_seed_is_opt_in() -> None:

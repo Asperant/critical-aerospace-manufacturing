@@ -1045,6 +1045,7 @@ psycopg==3.3.9 \
     --hash=sha256:d2d7d04a1ce6dab4f5b27316bea3b52585cafa2f2d631e5b09dd69823f5c26f6
     # via
     #   -r infra/compose/demo-runtime/requirements.in
+    #   cap-approval-audit
     #   cap-demo-runtime
     #   cap-event-consumer
     #   cap-scheduler-store
@@ -1904,4 +1905,6 @@ websockets==17.4 \
 # operations-bff
 # cap-service-auth
 # cap-scheduler-store
+# cap-approval-audit
+# cap-approval-binding
 # cap-demo-runtime
