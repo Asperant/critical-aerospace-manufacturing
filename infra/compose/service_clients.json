@@ -39,11 +39,6 @@
       "description": "Read retained Core events for Twin replay only under CHG-133"
     },
     {
-      "name": "automation:workflow-history:read",
-      "audience": "automation-service",
-      "description": "Read authenticated Automation workflow history under CHG-141; no execution or approval authority"
-    },
-    {
       "name": "core:lot:dispatch",
       "audience": "manufacturing-core",
       "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
@@ -133,8 +128,7 @@
       "name": "CHG-100 read-only AI Twin scheduling snapshot principal",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
       "optional_scopes": [
-        "twin:scheduling-snapshot:read",
-        "automation:workflow-history:read"
+        "twin:scheduling-snapshot:read"
       ],
       "excluded_default_scopes": [
         "email",
