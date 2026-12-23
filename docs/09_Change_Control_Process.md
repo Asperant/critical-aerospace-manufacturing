@@ -1957,3 +1957,7 @@ required before runtime integration acceptance.
 ## CHG-149 — dedicated cap-ai-vision-reader service identity and Vision observation allowlist
 
 `CHG-149` adds the dedicated `cap-ai-vision-reader` Keycloak confidential client (`CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET`) with only the optional `vision:inspection-observation:read` scope at audience `vision-service`, separates it cleanly from `cap-simulator-history-vision-reader`, `cap-ai-core-reader`, and `cap-ai-intelligence`, and updates `vision_service.observation_query` to verify an explicit bounded allowlist via `CAP_VISION_READ_ALLOWED_CLIENTS` while failing closed on any unauthorized client, audience, or scope.
+
+## CHG-151 — independent canonical Core cohort seed and disjoint M2 history exporter
+
+`CHG-151` extends `cap_demo_runtime.history_seed` with an explicit opt-in 10-cohort independent Core entity seed (`CAP_ENABLE_INDEPENDENT_HISTORY_COHORT_SEED=1`) and adds `cap_demo_runtime.m2_cohort_export` to generate immutable Core-bound `simulator.operational-history-export.v3` bundles across 10 disjoint `(product_family, equipment, route, order, lot, serialized_component)` lineages with fail-closed cross-export overlap verification and no-overwrite protection.
