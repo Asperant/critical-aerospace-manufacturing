@@ -79,6 +79,6 @@ torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "scripts", "../packages/contracts/src", "../services/ai-intelligence/scripts"]
+pythonpath = [".", "scripts", "../tools", "../packages/contracts/src", "../services/ai-intelligence/scripts"]
 addopts = "-p no:cacheprovider"
 markers = ["integration: needs real PostgreSQL and NATS JetStream services"]
