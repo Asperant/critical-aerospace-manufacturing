@@ -634,6 +634,8 @@ def m2_lineage_groups_for_history_v3_exports(
     run_ids: set[str] = set()
     parent: dict[str, str] = {}
     sample_nodes: dict[tuple[str, str], set[str]] = {}
+    observed_lots_by_run: dict[str, set[str]] = defaultdict(set)
+    bound_lots_by_run: dict[str, set[str]] = defaultdict(set)
 
     def find(node: str) -> str:
         parent.setdefault(node, node)
@@ -674,24 +676,49 @@ def m2_lineage_groups_for_history_v3_exports(
                 raise HistoryV3Error("M2_LINEAGE_BINDING_INCOMPLETE")
             lot = references.get("lot")
             component = references.get("serialized_component")
-            if references.get("binding_status") != "BOUND":
-                raise HistoryV3Error("M2_LINEAGE_BINDING_NOT_BOUND")
-            for name, reference in (("lot", lot), ("serialized_component", component)):
-                if (
-                    not isinstance(reference, Mapping)
-                    or not isinstance(reference.get("id"), str)
-                    or not reference["id"].strip()
-                    or not isinstance(reference.get("revision"), str)
-                    or not reference["revision"].strip()
-                ):
-                    raise HistoryV3Error("M2_LINEAGE_" + name.upper() + "_MISSING")
-            assert isinstance(lot, Mapping) and isinstance(component, Mapping)
-            lot_node = "lot:" + str(lot["id"])
-            component_node = "serialized_component:" + str(component["id"])
+            if (
+                not isinstance(lot, Mapping)
+                or not isinstance(lot.get("id"), str)
+                or not lot["id"].strip()
+                or not isinstance(lot.get("revision"), str)
+                or not lot["revision"].strip()
+            ):
+                raise HistoryV3Error("M2_LINEAGE_LOT_MISSING")
+            lot_id = str(lot["id"])
+            observed_lots_by_run[run_id].add(lot_id)
+            binding_status = references.get("binding_status")
+            if binding_status == "UNBOUND":
+                # Lot-level events may lack component-specific Core evidence.
+                # Keep their raw lot identity as a consistency check only; it
+                # cannot establish a split group without a BOUND component row.
+                if component is not None:
+                    raise HistoryV3Error("M2_LINEAGE_UNBOUND_COMPONENT_REFERENCE")
+                continue
+            if binding_status != "BOUND":
+                raise HistoryV3Error("M2_LINEAGE_BINDING_STATUS_INVALID")
+            if (
+                not isinstance(component, Mapping)
+                or not isinstance(component.get("id"), str)
+                or not component["id"].strip()
+                or not isinstance(component.get("revision"), str)
+                or not component["revision"].strip()
+            ):
+                raise HistoryV3Error("M2_LINEAGE_SERIALIZED_COMPONENT_MISSING")
+            component_id = str(component["id"])
+            lot_node = "lot:" + lot_id
+            component_node = "serialized_component:" + component_id
             union(lot_node, component_node)
-            sample_nodes.setdefault((run_id, str(lot["id"])), set()).update(
+            sample_nodes.setdefault((run_id, lot_id), set()).update(
                 (lot_node, component_node)
             )
+            bound_lots_by_run[run_id].add(lot_id)
+
+    for run_id in run_ids:
+        bound_lots = bound_lots_by_run.get(run_id, set())
+        if not bound_lots:
+            raise HistoryV3Error("M2_LINEAGE_BOUND_COMPONENTS_MISSING")
+        if observed_lots_by_run.get(run_id, set()) != bound_lots:
+            raise HistoryV3Error("M2_LINEAGE_LOT_ID_CONFLICT")
 
     members_by_root: dict[str, set[str]] = defaultdict(set)
     for node in parent:

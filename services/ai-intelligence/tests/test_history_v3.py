@@ -108,6 +108,36 @@ def _bound_lineage_export(
     )
 
 
+def _lot_history_export(run_id: str, lot_id: str, component_id: str) -> HistoryV3Export:
+    unbound_lot_event = {
+        "simulation_run_id": run_id,
+        "canonical_references": {
+            "binding_status": "UNBOUND",
+            "lot": {"id": lot_id, "revision": "lot-r1"},
+            "serialized_component": None,
+        },
+    }
+    bound_component_event = {
+        "simulation_run_id": run_id,
+        "canonical_references": {
+            "binding_status": "BOUND",
+            "lot": {"id": lot_id, "revision": "lot-r1"},
+            "serialized_component": {"id": component_id, "revision": "component-r1"},
+        },
+    }
+    return HistoryV3Export(
+        manifest={
+            "provenance_class": "SYNTHETIC",
+            "oracle_data_included": False,
+            "core_binding_status": "BOUND",
+            "runs": [{"simulation_run_id": run_id}],
+        },
+        records=(unbound_lot_event, bound_component_event),
+        manifest_sha256=hashlib.sha256((run_id + "-manifest").encode()).hexdigest(),
+        event_history_sha256=hashlib.sha256((run_id + "-events").encode()).hexdigest(),
+    )
+
+
 def test_m2_lineage_grouping_keeps_repeated_lots_and_connected_components_together(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -178,6 +208,67 @@ def test_m2_lineage_grouping_rejects_incomplete_canonical_component(
 
     with pytest.raises(HistoryV3Error, match="M2_LINEAGE_SERIALIZED_COMPONENT_MISSING"):
         m2_lineage_groups_for_history_v3_exports((incomplete,))
+
+
+def test_m2_lineage_grouping_uses_bound_components_and_checks_lot_only_events(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ai_intelligence.predictive.history_v3 as history_v3
+
+    monkeypatch.setattr(history_v3, "m2_binding_gaps", lambda _: ())
+    export = _lot_history_export("run-a", "lot-a", "component-a")
+
+    groups = m2_lineage_groups_for_history_v3_exports((export,))
+
+    assert list(groups) == [("run-a", "lot-a")]
+    assert groups[("run-a", "lot-a")].startswith("m2-lineage-v1:")
+
+
+def test_m2_lineage_grouping_rejects_conflicting_unbound_lot_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ai_intelligence.predictive.history_v3 as history_v3
+
+    monkeypatch.setattr(history_v3, "m2_binding_gaps", lambda _: ())
+    export = _lot_history_export("run-a", "lot-a", "component-a")
+    conflicting_record = dict(export.records[0])
+    conflicting_refs = dict(conflicting_record["canonical_references"])
+    conflicting_refs["lot"] = {"id": "lot-b", "revision": "lot-r1"}
+    conflicting_record["canonical_references"] = conflicting_refs
+    export = HistoryV3Export(
+        manifest=export.manifest,
+        records=(conflicting_record, export.records[1]),
+        manifest_sha256=export.manifest_sha256,
+        event_history_sha256=export.event_history_sha256,
+    )
+
+    with pytest.raises(HistoryV3Error, match="M2_LINEAGE_LOT_ID_CONFLICT"):
+        m2_lineage_groups_for_history_v3_exports((export,))
+
+
+def test_m2_lineage_grouping_rejects_unbound_component_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ai_intelligence.predictive.history_v3 as history_v3
+
+    monkeypatch.setattr(history_v3, "m2_binding_gaps", lambda _: ())
+    export = _lot_history_export("run-a", "lot-a", "component-a")
+    unbound_record = dict(export.records[0])
+    unbound_refs = dict(unbound_record["canonical_references"])
+    unbound_refs["serialized_component"] = {
+        "id": "component-unbound",
+        "revision": "component-r1",
+    }
+    unbound_record["canonical_references"] = unbound_refs
+    export = HistoryV3Export(
+        manifest=export.manifest,
+        records=(unbound_record, export.records[1]),
+        manifest_sha256=export.manifest_sha256,
+        event_history_sha256=export.event_history_sha256,
+    )
+
+    with pytest.raises(HistoryV3Error, match="M2_LINEAGE_UNBOUND_COMPONENT_REFERENCE"):
+        m2_lineage_groups_for_history_v3_exports((export,))
 
 
 def test_loads_exact_v3_manifest_and_jsonl_without_inventing_bindings(
