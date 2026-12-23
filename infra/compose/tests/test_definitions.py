@@ -8,6 +8,7 @@ service, a bounded memory budget, and credentials only from the environment.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -216,6 +217,39 @@ def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
     assert "CAP_MIGRATION_PASSWORD" not in query_env
 
 
+def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    api = SERVICES["automation-history-api"]
+    worker = SERVICES["automation-history-worker"]
+    assert set(api["profiles"]) == {"ai", "planning", "platform", "full", "e2e"}
+    assert set(worker["profiles"]) == {"planning", "platform", "full", "e2e"}
+    assert api["command"] == ["python", "-m", "automation.history_api"]
+    assert worker["command"] == ["python", "-m", "automation.history_worker"]
+    assert api["depends_on"]["demo-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert worker["depends_on"]["temporal"]["condition"] == "service_healthy"
+    assert worker["depends_on"]["temporal-namespace"]["condition"] == (
+        "service_completed_successfully"
+    )
+    clients = json.loads((HERE / "service_clients.json").read_text("utf-8"))
+    scope_names = {scope["name"] for scope in clients["scopes"]}
+    assert "automation:workflow-history:read" in scope_names
+    assert "cap_automation_history_reader" in script
+    assert "cap_automation_runtime" in script
+    api_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=")
+    api_env_end = script.index('> "${STATE_DIR}/automation-history-api.env"')
+    api_env = script[api_env_start:api_env_end]
+    assert "cap_automation_history_reader" in api_env
+    assert "cap_automation_runtime" not in api_env
+    worker_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=", api_env_end)
+    worker_env_end = script.index('> "${STATE_DIR}/automation-history-worker.env"')
+    worker_env = script[worker_env_start:worker_env_end]
+    assert "cap_automation_runtime" in worker_env
+    assert "cap_automation_history_reader" not in worker_env
+    assert "CAP_APPROVAL_AUDIT_DSN" not in worker_env
+
+
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
     environment = SERVICES["demo-seed"].get("environment", {})
     assert (
@@ -338,6 +372,8 @@ STARTUP_LAYERS = {
     "nats": 2,
     "demo-migrate": 3,
     "vision-migrate": 3,
+    "automation-history-api": 4,
+    "automation-history-worker": 4,
     "demo-seed": 3,
     "demo-relay": 3,
     "demo-simulator-producer": 4,

@@ -15,6 +15,10 @@
 ./services/vision-service
 ./services/operational-twin
 ./services/operations-bff
+fastapi>=0.115,<1
+psycopg[binary]>=3.2,<4
+temporalio==1.38.0
+uvicorn[standard]>=0.35,<1
 ./tools/demo-runtime
 # Build backend of the in-repo packages, installed from the lock so that
 # `pip install --no-build-isolation` never fetches an unpinned one.
