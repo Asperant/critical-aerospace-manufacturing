@@ -17,7 +17,7 @@ CHG-154:
     - Ensure cap_demo_runtime.migrate.migrate_automation_state creates the private automation schema before invoking automation.migrate.
     - Restrict grant_approval_audit_reader to USAGE and SELECT on audit.approval_records, audit.approval_consumptions, and audit.approval_requests for verified restricted non-superuser roles.
     - Keep RCA-B1 and VIS-F2 baseline evaluators strictly bounded to DEVELOPMENT and CALIBRATION synthetic cases, rejecting FINAL_TEST and Oracle/prediction-derived labels.
-  affected_requirements: [FR-RES-006, FR-AUTO-006, FR-SEC-002]
+  affected_requirements: [FR-EVAL-002, FR-AI-001, FR-VIS-002, FR-AUTO-006, FR-SEC-002]
   affected_architecture: [ARCH-HITL-AUDIT, ARCH-RES-GOV]
   affected_contracts:
     - NONE - additive research-governance baseline scoring schemas (cap.rca-case-set/v1, cap.rca-baseline-score/v1, cap.vision-baseline-eval/v1) and optional reader grant helper.
