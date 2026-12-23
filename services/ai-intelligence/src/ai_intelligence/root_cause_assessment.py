@@ -20,8 +20,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 from ai_intelligence.rag.citation_validation import ResolvedDocumentaryEvidenceSet
 from ai_intelligence.rag.evidence import evidence_payload
 
-_ASSESSMENT_SCHEMA = Path(
+_ASSESSMENT_SCHEMA_V1 = Path(
     "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json"
+)
+_ASSESSMENT_SCHEMA_V2 = Path(
+    "services/ai-intelligence/contracts/v2/root-cause-assessment.v2.schema.json"
 )
 _OBSERVATION_SCHEMA = Path(
     "services/vision-service/contracts/v1/inspection-observation.v1.schema.json"
@@ -121,6 +124,34 @@ def build_assessment(
     world_id: str,
     base_revision: str,
     evidence: Sequence[Mapping[str, Any]],
+    hypotheses: Sequence[Mapping[str, Any]],
+    evidence_gaps: Sequence[Mapping[str, Any]] = (),
+    conflicts: Sequence[Mapping[str, Any]] = (),
+    assessment_id: str | None = None,
+    created_at: datetime | None = None,
+) -> dict[str, Any]:
+    """Build the unchanged v1 operational-only RCA contract."""
+    return _build_assessment(
+        incident_id=incident_id,
+        world_id=world_id,
+        base_revision=base_revision,
+        evidence=evidence,
+        hypotheses=hypotheses,
+        evidence_gaps=evidence_gaps,
+        conflicts=conflicts,
+        assessment_id=assessment_id,
+        created_at=created_at,
+        contract_version="ai.root-cause-assessment.v1",
+        documentary_evidence=None,
+    )
+
+
+def build_assessment_v2(
+    *,
+    incident_id: str,
+    world_id: str,
+    base_revision: str,
+    evidence: Sequence[Mapping[str, Any]],
     documentary_evidence: ResolvedDocumentaryEvidenceSet | None = None,
     hypotheses: Sequence[Mapping[str, Any]],
     evidence_gaps: Sequence[Mapping[str, Any]] = (),
@@ -128,7 +159,39 @@ def build_assessment(
     assessment_id: str | None = None,
     created_at: datetime | None = None,
 ) -> dict[str, Any]:
-    """Bind a structured assessment to exactly the evidence IDs supplied."""
+    """Build v2 with independently digested, resolved documentary EvidenceRefs."""
+    return _build_assessment(
+        incident_id=incident_id,
+        world_id=world_id,
+        base_revision=base_revision,
+        evidence=evidence,
+        hypotheses=hypotheses,
+        evidence_gaps=evidence_gaps,
+        conflicts=conflicts,
+        assessment_id=assessment_id,
+        created_at=created_at,
+        contract_version="ai.root-cause-assessment.v2",
+        documentary_evidence=documentary_evidence,
+    )
+
+
+def _build_assessment(
+    *,
+    incident_id: str,
+    world_id: str,
+    base_revision: str,
+    evidence: Sequence[Mapping[str, Any]],
+    hypotheses: Sequence[Mapping[str, Any]],
+    evidence_gaps: Sequence[Mapping[str, Any]],
+    conflicts: Sequence[Mapping[str, Any]],
+    assessment_id: str | None,
+    created_at: datetime | None,
+    contract_version: Literal[
+        "ai.root-cause-assessment.v1", "ai.root-cause-assessment.v2"
+    ],
+    documentary_evidence: ResolvedDocumentaryEvidenceSet | None,
+) -> dict[str, Any]:
+    """Bind a structured assessment to exactly the resolved evidence IDs supplied."""
     _require_text(incident_id, "incident_id")
     _require_text(world_id, "world_id")
     _require_text(base_revision, "base_revision")
@@ -231,7 +294,7 @@ def build_assessment(
     if timestamp.tzinfo is None or timestamp.utcoffset() is None:
         raise AssessmentError("CREATED_AT_MUST_BE_TIMEZONE_AWARE")
     result = {
-        "contract_version": "ai.root-cause-assessment.v1",
+        "contract_version": contract_version,
         "assessment_id": assessment_id or str(uuid4()),
         "incident_id": incident_id,
         "world_id": world_id,
@@ -249,7 +312,12 @@ def build_assessment(
         result["documentary_evidence_set_sha256"] = (
             documentary_evidence.evidence_set_sha256
         )
-    errors = list(_schema_validator(_ASSESSMENT_SCHEMA).iter_errors(result))
+    schema_path = (
+        _ASSESSMENT_SCHEMA_V1
+        if contract_version == "ai.root-cause-assessment.v1"
+        else _ASSESSMENT_SCHEMA_V2
+    )
+    errors = list(_schema_validator(schema_path).iter_errors(result))
     if errors:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     return result
@@ -266,7 +334,14 @@ def validate_persisted_assessment_binding(
     """
     if not isinstance(payload, Mapping):
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
-    errors = list(_schema_validator(_ASSESSMENT_SCHEMA).iter_errors(dict(payload)))
+    contract_version = payload.get("contract_version")
+    schema_path = {
+        "ai.root-cause-assessment.v1": _ASSESSMENT_SCHEMA_V1,
+        "ai.root-cause-assessment.v2": _ASSESSMENT_SCHEMA_V2,
+    }.get(contract_version)
+    if schema_path is None:
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
+    errors = list(_schema_validator(schema_path).iter_errors(dict(payload)))
     if errors:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     if payload.get("world_id") != expected_world_id:

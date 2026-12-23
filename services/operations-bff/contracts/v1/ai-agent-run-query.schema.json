@@ -29,6 +29,29 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "required": ["output"],
+        "patternProperties": {
+          "^output$": {
+            "type": "object",
+            "required": ["contract_version"],
+            "patternProperties": {
+              "^contract_version$": {
+                "const": "ai.root-cause-assessment.v2"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "patternProperties": {
+          "^output$": {
+            "$ref": "urn:cap:ai:root-cause-assessment:v2"
+          }
+        }
+      }
     }
   ],
   "x-world-binding": "authenticated-server-context"

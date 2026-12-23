@@ -55,14 +55,14 @@ def registry() -> Registry[Any]:
         reg = reg.with_resource(
             BASE + name, Resource.from_contents(schema, DRAFT202012)
         )
-    ai_contracts = (
-        Path(__file__).resolve().parents[2] / "ai-intelligence" / "contracts" / "v1"
+    ai_root = Path(__file__).resolve().parents[2] / "ai-intelligence" / "contracts"
+    ai_schemas = (
+        (ai_root / "v1" / "ai.application-run.v1.schema.json"),
+        (ai_root / "v1" / "root-cause-assessment.v1.schema.json"),
+        (ai_root / "v2" / "root-cause-assessment.v2.schema.json"),
     )
-    for name in (
-        "ai.application-run.v1.schema.json",
-        "root-cause-assessment.v1.schema.json",
-    ):
-        schema = json.loads((ai_contracts / name).read_text("utf-8"))
+    for path in ai_schemas:
+        schema = json.loads(path.read_text("utf-8"))
         reg = reg.with_resource(
             schema["$id"], Resource.from_contents(schema, DRAFT202012)
         )
@@ -227,6 +227,19 @@ def test_agent_run_query_contract_accepts_generic_and_typed_rca_output() -> None
     run["output"] = assessment
     validator.validate(run)
     run["output"]["unrecognized"] = True
+    with pytest.raises(ValidationError):
+        validator.validate(run)
+
+    v2_fixture = (
+        Path(__file__).resolve().parents[2]
+        / "ai-intelligence"
+        / "contracts"
+        / "v2"
+        / "root-cause-assessment.insufficient-evidence.v2.json"
+    )
+    run["output"] = json.loads(v2_fixture.read_text("utf-8"))
+    validator.validate(run)
+    run["output"]["documentary_evidence"] = [{"fabricated": True}]
     with pytest.raises(ValidationError):
         validator.validate(run)
 

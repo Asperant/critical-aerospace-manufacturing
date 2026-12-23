@@ -1,8 +1,8 @@
 CHG-135:
-  title: Permit documentary EvidenceRefs in RootCauseAssessment output
-  trigger: The ai.evidence.v1 contract and standalone RAG resolver represent documentary provenance, but root-cause-assessment.v1 has no documentary evidence field.
-  reason: Bind canonical documentary EvidenceRefs into the RCA output after the contract compatibility gate can verify an additive schema change.
-  class: C1
+  title: Add versioned documentary EvidenceRefs to RootCauseAssessment v2
+  trigger: The strict root-cause-assessment.v1 contract cannot accept documentary fields without breaking existing consumers; the canonical compatibility gate requires a new major.
+  reason: Keep v1 unchanged and add a v2 RCA output that binds canonical documentary EvidenceRefs in a distinct collection with its own digest.
+  class: C2
   review_risk_class: CR-2
   raised_in: WP-RAG-003
   raised_on: 2026-12-22
@@ -12,10 +12,10 @@ CHG-135:
   reviewers: []
   decision: APPROVED
   status: APPROVED
-  decision_basis: Explicitly approved by the authorized project owner on 2026-12-23 after WP-TEST-002 implemented bounded comparator support for the existing conditional allOf and date-time/uuid formats; all listed security, contract, and governance conditions remain mandatory.
+  decision_basis: The authorized project owner approved CHG-135 on 2026-12-23 after WP-TEST-002 implemented bounded comparator support. CI then classified adding a property to strict v1 as BREAKING_CHANGE_REQUIRES_MAJOR. On 2026-12-23 the authorized project owner amended the decision to v2; v1 remains byte-for-byte unchanged and canonical major-version policy applies.
   conditions:
-    - Add only an optional documentary_evidence collection and its separate digest; preserve the existing operational evidence array and evidence_set_sha256 semantics.
-    - Preserve the existing operational evidence array and assessment behavior when the output change proceeds.
+    - Preserve ai.root-cause-assessment.v1 unchanged; add ai.root-cause-assessment.v2 as its next major and keep both versions explicitly supported.
+    - Add only an optional documentary_evidence collection and its separate digest to v2; preserve the operational evidence array and evidence_set_sha256 semantics.
     - The eventual documentary field must validate exact CorpusVersion, complete canonical DocumentVersion membership, chunk span, content digest, and explicitly selected RetrievalProfile identities.
     - Documentary and operational evidence remain distinct. Relevance remains RELEVANCE_ONLY, never a truth probability.
     - Do not approve, ingest, parse, chunk, embed, or claim relevance for pending candidate documents.
@@ -24,14 +24,17 @@ CHG-135:
   affected_architecture: [ARCH-AI-ORCH, ARCH-AI-RAG]
   affected_contracts:
     - id: ai.root-cause-assessment.v1
-      compatibility: PROPOSED_ADDITIVE
+      compatibility: UNCHANGED
+    - id: ai.root-cause-assessment.v2
+      compatibility: BREAKING
     - id: ai.evidence.v1
       compatibility: REUSED
-  affected_work_packages: [WP-RAG-003]
+  affected_work_packages: [WP-RAG-003, WP-AI-003, WP-UI-004]
   security_authority_impact: Adds no principal, scope, permission, mutation, approval or execution authority.
   required_verification:
-    - Contract compatibility check passes against the current root-cause-assessment.v1 baseline.
+    - Contract compatibility check confirms v1 is unchanged and v2 is the next major of the same family.
     - Missing resolver, fabricated identity, wrong CorpusVersion, wrong DocumentVersion metadata, unbound RetrievalProfile, tampered span or excerpt, and invalid schema are rejected.
-    - Existing operational RCA evidence and insufficient-evidence behavior remain valid.
+    - Existing v1 operational RCA output and insufficient-evidence behavior remain valid.
+    - Persisted AI and BFF reads validate both versions and exact world binding; UI renders documentary evidence as distinct relevance-only evidence.
   limitations: Documentary payloads are resolved at assembly time against canonical corpus/document/chunk/profile inputs. Persisted readback verifies schema, set digests, and evidence references; it cannot reconstruct an unavailable canonical resolver.
   documentation_updates: [09_change/CHG-135.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]

@@ -18,7 +18,7 @@ from ai_intelligence.rag.retrieval import (
 )
 from ai_intelligence.root_cause_assessment import (
     AssessmentError,
-    build_assessment,
+    build_assessment_v2,
     validate_persisted_assessment_binding,
 )
 from cap_rag_corpus_registry.records import (
@@ -295,7 +295,7 @@ def test_resolved_documentary_evidence_binds_into_rca_output() -> None:
     resolved = validate_documentary_evidence_set(
         (documentary,), corpus=corpus, resolver=resolver
     )
-    assessment = build_assessment(
+    assessment = build_assessment_v2(
         incident_id="incident-doc-1",
         world_id="world-doc-1",
         base_revision="twin-r1",
@@ -316,6 +316,7 @@ def test_resolved_documentary_evidence_binds_into_rca_output() -> None:
     )
 
     assert assessment["evidence"] == []
+    assert assessment["contract_version"] == "ai.root-cause-assessment.v2"
     assert assessment["documentary_evidence"] == [documentary]
     assert assessment["documentary_evidence_set_sha256"] == resolved.evidence_set_sha256
     validate_persisted_assessment_binding(assessment, expected_world_id="world-doc-1")
