@@ -31,6 +31,10 @@ from ai_intelligence.rag.models import (
     SourceOrigin,
     SourceRights,
 )
+from ai_intelligence.rag.prompt_context import (
+    RcaProviderContext,
+    retrieve_rca_provider_context,
+)
 from ai_intelligence.rag.provenance import CitationResolver, DocumentaryCitation
 from ai_intelligence.rag.retrieval import (
     DenseEncoder,
@@ -70,6 +74,7 @@ __all__ = [
     "RetrievalResult",
     "ResolvedDocumentaryEvidenceSet",
     "RightsReviewStatus",
+    "RcaProviderContext",
     "SearchHit",
     "SparseVocabulary",
     "SourceFamily",
@@ -78,5 +83,6 @@ __all__ = [
     "UntrustedDocument",
     "assemble_untrusted_document_data",
     "evidence_payload",
+    "retrieve_rca_provider_context",
     "validate_documentary_evidence_set",
 ]
