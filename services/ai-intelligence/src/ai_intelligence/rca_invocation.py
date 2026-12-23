@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from cap_service_auth.actor_context import VerifiedActorContext
 
 from .orchestrator import AgentRunRequest, AgentRunResult
+from .tool_authorization import RequestScopedRunGrantBroker
 from .tool_registry import ActorContext, ToolContext, WorldKind
 
 
@@ -37,6 +39,7 @@ class BoundRcaInvocationHandler:
     """Bind verified HTTP context to the server-owned RCA caller."""
 
     caller: RcaInvocationCaller
+    grant_broker: RequestScopedRunGrantBroker
     resolve_operational_context: OperationalContextSource
     resolve_world_kind: WorldKindResolver
     allowed_tool_ids: frozenset[str]
@@ -97,10 +100,16 @@ class BoundRcaInvocationHandler:
             ),
             input_context=operational,
         )
-        return await self.caller.execute(
-            request,
-            retrieval_query=retrieval_query,
+        grant = self.grant_broker.issue(
+            policy_version="rca-run-tool-policy-v2",
+            context=request.tool_context,
+            expires_at=datetime.now(UTC) + timedelta(minutes=2),
         )
+        with self.grant_broker.bind(grant):
+            return await self.caller.execute(
+                request,
+                retrieval_query=retrieval_query,
+            )
 
 
 __all__ = [

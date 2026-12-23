@@ -61,6 +61,7 @@ from .runtime_composition import (
     AuthenticatedAiToolRuntime,
     compose_ai_tool_runtime_from_environment,
 )
+from .tool_authorization import RequestScopedRunGrantBroker
 from .tool_registry import ActorContext, ToolContext, WorldKind
 
 CLIENT_ID = "cap-operations-bff"
@@ -720,13 +721,14 @@ def app_from_environment() -> FastAPI:
         audience=ACTOR_AUDIENCE,
         public_key=public_key,
     )
-    # This service version has no RCA task-policy grant issuer yet. The runtime
-    # is composed with the exact production Core/Twin identities, while every
-    # tool dispatch remains denied until an application-owned run grant exists.
+    # The broker resolves only a verified grant bound around the current
+    # authenticated RCA invocation. Until that handler is composed, dispatch
+    # remains denied because no request-local grant is active.
+    run_grant_broker = RequestScopedRunGrantBroker()
     tool_runtime = asyncio.run(
         compose_ai_tool_runtime_from_environment(
             repo_root,
-            resolve_run_grant=lambda _context: None,
+            resolve_run_grant=run_grant_broker.resolve,
             trace_headers=lambda: {"traceparent": _request_traceparent.get() or ""},
             environ=os.environ,
         )
@@ -735,7 +737,7 @@ def app_from_environment() -> FastAPI:
     orchestrator = DeterministicOrchestrator(
         registry, _NoProvider(), _authorize_signal_triage
     )
-    return create_app(
+    app = create_app(
         AgentRunApplication(
             service_verifier=service_verifier,
             actor_verifier=actor_verifier,
@@ -745,6 +747,8 @@ def app_from_environment() -> FastAPI:
         ),
         tool_runtime=tool_runtime,
     )
+    app.state.run_grant_broker = run_grant_broker
+    return app
 
 
 def _request_validator(repo_root: Path) -> Draft202012Validator:

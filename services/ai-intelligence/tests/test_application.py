@@ -43,6 +43,7 @@ from ai_intelligence.rag.application_caller import RcaProviderCaller
 from ai_intelligence.rca_invocation import BoundRcaInvocationHandler
 from ai_intelligence.root_cause_assessment import build_assessment, build_assessment_v2
 from ai_intelligence.runtime_composition import AuthenticatedAiToolRuntime
+from ai_intelligence.tool_authorization import RequestScopedRunGrantBroker
 from ai_intelligence.tool_registry import ToolRegistry, WorldKind
 from cap_service_auth import (
     ActorContextSigner,
@@ -568,6 +569,7 @@ def test_authenticated_v2_route_composes_bound_context_with_rca_provider_caller(
     )
     handler = BoundRcaInvocationHandler(
         caller=caller,
+        grant_broker=RequestScopedRunGrantBroker(),
         resolve_operational_context=lambda _body, _actor: {},
         resolve_world_kind=lambda _actor: WorldKind.WHAT_IF,
         allowed_tool_ids=frozenset({"core.order.read"}),
@@ -628,9 +630,19 @@ def test_bound_handler_uses_verified_world_context_and_server_caller() -> None:
         correlation_id=body["correlation_id"],
     )
     assert isinstance(actor, VerifiedActorContext)
-    caller = RecordingRcaCaller()
+    broker = RequestScopedRunGrantBroker()
+
+    class BrokerCheckingCaller(RecordingRcaCaller):
+        async def execute(
+            self, request: Any, *, retrieval_query: str
+        ) -> AgentRunResult:
+            assert broker.resolve(request.tool_context) is not None
+            return await super().execute(request, retrieval_query=retrieval_query)
+
+    caller = BrokerCheckingCaller()
     handler = BoundRcaInvocationHandler(
         caller=caller,
+        grant_broker=broker,
         resolve_operational_context=lambda _body, _actor: {
             "validated_sources": ["core.order.read"]
         },
@@ -661,6 +673,7 @@ def test_bound_handler_uses_verified_world_context_and_server_caller() -> None:
         "base_revision": "revision-1",
     }
     assert caller.retrieval_query == body["input_context"]["retrieval_query"]
+    assert broker.resolve(caller.request.tool_context) is None
 
 
 def test_v2_route_fails_closed_on_wrong_world_output_binding() -> None:
