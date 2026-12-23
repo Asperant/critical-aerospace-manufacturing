@@ -39,6 +39,7 @@
     "huggingface_hub",
     "jsonschema",
     "jwt",
+    "nats",
     "psycopg",
     "pypdf",
     "qdrant_client",
@@ -51,7 +52,8 @@
     "sentence_transformers": "WP-RAG-002: pinned BAAI/bge-m3 dense CPU encoding only; no provider call, tool dispatch, or protected action capability.",
     "torch": "WP-RAG-002: pinned CPU tensor runtime for BAAI/bge-m3 embeddings; bounded threads/batches and no model-facing tool or protected action capability.",
     "fastapi": "CHG-107 / WP-AI-006: HTTP application boundary for the fixed deterministic SIGNAL_TRIAGE invocation only; no dynamic code, shell, provider, or mutation endpoint.",
-    "jwt": "CHG-107 / WP-AI-006: transitively used by cap-service-auth to verify the Keycloak service JWT; no signing credential or token issuance is present in the AI application."
+    "jwt": "CHG-107 / WP-AI-006: transitively used by cap-service-auth to verify the Keycloak service JWT; no signing credential or token issuance is present in the AI application.",
+    "nats": "WP-ML-005: dedicated JetStream prediction publisher using the cap-ai-predictions user and the fixed AI_PREDICTIONS stream / ai.prediction.v1 subject; no stream-management calls or model-facing tool capability."
   },
   "sql_boundaries": {
     "cap_rag_corpus_registry.registry": {
