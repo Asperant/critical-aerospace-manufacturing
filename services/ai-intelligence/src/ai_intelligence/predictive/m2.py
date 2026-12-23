@@ -298,6 +298,10 @@ class M2SplitManifest:
         }
         if not normalized or any(not key.strip() for key in normalized):
             raise M2DataError("SplitManifest requires non-empty group assignments")
+        if M2Partition.FINAL in normalized.values():
+            raise M2DataError(
+                "FINAL groups cannot be assigned to a development manifest"
+            )
         if self.version == "2" and {"TRAIN", "VALIDATION", "CAL", "TEST"} - {
             p.value for p in normalized.values()
         }:
@@ -355,8 +359,14 @@ class M2Dataset:
                 "simulation time units must be uniform within a DatasetVersion"
             )
         groups = {example.split_group_id for example in examples}
-        if not groups.issubset(self.split_manifest.assignments):
-            raise M2DataError("Lot + SimulationRun group is missing from SplitManifest")
+        if groups != set(self.split_manifest.assignments):
+            raise M2DataError(
+                "SplitManifest assignments must exactly match DatasetVersion groups"
+            )
+        if self.grouping_policy_version != self.split_manifest.grouping_policy_version:
+            raise M2DataError(
+                "DatasetVersion and SplitManifest grouping policies differ"
+            )
         object.__setattr__(self, "examples", examples)
         object.__setattr__(self, "source_export_hashes", source_hashes)
 

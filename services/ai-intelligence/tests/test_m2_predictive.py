@@ -275,6 +275,25 @@ def test_final_partition_is_sealed() -> None:
         dataset.rows(M2Partition.FINAL)
 
 
+def test_development_split_rejects_final_assignment_and_extra_groups() -> None:
+    dataset = _dataset()
+    assignments = dict(dataset.split_manifest.assignments)
+    assignments["unused-lineage-group"] = M2Partition.FINAL
+    with pytest.raises(M2DataError, match="FINAL groups cannot be assigned"):
+        M2SplitManifest.build("split-final", "1", assignments)
+
+    assignments = dict(dataset.split_manifest.assignments)
+    assignments["unused-lineage-group"] = M2Partition.TEST
+    split = M2SplitManifest.build("split-extra", "1", assignments)
+    with pytest.raises(M2DataError, match="assignments must exactly match"):
+        replace(dataset, split_manifest=split)
+
+
+def test_dataset_and_split_manifest_must_bind_the_same_grouping_policy() -> None:
+    with pytest.raises(M2DataError, match="grouping policies differ"):
+        replace(_dataset(), grouping_policy_version="unbound-grouping-policy-v1")
+
+
 def test_baselines_evaluate_with_censoring_and_compare_without_promotion() -> None:
     dataset = _dataset()
     b0 = fit_nominal_remaining_work(dataset)
