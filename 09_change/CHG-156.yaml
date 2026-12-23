@@ -34,14 +34,15 @@ CHG-156:
     - TEST-RAG-INJECTION
     - TEST-RAG-RIGHTS
     - WP-AI-003 authenticated application contract and runtime evidence
+    - evidence/WP-AI-003/COMPONENT-RCA-V2-HTTP-BINDING-2026-12-23.md
   evidence_staleness:
     question_answered: true
     stale: []
     unaffected: [Existing ai.application-invocation.v1 deterministic triage evidence and existing RCA v1/v2 output-contract fixtures]
-    rerun_required: [v2 invocation schema and strict compatibility tests; authenticated runtime binding tests; integrated RAG injection and rights tests after trusted retrieval composition is available]
+    rerun_required: [v2 invocation schema and strict compatibility tests; authenticated v2 application binding tests; integrated RAG injection and rights tests after trusted retrieval composition is available]
   security_authority_impact: Adds a separately versioned authenticated RCA request envelope; it grants no caller evidence authority, tool authorization, approval, canonical mutation, or protected-action execution.
   rollout: Add and publish the v2 schema/registry without changing v1. The AI Intelligence service may expose v2 only with a server-side trusted evidence and rights-bound retrieval composition; Operations BFF must consume the published v2 contract before integration acceptance. C2 validation requires a new ReleaseManifest.
   rollback: Disable the v2 route and return callers to the unchanged v1 triage route; existing v1 durable runs and assessment records remain readable.
-  required_rerun: [Contract registry compatibility and strict schema tests; authenticated application negative tests; integrated prompt-injection and rights-filter tests when production retrieval is composed; new ReleaseManifest before C2 validation]
-  documentation_updates: [09_change/change_requests.csv, packages/contracts/registry/ai.rca-invocation.v2.json, packages/contracts/producer-authorities.json, docs/09_Change_Control_Process.md; update consumer trace after BFF owner publishes its v2 binding]
+  required_rerun: [Contract registry compatibility and strict schema tests; authenticated v2 application negative and output-binding tests; integrated prompt-injection and rights-filter tests when production retrieval is composed; new ReleaseManifest before C2 validation]
+  documentation_updates: [09_change/change_requests.csv, packages/contracts/registry/ai.rca-invocation.v2.json, packages/contracts/producer-authorities.json, docs/09_Change_Control_Process.md, evidence/WP-AI-003/COMPONENT-RCA-V2-HTTP-BINDING-2026-12-23.md; update consumer trace after BFF owner publishes its v2 binding]
   freeze_context: PRE_M6
