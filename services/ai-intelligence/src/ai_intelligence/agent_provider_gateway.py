@@ -1,0 +1,162 @@
+"""Bridge the audited provider gateway to the bounded agent orchestrator."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from decimal import Decimal
+
+from .behavior import AIBehaviorBundle
+from .egress import OutboundPayload
+from .orchestrator import (
+    AgentProvider,
+    ModelUsage,
+    ProviderRequest,
+    ProviderTurn,
+    TerminalOutcome,
+    ToolCallRequest,
+)
+from .provider import (
+    LLMProvider,
+    ProviderCallRequest,
+    ProviderGateway,
+    ProviderInvocation,
+    ProviderUsage,
+)
+
+PayloadBuilder = Callable[[ProviderRequest, int, Decimal, str], OutboundPayload]
+TokenEstimator = Callable[[ProviderRequest], int]
+InvocationSink = Callable[[ProviderInvocation], None]
+
+
+class AgentProviderResponseError(ValueError):
+    """Stable, payload-free error for malformed provider turn output."""
+
+
+@dataclass(frozen=True, slots=True)
+class GatewayAgentProvider(AgentProvider):
+    """Run one agent turn through a version-bound, audited provider gateway.
+
+    Prompt rendering and field-level source/rights attestations are supplied by
+    the trusted application composition. There is no permissive default: a
+    remote call cannot be made without a payload builder, token estimator and
+    invocation recorder.
+    """
+
+    gateway: ProviderGateway
+    llm_provider: LLMProvider
+    behavior_bundle: AIBehaviorBundle
+    build_payload: PayloadBuilder
+    estimate_tokens: TokenEstimator
+    invocation_sink: InvocationSink
+
+    def __post_init__(self) -> None:
+        for name in ("build_payload", "estimate_tokens", "invocation_sink"):
+            if not callable(getattr(self, name)):
+                raise ValueError(f"{name} is required for provider composition")
+        if self.behavior_bundle.provider != self.llm_provider.identity:
+            raise ValueError("provider identity does not match behavior bundle")
+
+    def estimate_input_tokens(self, request: ProviderRequest) -> int:
+        value = self.estimate_tokens(request)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("token estimator must return a non-negative integer")
+        return value
+
+    async def generate(
+        self,
+        request: ProviderRequest,
+        *,
+        max_output_tokens: int,
+        remaining_cost: Decimal,
+        cost_unit: str,
+        timeout_seconds: float,
+    ) -> ProviderTurn:
+        payload = self.build_payload(
+            request, max_output_tokens, remaining_cost, cost_unit
+        )
+        if not isinstance(payload, OutboundPayload):
+            raise ValueError("provider payload builder must return OutboundPayload")
+        invocation = await self.gateway.invoke(
+            ProviderCallRequest(
+                agent_run_id=request.agent_run_id,
+                task_type=request.task_type,
+                payload=payload,
+                timeout_seconds=timeout_seconds,
+            ),
+            self.behavior_bundle,
+            self.llm_provider,
+        )
+        try:
+            self.invocation_sink(invocation)
+        except Exception:
+            raise RuntimeError("PROVIDER_INVOCATION_RECORDING_FAILED") from None
+        raw_usage = invocation.usage
+        if not isinstance(raw_usage, ProviderUsage):
+            raise AgentProviderResponseError("provider usage metadata is missing")
+        return _parse_turn(invocation.raw_output, raw_usage)
+
+
+def _parse_turn(raw_output: str, usage: ProviderUsage) -> ProviderTurn:
+    try:
+        value = json.loads(raw_output)
+    except (TypeError, ValueError):
+        raise AgentProviderResponseError("provider turn is not valid JSON") from None
+    required = {
+        "schema_version",
+        "phase_complete",
+        "tool_calls",
+        "phase_output",
+        "final_output",
+        "requested_outcome",
+    }
+    if (
+        not isinstance(value, dict)
+        or set(value) != required
+        or value.get("schema_version") != "ai.agent-provider-turn.v1"
+        or type(value.get("phase_complete")) is not bool
+        or not isinstance(value.get("tool_calls"), list)
+    ):
+        raise AgentProviderResponseError("provider turn contract is invalid")
+
+    tool_calls: list[ToolCallRequest] = []
+    for call in value["tool_calls"]:
+        if (
+            not isinstance(call, dict)
+            or set(call) != {"tool_id", "input"}
+            or not isinstance(call["tool_id"], str)
+            or not isinstance(call["input"], Mapping)
+        ):
+            raise AgentProviderResponseError("provider tool request is invalid")
+        tool_calls.append(ToolCallRequest(call["tool_id"], dict(call["input"])))
+
+    phase_output = value["phase_output"]
+    final_output = value["final_output"]
+    if phase_output is not None and not isinstance(phase_output, Mapping):
+        raise AgentProviderResponseError("provider phase output is invalid")
+    if final_output is not None and not isinstance(final_output, Mapping):
+        raise AgentProviderResponseError("provider final output is invalid")
+    raw_outcome = value["requested_outcome"]
+    if raw_outcome is None:
+        outcome = None
+    else:
+        try:
+            outcome = TerminalOutcome(raw_outcome)
+        except (TypeError, ValueError):
+            raise AgentProviderResponseError("provider outcome is invalid") from None
+    return ProviderTurn(
+        phase_complete=value["phase_complete"],
+        usage=ModelUsage(
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cost=usage.cost,
+        ),
+        tool_calls=tuple(tool_calls),
+        phase_output=dict(phase_output) if phase_output is not None else None,
+        final_output=dict(final_output) if final_output is not None else None,
+        requested_outcome=outcome,
+    )
+
+
+__all__ = ["AgentProviderResponseError", "GatewayAgentProvider"]

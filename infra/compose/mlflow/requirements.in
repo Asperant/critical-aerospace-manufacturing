@@ -1,4 +1,5 @@
 # WP-CICD-004 — the MLflow tracking server and the two drivers the image needs
+# (psycopg 3: SQLAlchemy 2.1 resolves postgresql:// to the psycopg dialect)
 # (NFR-REP-006, NFR-SEC-002), resolved with their transitive dependencies into
 # requirements.lock, pinned and hashed. The image is built from a current
 # python slim base instead of ghcr.io/mlflow/mlflow, whose OS layer is not
@@ -8,5 +9,5 @@
 #   python3 ci/scripts/check_supply_chain.py locks --write
 #   python3 ci/scripts/check_supply_chain.py locks --check
 mlflow==3.18.2
-psycopg2-binary==2.9.13
+psycopg[binary]==3.3.11
 boto3==1.43.108

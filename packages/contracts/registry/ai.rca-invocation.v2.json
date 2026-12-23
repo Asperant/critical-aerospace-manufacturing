@@ -1,0 +1,41 @@
+{
+  "contract_id": "ai.rca-invocation.v2",
+  "name": "Authenticated bounded RCA application invocation",
+  "contract_type": "QUERY",
+  "version": 2,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": [
+    "Operations BFF",
+    "AI Intelligence RCA application"
+  ],
+  "purpose": "Authenticated, idempotent RCA invocation bound to incident, world and canonical base revision; evidence is resolved by trusted service adapters and current rights-bound retrieval.",
+  "input_schema": {
+    "path": "services/ai-intelligence/contracts/v2/ai.rca-invocation.v2.schema.json",
+    "sha256": "ffed0f1ebc496e737581bd4885f5fdf038f17999e300894924f2e865600752d3"
+  },
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/ai.application-run.v1.schema.json",
+    "sha256": "2a5894f37229fe1a7b65ae572b715f6de35146aefd4d46d2bd1646ba7e319ad8"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/ai.application-run.synthetic.json",
+      "sha256": "ab016c1d7f78a5af183bda97b7de575371fbb4e0b459b38ab833419e54a78658"
+    }
+  ],
+  "authority_level": "Authenticated RCA invocation with server-resolved evidence only; READ/SIMULATE/PROPOSE boundary, with no approval, canonical mutation or protected-action execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal operational invocation metadata; request contains no credentials, raw operational evidence, hidden Oracle state, or caller-authoritative citations",
+  "semantics": {
+    "authentication": "Only cap-operations-bff with the exact ai:agent-run:create service capability may invoke; the separately signed actor assertion remains bound to world, run, branch and correlation.",
+    "binding": "The durable run binds agent_run_id, world_id, run_id, branch_id, correlation_id, incident_id, base_revision and idempotency key.",
+    "retrieval": "The server resolves operational evidence through trusted adapters and documentary evidence through the current rights-bound retrieval profile; caller input is retrieval intent only.",
+    "prompt_injection": "Retrieved content is passed as untrusted document data with instruction_authority NONE and cannot redefine prompts, policy, tools or authorization.",
+    "authority": "RCA output is a proposal/assessment only; no approval, canonical state mutation or protected-action execution is exposed."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

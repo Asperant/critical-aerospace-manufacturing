@@ -250,9 +250,7 @@ def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
         "service_completed_successfully"
     )
     assert worker["depends_on"]["temporal"]["condition"] == "service_healthy"
-    assert worker["depends_on"]["temporal-namespace"]["condition"] == (
-        "service_completed_successfully"
-    )
+    assert worker["depends_on"]["temporal-namespace"]["condition"] == "service_healthy"
     clients = json.loads((HERE / "service_clients.json").read_text("utf-8"))
     scope_names = {scope["name"] for scope in clients["scopes"]}
     assert "automation:workflow-history:read" in scope_names
@@ -693,3 +691,33 @@ def test_bff_accepts_the_ingress_callback_paired_with_its_issuer() -> None:
     (browser,) = (c for c in realm["clients"] if c["clientId"] == "command-center-web")
     assert f"{origin}/v1/session/callback" in browser["redirectUris"]
     assert origin in browser["webOrigins"]
+
+
+def test_mlflow_lock_has_the_driver_sqlalchemy_picks_for_postgresql_urls() -> None:
+    """MLFLOW_BACKEND_STORE_URI is ``postgresql://`` (stack.sh). SQLAlchemy 2.1 maps
+    that scheme to the psycopg (3) dialect, 2.0 to psycopg2; the locked image must
+    carry the driver the locked SQLAlchemy will import, or the server cannot start."""
+    lock = (HERE / "mlflow" / "requirements.lock").read_text(encoding="utf-8")
+    pins = dict(re.findall(r"^([a-z0-9][a-z0-9._-]*)==(\S+)", lock, re.MULTILINE))
+    major, minor = (int(part) for part in pins["sqlalchemy"].split(".")[:2])
+    driver = "psycopg" if (major, minor) >= (2, 1) else "psycopg2-binary"
+    assert (
+        driver in pins
+    ), f"sqlalchemy {pins['sqlalchemy']} needs {driver} in the MLflow lock"
+
+
+def test_long_running_services_are_never_awaited_for_completion() -> None:
+    """A dependency on ``service_completed_successfully`` must name a one-shot job.
+    A service with ``restart`` other than "no" (or a long-lived probe such as
+    temporal-namespace, which ends in ``exec sleep infinity``) never completes, so
+    the dependant would stay Created until the startup timeout."""
+    offenders = []
+    for name, service in SERVICES.items():
+        for dependency, spec in (service.get("depends_on") or {}).items():
+            if spec.get("condition") != "service_completed_successfully":
+                continue
+            target = SERVICES[dependency]
+            command = " ".join(target.get("command") or [])
+            if target.get("restart", "no") != "no" or "sleep infinity" in command:
+                offenders.append(f"{name} -> {dependency}")
+    assert offenders == []
