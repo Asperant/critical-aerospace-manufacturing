@@ -66,7 +66,7 @@ ENV = {
     "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
     "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET": "ai-vision-reader-secret",
-    "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "sim-history-core-lifecycle-secret",
+    "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "synthetic-credential-fixture",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
@@ -368,7 +368,7 @@ def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
         "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "sim-history-core-lifecycle-secret",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "synthetic-credential-fixture",
     }
     with pytest.raises(
         ReconcileError,
@@ -390,7 +390,7 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
         "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "sim-history-core-lifecycle-secret",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "synthetic-credential-fixture",
     }
     with pytest.raises(
         ReconcileError, match="CAP_KEYCLOAK_AI_CLIENT_SECRET is not set"
