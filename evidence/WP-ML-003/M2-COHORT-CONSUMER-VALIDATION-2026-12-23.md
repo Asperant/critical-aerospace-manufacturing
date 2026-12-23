@@ -1,6 +1,7 @@
 # WP-ML-003 M2 cohort consumer validation
 
-Run time: 2026-12-23 02:26 UTC  
+Run time: 2026-12-23 02:26 UTC
+
 Validated source: `main` at `9d0f2838112082bb27d64f06c331e0fcee86bc3d` (merge of PR #659)
 
 ## Input artifact
