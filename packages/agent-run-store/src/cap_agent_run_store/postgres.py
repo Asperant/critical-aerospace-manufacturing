@@ -42,6 +42,7 @@ class PostgresAgentRunStore:
         traceparent: str,
         actor_subject: str,
         actor_roles: tuple[str, ...],
+        policy_version: str = _POLICY_VERSION,
         now: datetime,
     ) -> tuple[AgentRunRecord, bool]:
         async with (
@@ -75,7 +76,7 @@ class PostgresAgentRunStore:
                     traceparent,
                     actor_subject,
                     Jsonb(list(actor_roles)),
-                    _POLICY_VERSION,
+                    policy_version,
                     _TOOLSET_VERSION,
                     Jsonb(["CREATED", "AUTHENTICATED", "CONTEXT_BOUND", "ACCEPTED"]),
                     now,

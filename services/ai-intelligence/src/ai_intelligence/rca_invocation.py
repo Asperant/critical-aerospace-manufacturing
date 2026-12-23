@@ -1,0 +1,110 @@
+"""Trusted composition adapter for authenticated RCA v2 invocations."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from cap_service_auth.actor_context import VerifiedActorContext
+
+from .orchestrator import AgentRunRequest, AgentRunResult
+from .tool_registry import ActorContext, ToolContext, WorldKind
+
+
+class RcaInvocationCaller(Protocol):
+    """The server-bound retrieval caller used by the authenticated route."""
+
+    async def execute(
+        self, request: AgentRunRequest, *, retrieval_query: str
+    ) -> AgentRunResult: ...
+
+
+class OperationalContextSource(Protocol):
+    """Trusted service adapters that resolve operational facts for one request."""
+
+    def __call__(
+        self, body: Mapping[str, Any], actor: VerifiedActorContext
+    ) -> Mapping[str, Any]: ...
+
+
+class WorldKindResolver(Protocol):
+    def __call__(self, actor: VerifiedActorContext) -> WorldKind: ...
+
+
+@dataclass(frozen=True, slots=True)
+class BoundRcaInvocationHandler:
+    """Bind verified HTTP context to the server-owned RCA caller."""
+
+    caller: RcaInvocationCaller
+    resolve_operational_context: OperationalContextSource
+    resolve_world_kind: WorldKindResolver
+    allowed_tool_ids: frozenset[str]
+
+    async def execute(
+        self,
+        body: Mapping[str, Any],
+        *,
+        actor: VerifiedActorContext,
+        traceparent: str,
+        causation_id: str | None,
+    ) -> AgentRunResult:
+        del traceparent, causation_id  # HTTP middleware and durable store bind these.
+        raw_input = body["input_context"]
+        if not isinstance(raw_input, Mapping):
+            raise ValueError("RCA_INPUT_CONTEXT_INVALID")
+        incident_id = raw_input.get("incident_id")
+        base_revision = raw_input.get("base_revision")
+        retrieval_query = raw_input.get("retrieval_query")
+        if (
+            not isinstance(incident_id, str)
+            or not incident_id.strip()
+            or not isinstance(base_revision, str)
+            or not base_revision.strip()
+            or not isinstance(retrieval_query, str)
+            or not retrieval_query.strip()
+        ):
+            raise ValueError("RCA_INPUT_CONTEXT_INVALID")
+
+        operational = dict(self.resolve_operational_context(body, actor))
+        if "documentary_context" in operational:
+            raise ValueError("RCA_DOCUMENTARY_CONTEXT_IS_SERVER_OWNED")
+        if "incident_id" in operational and operational["incident_id"] != incident_id:
+            raise ValueError("RCA_INCIDENT_BINDING_MISMATCH")
+        if (
+            "base_revision" in operational
+            and operational["base_revision"] != base_revision
+        ):
+            raise ValueError("RCA_REVISION_BINDING_MISMATCH")
+        operational["incident_id"] = incident_id
+        operational["base_revision"] = base_revision
+
+        run_id = str(body["agent_run_id"])
+        request = AgentRunRequest(
+            agent_run_id=run_id,
+            tool_context=ToolContext(
+                world_id=actor.world_id,
+                world_kind=self.resolve_world_kind(actor),
+                task_type="ROOT_CAUSE_ANALYSIS",
+                allowed_tool_ids=self.allowed_tool_ids,
+                actor_context=ActorContext(
+                    initiated_by=f"service:{actor.audience}",
+                    service_identity="cap-ai-intelligence",
+                    delegated_actor=actor.subject,
+                    correlation_id=actor.correlation_id,
+                    agent_run_id=run_id,
+                ),
+            ),
+            input_context=operational,
+        )
+        return await self.caller.execute(
+            request,
+            retrieval_query=retrieval_query,
+        )
+
+
+__all__ = [
+    "BoundRcaInvocationHandler",
+    "OperationalContextSource",
+    "RcaInvocationCaller",
+]
