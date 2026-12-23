@@ -715,6 +715,44 @@
       ]
     },
     {
+      "path": "tools/backup/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-001",
+      "families": [
+        "INSP-REC-BACKUP",
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-DR-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Backup automation and integrity tests (WP-DR-001)"
+        }
+      ]
+    },
+    {
+      "path": "tools/backup/tests/test_backup_real.py",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-001",
+      "families": [
+        "INSP-REC-BACKUP",
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-DR-001-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)"
+        }
+      ]
+    },
+    {
       "path": "packages/artifacts/tests",
       "owner": "Yavuz",
       "work_package": "WP-OBJ-001",
