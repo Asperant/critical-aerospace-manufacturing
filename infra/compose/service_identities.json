@@ -22,7 +22,8 @@
       "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
       "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
       "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
-      "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET"
+      "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
+      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -103,7 +104,8 @@
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
-        "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -308,6 +310,7 @@
     "cap-ai-intelligence": "AI service principal retaining only the separate CHG-100 read-only Twin scheduling snapshot capability; its redundant Core Order Query scope is removed only after cap-ai-core-reader readback.",
     "cap-core-schedule-activation-facts-reader": "Core-only CHG-121 read-only Scheduler candidate, independent Validator evidence and persisted HITL approval fact reader; no approval mutation or execution capability.",
     "cap-operations-bff": "Dedicated Operations BFF service principal for CHG-114 read-only core.order-query.v1 and CHG-141 read-only Automation workflow history; no Core mutation, approval, dispatch or protected-action authority.",
-    "cap-ai-vision-reader": "Dedicated CHG-149 AI-to-Vision consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-ai-core-reader, Twin-only cap-ai-intelligence, and Simulator-history cap-simulator-history-vision-reader."
+    "cap-ai-vision-reader": "Dedicated CHG-149 AI-to-Vision consumer identity with only vision:inspection-observation:read at audience vision-service. It is separate from Core-only cap-ai-core-reader, Twin-only cap-ai-intelligence, and Simulator-history cap-simulator-history-vision-reader.",
+    "cap-simulator-history-core-lifecycle-reader": "Dedicated CHG-126 read-only Core lifecycle and committed DispatchLot facts principal; exact core:simulator-history-lifecycle:read scope at manufacturing-core audience, separate credentials, no mutation, approval, Oracle, or Simulator physical-state authority."
   }
 }
