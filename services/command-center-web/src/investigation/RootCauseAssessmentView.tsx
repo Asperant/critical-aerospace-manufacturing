@@ -44,7 +44,7 @@ function EvidenceCard({
         </div>
         <div>
           <dt>Timestamp</dt>
-          <dd>{evidence.timestamp}</dd>
+          <dd>{evidence.timestamp ?? "Not an observation timestamp"}</dd>
         </div>
         <div>
           <dt>Provenance</dt>
@@ -289,6 +289,14 @@ export function RootCauseAssessmentView({
           onOpenEvidence={onOpenEvidence}
         />
       </div>
+
+      {assessment.documentaryEvidence.length > 0 ? (
+        <EvidencePanel
+          title="Documentary references (relevance only)"
+          items={assessment.documentaryEvidence}
+          onOpenEvidence={onOpenEvidence}
+        />
+      ) : null}
 
       <ConflictPanel
         conflicts={assessment.conflicts}

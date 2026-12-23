@@ -350,10 +350,10 @@ class AgentRunApplication:
         if record.state == "ACCEPTED":
             raise AgentRunStoreError("RUN_IN_PROGRESS")
         output = record.output
-        if (
-            isinstance(output, Mapping)
-            and output.get("contract_version") == "ai.root-cause-assessment.v1"
-        ):
+        if isinstance(output, Mapping) and output.get("contract_version") in {
+            "ai.root-cause-assessment.v1",
+            "ai.root-cause-assessment.v2",
+        }:
             try:
                 validate_persisted_assessment_binding(
                     output, expected_world_id=world_id

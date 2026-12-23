@@ -1885,17 +1885,27 @@ and TEST evaluation provenance. Missing CAL assignments fail closed. This
 change defines partition semantics only; it does not create eligible M2/M3 data,
 claim performance, satisfy DEP-074/075, promote models, or mark a WP DONE.
 
-## CHG-135 — proposed documentary EvidenceRefs in RCA output
+## CHG-135 — approved versioned documentary EvidenceRefs in RCA output
 
-`CHG-135` is a draft proposal to add canonical documentary references to
-`ai.root-cause-assessment.v1`. It is blocked because the current contract
-compatibility gate cannot verify a schema change while the existing v1 schema
-contains unsupported `allOf` and `format` keywords. A separately scoped
-compatibility change is required before the output schema or registry can
-change. WP-RAG-003 therefore implements standalone documentary evidence
-validation against the existing `ai.evidence.v1` contract and does not claim
-that documentary references are accepted by the current RootCauseAssessment
-output. Rights and relevance acceptance for candidate sources remains external.
+`CHG-135` was approved by the authorized project owner on 2026-12-23 after
+WP-TEST-002 added bounded compatibility-gate support for conditional `allOf`
+and the existing `date-time`/`uuid` formats. Contract CI then classified adding
+properties to the strict `ai.root-cause-assessment.v1` schema as
+`BREAKING_CHANGE_REQUIRES_MAJOR`. The owner amended CHG-135 on 2026-12-23 to
+class C2 and authorized `ai.root-cause-assessment.v2`; v1 remains unchanged and
+both majors remain explicitly supported.
+
+WP-RAG-003 adds an optional `documentary_evidence` collection and its separate
+digest only in v2. The operational evidence collection and its existing digest
+semantics remain unchanged. Documentary values must first resolve against the
+exact CorpusVersion, complete canonical DocumentVersion membership, chunk span,
+content digest, and explicitly selected RetrievalProfile identities. They
+remain distinct from operational observations, with `RELEVANCE_ONLY` scoring
+and no manufacturing, quality-disposition, or execution authority. Persisted
+AI/BFF reads validate both RCA versions and their world binding; the Command
+Center may render documentary records separately from operational evidence.
+Candidate source rights/relevance acceptance remains external; no pending
+candidate is approved or ingested by this change.
 
 ## CHG-136 — run-level canonical binding status and synthetic history seed isolation
 
