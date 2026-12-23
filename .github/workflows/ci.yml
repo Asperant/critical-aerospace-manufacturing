@@ -106,6 +106,8 @@ jobs:
           fetch-depth: 0
       - name: Secret scan of all Git history and the tree (WP-SEC-005)
         run: python3 ci/scripts/secret_scan.py --history --rev HEAD --tree
+      - name: No test-auth in the formal composition (WP-SEC-006)
+        run: python3 ci/scripts/check_test_auth.py --compose infra/compose/compose.yaml
       - name: Install pinned uv
         run: pipx install "uv==${UV_VERSION}"
       - name: Sync locked CI toolchain
@@ -534,6 +536,11 @@ jobs:
         run: infra/compose/stack.sh posture
       - name: Platform runtime tests (boundary mode REAL)
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m integration -q -p pytest_quarantine
+      - name: Formal run has zero test-auth uses (WP-SEC-006, NFR-SEC-006)
+        run: |
+          docker compose -f infra/compose/compose.yaml exec -T demo-bff \
+            python -c "import sys, urllib.request; sys.stdout.write(urllib.request.urlopen('http://127.0.0.1:8082/healthz', timeout=5).read().decode())" \
+            | python3 ci/scripts/check_test_auth.py --health - --evidence "${RUNNER_TEMP}/test-auth-usage.json"
       - name: RAG live Qdrant integration tests (WP-RAG-007)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_evaluation.py -m integration -q -p pytest_quarantine
       - name: M1 Simulator history training with real MLflow lineage (WP-ML-001)

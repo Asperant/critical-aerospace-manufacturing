@@ -2498,6 +2498,42 @@
       ]
     },
     {
+      "path": "services/operations-bff/tests/test_bounded_auth.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-006",
+      "families": [
+        "TEST-SEC-TESTAUTH-NEG"
+      ],
+      "test_ids": [
+        "TEST-SEC-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "contract",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Operations BFF v1 contract tests and typing (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_check_test_auth.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-006",
+      "families": [
+        "TEST-SEC-TESTAUTH-NEG"
+      ],
+      "test_ids": [
+        "TEST-SEC-006-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "tools/demo-runtime/tests/test_twin_reader_scope.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-UI-002",
