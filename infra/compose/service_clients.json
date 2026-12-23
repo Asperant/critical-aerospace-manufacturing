@@ -92,6 +92,11 @@
       "name": "simulator:physical-state:read",
       "audience": "manufacturing-simulator",
       "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
+    },
+    {
+      "name": "core:simulator-history-lifecycle:read",
+      "audience": "manufacturing-core",
+      "description": "Read the exact Core lifecycle and committed DispatchLot facts in core.simulator-history-facts.v1 under approved CHG-126"
     }
   ],
   "clients": [
@@ -249,6 +254,19 @@
       "secret_env": "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
       "optional_scopes": [
         "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-simulator-history-core-lifecycle-reader",
+      "name": "CHG-126 read-only Core simulator-history lifecycle and dispatch facts principal",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:simulator-history-lifecycle:read"
       ],
       "excluded_default_scopes": [
         "email",
