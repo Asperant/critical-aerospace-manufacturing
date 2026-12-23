@@ -3286,6 +3286,38 @@
           "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
         }
       ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_audit_reader_grants.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_res_006_rca_vis_baselines.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-RES-006",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
     }
   ]
 }

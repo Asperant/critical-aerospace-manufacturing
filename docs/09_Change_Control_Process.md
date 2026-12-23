@@ -1969,3 +1969,7 @@ required before runtime integration acceptance.
 ## CHG-153 — Core InspectionRequested outbox producer and Vision relay routing
 
 `CHG-153` adds `manufacturing_core.events_inspection_v1` and `manufacturing_core.inspection_request.CoreInspectionRequestProducer` to emit idempotent `InspectionRequested` events into `core.outbox` after verifying canonical `Lot`, `SerializedComponent`, `RouteVisit`, active holds, and non-Oracle `cap.artifact-ref/v1` bindings, along with opt-in `CAP_ENABLE_INSPECTION_RELAY=1` subject routing to `inspection.requested.v1` in `cap_demo_runtime.relay` and the `cap_demo_runtime.vision_inspection_producer` CLI.
+
+## CHG-154 — approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 scoring interfaces
+
+`CHG-154` adds `cap_approval_audit.postgres.grant_approval_audit_reader` (`SELECT`-only on `audit.approval_records`, `audit.approval_consumptions`, `audit.approval_requests` for restricted roles) and adds frozen `DEVELOPMENT`/`CALIBRATION` baseline scoring contracts (`cap.rca-case-set/v1`, `cap.rca-baseline-score/v1`, `cap.vision-baseline-eval/v1`) and deterministic `RCA-B1` / `VIS-F2` evaluators in `research_governance.rca_vision_baselines`.
