@@ -70,3 +70,92 @@ digest; replay holds for the pinned NumPy version only. This is a kernel-local
 projection, not a cross-service standard, snapshot or restore format. The tests
 (`test_serialization.py`, `test_replay.py`, `test_replay_validation.py`) bound this for
 the toy handlers and are not BENCH-SIMVAL-001 or REPRO-NONOWNER-001 evidence.
+
+## Physical facility view (WP-SIM-003)
+
+`OperationalFacility.physical_view(now)` returns an immutable, identity-ordered copy of
+the physical facts the model owns; `now` is the caller's kernel time.
+
+```python
+view = facility.physical_view(kernel.status().now)
+view.lots[0].route_position  # route, route revision, visit, 0-based position, class
+view.equipment[0].operational_state, view.equipment[0].maintenance_activity
+```
+
+`maintenance_activity` is `NONE`, `PLANNED` or `CORRECTIVE`: the service running now.
+It is not Core's `maintenance_state`, and no mapping to it is defined. Health and wear
+are not in the view. There is no simulation run or branch identity, Core aggregate
+identity or revision, or per-equipment revision; consumers must not fill them in.
+`local_revision` is the Simulator's own and `DispatchGate` rejects any other value.
+The view is a local typed value, not a published or event contract.
+
+## Core-bound operational history v3 (WP-SIM-007)
+
+`manufacturing_simulator.history_binding.export_operational_history_v3` only
+binds references when the Simulator event and authenticated Core snapshot carry
+the same world, run, branch, lot, route visit and equipment identities. It
+attaches a serialized component only when the event itself carries that exact
+component identity and Core confirms that it belongs to the same lot. It never
+fans a lot event out to components or infers product family, operation or
+resource identity. Incomplete joins remain `UNBOUND` and are not dataset
+eligibility evidence.
+
+The demo-runtime `CoreIdentitySnapshotHttpSource` sends the versioned Core
+query with a bearer token from the exact `cap-simulator-history` client
+credential provider (CHG-094). `export_history_with_core_snapshots` obtains one
+snapshot for each deterministic world/run/branch context before creating the
+v3 artifact. A Core query failure aborts export; it does not fall back to a
+fixture, direct Core table read or an inferred identity map. The transport
+does not certify freshness or dataset eligibility; those remain consumer-side
+gates.
+
+The Core-bound v3 export CLI is `cap_demo_runtime.core_history_export_cli`. Run it
+from the `demo-simulator-producer` container, which receives only the
+`cap-simulator-history` client credentials and `core:simulator-identity:read`
+capability. Supply an existing canonical Core order ID; the exporter queries Core
+for each exact generated world/run/branch and fails the entire export if any query
+fails. It never substitutes contract-test fixtures or invents Core identities.
+The output is an immutable `events.jsonl` plus a versioned manifest. Consumers must
+still require exact bindings and their own completeness/eligibility checks; an
+`UNBOUND` artifact is not eligible for M2 or M3.
+
+Example after the Simulator producer service is running:
+
+```text
+docker compose exec demo-simulator-producer python -m cap_demo_runtime.core_history_export_cli \
+  --scenario-id synthetic-rework --scenario-version 1.0.0 \
+  --seed-set-id operational-development --seed-set-version 1.0.0 \
+  --core-order-id "$CORE_ORDER_ID" --branch-id PRIMARY \
+  --output-dir /tmp/sim007-core-history-v3
+```
+
+The command creates the export inside that container's temporary filesystem. Copy
+an artifact to an approved evidence destination only after verifying its manifest,
+contract, exact canonical references and dataset eligibility; do not commit generated
+datasets to Git.
+
+## Model observation context (WP-SIM-006, CHG-147)
+
+A facility constructed with an `ObservationScope` numbers what it exposes. Without one
+it behaves as before and `observe` is refused.
+
+```python
+scope = ObservationScope(run_id, PRIMARY_BRANCH)  # both explicit, no default
+facility = OperationalFacility(config, provider=fifo(), observation=scope)
+...
+observation = facility.observe(kernel.status().now, TimeUnit.MICROSECOND)
+observation.observation_sequence, observation.equipment[0].local_revision
+```
+
+- `observation_sequence` orders observations of one world, run and branch, once per
+  applied event that changes what is shown. Reading and hidden health do not advance it.
+- A machine's `local_revision` is compared for equality only.
+- `planned_window_waiting` is a maintenance window that opened while the machine was busy.
+- Observe between events; a call from inside an event is refused.
+- Only `PRIMARY` is accepted. The model keeps no run registry, so the launcher must not
+  reuse a run id. Neither value authenticates or authorizes anything.
+- The Demo Lab (`_simulator_run`, `_quality_simulator`) and `scripts/demo_flow.py`
+  (`_run_simulator`) pass the fresh run id and `PRIMARY` they already create, and already
+  give to `physical_view`, as the scope. `physical_view` itself is unchanged.
+- The observation is a local value, not a registered or event contract. It has no Core
+  identity, revision, `maintenance_state` or timestamp.

@@ -1,0 +1,66 @@
+{
+  "baseline_definition_id": "SCH-B1..SCH-B5",
+  "baseline_definition_version": "1.0.0",
+  "partition": "CALIBRATION",
+  "policies": {
+    "SCH-B1": {
+      "comparator_class": "BC-2 Operational Baseline",
+      "jobs_dispatched": 12,
+      "max_tardiness_ticks": 82,
+      "mean_flow_ticks": 68.583333,
+      "mean_makespan_ticks": 169.0,
+      "mean_tardiness_ticks": 30.833333,
+      "name": "FIFO",
+      "on_time_rate": 0.25,
+      "version": "1.0.0"
+    },
+    "SCH-B2": {
+      "comparator_class": "BC-2 Operational Baseline",
+      "jobs_dispatched": 12,
+      "max_tardiness_ticks": 82,
+      "mean_flow_ticks": 66.083333,
+      "mean_makespan_ticks": 169.0,
+      "mean_tardiness_ticks": 28.416667,
+      "name": "EDD",
+      "on_time_rate": 0.25,
+      "version": "1.0.0"
+    },
+    "SCH-B3": {
+      "comparator_class": "BC-2 Operational Baseline",
+      "jobs_dispatched": 12,
+      "max_tardiness_ticks": 82,
+      "mean_flow_ticks": 66.25,
+      "mean_makespan_ticks": 169.0,
+      "mean_tardiness_ticks": 28.5,
+      "name": "CR",
+      "on_time_rate": 0.25,
+      "version": "1.0.0"
+    },
+    "SCH-B4": {
+      "comparator_class": "BC-2 Operational Baseline",
+      "jobs_dispatched": 12,
+      "max_tardiness_ticks": 82,
+      "mean_flow_ticks": 59.583333,
+      "mean_makespan_ticks": 169.0,
+      "mean_tardiness_ticks": 28.833333,
+      "name": "SPT",
+      "on_time_rate": 0.5,
+      "version": "1.0.0"
+    },
+    "SCH-B5": {
+      "comparator_class": "BC-3 Strong Baseline",
+      "jobs_dispatched": 12,
+      "max_tardiness_ticks": 117,
+      "mean_flow_ticks": 61.916667,
+      "mean_makespan_ticks": 169.0,
+      "mean_tardiness_ticks": 28.083333,
+      "name": "SRPT",
+      "on_time_rate": 0.5,
+      "version": "1.0.0"
+    }
+  },
+  "schema": "cap.baseline-metrics/v1",
+  "seeds_executed": [
+    101
+  ]
+}

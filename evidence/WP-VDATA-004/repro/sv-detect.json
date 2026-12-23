@@ -1,0 +1,29 @@
+{
+ "schema": "vision.reproducibility/v1",
+ "task": "sv-detect",
+ "released_best_sha256": "a93bb3aa6abd5b3566a868d630b03a98a6483e6fd44f298b30af8380a5cb845e",
+ "new_best_sha256": "fab2ac48a5cc8e152ba0d28766c35294e601a01bd46c42a8efdefc8702f3f47c",
+ "tensors": {
+  "count": 499,
+  "same_keys": true,
+  "bitwise_equal": true,
+  "max_abs_diff": 0.0
+ },
+ "curves": {
+  "epochs": [
+   120,
+   120
+  ],
+  "identical_except_wall_time": true
+ },
+ "evaluation": {
+  "released_sha256": "c64029f0876564454c655dfd294d04619b9db57a9f73d6dd12957f5cf4b590f9",
+  "new_sha256": "5a2c3bf99047db36454c7d353f38d3f8d86bc8514829621f0725a32cf3edb000",
+  "compared_metrics": 61,
+  "max_abs_diff": 0.0,
+  "max_abs_diff_metric": "/metrics/calibration_images",
+  "only_in_one": []
+ },
+ "metric_tolerance": 0.01,
+ "verdict": "BITWISE"
+}

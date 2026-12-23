@@ -30,6 +30,22 @@ human review is a new observation with a new `observation_id`, never an edit.
 | `subject.lot_id`, `subject.lot_revision` | `core.order-query.v1` | `Lot.id`, `Lot.revision` |
 | `subject.serialized_component_id`, `subject.serialized_component_revision` | `core.order-query.v1` | `SerializedComponent.id`, `SerializedComponent.revision` (its `lot_id` equals `subject.lot_id`) |
 | `subject.route_visit_id` | `core.order-query.v1` | `RouteVisit.id` |
+
+## Authenticated immutable observation reads (CHG-120)
+
+`vision.inspection-observation-query.v1` exposes one already persisted immutable
+observation through the Vision read boundary. The service requires the dedicated
+`cap-simulator-history-vision-reader` identity, `vision-service` audience and the
+sole `vision:inspection-observation:read` scope. Each read pins observation ID and
+contract revision, component ID/revision, route visit, world, simulation run and
+branch, and returns the Vision pipeline identity with inference start/completion
+times. Image bytes, Oracle state, inspection disposition and labels are excluded.
+
+The v1 observation itself has no operation identity field. M3 therefore obtains the
+operation ID and revision independently from the canonical Core/Simulator
+route-visit history and accepts a join only when the exact route visit and revision
+correspond. Vision does not infer an operation from route ordering, and a missing
+operation binding fails the M3 join.
 | `source_artifact`, `defects[].mask_artifact` | `cap.artifact-ref/v1` | `artifact_id`, `version`, `artifact_type`, `checksum` |
 | `context` | `cap.artifact-ref/v1` | `context.world_id`, `context.simulation_run_id`, `context.branch_id` (`world_id` required) |
 
@@ -79,3 +95,36 @@ broker subject binding, persistence and runtime publication are later WP-VIS-001
 slices. Spatial pattern, embedding and cluster references (WP-VIS-006) and
 human-review observations are not part of v1; they require a governed contract
 change.
+
+# Vision DefectPattern v1 and DefectCluster v1 (IC-VIS-004 / IC-VIS-005)
+
+| Registry field | `vision.defect-pattern.v1` | `vision.defect-cluster.v1` |
+|---|---|---|
+| Event | `DefectPatternDetected.v1` | `DefectClusterUpdated.v1` |
+| Schema / fixtures | `defect-pattern.v1.schema.json`; `defect-pattern.{local-cluster,random,not-evaluated}.json` | `defect-cluster.v1.schema.json`; `defect-cluster.local-cluster.json` |
+| Producer / owner | vision-service only / Selman Özdemir | same |
+| Partition key | `subject.serialized_component_id` | `cluster_id` |
+| Authority | Vision perception evidence only; no excursion, hold, disposition, root cause or acceptance | same |
+| Status | Published by WP-VIS-006 | same |
+
+- A **DefectPattern** is derived from exactly one InspectionObservation v1. Its
+  coordinates are that observation's IMAGE_NORMALIZED frame of one view
+  (`IMAGE_NORMALIZED_SINGLE_VIEW`). v1 does not register several views onto a
+  component model. Subject, context, artifact and pipeline identity are copied
+  unchanged. `pattern_id` derives from the observation id and the
+  SpatialPolicyVersion, so re-analysis is idempotent.
+- The v1 `pattern_class` values are `NO_DEFECT_CANDIDATES`, `RANDOM`,
+  `LOCAL_CLUSTER`, `RING`, `LINEAR_SCRATCH`, `MIXED`, `UNKNOWN_PATTERN` and
+  `NOT_EVALUATED`. 02 marks these names as non-final.
+  - `RANDOM` and `NO_DEFECT_CANDIDATES` are explicit no-structure results.
+  - `NOT_EVALUATED` is never reported as no defect.
+  - `UNKNOWN_PATTERN` and `NOT_EVALUATED` force `review_required`.
+- A **DefectCluster** links patterns of the same structured or unknown class
+  (embedding cosine ≥ policy) within one world and time window. It covers at least
+  two distinct serialized components.
+  - RANDOM and no-defect maps are never clustered.
+  - Each event is the full membership snapshot. `cluster_id` derives from the
+    earliest member and stays stable while the cluster grows.
+- Producer code is `vision_service.spatial`. Parameters live in a
+  SpatialPolicyVersion under `services/vision-service/spatial-policies/`, checked
+  in CI.

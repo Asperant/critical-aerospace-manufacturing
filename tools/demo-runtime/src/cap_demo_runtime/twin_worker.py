@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+import os
+import uuid
 from pathlib import Path
 from typing import Any
 
+import httpx
 import nats
 import psycopg
 from cap_event_consumer.consumer import DeliveryContext
@@ -15,6 +19,12 @@ from nats.errors import TimeoutError as NatsTimeoutError
 from nats.js.api import DeliverPolicy
 from opentelemetry import metrics
 from opentelemetry.metrics import Observation
+from operational_twin.core_facility_snapshot_http import CoreFacilitySnapshotHttpSource
+from operational_twin.facility_snapshot import (
+    FacilitySnapshotError,
+    FacilitySnapshotStore,
+    reconcile_current_facility_snapshot,
+)
 from operational_twin.freshness import ProjectionFreshnessMonitor
 from operational_twin.nats_consumer import build_consumer
 from operational_twin.postgres_projection import PostgresProjectionStore
@@ -22,6 +32,20 @@ from operational_twin.projector import ProjectionState, Projector
 from psycopg.rows import DictRow, dict_row
 
 from .config import Settings
+from .service_auth import twin_core_facility_query_credentials
+
+logger = logging.getLogger("digital-twin-service.facility-snapshot")
+
+
+def _is_current_reconciliation(current: Any, simulator_row: Any) -> bool:
+    return bool(
+        current is not None
+        and current["simulation_run_id"] == simulator_row["simulation_run_id"]
+        and current["projection_status"] == "FRESH"
+        and current["freshness_status"] == "FRESH"
+        and current["completeness_status"] == "COMPLETE"
+        and current["freshness_bound_current"] is True
+    )
 
 
 def _connect(settings: Settings) -> psycopg.Connection[DictRow]:
@@ -38,6 +62,7 @@ async def run() -> None:
         return _connect(settings)
 
     projection_store = PostgresProjectionStore(settings.consumer_scope)
+    facility_store = FacilitySnapshotStore()
     projector = Projector(ProjectionState(settings.world_id, settings.branch_id))
     freshness = ProjectionFreshnessMonitor(
         connect=connect,
@@ -66,6 +91,73 @@ async def run() -> None:
         expected_branch_id=settings.branch_id,
         freshness_is_degraded=freshness.is_degraded,
     )
+
+    core_client = httpx.Client(base_url=settings.core_url, timeout=5.0)
+    core_source = CoreFacilitySnapshotHttpSource(
+        client=core_client,
+        credentials=twin_core_facility_query_credentials(),
+        core_audience="manufacturing-core",
+        allow_private_internal_http=(
+            settings.core_private_internal_http
+            and os.environ.get("CAP_ENVIRONMENT_CLASS") == "DEMO"
+        ),
+    )
+
+    def reconcile_latest_simulator_snapshot() -> None:
+        with connect() as connection:
+            row = connection.execute(
+                "SELECT world_id, simulation_run_id, branch_id, state_revision "
+                "FROM simulator.physical_state_snapshot "
+                "WHERE world_id=%s AND branch_id=%s "
+                "ORDER BY captured_at DESC, simulation_time DESC LIMIT 1",
+                (settings.world_id, settings.branch_id),
+            ).fetchone()
+        if row is None:
+            return
+        with connect() as connection:
+            current = connection.execute(
+                "SELECT simulation_run_id, projection_status, freshness_status, "
+                "completeness_status, "
+                "(document #>> '{freshness,valid_until}')::timestamptz > now() "
+                "AS freshness_bound_current "
+                "FROM twin.facility_snapshot WHERE world_id=%s AND branch_id=%s",
+                (settings.world_id, settings.branch_id),
+            ).fetchone()
+        if _is_current_reconciliation(current, row):
+            return
+        correlation_id = uuid.uuid4().hex
+        try:
+            result = reconcile_current_facility_snapshot(
+                store=facility_store,
+                source=core_source,
+                connect=connect,
+                world_id=row["world_id"],
+                branch_id=row["branch_id"],
+                simulation_run_id=row["simulation_run_id"],
+                correlation_id=correlation_id,
+                causation_id=None,
+                trace_id=correlation_id,
+            )
+            logger.info(
+                "Twin facility snapshot reconciled",
+                extra={
+                    "world_id": row["world_id"],
+                    "simulation_run_id": row["simulation_run_id"],
+                    "simulator_state_revision": row["state_revision"],
+                    "result": result,
+                },
+            )
+        except FacilitySnapshotError as exc:
+            logger.warning(
+                "Twin facility snapshot reconciliation unavailable",
+                extra={
+                    "world_id": row["world_id"],
+                    "simulation_run_id": row["simulation_run_id"],
+                    "simulator_state_revision": row["state_revision"],
+                    "error_code": exc.code,
+                },
+            )
+
     subscription = await JetStreamConsumer.bind(
         js,
         Binding(
@@ -82,6 +174,14 @@ async def run() -> None:
     )
 
     async def observe_freshness() -> None:
+        # A supported operator rebuild may complete in a separate process. Keep
+        # the worker's in-memory health state aligned with the durable projection.
+        with connect() as connection, connection.transaction():
+            projector.state = projection_store.restore_projector(
+                connection,
+                world_id=settings.world_id,
+                branch_id=settings.branch_id,
+            ).state
         if not nc.is_connected:
             await asyncio.to_thread(freshness.observe, connected=False)
             return
@@ -95,10 +195,11 @@ async def run() -> None:
 
     try:
         await observe_freshness()
+        await asyncio.to_thread(reconcile_latest_simulator_snapshot)
         Path("/tmp/cap-demo-twin.ready").touch()
         while True:
             try:
-                await subscription.receive_once(timeout=5)
+                await subscription.receive_once(timeout=0.5)
             except NatsTimeoutError:
                 pass
             except NatsError:
@@ -107,6 +208,7 @@ async def run() -> None:
                     await asyncio.sleep(0.25)
                     continue
                 raise
+            await asyncio.to_thread(reconcile_latest_simulator_snapshot)
             try:
                 await observe_freshness()
             except NatsError:
@@ -118,6 +220,7 @@ async def run() -> None:
     finally:
         await subscription.close()
         await nc.drain()
+        core_client.close()
         telemetry.shutdown()
 
 

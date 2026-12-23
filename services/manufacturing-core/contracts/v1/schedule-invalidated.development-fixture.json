@@ -1,0 +1,27 @@
+{
+  "event_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "producer": "manufacturing-core",
+  "world_id": "world-primary-fixture",
+  "correlation_id": "activation-fixture-correlation",
+  "causation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "trace_id": "trace-fixture-002",
+  "occurred_at": {"clock": "UTC", "value": "2026-12-18T12:01:00Z"},
+  "observed_at": "2026-12-18T12:01:00Z",
+  "entity_refs": [{"entity_type": "Schedule", "id": "schedule-fixture-001", "revision": "revision-fixture-001"}],
+  "event_type": "planning.schedule-invalidated",
+  "schema_version": 1,
+  "payload": {
+    "event_type": "planning.schedule-invalidated",
+    "schema_version": 1,
+    "aggregate_type": "Schedule",
+    "aggregate_id": "schedule-fixture-001",
+    "aggregate_version": 2,
+    "world_id": "world-primary-fixture",
+    "activation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "schedule_id": "schedule-fixture-001",
+    "schedule_revision": "revision-fixture-001",
+    "activated_source_revision": "source-fixture-001",
+    "current_source_revision": "source-fixture-002",
+    "reason": "SOURCE_REVISION_CHANGED"
+  }
+}

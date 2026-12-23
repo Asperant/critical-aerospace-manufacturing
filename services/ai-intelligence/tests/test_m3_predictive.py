@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from ai_intelligence.predictive.m3 import (
@@ -33,6 +34,19 @@ from ai_intelligence.predictive.m3 import (
     fit_machine_recipe_prior,
     fit_route_prior,
 )
+from ai_intelligence.predictive.m3_dataset_artifact import (
+    M3DatasetArtifactError,
+    load_m3_dataset_artifact,
+    serialize_m3_dataset,
+    write_m3_dataset_file,
+)
+from ai_intelligence.predictive.m3_mlflow import M3MlflowError, M3MlflowTracker
+from ai_intelligence.predictive.m3_model_package import (
+    M3ModelPackageError,
+    load_m3_model_package,
+)
+from ai_intelligence.predictive.m3_training import run_m3_training
+from ai_intelligence.predictive.serving import M3PredictionAdapter
 
 FEATURE_NAMES = ("process_deviation", "telemetry_rms", "prior_inspection_count")
 
@@ -171,6 +185,240 @@ def test_upcoming_vision_oracle_scenario_and_future_features_are_rejected() -> N
     ):
         with pytest.raises(M3DataError, match="cannot be M3 features"):
             M3Feature(1.0, 10, origin, "forbidden:source")
+
+
+def test_m3_dataset_artifact_round_trip_preserves_dataset_and_split_lineage() -> None:
+    dataset = _dataset()
+    payload = serialize_m3_dataset(dataset)
+    restored, digest = load_m3_dataset_artifact(payload)
+
+    assert (
+        digest
+        == hashlib.sha256(
+            json.dumps(
+                json.loads(payload)["dataset"],
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode()
+        ).hexdigest()
+    )
+    assert restored.dataset_version == dataset.dataset_version
+    assert restored.defect_taxonomy_version == dataset.defect_taxonomy_version
+    assert (
+        restored.split_manifest.manifest_sha256
+        == dataset.split_manifest.manifest_sha256
+    )
+    assert restored.examples == dataset.examples
+
+
+def test_m3_dataset_artifact_rejects_digest_and_schema_mutations() -> None:
+    payload = json.loads(serialize_m3_dataset(_dataset()))
+    payload["dataset"]["examples"][0]["label"]["source_reference"] = "changed"
+    with pytest.raises(M3DatasetArtifactError, match="digest mismatch"):
+        load_m3_dataset_artifact(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        )
+
+    payload = json.loads(serialize_m3_dataset(_dataset()))
+    payload["dataset"]["unexpected"] = "not allowed"
+    with pytest.raises(M3DatasetArtifactError, match="fields do not match"):
+        load_m3_dataset_artifact(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        )
+
+
+def test_m3_dataset_writer_is_immutable_and_training_packages_all_baselines(
+    tmp_path: Path,
+) -> None:
+    dataset = _dataset()
+    dataset_path = tmp_path / "dataset.json"
+    dataset_sha = write_m3_dataset_file(dataset_path, dataset)
+    with pytest.raises(M3DatasetArtifactError, match="overwrite"):
+        write_m3_dataset_file(dataset_path, dataset)
+
+    restored, loaded_sha = load_m3_dataset_artifact(dataset_path.read_bytes())
+    output_dir = tmp_path / "training-output"
+    report = run_m3_training(
+        restored,
+        output_dir=output_dir,
+        source_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        training_run_id="m3-test-run-001",
+        model_version_prefix="m3-test-v1",
+        calibration_version="m3-test-cal-v1",
+        runtime_environment="pytest-fixture-only",
+        inspection_budget_fraction=0.25,
+        dataset_sha256=loaded_sha,
+    )
+
+    assert loaded_sha == dataset_sha
+    assert set(report["baselines"]) == {algorithm.value for algorithm in M3Algorithm}
+    assert all(
+        result["evaluation_disposition"] == "FIXTURE_OR_NONREPRESENTATIVE_ONLY"
+        for result in report["baselines"].values()
+    )
+    assert report["registry_registration"] == "NOT_ATTEMPTED"
+    assert sorted(path.name for path in output_dir.iterdir()) == [
+        "b0_global_route_defect_prior.model-package.json",
+        "b1_historical_machine_recipe_risk.model-package.json",
+        "b2_logistic_regression.model-package.json",
+        "b3_gradient_boosted_trees.model-package.json",
+        "benchmark.json",
+    ]
+    for result in report["baselines"].values():
+        package_bytes = next(
+            path.read_bytes()
+            for path in output_dir.glob("*.model-package.json")
+            if json.loads(path.read_bytes())["artifact_sha256"]
+            == result["package_sha256"]
+        )
+        loaded = load_m3_model_package(
+            package_bytes,
+            expected_package_sha256=result["package_sha256"],
+            expected_model_version=result["model_version"],
+        )
+        assert loaded.package_sha256 == result["package_sha256"]
+
+
+def test_m3_mlflow_records_lineage_packages_and_metrics_with_mocked_rest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dataset = _dataset()
+    dataset_artifact = serialize_m3_dataset(dataset)
+    _, dataset_sha = load_m3_dataset_artifact(dataset_artifact)
+    output_dir = tmp_path / "m3-run"
+    report = run_m3_training(
+        dataset,
+        output_dir=output_dir,
+        source_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        training_run_id="m3-mlflow-run-001",
+        model_version_prefix="m3-mlflow-fixture-v1",
+        calibration_version="m3-mlflow-cal-v1",
+        runtime_environment="pytest-fixture-only",
+        inspection_budget_fraction=0.25,
+        dataset_sha256=dataset_sha,
+    )
+    package_bytes = tuple(
+        path.read_bytes() for path in sorted(output_dir.glob("*.model-package.json"))
+    )
+    tracker = M3MlflowTracker("http://mlflow.test")
+    requests: list[tuple[str, str, dict[str, object]]] = []
+    artifacts: dict[str, bytes] = {}
+    failed_runs: list[str] = []
+
+    monkeypatch.setattr(tracker, "_experiment_id", lambda _: "m3-experiment-1")
+
+    def fake_json(
+        method: str, path: str, value: dict[str, object]
+    ) -> dict[str, object]:
+        requests.append((method, path, value))
+        if path == "/api/2.0/mlflow/runs/create":
+            return {"run": {"info": {"run_id": "m3-mlflow-run-001"}}}
+        return {}
+
+    def fake_request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, object]:
+        if method == "PUT":
+            artifacts[path] = body or b""
+        if method == "GET":
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker, "_json", fake_json)
+    monkeypatch.setattr(tracker, "_request", fake_request)
+    monkeypatch.setattr(tracker, "fail_run", failed_runs.append)
+
+    experiment_id, run_id = tracker.prepare_m3_run(
+        dataset,
+        experiment_name="m3-fixture-test",
+        model_version="m3-fixture-v1",
+        code_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        dataset_sha256=dataset_sha,
+    )
+    assert (experiment_id, run_id) == ("m3-experiment-1", "m3-mlflow-run-001")
+    create_tags = requests[0][2]["tags"]
+    assert {item["key"]: item["value"] for item in create_tags}[  # type: ignore[index]
+        "cap.split_manifest_sha256"
+    ] == dataset.split_manifest.manifest_sha256
+
+    tracker.log_m3_training(
+        dataset=dataset,
+        report=report,
+        dataset_artifact_bytes=dataset_artifact,
+        package_artifact_bytes=package_bytes,
+        experiment_id=experiment_id,
+        run_id=run_id,
+        model_version_prefix="m3-mlflow-fixture-v1",
+        dataset_sha256=dataset_sha,
+    )
+
+    assert not failed_runs
+    assert any(path.endswith("/m3-dataset-version.json") for path in artifacts)
+    assert any(path.endswith("/m3-split-manifest.json") for path in artifacts)
+    assert sum("/m3-model-package-" in path for path in artifacts) == 4
+    logged_report = json.loads(
+        next(
+            body
+            for path, body in artifacts.items()
+            if path.endswith("m3-training-report.json")
+        )
+    )
+    assert logged_report["mlflow_recording"] == "RECORDED"
+    assert logged_report["promotion_decision"] == "NOT_MADE_BY_TRAINING_OR_EVALUATION"
+    assert logged_report["registry_registration"] == "NOT_ATTEMPTED"
+
+
+def test_m3_mlflow_fails_run_on_artifact_write_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dataset = _dataset()
+    dataset_artifact = serialize_m3_dataset(dataset)
+    _, dataset_sha = load_m3_dataset_artifact(dataset_artifact)
+    output_dir = tmp_path / "m3-run-failing"
+    report = run_m3_training(
+        dataset,
+        output_dir=output_dir,
+        source_revision="72d210938adc69c84e147bf0166f454e5eb882a1",
+        training_run_id="m3-failing-run",
+        model_version_prefix="m3-failing-v1",
+        calibration_version="m3-failing-cal-v1",
+        runtime_environment="pytest-fixture-only",
+        inspection_budget_fraction=0.25,
+        dataset_sha256=dataset_sha,
+    )
+    package_bytes = tuple(
+        path.read_bytes() for path in sorted(output_dir.glob("*.model-package.json"))
+    )
+    tracker = M3MlflowTracker("http://mlflow.test")
+    failed_runs: list[str] = []
+    monkeypatch.setattr(
+        tracker,
+        "_json",
+        lambda method, path, value: {},
+    )
+
+    def fail_artifact_write(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, object]:
+        if method == "PUT":
+            raise M3MlflowError("mock artifact write failed")
+        return {"run": {"info": {"status": "FINISHED"}}}
+
+    monkeypatch.setattr(tracker, "_request", fail_artifact_write)
+    monkeypatch.setattr(tracker, "fail_run", failed_runs.append)
+    with pytest.raises(M3MlflowError, match="mock artifact write failed"):
+        tracker.log_m3_training(
+            dataset=dataset,
+            report=report,
+            dataset_artifact_bytes=dataset_artifact,
+            package_artifact_bytes=package_bytes,
+            experiment_id="m3-experiment-1",
+            run_id="m3-failing-run",
+            model_version_prefix="m3-failing-v1",
+            dataset_sha256=dataset_sha,
+        )
+    assert failed_runs == ["m3-failing-run"]
 
     with pytest.raises(M3DataError, match="newer than the feature cutoff"):
         replace(
@@ -434,4 +682,56 @@ def test_model_package_hash_is_deterministic_and_binds_dataset_and_evaluation() 
     with pytest.raises(M3TrainingError, match="evaluation estimator mismatch"):
         M3ModelPackage.build(
             **{**args, "evaluation": replace(evaluation, estimator_sha256="0" * 64)}
+        )
+
+
+def test_m3_package_load_and_prediction_event_are_digest_and_version_bound() -> None:
+    import jsonschema
+
+    dataset = _dataset()
+    predictor = _b2(dataset)
+    package = M3ModelPackage.build(
+        model_version="m3-serving-fixture-v1",
+        training_run_id="m3-serving-fixture-run",
+        source_revision="d" * 40,
+        runtime_environment="fixture-only deterministic M3 baseline",
+        predictor=predictor,
+        evaluation=evaluate_m3(
+            predictor,
+            dataset,
+            inspection_budget_fraction=0.5,
+        ),
+        dataset=dataset,
+    )
+    loaded = load_m3_model_package(
+        package.to_json().encode(),
+        expected_package_sha256=package.artifact_sha256,
+        expected_model_version=package.model_version,
+    )
+    payload = M3PredictionAdapter(loaded).predict(
+        dataset.rows(M3Partition.TEST)[0].input
+    )
+    schema_path = Path(__file__).parents[1] / "contracts/v1/prediction.v1.schema.json"
+    jsonschema.validate(payload, json.loads(schema_path.read_text()))
+    assert payload["prediction_type"] == "M3"
+    assert payload["target"] == "pre-inspection-quality-risk"
+    assert payload["model_identity"]["model_package_sha256"] == package.artifact_sha256
+
+    tampered_version = package.to_json().replace(
+        package.model_version, "m3-altered-version"
+    )
+    with pytest.raises(M3ModelPackageError, match="model version differs"):
+        load_m3_model_package(
+            tampered_version.encode(),
+            expected_package_sha256=package.artifact_sha256,
+            expected_model_version=package.model_version,
+        )
+    tampered_artifact = package.to_json().replace(
+        "m3-serving-fixture-run", "m3-altered-run"
+    )
+    with pytest.raises(M3ModelPackageError, match="digest mismatch"):
+        load_m3_model_package(
+            tampered_artifact.encode(),
+            expected_package_sha256=package.artifact_sha256,
+            expected_model_version=package.model_version,
         )

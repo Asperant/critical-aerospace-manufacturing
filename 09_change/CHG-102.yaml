@@ -1,0 +1,56 @@
+CHG-102:
+  title: Define immutable bound schedule approval requests
+  trigger: The approved ScheduleActivated chain requires an actual pending human decision bound to the independently validated schedule, world, run, branch, current source revision, policy and expiry, while the canonical ApprovalRequest contract remains unimplemented.
+  reason: Implement the WP-HITL-002 approval binding and material-change invalidation deliverables without assigning approver roles, accepting approvals from untrusted identities or creating activation authority.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-19
+  owner: Asrın
+  application_control_item: WP-HITL-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 cross-owner integration continuation dated 2026-12-19. Repository development approvals remain zero under CHG-018. Product L3 human approval is unchanged and is not supplied by this change record.
+  conditions:
+    - ApprovalRequest material context is immutable after creation and contains exact proposal and schedule revisions, world, run, branch, source revision and digest, policy revision, requester and expiry.
+    - Only one distinct authenticated human with the exact MANUFACTURING_OPERATIONS role may approve this schedule-activation request; self-approval, service principals, AI identities and other roles are rejected.
+    - A material binding change supersedes the request; it never edits the original binding or transfers a decision to a replacement request.
+    - A versioned request model and deterministic binding evaluator are not a durable store or production authenticated API; no runtime approval is accepted until Automation-owned durable workflow storage and authenticated Approval Center read/decision adapters are implemented.
+    - No role is assigned to Selman or any other account by this change. A real human account assignment remains subject to explicit confirmation and canonical Keycloak read-back.
+  scope:
+    - Add the immutable schedule-activation ApprovalRequest v1 model and decision-binding evaluator under WP-HITL-002.
+    - Reject invalid UTC intervals, non-primary world bindings, malformed evidence digests, wrong role, unauthenticated or non-human identities, self-approval, expired decisions and any proposal/schedule/world/run/branch/source/policy mismatch.
+    - Supersede requests when a material field differs from the current trusted binding while retaining the original request context.
+    - Add deterministic positive and negative unit tests for exact binding and material-change behavior.
+  invariants_preserved:
+    - Core remains the only owner of active schedule state and ScheduleActivated events.
+    - Scheduler remains a candidate producer; independent Validator evidence is not approval authority.
+    - L3 HUMAN_REQUIRED, PRIMARY-only activation, exact MANUFACTURING_OPERATIONS role and no-self-approval remain mandatory.
+    - Automation creates and manages ApprovalRequest records; the BFF is a presentation boundary and cannot create or decide requests by itself.
+    - No approval, activation, dispatch, service permission, role assignment or readiness claim is created by the pure contract implementation.
+  affected_requirements: [FR-HITL-003, FR-HITL-004, FR-HITL-005]
+  affected_architecture: [ARCH-HITL-APPROVAL, ARCH-HITL-EXPIRY, ARCH-WORLD-SCOPE, ARCH-AUTO-WORKFLOW]
+  affected_contracts:
+    - id: automation.schedule-activation-approval-request.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation workflow, Operations BFF approval presentation, Core activation facts adapter]
+  affected_work_packages: [WP-HITL-002]
+  affected_dependencies: [DEP-090, DEP-091, DEP-092, DEP-093]
+  affected_evidence:
+    - services/automation/src/automation/approval_request.py
+    - services/automation/tests/test_approval_request.py
+    - services/automation/contracts/v1/
+  evidence_staleness:
+    question_answered: true
+    stale: [No typed immutable schedule-activation ApprovalRequest contract or binding evaluator existed.]
+    unaffected: [CHG-093 activation service scope; CHG-095 Core activation facts and persistence; CHG-101 Automation policy read identity; exact Keycloak human role assignment; Automation durable workflow implementation.]
+    rerun_required: [Approval binding unit and contract tests; authenticated role and self-approval integration tests; durable request persistence and material-change event integration; post-deployment pending-approval read-back.]
+    limitation: This change supplies only a pure request/decision contract and evaluator. It does not create a pending runtime request, persist a decision, configure an approver account or enable schedule activation.
+  security_authority_impact: Adds no identity, scope, role assignment or execution authority.
+  rollout: Consume the versioned model from the Automation-owned durable workflow and Approval Center adapters after their producer implementations exist. Keep Core activation fail-closed until authenticated current facts and a genuine bound human approval are available.
+  rollback: Remove the unused versioned contract and pure evaluator without altering requests or decisions; no production store is created by this change.
+  required_rerun: [Contract registry compatibility, exact binding positive and negative tests, authenticated human role and self-approval integration tests after producer adapters are implemented.]
+  documentation_updates: [09_change/CHG-102.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

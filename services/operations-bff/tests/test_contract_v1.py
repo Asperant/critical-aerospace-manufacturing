@@ -21,9 +21,17 @@ SCHEMA_FILES = (
     "common.schema.json",
     "overview-query.schema.json",
     "facility-state.schema.json",
+    "incident-timeline.schema.json",
     "command.schema.json",
     "stream-message.schema.json",
     "session.schema.json",
+    "approval.schema.json",
+    "approvals-query.schema.json",
+    "approval-detail.schema.json",
+    "approval-decision.schema.json",
+    "approval-decision-receipt.schema.json",
+    "core-order-query-response.v1.schema.json",
+    "ai-agent-run-query.schema.json",
 )
 FRESHNESS_ORDER = {"FRESH": 0, "DEGRADED": 1, "STALE": 2}
 FORBIDDEN_NAME_PARTS = {
@@ -46,6 +54,17 @@ def registry() -> Registry[Any]:
     for name, schema in schemas().items():
         reg = reg.with_resource(
             BASE + name, Resource.from_contents(schema, DRAFT202012)
+        )
+    ai_root = Path(__file__).resolve().parents[2] / "ai-intelligence" / "contracts"
+    ai_schemas = (
+        (ai_root / "v1" / "ai.application-run.v1.schema.json"),
+        (ai_root / "v1" / "root-cause-assessment.v1.schema.json"),
+        (ai_root / "v2" / "root-cause-assessment.v2.schema.json"),
+    )
+    for path in ai_schemas:
+        schema = json.loads(path.read_text("utf-8"))
+        reg = reg.with_resource(
+            schema["$id"], Resource.from_contents(schema, DRAFT202012)
         )
     return reg
 
@@ -153,6 +172,12 @@ def test_openapi_structure() -> None:
     assert set(doc["paths"]) == {
         "/v1/overview",
         "/v1/facility-state",
+        "/v1/ai/agent-runs/{agent_run_id}",
+        "/v1/incidents/timeline",
+        "/v1/core/worlds/{world_id}/orders/{order_id}",
+        "/v1/approvals",
+        "/v1/approvals/{approval_request_id}",
+        "/v1/approvals/{approval_request_id}/decision",
         "/v1/commands",
         "/v1/session",
         "/v1/session/login",
@@ -163,6 +188,12 @@ def test_openapi_structure() -> None:
     assert set(ops) == {
         "getManufacturingOverview",
         "getFacilityState",
+        "readAiAgentRun",
+        "getIncidentTimeline",
+        "getCoreOrderQuery",
+        "listApprovals",
+        "getApproval",
+        "decideApproval",
         "submitCommand",
         "getSession",
         "startLogin",
@@ -176,6 +207,60 @@ def test_openapi_structure() -> None:
         assert kind in ("QUERY", "COMMAND", "SESSION"), operation_id
         assert any(code[0] in "23" for code in op["responses"]), operation_id
     assert "StreamMessage" in doc["components"]["schemas"]
+
+
+def test_agent_run_query_contract_accepts_generic_and_typed_rca_output() -> None:
+    ai_contracts = (
+        Path(__file__).resolve().parents[2] / "ai-intelligence" / "contracts" / "v1"
+    )
+    run = json.loads(
+        (ai_contracts / "ai.application-run.synthetic.json").read_text("utf-8")
+    )
+    validator = validator_for("ai-agent-run-query.schema.json")
+    validator.validate(run)
+
+    assessment = json.loads(
+        (ai_contracts / "root-cause-assessment.insufficient-evidence.json").read_text(
+            "utf-8"
+        )
+    )
+    run["output"] = assessment
+    validator.validate(run)
+    run["output"]["unrecognized"] = True
+    with pytest.raises(ValidationError):
+        validator.validate(run)
+
+    v2_fixture = (
+        Path(__file__).resolve().parents[2]
+        / "ai-intelligence"
+        / "contracts"
+        / "v2"
+        / "root-cause-assessment.insufficient-evidence.v2.json"
+    )
+    run["output"] = json.loads(v2_fixture.read_text("utf-8"))
+    validator.validate(run)
+    run["output"]["documentary_evidence"] = [{"fabricated": True}]
+    with pytest.raises(ValidationError):
+        validator.validate(run)
+
+
+def test_agent_run_query_openapi_binds_cookie_run_branch_and_not_browser_world() -> (
+    None
+):
+    operation = operations()["readAiAgentRun"][2]
+    assert operation["security"] == [{"browserSession": []}]
+    assert [
+        (parameter["name"], parameter["in"], parameter["required"])
+        for parameter in operation["parameters"]
+    ] == [
+        ("agent_run_id", "path", True),
+        ("run_id", "query", True),
+        ("branch_id", "query", True),
+    ]
+    assert operation["responses"]["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "ai-agent-run-query.schema.json"
+    }
+    assert {"400", "401", "403", "404", "409", "503"} <= set(operation["responses"])
 
 
 def test_forbidden_browser_surfaces_are_absent() -> None:
@@ -316,6 +401,8 @@ def test_stream_messages_are_revision_aware_and_resync_via_query() -> None:
 
 PROTECTED = {
     "getManufacturingOverview": False,
+    "readAiAgentRun": False,
+    "getIncidentTimeline": False,
     "submitCommand": True,
     "getSession": False,
     "logout": True,

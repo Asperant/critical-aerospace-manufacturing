@@ -69,3 +69,77 @@ CHG-079,Bind DEP-037 to the merged kernel and replay APIs,C1,CR-1,Batuhan,APPROV
 CHG-080,Freeze CRB-F/CRB-M ReferencePlant and R1-R4 research protocol,C3,CR-4,Asrın,APPROVED,APPROVED,CTRL-DOC-010
 CHG-081,Scope DONE gates to each work package's own accepted delivery,C2,CR-2,Asrın,APPROVED,APPROVED,CTRL-HOST-051
 CHG-082,Audited reconciliation of historically completed work to DONE,C2,CR-2,Asrın,APPROVED,APPROVED,CTRL-HOST-052
+CHG-083,Add the world-scoped canonical facility-state snapshot contract,C3,CR-2,Asrın,APPROVED,APPROVED,WP-CORE-001
+CHG-084,Publish the committed MaterialHoldReleased.v1 fact through Core outbox,C2,CR-2,Asrın,APPROVED,APPROVED,WP-CORE-005
+CHG-085,Apply NFR measurement DoD and define UI state-visibility measurement,C2,CR-2,Asrın,APPROVED,APPROVED,WP-UI-002
+CHG-086,Classify DispatchLot v1 with exact guarded-automation conditions,C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-003
+CHG-087,Approve pinned CPU BGE-M3 dense retrieval profile,C3,CR-3,Asrın,APPROVED,APPROVED,WP-RAG-002
+CHG-088,Correct the DEP-048 producer START predicate,C2,CR-2,Batuhan,APPROVED,APPROVED,WP-SIM-003
+CHG-089,Add canonical lineage to Simulator operational-history exports for ML preparation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-SIM-007
+CHG-090,Govern M1 Simulator-history windows labels and run lineage,C3,CR-3,Asrın,APPROVED,APPROVED,WP-ML-001
+CHG-091,Add bound independent schedule-validation evidence,C1,CR-3,Batuhan,APPROVED,APPROVED,WP-VALID-001
+CHG-092,Bind Simulator training history to canonical Core product and component identities,C3,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-001
+CHG-093,Bind the exact schedule-activation service capability,C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-094,Grant Simulator history read access to the Core identity snapshot,C1,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-095,Add bound Core schedule activation and durable active-schedule facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-003
+CHG-096,Define the Approval Center browser query and decision contracts,C3,CR-4,Asrın,APPROVED,APPROVED,WP-UI-006
+CHG-097,Seed canonical Core identities for the isolated synthetic history scenario,C2,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-001
+CHG-098,Generate versioned history scenarios from authenticated Core snapshots,C2,CR-3,Batuhan,APPROVED,APPROVED,WP-SIM-007
+CHG-099,Generate component-level Simulator history from canonical Core identities,C2,CR-2,Batuhan,APPROVED,APPROVED,WP-SIM-007
+CHG-100,Grant exact AI scheduling-snapshot read access to Digital Twin,C2,CR-2,Asrın,APPROVED,APPROVED,WP-TWIN-003
+CHG-101,Add a resource-scoped read identity for trusted DispatchLot policy context,C3,CR-3,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-102,Define immutable bound schedule approval requests,C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-002
+CHG-103,Bind Core scheduling facts to the durable Twin snapshot producer,C3,CR-3,Asrın,APPROVED,APPROVED,WP-TWIN-003
+CHG-104,Assign serving of promoted Vision ModelPackages to WP-VIS-007,C2,CR-2,Selman,APPROVED,APPROVED,WP-VIS-007
+CHG-105,Govern the WP-VDATA-005 Vision model-selection campaign and a model-agnostic serving runtime,C2,CR-2,Selman,APPROVED,APPROVED,WP-VDATA-005
+CHG-108,Grant Scheduler an exact Twin scheduling snapshot read capability,C3,CR-3,Asrın,APPROVED,APPROVED,WP-SCH-002
+CHG-107,Define authenticated AI invocation and durable approval application boundaries,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AI-006 / WP-HITL-005
+CHG-109,Keep operation identity outside Core dispatch policy facts,C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-003
+CHG-114,Bind authenticated Operations BFF Order Query and HTTP context propagation,C3,CR-3,Asrın,APPROVED,APPROVED,WP-UI-001
+CHG-106,"Restore Plane lifecycle reconciliation under multi-active ownership, durable policy sync, and profile UID resolution",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-110,"Unified acceptance evidence contract v2, scoped fingerprints, post-merge CI evidence automation, and idempotent auto-reconciler",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-111,Permanent disk-backed temporary storage and resource-aware preflight checks,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-112,"Multi-active advisory queue, structured failure telemetry, scoped reconcile stability, projectctl cache, and prepare cwd decoupling",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-113,"Multi-agent execution lease model, per-WP locking, and lease-aware AUTO_NEXT",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-115,Grant cap-ai-intelligence exact read-only Core Order Query access,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
+CHG-116,"Complete end-to-end wiring of durable policy sync, execution leases, locks, telemetry, Acceptance v2 shadow-mode, auto-reconcile, resource preflight, and CHG registry validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-118,Register a dedicated AI Core Order Query reader identity,C2,CR-2,Asrın,APPROVED,APPROVED,WP-AI-003
+CHG-117,Add coordinated heavy-workload admission locking and complete resource preflight integration,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-119,"Harden cross-profile heavy-workload admission locking, post-lock preflight, subprocess lifetime, and crash recovery",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-120,Wire execution leases into auto_next and integrate cap-heavy-run into Compose and ML training entrypoints,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-122,Publish participant-scoped Approval Center listing and exact decision binding,C3,CR-3,Asrın,APPROVED,APPROVED,WP-HITL-005
+CHG-121,"Complete transition.py lease/lock/telemetry wiring, v2 shadow-mode fidelity, durable sync action, and CHG YAML/CSV title validation",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-123,Implement narrowly authorized profile-bound cap-plane-lease interface and NOSETENV lease-token forwarding,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-124,Add unforgeable nested heavy-workload admission deadlock protection and bounded profile cache pruning,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-125,"Operational governance hardening for multi-active health, lease envelope forwarding, policy-sync systemd paths, canonical cap-projectctl, and scoped shadow_v2",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-126,Core simulator-history lifecycle and committed dispatch read,C2,CR-3,Asrın,APPROVED,APPROVED,WP-CORE-005
+CHG-127,Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-128,Remove redundant wp and control push triggers in ci.yml so PRs run a single T1 pipeline,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-129,Add scheduled Plane backup with isolated restore verification and bounded retention,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-130,"Add safe Git worktree GC, NVMe UV_PROJECT_ENVIRONMENT guidance, local env perm check, and projectctl README update",C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-131,"Adopt canonical cap_observability logging, health, tracing, and metrics in manufacturing-simulator and scheduler-service",C2,CR-2,Asrın,APPROVED,APPROVED,WP-OBS-001
+CHG-132,Fix isolated-mode sibling import in scheduled Plane backup runner,C2,CR-2,Asrın,APPROVED,APPROVED,NONE
+CHG-133,Add authenticated paginated Core event history for Twin rebuild,C3,CR-3,Asrın,APPROVED,APPROVED,WP-TWIN-004
+CHG-135,"Add versioned documentary EvidenceRefs to RootCauseAssessment v2",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RAG-003;WP-AI-003;WP-UI-004
+CHG-136,"Fix run-level canonical binding status in history export v3 and isolate synthetic history seed from physical-cut identity binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SIM-007
+CHG-137,"Implement WP-RES-001 experiment runner, ExperimentDefinition, HardwareProfile, and immutable RunManifest binding",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
+CHG-138,"Provision isolated Core, Twin, Vision, and schedule-activation read service identities (WP-SEC-002)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-139,"Add authenticated Vision InspectionObservation read boundary and contract registry entry (WP-VIS-001)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-VIS-001
+CHG-140,"Add versioned Simulator world snapshot/fork isolation (WP-SIM-004) and Scheduler counterfactual evaluation (WP-SCH-006)",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SIM-004,WP-SCH-006"
+CHG-142,"Check capability-scope equality in Keycloak prerequisite read-back (WP-SEC-002)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SEC-002
+CHG-141,"Add domain workflow history and audit projection query boundary (WP-AUTO-006)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-AUTO-006
+CHG-143,"Quote ACTIVE status literal in excluded-lot Core facility binding query (WP-SIM-007)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-SIM-007
+CHG-134,"Separate calibration and validation partitions in predictive ML v2",C3,CR-3,Asrın,APPROVED,APPROVED,WP-ML-006
+CHG-144,"Add WP-RES-001 BaselineRun schema, executable DEV/CAL baseline runners, and DEP-124 BaselineRun evidence",C2,CR-2,Asrın,APPROVED,APPROVED,WP-RES-001
+CHG-145,"Add durable workflow history persistence, Temporal producer binding, and v2 branch isolation (WP-AUTO-006)",C3,CR-3,Asrın,APPROVED,APPROVED,WP-AUTO-006
+CHG-146,"Add actor-bound read-only lookup for persisted AI AgentRuns",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-UI-004"
+CHG-147,Add model-local run identity and observation ordering to the Simulator,C2,CR-2,Batuhan,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,WP-SIM-006
+CHG-148,Version cross-export M2 canonical lineage grouping,C2,CR-3,AsrM-DM-1n,APPROVED,APPROVED,WP-ML-003
+CHG-150,"Add offline synthetic M3 defect taxonomy and traceable labeling pipeline (Decision D)",C2,CR-2,Asrın,APPROVED,APPROVED,WP-ML-004
+CHG-149,"Add dedicated cap-ai-vision-reader service identity and Vision observation query allowlist",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-VIS-001,WP-ML-004"
+CHG-151,"Add independent canonical Core cohort seed and disjoint M2 history exporter",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SIM-007,WP-ML-003"
+CHG-152,"Add Scheduler candidate-generation HTTP runtime service, PostgreSQL persistence, and dispatch-facts API",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-SCH-002,WP-SCH-006"
+CHG-153,"Add Core-owned InspectionRequested outbox producer and relay routing for Vision inspection.requested.v1",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-CORE-005,WP-VIS-001"
+CHG-154,"Add approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 baseline scoring interfaces",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-RES-006,WP-AUTO-006"
+CHG-155,"Define authenticated protected-action initiation handoffs across BFF and Automation",C3,CR-3,Asrın,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,"WP-EVT-002,WP-AUTO-001,WP-AUTO-003,WP-UI-004"
+CHG-156,"Add a versioned authenticated RCA invocation while preserving application invocation v1",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-RAG-004,WP-UI-004"

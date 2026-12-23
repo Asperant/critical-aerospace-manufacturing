@@ -13,16 +13,21 @@ description = "Vision inspection pipeline producing InspectionObservation v1 (WP
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=2,<3",
-  "Pillow>=12,<13",
+  "Pillow>=12,<14",
   "cap-artifacts",
   "cap-event-consumer",
   "cap-observability",
+  "cap-service-auth",
+  "fastapi>=0.142,<1",
   "nats-py>=2.9,<3",
+  "psycopg[binary]>=3.2,<4",
+  "uvicorn[standard]>=0.35,<1",
 ]
 
 [tool.uv.sources]
 cap-observability = { path = "../../packages/observability", editable = true }
 cap-event-consumer = { path = "../../packages/event-consumer", editable = true }
+cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [tool.setuptools.packages.find]
 where = ["src"]

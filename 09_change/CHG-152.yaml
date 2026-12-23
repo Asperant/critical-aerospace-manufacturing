@@ -1,0 +1,33 @@
+CHG-152:
+  title: Add Scheduler candidate-generation HTTP runtime service, PostgreSQL persistence, and dispatch-facts API
+  trigger: Agent 3 reports that manufacturing-scheduler lacks a service entrypoint and runtime producer serving GET /internal/v1/dispatch-facts and candidate RecoveryPlan generation.
+  reason: Deliver the Scheduler service entrypoint (python -m manufacturing_scheduler serve|migrate), least-privilege PG18 scheduler schema, candidate RecoveryPlan generation limited strictly to Validation NOT_RUN / CANDIDATE_ONLY, and authenticated GET /internal/v1/dispatch-facts matching scheduler.dispatch-facts-query.v1 for Automation consumption without mutating Core or Compose topology concurrently.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 02
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-SCH-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by Project Lead External Dependency Resolution Phase II Section 3 dated 2026-12-23; development reviews remain advisory under CHG-018.
+  conditions:
+    - Limit Scheduler authority strictly to candidate RecoveryPlan generation (ValidationStatus.NOT_RUN, authority CANDIDATE_ONLY); preserve independent Validator responsibility and Core schedule activation authority.
+    - Require exact world_id, run_id, branch_id, source_revision, plan_id, plan_digest, and lot_id bindings on candidate persistence and dispatch-fact reads.
+    - Require Keycloak JWT authentication with audience manufacturing-scheduler and exact scope scheduler:dispatch-facts:read on reads and scheduler:candidate:generate on generation.
+    - Preserve Agent 3 primary writer authority over infra/compose/compose.yaml; supply exact runtime entrypoint, migration, and identity specs via integration handoff.
+  affected_requirements: [FR-SCH-002, FR-SCH-004, FR-SCH-006, FR-AUTO-003, FR-SEC-002]
+  affected_architecture: [ARCH-SCH-ENGINE, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: scheduler.dispatch-facts-query.v1
+      compatibility: PRODUCER_IMPLEMENTATION_MATCHING_CONSUMER
+    - id: scheduler.recovery-plan.v1
+      compatibility: EXISTING_PROPOSAL_CONTRACT_PRESERVED
+  affected_work_packages: [WP-SCH-002, WP-SCH-006]
+  security_authority_impact: Candidate-only Scheduler HTTP API with least-privilege PG18 writer/reader roles and audience-bound Keycloak JWT enforcement; cannot certify validation or activate Core schedules.
+  required_verification:
+    - Unit and contract tests verifying RecoveryPlan generation, Validation NOT_RUN invariant, dispatch-facts schema parsing via automation AuthenticatedFactReader, stale snapshot rejection, negative auth rejection, and least-privilege PG18 migration/read-only query.
+    - Strict pyright and ruff verification pass.
+  limitations: Compose service wiring and live Keycloak/PG container deployment remain handed off to Agent 3 under compose.yaml ownership.

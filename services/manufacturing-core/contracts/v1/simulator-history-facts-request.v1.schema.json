@@ -1,0 +1,20 @@
+{
+  "$id": "urn:cap:core:simulator-history-facts-request:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["contract_version", "order_id", "order_revision", "lot_id", "lot_revision", "route_id", "route_revision", "dispatch_id", "world_id", "simulation_run_id", "branch_id"],
+  "properties": {
+    "contract_version": {"const": "core.simulator-history-facts.v1"},
+    "order_id": {"type": "string", "pattern": "^\\S+$"},
+    "order_revision": {"type": "string", "pattern": "^\\S+$"},
+    "lot_id": {"type": "string", "pattern": "^\\S+$"},
+    "lot_revision": {"type": "string", "pattern": "^\\S+$"},
+    "route_id": {"type": "string", "pattern": "^\\S+$"},
+    "route_revision": {"type": "string", "pattern": "^\\S+$"},
+    "dispatch_id": {"type": "string", "pattern": "^\\S+$"},
+    "world_id": {"type": "string", "pattern": "^\\S+$"},
+    "simulation_run_id": {"type": "string", "pattern": "^simrun-sha256:[0-9a-f]{64}$"},
+    "branch_id": {"type": "string", "pattern": "^\\S+$"}
+  },
+  "additionalProperties": false
+}

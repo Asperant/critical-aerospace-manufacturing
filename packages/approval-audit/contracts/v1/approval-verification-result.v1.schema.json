@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://critical-aerospace-manufacturing/contracts/hitl/approval-verification-result.v1.schema.json",
+  "title": "HITL approval verification result",
+  "description": "Verification is read-only and is neither consumption nor command execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "approval_request_id", "approval_record_ids", "binding_sha256", "authenticated_consumer_id", "approver_ids", "policy_version", "expires_at", "verified_at"],
+  "properties": {
+    "schema_version": {"const": "approval-verification-result.v1"},
+    "approval_request_id": {"type": "string", "minLength": 1},
+    "approval_record_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "authenticated_consumer_id": {"type": "string", "minLength": 1},
+    "approver_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+    "policy_version": {"type": "string", "minLength": 1},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "verified_at": {"type": "string", "format": "date-time"}
+  }
+}

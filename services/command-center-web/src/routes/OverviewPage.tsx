@@ -206,7 +206,7 @@ function MetaSummary({
         </div>
         <div className="twin-confidence-copy">
           <span className="field-label">Operator guidance</span>
-          <strong>Live operational state</strong>
+          <strong>Twin-reported operational snapshot</strong>
           <span className="detail-value">
             Technical lineage is available below.
           </span>
@@ -731,7 +731,7 @@ function FacilityStateViewPanel({
             aria-labelledby="facility-state-heading"
           >
             <SectionHeading
-              eyebrow="Live operational state"
+              eyebrow="Twin-reported operational state"
               title="Facility state"
               id="facility-state-heading"
               action={

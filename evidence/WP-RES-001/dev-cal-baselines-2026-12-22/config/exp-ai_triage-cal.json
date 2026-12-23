@@ -1,0 +1,16 @@
+{
+  "dataset_version": "ai-triage-v1",
+  "default_partition": "CALIBRATION",
+  "definition_sha256": "14477884ba9bab28ea2fb0e157e428d398ef352e5c3b9076d9b112f6d0f61999",
+  "environment_manifest_path": "environment-manifest.json",
+  "executor_id": "ai-triage-baseline",
+  "id": "exp-dep124-ai_triage-cal-v1",
+  "lane": "baseline-ai_triage",
+  "protocol_freeze_path": "protocol-ai_triage-cal.json",
+  "release_manifest_path": "release-manifest.json",
+  "scenario_version": "synthetic-triage-cases@1.0.0",
+  "schema": "cap.experiment-definition/v1",
+  "seed_set_path": "seed-set-cal.json",
+  "split_manifest_path": "split-ai_triage.json",
+  "version": "1.0.0"
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cap.invalid/operations-bff/v1/approval-decision.schema.json",
+  "title": "Approval Center decision intent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "decision", "request_revision", "binding_sha256", "expected_revision", "policy_version", "idempotency_key", "reason"],
+  "properties": {
+    "contract_version": {"const": "bff.approval-decision.v1"},
+    "decision": {"enum": ["APPROVE", "REJECT"]},
+    "request_revision": {"const": 1, "description": "Immutable approval request revision; distinct from the target's expected_revision."},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "expected_revision": {"$ref": "common.schema.json#/$defs/OpaqueId", "description": "Exact expected target/Core revision from the approval binding."},
+    "policy_version": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+    "idempotency_key": {"$ref": "common.schema.json#/$defs/OpaqueId"},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 4000}
+  }
+}

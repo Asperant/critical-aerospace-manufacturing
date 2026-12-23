@@ -20,15 +20,24 @@ from .versioning import is_later_major, parse_contract_id
 
 # This is deliberately a bounded subset, not a general JSON Schema implication solver.
 _MAPS = {"properties"}
-_CHILDREN = {"items"}
+_CHILDREN = {"items", "if", "then", "else"}
+_SCHEMA_LISTS = {"allOf"}
+# The current RCA schema uses only these exact, standard instance formats.
+# Other formats stay unverifiable until the contract validator owns their semantics.
+_FORMATS = {"date-time", "uuid"}
 _KEYWORDS = {
     "$schema",
     "$id",
     "type",
     "properties",
     "required",
+    "allOf",
+    "if",
+    "then",
+    "else",
     "additionalProperties",
     "items",
+    "format",
     "enum",
     "const",
     "minimum",
@@ -95,8 +104,17 @@ def _supported(schema: Any, path: str, issues: list[str]) -> None:
     # const/enum constrain the instance type themselves.  Existing v1 event
     # schemas use those valid JSON-Schema forms without repeating `type`; do
     # not make that historical, compatible shape unverifiable.
-    if "type" not in schema and "const" not in schema and "enum" not in schema:
+    if (
+        "type" not in schema
+        and "const" not in schema
+        and "enum" not in schema
+        and not (set(schema) - _ANNOTATIONS)
+    ):
         issues.append(f"{path}: explicit type required")
+    if "format" in schema and (
+        not isinstance(schema["format"], str) or schema["format"] not in _FORMATS
+    ):
+        issues.append(f"{_pointer(path, 'format')}: unsupported format")
     for name in schema.get("required", []):
         if name not in schema.get("properties", {}):
             issues.append(f"{path}: required field lacks a property schema")
@@ -107,6 +125,27 @@ def _supported(schema: Any, path: str, issues: list[str]) -> None:
             _supported(child, _pointer(_pointer(path, key), name), issues)
     for key in _CHILDREN & schema.keys():
         _supported(schema[key], _pointer(path, key), issues)
+    for key in _SCHEMA_LISTS & schema.keys():
+        branches = schema[key]
+        if not isinstance(branches, list):
+            issues.append(f"{_pointer(path, key)}: schema list required")
+            continue
+        for index, child in enumerate(branches):
+            child_path = _pointer(_pointer(path, key), str(index))
+            # Support the RCA schema's conditional conjunctions only. The
+            # resolver also emits allOf for $ref siblings, whose scope remains
+            # intentionally unverifiable here.
+            if not isinstance(child, dict) or not set(child) & {
+                "if",
+                "then",
+                "else",
+            }:
+                issues.append(f"{child_path}: unsupported allOf branch")
+                continue
+            if set(child) - {"if", "then", "else", "title", "description"}:
+                issues.append(f"{child_path}: unsupported conditional conjunction")
+                continue
+            _supported(child, child_path, issues)
 
 
 def _compare(
@@ -155,6 +194,8 @@ def _effective(schema: Any) -> Any:
         result[key] = {name: _effective(child) for name, child in result[key].items()}
     for key in _CHILDREN & result.keys():
         result[key] = _effective(result[key])
+    for key in _SCHEMA_LISTS & result.keys():
+        result[key] = [_effective(child) for child in result[key]]
     branches = result.get("allOf")
     if isinstance(branches, list) and len(branches) == 1:
         child = _effective(branches[0])

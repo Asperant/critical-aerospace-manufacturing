@@ -11,6 +11,15 @@ from .clients import (
     TwinSchedulingSnapshotClient,
     TwinSnapshotReadRequest,
 )
+from .http_clients import (
+    CoreOrderQueryHttpClient,
+    CoreOrderQueryTransportError,
+    M3VisionRouteVisitBinding,
+    TwinSchedulingSnapshotHttpClient,
+    TwinSchedulingSnapshotTransportError,
+    VisionObservationQueryHttpClient,
+    VisionObservationQueryTransportError,
+)
 from .orchestrator import (
     AgentBudgetProfile,
     AgentProvider,
@@ -30,6 +39,12 @@ from .orchestrator import (
     ToolCallRequest,
     ToolCallTrace,
 )
+from .runtime_composition import (
+    AuthenticatedAiToolRuntime,
+    compose_ai_tool_runtime_from_environment,
+    compose_authenticated_ai_tool_runtime,
+)
+from .tool_authorization import RunScopedToolAuthorizer, RunToolGrant
 from .tool_registry import (
     ActorContext,
     ToolContext,
@@ -45,6 +60,7 @@ from .tool_registry import (
 
 __all__ = [
     "ActorContext",
+    "AuthenticatedAiToolRuntime",
     "AgentBudgetProfile",
     "AgentProvider",
     "AgentRunRequest",
@@ -53,7 +69,10 @@ __all__ = [
     "AgentTaskPolicy",
     "BudgetUsage",
     "CoreOrderQueryClient",
+    "CoreOrderQueryHttpClient",
     "CoreOrderReadRequest",
+    "CoreOrderQueryTransportError",
+    "M3VisionRouteVisitBinding",
     "CounterfactualRecoveryRequest",
     "CounterfactualSimulationClient",
     "DeterministicOrchestrator",
@@ -72,8 +91,16 @@ __all__ = [
     "ToolCallRequest",
     "ToolCallTrace",
     "TwinSchedulingSnapshotClient",
+    "TwinSchedulingSnapshotHttpClient",
+    "TwinSchedulingSnapshotTransportError",
+    "VisionObservationQueryHttpClient",
+    "VisionObservationQueryTransportError",
     "TwinSnapshotReadRequest",
     "WorldKind",
+    "compose_authenticated_ai_tool_runtime",
+    "compose_ai_tool_runtime_from_environment",
+    "RunScopedToolAuthorizer",
+    "RunToolGrant",
     "ModelUsage",
     "PhaseArtifact",
     "ProviderRequest",

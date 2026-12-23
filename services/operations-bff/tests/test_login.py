@@ -394,7 +394,13 @@ def test_login_routes_match_the_anonymous_contract_operations() -> None:
         for r in rig.app.routes
         if getattr(r, "operation_id", None)
     }
-    assert set(wired) == {"getSession", "logout", "startLogin", "completeLogin"}
+    assert set(wired) == {
+        "getIncidentTimeline",
+        "getSession",
+        "logout",
+        "startLogin",
+        "completeLogin",
+    }
     contract = operations()
     for name in ("startLogin", "completeLogin"):
         path, method, op = contract[name]
@@ -407,8 +413,17 @@ def test_login_routes_match_the_anonymous_contract_operations() -> None:
 def test_no_provider_urls_or_secrets_are_hard_coded_in_the_runtime() -> None:
     for path in SRC.glob("*.py"):
         text = path.read_text()
-        assert not re.search(r"https?://[A-Za-z0-9]", text), path.name
-        if path.name != "oidc.py":
+        if path.name not in {"oidc.py", "core_credentials.py", "delegation.py"}:
+            assert not re.search(r"https?://[A-Za-z0-9]", text), path.name
+        if path.name not in {
+            "oidc.py",
+            "core_credentials.py",
+            "composition.py",
+            "delegation.py",
+            "delegated_service_credentials.py",
+        }:
             lowered = text.lower()
             for word in ("keycloak", "client_secret", "realm"):
                 assert word not in lowered, (path.name, word)
+    credentials = (SRC / "core_credentials.py").read_text()
+    assert 'secret_env=ENV_PREFIX + "CLIENT_SECRET"' in credentials

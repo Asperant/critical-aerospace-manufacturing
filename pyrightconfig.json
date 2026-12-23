@@ -10,16 +10,51 @@
     "services/automation/src",
     "services/automation/tests"
   ],
-  "exclude": ["**/.venv", "**/__pycache__"],
+  "exclude": [
+    "**/.venv",
+    "**/__pycache__"
+  ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard",
-  "strict": ["ci"],
+  "strict": [
+    "ci"
+  ],
   "reportMissingModuleSource": "none",
   "executionEnvironments": [
-    {"root": "ci", "extraPaths": ["ci", "ci/scripts", "ci/tests", "packages/contracts/src"]},
-    {"root": "tools/trace", "extraPaths": ["tools/trace/src"]},
-    {"root": "tools/release", "extraPaths": ["tools/release/src", "tools/release/tests"]},
-    {"root": "tools/e2e", "extraPaths": ["tools/e2e/src", "tools/e2e/tests", "tools/release/src"]},
+    {
+      "root": "ci",
+      "extraPaths": [
+        "ci",
+        "ci/scripts",
+        "ci/tests",
+        "packages/contracts/src",
+        "tools",
+        "services/automation/src"
+      ]
+    },
+    {
+      "root": "tools/trace",
+      "extraPaths": [
+        "tools/trace/src"
+      ]
+    },
+    {
+      "root": "tools/release",
+      "extraPaths": [
+        "tools/release/src",
+        "tools/release/tests"
+      ]
+    },
+    {
+      "root": "tools/e2e",
+      "extraPaths": [
+        "tools/e2e/src",
+        "tools/e2e/tests",
+        "tools/release/src"
+      ]
+    },
+    {"root": "tools/retention", "extraPaths": ["tools/retention", "packages/observability/src", "packages/artifacts/src"]},
+    {"root": "tools/profiles", "extraPaths": ["tools/profiles", "tools/retention"]},
     {
       "root": "services/manufacturing-simulator",
       "extraPaths": [
@@ -43,18 +78,26 @@
         "services/automation/src",
         "services/automation/tests",
         "packages/contracts/src",
-        "packages/authority-policy/src"
+        "packages/authority-policy/src",
+        "packages/approval-audit/src",
+        "packages/event-consumer/src",
+        "packages/service-auth/src"
       ]
     },
     {
       "root": "tools/demo-runtime",
       "extraPaths": [
         "tools/demo-runtime/src",
+        "services/automation/src",
         "services/operations-bff/src",
         "services/manufacturing-core/src",
         "services/operational-twin/src",
         "packages/contracts/src",
-        "packages/event-consumer/src"
+        "packages/approval-audit/src",
+        "packages/approval-binding/src",
+        "packages/authority-policy/src",
+        "packages/event-consumer/src",
+        "packages/service-auth/src"
       ]
     }
   ]

@@ -38,6 +38,8 @@ from manufacturing_simulator.errors import (
     SimulatorError,
     UnknownEventKindError,
     UnknownStreamError,
+    WorldScopeMismatchError,
+    WorldSnapshotError,
 )
 from manufacturing_simulator.events import (
     EventSpec,
@@ -111,6 +113,19 @@ from manufacturing_simulator.serialization import (
     event_sequence_digest,
     final_state_digest,
     input_digest,
+)
+from manufacturing_simulator.snapshot_fork import (
+    WORLD_SNAPSHOT_SCHEMA,
+    RestoredWorld,
+    WorldSnapshotV1,
+    assert_world_scope,
+    capture_world_snapshot,
+    fork_isolated_world,
+    inject_scoped_event,
+    read_world_snapshot,
+    restore_world_snapshot,
+    verify_world_snapshot,
+    write_world_snapshot,
 )
 
 __all__ = [
@@ -192,7 +207,20 @@ __all__ = [
     "TimeUnit",
     "UnknownEventKindError",
     "UnknownStreamError",
+    "WORLD_SNAPSHOT_SCHEMA",
+    "RestoredWorld",
+    "WorldScopeMismatchError",
+    "WorldSnapshotError",
+    "WorldSnapshotV1",
     "WorldState",
+    "assert_world_scope",
+    "capture_world_snapshot",
+    "fork_isolated_world",
+    "inject_scoped_event",
+    "read_world_snapshot",
+    "restore_world_snapshot",
+    "verify_world_snapshot",
+    "write_world_snapshot",
     "check_determinism",
     "compare",
     "event_sequence_digest",

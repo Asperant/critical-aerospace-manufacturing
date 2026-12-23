@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:scheduling-facts:v1",
+  "title": "Core scheduling facts query result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "world_id", "branch_id", "run_id", "snapshot_revision", "generated_at", "freshness", "valid_until", "lots", "equipment"],
+  "properties": {
+    "contract_version": {"const": "core.scheduling-facts.v1"},
+    "world_id": {"type": "string", "pattern": "^\\S+$"},
+    "branch_id": {"type": "string", "pattern": "^\\S+$"},
+    "run_id": {"type": "string", "pattern": "^\\S+$"},
+    "snapshot_revision": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {"status": {"const": "FRESH"}}
+    },
+    "valid_until": {"type": "string", "format": "date-time"},
+    "lots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "revision", "route_position", "priority", "due_at", "eligible_equipment_ids"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^\\S+$"},
+          "revision": {"type": "string", "pattern": "^\\S+$"},
+          "route_position": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["route_id", "visit_id", "position", "operation_class_id"],
+            "properties": {
+              "route_id": {"type": "string", "pattern": "^\\S+$"},
+              "visit_id": {"type": "string", "pattern": "^\\S+$"},
+              "position": {"type": "integer", "minimum": 0},
+              "operation_class_id": {"type": "string", "pattern": "^\\S+$"}
+            }
+          },
+          "priority": {"type": "integer", "minimum": 0},
+          "due_at": {"type": "string", "format": "date-time"},
+          "eligible_equipment_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^\\S+$"}
+          }
+        }
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "revision"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^\\S+$"},
+          "revision": {"type": "string", "pattern": "^\\S+$"}
+        }
+      }
+    }
+  }
+}

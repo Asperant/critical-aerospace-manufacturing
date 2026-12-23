@@ -1,0 +1,79 @@
+{
+  "$id": "urn:cap:core:simulator-history-facts:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["contract_version", "query_binding", "captured_at", "core_snapshot_digest", "facts"],
+  "properties": {
+    "contract_version": {"const": "core.simulator-history-facts.v1"},
+    "query_binding": {
+      "type": "object",
+      "required": ["contract_version", "order_id", "order_revision", "lot_id", "lot_revision", "route_id", "route_revision", "dispatch_id", "world_id", "simulation_run_id", "branch_id"],
+      "properties": {
+        "contract_version": {"const": "core.simulator-history-facts.v1"},
+        "order_id": {"type": "string", "pattern": "^\\S+$"},
+        "order_revision": {"type": "string", "pattern": "^\\S+$"},
+        "lot_id": {"type": "string", "pattern": "^\\S+$"},
+        "lot_revision": {"type": "string", "pattern": "^\\S+$"},
+        "route_id": {"type": "string", "pattern": "^\\S+$"},
+        "route_revision": {"type": "string", "pattern": "^\\S+$"},
+        "dispatch_id": {"type": "string", "pattern": "^\\S+$"},
+        "world_id": {"type": "string", "pattern": "^\\S+$"},
+        "simulation_run_id": {"type": "string", "pattern": "^simrun-sha256:[0-9a-f]{64}$"},
+        "branch_id": {"type": "string", "pattern": "^\\S+$"}
+      },
+      "additionalProperties": false
+    },
+    "captured_at": {"type": "string", "format": "date-time"},
+    "core_snapshot_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "facts": {
+      "type": "object",
+      "required": ["order", "lot", "route", "dispatch"],
+      "properties": {
+        "order": {"$ref": "#/$defs/identity"},
+        "lot": {
+          "type": "object",
+          "required": ["id", "revision", "lifecycle_state", "execution_state", "held"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^\\S+$"},
+            "revision": {"type": "string", "pattern": "^\\S+$"},
+            "lifecycle_state": {"enum": ["CREATED", "RELEASED", "IN_PRODUCTION", "COMPLETED", "SCRAPPED", "CANCELLED"]},
+            "execution_state": {"enum": ["READY", "QUEUED", "RESERVED", "DISPATCHED", "PROCESSING", "STEP_COMPLETED"]},
+            "held": {"type": "boolean"}
+          },
+          "additionalProperties": false
+        },
+        "route": {"$ref": "#/$defs/identity"},
+        "dispatch": {
+          "type": "object",
+          "required": ["event_id", "event_type", "schema_version", "aggregate_version", "lot_id", "lot_revision", "dispatch_id", "occurred_at"],
+          "properties": {
+            "event_id": {"type": "string", "pattern": "^\\S+$"},
+            "event_type": {"const": "production.lot-dispatch-authorized"},
+            "schema_version": {"const": 1},
+            "aggregate_version": {"type": "integer", "minimum": 1},
+            "lot_id": {"type": "string", "pattern": "^\\S+$"},
+            "lot_revision": {"type": "string", "pattern": "^\\S+$"},
+            "dispatch_id": {"type": "string", "pattern": "^\\S+$"},
+            "occurred_at": {
+              "type": "object",
+              "required": ["clock", "value"],
+              "properties": {"clock": {"const": "UTC"}, "value": {"type": "string", "format": "date-time"}},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "required": ["id", "revision"],
+      "properties": {"id": {"type": "string", "pattern": "^\\S+$"}, "revision": {"type": "string", "pattern": "^\\S+$"}},
+      "additionalProperties": false
+    }
+  }
+}

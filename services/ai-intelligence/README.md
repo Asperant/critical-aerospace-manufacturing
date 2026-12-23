@@ -21,8 +21,52 @@ is outside this boundary. A transport acknowledgement is not a manufacturing
 effect. Each M1/M2/M3 inference and ModelPackage adapter must supply its model
 output and exact input context before the common publisher can emit an event.
 
+`load_m1_model_package` verifies the trusted expected package digest, artifact
+digest, M1 schema version, estimator lineage and calibration binding before it
+reconstructs the calibrated predictor. `M1PredictionAdapter` maps one exact
+target/horizon and caller-supplied revision-bound feature context into the
+common M1 prediction shape. It rejects unknown targets and mismatched
+simulation-run bindings. The adapter does not resolve artifact references or
+choose the trusted package digest; deployment composition supplies those
+inputs, and `PredictionRuntime` plus the event publisher remains the final
+schema and envelope boundary.
+
+`ai_intelligence.predictive.runtime_composition.compose_prediction_runtime`
+is the production wiring point: deployment supplies adapters built from
+digest-verified ModelPackages and an already connected, authorized JetStream
+context. The factory loads the registered `ai.prediction.v1` declaration and
+installs the JetStream event-ID deduplication adapter. Missing model families
+remain unavailable and fail closed. It does not resolve package references,
+select registry stages, create credentials, or infer features from raw events.
+
 The three `prediction.m*.json` registry fixtures are synthetic contract-test
 payloads. They are not model evaluation or factory evidence.
+
+## M2 Simulator v3 export validation (WP-ML-003)
+
+Validate an immutable export without training or rewriting its files:
+
+```bash
+PYTHONPATH=ci:services/ai-intelligence/src uv run --project ci --locked \
+  python services/ai-intelligence/scripts/validate_history_v3_export.py \
+  --export-dir /path/to/export
+```
+
+The JSON summary reports the current v3 schema result, exact manifest and event
+stream SHA-256 values, and each run's scenario, revision, world, run and branch
+bindings. Schema validity and M2 binding readiness are reported separately;
+`--require-m2-bindings` returns a nonzero status when binding gaps remain. This
+command does not assess nominal-work-profile readiness, training eligibility or
+dataset quality, and it does not modify the export.
+
+After a fresh export passes the M2 binding gate and its nominal-work profile
+matches that export's scenario and route revisions, the M2 history runner can
+optionally register its immutable packages as candidate Model Versions in MLflow
+with `--mlflow-register-candidates --mlflow-registry-name-prefix <name>`. This
+requires MLflow tracking to be configured. Registration is opt-in and records
+the exact run, package, dataset, split, export, and profile hashes. It assigns no
+stage or alias, and does not authorize promotion or deployment. Default training
+only logs run lineage and package artifacts.
 
 `ai_intelligence.tool_registry.ToolRegistry` loads the existing versioned
 `ai.tool-interface.v1` contract and binds its exact four tool identities to a
@@ -35,10 +79,24 @@ The model-facing request does not select a backend. The service composition
 layer supplies `ToolClientPorts` implementations for Core order reads, Twin
 scheduling snapshots, counterfactual simulation and AI proposal persistence.
 The ports use typed request dataclasses and preserve `ToolContext` for the
-receiving service's own identity and authorization checks. They deliberately do
-not define HTTP paths or credentials: those producers do not currently expose a
-complete agreed AI-facing transport surface. An unbound port returns
-`DEPENDENCY_UNAVAILABLE` through the registry.
+receiving service's own identity and authorization checks. The authenticated
+Core and Twin HTTP adapters bind the published producer paths and contracts;
+their base URLs and scoped credentials remain explicit runtime inputs. An
+unbound port returns `DEPENDENCY_UNAVAILABLE` through the registry.
+
+`compose_authenticated_ai_tool_runtime` assembles those Core and Twin adapters
+with the fixed catalog. `compose_ai_tool_runtime_from_environment` binds the
+CHG-118 `cap-ai-core-reader` credential and the canonical CHG-100
+`cap-ai-intelligence` Twin credential, and requires explicit Core/Twin service
+URLs. `RunScopedToolAuthorizer` checks a server-derived, expiring grant against
+the exact AgentRun, actor subject, task, world and complete tool allowlist on
+every dispatch. Its grant resolver is an application-owned trusted policy
+store; request and model fields cannot create a grant. Missing, expired,
+unavailable or mismatched grants deny before a service token is requested.
+Simulator and proposal adapters remain optional injected ports. Local tests
+verify assembly and authenticated query transport through mock HTTP transports;
+DEP-067 remains open until exact live service identity grants and authenticated
+integration evidence are available.
 
 The registry does not retry handlers, and applies each catalog timeout. Policy
 errors fail closed. Handler errors are mapped to the declared status set with
@@ -149,3 +207,38 @@ construction of that trusted context, task-policy selection, durable
 checkpointing, task-specific RCA contracts, and AV-SCEN-01 integration remain
 application integration work. This component cannot execute protected
 manufacturing actions; recommendations remain proposals for Automation/HITL.
+
+## BGE-M3 dense retrieval profile
+
+`ai_intelligence.rag.bge_m3.BgeM3DenseEncoder` implements the owner-approved
+OD-RAG-02 initial dense profile. It pins the BAAI/bge-m3 model revision and
+verifies the local weight and tokenizer artifacts before inference. The
+model/profile identity binds that revision, software versions, normalization,
+sequence length, and bounded batch/thread settings. Install its optional
+`rag-bge-m3` dependency set from the locked AI Intelligence project when using
+this encoder; inference runs locally on CPU with batch size 2, two Torch
+threads, and a 512-token maximum.
+
+`QdrantRetriever` combines the existing lexical sparse representation with the
+normalized dense vector using Qdrant-native reciprocal-rank fusion. Retrieval
+still requires the exact `CorpusVersion`, `RetrievalProfile`, and rights/lifecycle
+eligibility policy. The bounded Qdrant smoke is operational evidence only; it
+does not establish relevance quality or acceptance. The approved DEV/CAL
+relevance partition is required for that evaluation, and FINAL remains isolated.
+
+## Prediction publication runtime
+
+`connect_prediction_runtime_from_environment()` opens a JetStream connection
+using the dedicated `cap-ai-predictions` NATS user, then composes the
+`ai.prediction.v1` validator and publisher. Runtime configuration must set
+`CAP_AI_NATS_URL` to a credential-bearing `nats://cap-ai-predictions:<secret>@nats:4222`
+URL without logging its value, `CAP_AI_PREDICTION_STREAM=AI_PREDICTIONS`, and
+`CAP_AI_PREDICTION_SUBJECT=ai.prediction.v1`. The one-shot platform provisioner
+creates the stream before the AI service starts; the publisher does not create
+or mutate streams. The returned `ConnectedPredictionRuntime` owns the NATS
+connection and must be closed with `aclose()` during service shutdown.
+
+Adapters must be built from digest-verified model packages supplied by the
+deployment configuration. This connector neither selects a `latest` model nor
+promotes or deploys a package. Stream acknowledgement records broker acceptance,
+not a canonical manufacturing effect.

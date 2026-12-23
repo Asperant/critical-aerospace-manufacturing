@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic Plane policy freshness check
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

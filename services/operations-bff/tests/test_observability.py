@@ -190,6 +190,7 @@ def test_health_surface_needs_no_session_and_makes_no_backend_call() -> None:
     assert checks["login"]["status"] == "UNAVAILABLE"
     assert checks["overview"]["status"] == "READY"
     assert checks["facility_state"]["status"] == "UNAVAILABLE"
+    assert checks["approval_center"]["status"] == "UNAVAILABLE"
     assert rig.core.queries == [] and rig.twin.queries == []
     assert rig.client.post("/healthz").status_code == 405
 
@@ -203,6 +204,8 @@ def test_health_reports_disabled_capabilities_truthfully() -> None:
         "overview": "UNAVAILABLE",
         "facility_state": "UNAVAILABLE",
         "test_auth": "READY",
+        "approval_center": "UNAVAILABLE",
+        "incident_timeline": "UNAVAILABLE",
     }
     bare = Rig(overview=False).client.get("/healthz").json()
     assert {check["name"]: check["status"] for check in bare["checks"]}[

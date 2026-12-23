@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import urllib.parse
 from dataclasses import replace
+from pathlib import Path
+from typing import Any
 
 import pytest
 from ai_intelligence.predictive.m2 import (
@@ -23,6 +27,15 @@ from ai_intelligence.predictive.m2 import (
     fit_historical_route_family_mean,
     fit_nominal_remaining_work,
     fit_ridge_regression,
+)
+from ai_intelligence.predictive.m2_mlflow import M2MlflowError, M2MlflowTracker
+from ai_intelligence.predictive.m2_model_package import (
+    M2ModelPackageError,
+    load_m2_model_package,
+)
+from ai_intelligence.predictive.serving import (
+    M2PredictionAdapter,
+    M2PredictionInput,
 )
 
 
@@ -115,6 +128,116 @@ def _b2_predictor(dataset) -> M2Predictor:
     return M2Predictor(estimator, calibrator)
 
 
+def test_m2_split_v2_keeps_cal_distinct_and_binds_lineage_policy() -> None:
+    assignments = {
+        "m2-lineage-v1:train": M2Partition.TRAIN,
+        "m2-lineage-v1:validation": M2Partition.VALIDATION,
+        "m2-lineage-v1:cal": M2Partition.CAL,
+        "m2-lineage-v1:test": M2Partition.TEST,
+    }
+
+    split = M2SplitManifest.build(
+        "split-v2",
+        "2",
+        assignments,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+
+    assert split.assignments["m2-lineage-v1:validation"] is M2Partition.VALIDATION
+    assert split.assignments["m2-lineage-v1:cal"] is M2Partition.CAL
+    assert split.grouping_policy_version == "m2-canonical-lot-component-lineage-v1"
+    assert (
+        split.manifest_sha256
+        != hashlib.sha256(
+            json.dumps(
+                {key: value.value for key, value in sorted(assignments.items())},
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+    )
+    with pytest.raises(M2DataError, match="canonical lot/component lineage"):
+        M2SplitManifest.build("bad-v2", "2", assignments)
+
+
+def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
+    packages: list[M2ModelPackage] = []
+    for estimator in (
+        fit_nominal_remaining_work(dataset),
+        fit_historical_route_family_mean(dataset),
+    ):
+        calibrator = M2IntervalCalibrator.fit(
+            estimator,
+            dataset,
+            coverage_level=0.8,
+            version=f"{estimator.algorithm.value.lower()}-cal-v1",
+        )
+        predictor = M2Predictor(estimator, calibrator)
+        packages.append(
+            M2ModelPackage(
+                model_version=f"{estimator.algorithm.value.lower()}-v1",
+                training_run_id=run_id,
+                source_revision="abc123",
+                runtime_environment="test-runtime",
+                random_seed=None,
+                predictor=predictor,
+                label_definition_version=dataset.target.label_definition_version,
+                evaluation=evaluate_m2(predictor, dataset),
+                artifact_format_version=(
+                    "m2-model-package-v2"
+                    if calibrator.calibration_protocol_version
+                    == "disjoint-calibration-v2"
+                    else "m2-model-package-v1"
+                ),
+            )
+        )
+    return tuple(packages)
+
+
+def test_m2_package_load_and_prediction_event_are_digest_bound() -> None:
+    import jsonschema
+
+    dataset = _dataset()
+    original = _mlflow_packages(dataset, "m2-serving-run")[0]
+    loaded = load_m2_model_package(
+        original.to_json().encode(),
+        expected_package_sha256=original.artifact_sha256,
+    )
+    row = dataset.rows(M2Partition.TEST)[0]
+    inputs = M2PredictionInput(
+        lot_id=row.lot_id,
+        lot_revision="lot-revision-11",
+        world_id="world-m2-test",
+        input_revision="input-revision-17",
+        simulation_run_id=row.simulation_run_id,
+        prediction_time=row.prediction_time,
+        feature_cutoff_time=row.feature_cutoff_time,
+        simulation_time_unit=row.simulation_time_unit,
+        route_position=row.route_position,
+        product_family=row.product_family,
+        nominal_remaining_work=row.nominal_remaining_work,
+        due_date=row.due_date,
+        due_date_known_at=row.due_date_known_at,
+        features=row.features,
+        inference_policy_version="m2-inference-v1",
+        base_twin_revision="twin-revision-5",
+    )
+
+    payload = M2PredictionAdapter(loaded).predict(inputs)
+    schema_path = Path(__file__).parents[1] / "contracts/v1/prediction.v1.schema.json"
+    jsonschema.validate(payload, json.loads(schema_path.read_text()))
+    assert payload["prediction_type"] == "M2"
+    assert payload["model_identity"]["model_package_sha256"] == original.artifact_sha256
+    assert payload["input_context"]["simulation_run_id"] == row.simulation_run_id
+    assert "outcome" not in payload
+
+    with pytest.raises(M2ModelPackageError, match="digest mismatch"):
+        load_m2_model_package(
+            original.to_json().replace(original.model_version, "tampered").encode(),
+            expected_package_sha256=original.artifact_sha256,
+        )
+
+
 def test_point_in_time_and_oracle_features_are_rejected() -> None:
     base = _example("sample", "group", 12, workload=1.0)
     with pytest.raises(M2DataError, match="Oracle"):
@@ -150,6 +273,25 @@ def test_final_partition_is_sealed() -> None:
 
     with pytest.raises(M2FinalPartitionDenied, match="sealed"):
         dataset.rows(M2Partition.FINAL)
+
+
+def test_development_split_rejects_final_assignment_and_extra_groups() -> None:
+    dataset = _dataset()
+    assignments = dict(dataset.split_manifest.assignments)
+    assignments["unused-lineage-group"] = M2Partition.FINAL
+    with pytest.raises(M2DataError, match="FINAL groups cannot be assigned"):
+        M2SplitManifest.build("split-final", "1", assignments)
+
+    assignments = dict(dataset.split_manifest.assignments)
+    assignments["unused-lineage-group"] = M2Partition.TEST
+    split = M2SplitManifest.build("split-extra", "1", assignments)
+    with pytest.raises(M2DataError, match="assignments must exactly match"):
+        replace(dataset, split_manifest=split)
+
+
+def test_dataset_and_split_manifest_must_bind_the_same_grouping_policy() -> None:
+    with pytest.raises(M2DataError, match="grouping policies differ"):
+        replace(_dataset(), grouping_policy_version="unbound-grouping-policy-v1")
 
 
 def test_baselines_evaluate_with_censoring_and_compare_without_promotion() -> None:
@@ -246,3 +388,413 @@ def test_test_partition_outcomes_do_not_change_fitted_model_or_calibration() -> 
         original_calibration.residual_distribution
         == changed_calibration.residual_distribution
     )
+
+
+def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    packages = _mlflow_packages(dataset, "mlflow-run-1")
+    report: dict[str, Any] = {
+        "training_run_id": "mlflow-run-1",
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(b'{"source":"manifest"}').hexdigest(),
+            "event_history_sha256": hashlib.sha256(
+                b'{"event":"history"}\n'
+            ).hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 3, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 3, "mae": 0.5},
+        },
+    }
+    split_artifact = {"sha256": dataset.split_manifest.manifest_sha256}
+    dataset_artifact = {"dataset_version": dataset.dataset_version}
+    calls: list[tuple[str, str, bytes | None]] = []
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        calls.append((method, path, body))
+        if method == "GET" and "/runs/get?" in path:
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    tracker.log_m2_training(
+        dataset=dataset,
+        packages=packages,
+        report=report,
+        dataset_artifact=dataset_artifact,
+        split_artifact=split_artifact,
+        source_manifest_bytes=b'{"source":"manifest"}',
+        source_event_history_bytes=b'{"event":"history"}\n',
+        experiment_id="exp-1",
+        run_id="mlflow-run-1",
+        model_version="m2-fixture-v1",
+    )
+
+    uploaded = {
+        path.rsplit("/", 1)[-1]: body
+        for method, path, body in calls
+        if method == "PUT" and body is not None
+    }
+    assert set(uploaded) == {
+        "m2-dataset.json",
+        "m2-split-manifest.json",
+        "m2-training-report.json",
+        "m2-model-package-b0_nominal_remaining_work.json",
+        "m2-model-package-b1_historical_route_family_mean.json",
+        "source-export-manifest.json",
+        "source-event-history.jsonl",
+    }
+    assert (
+        json.loads(uploaded["m2-training-report.json"])["mlflow_recording"]
+        == "RECORDED"
+    )
+    assert uploaded["source-event-history.jsonl"] == b'{"event":"history"}\n'
+    batch = next(
+        json.loads(body)
+        for method, path, body in calls
+        if method == "POST" and path.endswith("runs/log-batch") and body is not None
+    )
+    params = {item["key"]: item["value"] for item in batch["params"]}
+    assert params["calibration_partition"] == "VALIDATION"
+    metric_keys = {metric["key"] for metric in batch["metrics"]}
+    assert "test/reference/B0/mae" in metric_keys
+    assert "test/candidate/B1/sample_count" in metric_keys
+    assert all(math.isfinite(metric["value"]) for metric in batch["metrics"])
+    assert any(
+        method == "POST" and path.endswith("runs/update") for method, path, _ in calls
+    )
+    assert (
+        len([call for call in calls if call[0] == "GET" and "/runs/get?" in call[1]])
+        == 2
+    )
+
+
+def test_m2_mlflow_records_disjoint_v2_cal_partition(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    legacy = _dataset()
+    cal_rows = (
+        _example("cal-1", "cal-1", 9, workload=1.5),
+        _example("cal-2", "cal-2", 13, workload=3.5),
+    )
+    assignments = dict(legacy.split_manifest.assignments)
+    assignments.update({row.split_group_id: M2Partition.CAL for row in cal_rows})
+    split = M2SplitManifest.build(
+        "split-v2",
+        "2",
+        assignments,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+    dataset = replace(
+        legacy,
+        dataset_version="sim-fixture-v2",
+        split_manifest=split,
+        examples=legacy.examples + cal_rows,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+    run_id = "mlflow-run-v2"
+    packages = _mlflow_packages(dataset, run_id)
+    report: dict[str, Any] = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
+            "event_history_sha256": hashlib.sha256(b"events").hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 1, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 1, "mae": 0.5},
+        },
+    }
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, bytes | None]] = []
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        calls.append((method, path, body))
+        if method == "GET" and "/runs/get?" in path:
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    tracker.log_m2_training(
+        dataset=dataset,
+        packages=packages,
+        report=report,
+        dataset_artifact={"dataset_version": dataset.dataset_version},
+        split_artifact={"sha256": split.manifest_sha256},
+        source_manifest_bytes=b"manifest",
+        source_event_history_bytes=b"events",
+        experiment_id="exp-1",
+        run_id=run_id,
+        model_version="m2-v2",
+    )
+
+    batch = next(
+        json.loads(body)
+        for method, path, body in calls
+        if method == "POST" and path.endswith("runs/log-batch") and body is not None
+    )
+    params = {item["key"]: item["value"] for item in batch["params"]}
+    assert params["calibration_partition"] == "CAL"
+
+
+def test_m2_mlflow_artifact_failure_marks_run_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    run_id = "mlflow-failing-run"
+    manifest_bytes = b'{"source":"manifest"}'
+    event_bytes = b'{"event":"history"}\n'
+    report = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+            "event_history_sha256": hashlib.sha256(event_bytes).hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 3, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 3, "mae": 0.5},
+        },
+    }
+    updates: list[dict[str, Any]] = []
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        if method == "PUT":
+            raise M2MlflowError("MLflow artifact store unavailable")
+        if method == "POST" and path.endswith("runs/update") and body is not None:
+            updates.append(json.loads(body))
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    with pytest.raises(M2MlflowError, match="artifact store unavailable"):
+        tracker.log_m2_training(
+            dataset=dataset,
+            packages=_mlflow_packages(dataset, run_id),
+            report=report,
+            dataset_artifact={"dataset_version": dataset.dataset_version},
+            split_artifact={"sha256": dataset.split_manifest.manifest_sha256},
+            source_manifest_bytes=manifest_bytes,
+            source_event_history_bytes=event_bytes,
+            experiment_id="exp-1",
+            run_id=run_id,
+            model_version="m2-fixture-v1",
+        )
+
+    assert len(updates) == 1
+    assert updates[0]["status"] == "FAILED"
+    assert updates[0]["run_id"] == run_id
+
+
+def test_m2_mlflow_prepares_run_with_immutable_source_tags(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        parsed = json.loads(body) if body is not None else None
+        calls.append((method, path, parsed))
+        if path.startswith("/api/2.0/mlflow/experiments/get-by-name?"):
+            raise M2MlflowError("MLflow resource does not exist (HTTP 404)")
+        if path == "/api/2.0/mlflow/experiments/create":
+            return {"experiment_id": "exp-1"}
+        if path == "/api/2.0/mlflow/runs/create":
+            return {"run": {"info": {"run_id": "mlflow-run-2"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    experiment_id, run_id = tracker.prepare_m2_run(
+        _dataset(),
+        experiment_name="m2-test",
+        user_id="test-user",
+        model_version="m2-fixture-v1",
+        code_revision="abc123",
+        source_manifest_sha256="a" * 64,
+        source_event_sha256="b" * 64,
+        nominal_work_profile_sha256="c" * 64,
+    )
+
+    assert (experiment_id, run_id) == ("exp-1", "mlflow-run-2")
+    payload = next(body for method, path, body in calls if path.endswith("runs/create"))
+    tags = {tag["key"]: tag["value"] for tag in payload["tags"]}
+    assert tags["cap.dataset_version"] == "sim-fixture-v1"
+    assert tags["cap.source_manifest_sha256"] == "a" * 64
+    assert tags["cap.source_event_history_sha256"] == "b" * 64
+    assert tags["cap.nominal_work_profile_sha256"] == "c" * 64
+    assert tags["cap.oracle_data_included"] == "false"
+    assert tags["cap.final_partition_accessed"] == "false"
+    assert payload["user_id"] == "test-user"
+    assert next(
+        body for _, path, body in calls if path.endswith("experiments/create")
+    ) == {"name": "m2-test"}
+
+
+def test_m2_mlflow_registers_candidate_versions_with_exact_lineage_and_no_promotion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Mock only: synthetic package bytes never reach a real registry."""
+    dataset = _dataset()
+    run_id = "m2-registry-fixture-run"
+    packages = _mlflow_packages(dataset, run_id)
+    manifest_bytes = b"mocked-validated-manifest"
+    event_bytes = b"mocked-validated-events\n"
+    profile_bytes = b"mocked-matching-profile"
+    manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
+    event_sha = hashlib.sha256(event_bytes).hexdigest()
+    profile_sha = hashlib.sha256(profile_bytes).hexdigest()
+    report: dict[str, Any] = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "split_manifest_sha256": dataset.split_manifest.manifest_sha256,
+        "m2_binding_ready": True,
+        "m2_binding_gaps": [],
+        "nominal_work_profile_sha256": profile_sha,
+        "source_export": {
+            "manifest_sha256": manifest_sha,
+            "event_history_sha256": event_sha,
+        },
+        "provenance_class": "SYNTHETIC",
+        "oracle_data_included": False,
+        "final_partition_accessed": False,
+        "model_packages": [
+            {
+                "algorithm": package.predictor.estimator.algorithm.value,
+                "model_version": package.model_version,
+                "artifact_sha256": package.artifact_sha256,
+            }
+            for package in packages
+        ],
+    }
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+    created_versions: dict[tuple[str, str], dict[str, Any]] = {}
+    created_models: set[str] = set()
+    uploads: dict[str, bytes] = {}
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        payload = (
+            json.loads(body)
+            if body is not None and content_type == "application/json"
+            else None
+        )
+        calls.append((method, path, payload))
+        if method == "GET" and "/registered-models/get?" in path:
+            name = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["name"][0]
+            if name not in created_models:
+                raise M2MlflowError("MLflow resource does not exist (HTTP 404)")
+            return {"registered_model": {"name": name}}
+        if method == "POST" and path.endswith("/registered-models/create"):
+            assert payload is not None
+            created_models.add(payload["name"])
+            return {"registered_model": {"name": payload["name"]}}
+        if method == "POST" and path.endswith("/model-versions/search"):
+            return {"model_versions": []}
+        if method == "POST" and path.endswith("/model-versions/create"):
+            assert payload is not None
+            version = "1"
+            created_versions[(payload["name"], version)] = {
+                **payload,
+                "version": version,
+                "status": "READY",
+                "current_stage": "None",
+                "aliases": [],
+            }
+            return {"model_version": {"version": version}}
+        if method == "GET" and "/model-versions/get?" in path:
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
+            return {
+                "model_version": created_versions[
+                    (query["name"][0], query["version"][0])
+                ]
+            }
+        if method == "PUT":
+            uploads[path] = body or b""
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    registrations = tracker.register_m2_candidates(
+        packages=packages,
+        report=report,
+        experiment_id="m2-test-experiment",
+        run_id=run_id,
+        registry_name_prefix="m2-candidate-fixture",
+        source_manifest_sha256=manifest_sha,
+        source_event_sha256=event_sha,
+        nominal_work_profile_sha256=profile_sha,
+    )
+
+    assert len(registrations) == len(packages) == 2
+    assert all(item["promotion"] == "NOT_MADE" for item in registrations)
+    assert all(
+        item["stage"] == "NONE" and item["alias"] == "NONE" for item in registrations
+    )
+    version_creates = [
+        payload for _, path, payload in calls if path.endswith("/model-versions/create")
+    ]
+    assert len(version_creates) == 2
+    assert sum(path.endswith("/registered-models/create") for _, path, _ in calls) == 2
+    assert all(
+        "stage" not in payload and "alias" not in payload for payload in version_creates
+    )
+    assert all(
+        "transition-stage" not in path and "aliases" not in path for _, path, _ in calls
+    )
+
+    tracker.record_m2_registry_registration(
+        experiment_id="m2-test-experiment",
+        run_id=run_id,
+        registrations=registrations,
+    )
+    record_bytes = next(
+        value
+        for key, value in uploads.items()
+        if key.endswith("m2-candidate-model-versions.json")
+    )
+    record = json.loads(record_bytes)
+    assert record["registration_mode"] == "OPT_IN_CANDIDATE_ONLY"
+    assert record["promotion"] == "NOT_MADE"
+    assert record["deployment"] == "NOT_MADE"
+
+
+def test_m2_mlflow_refuses_candidate_registration_without_validated_m2_gates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dataset = _dataset()
+    run_id = "m2-registry-ineligible-run"
+    packages = _mlflow_packages(dataset, run_id)
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[str] = []
+    monkeypatch.setattr(
+        tracker._client,
+        "_request",
+        lambda method, path, body=None, *, content_type: calls.append(path) or {},
+    )
+    report = {"training_run_id": run_id, "m2_binding_ready": False}
+    with pytest.raises(M2MlflowError, match="complete Core bindings"):
+        tracker.register_m2_candidates(
+            packages=packages,
+            report=report,
+            experiment_id="m2-test-experiment",
+            run_id=run_id,
+            registry_name_prefix="m2-candidate-fixture",
+            source_manifest_sha256="a" * 64,
+            source_event_sha256="b" * 64,
+            nominal_work_profile_sha256="c" * 64,
+        )
+    assert calls == []

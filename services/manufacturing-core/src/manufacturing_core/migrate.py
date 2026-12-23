@@ -16,13 +16,14 @@ from sqlalchemy.engine import URL
 
 from manufacturing_core.database import connect, require_restricted_role
 
-VERSION = "0007_lot_lineage"
+VERSION = "0012_scheduling_facts"
 REWORK_TABLES = (
     "rework_history",
     "rework_directive",
     "rework_segment",
     "rework_route_visit",
     "rework_execution",
+    "rework_command",
 )
 LINEAGE_TABLES = (
     "lineage_history",
@@ -33,6 +34,7 @@ LINEAGE_TABLES = (
 )
 TABLES = (
     "equipment",
+    "product_family",
     "manufacturing_route",
     "route_visit",
     "production_order",
@@ -109,6 +111,17 @@ def migrate(dsn: str, runtime_role: str) -> bool:
             ("0005_outbox", "migrations/0005_outbox.sql"),
             ("0006_rework_history", "migrations/0006_rework_history.sql"),
             ("0007_lot_lineage", "migrations/0007_lot_lineage.sql"),
+            ("0008_product_family", "migrations/0008_product_family.sql"),
+            ("0009_schedule_activation", "migrations/0009_schedule_activation.sql"),
+            (
+                "0010_material_hold_released_outbox",
+                "migrations/0010_material_hold_released_outbox.sql",
+            ),
+            (
+                "0011_approved_rework_command",
+                "migrations/0011_approved_rework_command.sql",
+            ),
+            ("0012_scheduling_facts", "migrations/0012_scheduling_facts.sql"),
         )
     )
     expected = [

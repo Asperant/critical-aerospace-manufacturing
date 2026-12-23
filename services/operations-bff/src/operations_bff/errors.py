@@ -47,12 +47,52 @@ class Forbidden(BffError):
     error_code = "CSRF_REJECTED"
 
 
+class PermissionDenied(BffError):
+    """Authenticated actor has no read permission for the requested operation."""
+
+    status = 403
+    category = "FORBIDDEN"
+    error_code = "ACTOR_NOT_AUTHORIZED"
+
+
 class BadRequest(BffError):
     """Request breaks the contract: 400."""
 
     status = 400
     category = "VALIDATION_ERROR"
     error_code = "INVALID_REQUEST"
+
+
+class Conflict(BffError):
+    """The exact approval request or decision binding changed or was replayed."""
+
+    status = 409
+    category = "CONFLICT"
+    error_code = "APPROVAL_BINDING_CONFLICT"
+
+
+class NotFound(BffError):
+    """Participant-invisible approval request, deliberately not distinguishable."""
+
+    status = 404
+    category = "NOT_FOUND"
+    error_code = "APPROVAL_NOT_FOUND"
+
+
+class AgentRunNotFound(BffError):
+    """Persisted run is absent or outside the caller's exact context."""
+
+    status = 404
+    category = "NOT_FOUND"
+    error_code = "RESOURCE_NOT_FOUND"
+
+
+class AgentRunInProgress(BffError):
+    """Persisted run exists but has no readable terminal result yet."""
+
+    status = 409
+    category = "CONFLICT"
+    error_code = "RESOURCE_IN_PROGRESS"
 
 
 class AuthorityRejected(BadRequest):

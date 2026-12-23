@@ -1,0 +1,40 @@
+{
+  "contract_id": "core.scheduling-facts.v1",
+  "name": "Core scheduling facts read query",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asr\u0131n D\u00fcndar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "Digital Twin"
+  ],
+  "purpose": "Provide current Core-owned order, lot, route-visit and equipment revisions required to rebuild the immutable SchedulingSnapshot v1.",
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/scheduling-facts.v1.schema.json",
+    "sha256": "f0d277940f65aa2be403cc676fcc54b5a2d9485cc4dce459e63a2561ebb0079a"
+  },
+  "semantics": {
+    "revision": "The result revision is a digest of the exact world/run/branch binding and queried Core entity revisions.",
+    "freshness": "The current Core cut is valid for 30 seconds; callers must also enforce the shorter upstream source validity.",
+    "eligibility": "For a lot's exact current route visit, its route_visit.equipment_id is the complete eligible equipment set by project-owner decision. This is not current availability.",
+    "authority": "Core facts only. Twin-supplied route_visit identity is verified against the lot's canonical order route before use.",
+    "authorization": "Client cap-twin, audience manufacturing-core, exact scope core:scheduling-facts:read, READ_ONLY operation getCoreSchedulingFactsV1 under client_credentials."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  },
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/scheduling-facts-request.v1.schema.json",
+    "sha256": "a2e6d774325ed69622f2fb99a826caefd4dace7c77aad21e0cfb0eef714ab5be"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/scheduling-facts.contract-test.json",
+      "sha256": "9b9ca2a7382b31e80e21f33597258d6a6861cfdf6762a0f9a26fb2fb59c1ae04"
+    }
+  ],
+  "authority_level": "Core domain read; no command, approval or execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal manufacturing planning metadata; no credentials or hidden Simulator Oracle state"
+}

@@ -15,14 +15,17 @@ from ai_intelligence.predictive import (
     M1RiskPredictor,
     M1Target,
     M1TargetKind,
+    M1TrainingError,
     ModelPackageError,
     Partition,
     SplitManifest,
     ThresholdOperator,
     ThresholdRule,
     build_m1_model_package,
+    calibrate_on_cal,
     calibrate_on_validation,
     compare_baselines,
+    evaluate_on_partition,
     evaluate_on_test,
     fit_historical_prior,
     fit_logistic_baseline,
@@ -136,6 +139,38 @@ def test_point_in_time_features_reject_future_and_oracle_inputs() -> None:
             operational_exposure=1.0,
             exposure_unit="fixture-time-unit",
         )
+
+
+def test_v2_calibration_fits_only_cal_and_keeps_validation_separate() -> None:
+    original = _dataset()
+    rows = list(original.examples)
+    rows.extend(
+        [
+            _example("new-validation-0", Partition.VALIDATION, 0.15, False),
+            _example("new-validation-1", Partition.VALIDATION, 0.85, True),
+        ]
+    )
+    assignments = dict(original.split_manifest.assignments)
+    for group, partition in tuple(assignments.items()):
+        if partition is Partition.VALIDATION:
+            assignments[group] = Partition.CAL
+    assignments["group-new-validation-0"] = Partition.VALIDATION
+    assignments["group-new-validation-1"] = Partition.VALIDATION
+    dataset = replace(
+        original,
+        split_manifest=SplitManifest.build("fixture-split-v2", "2", assignments),
+        examples=tuple(rows),
+    )
+    estimator = fit_historical_prior(dataset, TARGET)
+    calibrated = calibrate_on_cal(estimator, dataset, "calibration-v2")
+    assert calibrated.calibrator is not None
+    assert calibrated.calibrator.fit_partition == "CAL"
+    assert (
+        calibrated.calibrator.calibration_protocol_version == "disjoint-calibration-v2"
+    )
+    assert calibrated.calibrator.calibration_group_count == 4
+    with pytest.raises(M1TrainingError, match="requires calibrate_on_cal"):
+        calibrate_on_validation(estimator, dataset, "wrong-validation-calibration")
 
 
 def test_censored_labels_are_not_converted_to_negative_and_events_must_be_future() -> (
@@ -274,6 +309,30 @@ def test_test_evaluation_reports_separate_discrimination_calibration_and_lead_ti
     assert metrics.calibration_error == 0.0
     assert metrics.calibration_curve[0].observed_event_rate == 0.5
     assert metrics.mean_detected_event_lead_time_seconds == 1800.0
+
+
+def test_partition_evaluation_records_validation_and_keeps_final_sealed() -> None:
+    dataset = _dataset(include_final=True)
+    calibrated = calibrate_on_validation(
+        fit_historical_prior(dataset, TARGET), dataset, "calibration-v1"
+    )
+    validation = evaluate_on_partition(
+        calibrated,
+        dataset,
+        partition=Partition.VALIDATION,
+        decision_threshold=0.5,
+        max_false_alarms_per_exposure_unit=0.1,
+    )
+    assert validation.partition is Partition.VALIDATION
+    assert validation.sample_count == 4
+    with pytest.raises(FinalPartitionAccessDenied, match="sealed"):
+        evaluate_on_partition(
+            calibrated,
+            dataset,
+            partition=Partition.FINAL,
+            decision_threshold=0.5,
+            max_false_alarms_per_exposure_unit=0.1,
+        )
 
 
 def test_baseline_comparison_is_descriptive_and_does_not_promote() -> None:

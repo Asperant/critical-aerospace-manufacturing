@@ -267,22 +267,76 @@ def test_non_object_declaration_is_rejected(value: object) -> None:
 def test_repository_registry_loads_and_verifies() -> None:
     registry = Registry.load(REGISTRY_DIR)
     assert registry.contract_ids() == (
+        "ai.application-error.v1",
+        "ai.application-invocation.v1",
+        "ai.evidence.v1",
         "ai.prediction.v1",
+        "ai.rca-invocation.v2",
+        "ai.recommendation.v1",
+        "ai.root-cause-assessment.v1",
+        "ai.root-cause-assessment.v2",
         "ai.tool-interface.v1",
+        "automation.branch-workflow-history.v1",
+        "automation.outcome.v1",
+        "automation.schedule-activation-approval-request.v1",
+        "automation.workflow-history.v1",
+        "automation.workflow-state.v1",
+        "core.event-history.v1",
+        "core.execute-approved-rework-directive.v1",
+        "core.facility-state-query.v1",
+        "core.facility-state-snapshot.v1",
         "core.lot-dispatch-authorized.v1",
         "core.lot-held.v1",
         "core.lot-held.v2",
         "core.lot-operational-semantics.v1",
+        "core.material-hold-released.v1",
         "core.operational-command.v1",
         EXEMPLAR,
+        "core.schedule-activation.v1",
+        "core.schedule-state-event.v1",
+        "core.scheduling-facts.v1",
         "core.scheduling-snapshot.v1",
+        "core.simulator-history-facts.v1",
+        "core.simulator-identity-snapshot.v1",
+        "hitl.approval-decision-command.v1",
+        "hitl.approval-decision.v1",
+        "hitl.approval-request.v1",
+        "hitl.approval-requests.v1",
+        "hitl.approval-verification.v2",
+        "hitl.schedule-approval-decision-query.v1",
         "scheduler.recovery-plan.v1",
+        "scheduler.schedule-validation-evidence.v1",
+        "security.actor-context.v1",
         "simulator.decision-request.v1",
         "simulator.dispatch-intake.v1",
         "simulator.dispatch-outcome.v1",
+        "simulator.operational-history-export.v3",
+        "simulator.physical-facility-state.v1",
+        "vision.defect-cluster.v1",
+        "vision.defect-pattern.v1",
+        "vision.inspection-observation-query.v1",
         "vision.inspection-observation.v1",
     )
     registry.verify(REPO)
+
+
+def test_ai_evidence_declaration_preserves_evidence_and_authority_boundaries() -> None:
+    declaration = Registry.load(REGISTRY_DIR).get("ai.evidence.v1")
+
+    assert declaration.contract_type == "ARTIFACT"
+    assert declaration.canonical_producer == "ai-intelligence"
+    assert declaration.authority_level == (
+        "AI RCA evidence representation only; documentary retrieval is not "
+        "operational truth and no evidence grants canonical manufacturing "
+        "mutation or protected-action execution authority"
+    )
+    assert "cannot be relabeled" in declaration.semantics["evidence_classes"]
+    assert "RELEVANCE_ONLY" in declaration.semantics["documentary_binding"]
+    assert "does not promote" in declaration.semantics["operational_binding"]
+    assert {fixture.path for fixture in declaration.fixtures} == {
+        "services/ai-intelligence/contracts/v1/evidence.documentary.json",
+        "services/ai-intelligence/contracts/v1/evidence.operational.json",
+    }
 
 
 def test_file_name_must_equal_the_contract_id(tmp_path: Path) -> None:

@@ -1,0 +1,278 @@
+{
+  "schema": "cap.keycloak-service-clients/v1",
+  "note": "WP-SEC-002: service principals for service-to-service calls (02: unique service principals; credentials bounded by audience and capability; no universal super-service credential). Each capability is a client scope that puts its name in the token's scope claim and its resource service in aud; it is optional on exactly the clients listed here and on no other client. Secrets come from the platform state credentials, never from this file.",
+  "realm": "cap-platform",
+  "scopes": [
+    {
+      "name": "core:order-query:read",
+      "audience": "manufacturing-core",
+      "description": "Read the canonical Core order closure through core.order-query.v1 under CHG-114 and CHG-118"
+    },
+    {
+      "name": "twin:scheduling-snapshot:read",
+      "audience": "digital-twin-service",
+      "description": "Read the Twin scheduling snapshot under CHG-100"
+    },
+    {
+      "name": "vision:inspection-observation:read",
+      "audience": "vision-service",
+      "description": "Read immutable existing Vision observations for M3 history under CHG-123"
+    },
+    {
+      "name": "automation:workflow-history:read",
+      "audience": "automation-service",
+      "description": "Read persisted Temporal workflow-history projections under CHG-145"
+    },
+    {
+      "name": "core:facility-state:read",
+      "audience": "manufacturing-core",
+      "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
+    },
+    {
+      "name": "core:scheduling-facts:read",
+      "audience": "manufacturing-core",
+      "description": "Read only core.scheduling-facts.v1 under CHG-103"
+    },
+    {
+      "name": "core:event-history:read",
+      "audience": "manufacturing-core",
+      "description": "Read retained Core events for Twin replay only under CHG-133"
+    },
+    {
+      "name": "core:lot:dispatch",
+      "audience": "manufacturing-core",
+      "description": "Submit DispatchLot@v1 to Core under the CHG-086 guarded-automation policy"
+    },
+    {
+      "name": "core:schedule:activate",
+      "audience": "manufacturing-core",
+      "description": "Submit ActivateSchedule@v1 under CHG-093; Core still requires L3 human approval"
+    },
+    {
+      "name": "core:simulator-identity:read",
+      "audience": "manufacturing-core",
+      "description": "Read only core.simulator-identity-snapshot.v1 under CHG-094"
+    },
+    {
+      "name": "core:dispatch-policy-facts:read",
+      "audience": "manufacturing-core",
+      "description": "Read the exact Core lot and active-schedule facts needed for DispatchLot policy under CHG-101"
+    },
+    {
+      "name": "scheduler:dispatch-facts:read",
+      "audience": "manufacturing-scheduler",
+      "description": "Read current Scheduler dispatch assignments and resource facts under CHG-101"
+    },
+    {
+      "name": "validator:schedule-evidence:read",
+      "audience": "schedule-validator",
+      "description": "Read independent schedule validation evidence under CHG-101"
+    },
+    {
+      "name": "hitl:approval:read",
+      "audience": "approval-authority",
+      "description": "Read persisted schedule approval decisions and exact bindings under CHG-121; no approval mutation"
+    },
+    {
+      "name": "ai:agent-run:create",
+      "audience": "ai-intelligence-service",
+      "description": "Create one authenticated AI AgentRun under CHG-107"
+    },
+    {
+      "name": "ai:agent-run:read",
+      "audience": "ai-intelligence-service",
+      "description": "Read one exact actor/world/run/branch-bound persisted AI AgentRun under CHG-146"
+    },
+    {
+      "name": "hitl:approval:decide",
+      "audience": "approval-authority",
+      "description": "Submit a bound human approval decision under CHG-107"
+    },
+    {
+      "name": "simulator:physical-state:read",
+      "audience": "manufacturing-simulator",
+      "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
+    },
+    {
+      "name": "core:simulator-history-lifecycle:read",
+      "audience": "manufacturing-core",
+      "description": "Read the exact Core lifecycle and committed DispatchLot facts in core.simulator-history-facts.v1 under approved CHG-126"
+    }
+  ],
+  "clients": [
+    {
+      "client_id": "cap-twin",
+      "name": "Digital Twin service principal",
+      "secret_env": "CAP_KEYCLOAK_TWIN_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:facility-state:read",
+        "core:scheduling-facts:read",
+        "core:event-history:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-ai-core-reader",
+      "name": "CHG-118 dedicated read-only AI Core Order Query principal",
+      "secret_env": "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:order-query:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-ai-intelligence",
+      "name": "CHG-100 read-only AI Twin scheduling snapshot principal",
+      "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
+      "optional_scopes": [
+        "twin:scheduling-snapshot:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ],
+      "remove_optional_scopes_after_verified": {
+        "client_id": "cap-ai-core-reader",
+        "scopes": [
+          "core:order-query:read"
+        ]
+      }
+    },
+    {
+      "client_id": "cap-simulator-history-vision-reader",
+      "name": "CHG-123 authenticated M3 Vision observation reader",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-operations-bff",
+      "name": "CHG-114 Core order query and CHG-141 Automation history read principal",
+      "secret_env": "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:order-query:read",
+        "ai:agent-run:create",
+        "ai:agent-run:read",
+        "hitl:approval:read",
+        "hitl:approval:decide",
+        "automation:workflow-history:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-automation-dispatch",
+      "name": "CHG-086 guarded DispatchLot service principal",
+      "secret_env": "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:lot:dispatch"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-automation-schedule-activation",
+      "name": "CHG-093 schedule activation service principal",
+      "secret_env": "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:schedule:activate"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-simulator-history",
+      "name": "CHG-094 read-only Simulator identity query principal",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:simulator-identity:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-automation-policy-reader",
+      "name": "CHG-101 read-only Automation policy context principal",
+      "secret_env": "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:dispatch-policy-facts:read",
+        "scheduler:dispatch-facts:read",
+        "validator:schedule-evidence:read",
+        "simulator:physical-state:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-core-schedule-activation-facts-reader",
+      "name": "CHG-121 Core schedule activation facts read principal",
+      "secret_env": "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "scheduler:dispatch-facts:read",
+        "validator:schedule-evidence:read",
+        "hitl:approval:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-ai-vision-reader",
+      "name": "CHG-149 authenticated AI M3 Vision observation reader",
+      "secret_env": "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-simulator-history-core-lifecycle-reader",
+      "name": "CHG-126 read-only Core simulator-history lifecycle and dispatch facts principal",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:simulator-history-lifecycle:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    }
+  ]
+}
