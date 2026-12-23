@@ -363,7 +363,24 @@
         {
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
-          "ci_step": "M1 model package serving tests (WP-ML-005)"
+          "ci_step": "Prediction serving runtime tests (WP-ML-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_prediction_runtime_composition.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-005",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-EVT-SCHEMA"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Prediction serving runtime tests (WP-ML-005)"
         }
       ]
     },

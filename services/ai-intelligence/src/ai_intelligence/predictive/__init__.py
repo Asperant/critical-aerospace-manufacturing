@@ -46,13 +46,19 @@ from .model_package import (
     build_m1_model_package,
     load_m1_model_package,
 )
-from .runtime_composition import compose_prediction_runtime
+from .runtime_composition import (
+    ConnectedPredictionRuntime,
+    PredictionConnectionError,
+    compose_prediction_runtime,
+    connect_prediction_runtime_from_environment,
+)
 from .serving import M1PredictionAdapter, M1PredictionInput
 
 __all__ = [
     "FeatureOrigin",
     "FeatureValue",
     "FinalPartitionAccessDenied",
+    "ConnectedPredictionRuntime",
     "IsotonicCalibrator",
     "M1Algorithm",
     "M1BaselineComparison",
@@ -75,6 +81,7 @@ __all__ = [
     "M1TrainingError",
     "ModelPackageError",
     "Partition",
+    "PredictionConnectionError",
     "SplitManifest",
     "ThresholdOperator",
     "ThresholdRule",
@@ -84,6 +91,7 @@ __all__ = [
     "calibrate_on_validation",
     "calibrate_on_cal",
     "compose_prediction_runtime",
+    "connect_prediction_runtime_from_environment",
     "compare_baselines",
     "evaluate_on_partition",
     "evaluate_on_test",

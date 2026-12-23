@@ -225,3 +225,20 @@ still requires the exact `CorpusVersion`, `RetrievalProfile`, and rights/lifecyc
 eligibility policy. The bounded Qdrant smoke is operational evidence only; it
 does not establish relevance quality or acceptance. The approved DEV/CAL
 relevance partition is required for that evaluation, and FINAL remains isolated.
+
+## Prediction publication runtime
+
+`connect_prediction_runtime_from_environment()` opens a JetStream connection
+using the dedicated `cap-ai-predictions` NATS user, then composes the
+`ai.prediction.v1` validator and publisher. Runtime configuration must set
+`CAP_AI_NATS_URL` to a credential-bearing `nats://cap-ai-predictions:<secret>@nats:4222`
+URL without logging its value, `CAP_AI_PREDICTION_STREAM=AI_PREDICTIONS`, and
+`CAP_AI_PREDICTION_SUBJECT=ai.prediction.v1`. The one-shot platform provisioner
+creates the stream before the AI service starts; the publisher does not create
+or mutate streams. The returned `ConnectedPredictionRuntime` owns the NATS
+connection and must be closed with `aclose()` during service shutdown.
+
+Adapters must be built from digest-verified model packages supplied by the
+deployment configuration. This connector neither selects a `latest` model nor
+promotes or deploys a package. Stream acknowledgement records broker acceptance,
+not a canonical manufacturing effect.
