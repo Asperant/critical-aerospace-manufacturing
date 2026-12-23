@@ -43,6 +43,7 @@ class BoundRcaInvocationHandler:
     resolve_operational_context: OperationalContextSource
     resolve_world_kind: WorldKindResolver
     allowed_tool_ids: frozenset[str]
+    tool_policy_version: str = "rca-run-tool-policy-v2"
 
     async def execute(
         self,
@@ -101,7 +102,7 @@ class BoundRcaInvocationHandler:
             input_context=operational,
         )
         grant = self.grant_broker.issue(
-            policy_version="rca-run-tool-policy-v2",
+            policy_version=self.tool_policy_version,
             context=request.tool_context,
             expires_at=datetime.now(UTC) + timedelta(minutes=2),
         )
