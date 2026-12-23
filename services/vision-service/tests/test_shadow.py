@@ -1,6 +1,8 @@
 """Opt-in parity check using the locked SV package and DEV images only."""
 
+import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -103,8 +105,9 @@ def test_served_boxes_match_evaluator(monkeypatch):
     assert detector.session.get_providers() == ["CPUExecutionProvider"]
     predict = evaluate.onnx_detector(path, 256)
     count = 0
-    images = sorted(Path(os.environ["SV_DEV"]).glob("*.png"))[:12]
-    assert len(images) == 12
+    images = sorted(Path(os.environ["SV_DEV"]).glob("*.png"))
+    assert len(images) >= 12
+    results = []
     for image in images:
         raw = image.read_bytes()
         source = reference_for(
@@ -120,6 +123,8 @@ def test_served_boxes_match_evaluator(monkeypatch):
         result = instance.inspect_shadow(message(request_for(source)), detector)
         assert not publisher.messages
         assert result.outcome == "EVALUATED"
+        assert result.sha256 == detector.digest
+        results.append({"image": image.name, **asdict(result)})
         expected = [
             (detector.classes[i], s, b)
             for i, s, b in predict(cv2.imread(str(image))).boxes
@@ -132,7 +137,11 @@ def test_served_boxes_match_evaluator(monkeypatch):
             assert box.xyxy == pytest.approx(coords, abs=0.01)
             count += 1
     assert count > 0
-    print("matched boxes", count)
+    print("matched boxes", count, "images", len(images))
+    if path_out := os.getenv("SV_SHADOW_REPORT"):
+        Path(path_out).write_text(
+            json.dumps({"matched": count, "samples": results}, allow_nan=False)
+        )
 
 
 @pytest.mark.parametrize("case", ["oracle", "world"])
