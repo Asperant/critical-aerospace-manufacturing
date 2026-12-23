@@ -16,7 +16,7 @@ from uuid import uuid4
 import numpy as np
 import pytest
 from ai_intelligence.root_cause_assessment import (
-    build_assessment,
+    build_assessment_v2,
     map_inspection_observation,
     validate_persisted_assessment_binding,
 )
@@ -116,7 +116,7 @@ def test_live_vision_observation_is_bound_as_rca_evidence() -> None:
         assert evidence["world_id"] == world_id
         assert "not a quality disposition or cause" in evidence["summary"]
 
-        assessment = build_assessment(
+        assessment = build_assessment_v2(
             incident_id=request.inspection_request_id,
             world_id=world_id,
             base_revision=observation["inspection_run_id"],
@@ -132,6 +132,7 @@ def test_live_vision_observation_is_bound_as_rca_evidence() -> None:
             created_at=start + timedelta(milliseconds=25),
         )
         validate_persisted_assessment_binding(assessment, expected_world_id=world_id)
+        assert assessment["contract_version"] == "ai.root-cause-assessment.v2"
         assert assessment["status"] == "INSUFFICIENT_EVIDENCE"
         assert assessment["evidence"][0]["evidence_id"] == observation["observation_id"]
         assert assessment["hypotheses"] == []
