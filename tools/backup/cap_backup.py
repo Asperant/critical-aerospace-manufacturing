@@ -430,6 +430,7 @@ def create_backup_set(
     for name in pg.databases():
         dump = work / "postgres" / f"{name}.dump"
         counts, versions = pg.dump(name, dump)
+        dump.chmod(0o600)  # owner-only whatever the dumper or umask did
         databases.append(
             {
                 "database": name,
