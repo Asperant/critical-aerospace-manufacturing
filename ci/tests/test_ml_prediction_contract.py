@@ -21,6 +21,7 @@ from ai_intelligence.prediction import (
     PredictionPublicationError,
     validate_prediction_semantics,
 )
+from ai_intelligence.predictive.runtime_composition import compose_prediction_runtime
 from ai_intelligence.predictive.serving import (
     PredictionRuntime,
     PredictionServingError,
@@ -299,6 +300,28 @@ def test_all_model_adapters_share_the_validated_publication_boundary(
     assert subject == PREDICTION_SUBJECT
     assert message_id == "event-prediction-001"
     assert json.loads(data)["payload"] == payload
+
+
+def test_production_composition_loads_contract_and_uses_jetstream_adapter() -> None:
+    payload = fixture("prediction.m2.json")
+    jetstream = CaptureJetStream()
+    runtime = compose_prediction_runtime(
+        ROOT,
+        adapters={PredictionType.M2: FixtureAdapter(payload)},
+        jetstream=jetstream,
+    )
+
+    asyncio.run(
+        runtime.predict_and_publish(PredictionType.M2, object(), envelope(payload))
+    )
+
+    assert len(jetstream.calls) == 1
+    subject, wire, headers = jetstream.calls[0]
+    assert subject == PREDICTION_SUBJECT
+    assert headers == {"Nats-Msg-Id": "event-prediction-001"}
+    decoded = json.loads(wire)
+    assert decoded["envelope"] == envelope(payload).to_mapping()
+    assert decoded["payload"] == payload
 
 
 def test_missing_model_adapter_fails_closed_without_publication() -> None:

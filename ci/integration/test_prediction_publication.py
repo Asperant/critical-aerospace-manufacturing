@@ -13,19 +13,16 @@ from typing import Any
 import nats
 import pytest
 from ai_intelligence.prediction import (
-    PREDICTION_CONTRACT_ID,
     PREDICTION_SUBJECT,
-    JetStreamEventPublisher,
-    PredictionEventPublisher,
 )
+from ai_intelligence.predictive.runtime_composition import compose_prediction_runtime
+from ai_intelligence.predictive.serving import PredictionType
 from cap_contracts import (
-    BoundaryValidator,
     CorrelationID,
     EntityReference,
     EntityRevision,
     EventEnvelope,
     EventID,
-    Registry,
     TraceID,
 )
 from nats.errors import TimeoutError as NatsTimeoutError
@@ -36,8 +33,15 @@ pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).parents[2]
 CONTRACT_DIR = ROOT / "services/ai-intelligence/contracts/v1"
-REGISTRY = Registry.load(ROOT / "packages/contracts/registry")
-DECLARATION = REGISTRY.get(PREDICTION_CONTRACT_ID)
+
+
+class FixtureAdapter:
+    def __init__(self, payload: dict[str, Any]) -> None:
+        self.payload = payload
+
+    def predict(self, inputs: object) -> dict[str, Any]:
+        del inputs
+        return self.payload
 
 
 def _prediction() -> dict[str, Any]:
@@ -99,13 +103,14 @@ async def _exercise_publication(nats_url: str) -> None:
         payload = _prediction()
         event_id = f"prediction-{uuid.uuid4()}"
         envelope = _envelope(payload, event_id)
-        publisher = PredictionEventPublisher(
-            JetStreamEventPublisher(jetstream),
-            BoundaryValidator(DECLARATION, ROOT),
+        runtime = compose_prediction_runtime(
+            ROOT,
+            adapters={PredictionType.M1: FixtureAdapter(payload)},
+            jetstream=jetstream,
         )
 
-        await publisher.publish(envelope, payload)
-        await publisher.publish(envelope, payload)
+        await runtime.predict_and_publish(PredictionType.M1, object(), envelope)
+        await runtime.predict_and_publish(PredictionType.M1, object(), envelope)
 
         info = await jetstream.stream_info(stream_name)
         assert info.state.messages == initial_messages + 1
