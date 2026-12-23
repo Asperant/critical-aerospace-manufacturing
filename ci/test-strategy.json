@@ -3234,6 +3234,24 @@
           "ci_step": "Integration smoke (boundary mode REAL)"
         }
       ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_tool_authorization.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-006",
+      "families": [
+        "TEST-AUTH-NEG",
+        "TEST-SEC-AUTHZ-NEG"
+      ],
+      "family_note": "Exact run, actor, world, task, expiry and complete allowlist checks; trusted-grant unit fixtures only",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI per-run tool authorization tests (WP-AI-006)"
+        }
+      ]
     }
   ]
 }

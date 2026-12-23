@@ -13,6 +13,7 @@ from ai_intelligence.http_clients import (
     TWIN_SCHEDULING_SNAPSHOT_SCOPE,
 )
 from ai_intelligence.runtime_composition import (
+    compose_ai_tool_runtime_from_environment,
     compose_authenticated_ai_tool_runtime,
 )
 from ai_intelligence.tool_registry import (
@@ -227,5 +228,56 @@ def test_composition_closes_owned_clients_when_registry_loading_fails(
 
         assert len(created) == 2
         assert all(client.is_closed for client in created)
+
+    asyncio.run(scenario())
+
+
+def test_environment_composition_binds_chg118_core_reader_and_canonical_twin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def scenario() -> None:
+        from ai_intelligence import runtime_composition
+
+        captured: dict[str, object] = {}
+
+        async def capture(_root: Path, **kwargs: object) -> object:
+            captured.update(kwargs)
+            return object()
+
+        monkeypatch.setattr(
+            runtime_composition,
+            "compose_authenticated_ai_tool_runtime",
+            capture,
+        )
+        with pytest.raises(
+            ValueError, match="CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET"
+        ):
+            await compose_ai_tool_runtime_from_environment(
+                ROOT,
+                resolve_run_grant=lambda _context: None,
+                trace_headers=lambda: TRACE_HEADERS,
+                environ={
+                    "CAP_AI_CORE_BASE_URL": "http://core:8081",
+                    "CAP_AI_TWIN_BASE_URL": "http://twin:8082",
+                    "CAP_KEYCLOAK_AI_CLIENT_SECRET": "opaque-test-value",
+                },
+            )
+        await compose_ai_tool_runtime_from_environment(
+            ROOT,
+            resolve_run_grant=lambda _context: None,
+            trace_headers=lambda: TRACE_HEADERS,
+            environ={
+                "CAP_AI_CORE_BASE_URL": "http://core:8081",
+                "CAP_AI_TWIN_BASE_URL": "http://twin:8082",
+                "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET": "opaque-test-value",
+                "CAP_KEYCLOAK_AI_CLIENT_SECRET": "opaque-test-value",
+            },
+        )
+        core = captured["core_credentials"]
+        twin = captured["twin_credentials"]
+        assert core._audience == "manufacturing-core"
+        assert core._scope == CORE_ORDER_QUERY_SCOPE
+        assert twin._audience == "digital-twin-service"
+        assert twin._scope == TWIN_SCHEDULING_SNAPSHOT_SCOPE
 
     asyncio.run(scenario())

@@ -77,12 +77,18 @@ their base URLs and scoped credentials remain explicit runtime inputs. An
 unbound port returns `DEPENDENCY_UNAVAILABLE` through the registry.
 
 `compose_authenticated_ai_tool_runtime` assembles those Core and Twin adapters
-with the fixed catalog. The caller must inject a scoped token issuer,
-trace-header provider and receiver-side authorizer; the helper creates no
-credentials, IAM grants, or authorization policy. Simulator and proposal
-adapters remain optional injected ports. Local tests verify assembly through
-mock HTTP transports; DEP-067 remains open until the required service scopes
-and live authenticated integration evidence are available.
+with the fixed catalog. `compose_ai_tool_runtime_from_environment` binds the
+CHG-118 `cap-ai-core-reader` credential and the canonical CHG-100
+`cap-ai-intelligence` Twin credential, and requires explicit Core/Twin service
+URLs. `RunScopedToolAuthorizer` checks a server-derived, expiring grant against
+the exact AgentRun, actor subject, task, world and complete tool allowlist on
+every dispatch. Its grant resolver is an application-owned trusted policy
+store; request and model fields cannot create a grant. Missing, expired,
+unavailable or mismatched grants deny before a service token is requested.
+Simulator and proposal adapters remain optional injected ports. Local tests
+verify assembly and authenticated query transport through mock HTTP transports;
+DEP-067 remains open until exact live service identity grants and authenticated
+integration evidence are available.
 
 The registry does not retry handlers, and applies each catalog timeout. Policy
 errors fail closed. Handler errors are mapped to the declared status set with
