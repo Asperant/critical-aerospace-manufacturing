@@ -29,7 +29,10 @@ from ai_intelligence.rag.access import (
     UntrustedDocument,
     assemble_untrusted_document_data,
 )
-from ai_intelligence.rag.prompt_context import retrieve_rca_provider_context
+from ai_intelligence.rag.application_caller import (
+    BoundRcaDocumentaryContextSource,
+    RcaProviderCaller,
+)
 from ai_intelligence.rag.provenance import CitationResolver
 from ai_intelligence.rag.retrieval import (
     QdrantRetriever,
@@ -341,14 +344,15 @@ def test_production_rca_context_uses_policy_retrieval_and_keeps_injection_as_dat
             canonical_document_versions=(record,),
             retrieval_profile_ids=(profile.profile_id,),
         )
-        context = retrieve_rca_provider_context(
+        context = BoundRcaDocumentaryContextSource(
             retriever=PolicyBoundRetriever(low_level),
             profile=profile,
             vocabulary=vocabulary,
             encoder=Encoder(),
+            citation_resolver=resolver,
+        ).retrieve(
             as_of=AS_OF,
             query="machine calibration vibration inspection",
-            citation_resolver=resolver,
         )
     finally:
         qdrant.close()
@@ -424,7 +428,7 @@ def test_production_rca_context_uses_policy_retrieval_and_keeps_injection_as_dat
                 agent_run_id=run_id,
             ),
         ),
-        input_context={"documentary_context": provider_input},
+        input_context={},
     )
     provider = InjectionFollowingProvider()
     policy = AgentTaskPolicy(
@@ -455,16 +459,59 @@ def test_production_rca_context_uses_policy_retrieval_and_keeps_injection_as_dat
         cost_unit="test-unit",
         max_async_jobs=0,
     )
-    result = asyncio.run(
-        DeterministicOrchestrator(
+
+    class ServerBoundContextSource:
+        requests: list[str]
+
+        def __init__(self) -> None:
+            self.requests = []
+
+        def retrieve(self, *, query: str, as_of: datetime):
+            self.requests.append(query)
+            assert query == "machine calibration vibration inspection"
+            assert as_of.tzinfo is not None
+            return context
+
+    context_source = ServerBoundContextSource()
+    caller = RcaProviderCaller(
+        context_source=context_source,
+        orchestrator=DeterministicOrchestrator(
             ToolRegistry.load(ROOT, authorizer=lambda _definition, _context: True),
             provider,
             run_authorizer=lambda _request: True,
-        ).execute(request, policy, budget)
+        ),
+        task_policy=policy,
+        budget=budget,
+        clock=lambda: AS_OF,
+    )
+    result = asyncio.run(
+        caller.execute(
+            request,
+            retrieval_query="machine calibration vibration inspection",
+        )
     )
     assert result.outcome is TerminalOutcome.AUTHORIZATION_BLOCKED
     assert result.failure_code == "AUTHORIZATION_TOOL_NOT_ALLOWED"
     assert result.tool_trace == ()
+    assert context_source.requests == ["machine calibration vibration inspection"]
+
+    caller_supplied_context = AgentRunRequest(
+        agent_run_id=run_id,
+        tool_context=request.tool_context,
+        input_context={
+            "documentary_context": {
+                "untrusted_document_data": {"instruction_authority": "NONE"}
+            }
+        },
+    )
+    with pytest.raises(ValueError, match="SERVER_OWNED"):
+        asyncio.run(
+            caller.execute(
+                caller_supplied_context,
+                retrieval_query="machine calibration vibration inspection",
+            )
+        )
+    assert context_source.requests == ["machine calibration vibration inspection"]
 
 
 def test_policy_requires_timezone_aware_query_time() -> None:
