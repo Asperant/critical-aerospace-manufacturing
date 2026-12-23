@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cap.rca-case-set/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "case_set_id",
+    "dataset_version",
+    "split_manifest_id",
+    "partition",
+    "is_synthetic",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.rca-case-set/v1"
+    },
+    "case_set_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "partition": {
+      "enum": [
+        "DEVELOPMENT",
+        "CALIBRATION"
+      ]
+    },
+    "is_synthetic": {
+      "const": true
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "world_id",
+          "simulation_run_id",
+          "branch_id",
+          "genealogy_exposures",
+          "ground_truth_causes",
+          "label_provenance"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "world_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "simulation_run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "branch_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "genealogy_exposures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "candidate_cause",
+                "exposure_count",
+                "recency_rank",
+                "operation_step_distance"
+              ],
+              "properties": {
+                "candidate_cause": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "exposure_count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "recency_rank": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "operation_step_distance": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "ground_truth_causes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "label_provenance": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

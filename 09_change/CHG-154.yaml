@@ -1,0 +1,27 @@
+CHG-154:
+  title: Add approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 baseline scoring interfaces
+  trigger: Automation history-worker approval linkage requires a least-privilege SELECT reader grant on audit.* tables, and WP-RES-006 lacks frozen DEV/CAL scoring schemas and interfaces for RCA-B1 and VIS-F2.
+  reason: Add grant_approval_audit_reader to cap_approval_audit.postgres for least-privilege CAP_APPROVAL_AUDIT_DSN bindings, and add frozen DEV/CAL JSON schemas and deterministic evaluation helpers for RCA-B1 exposure/recency ranking and VIS-F2 local-contrast detection without inventing labels/scores or unlocking FINAL_TEST.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 02
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-RES-006
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by Project Lead External Dependency Resolution Phase II Sections 6 and 7 dated 2026-12-23; development reviews remain advisory under CHG-018.
+  conditions:
+    - Restrict grant_approval_audit_reader to USAGE and SELECT on audit.approval_records, audit.approval_consumptions, and audit.approval_requests for verified restricted non-superuser roles.
+    - Keep RCA-B1 and VIS-F2 baseline evaluators strictly bounded to DEVELOPMENT and CALIBRATION synthetic cases, rejecting FINAL_TEST and Oracle/prediction-derived labels.
+  affected_requirements: [FR-RES-006, FR-AUTO-006, FR-SEC-002]
+  affected_architecture: [ARCH-HITL-AUDIT, ARCH-RES-GOV]
+  affected_contracts:
+    - NONE - additive research-governance baseline scoring schemas (cap.rca-case-set/v1, cap.rca-baseline-score/v1, cap.vision-baseline-eval/v1) and optional reader grant helper.
+  affected_work_packages: [WP-RES-006, WP-AUTO-006, WP-HITL-005]
+  security_authority_impact: Adds a least-privilege SELECT-only reader grant helper and offline DEV/CAL baseline evaluation contracts; grants no mutation, approval, or FINAL benchmark privilege.
+  required_verification:
+    - Unit tests confirming SELECT-only audit grants, superuser refusal, RCA-B1 ranking/MRR/NDCG@3 determinism, VIS-F2 F1 evaluation, and FINAL_TEST/Oracle rejection.
+  limitations: Defines frozen scoring contracts and interfaces only; baseline benchmark runs over full M3/RCA corpora remain unexecuted and FINAL benchmarks remain sealed.

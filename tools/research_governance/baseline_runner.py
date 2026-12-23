@@ -360,3 +360,10 @@ def run_m1_history_baselines(
         "metrics_sha256": digest,
         "artifact_files": [name],
     }
+
+
+from .rca_vision_baselines import (  # noqa: E402,F401
+    VisionEvalCase,
+    evaluate_rca_b1_exposure,
+    evaluate_vision_f2_baseline,
+)
