@@ -33,8 +33,9 @@ CorpusVersion, its complete canonical DocumentVersion set, chunk spans and
 explicit RetrievalProfile identities. The standalone
 `validate_documentary_evidence_set` tooling validates records against the
 existing `ai.evidence.v1` contract and returns typed, digest-bound evidence for
-retrieval and evaluation. It does not change the RootCauseAssessment v1 output;
-that binding is pending the separate compatibility work in draft CHG-135.
+retrieval and evaluation. WP-RAG-003 binds the resolved values into the optional documentary evidence
+collection of RootCauseAssessment v1 under approved CHG-135, with an independent
+content digest. Operational evidence remains unchanged.
 Retrieval relevance remains separate from truth confidence.
 
 This tooling does not approve sources or create a production CorpusVersion.

@@ -10,11 +10,11 @@ CHG-135:
   application_control_item: WP-RAG-003
   required_human_approvals: 0
   reviewers: []
-  decision: DRAFT
-  status: UNDER_REVIEW
-  decision_basis: The current contract comparator fails closed on pre-existing allOf and format keywords in root-cause-assessment.v1, so the output binding requires a separately scoped compatibility change before this contract change can be approved or implemented.
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicitly approved by the authorized project owner on 2026-12-23 after WP-TEST-002 implemented bounded comparator support for the existing conditional allOf and date-time/uuid formats; all listed security, contract, and governance conditions remain mandatory.
   conditions:
-    - No RootCauseAssessment v1 schema, registry declaration, or output behavior changes are included in WP-RAG-003 until the compatibility prerequisite is resolved.
+    - Add only an optional documentary_evidence collection and its separate digest; preserve the existing operational evidence array and evidence_set_sha256 semantics.
     - Preserve the existing operational evidence array and assessment behavior when the output change proceeds.
     - The eventual documentary field must validate exact CorpusVersion, complete canonical DocumentVersion membership, chunk span, content digest, and explicitly selected RetrievalProfile identities.
     - Documentary and operational evidence remain distinct. Relevance remains RELEVANCE_ONLY, never a truth probability.
@@ -33,5 +33,5 @@ CHG-135:
     - Contract compatibility check passes against the current root-cause-assessment.v1 baseline.
     - Missing resolver, fabricated identity, wrong CorpusVersion, wrong DocumentVersion metadata, unbound RetrievalProfile, tampered span or excerpt, and invalid schema are rejected.
     - Existing operational RCA evidence and insufficient-evidence behavior remain valid.
-  limitations: BLOCKED pending a separately scoped contract-compatibility implementation; this draft is not approval to change the canonical RCA output contract.
+  limitations: Documentary payloads are resolved at assembly time against canonical corpus/document/chunk/profile inputs. Persisted readback verifies schema, set digests, and evidence references; it cannot reconstruct an unavailable canonical resolver.
   documentation_updates: [09_change/CHG-135.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]

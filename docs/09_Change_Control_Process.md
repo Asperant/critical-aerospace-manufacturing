@@ -1885,17 +1885,20 @@ and TEST evaluation provenance. Missing CAL assignments fail closed. This
 change defines partition semantics only; it does not create eligible M2/M3 data,
 claim performance, satisfy DEP-074/075, promote models, or mark a WP DONE.
 
-## CHG-135 — proposed documentary EvidenceRefs in RCA output
+## CHG-135 — approved documentary EvidenceRefs in RCA output
 
-`CHG-135` is a draft proposal to add canonical documentary references to
-`ai.root-cause-assessment.v1`. It is blocked because the current contract
-compatibility gate cannot verify a schema change while the existing v1 schema
-contains unsupported `allOf` and `format` keywords. A separately scoped
-compatibility change is required before the output schema or registry can
-change. WP-RAG-003 therefore implements standalone documentary evidence
-validation against the existing `ai.evidence.v1` contract and does not claim
-that documentary references are accepted by the current RootCauseAssessment
-output. Rights and relevance acceptance for candidate sources remains external.
+`CHG-135` is approved by the authorized project owner on 2026-12-23 after
+WP-TEST-002 added bounded compatibility-gate support for the existing
+conditional `allOf` and `date-time`/`uuid` format keywords. WP-RAG-003 may add
+an optional `documentary_evidence` array and its separate digest to
+`ai.root-cause-assessment.v1`; operational evidence and its existing digest
+semantics remain unchanged. Documentary values must first resolve against the
+exact CorpusVersion, complete canonical DocumentVersion membership, chunk span,
+content digest, and explicitly selected RetrievalProfile identities. They
+remain disjoint from operational observations, with `RELEVANCE_ONLY` scoring
+and no manufacturing, quality-disposition, or execution authority. Candidate
+source rights/relevance acceptance remains external; no pending candidate is
+approved or ingested by this change.
 
 ## CHG-136 — run-level canonical binding status and synthetic history seed isolation
 

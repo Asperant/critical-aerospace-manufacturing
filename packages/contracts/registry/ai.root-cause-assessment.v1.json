@@ -5,11 +5,13 @@
   "version": 1,
   "semantic_owner": "Asrın Dündar",
   "canonical_producer": "ai-intelligence",
-  "declared_consumers": ["Incident investigation and RCA presentation"],
+  "declared_consumers": [
+    "Incident investigation and RCA presentation"
+  ],
   "purpose": "Represent ranked hypotheses separately from source-referenced operational evidence, conflicts, missing evidence and abstention.",
   "output_schema": {
     "path": "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json",
-    "sha256": "108c3c678ad3513423af2daa79907899fc8a048170824816d1e7c9571145f9d2"
+    "sha256": "eaa0d2aca745348eb820656f6b366c262533fdeca75fbeb58b8405033e5d9c00"
   },
   "fixtures": [
     {
@@ -25,7 +27,11 @@
     "vision_intake": "A validated vision.inspection-observation.v1 payload may be recorded as perception evidence, never as a quality disposition or root cause.",
     "failure_semantics": "Missing, failed, stale and not-evaluated sources are explicit evidence gaps and never negative evidence.",
     "abstention": "INSUFFICIENT_EVIDENCE carries no hypotheses when no usable evidence is present.",
-    "authority": "Assessment content is informational and cannot execute a protected action."
+    "authority": "Assessment content is informational and cannot execute a protected action.",
+    "documentary_evidence_binding": "Optional documentary EvidenceRefs are canonical ai.evidence.v1 documentary values with a separate digest; they remain distinct from operational evidence and convey no authority."
   },
-  "deprecation": {"status": "ACTIVE", "replacement": null}
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
 }
