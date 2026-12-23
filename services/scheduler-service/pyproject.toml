@@ -9,17 +9,18 @@ description = "Offline dispatch baselines and scheduling instance generator (WP-
 requires-python = ">=3.11"
 dependencies = [
     "cap-observability[otel]",
+    "cap-scheduler-store",
     "cap-service-auth",
     "fastapi>=0.142,<1",
     "httpx>=0.28,<1",
     "numpy>=2.4,<2.5",
     "ortools>=9.15,<10",
-    "psycopg[binary]>=3.2,<4",
     "uvicorn[standard]>=0.35,<1",
 ]
 
 [tool.uv.sources]
 cap-observability = { path = "../../packages/observability", editable = true }
+cap-scheduler-store = { path = "../../packages/scheduler-store", editable = true }
 cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [project.optional-dependencies]
@@ -28,14 +29,13 @@ dev = ["hypothesis>=6.168,<7", "pytest>=8,<10"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
-[tool.setuptools.package-data]
-manufacturing_scheduler = ["migrations/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [
   "src",
   "../../packages/contracts/src",
+  "../../packages/scheduler-store/src",
   "../../ci/scripts",
   "../operational-twin/src",
   "../manufacturing-simulator/src",

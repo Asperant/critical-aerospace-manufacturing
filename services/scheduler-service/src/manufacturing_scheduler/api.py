@@ -7,7 +7,6 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
-import psycopg
 from cap_service_auth import (
     JwksKeySource,
     ServiceAuthError,
@@ -16,7 +15,6 @@ from cap_service_auth import (
     bearer_token,
 )
 from fastapi import FastAPI, HTTPException, Query, Request
-from psycopg.rows import DictRow, dict_row
 from pydantic import BaseModel, Field
 
 from manufacturing_scheduler.cpsat_problem import (
@@ -64,6 +62,7 @@ from manufacturing_scheduler.store import (
     PostgresSchedulerStore,
     SchedulerPersistenceError,
     SchedulerStore,
+    open_connection_factory,
 )
 
 SCHEDULER_ISSUER = "http://keycloak:8080/realms/cap-platform"
@@ -574,12 +573,7 @@ def create_app_from_env(environ: Mapping[str, str] = os.environ) -> FastAPI:
     if not dsn:
         raise RuntimeError("CAP_SCHEDULER_DSN is required")
 
-    def _connect() -> psycopg.Connection[DictRow]:
-        return psycopg.Connection[DictRow].connect(
-            dsn, row_factory=dict_row, connect_timeout=10
-        )
-
-    store = PostgresSchedulerStore(_connect)
+    store = PostgresSchedulerStore(open_connection_factory(dsn))
     return create_scheduler_app(
         store,
         fact_reader_verifier=scheduler_fact_reader_verifier(environ),

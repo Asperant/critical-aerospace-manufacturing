@@ -197,6 +197,7 @@ dependencies = [
     { name = "cap-contracts" },
     { name = "cap-observability", extra = ["dev"] },
     { name = "cap-rag-corpus-registry" },
+    { name = "cap-scheduler-store" },
     { name = "cap-service-auth" },
     { name = "cryptography" },
     { name = "fastapi" },
@@ -243,6 +244,7 @@ requires-dist = [
     { name = "cap-contracts", editable = "../packages/contracts" },
     { name = "cap-observability", extras = ["dev"], editable = "../packages/observability" },
     { name = "cap-rag-corpus-registry", editable = "../packages/rag-corpus-registry" },
+    { name = "cap-scheduler-store", editable = "../packages/scheduler-store" },
     { name = "cap-service-auth", editable = "../packages/service-auth" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "fastapi", specifier = "==0.142.4" },
@@ -341,6 +343,17 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "cap-scheduler-store"
+version = "0.1.0"
+source = { editable = "../packages/scheduler-store" }
+dependencies = [
+    { name = "psycopg", extra = ["binary"] },
+]
+
+[package.metadata]
+requires-dist = [{ name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" }]
 
 [[package]]
 name = "cap-service-auth"
@@ -958,12 +971,12 @@ version = "0.1.0"
 source = { editable = "../services/scheduler-service" }
 dependencies = [
     { name = "cap-observability", extra = ["otel"] },
+    { name = "cap-scheduler-store" },
     { name = "cap-service-auth" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "numpy" },
     { name = "ortools" },
-    { name = "psycopg", extra = ["binary"] },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -976,13 +989,13 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
+    { name = "cap-scheduler-store", editable = "../packages/scheduler-store" },
     { name = "cap-service-auth", editable = "../packages/service-auth" },
     { name = "fastapi", specifier = ">=0.142,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "ortools", specifier = ">=9.15,<10" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
