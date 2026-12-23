@@ -16,6 +16,11 @@ from ai_intelligence.rag.retrieval import (
     SearchHit,
     SparseVocabulary,
 )
+from ai_intelligence.root_cause_assessment import (
+    AssessmentError,
+    build_assessment_v2,
+    validate_persisted_assessment_binding,
+)
 from cap_rag_corpus_registry.records import (
     CorpusVersionRecord,
     DocumentLifecycle,
@@ -263,3 +268,66 @@ def test_documentary_evidence_set_requires_canonical_reference_validation() -> N
         validate_documentary_evidence_set(
             (wrong_profile,), corpus=corpus, resolver=resolver
         )
+
+
+def test_resolved_documentary_evidence_binds_into_rca_output() -> None:
+    corpus, chunk, resolver, payload = fixtures()
+    citation = resolver.resolve_hit(SearchHit("point-7", 0.8, payload))
+    documentary = {
+        "evidence_class": "DOCUMENTARY",
+        "evidence_id": citation.citation_id,
+        "corpus_version_id": citation.corpus_version_id,
+        "document_id": "doc_manual",
+        "document_version_id": citation.document_version_id,
+        "chunk_id": citation.chunk_id,
+        "section_path": list(citation.section_path),
+        "source_location": citation.source_location,
+        "authority_class": "REFERENCE_MANUAL",
+        "effective_status": "ACTIVE",
+        "retrieval_method": "HYBRID",
+        "rank": 1,
+        "relevance_score": 0.8,
+        "score_semantics": "RELEVANCE_ONLY",
+        "content_sha256": citation.content_sha256,
+        "excerpt": chunk.content,
+        "retrieval_profile_id": "rp_fixture_1",
+    }
+    resolved = validate_documentary_evidence_set(
+        (documentary,), corpus=corpus, resolver=resolver
+    )
+    assessment = build_assessment_v2(
+        incident_id="incident-doc-1",
+        world_id="world-doc-1",
+        base_revision="twin-r1",
+        evidence=(),
+        documentary_evidence=resolved,
+        hypotheses=(
+            {
+                "hypothesis_id": "H-doc-1",
+                "rank": 1,
+                "statement": "A documented threshold may be relevant for review.",
+                "supporting_evidence_ids": [citation.citation_id],
+                "counter_evidence_ids": [],
+                "confidence_context": "LOW",
+                "alternatives": ["The source may not describe this component."],
+            },
+        ),
+        created_at=datetime(2026, 12, 23, tzinfo=UTC),
+    )
+
+    assert assessment["evidence"] == []
+    assert assessment["contract_version"] == "ai.root-cause-assessment.v2"
+    assert assessment["documentary_evidence"] == [documentary]
+    assert assessment["documentary_evidence_set_sha256"] == resolved.evidence_set_sha256
+    validate_persisted_assessment_binding(assessment, expected_world_id="world-doc-1")
+
+    tampered = json.loads(json.dumps(assessment))
+    tampered["documentary_evidence"][0]["excerpt"] = "changed"
+    with pytest.raises(AssessmentError, match="CONTRACT_INVALID|DIGEST_MISMATCH"):
+        validate_persisted_assessment_binding(tampered, expected_world_id="world-doc-1")
+
+    unknown = dict(assessment)
+    unknown["hypotheses"] = [dict(assessment["hypotheses"][0])]
+    unknown["hypotheses"][0]["supporting_evidence_ids"] = ["fabricated"]
+    with pytest.raises(AssessmentError, match="BINDING_INVALID"):
+        validate_persisted_assessment_binding(unknown, expected_world_id="world-doc-1")

@@ -166,7 +166,7 @@ paths:
         the exact simulation run and branch bindings; world_id is configured
         and enforced server-side. The BFF forwards only its service identity
         and a signed actor context to AI. A nested output is an RCA only when
-        its contract_version is ai.root-cause-assessment.v1, and the BFF
+        its contract_version is ai.root-cause-assessment.v1 or v2, and the BFF
         verifies the assessment world_id against the authenticated server-side
         query binding. Other output remains opaque application data.
       x-bff-class: QUERY

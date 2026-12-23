@@ -17,8 +17,14 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-_ASSESSMENT_SCHEMA = Path(
+from ai_intelligence.rag.citation_validation import ResolvedDocumentaryEvidenceSet
+from ai_intelligence.rag.evidence import evidence_payload
+
+_ASSESSMENT_SCHEMA_V1 = Path(
     "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json"
+)
+_ASSESSMENT_SCHEMA_V2 = Path(
+    "services/ai-intelligence/contracts/v2/root-cause-assessment.v2.schema.json"
 )
 _OBSERVATION_SCHEMA = Path(
     "services/vision-service/contracts/v1/inspection-observation.v1.schema.json"
@@ -124,11 +130,77 @@ def build_assessment(
     assessment_id: str | None = None,
     created_at: datetime | None = None,
 ) -> dict[str, Any]:
-    """Bind a structured assessment to exactly the evidence IDs supplied."""
+    """Build the unchanged v1 operational-only RCA contract."""
+    return _build_assessment(
+        incident_id=incident_id,
+        world_id=world_id,
+        base_revision=base_revision,
+        evidence=evidence,
+        hypotheses=hypotheses,
+        evidence_gaps=evidence_gaps,
+        conflicts=conflicts,
+        assessment_id=assessment_id,
+        created_at=created_at,
+        contract_version="ai.root-cause-assessment.v1",
+        documentary_evidence=None,
+    )
+
+
+def build_assessment_v2(
+    *,
+    incident_id: str,
+    world_id: str,
+    base_revision: str,
+    evidence: Sequence[Mapping[str, Any]],
+    documentary_evidence: ResolvedDocumentaryEvidenceSet | None = None,
+    hypotheses: Sequence[Mapping[str, Any]],
+    evidence_gaps: Sequence[Mapping[str, Any]] = (),
+    conflicts: Sequence[Mapping[str, Any]] = (),
+    assessment_id: str | None = None,
+    created_at: datetime | None = None,
+) -> dict[str, Any]:
+    """Build v2 with independently digested, resolved documentary EvidenceRefs."""
+    return _build_assessment(
+        incident_id=incident_id,
+        world_id=world_id,
+        base_revision=base_revision,
+        evidence=evidence,
+        hypotheses=hypotheses,
+        evidence_gaps=evidence_gaps,
+        conflicts=conflicts,
+        assessment_id=assessment_id,
+        created_at=created_at,
+        contract_version="ai.root-cause-assessment.v2",
+        documentary_evidence=documentary_evidence,
+    )
+
+
+def _build_assessment(
+    *,
+    incident_id: str,
+    world_id: str,
+    base_revision: str,
+    evidence: Sequence[Mapping[str, Any]],
+    hypotheses: Sequence[Mapping[str, Any]],
+    evidence_gaps: Sequence[Mapping[str, Any]],
+    conflicts: Sequence[Mapping[str, Any]],
+    assessment_id: str | None,
+    created_at: datetime | None,
+    contract_version: Literal[
+        "ai.root-cause-assessment.v1", "ai.root-cause-assessment.v2"
+    ],
+    documentary_evidence: ResolvedDocumentaryEvidenceSet | None,
+) -> dict[str, Any]:
+    """Bind a structured assessment to exactly the resolved evidence IDs supplied."""
     _require_text(incident_id, "incident_id")
     _require_text(world_id, "world_id")
     _require_text(base_revision, "base_revision")
     evidence_docs = [dict(item) for item in evidence]
+    documentary_docs = (
+        [evidence_payload(item) for item in documentary_evidence.evidence]
+        if documentary_evidence is not None
+        else []
+    )
     hypothesis_docs = [dict(item) for item in hypotheses]
     gap_docs = [dict(item) for item in evidence_gaps]
     conflict_docs = [dict(item) for item in conflicts]
@@ -140,9 +212,28 @@ def build_assessment(
         known_ids.append(evidence_id)
     if len(known_ids) != len(set(known_ids)):
         raise AssessmentError("EVIDENCE_ID_DUPLICATE")
+    documentary_ids = [item["evidence_id"] for item in documentary_docs]
+    if len(documentary_ids) != len(set(documentary_ids)) or set(known_ids) & set(
+        documentary_ids
+    ):
+        raise AssessmentError("EVIDENCE_ID_DUPLICATE")
+    if documentary_evidence is not None:
+        stable_documentary = sorted(
+            documentary_docs, key=lambda item: item["evidence_id"]
+        )
+        documentary_digest = hashlib.sha256(
+            json.dumps(
+                stable_documentary,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode()
+        ).hexdigest()
+        if documentary_digest != documentary_evidence.evidence_set_sha256:
+            raise AssessmentError("DOCUMENTARY_EVIDENCE_SET_DIGEST_MISMATCH")
     if any(item.get("world_id") != world_id for item in evidence_docs):
         raise AssessmentError("EVIDENCE_WORLD_MISMATCH")
-    allowed = set(known_ids)
+    allowed = set(known_ids) | set(documentary_ids)
     for hypothesis in hypothesis_docs:
         supporting = hypothesis.get("supporting_evidence_ids", ())
         counter = hypothesis.get("counter_evidence_ids", ())
@@ -182,7 +273,7 @@ def build_assessment(
             raise AssessmentError("CONFLICT_EVIDENCE_REFERENCE_UNKNOWN")
     status: Literal["ASSESSMENT_READY", "INSUFFICIENT_EVIDENCE"] = (
         "ASSESSMENT_READY"
-        if hypothesis_docs and evidence_docs
+        if hypothesis_docs and (evidence_docs or documentary_docs)
         else "INSUFFICIENT_EVIDENCE"
     )
     if status == "INSUFFICIENT_EVIDENCE":
@@ -203,7 +294,7 @@ def build_assessment(
     if timestamp.tzinfo is None or timestamp.utcoffset() is None:
         raise AssessmentError("CREATED_AT_MUST_BE_TIMEZONE_AWARE")
     result = {
-        "contract_version": "ai.root-cause-assessment.v1",
+        "contract_version": contract_version,
         "assessment_id": assessment_id or str(uuid4()),
         "incident_id": incident_id,
         "world_id": world_id,
@@ -216,7 +307,17 @@ def build_assessment(
         "conflicts": conflict_docs,
         "created_at": timestamp.astimezone(UTC).isoformat().replace("+00:00", "Z"),
     }
-    errors = list(_schema_validator(_ASSESSMENT_SCHEMA).iter_errors(result))
+    if documentary_evidence is not None:
+        result["documentary_evidence"] = documentary_docs
+        result["documentary_evidence_set_sha256"] = (
+            documentary_evidence.evidence_set_sha256
+        )
+    schema_path = (
+        _ASSESSMENT_SCHEMA_V1
+        if contract_version == "ai.root-cause-assessment.v1"
+        else _ASSESSMENT_SCHEMA_V2
+    )
+    errors = list(_schema_validator(schema_path).iter_errors(result))
     if errors:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     return result
@@ -233,8 +334,65 @@ def validate_persisted_assessment_binding(
     """
     if not isinstance(payload, Mapping):
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
-    errors = list(_schema_validator(_ASSESSMENT_SCHEMA).iter_errors(dict(payload)))
+    contract_version = payload.get("contract_version")
+    if not isinstance(contract_version, str):
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
+    schema_path = {
+        "ai.root-cause-assessment.v1": _ASSESSMENT_SCHEMA_V1,
+        "ai.root-cause-assessment.v2": _ASSESSMENT_SCHEMA_V2,
+    }.get(contract_version)
+    if schema_path is None:
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
+    errors = list(_schema_validator(schema_path).iter_errors(dict(payload)))
     if errors:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     if payload.get("world_id") != expected_world_id:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_WORLD_MISMATCH")
+    _validate_assessment_bindings(payload)
+
+
+def _validate_assessment_bindings(payload: Mapping[str, Any]) -> None:
+    """Recheck set digests and all assessment evidence references on read."""
+    evidence = payload.get("evidence")
+    documentary = payload.get("documentary_evidence", [])
+    if ("documentary_evidence" in payload) != (
+        "documentary_evidence_set_sha256" in payload
+    ):
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")
+    if not isinstance(evidence, list) or not isinstance(documentary, list):
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")
+    for records, digest_field in (
+        (evidence, "evidence_set_sha256"),
+        (documentary, "documentary_evidence_set_sha256"),
+    ):
+        if (
+            not records
+            and digest_field not in payload
+            and digest_field.startswith("documentary_")
+        ):
+            continue
+        stable = sorted(records, key=lambda item: item["evidence_id"])
+        digest = hashlib.sha256(
+            json.dumps(
+                stable,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode()
+        ).hexdigest()
+        if payload.get(digest_field) != digest:
+            raise AssessmentError("ROOT_CAUSE_ASSESSMENT_DIGEST_MISMATCH")
+    ids = [item["evidence_id"] for item in (*evidence, *documentary)]
+    if len(ids) != len(set(ids)):
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")
+    known = set(ids)
+    for hypothesis in payload.get("hypotheses", []):
+        refs = (
+            *hypothesis["supporting_evidence_ids"],
+            *hypothesis["counter_evidence_ids"],
+        )
+        if any(ref not in known for ref in refs):
+            raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")
+    for conflict in payload.get("conflicts", []):
+        if any(ref not in known for ref in conflict["evidence_ids"]):
+            raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")

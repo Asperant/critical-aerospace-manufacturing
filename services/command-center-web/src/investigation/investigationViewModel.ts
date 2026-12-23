@@ -1,4 +1,4 @@
-/** Render-only projection of the canonical AI RootCauseAssessment v1 output. */
+/** Render-only projection of canonical AI RootCauseAssessment v1 and v2 output. */
 export type AssessmentConfidence =
   "HIGH" | "MODERATE" | "LOW" | "UNASSESSED" | "INSUFFICIENT_EVIDENCE";
 
@@ -8,7 +8,7 @@ export interface EvidenceCardView {
   kind: string;
   source: string;
   entity: string;
-  timestamp: string;
+  timestamp: string | null;
   summary: string;
   provenance: string;
 }
@@ -40,6 +40,7 @@ export interface InvestigationAssessmentView {
   primaryHypothesis: HypothesisView | null;
   causalChain: string[];
   supportingEvidence: EvidenceCardView[];
+  documentaryEvidence: EvidenceCardView[];
   counterEvidence: EvidenceCardView[];
   conflicts: EvidenceConflictView[];
   alternatives: HypothesisView[];
@@ -82,8 +83,29 @@ interface CanonicalConflict {
   description: string;
 }
 
+interface CanonicalDocumentaryEvidence {
+  evidence_class: "DOCUMENTARY";
+  evidence_id: string;
+  corpus_version_id: string;
+  document_id: string;
+  document_version_id: string;
+  chunk_id: string;
+  section_path: string[];
+  source_location: string;
+  authority_class: string;
+  effective_status: string;
+  retrieval_method: string;
+  rank: number;
+  relevance_score: number;
+  score_semantics: "RELEVANCE_ONLY";
+  content_sha256: string;
+  excerpt: string;
+  retrieval_profile_id: string;
+}
+
 interface CanonicalAssessment {
-  contract_version: "ai.root-cause-assessment.v1";
+  contract_version:
+    "ai.root-cause-assessment.v1" | "ai.root-cause-assessment.v2";
   assessment_id: string;
   incident_id: string;
   world_id: string;
@@ -95,6 +117,8 @@ interface CanonicalAssessment {
   evidence_gaps: CanonicalEvidenceGap[];
   conflicts: CanonicalConflict[];
   created_at: string;
+  documentary_evidence?: CanonicalDocumentaryEvidence[];
+  documentary_evidence_set_sha256?: string;
 }
 
 export interface AgentRunBinding {
@@ -168,6 +192,36 @@ function isConflict(value: unknown): value is CanonicalConflict {
   );
 }
 
+function isDocumentaryEvidence(
+  value: unknown,
+): value is CanonicalDocumentaryEvidence {
+  return (
+    isRecord(value) &&
+    value.evidence_class === "DOCUMENTARY" &&
+    isText(value.evidence_id) &&
+    isText(value.corpus_version_id) &&
+    isText(value.document_id) &&
+    isText(value.document_version_id) &&
+    isText(value.chunk_id) &&
+    isTextArray(value.section_path) &&
+    value.section_path.length > 0 &&
+    isText(value.source_location) &&
+    isText(value.authority_class) &&
+    isText(value.effective_status) &&
+    isText(value.retrieval_method) &&
+    typeof value.rank === "number" &&
+    Number.isInteger(value.rank) &&
+    value.rank > 0 &&
+    typeof value.relevance_score === "number" &&
+    Number.isFinite(value.relevance_score) &&
+    value.score_semantics === "RELEVANCE_ONLY" &&
+    typeof value.content_sha256 === "string" &&
+    /^[0-9a-f]{64}$/.test(value.content_sha256) &&
+    isText(value.excerpt) &&
+    isText(value.retrieval_profile_id)
+  );
+}
+
 function isCanonicalAssessment(value: unknown): value is CanonicalAssessment {
   if (!isRecord(value)) return false;
   const status = value.status;
@@ -175,8 +229,22 @@ function isCanonicalAssessment(value: unknown): value is CanonicalAssessment {
   const evidence = value.evidence;
   const gaps = value.evidence_gaps;
   const conflicts = value.conflicts;
+  const hasDocumentaryEvidence =
+    Object.hasOwn(value, "documentary_evidence") ||
+    Object.hasOwn(value, "documentary_evidence_set_sha256");
+  const documentary = value.documentary_evidence;
+  const documentaryBindingValid =
+    value.contract_version === "ai.root-cause-assessment.v1"
+      ? !hasDocumentaryEvidence
+      : !hasDocumentaryEvidence ||
+        (Array.isArray(documentary) &&
+          documentary.every(isDocumentaryEvidence) &&
+          typeof value.documentary_evidence_set_sha256 === "string" &&
+          /^[0-9a-f]{64}$/.test(value.documentary_evidence_set_sha256));
   return (
-    value.contract_version === "ai.root-cause-assessment.v1" &&
+    (value.contract_version === "ai.root-cause-assessment.v1" ||
+      value.contract_version === "ai.root-cause-assessment.v2") &&
+    documentaryBindingValid &&
     isText(value.assessment_id) &&
     isText(value.incident_id) &&
     isText(value.world_id) &&
@@ -223,6 +291,9 @@ export function toInvestigationAssessmentView(
   const evidenceById = new Map(
     output.evidence.map((item) => [item.evidence_id, item]),
   );
+  const documentaryById = new Map(
+    (output.documentary_evidence ?? []).map((item) => [item.evidence_id, item]),
+  );
   const allEvidenceReferences = [
     ...output.hypotheses.flatMap((item) => [
       ...item.supporting_evidence_ids,
@@ -230,7 +301,12 @@ export function toInvestigationAssessmentView(
     ]),
     ...output.conflicts.flatMap((item) => item.evidence_ids),
   ];
-  if (allEvidenceReferences.some((reference) => !evidenceById.has(reference)))
+  if (
+    allEvidenceReferences.some(
+      (reference) =>
+        !evidenceById.has(reference) && !documentaryById.has(reference),
+    )
+  )
     return null;
 
   const toEvidenceCard = (item: CanonicalEvidence): EvidenceCardView => ({
@@ -243,8 +319,14 @@ export function toInvestigationAssessmentView(
     summary: item.summary,
     provenance: item.source_revision,
   });
-  const sourceReference = (evidenceId: string) =>
-    evidenceById.get(evidenceId)?.source_reference ?? evidenceId;
+  const sourceReference = (evidenceId: string) => {
+    const operational = evidenceById.get(evidenceId);
+    if (operational) return operational.source_reference;
+    const documentary = documentaryById.get(evidenceId);
+    return documentary
+      ? `${documentary.document_version_id}#${documentary.chunk_id}`
+      : evidenceId;
+  };
   const hypotheses = [...output.hypotheses]
     .sort((left, right) => left.rank - right.rank)
     .map((item): HypothesisView => ({
@@ -276,6 +358,16 @@ export function toInvestigationAssessmentView(
     supportingEvidence: output.evidence
       .filter((item) => supportingIds.has(item.evidence_id))
       .map(toEvidenceCard),
+    documentaryEvidence: (output.documentary_evidence ?? []).map((item) => ({
+      evidenceId: item.evidence_id,
+      evidenceRef: sourceReference(item.evidence_id),
+      kind: "DOCUMENTARY",
+      source: "documentary reference",
+      entity: item.document_id,
+      timestamp: null,
+      summary: item.excerpt,
+      provenance: `${item.authority_class}; ${item.effective_status}; RELEVANCE_ONLY; profile ${item.retrieval_profile_id}`,
+    })),
     counterEvidence: output.evidence
       .filter((item) => counterIds.has(item.evidence_id))
       .map(toEvidenceCard),

@@ -22,7 +22,7 @@ from ai_intelligence.application import (
     create_app,
 )
 from ai_intelligence.orchestrator import DeterministicOrchestrator
-from ai_intelligence.root_cause_assessment import build_assessment
+from ai_intelligence.root_cause_assessment import build_assessment, build_assessment_v2
 from ai_intelligence.runtime_composition import AuthenticatedAiToolRuntime
 from ai_intelligence.tool_registry import ToolRegistry
 from cap_service_auth import (
@@ -487,6 +487,57 @@ def test_persisted_read_validates_typed_rca_schema_and_world_binding() -> None:
         )
     )
     assert record.output == assessment
+
+    assessment_v2 = build_assessment_v2(
+        incident_id="CASE-1",
+        world_id=body["world_id"],
+        base_revision="revision-1",
+        evidence=(),
+        hypotheses=(),
+        evidence_gaps=(
+            {
+                "source_type": "VISION_OBSERVATION",
+                "status": "UNAVAILABLE",
+                "reason": "Source query unavailable",
+            },
+        ),
+        created_at=datetime(2026, 12, 22, tzinfo=UTC),
+    )
+    store.rows[result.agent_run_id] = replace(stored, output=assessment_v2)
+    record_v2 = asyncio.run(
+        app.read(
+            result.agent_run_id,
+            world_id=body["world_id"],
+            run_id=body["run_id"],
+            branch_id=body["branch_id"],
+            correlation_id=body["correlation_id"],
+            authorization="Bearer valid-service-token",
+            actor_assertion=_actor_assertion(signer, body),
+            traceparent=TRACEPARENT,
+        )
+    )
+    assert record_v2.output == assessment_v2
+
+    store.rows[result.agent_run_id] = replace(
+        stored,
+        output={
+            **assessment_v2,
+            "documentary_evidence_set_sha256": "0" * 64,
+        },
+    )
+    with pytest.raises(AgentRunStoreError, match="PERSISTENCE_UNAVAILABLE"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, body),
+                traceparent=TRACEPARENT,
+            )
+        )
 
     store.rows[result.agent_run_id] = replace(
         stored,

@@ -90,6 +90,57 @@ describe("RootCauseAssessmentView", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("renders documentary v2 references separately as relevance only", () => {
+    const documentaryAssessment = toInvestigationAssessmentView(
+      {
+        ...output,
+        contract_version: "ai.root-cause-assessment.v2",
+        hypotheses: [
+          {
+            ...output.hypotheses[0]!,
+            supporting_evidence_ids: ["E-1", "DOC-1"],
+          },
+        ],
+        documentary_evidence: [
+          {
+            evidence_class: "DOCUMENTARY",
+            evidence_id: "DOC-1",
+            corpus_version_id: "corpus-7",
+            document_id: "doc-17",
+            document_version_id: "doc-17-v3",
+            chunk_id: "chunk-9",
+            section_path: ["Maintenance", "Tool wear"],
+            source_location: "manual.pdf#page=12",
+            authority_class: "REFERENCE_MANUAL",
+            effective_status: "ACTIVE",
+            retrieval_method: "HYBRID",
+            rank: 1,
+            relevance_score: 0.82,
+            score_semantics: "RELEVANCE_ONLY",
+            content_sha256: "b".repeat(64),
+            excerpt: "Tool wear can increase vibration.",
+            retrieval_profile_id: "profile-2",
+          },
+        ],
+        documentary_evidence_set_sha256: "c".repeat(64),
+      },
+      binding,
+    );
+    expect(documentaryAssessment).not.toBeNull();
+    render(<RootCauseAssessmentView assessment={documentaryAssessment!} />);
+
+    const panel = screen.getByLabelText(
+      "Documentary references (relevance only)",
+    );
+    expect(panel).toHaveTextContent("Tool wear can increase vibration.");
+    expect(panel).toHaveTextContent("RELEVANCE_ONLY");
+    expect(panel).toHaveTextContent("Not an observation timestamp");
+    expect(panel).toHaveTextContent("doc-17-v3#chunk-9");
+    expect(screen.getByLabelText("Supporting evidence")).toHaveTextContent(
+      "Vibration rose during the preceding operation.",
+    );
+  });
+
   it("opens source evidence by the canonical source reference", () => {
     const onOpenEvidence = vi.fn();
     const assessment = toInvestigationAssessmentView(output, binding);
