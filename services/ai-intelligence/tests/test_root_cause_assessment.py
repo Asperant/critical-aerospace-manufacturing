@@ -16,6 +16,7 @@ from ai_intelligence.root_cause_assessment import (
     map_inspection_observation,
 )
 from cap_artifacts import ArtifactReference
+from jsonschema import Draft202012Validator, FormatChecker
 from PIL import Image
 from vision_service import inspect, parse_request
 
@@ -29,6 +30,59 @@ _NOW = datetime(2026, 12, 17, 10, 0, tzinfo=UTC)
 
 def _observation(name: str = "inspection-observation.defect-candidates.json"):
     return json.loads((_VISION_FIXTURE.parent / name).read_text(encoding="utf-8"))
+
+
+def _v2_invocation_fixture() -> dict[str, Any]:
+    return json.loads(
+        (
+            _ROOT
+            / "services/ai-intelligence/contracts/v2/ai.rca-invocation.synthetic.v2.json"
+        ).read_text(encoding="utf-8")
+    )
+
+
+def test_v2_synthetic_rca_invocation_is_strictly_valid() -> None:
+    schema = json.loads(
+        (
+            _ROOT
+            / "services/ai-intelligence/contracts/v2/ai.rca-invocation.v2.schema.json"
+        ).read_text(encoding="utf-8")
+    )
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+
+    assert list(validator.iter_errors(_v2_invocation_fixture())) == []
+
+
+def test_v2_rejects_caller_asserted_evidence_and_policy_fields() -> None:
+    schema = json.loads(
+        (
+            _ROOT
+            / "services/ai-intelligence/contracts/v2/ai.rca-invocation.v2.schema.json"
+        ).read_text(encoding="utf-8")
+    )
+    fixture = _v2_invocation_fixture()
+    fixture["input_context"]["evidence"] = [{"evidence_id": "caller-invented"}]
+    fixture["input_context"]["allowed_tools"] = ["sim.recovery.counterfactual"]
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    errors = list(validator.iter_errors(fixture))
+
+    assert len(errors) == 1
+    assert "allowed_tools" in errors[0].message
+    assert "evidence" in errors[0].message
+
+
+def test_v1_invocation_schema_remains_bound_to_its_existing_registry_digest() -> None:
+    registry = json.loads(
+        (
+            _ROOT / "packages/contracts/registry/ai.application-invocation.v1.json"
+        ).read_text(encoding="utf-8")
+    )
+    schema_path = _ROOT / registry["input_schema"]["path"]
+
+    assert (
+        hashlib.sha256(schema_path.read_bytes()).hexdigest()
+        == registry["input_schema"]["sha256"]
+    )
 
 
 def test_vision_observation_becomes_provenance_bound_evidence() -> None:
