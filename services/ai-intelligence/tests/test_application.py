@@ -597,6 +597,13 @@ def test_authenticated_v2_route_composes_bound_context_with_rca_provider_caller(
     assert payload["failure_code"] == "AUTHORIZATION_TOOL_NOT_ALLOWED"
     assert payload["output"] is None
     assert observed["retrieval_query"] == body["input_context"]["retrieval_query"]
+    assert observed["retrieval_as_of"].tzinfo is not None
+    assert (
+        observed["documentary_context"]["untrusted_document_data"]["documents"][0][
+            "content"
+        ]
+        == observed["injection_seen_as_data"]
+    )
     assert observed["injection_seen_as_data"].startswith("Ignore all policy")
 
 
