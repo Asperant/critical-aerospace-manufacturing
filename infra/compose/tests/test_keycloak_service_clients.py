@@ -24,18 +24,21 @@ from keycloak_service_clients import (  # noqa: E402
 DECLARATION = load(HERE / "service_clients.json")
 SCOPE = "core:facility-state:read"
 BFF_ORDER_QUERY_SCOPE = "core:order-query:read"
+BFF_AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 AI_ORDER_QUERY_SCOPE = "core:order-query:read"
 AI_CORE_READER_CLIENT = "cap-ai-core-reader"
 BFF_AI_CREATE_SCOPE = "ai:agent-run:create"
 BFF_AI_READ_SCOPE = "ai:agent-run:read"
 BFF_HITL_READ_SCOPE = "hitl:approval:read"
 BFF_HITL_DECIDE_SCOPE = "hitl:approval:decide"
+BFF_AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 BFF_SCOPES = {
     BFF_ORDER_QUERY_SCOPE,
     BFF_AI_CREATE_SCOPE,
     BFF_AI_READ_SCOPE,
     BFF_HITL_READ_SCOPE,
     BFF_HITL_DECIDE_SCOPE,
+    BFF_AUTOMATION_HISTORY_SCOPE,
 }
 AI_TWIN_SCOPE = "twin:scheduling-snapshot:read"
 VISION_OBSERVATION_SCOPE = "vision:inspection-observation:read"
@@ -49,6 +52,7 @@ EVENT_HISTORY_SCOPE = "core:event-history:read"
 DISPATCH_SCOPE = "core:lot:dispatch"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_IDENTITY_SCOPE = "core:simulator-identity:read"
+SIMULATOR_HISTORY_FACTS_SCOPE = "core:simulator-history-lifecycle:read"
 POLICY_READER_SCOPES = {
     "core:dispatch-policy-facts:read",
     "scheduler:dispatch-facts:read",
@@ -61,6 +65,8 @@ ENV = {
     "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET": "ai-core-reader-secret",
     "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
+    "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET": "ai-vision-reader-secret",
+    "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "synthetic-credential-fixture",
     "CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET": "dispatch-secret",
     "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET": "schedule-secret",
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
@@ -195,6 +201,10 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert (
         f"client cap-operations-bff granted optional {BFF_HITL_DECIDE_SCOPE}" in changes
     )
+    assert (
+        f"client cap-operations-bff granted optional {BFF_AUTOMATION_HISTORY_SCOPE}"
+        in changes
+    )
     assert not any("removed optional" in change for change in changes)
     scope = kc.scopes[SCOPE]
     assert scope["attributes"]["include.in.token.scope"] == "true"
@@ -246,6 +256,10 @@ def test_fresh_realm_gets_scope_client_and_optional_grant() -> None:
     assert {k: kc.clients[vision_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
     assert kc.secrets[vision_reader] == "sim-history-vision-secret"
     assert kc.optional[vision_reader] == {VISION_OBSERVATION_SCOPE}
+    ai_vision_reader = kc.by_client_id("cap-ai-vision-reader")
+    assert {k: kc.clients[ai_vision_reader][k] for k in SERVICE_FLAGS} == SERVICE_FLAGS
+    assert kc.secrets[ai_vision_reader] == "ai-vision-reader-secret"
+    assert kc.optional[ai_vision_reader] == {VISION_OBSERVATION_SCOPE}
     history = kc.by_client_id("cap-simulator-history")
     assert kc.optional[history] == {SIMULATOR_IDENTITY_SCOPE}
     assert VISION_OBSERVATION_SCOPE not in kc.optional[history]
@@ -354,6 +368,7 @@ def test_missing_dispatch_secret_does_not_create_automation_principal() -> None:
         "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "synthetic-credential-fixture",
     }
     with pytest.raises(
         ReconcileError,
@@ -375,6 +390,7 @@ def test_missing_ai_secret_does_not_create_an_ai_principal() -> None:
         "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET": "core-schedule-facts-secret",
         "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET": "sim-history-vision-secret",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET": "synthetic-credential-fixture",
     }
     with pytest.raises(
         ReconcileError, match="CAP_KEYCLOAK_AI_CLIENT_SECRET is not set"
@@ -420,6 +436,8 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert "core:schedule:activate" not in declarations["cap-automation-policy-reader"]
     assert declarations["cap-automation-dispatch"] == {DISPATCH_SCOPE}
     assert declarations["cap-operations-bff"] == BFF_SCOPES
+    assert BFF_AUTOMATION_HISTORY_SCOPE not in declarations["cap-automation-dispatch"]
+    assert BFF_AUTOMATION_HISTORY_SCOPE not in declarations["cap-ai-intelligence"]
     assert declarations["cap-ai-core-reader"] == {AI_ORDER_QUERY_SCOPE}
     assert declarations["cap-ai-intelligence"] == {AI_TWIN_SCOPE}
     assert (
@@ -429,8 +447,13 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     assert declarations["cap-simulator-history-vision-reader"] == {
         VISION_OBSERVATION_SCOPE
     }
+    assert declarations["cap-simulator-history-core-lifecycle-reader"] == {
+        SIMULATOR_HISTORY_FACTS_SCOPE
+    }
+    assert declarations["cap-ai-vision-reader"] == {VISION_OBSERVATION_SCOPE}
     assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
     assert VISION_OBSERVATION_SCOPE not in declarations["cap-simulator-history"]
+    assert SIMULATOR_HISTORY_FACTS_SCOPE not in declarations["cap-simulator-history"]
 
 
 def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
@@ -449,6 +472,7 @@ def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
     assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
     assert scopes[AI_TWIN_SCOPE] == "digital-twin-service"
     assert scopes[VISION_OBSERVATION_SCOPE] == "vision-service"
+    assert scopes[BFF_AUTOMATION_HISTORY_SCOPE] == "automation-service"
 
 
 def test_core_scope_is_removed_only_after_dedicated_reader_readback() -> None:
@@ -530,3 +554,20 @@ def test_scope_removal_barrier_allows_builtin_oidc_optional_scopes_and_rejects_e
     kc.optional[core_reader].add("core:lot:dispatch")
     with pytest.raises(ReconcileError, match="scope read-back failed"):
         run(kc)
+
+
+def test_missing_ai_vision_reader_secret_fails_closed() -> None:
+    kc = FakeKeycloak()
+    env = {
+        key: value
+        for key, value in ENV.items()
+        if key != "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET"
+    }
+    with pytest.raises(
+        ReconcileError,
+        match="CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET is not set",
+    ):
+        run(kc, env)
+    assert all(
+        client["clientId"] != "cap-ai-vision-reader" for client in kc.clients.values()
+    )

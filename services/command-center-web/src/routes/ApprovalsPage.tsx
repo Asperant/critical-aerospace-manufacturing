@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useSession, useSessionActions } from "../session/SessionProvider";
 import {
@@ -12,6 +12,8 @@ import {
 } from "../approvals/approvalsClient";
 
 export function ApprovalsPage() {
+  const [searchParams] = useSearchParams();
+  const requestedApprovalId = searchParams.get("approval_request_id")?.trim();
   const session = useSession();
   const { expire } = useSessionActions();
   const [filter, setFilter] = useState<"PENDING" | "COMPLETED">("PENDING");
@@ -41,6 +43,7 @@ export function ApprovalsPage() {
       setDetailLoading(false);
       setStatus("loading");
       setError(null);
+      if (!requestedApprovalId) setDetail(null);
       try {
         const page = await listApprovals(filter, controller.signal);
         if (controller.signal.aborted) return;
@@ -61,7 +64,30 @@ export function ApprovalsPage() {
     };
     void loadData();
     return () => controller.abort();
-  }, [filter, reloads, expire]);
+  }, [filter, reloads, expire, requestedApprovalId]);
+
+  useEffect(() => {
+    if (!requestedApprovalId) return;
+    const controller = new AbortController();
+    void getApproval(requestedApprovalId, controller.signal)
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        setDetail(value);
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted) return;
+        if (caught instanceof ApprovalClientError && caught.status === 401)
+          expire();
+        setDetail(null);
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Approval detail is unavailable.",
+        );
+      });
+    return () => controller.abort();
+  }, [requestedApprovalId, expire]);
 
   async function open(item: ApprovalSummary) {
     const requestId = detailRequestId.current + 1;

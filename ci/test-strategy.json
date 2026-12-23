@@ -363,7 +363,41 @@
         {
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
-          "ci_step": "M1 model package serving tests (WP-ML-005)"
+          "ci_step": "Prediction serving runtime tests (WP-ML-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_prediction_runtime_composition.py",
+      "owner": "Asrın",
+      "work_package": "WP-ML-005",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-EVT-SCHEMA"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Prediction serving runtime tests (WP-ML-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m3_vision_observation_http_client.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-ML-004",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M3 predictive model contract and leakage tests (WP-ML-004)"
         }
       ]
     },
@@ -3232,6 +3266,129 @@
           "tier": "integration",
           "boundary_mode": "REAL",
           "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_tool_authorization.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-006",
+      "families": [
+        "TEST-AUTH-NEG",
+        "TEST-SEC-AUTHZ-NEG"
+      ],
+      "family_note": "Exact run, actor, world, task, expiry and complete allowlist checks; trusted-grant unit fixtures only",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI per-run tool authorization tests (WP-AI-006)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_m3_synthetic_labels.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-ML-004",
+      "families": [
+        "TEST-ML-CONTRACT",
+        "TEST-ML-LEAKAGE"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "M3 predictive model contract and leakage tests (WP-ML-004)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_scheduler_api.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-SCH-002",
+      "families": [
+        "TEST-SCH-PLAN",
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_audit_reader_grants.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_res_006_rca_vis_baselines.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-RES-006",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "services/manufacturing-core/tests/test_simulator_history_facts_v1.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-CORE-005",
+      "families": [
+        "TEST-CORE-OUTBOX",
+        "TEST-CORE-CONTRACT"
+      ],
+      "test_ids": [
+        "TEST-CORE-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Core Simulator history facts exact revision and dispatch binding"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_core_simulator_history_facts_v1.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-CORE-005",
+      "families": [
+        "TEST-CORE-OUTBOX",
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core Simulator-history lifecycle/dispatch producer exact identity, scope and world binding; injected verifier, no live Keycloak acceptance",
+      "test_ids": [
+        "TEST-CORE-005-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Core Simulator history authenticated producer tests"
         }
       ]
     }

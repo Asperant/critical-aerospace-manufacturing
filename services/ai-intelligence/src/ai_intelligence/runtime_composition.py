@@ -26,6 +26,12 @@ from .http_clients import (
     ScopedTokenIssuer,
     TwinSchedulingSnapshotHttpClient,
 )
+from .service_credentials import (
+    TWIN_AUDIENCE,
+    ai_core_query_credentials,
+    ai_twin_snapshot_credentials,
+)
+from .tool_authorization import GrantResolver, RunScopedToolAuthorizer
 from .tool_registry import Authorizer, ToolRegistry
 
 
@@ -100,3 +106,39 @@ async def compose_authenticated_ai_tool_runtime(
         await asyncio.gather(*(client.aclose() for client in clients))
         raise
     return AuthenticatedAiToolRuntime(registry=registry, _clients=tuple(clients))
+
+
+async def compose_ai_tool_runtime_from_environment(
+    repo_root: Path,
+    *,
+    resolve_run_grant: GrantResolver,
+    trace_headers: TraceHeaders,
+    environ: Mapping[str, str],
+) -> AuthenticatedAiToolRuntime:
+    """Compose production Core/Twin reads from exact approved identities.
+
+    Core uses CHG-118's dedicated `cap-ai-core-reader`; Twin uses the canonical
+    CHG-100 `cap-ai-intelligence` identity. Required credentials and service
+    endpoints fail closed and are never included in errors or logs.
+    """
+    core_base_url = _required_runtime_value(environ, "CAP_AI_CORE_BASE_URL")
+    twin_base_url = _required_runtime_value(environ, "CAP_AI_TWIN_BASE_URL")
+    core_credentials = ai_core_query_credentials(environ)
+    twin_credentials = ai_twin_snapshot_credentials(environ)
+    return await compose_authenticated_ai_tool_runtime(
+        repo_root,
+        core_base_url=core_base_url,
+        twin_base_url=twin_base_url,
+        twin_audience=TWIN_AUDIENCE,
+        core_credentials=core_credentials,
+        twin_credentials=twin_credentials,
+        trace_headers=trace_headers,
+        authorizer=RunScopedToolAuthorizer(resolve_run_grant),
+    )
+
+
+def _required_runtime_value(environ: Mapping[str, str], name: str) -> str:
+    value = environ.get(name, "").strip()
+    if not value:
+        raise ValueError(f"{name} is required for authenticated AI tool runtime")
+    return value

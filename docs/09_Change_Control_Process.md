@@ -1812,15 +1812,29 @@ multi-active slot limits in `cap-plane-health` and `lease.py`, allows signed
 stdin envelopes under `sudo NOSETENV`, and distinguishes global traceability-hash
 drift (`V1_DRIFT_RESOLVED_BY_V2`) in `check-done --` `shadow_v2` evaluation.
 
-## CHG-126 — canonical identifier reservation for Core simulator-history-facts read (CHG-124 collision resolution)
+## CHG-126 — Core simulator-history lifecycle and committed dispatch read
 
-`CHG-124` was assigned and merged by PR #613 (`a60076cc`). Agent 3's preserved
-branch `wp/WP-CORE-005-simulator-history-reader` provisionally referenced
-`CHG-124` in documentation and README notes prior to merge. Canonical registry
-identifier `CHG-126` is reserved (`DRAFT` / `UNDER_REVIEW`) for the
-`core.simulator-history-facts.v1` / `cap-simulator-history-core-lifecycle-reader`
-change so Agent 3's preserved implementation requires only updating its doc/README
-identifier references from `CHG-124` to `CHG-126` upon resumption.
+CHG-126 resolves the identifier collision with merged CHG-124 (PR #613,
+`a60076cc`) and approves a versioned, authenticated, read-only Core query for
+Simulator history. Its new contract, `core.simulator-history-facts.v1`, returns
+one exact Core order/lot/route revision cut, current lot lifecycle/execution/
+hold facts, and the one matching committed `DispatchLot` event. It does not
+return Simulator operation identity or Simulator-local revisions.
+
+The proposed caller is the dedicated `cap-simulator-history-core-lifecycle-reader`
+identity at the canonical Keycloak issuer, audience `manufacturing-core`, and
+exact `core:simulator-history-lifecycle:read` scope. The existing
+`cap-simulator-history` identity remains restricted to
+`core.simulator-identity-snapshot.v1`. Core rejects a wrong client, extra or
+missing scope, wrong world, malformed contract, stale revision, or missing,
+duplicate, or contradictory dispatch fact. Run and branch are request context
+only; Simulator remains the authority for physical run and branch correspondence.
+
+This approved change covers the contract and producer implementation. Keycloak
+registration, credential provisioning, exact grant readback, authenticated
+runtime acceptance, and integration readiness remain pending under the
+conditions above. CHG approval does not assert WP acceptance.
+
 ## CHG-127 — fail-closed lease canonical ownership path and telemetry wrapper
 
 `CHG-127` updates `tools/host/plane-transition/lease.py` (`DEFAULT_POLICY_PATH`)
@@ -1871,17 +1885,27 @@ and TEST evaluation provenance. Missing CAL assignments fail closed. This
 change defines partition semantics only; it does not create eligible M2/M3 data,
 claim performance, satisfy DEP-074/075, promote models, or mark a WP DONE.
 
-## CHG-135 — proposed documentary EvidenceRefs in RCA output
+## CHG-135 — approved versioned documentary EvidenceRefs in RCA output
 
-`CHG-135` is a draft proposal to add canonical documentary references to
-`ai.root-cause-assessment.v1`. It is blocked because the current contract
-compatibility gate cannot verify a schema change while the existing v1 schema
-contains unsupported `allOf` and `format` keywords. A separately scoped
-compatibility change is required before the output schema or registry can
-change. WP-RAG-003 therefore implements standalone documentary evidence
-validation against the existing `ai.evidence.v1` contract and does not claim
-that documentary references are accepted by the current RootCauseAssessment
-output. Rights and relevance acceptance for candidate sources remains external.
+`CHG-135` was approved by the authorized project owner on 2026-12-23 after
+WP-TEST-002 added bounded compatibility-gate support for conditional `allOf`
+and the existing `date-time`/`uuid` formats. Contract CI then classified adding
+properties to the strict `ai.root-cause-assessment.v1` schema as
+`BREAKING_CHANGE_REQUIRES_MAJOR`. The owner amended CHG-135 on 2026-12-23 to
+class C2 and authorized `ai.root-cause-assessment.v2`; v1 remains unchanged and
+both majors remain explicitly supported.
+
+WP-RAG-003 adds an optional `documentary_evidence` collection and its separate
+digest only in v2. The operational evidence collection and its existing digest
+semantics remain unchanged. Documentary values must first resolve against the
+exact CorpusVersion, complete canonical DocumentVersion membership, chunk span,
+content digest, and explicitly selected RetrievalProfile identities. They
+remain distinct from operational observations, with `RELEVANCE_ONLY` scoring
+and no manufacturing, quality-disposition, or execution authority. Persisted
+AI/BFF reads validate both RCA versions and their world binding; the Command
+Center may render documentary records separately from operational evidence.
+Candidate source rights/relevance acceptance remains external; no pending
+candidate is approved or ingested by this change.
 
 ## CHG-136 — run-level canonical binding status and synthetic history seed isolation
 
@@ -1949,3 +1973,27 @@ The dedicated reader secret is plumbed through stack secret generation and the
 identity inventory and is not exposed to the browser or BFF. No wildcard or
 protected-execution scope is added. Exact live Keycloak readback remains
 required before runtime integration acceptance.
+
+## CHG-150 — offline synthetic M3 defect taxonomy and traceable labeling pipeline
+
+`CHG-150` adds `ai_intelligence.predictive.m3_synthetic_labels` implementing Project Lead Decision D: a frozen SHA-256-verified defect taxonomy (`FROZEN_M3_DEFECT_TAXONOMY_V1`) and offline synthetic `M3Dataset` builder (`build_synthetic_m3_dataset`) that preserves exact component, route visit, operation, revision, world, run, and branch provenance, rejects Oracle/prediction/Vision-conflated leaks and `FINAL` partition access, and marks every bundle explicitly as synthetic without authorization for `FINAL` evaluation, model promotion, or real-world accuracy claims.
+
+## CHG-149 — dedicated cap-ai-vision-reader service identity and Vision observation allowlist
+
+`CHG-149` adds the dedicated `cap-ai-vision-reader` Keycloak confidential client (`CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET`) with only the optional `vision:inspection-observation:read` scope at audience `vision-service`, separates it cleanly from `cap-simulator-history-vision-reader`, `cap-ai-core-reader`, and `cap-ai-intelligence`, and updates `vision_service.observation_query` to verify an explicit bounded allowlist via `CAP_VISION_READ_ALLOWED_CLIENTS` while failing closed on any unauthorized client, audience, or scope.
+
+## CHG-151 — independent canonical Core cohort seed and disjoint M2 history exporter
+
+`CHG-151` extends `cap_demo_runtime.history_seed` with an explicit opt-in 10-cohort independent Core entity seed (`CAP_ENABLE_INDEPENDENT_HISTORY_COHORT_SEED=1`) and adds `cap_demo_runtime.m2_cohort_export` to generate immutable Core-bound `simulator.operational-history-export.v3` bundles across 10 disjoint `(product_family, equipment, route, order, lot, serialized_component)` lineages with fail-closed cross-export overlap verification and no-overwrite protection.
+
+## CHG-152 — Scheduler candidate-generation HTTP runtime service and dispatch-facts producer
+
+`CHG-152` adds `manufacturing_scheduler.migrate`, `manufacturing_scheduler.store`, `manufacturing_scheduler.api`, and `manufacturing_scheduler.__main__` (`serve` / `migrate`), persisting immutable `CANDIDATE_ONLY` `RecoveryPlan` proposals (`ValidationStatus.NOT_RUN`) and bound `DispatchFactRecord` rows in a least-privilege PostgreSQL 18 `scheduler` schema while serving authenticated `GET /internal/v1/dispatch-facts` (`scheduler.dispatch-facts-query.v1`) and `POST /internal/v1/recovery-plans`.
+
+## CHG-153 — Core InspectionRequested outbox producer and Vision relay routing
+
+`CHG-153` adds `manufacturing_core.events_inspection_v1` and `manufacturing_core.inspection_request.CoreInspectionRequestProducer` to emit idempotent `InspectionRequested` events into `core.outbox` after verifying canonical `Lot`, `SerializedComponent`, `RouteVisit`, active holds, and non-Oracle `cap.artifact-ref/v1` bindings, along with opt-in `CAP_ENABLE_INSPECTION_RELAY=1` subject routing to `inspection.requested.v1` in `cap_demo_runtime.relay` and the `cap_demo_runtime.vision_inspection_producer` CLI.
+
+## CHG-154 — approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 scoring interfaces
+
+`CHG-154` adds `cap_approval_audit.postgres.grant_approval_audit_reader` (`SELECT`-only on `audit.approval_records`, `audit.approval_consumptions`, `audit.approval_requests` for restricted roles) and adds frozen `DEVELOPMENT`/`CALIBRATION` baseline scoring contracts (`cap.rca-case-set/v1`, `cap.rca-baseline-score/v1`, `cap.vision-baseline-eval/v1`) and deterministic `RCA-B1` / `VIS-F2` evaluators in `research_governance.rca_vision_baselines`.

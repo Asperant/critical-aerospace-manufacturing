@@ -1,19 +1,33 @@
 CHG-126:
-  title: Reserve canonical identifier for exact Core lifecycle and committed dispatch read for Simulator history
-  trigger: Agent 3's preserved WP-CORE-005 simulator-history-reader worktree provisionally referenced CHG-124 in docs before PR #613 merged CHG-124 to main.
-  reason: Resolve the CHG-124 identifier collision through canonical change governance without altering or discarding Agent 3's preserved product implementation.
+  title: Core simulator-history lifecycle and committed dispatch read
+  trigger: Agent 3's preserved WP-CORE-005 simulator-history-reader worktree provisionally referenced CHG-124 before PR #613 merged CHG-124 to main; the proposed query also adds an authenticated Core contract and dedicated least-privilege service identity.
+  reason: Resolve the identifier collision and govern a versioned read-only Core query returning exact current lifecycle/revision facts plus the committed DispatchLot correspondence needed for Simulator history, without granting database access or manufacturing authority.
   class: C2
-  review_risk_class: CR-2
+  review_risk_class: CR-3
   raised_in: S7
   raised_on: 2026-12-21
   owner: Asrın Dündar
   application_control_item: CTRL-CORE-SIM-HISTORY-001
   required_human_approvals: 0
   reviewers: []
-  decision: DRAFT
-  status: UNDER_REVIEW
-  decision_basis: Canonical identifier reservation only; Agent 3 updates doc references from CHG-124 to CHG-126 upon resumption and submits standard review/approval.
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Approved by Asrın Dündar on 2026-12-23; development reviews remain advisory under CHG-018. Approval covers the versioned read-only contract and dedicated least-privilege identity proposal, subject to the conditions below.
   conditions:
-    - Does not authorize Core capability provisioning or WP acceptance until standard CHG approval and Keycloak/runtime checks complete.
-  affected_requirements: [NONE]
-  affected_architecture: [NONE]
+    - Does not authorize Keycloak client registration, credentials, scope assignment, or production/runtime grant until the change is approved.
+    - Requires exact Keycloak claim readback and authenticated positive/negative runtime tests before integration acceptance.
+    - Existing cap-simulator-history remains limited to core.simulator-identity-snapshot.v1; the new identity must use separate credentials and exact scope.
+    - Simulator run and branch values are query context only; Simulator remains the physical-execution authority.
+  affected_requirements: ["NONE — no requirement semantics change"]
+  affected_architecture: [ARCH-CORE-CMD, ARCH-CORE-DB, ARCH-SEC-IDP, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: core.simulator-history-facts.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [Simulator]
+  affected_work_packages: [WP-CORE-005]
+  affected_dependencies: [DEP-022]
+  security_authority_impact: Dedicated exact-scope read of Core lifecycle and committed dispatch facts; no mutation, approval, Oracle, or Simulator physical-state authority.
+  rollout: Versioned Core read route; deploy new client credentials only after CHG approval and coordinated WP-SEC-002 provisioning.
+  rollback: Disable the dedicated client grant and route; no persisted state migration.
+  required_rerun: [TEST-CORE-CONTRACT, TEST-AUTH-NEG, TEST-SEC-SVCID, authenticated Core history runtime acceptance]
+  documentation_updates: [Core producer registry, Core query contract registry, WP-CORE-005 trace/evidence]

@@ -240,6 +240,69 @@ def test_hitl_runtime_rejects_incomplete_world_run_branch_binding() -> None:
     )
 
 
+def test_automation_history_runtime_requires_service_identity_secret() -> None:
+    with pytest.raises(ConfigurationError) as caught:
+        RuntimeSettings.from_environ(
+            env(OPERATIONS_BFF_AUTOMATION_HISTORY_URL="http://automation:8080")
+        )
+    assert any(
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET" in item
+        for item in caught.value.problems
+    )
+
+
+def test_automation_history_runtime_composes_exact_read_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requested: list[tuple[str, str]] = []
+
+    class Credentials:
+        def access_token(self, *, audience: str, scope: str) -> str:
+            requested.append((audience, scope))
+            if (audience, scope) != (
+                "automation-service",
+                "automation:workflow-history:read",
+            ):
+                raise ValueError("unexpected capability")
+            return "synthetic-token"
+
+    class Reader:
+        def read(self, query: Any) -> Mapping[str, Any]:
+            del query
+            return {}
+
+    def history_reader(*, credentials: Any, **kwargs: Any) -> Reader:
+        del kwargs
+        credentials.access_token(
+            audience="automation-service",
+            scope="automation:workflow-history:read",
+        )
+        return Reader()
+
+    monkeypatch.setattr(
+        composition,
+        "automation_history_read_credentials",
+        lambda: Credentials(),
+    )
+    monkeypatch.setattr(composition, "AutomationHistoryHTTPClient", history_reader)
+    settings = RuntimeSettings.from_environ(
+        env(
+            OPERATIONS_BFF_AUTOMATION_HISTORY_URL="http://automation:8080",
+            CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET="synthetic-runtime-fixture",
+        )
+    )
+    app = build_app(
+        settings,
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(503))
+        ),
+    )
+    assert any(
+        getattr(route, "path", None) == "/v1/incidents/timeline" for route in app.routes
+    )
+    assert requested == [("automation-service", "automation:workflow-history:read")]
+
+
 def test_entrypoint_fails_fast_and_builds_from_the_process_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -261,12 +324,24 @@ def test_routes_are_registered_exactly_once() -> None:
             seen.append((operation_id, frozenset(route.methods)))  # type: ignore[attr-defined]
     assert sorted(op for op, _ in seen) == [
         "completeLogin",
+        "getIncidentTimeline",
         "getSession",
         "logout",
         "startLogin",
     ]
     paths = [r.path for r in app.routes if getattr(r, "operation_id", None)]  # type: ignore[attr-defined]
-    assert len(paths) == len(set(paths)) == 4
+    assert len(paths) == len(set(paths)) == 5
+
+
+def test_incident_timeline_requires_an_authenticated_session() -> None:
+    app, provider = wired()
+    with TestClient(app, base_url="https://cc.invalid") as browser:
+        response = browser.get(
+            "/v1/incidents/timeline",
+            params={"world_id": "WORLD-1", "correlation_id": "CORR-1"},
+        )
+    assert response.status_code == 401
+    assert provider.calls == []
 
 
 def test_approval_center_routes_are_composed_only_with_an_authority_adapter() -> None:

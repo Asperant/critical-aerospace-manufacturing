@@ -382,6 +382,20 @@ class M2MlflowTracker:
                         "value": dataset.split_manifest.manifest_sha256,
                     },
                     {
+                        "key": "cap.grouping_policy_version",
+                        "value": dataset.grouping_policy_version,
+                    },
+                    {
+                        "key": "cap.source_export_hashes_sha256",
+                        "value": hashlib.sha256(
+                            json.dumps(
+                                [list(pair) for pair in dataset.source_export_hashes],
+                                sort_keys=True,
+                                separators=(",", ":"),
+                            ).encode()
+                        ).hexdigest(),
+                    },
+                    {
                         "key": "cap.feature_set_version",
                         "value": dataset.feature_set_version,
                     },
@@ -479,8 +493,8 @@ class M2MlflowTracker:
         report: Mapping[str, Any],
         dataset_artifact: Mapping[str, Any],
         split_artifact: Mapping[str, Any],
-        source_manifest_bytes: bytes,
-        source_event_history_bytes: bytes,
+        source_manifest_bytes: bytes | None,
+        source_event_history_bytes: bytes | None,
         experiment_id: str,
         run_id: str,
         model_version: str,
@@ -498,12 +512,26 @@ class M2MlflowTracker:
         source_export = report.get("source_export")
         if (
             not isinstance(source_export, Mapping)
-            or hashlib.sha256(source_manifest_bytes).hexdigest()
-            != source_export.get("manifest_sha256")
-            or hashlib.sha256(source_event_history_bytes).hexdigest()
-            != source_export.get("event_history_sha256")
+            or (
+                source_manifest_bytes is not None
+                and hashlib.sha256(source_manifest_bytes).hexdigest()
+                != source_export.get("manifest_sha256")
+            )
+            or (
+                source_event_history_bytes is not None
+                and hashlib.sha256(source_event_history_bytes).hexdigest()
+                != source_export.get("event_history_sha256")
+            )
         ):
             raise M2MlflowError("M2 source export bytes differ from report lineage")
+        expected_source_pairs = [list(pair) for pair in dataset.source_export_hashes]
+        if (
+            dataset.source_export_hashes
+            and source_export.get("exports") != expected_source_pairs
+        ):
+            raise M2MlflowError(
+                "M2 source export hash index differs from DatasetVersion"
+            )
         if len(packages) != 2 or any(
             package.training_run_id != run_id
             or package.predictor.estimator.dataset_version != dataset.dataset_version
@@ -512,6 +540,14 @@ class M2MlflowTracker:
             for package in packages
         ):
             raise M2MlflowError("M2 package lineage differs from the prepared run")
+        calibration_partitions = {
+            package.predictor.interval_calibrator.fit_partition for package in packages
+        }
+        if len(calibration_partitions) != 1:
+            raise M2MlflowError("M2 packages disagree on their calibration partition")
+        calibration_partition = next(iter(calibration_partitions))
+        if calibration_partition not in {"VALIDATION", "CAL"}:
+            raise M2MlflowError("M2 calibration partition is unsupported")
         if not dataset.examples:
             raise M2MlflowError("M2 training dataset cannot be empty")
         report_payload = dict(report)
@@ -532,7 +568,10 @@ class M2MlflowTracker:
                             "key": "simulation_time_unit",
                             "value": dataset.examples[0].simulation_time_unit,
                         },
-                        {"key": "calibration_partition", "value": "VALIDATION"},
+                        {
+                            "key": "calibration_partition",
+                            "value": calibration_partition,
+                        },
                         {
                             "key": "test_sample_count",
                             "value": str(len(dataset.rows(M2Partition.TEST))),
@@ -566,12 +605,24 @@ class M2MlflowTracker:
             ]
             for name, value in artifacts:
                 self._put_artifact(prefix, name, value)
-            self._put_bytes(
-                prefix, "source-export-manifest.json", source_manifest_bytes
-            )
-            self._put_bytes(
-                prefix, "source-event-history.jsonl", source_event_history_bytes
-            )
+            if source_manifest_bytes is not None:
+                self._put_bytes(
+                    prefix, "source-export-manifest.json", source_manifest_bytes
+                )
+            if source_event_history_bytes is not None:
+                self._put_bytes(
+                    prefix, "source-event-history.jsonl", source_event_history_bytes
+                )
+            if dataset.source_export_hashes:
+                self._put_artifact(
+                    prefix,
+                    "source-export-hash-index.json",
+                    {
+                        "schema_version": "m2-source-export-hash-index.v1",
+                        "grouping_policy_version": dataset.grouping_policy_version,
+                        "exports": expected_source_pairs,
+                    },
+                )
             self._json(
                 "POST",
                 "/api/2.0/mlflow/runs/update",

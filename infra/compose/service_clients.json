@@ -19,6 +19,11 @@
       "description": "Read immutable existing Vision observations for M3 history under CHG-123"
     },
     {
+      "name": "automation:workflow-history:read",
+      "audience": "automation-service",
+      "description": "Read persisted Temporal workflow-history projections under CHG-145"
+    },
+    {
       "name": "core:facility-state:read",
       "audience": "manufacturing-core",
       "description": "Read the Core facility-state snapshot (core.facility-state-query.v1)"
@@ -87,6 +92,11 @@
       "name": "simulator:physical-state:read",
       "audience": "manufacturing-simulator",
       "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
+    },
+    {
+      "name": "core:simulator-history-lifecycle:read",
+      "audience": "manufacturing-core",
+      "description": "Read the exact Core lifecycle and committed DispatchLot facts in core.simulator-history-facts.v1 under approved CHG-126"
     }
   ],
   "clients": [
@@ -99,45 +109,74 @@
         "core:scheduling-facts:read",
         "core:event-history:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-ai-core-reader",
       "name": "CHG-118 dedicated read-only AI Core Order Query principal",
       "secret_env": "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
-      "optional_scopes": ["core:order-query:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "core:order-query:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-ai-intelligence",
       "name": "CHG-100 read-only AI Twin scheduling snapshot principal",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
-      "optional_scopes": ["twin:scheduling-snapshot:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"],
+      "optional_scopes": [
+        "twin:scheduling-snapshot:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ],
       "remove_optional_scopes_after_verified": {
         "client_id": "cap-ai-core-reader",
-        "scopes": ["core:order-query:read"]
+        "scopes": [
+          "core:order-query:read"
+        ]
       }
     },
     {
       "client_id": "cap-simulator-history-vision-reader",
       "name": "CHG-123 authenticated M3 Vision observation reader",
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET",
-      "optional_scopes": ["vision:inspection-observation:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-operations-bff",
-      "name": "CHG-114 read-only Core Order Query service principal",
+      "name": "CHG-114 Core order query and CHG-141 Automation history read principal",
       "secret_env": "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
       "optional_scopes": [
         "core:order-query:read",
         "ai:agent-run:create",
         "ai:agent-run:read",
         "hitl:approval:read",
-        "hitl:approval:decide"
+        "hitl:approval:decide",
+        "automation:workflow-history:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-automation-dispatch",
@@ -146,21 +185,37 @@
       "optional_scopes": [
         "core:lot:dispatch"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-automation-schedule-activation",
       "name": "CHG-093 schedule activation service principal",
       "secret_env": "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
-      "optional_scopes": ["core:schedule:activate"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "core:schedule:activate"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-simulator-history",
       "name": "CHG-094 read-only Simulator identity query principal",
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
-      "optional_scopes": ["core:simulator-identity:read"],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "optional_scopes": [
+        "core:simulator-identity:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-automation-policy-reader",
@@ -172,7 +227,11 @@
         "validator:schedule-evidence:read",
         "simulator:physical-state:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     },
     {
       "client_id": "cap-core-schedule-activation-facts-reader",
@@ -183,7 +242,37 @@
         "validator:schedule-evidence:read",
         "hitl:approval:read"
       ],
-      "excluded_default_scopes": ["email", "profile", "roles"]
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-ai-vision-reader",
+      "name": "CHG-149 authenticated AI M3 Vision observation reader",
+      "secret_env": "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "vision:inspection-observation:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-simulator-history-core-lifecycle-reader",
+      "name": "CHG-126 read-only Core simulator-history lifecycle and dispatch facts principal",
+      "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+      "optional_scopes": [
+        "core:simulator-history-lifecycle:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
     }
   ]
 }

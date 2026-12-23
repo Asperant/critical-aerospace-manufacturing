@@ -88,10 +88,14 @@
       "root": "tools/demo-runtime",
       "extraPaths": [
         "tools/demo-runtime/src",
+        "services/automation/src",
         "services/operations-bff/src",
         "services/manufacturing-core/src",
         "services/operational-twin/src",
         "packages/contracts/src",
+        "packages/approval-audit/src",
+        "packages/approval-binding/src",
+        "packages/authority-policy/src",
         "packages/event-consumer/src",
         "packages/service-auth/src"
       ]

@@ -12,8 +12,10 @@ const forbiddenSource =
   /XMLHttpRequest|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|access_token|refresh_token|id_token|Authorization|Bearer/;
 const networkModules = [
   "src/approvals/approvalsClient.ts",
+  "src/investigation/agentRunClient.ts",
   "src/demoLab/demoLabClient.ts",
   "src/facilityState/facilityStateClient.ts",
+  "src/investigation/timelineClient.ts",
   "src/overview/overviewClient.ts",
   "src/session/sessionClient.ts",
   "src/showcase/showcaseClient.ts",
@@ -25,6 +27,8 @@ const bffPaths = {
   OVERVIEW_URL: "/v1/overview",
   SHOWCASE_URL: "/v1/showcase",
   APPROVALS_URL: "/v1/approvals",
+  AGENT_RUN_URL: "/v1/ai/agent-runs",
+  TIMELINE_URL: "/v1/incidents/timeline",
 };
 
 interface Manifest {
@@ -117,9 +121,13 @@ describe("browser boundaries", () => {
         (body.match(/^\s+credentials:\s*"include",$/gm) ?? []).length,
       ).toBe(requests);
       for (const call of calls)
-        expect(["SESSION_URL", "LOGOUT_URL", "STATE_URL", "url"]).toContain(
-          call,
-        );
+        expect([
+          "SESSION_URL",
+          "LOGOUT_URL",
+          "STATE_URL",
+          "AGENT_RUN_URL",
+          "url",
+        ]).toContain(call);
     }
     expect(constants).toEqual(bffPaths);
     expect(text("src/overview/overviewClient.ts")).toContain(
@@ -135,6 +143,7 @@ describe("browser boundaries", () => {
       ["/v1/session/logout", "post", "logout"],
       ["/v1/overview", "get", "getManufacturingOverview"],
       ["/v1/facility-state", "get", "getFacilityState"],
+      ["/v1/incidents/timeline", "get", "getIncidentTimeline"],
       ["/v1/approvals", "get", "listApprovals"],
       ["/v1/approvals/{approval_request_id}", "get", "getApproval"],
       [
@@ -142,6 +151,7 @@ describe("browser boundaries", () => {
         "post",
         "decideApproval",
       ],
+      ["/v1/ai/agent-runs/{agent_run_id}", "get", "readAiAgentRun"],
     ];
     for (const [path, method, id] of operations) {
       expect(openapi).toMatch(

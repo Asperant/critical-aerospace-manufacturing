@@ -28,3 +28,22 @@ protocol-bound Experiment Runner CLI (`python -m research_governance.experiment_
 and `execute_experiment_definition` API binding `ExperimentDefinition`,
 `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable
 `RunManifest` records while enforcing the `WP-RES-002` `FINAL_TEST` guard.
+# Read-only BaselineRun audit (WP-RES-006)
+
+`baseline_audit.audit_baseline_run` checks a BaselineRun's schema and content
+digest, its exact RunManifest identity/digest binding, DEV/CAL partition and
+provenance fields, plus the size and SHA-256 of every referenced file. It does
+not rerun the baseline, calculate metrics, or modify evidence. A `SUCCEEDED`
+status is reported from the source artifact and is not inferred from integrity
+validation.
+
+Audit one or more existing run directories with the locked environment:
+
+```bash
+PYTHONPATH=tools uv run --project ci --locked python -m research_governance.baseline_audit \
+  evidence/WP-RES-001/dev-cal-baselines-2026-12-22/runs/run-dep124-scheduler-dev-001 \
+  evidence/WP-RES-001/dev-cal-baselines-2026-12-22/runs/run-dep124-scheduler-cal-001
+```
+
+Use `--expected-partition DEVELOPMENT` or `CALIBRATION` to require a specific
+partition for every supplied directory. The schema rejects FINAL_TEST records.

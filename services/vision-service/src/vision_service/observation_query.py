@@ -28,6 +28,8 @@ VISION_ISSUER = "http://keycloak:8080/realms/cap-platform"
 VISION_JWKS_URL = f"{VISION_ISSUER}/protocol/openid-connect/certs"
 VISION_AUDIENCE = "vision-service"
 VISION_READ_CLIENT = "cap-simulator-history-vision-reader"
+AI_VISION_READ_CLIENT = "cap-ai-vision-reader"
+VISION_READ_ALLOWED_CLIENTS = frozenset({VISION_READ_CLIENT, AI_VISION_READ_CLIENT})
 VISION_READ_SCOPE = "vision:inspection-observation:read"
 OBSERVATION_SUBJECT = "vision.inspection-observation.v1"
 QUERY_CONTRACT = "vision.inspection-observation-query.v1"
@@ -205,18 +207,30 @@ def observation_reader_verifier(
     issuer = environ.get("CAP_VISION_READ_ISSUER", "")
     jwks = environ.get("CAP_VISION_READ_JWKS_URL", "")
     audience = environ.get("CAP_VISION_READ_AUDIENCE", "")
-    client = environ.get("CAP_VISION_READ_CLIENT_ID", "")
+    client = environ.get("CAP_VISION_READ_CLIENT_ID", "").strip()
+    allowed_raw = environ.get("CAP_VISION_READ_ALLOWED_CLIENTS", "").strip()
+    allowed_clients: frozenset[str]
+    if allowed_raw:
+        allowed_clients = frozenset(
+            item.strip() for item in allowed_raw.split(",") if item.strip()
+        )
+    elif client:
+        allowed_clients = frozenset({client})
+    else:
+        allowed_clients = frozenset()
     if (
         issuer != VISION_ISSUER
         or jwks != VISION_JWKS_URL
         or audience != VISION_AUDIENCE
-        or client != VISION_READ_CLIENT
+        or not allowed_clients
+        or not allowed_clients.issubset(VISION_READ_ALLOWED_CLIENTS)
+        or (client and client not in allowed_clients)
     ):
         raise RuntimeError("Vision observation reader identity configuration rejected")
     return ServiceTokenVerifier(
         issuer=issuer,
         audience=audience,
-        allowed_clients=frozenset({client}),
+        allowed_clients=allowed_clients,
         keys=JwksKeySource(jwks),
     )
 
@@ -250,8 +264,17 @@ def create_observation_query_app(
             principal: ServicePrincipal = verifier.verify(
                 bearer_token(request.headers.get("authorization"))
             )
+            configured_clients = getattr(
+                verifier, "_allowed", getattr(verifier, "allowed_clients", None)
+            )
+            allowed_clients = (
+                frozenset(configured_clients)
+                if configured_clients is not None
+                else VISION_READ_ALLOWED_CLIENTS
+            )
             if (
-                principal.client_id != VISION_READ_CLIENT
+                principal.client_id not in allowed_clients
+                or principal.client_id not in VISION_READ_ALLOWED_CLIENTS
                 or principal.audience != VISION_AUDIENCE
             ):
                 raise ServiceAuthError("CLIENT_NOT_ALLOWED")

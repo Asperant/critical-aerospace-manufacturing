@@ -83,6 +83,7 @@ def health_body(
     overview: bool,
     facility_state: bool = False,
     approval_center: bool = False,
+    incident_timeline: bool = False,
     correlation_id: str | None = None,
 ) -> dict[str, Any]:
     """Standard process and capability health; makes no backend/provider call."""
@@ -100,6 +101,7 @@ def health_body(
             ("overview", overview),
             ("facility_state", facility_state),
             ("approval_center", approval_center),
+            ("incident_timeline", incident_timeline),
         )
     )
     return health_report(

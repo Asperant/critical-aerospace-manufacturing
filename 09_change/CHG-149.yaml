@@ -1,0 +1,31 @@
+CHG-149:
+  title: Add dedicated cap-ai-vision-reader service identity and Vision observation query allowlist
+  trigger: Agent 2 WP-ML-004 consumer implementation needs an isolated AI-to-Vision service client, whereas Vision observation query currently hardcodes only cap-simulator-history-vision-reader.
+  reason: Provision the dedicated cap-ai-vision-reader confidential client with only vision:inspection-observation:read at audience vision-service and allow Vision observation query to verify an explicit bounded allowlist of dedicated read-only clients without modifying shared compose.yaml concurrently.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 02
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-VIS-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by the project lead in External Dependency Resolution Phase II dated 2026-12-23; development reviews remain advisory with zero approvals under CHG-018.
+  conditions:
+    - Provision cap-ai-vision-reader in infra/compose/service_clients.json with only optional scope vision:inspection-observation:read at audience vision-service and default scopes email/profile/roles excluded.
+    - Plumb CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET through stack.sh secret generation, keycloak.env, and service_identities.json without granting it to unrelated containers or Oracle/mutation paths.
+    - Keep CAP_VISION_READ_ALLOWED_CLIENTS bounded strictly to the exact dedicated read-only client allowlist {cap-simulator-history-vision-reader, cap-ai-vision-reader} and fail closed on unknown or mismatched client IDs, audiences, or scopes.
+    - Preserve shared compose.yaml primary-writer ownership with Agent 3; emit CAP_VISION_READ_ALLOWED_CLIENTS in vision-query.env and hand off Compose runtime verification requirements to Agent 3 and Agent 2.
+  affected_requirements: [FR-SEC-002, FR-VIS-001, FR-ML-004]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-VIS-INGEST]
+  affected_contracts:
+    - id: vision.inspection-observation-query.v1
+      compatibility: BACKWARD_COMPATIBLE_READER_IDENTITY_ALLOWLIST
+  affected_work_packages: [WP-VIS-001, WP-ML-004]
+  security_authority_impact: Adds a separate read-only AI-to-Vision Keycloak confidential client with only vision:inspection-observation:read; preserves separation from cap-ai-core-reader, cap-ai-intelligence, and cap-simulator-history-vision-reader and adds no mutation or Oracle authority.
+  required_verification:
+    - Unit tests confirming observation_reader_verifier and GET /internal/v1/... accept cap-ai-vision-reader and cap-simulator-history-vision-reader while rejecting arbitrary or unapproved clients.
+    - Keycloak reconciler and service-identity unit tests confirming least-privilege client scopes, secret plumbing, and fail-closed missing secret handling.
+  limitations: Live Keycloak token issuance and live AI-to-Vision HTTP readback remain pending runtime integration after Agent 3 Compose reconciliation.

@@ -128,21 +128,51 @@ def _b2_predictor(dataset) -> M2Predictor:
     return M2Predictor(estimator, calibrator)
 
 
+def test_m2_split_v2_keeps_cal_distinct_and_binds_lineage_policy() -> None:
+    assignments = {
+        "m2-lineage-v1:train": M2Partition.TRAIN,
+        "m2-lineage-v1:validation": M2Partition.VALIDATION,
+        "m2-lineage-v1:cal": M2Partition.CAL,
+        "m2-lineage-v1:test": M2Partition.TEST,
+    }
+
+    split = M2SplitManifest.build(
+        "split-v2",
+        "2",
+        assignments,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+
+    assert split.assignments["m2-lineage-v1:validation"] is M2Partition.VALIDATION
+    assert split.assignments["m2-lineage-v1:cal"] is M2Partition.CAL
+    assert split.grouping_policy_version == "m2-canonical-lot-component-lineage-v1"
+    assert (
+        split.manifest_sha256
+        != hashlib.sha256(
+            json.dumps(
+                {key: value.value for key, value in sorted(assignments.items())},
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+    )
+    with pytest.raises(M2DataError, match="canonical lot/component lineage"):
+        M2SplitManifest.build("bad-v2", "2", assignments)
+
+
 def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
     packages: list[M2ModelPackage] = []
     for estimator in (
         fit_nominal_remaining_work(dataset),
         fit_historical_route_family_mean(dataset),
     ):
-        predictor = M2Predictor(
+        calibrator = M2IntervalCalibrator.fit(
             estimator,
-            M2IntervalCalibrator.fit(
-                estimator,
-                dataset,
-                coverage_level=0.8,
-                version=f"{estimator.algorithm.value.lower()}-cal-v1",
-            ),
+            dataset,
+            coverage_level=0.8,
+            version=f"{estimator.algorithm.value.lower()}-cal-v1",
         )
+        predictor = M2Predictor(estimator, calibrator)
         packages.append(
             M2ModelPackage(
                 model_version=f"{estimator.algorithm.value.lower()}-v1",
@@ -153,6 +183,12 @@ def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
                 predictor=predictor,
                 label_definition_version=dataset.target.label_definition_version,
                 evaluation=evaluate_m2(predictor, dataset),
+                artifact_format_version=(
+                    "m2-model-package-v2"
+                    if calibrator.calibration_protocol_version
+                    == "disjoint-calibration-v2"
+                    else "m2-model-package-v1"
+                ),
             )
         )
     return tuple(packages)
@@ -237,6 +273,25 @@ def test_final_partition_is_sealed() -> None:
 
     with pytest.raises(M2FinalPartitionDenied, match="sealed"):
         dataset.rows(M2Partition.FINAL)
+
+
+def test_development_split_rejects_final_assignment_and_extra_groups() -> None:
+    dataset = _dataset()
+    assignments = dict(dataset.split_manifest.assignments)
+    assignments["unused-lineage-group"] = M2Partition.FINAL
+    with pytest.raises(M2DataError, match="FINAL groups cannot be assigned"):
+        M2SplitManifest.build("split-final", "1", assignments)
+
+    assignments = dict(dataset.split_manifest.assignments)
+    assignments["unused-lineage-group"] = M2Partition.TEST
+    split = M2SplitManifest.build("split-extra", "1", assignments)
+    with pytest.raises(M2DataError, match="assignments must exactly match"):
+        replace(dataset, split_manifest=split)
+
+
+def test_dataset_and_split_manifest_must_bind_the_same_grouping_policy() -> None:
+    with pytest.raises(M2DataError, match="grouping policies differ"):
+        replace(_dataset(), grouping_policy_version="unbound-grouping-policy-v1")
 
 
 def test_baselines_evaluate_with_censoring_and_compare_without_promotion() -> None:
@@ -405,6 +460,8 @@ def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
         for method, path, body in calls
         if method == "POST" and path.endswith("runs/log-batch") and body is not None
     )
+    params = {item["key"]: item["value"] for item in batch["params"]}
+    assert params["calibration_partition"] == "VALIDATION"
     metric_keys = {metric["key"] for metric in batch["metrics"]}
     assert "test/reference/B0/mae" in metric_keys
     assert "test/candidate/B1/sample_count" in metric_keys
@@ -416,6 +473,77 @@ def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
         len([call for call in calls if call[0] == "GET" and "/runs/get?" in call[1]])
         == 2
     )
+
+
+def test_m2_mlflow_records_disjoint_v2_cal_partition(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    legacy = _dataset()
+    cal_rows = (
+        _example("cal-1", "cal-1", 9, workload=1.5),
+        _example("cal-2", "cal-2", 13, workload=3.5),
+    )
+    assignments = dict(legacy.split_manifest.assignments)
+    assignments.update({row.split_group_id: M2Partition.CAL for row in cal_rows})
+    split = M2SplitManifest.build(
+        "split-v2",
+        "2",
+        assignments,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+    dataset = replace(
+        legacy,
+        dataset_version="sim-fixture-v2",
+        split_manifest=split,
+        examples=legacy.examples + cal_rows,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+    run_id = "mlflow-run-v2"
+    packages = _mlflow_packages(dataset, run_id)
+    report: dict[str, Any] = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
+            "event_history_sha256": hashlib.sha256(b"events").hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 1, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 1, "mae": 0.5},
+        },
+    }
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, bytes | None]] = []
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        calls.append((method, path, body))
+        if method == "GET" and "/runs/get?" in path:
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    tracker.log_m2_training(
+        dataset=dataset,
+        packages=packages,
+        report=report,
+        dataset_artifact={"dataset_version": dataset.dataset_version},
+        split_artifact={"sha256": split.manifest_sha256},
+        source_manifest_bytes=b"manifest",
+        source_event_history_bytes=b"events",
+        experiment_id="exp-1",
+        run_id=run_id,
+        model_version="m2-v2",
+    )
+
+    batch = next(
+        json.loads(body)
+        for method, path, body in calls
+        if method == "POST" and path.endswith("runs/log-batch") and body is not None
+    )
+    params = {item["key"]: item["value"] for item in batch["params"]}
+    assert params["calibration_partition"] == "CAL"
 
 
 def test_m2_mlflow_artifact_failure_marks_run_failed(

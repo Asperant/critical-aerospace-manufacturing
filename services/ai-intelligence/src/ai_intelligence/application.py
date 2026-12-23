@@ -9,11 +9,14 @@ durable idempotent run store.
 
 from __future__ import annotations
 
+import asyncio
+import contextvars
 import hashlib
 import json
 import os
 import re
 from collections.abc import Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -53,7 +56,11 @@ from .root_cause_assessment import (
     AssessmentError,
     validate_persisted_assessment_binding,
 )
-from .tool_registry import ActorContext, ToolContext, ToolRegistry, WorldKind
+from .runtime_composition import (
+    AuthenticatedAiToolRuntime,
+    compose_ai_tool_runtime_from_environment,
+)
+from .tool_registry import ActorContext, ToolContext, WorldKind
 
 CLIENT_ID = "cap-operations-bff"
 SERVICE_IDENTITY = "cap-ai-intelligence"
@@ -64,6 +71,9 @@ ACTOR_AUDIENCE = "ai-intelligence-service"
 POLICY_VERSION = "signal-triage-v1"
 TOOLSET_VERSION = "ai.tool-interface.v1"
 TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
+_request_traceparent: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "ai_request_traceparent", default=None
+)
 _ERRORS = {
     "AUTHENTICATION_REQUIRED": 401,
     "AUTHORIZATION_DENIED": 403,
@@ -340,10 +350,10 @@ class AgentRunApplication:
         if record.state == "ACCEPTED":
             raise AgentRunStoreError("RUN_IN_PROGRESS")
         output = record.output
-        if (
-            isinstance(output, Mapping)
-            and output.get("contract_version") == "ai.root-cause-assessment.v1"
-        ):
+        if isinstance(output, Mapping) and output.get("contract_version") in {
+            "ai.root-cause-assessment.v1",
+            "ai.root-cause-assessment.v2",
+        }:
             try:
                 validate_persisted_assessment_binding(
                     output, expected_world_id=world_id
@@ -354,9 +364,39 @@ class AgentRunApplication:
         return record
 
 
-def create_app(application: AgentRunApplication) -> FastAPI:
+def create_app(
+    application: AgentRunApplication,
+    *,
+    tool_runtime: AuthenticatedAiToolRuntime | None = None,
+) -> FastAPI:
     """Create a strict HTTP surface; no provider, task policy or credentials default."""
-    app = FastAPI(title="AI Intelligence Application", docs_url=None, redoc_url=None)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        try:
+            yield
+        finally:
+            if tool_runtime is not None:
+                await tool_runtime.aclose()
+
+    app = FastAPI(
+        title="AI Intelligence Application",
+        docs_url=None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
+    app.state.ai_tool_runtime = tool_runtime
+
+    @app.middleware("http")
+    async def bind_request_traceparent(request: Any, call_next: Any) -> Any:
+        value = request.headers.get("traceparent")
+        token = _request_traceparent.set(
+            value if isinstance(value, str) and TRACEPARENT.fullmatch(value) else None
+        )
+        try:
+            return await call_next(request)
+        finally:
+            _request_traceparent.reset(token)
 
     @app.get("/health/live")
     async def live() -> dict[str, str]:
@@ -452,7 +492,7 @@ def _run_response(record: AgentRunRecord) -> dict[str, Any]:
 
 
 def app_from_environment() -> FastAPI:
-    """Build the deterministic-only service from explicit runtime inputs."""
+    """Build the service with authenticated read adapters and fail-closed grants."""
     database_url = os.environ["CAP_AI_DATABASE_URL"]
     issuer = os.environ["CAP_KEYCLOAK_ISSUER"]
     jwks_url = os.environ["CAP_KEYCLOAK_JWKS_URL"]
@@ -470,7 +510,18 @@ def app_from_environment() -> FastAPI:
         audience=ACTOR_AUDIENCE,
         public_key=public_key,
     )
-    registry = ToolRegistry.load(repo_root, authorizer=_deny_tools)
+    # This service version has no RCA task-policy grant issuer yet. The runtime
+    # is composed with the exact production Core/Twin identities, while every
+    # tool dispatch remains denied until an application-owned run grant exists.
+    tool_runtime = asyncio.run(
+        compose_ai_tool_runtime_from_environment(
+            repo_root,
+            resolve_run_grant=lambda _context: None,
+            trace_headers=lambda: {"traceparent": _request_traceparent.get() or ""},
+            environ=os.environ,
+        )
+    )
+    registry = tool_runtime.registry
     orchestrator = DeterministicOrchestrator(
         registry, _NoProvider(), _authorize_signal_triage
     )
@@ -481,7 +532,8 @@ def app_from_environment() -> FastAPI:
             store=PostgresAgentRunStore(database_url),
             orchestrator=orchestrator,
             request_validator=_request_validator(repo_root),
-        )
+        ),
+        tool_runtime=tool_runtime,
     )
 
 
@@ -564,10 +616,6 @@ def _authorize_signal_triage(request: AgentRunRequest) -> bool:
         and actor.service_identity == SERVICE_IDENTITY
         and not request.tool_context.allowed_tool_ids
     )
-
-
-def _deny_tools(*_args: object, **_kwargs: object) -> bool:
-    return False
 
 
 class _NoProvider:

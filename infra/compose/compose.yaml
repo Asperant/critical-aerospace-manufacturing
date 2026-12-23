@@ -534,7 +534,13 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - planning
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-migrate.env
         required: false
@@ -543,6 +549,8 @@ services:
       CAP_CORE_RUNTIME_ROLE: cap_core_runtime
       CAP_TWIN_RUNTIME_ROLE: cap_twin_runtime
       CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime
+      CAP_AUTOMATION_RUNTIME_ROLE: cap_automation_runtime
+      CAP_AUTOMATION_HISTORY_READER_ROLE: cap_automation_history_reader
     command: ["python", "-m", "cap_demo_runtime.migrate"]
     depends_on:
       postgres:
@@ -557,6 +565,79 @@ services:
         limits:
           memory: 384m
     restart: "no"
+
+  automation-history-api:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - ai
+      - planning
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/automation-history-api.env
+        required: false
+    command: ["python", "-m", "automation.history_api"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      demo-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    restart: unless-stopped
+
+  automation-history-worker:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - planning
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/automation-history-worker.env
+        required: false
+    command: ["python", "-m", "automation.history_worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      demo-migrate:
+        condition: service_completed_successfully
+      temporal:
+        condition: service_healthy
+      temporal-namespace:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: unless-stopped
 
   vision-migrate:
     <<: *hardened
@@ -1027,9 +1108,11 @@ configs:
       \getenv migration_pw CAP_MIGRATION_PASSWORD
       \getenv vision_runtime_pw CAP_VISION_RUNTIME_PASSWORD
       \getenv vision_reader_pw CAP_VISION_READER_PASSWORD
+      \getenv automation_runtime_pw CAP_AUTOMATION_RUNTIME_PASSWORD
+      \getenv automation_history_reader_pw CAP_AUTOMATION_HISTORY_READER_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
@@ -1038,7 +1121,8 @@ configs:
         r, pw)
       FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw'),
                    ('cap_migrator', :'migration_pw'), ('cap_vision_runtime', :'vision_runtime_pw'),
-                   ('cap_vision_reader', :'vision_reader_pw')) AS v(r, pw)
+                   ('cap_vision_reader', :'vision_reader_pw'), ('cap_automation_runtime', :'automation_runtime_pw'),
+                   ('cap_automation_history_reader', :'automation_history_reader_pw')) AS v(r, pw)
       \gexec
 
       GRANT CREATE ON DATABASE cap TO cap_migrator;

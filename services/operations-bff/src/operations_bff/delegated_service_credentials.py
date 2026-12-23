@@ -20,6 +20,7 @@ AI_RUN_SCOPE = "ai:agent-run:create"
 AI_RUN_READ_SCOPE = "ai:agent-run:read"
 HITL_READ_SCOPE = "hitl:approval:read"
 HITL_DECIDE_SCOPE = "hitl:approval:decide"
+AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 
 
 class DelegatedCredentialConfigurationError(ValueError):
@@ -52,11 +53,13 @@ def _provider(scope: str, environ: Mapping[str, str]) -> BffScopedCredentials:
     if not environ.get(SECRET_ENV, "").strip():
         raise DelegatedCredentialConfigurationError("BFF_SERVICE_SECRET_REQUIRED")
     return BffScopedCredentials(
-        audience=(
-            "ai-intelligence-service"
-            if scope in {AI_RUN_SCOPE, AI_RUN_READ_SCOPE}
-            else "hitl-approval-service"
-        ),
+        audience={
+            AI_RUN_SCOPE: "ai-intelligence-service",
+            AI_RUN_READ_SCOPE: "ai-intelligence-service",
+            HITL_READ_SCOPE: "hitl-approval-service",
+            HITL_DECIDE_SCOPE: "hitl-approval-service",
+            AUTOMATION_HISTORY_SCOPE: "automation-service",
+        }[scope],
         scope=scope,
         provider=ClientCredentialsProvider(
             token_url=TOKEN_URL,
@@ -91,3 +94,10 @@ def hitl_decide_credentials(
     environ: Mapping[str, str] = os.environ,
 ) -> BffScopedCredentials:
     return _provider(HITL_DECIDE_SCOPE, environ)
+
+
+def automation_history_read_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> BffScopedCredentials:
+    """Build only CHG-141's exact BFF-to-Automation history read capability."""
+    return _provider(AUTOMATION_HISTORY_SCOPE, environ)

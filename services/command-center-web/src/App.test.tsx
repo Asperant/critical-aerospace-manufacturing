@@ -231,6 +231,45 @@ describe("routes and shell", () => {
       screen.getByText(/No cause is presented as confirmed/),
     ).toBeInTheDocument();
   });
+
+  it("reads only the exact persisted run binding and does not infer RCA from generic output", async () => {
+    const bff = new FakeBff();
+    bff.agentRun = () =>
+      jsonResponse(200, {
+        schema_version: "ai.application-run.v1",
+        agent_run_id: "00000000-0000-4000-8000-000000000017",
+        state: "COMPLETED",
+        state_history: ["CREATED", "COMPLETED"],
+        policy_version: "policy-v1",
+        request_digest: "a".repeat(64),
+        output: {
+          contract_version: "ai.signal-triage.v1",
+          incident_id: "INC-17",
+          summary: "Generic signal triage output",
+        },
+      });
+    await renderAt(
+      "/investigation?incident_id=INC-17&agent_run_id=00000000-0000-4000-8000-000000000017&run_id=run-17&branch_id=branch-3",
+      bff.install(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Assessment unavailable" }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/Generic AI output is not displayed as an RCA/),
+    ).toBeInTheDocument();
+    const query = bff.calls.find(
+      (call) =>
+        call.path === "/v1/ai/agent-runs/00000000-0000-4000-8000-000000000017",
+    );
+    expect(query?.credentials).toBe("include");
+    expect([...(query?.query.entries() ?? [])]).toEqual([
+      ["run_id", "run-17"],
+      ["branch_id", "branch-3"],
+    ]);
+  });
 });
 
 describe("sign in", () => {
@@ -462,6 +501,8 @@ describe("overview", () => {
     expect(meta).toHaveTextContent(expected.generated_at);
     expect(meta).toHaveTextContent(expected.world.world_id);
     expect(meta).toHaveTextContent(expected.freshness);
+    expect(meta).toHaveTextContent("Twin-reported operational snapshot");
+    expect(meta).not.toHaveTextContent("Live operational state");
     expect(meta).toHaveTextContent("Some data may be out of date (DEGRADED).");
     const sources = within(meta).getByRole("table", { name: "Sources" });
     for (const source of expected.sources) {

@@ -14,6 +14,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from manufacturing_core.events_hold_release_v1 import MaterialHoldReleasedEventV1
+from manufacturing_core.events_inspection_v1 import InspectionRequestedEventV1
 from manufacturing_core.events_schedule import (
     ScheduleActivatedEventV1,
     ScheduleInvalidatedEventV1,
@@ -31,6 +32,7 @@ DomainEvent: TypeAlias = (
     | ScheduleActivatedEventV1
     | ScheduleInvalidatedEventV1
     | MaterialHoldReleasedEventV1
+    | InspectionRequestedEventV1
 )
 
 T = TypeVar("T")

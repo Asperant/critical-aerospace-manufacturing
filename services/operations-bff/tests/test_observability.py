@@ -204,6 +204,7 @@ def test_health_reports_disabled_capabilities_truthfully() -> None:
         "overview": "UNAVAILABLE",
         "facility_state": "UNAVAILABLE",
         "approval_center": "UNAVAILABLE",
+        "incident_timeline": "UNAVAILABLE",
     }
     bare = Rig(overview=False).client.get("/healthz").json()
     assert {check["name"]: check["status"] for check in bare["checks"]}[

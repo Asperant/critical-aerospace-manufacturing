@@ -69,6 +69,7 @@ RUNTIME_LOCKS = (
             "operational-twin",
             "operations-bff",
             "cap-service-auth",
+            "cap-scheduler-store",
             "cap-demo-runtime",
         ),
     ),

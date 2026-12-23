@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b46bcd24fafa7a84e56f1a95096e64f13a9e37a81c1622af09342d89d0801a87
+  sha256: 34e6c4b583dcf80b221c2de874a3125bde47dbc03f6b47227d50510ba2fc6915
 requirements:
   FR-GOV-001:
     meta:
@@ -2497,7 +2497,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification.'
+    note: 'Local implementation only (WP-AUTO-004): a closed catalog of four actions that each have a HITL-AUTHORITY classification and a core.operational-command.v1 command (PlaceLotOnHold, ReleaseMaterialHold, CreateMaintenanceWorkOrder, DispatchLot), and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot is classified by the approved CHG-086 and stays denied by default. The other five policy actions are not catalogued and stay unsupported: none is in the core.operational-command.v1 set, although Core publishes separate v1 contracts for ActivateSchedule (request) and ExecuteApprovedReworkDirective (command); permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification.'
     realization:
       surface: ActionCatalog registry (risk level, preconditions, idempotency, valid world types)
       deployable: automation-service
@@ -2516,11 +2516,11 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification.'
+    note: 'Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. Source has a DispatchLot policy-context join (trusted_policy_context.py), authenticated readers and activity composition, but the Scheduler dispatch-facts, Validator evidence and Simulator physical-state reads are unserved, so no context can be assembled. HITL records decisions and evaluates the dual-approval quorum, while this gate still denies dual approval; no approval adapter is wired into Automation. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification.'
     realization:
       surface: external-approval gate (no self-authorization)
       deployable: automation-service
-      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; served policy-context producers and real approval integration remain TBD_BY_IMPLEMENTATION
   FR-AUTO-014:
     meta:
       class: F0

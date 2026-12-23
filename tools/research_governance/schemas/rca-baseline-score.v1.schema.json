@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cap.rca-baseline-score/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "baseline_id",
+    "baseline_version",
+    "comparator_class",
+    "scoring_protocol_version",
+    "partition",
+    "is_synthetic",
+    "case_count",
+    "top1_accuracy",
+    "top3_recall",
+    "mrr",
+    "ndcg_at_3",
+    "insufficient_evidence_rate",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.rca-baseline-score/v1"
+    },
+    "baseline_id": {
+      "const": "RCA-B1"
+    },
+    "baseline_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "comparator_class": {
+      "const": "BC-2 Operational Baseline"
+    },
+    "scoring_protocol_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "partition": {
+      "enum": [
+        "DEVELOPMENT",
+        "CALIBRATION"
+      ]
+    },
+    "is_synthetic": {
+      "const": true
+    },
+    "case_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "top1_accuracy": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "top3_recall": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "mrr": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ndcg_at_3": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "insufficient_evidence_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "ranked_hypotheses",
+          "insufficient_evidence",
+          "reciprocal_rank",
+          "ndcg_at_3",
+          "top1_hit",
+          "top3_hit"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ranked_hypotheses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "candidate_cause",
+                "score"
+              ],
+              "properties": {
+                "candidate_cause": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "insufficient_evidence": {
+            "type": "boolean"
+          },
+          "reciprocal_rank": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "ndcg_at_3": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "top1_hit": {
+            "type": "boolean"
+          },
+          "top3_hit": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

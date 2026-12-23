@@ -180,6 +180,19 @@ jobs:
           PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/manufacturing-core/src:packages/service-auth/src:packages/contracts/src
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_core_order_query_http_client.py services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py services/ai-intelligence/tests/test_runtime_composition.py services/ai-intelligence/tests/test_service_credentials.py tools/demo-runtime/tests/test_core_order_query_http.py -q -p pytest_quarantine
 
+      - name: AI per-run tool authorization tests (WP-AI-006)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_tool_authorization.py -q -p pytest_quarantine
+
+      - name: Core Simulator history facts exact revision and dispatch binding
+        env:
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/manufacturing-core/src:packages/service-auth/src:packages/contracts/src
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/manufacturing-core/tests/test_simulator_history_facts_v1.py -q -p pytest_quarantine
+
+      - name: Core Simulator history authenticated producer tests
+        env:
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:services/manufacturing-core/src:packages/service-auth/src:packages/contracts/src
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/demo-runtime/tests/test_core_simulator_history_facts_v1.py -q -p pytest_quarantine
+
       - name: AI deterministic baseline composition tests (WP-AI-005)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_orchestrator_baseline.py -q -p pytest_quarantine
 
@@ -197,8 +210,8 @@ jobs:
       - name: M1 predictive model contract tests (WP-ML-002)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_predictive.py services/ai-intelligence/tests/test_m1_history.py services/ai-intelligence/tests/test_partition_protocol.py -q -p pytest_quarantine
 
-      - name: M1 model package serving tests (WP-ML-005)
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_model_package_serving.py -q -p pytest_quarantine
+      - name: Prediction serving runtime tests (WP-ML-005)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m1_model_package_serving.py services/ai-intelligence/tests/test_prediction_runtime_composition.py -q -p pytest_quarantine
 
       - name: Test strategy conformance (WP-TEST-001)
         run: uv run --project ci --locked python ci/scripts/check_test_strategy.py
@@ -232,7 +245,7 @@ jobs:
           uv run --project ci --locked python -m pytest -c packages/approval-freshness/pyproject.toml packages/approval-freshness/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/approval-freshness/pyrightconfig.json
       - name: Approval audit record tests (WP-HITL-005)
-        run: PYTHONPATH=ci:ci/scripts:services/hitl-approval/src:packages/approval-audit/src uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py services/hitl-approval/tests/test_listing.py -m 'not integration' -q -p pytest_quarantine
+        run: PYTHONPATH=ci:ci/scripts:services/hitl-approval/src:packages/approval-audit/src uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py packages/approval-audit/tests/test_audit_reader_grants.py services/hitl-approval/tests/test_listing.py -m 'not integration' -q -p pytest_quarantine
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
@@ -363,7 +376,7 @@ jobs:
         run: uv run --project ci --locked python -m pytest infra/compose/tests -m 'not integration' -q -p pytest_quarantine
       - name: Demo runtime migration tests (WP-DOC-004)
         env:
-          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src:packages/service-auth/src
+          PYTHONPATH: ci:ci/scripts:tools/demo-runtime/src:packages/event-consumer/src:services/manufacturing-core/src:services/automation/src:packages/service-auth/src
         run: uv run --project ci --locked python -m pytest tools/demo-runtime/tests -q -p pytest_quarantine
       - name: RAG corpus metadata and registry unit tests (WP-RAG-001)
         run: |
@@ -373,7 +386,7 @@ jobs:
       - name: RAG retrieval ablation unit tests (WP-RAG-007)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_evaluation.py -m 'not integration' -q -p pytest_quarantine
       - name: M3 predictive model contract and leakage tests (WP-ML-004)
-        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m3_predictive.py -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_m3_predictive.py services/ai-intelligence/tests/test_m3_synthetic_labels.py services/ai-intelligence/tests/test_m3_vision_observation_http_client.py -q -p pytest_quarantine
       - name: Host Plane queue tests (offline)
         run: uv run --project ci --locked python -m unittest discover -s tools/host/plane-queue -p 'test_*.py'
       - name: Host Plane transition tests (offline)
