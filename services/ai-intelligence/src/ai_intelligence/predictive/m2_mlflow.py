@@ -540,6 +540,14 @@ class M2MlflowTracker:
             for package in packages
         ):
             raise M2MlflowError("M2 package lineage differs from the prepared run")
+        calibration_partitions = {
+            package.predictor.interval_calibrator.fit_partition for package in packages
+        }
+        if len(calibration_partitions) != 1:
+            raise M2MlflowError("M2 packages disagree on their calibration partition")
+        calibration_partition = next(iter(calibration_partitions))
+        if calibration_partition not in {"VALIDATION", "CAL"}:
+            raise M2MlflowError("M2 calibration partition is unsupported")
         if not dataset.examples:
             raise M2MlflowError("M2 training dataset cannot be empty")
         report_payload = dict(report)
@@ -560,7 +568,10 @@ class M2MlflowTracker:
                             "key": "simulation_time_unit",
                             "value": dataset.examples[0].simulation_time_unit,
                         },
-                        {"key": "calibration_partition", "value": "VALIDATION"},
+                        {
+                            "key": "calibration_partition",
+                            "value": calibration_partition,
+                        },
                         {
                             "key": "test_sample_count",
                             "value": str(len(dataset.rows(M2Partition.TEST))),

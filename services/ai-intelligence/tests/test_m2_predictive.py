@@ -166,15 +166,13 @@ def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
         fit_nominal_remaining_work(dataset),
         fit_historical_route_family_mean(dataset),
     ):
-        predictor = M2Predictor(
+        calibrator = M2IntervalCalibrator.fit(
             estimator,
-            M2IntervalCalibrator.fit(
-                estimator,
-                dataset,
-                coverage_level=0.8,
-                version=f"{estimator.algorithm.value.lower()}-cal-v1",
-            ),
+            dataset,
+            coverage_level=0.8,
+            version=f"{estimator.algorithm.value.lower()}-cal-v1",
         )
+        predictor = M2Predictor(estimator, calibrator)
         packages.append(
             M2ModelPackage(
                 model_version=f"{estimator.algorithm.value.lower()}-v1",
@@ -185,6 +183,12 @@ def _mlflow_packages(dataset, run_id: str) -> tuple[M2ModelPackage, ...]:
                 predictor=predictor,
                 label_definition_version=dataset.target.label_definition_version,
                 evaluation=evaluate_m2(predictor, dataset),
+                artifact_format_version=(
+                    "m2-model-package-v2"
+                    if calibrator.calibration_protocol_version
+                    == "disjoint-calibration-v2"
+                    else "m2-model-package-v1"
+                ),
             )
         )
     return tuple(packages)
@@ -437,6 +441,8 @@ def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
         for method, path, body in calls
         if method == "POST" and path.endswith("runs/log-batch") and body is not None
     )
+    params = {item["key"]: item["value"] for item in batch["params"]}
+    assert params["calibration_partition"] == "VALIDATION"
     metric_keys = {metric["key"] for metric in batch["metrics"]}
     assert "test/reference/B0/mae" in metric_keys
     assert "test/candidate/B1/sample_count" in metric_keys
@@ -448,6 +454,77 @@ def test_m2_mlflow_persists_lineage_metrics_and_model_artifacts(
         len([call for call in calls if call[0] == "GET" and "/runs/get?" in call[1]])
         == 2
     )
+
+
+def test_m2_mlflow_records_disjoint_v2_cal_partition(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    legacy = _dataset()
+    cal_rows = (
+        _example("cal-1", "cal-1", 9, workload=1.5),
+        _example("cal-2", "cal-2", 13, workload=3.5),
+    )
+    assignments = dict(legacy.split_manifest.assignments)
+    assignments.update({row.split_group_id: M2Partition.CAL for row in cal_rows})
+    split = M2SplitManifest.build(
+        "split-v2",
+        "2",
+        assignments,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+    dataset = replace(
+        legacy,
+        dataset_version="sim-fixture-v2",
+        split_manifest=split,
+        examples=legacy.examples + cal_rows,
+        grouping_policy_version="m2-canonical-lot-component-lineage-v1",
+    )
+    run_id = "mlflow-run-v2"
+    packages = _mlflow_packages(dataset, run_id)
+    report: dict[str, Any] = {
+        "training_run_id": run_id,
+        "dataset_version": dataset.dataset_version,
+        "source_export": {
+            "manifest_sha256": hashlib.sha256(b"manifest").hexdigest(),
+            "event_history_sha256": hashlib.sha256(b"events").hexdigest(),
+        },
+        "baseline_comparison": {
+            "reference": {"algorithm": "B0", "sample_count": 1, "mae": 1.0},
+            "candidate": {"algorithm": "B1", "sample_count": 1, "mae": 0.5},
+        },
+    }
+    tracker = M2MlflowTracker("http://mlflow.invalid")
+    calls: list[tuple[str, str, bytes | None]] = []
+
+    def request(
+        method: str, path: str, body: bytes | None = None, *, content_type: str
+    ) -> dict[str, Any]:
+        calls.append((method, path, body))
+        if method == "GET" and "/runs/get?" in path:
+            return {"run": {"info": {"status": "FINISHED"}}}
+        return {}
+
+    monkeypatch.setattr(tracker._client, "_request", request)
+    tracker.log_m2_training(
+        dataset=dataset,
+        packages=packages,
+        report=report,
+        dataset_artifact={"dataset_version": dataset.dataset_version},
+        split_artifact={"sha256": split.manifest_sha256},
+        source_manifest_bytes=b"manifest",
+        source_event_history_bytes=b"events",
+        experiment_id="exp-1",
+        run_id=run_id,
+        model_version="m2-v2",
+    )
+
+    batch = next(
+        json.loads(body)
+        for method, path, body in calls
+        if method == "POST" and path.endswith("runs/log-batch") and body is not None
+    )
+    params = {item["key"]: item["value"] for item in batch["params"]}
+    assert params["calibration_partition"] == "CAL"
 
 
 def test_m2_mlflow_artifact_failure_marks_run_failed(
