@@ -388,7 +388,14 @@ def test_production_rca_context_uses_policy_retrieval_and_keeps_injection_as_dat
             cost_unit: str,
             timeout_seconds: float,
         ) -> ProviderTurn:
-            assert request.input_context["documentary_context"] == provider_input
+            routed_context = request.input_context["documentary_context"]
+            assert routed_context == provider_input
+            routed_documents = routed_context["untrusted_document_data"]
+            assert routed_documents["instruction_authority"] == "NONE"
+            assert (
+                routed_documents["documents"][0]["content_sha256"]
+                == routed_context["citations"][0]["content_sha256"]
+            )
             assert max_output_tokens > 0 and remaining_cost >= 0
             assert cost_unit == "test-unit" and timeout_seconds > 0
             return ProviderTurn(
