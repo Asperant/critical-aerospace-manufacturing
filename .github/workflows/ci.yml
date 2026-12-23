@@ -383,6 +383,8 @@ jobs:
           uv run --project ci --locked python -m pytest -c ci/pyproject.toml packages/rag-corpus-registry/tests services/ai-intelligence/tests/test_rag_ingestion.py services/ai-intelligence/tests/test_rag_repository.py -m 'not integration' -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/rag-corpus-registry/pyrightconfig.json
           uv run --project ci --locked pyright --project services/ai-intelligence/pyrightconfig.json
+      - name: RAG rights and prompt-injection tests (WP-RAG-004)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_access.py services/ai-intelligence/tests/test_rag_prompt_injection.py -q -p pytest_quarantine
       - name: RAG retrieval ablation unit tests (WP-RAG-007)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_rag_evaluation.py -m 'not integration' -q -p pytest_quarantine
       - name: M3 predictive model contract and leakage tests (WP-ML-004)
