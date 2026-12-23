@@ -1965,3 +1965,7 @@ required before runtime integration acceptance.
 ## CHG-152 — Scheduler candidate-generation HTTP runtime service and dispatch-facts producer
 
 `CHG-152` adds `manufacturing_scheduler.migrate`, `manufacturing_scheduler.store`, `manufacturing_scheduler.api`, and `manufacturing_scheduler.__main__` (`serve` / `migrate`), persisting immutable `CANDIDATE_ONLY` `RecoveryPlan` proposals (`ValidationStatus.NOT_RUN`) and bound `DispatchFactRecord` rows in a least-privilege PostgreSQL 18 `scheduler` schema while serving authenticated `GET /internal/v1/dispatch-facts` (`scheduler.dispatch-facts-query.v1`) and `POST /internal/v1/recovery-plans`.
+
+## CHG-153 — Core InspectionRequested outbox producer and Vision relay routing
+
+`CHG-153` adds `manufacturing_core.events_inspection_v1` and `manufacturing_core.inspection_request.CoreInspectionRequestProducer` to emit idempotent `InspectionRequested` events into `core.outbox` after verifying canonical `Lot`, `SerializedComponent`, `RouteVisit`, active holds, and non-Oracle `cap.artifact-ref/v1` bindings, along with opt-in `CAP_ENABLE_INSPECTION_RELAY=1` subject routing to `inspection.requested.v1` in `cap_demo_runtime.relay` and the `cap_demo_runtime.vision_inspection_producer` CLI.
