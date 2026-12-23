@@ -248,9 +248,13 @@ def test_candidate_generation_persists_plan_with_validation_not_run_and_serves_d
     assert facts_json["facts"]["branch_id"] == "PRIMARY"
 
     # Interoperability with Automation AuthenticatedFactReader parser
-    auto_src = str(Path(__file__).resolve().parents[2] / "automation/src")
-    if auto_src not in sys.path:
-        sys.path.insert(0, auto_src)
+    for extra in (
+        Path(__file__).resolve().parents[2] / "automation/src",
+        Path(__file__).resolve().parents[3] / "packages/authority-policy/src",
+    ):
+        extra_str = str(extra)
+        if extra_str not in sys.path:
+            sys.path.insert(0, extra_str)
     from automation.policy_context_runtime import (  # type: ignore[import-not-found]
         ScheduleDispatchFacts,
         _decode_fact,
