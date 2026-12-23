@@ -520,6 +520,27 @@ def test_persisted_read_validates_typed_rca_schema_and_world_binding() -> None:
 
     store.rows[result.agent_run_id] = replace(
         stored,
+        output={
+            **assessment_v2,
+            "documentary_evidence_set_sha256": "0" * 64,
+        },
+    )
+    with pytest.raises(AgentRunStoreError, match="PERSISTENCE_UNAVAILABLE"):
+        asyncio.run(
+            app.read(
+                result.agent_run_id,
+                world_id=body["world_id"],
+                run_id=body["run_id"],
+                branch_id=body["branch_id"],
+                correlation_id=body["correlation_id"],
+                authorization="Bearer valid-service-token",
+                actor_assertion=_actor_assertion(signer, body),
+                traceparent=TRACEPARENT,
+            )
+        )
+
+    store.rows[result.agent_run_id] = replace(
+        stored,
         output={**assessment, "world_id": "OTHER-WORLD"},
     )
     with pytest.raises(AgentRunStoreError, match="PERSISTENCE_UNAVAILABLE"):
