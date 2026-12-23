@@ -1,0 +1,30 @@
+CHG-150:
+  title: Add offline synthetic M3 defect taxonomy and traceable labeling pipeline (Decision D)
+  trigger: Project Lead Decision D authorizes an offline synthetic M3 labeling pipeline with a frozen defect taxonomy and strict Oracle/Vision/prediction separation.
+  reason: Provide WP-ML-004 with a frozen versioned defect taxonomy and provenance-bound synthetic label builder for DEV/CAL/TEST experiments without leaking Oracle data into online features, deriving labels from model predictions, conflating Vision observations, or authorizing FINAL evaluation.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 02
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-ML-004
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicitly authorized by Project Lead Decision D in External Dependency Resolution Phase II dated 2026-12-23; development reviews remain advisory under CHG-018.
+  conditions:
+    - Maintain a frozen, versioned defect taxonomy with SHA-256 verification.
+    - Keep Oracle information strictly offline and fail closed if Oracle, future, prediction-derived, or Vision-observation markers appear in operational features or labels.
+    - Preserve exact sample, component, component revision, route visit, operation, operation revision, world, run, and branch identities.
+    - Explicitly tag all synthetic bundles as synthetic with final_evaluation_authorized=false, model_promotion_authorized=false, and real_world_accuracy_claim_authorized=false.
+  affected_requirements: [FR-ML-004, FR-ML-007, FR-ML-008]
+  affected_architecture: [ARCH-AI-ORCH]
+  affected_contracts:
+    - NONE - additive offline M3 dataset preparation module; existing online M3Input and model package contracts remain unchanged.
+  affected_work_packages: [WP-ML-004]
+  security_authority_impact: Offline dataset utility only; preserves strict Oracle isolation and adds no runtime model tool, SQL driver, shell capability, or Core authority.
+  required_verification:
+    - Unit tests for taxonomy immutability, identity binding checks, Oracle/prediction/Vision leakage rejection, FINAL partition denial, and DEV/CAL M3Dataset construction.
+    - AI capability surface static check and pyright type check pass.
+  limitations: Produces offline synthetic DEV/CAL/TEST bundles only; does not train or promote production/FINAL models or claim real-world accuracy.

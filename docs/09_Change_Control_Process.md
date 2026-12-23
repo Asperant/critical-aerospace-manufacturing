@@ -1949,3 +1949,7 @@ The dedicated reader secret is plumbed through stack secret generation and the
 identity inventory and is not exposed to the browser or BFF. No wildcard or
 protected-execution scope is added. Exact live Keycloak readback remains
 required before runtime integration acceptance.
+
+## CHG-150 — offline synthetic M3 defect taxonomy and traceable labeling pipeline
+
+`CHG-150` adds `ai_intelligence.predictive.m3_synthetic_labels` implementing Project Lead Decision D: a frozen SHA-256-verified defect taxonomy (`FROZEN_M3_DEFECT_TAXONOMY_V1`) and offline synthetic `M3Dataset` builder (`build_synthetic_m3_dataset`) that preserves exact component, route visit, operation, revision, world, run, and branch provenance, rejects Oracle/prediction/Vision-conflated leaks and `FINAL` partition access, and marks every bundle explicitly as synthetic without authorization for `FINAL` evaluation, model promotion, or real-world accuracy claims.
