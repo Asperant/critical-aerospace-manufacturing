@@ -335,6 +335,8 @@ def validate_persisted_assessment_binding(
     if not isinstance(payload, Mapping):
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     contract_version = payload.get("contract_version")
+    if not isinstance(contract_version, str):
+        raise AssessmentError("ROOT_CAUSE_ASSESSMENT_CONTRACT_INVALID")
     schema_path = {
         "ai.root-cause-assessment.v1": _ASSESSMENT_SCHEMA_V1,
         "ai.root-cause-assessment.v2": _ASSESSMENT_SCHEMA_V2,
