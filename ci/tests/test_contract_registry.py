@@ -294,6 +294,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "core.schedule-state-event.v1",
         "core.scheduling-facts.v1",
         "core.scheduling-snapshot.v1",
+        "core.simulator-history-facts.v1",
         "core.simulator-identity-snapshot.v1",
         "hitl.approval-decision-command.v1",
         "hitl.approval-decision.v1",

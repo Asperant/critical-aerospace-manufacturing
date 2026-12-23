@@ -126,6 +126,17 @@ from manufacturing_core.scheduling_facts_v1 import (
     SchedulingFactsRequestV1,
     validate_scheduling_facts_context,
 )
+from manufacturing_core.simulator_history_facts_v1 import (
+    OPERATION_ID as SIMULATOR_HISTORY_FACTS_OPERATION_ID,
+)
+from manufacturing_core.simulator_history_facts_v1 import (
+    ROUTE_PATH as SIMULATOR_HISTORY_FACTS_ROUTE_PATH,
+)
+from manufacturing_core.simulator_history_facts_v1 import (
+    SimulatorHistoryFactsRequestV1,
+    SimulatorHistoryFactsUnavailable,
+    query_simulator_history_facts_v1,
+)
 from manufacturing_core.transitions import CoreTransitionService
 from psycopg.rows import DictRow, dict_row
 from pydantic import (
@@ -149,6 +160,8 @@ from .service_auth import (
     SCHEDULE_ACTIVATION_CLIENT_ID,
     SCHEDULE_ACTIVATION_SCOPE,
     SIMULATOR_HISTORY_CLIENT_ID,
+    SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE,
+    SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID,
     SIMULATOR_IDENTITY_READ_SCOPE,
     authenticate_service,
     core_service_verifier,
@@ -731,6 +744,80 @@ def create_app(
         except Exception as exc:
             raise HTTPException(
                 status_code=503, detail="Core identity snapshot unavailable"
+            ) from exc
+        return result.model_dump(mode="json")
+
+    @app.post(
+        SIMULATOR_HISTORY_FACTS_ROUTE_PATH,
+        operation_id=SIMULATOR_HISTORY_FACTS_OPERATION_ID,
+    )
+    def simulator_history_lifecycle_dispatch_facts(
+        body: dict[str, object], request: Request
+    ) -> dict[str, object]:
+        """Read exact Core lifecycle and committed DispatchLot correspondence.
+
+        Run and branch values are echoed as request context only. Core does not
+        infer Simulator operation identity or Simulator-local revisions.
+        """
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+            if principal.client_id != SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID:
+                raise ServiceAuthError("CLIENT_NOT_ALLOWED")
+            principal.require_scope(SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE)
+            principal.require_exact_scopes(
+                frozenset({SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE})
+            )
+        except ServiceAuthError as exc:
+            status = (
+                503
+                if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                else 401
+                if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                else 403
+            )
+            raise HTTPException(
+                status_code=status, detail="Core history facts query denied"
+            ) from exc
+        try:
+            query = SimulatorHistoryFactsRequestV1.model_validate(body)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="Core history facts query contract rejected"
+            ) from exc
+        if query.world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
+        try:
+            with _connect(settings) as connection:
+                result = query_simulator_history_facts_v1(
+                    connection,
+                    query,
+                    expected_world_id=settings.world_id,
+                )
+        except SimulatorHistoryFactsUnavailable as exc:
+            status = (
+                404
+                if exc.code
+                in {
+                    "ORDER_LOT_FACTS_UNAVAILABLE",
+                    "DISPATCH_EVENT_MISSING_OR_AMBIGUOUS",
+                }
+                else 409
+                if exc.code
+                in {
+                    "WORLD_BINDING_MISMATCH",
+                    "CORE_REVISION_OR_ROUTE_MISMATCH",
+                    "DISPATCH_EVENT_BINDING_MISMATCH",
+                }
+                else 503
+            )
+            raise HTTPException(
+                status_code=status, detail="Core history facts unavailable"
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail="Core history facts unavailable"
             ) from exc
         return result.model_dump(mode="json")
 

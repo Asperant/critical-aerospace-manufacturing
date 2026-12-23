@@ -34,9 +34,13 @@ CORE_SCHEDULING_FACTS_READ_SCOPE = "core:scheduling-facts:read"
 CORE_EVENT_HISTORY_READ_SCOPE = "core:event-history:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
 SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
+SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE = "core:simulator-history-lifecycle:read"
 DISPATCH_POLICY_FACTS_READ_SCOPE = "core:dispatch-policy-facts:read"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
 SIMULATOR_HISTORY_CLIENT_ID = "cap-simulator-history"
+SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID = (
+    "cap-simulator-history-core-lifecycle-reader"
+)
 DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
 SCHEDULE_ACTIVATION_CLIENT_ID = "cap-automation-schedule-activation"
 AI_ORDER_QUERY_CLIENT_ID = "cap-ai-intelligence"
@@ -92,6 +96,18 @@ class TwinCoreEventHistoryCredentials:
     def access_token(self, *, audience: str, scope: str) -> str:
         if audience != CORE_AUDIENCE or scope != CORE_EVENT_HISTORY_READ_SCOPE:
             raise ServiceAuthConfigError("CORE_EVENT_HISTORY_BINDING_REJECTED")
+        return self._provider.token()
+
+
+class SimulatorHistoryCoreLifecycleCredentials:
+    """Adapt the dedicated Simulator's exact Core lifecycle-history grant."""
+
+    def __init__(self, provider: ClientCredentialsProvider) -> None:
+        self._provider = provider
+
+    def access_token(self, *, audience: str, scope: str) -> str:
+        if audience != CORE_AUDIENCE or scope != SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE:
+            raise ServiceAuthConfigError("CORE_SIMULATOR_HISTORY_BINDING_REJECTED")
         return self._provider.token()
 
 
@@ -195,6 +211,33 @@ def twin_core_event_history_credentials(
             client_id=client_id,
             scopes=frozenset({CORE_EVENT_HISTORY_READ_SCOPE}),
             secret_env="CAP_CORE_CLIENT_SECRET",
+            environ=environ,
+        )
+    )
+
+
+def simulator_history_core_lifecycle_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> SimulatorHistoryCoreLifecycleCredentials:
+    """Request only the dedicated read-only Core lifecycle-history grant."""
+    client_id = _required(environ, "CAP_CORE_HISTORY_FACTS_CLIENT_ID")
+    token_url = _required(environ, "CAP_CORE_HISTORY_FACTS_TOKEN_URL")
+    scope = _required(environ, "CAP_CORE_HISTORY_FACTS_SCOPE")
+    _required(environ, "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET")
+    if (
+        client_id != SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID
+        or token_url != KEYCLOAK_TOKEN_URL
+        or scope != SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE
+    ):
+        raise ServiceAuthConfigError(
+            "Simulator Core lifecycle-history identity rejected"
+        )
+    return SimulatorHistoryCoreLifecycleCredentials(
+        ClientCredentialsProvider(
+            token_url=token_url,
+            client_id=client_id,
+            scopes=frozenset({SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE}),
+            secret_env="CAP_CORE_HISTORY_FACTS_CLIENT_SECRET",
             environ=environ,
         )
     )
