@@ -10,6 +10,9 @@ import pytest
 from cap_service_auth import ServiceAuthError, ServicePrincipal
 from fastapi.testclient import TestClient
 from vision_service.observation_query import (
+    AI_VISION_READ_CLIENT,
+    VISION_ISSUER,
+    VISION_JWKS_URL,
     VISION_READ_CLIENT,
     VISION_READ_SCOPE,
     ObservationBinding,
@@ -312,3 +315,56 @@ def test_vision_migrate_reader_role_handles_dict_row_and_explicit_text_casts(
         == "GRANT SELECT ON TABLE vision.inspection_observation_outbox TO cap_vision_reader"
         for stmt, _ in seen_sql
     )
+
+
+def test_http_boundary_accepts_cap_ai_vision_reader() -> None:
+    reader = ObservationReader(lambda: FakeConnection(outbox_row()), clock=lambda: NOW)
+    app = create_observation_query_app(
+        reader,
+        FakeVerifier(client_id=AI_VISION_READ_CLIENT),  # type: ignore[arg-type]
+    )
+    response = TestClient(app).get(
+        f"/internal/v1/worlds/{OBSERVATION['context']['world_id']}/runs/"
+        f"{OBSERVATION['context']['simulation_run_id']}/branches/"
+        f"{OBSERVATION['context']['branch_id']}/observations/{OBSERVATION['observation_id']}",
+        params={
+            "serialized_component_id": OBSERVATION["subject"][
+                "serialized_component_id"
+            ],
+            "serialized_component_revision": OBSERVATION["subject"][
+                "serialized_component_revision"
+            ],
+            "route_visit_id": OBSERVATION["subject"]["route_visit_id"],
+            "maximum_age_seconds": 3600,
+        },
+        headers={"Authorization": "Bearer accepted"},
+    )
+    assert response.status_code == 200
+    assert response.json()["observation_id"] == OBSERVATION["observation_id"]
+
+
+def test_observation_reader_verifier_supports_allowed_clients_allowlist() -> None:
+    from vision_service.observation_query import observation_reader_verifier
+
+    verifier = observation_reader_verifier(
+        {
+            "CAP_VISION_READ_ISSUER": VISION_ISSUER,
+            "CAP_VISION_READ_JWKS_URL": VISION_JWKS_URL,
+            "CAP_VISION_READ_AUDIENCE": "vision-service",
+            "CAP_VISION_READ_CLIENT_ID": VISION_READ_CLIENT,
+            "CAP_VISION_READ_ALLOWED_CLIENTS": f"{VISION_READ_CLIENT},{AI_VISION_READ_CLIENT}",
+        }
+    )
+    allowed = getattr(verifier, "_allowed", None)
+    assert allowed == frozenset({VISION_READ_CLIENT, AI_VISION_READ_CLIENT})
+
+    with pytest.raises(RuntimeError, match="identity configuration rejected"):
+        observation_reader_verifier(
+            {
+                "CAP_VISION_READ_ISSUER": VISION_ISSUER,
+                "CAP_VISION_READ_JWKS_URL": VISION_JWKS_URL,
+                "CAP_VISION_READ_AUDIENCE": "vision-service",
+                "CAP_VISION_READ_CLIENT_ID": VISION_READ_CLIENT,
+                "CAP_VISION_READ_ALLOWED_CLIENTS": f"{VISION_READ_CLIENT},cap-unauthorized",
+            }
+        )

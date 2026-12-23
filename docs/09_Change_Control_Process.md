@@ -1953,3 +1953,7 @@ required before runtime integration acceptance.
 ## CHG-150 — offline synthetic M3 defect taxonomy and traceable labeling pipeline
 
 `CHG-150` adds `ai_intelligence.predictive.m3_synthetic_labels` implementing Project Lead Decision D: a frozen SHA-256-verified defect taxonomy (`FROZEN_M3_DEFECT_TAXONOMY_V1`) and offline synthetic `M3Dataset` builder (`build_synthetic_m3_dataset`) that preserves exact component, route visit, operation, revision, world, run, and branch provenance, rejects Oracle/prediction/Vision-conflated leaks and `FINAL` partition access, and marks every bundle explicitly as synthetic without authorization for `FINAL` evaluation, model promotion, or real-world accuracy claims.
+
+## CHG-149 — dedicated cap-ai-vision-reader service identity and Vision observation allowlist
+
+`CHG-149` adds the dedicated `cap-ai-vision-reader` Keycloak confidential client (`CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET`) with only the optional `vision:inspection-observation:read` scope at audience `vision-service`, separates it cleanly from `cap-simulator-history-vision-reader`, `cap-ai-core-reader`, and `cap-ai-intelligence`, and updates `vision_service.observation_query` to verify an explicit bounded allowlist via `CAP_VISION_READ_ALLOWED_CLIENTS` while failing closed on any unauthorized client, audience, or scope.

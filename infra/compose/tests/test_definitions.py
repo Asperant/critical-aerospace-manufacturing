@@ -197,6 +197,10 @@ def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
     assert "CAP_VISION_READ_AUDIENCE=vision-service" in script
     assert "CAP_VISION_READ_CLIENT_ID=cap-simulator-history-vision-reader" in script
     assert (
+        "CAP_VISION_READ_ALLOWED_CLIENTS=cap-simulator-history-vision-reader,cap-ai-vision-reader"
+        in script
+    )
+    assert (
         "cap_vision_runtime" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
     )
     assert (
