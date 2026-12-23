@@ -133,10 +133,11 @@ load_credentials() {
   # WP-SEC-002: Twin -> Core facility-state query with a Keycloak client-credentials
   # token (service_clients.json). Issuer as reached on the platform network.
   local issuer="http://keycloak:8080/realms/cap-platform"
-  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff\n"
+  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader\n"
   local TWIN_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\nCAP_CORE_CLIENT_SCOPE=core:facility-state:read\nCAP_CORE_EVENT_HISTORY_SCOPE=core:event-history:read\n"
   local TWIN_SCHEDULING_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\n"
   local SIMULATOR_IDENTITY_CORE_CLIENT="CAP_CORE_IDENTITY_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_IDENTITY_CLIENT_ID=cap-simulator-history\nCAP_CORE_IDENTITY_SCOPE=core:simulator-identity:read\n"
+  local SIMULATOR_HISTORY_FACTS_CORE_CLIENT="CAP_CORE_HISTORY_FACTS_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_HISTORY_FACTS_CLIENT_ID=cap-simulator-history-core-lifecycle-reader\nCAP_CORE_HISTORY_FACTS_SCOPE=core:simulator-history-lifecycle:read\n"
   ( umask 077
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
     # WP-SEC-002: the NATS server validates one user per client deployable; host
@@ -162,9 +163,11 @@ load_credentials() {
       "${CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET}" > "${STATE_DIR}/demo-core.env"
     printf 'CAP_CORE_DSN=postgresql://cap_core_runtime:%s@postgres:5432/cap\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-seed.env"
-    printf 'CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n%bCAP_CORE_IDENTITY_CLIENT_SECRET=%s\n' \
+    printf 'CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n%bCAP_CORE_IDENTITY_CLIENT_SECRET=%s\n%bCAP_CORE_HISTORY_FACTS_CLIENT_SECRET=%s\n' \
       "${CAP_SIMULATOR_RUNTIME_PASSWORD}" "${SIMULATOR_IDENTITY_CORE_CLIENT}" \
-      "${CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET}" > "${STATE_DIR}/demo-simulator-producer.env"
+      "${CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET}" \
+      "${SIMULATOR_HISTORY_FACTS_CORE_CLIENT}" \
+      "${CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET}" > "${STATE_DIR}/demo-simulator-producer.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_core_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_NATS_URL=nats://cap-relay:%s@nats:4222\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_NATS_RELAY_PASSWORD}" > "${STATE_DIR}/demo-relay.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_CORE_URL=http://demo-core:8081\nCAP_CORE_PRIVATE_INTERNAL_HTTP=true\nCAP_NATS_URL=nats://cap-twin:%s@nats:4222\nCAP_WORLD_ID=DEMO-WORLD\nCAP_EVENT_STREAM=CAP_EVENTS\nCAP_EVENT_SUBJECT=cap.core.events\nCAP_TWIN_DURABLE=twin-primary\nCAP_TWIN_CONSUMER_SCOPE=twin-primary\n%bCAP_CORE_CLIENT_SECRET=%s\n' \

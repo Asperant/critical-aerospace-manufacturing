@@ -221,11 +221,13 @@
     "demo-simulator-producer": {
       "secrets": [
         "CAP_SIMULATOR_RUNTIME_PASSWORD",
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET"
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
       ],
       "identities": [
         "postgres cap_simulator_runtime (Simulator-owned physical-state producer; reads canonical Core correspondence and inserts immutable Simulator snapshots)",
-        "keycloak cap-simulator-history (read-only core.simulator-identity-snapshot.v1 query; exact optional core:simulator-identity:read scope)"
+        "keycloak cap-simulator-history (read-only core.simulator-identity-snapshot.v1 query; exact optional core:simulator-identity:read scope)",
+        "keycloak cap-simulator-history-core-lifecycle-reader (read-only Core lifecycle/committed-dispatch facts; exact optional core:simulator-history-lifecycle:read scope at manufacturing-core audience)"
       ]
     },
     "demo-core": {
