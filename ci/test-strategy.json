@@ -3269,6 +3269,23 @@
           "ci_step": "M3 predictive model contract and leakage tests (WP-ML-004)"
         }
       ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_scheduler_api.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-SCH-002",
+      "families": [
+        "TEST-SCH-PLAN",
+        "TEST-AUTH-NEG"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler snapshot consumer and RecoveryPlan contract tests and typing (WP-SCH-002)"
+        }
+      ]
     }
   ]
 }

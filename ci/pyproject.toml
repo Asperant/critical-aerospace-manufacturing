@@ -17,6 +17,7 @@ dependencies = [
     "cap-artifacts",
     "cap-agent-run-store",
     "cap-service-auth",
+    "cap-scheduler-store",
     "cap-rag-corpus-registry",
     "manufacturing-simulator[dev]",
     "manufacturing-scheduler[dev]",
@@ -67,6 +68,7 @@ cap-approval-freshness = { path = "../packages/approval-freshness", editable = t
 cap-artifacts = { path = "../packages/artifacts", editable = true }
 cap-agent-run-store = { path = "../packages/agent-run-store", editable = true }
 cap-service-auth = { path = "../packages/service-auth", editable = true }
+cap-scheduler-store = { path = "../packages/scheduler-store", editable = true }
 cap-rag-corpus-registry = { path = "../packages/rag-corpus-registry", editable = true }
 manufacturing-simulator = { path = "../services/manufacturing-simulator", editable = true }
 manufacturing-scheduler = { path = "../services/scheduler-service", editable = true }

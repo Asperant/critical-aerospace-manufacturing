@@ -385,6 +385,7 @@ fastapi==0.165.2 \
     # via
     #   -r infra/compose/demo-runtime/requirements.in
     #   cap-demo-runtime
+    #   manufacturing-scheduler
     #   operations-bff
     #   vision-service
 googleapis-common-protos==1.76.0 \
@@ -1046,6 +1047,7 @@ psycopg==3.3.9 \
     #   -r infra/compose/demo-runtime/requirements.in
     #   cap-demo-runtime
     #   cap-event-consumer
+    #   cap-scheduler-store
     #   vision-service
 psycopg-binary==3.3.9 \
     --hash=sha256:0793764fac48b5f0bf4d7154e38c60def4fa0cce16caa60b737f770bd29016ac \
@@ -1638,6 +1640,7 @@ uvicorn==0.56.0 \
     # via
     #   -r infra/compose/demo-runtime/requirements.in
     #   cap-demo-runtime
+    #   manufacturing-scheduler
     #   vision-service
 uvloop==0.24.0 \
     --hash=sha256:021c94e41ec70a78f3d4f473e537291d01e2908fe1f73bd2c242d7bc0c469bf2 \
@@ -1900,4 +1903,5 @@ websockets==17.4 \
 # operational-twin
 # operations-bff
 # cap-service-auth
+# cap-scheduler-store
 # cap-demo-runtime
