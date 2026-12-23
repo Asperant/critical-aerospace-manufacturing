@@ -1815,7 +1815,7 @@ drift (`V1_DRIFT_RESOLVED_BY_V2`) in `check-done --` `shadow_v2` evaluation.
 ## CHG-126 — Core simulator-history lifecycle and committed dispatch read
 
 CHG-126 resolves the identifier collision with merged CHG-124 (PR #613,
-`a60076cc`) and proposes a versioned, authenticated, read-only Core query for
+`a60076cc`) and approves a versioned, authenticated, read-only Core query for
 Simulator history. Its new contract, `core.simulator-history-facts.v1`, returns
 one exact Core order/lot/route revision cut, current lot lifecycle/execution/
 hold facts, and the one matching committed `DispatchLot` event. It does not
@@ -1830,10 +1830,10 @@ missing scope, wrong world, malformed contract, stale revision, or missing,
 duplicate, or contradictory dispatch fact. Run and branch are request context
 only; Simulator remains the authority for physical run and branch correspondence.
 
-This draft covers the contract and producer implementation. Keycloak
+This approved change covers the contract and producer implementation. Keycloak
 registration, credential provisioning, exact grant readback, authenticated
-runtime acceptance, and integration readiness remain pending. No contract
-approval or WP acceptance is asserted here.
+runtime acceptance, and integration readiness remain pending under the
+conditions above. CHG approval does not assert WP acceptance.
 
 ## CHG-127 — fail-closed lease canonical ownership path and telemetry wrapper
 

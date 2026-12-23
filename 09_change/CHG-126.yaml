@@ -10,9 +10,9 @@ CHG-126:
   application_control_item: CTRL-CORE-SIM-HISTORY-001
   required_human_approvals: 0
   reviewers: []
-  decision: DRAFT
-  status: UNDER_REVIEW
-  decision_basis: Draft proposal for a new authenticated read contract and least-privilege service identity; no grant, runtime acceptance, merge, or WP acceptance is asserted.
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Approved by Asrın Dündar on 2026-12-23; development reviews remain advisory under CHG-018. Approval covers the versioned read-only contract and dedicated least-privilege identity proposal, subject to the conditions below.
   conditions:
     - Does not authorize Keycloak client registration, credentials, scope assignment, or production/runtime grant until the change is approved.
     - Requires exact Keycloak claim readback and authenticated positive/negative runtime tests before integration acceptance.
