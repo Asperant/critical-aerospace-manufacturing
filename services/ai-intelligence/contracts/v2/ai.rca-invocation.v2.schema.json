@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:rca-invocation:v2",
+  "title": "Authenticated RCA application invocation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "agent_run_id",
+    "world_id",
+    "run_id",
+    "branch_id",
+    "correlation_id",
+    "idempotency_key",
+    "task_type",
+    "input_context"
+  ],
+  "properties": {
+    "schema_version": { "const": "ai.rca-invocation.v2" },
+    "agent_run_id": { "type": "string", "format": "uuid" },
+    "world_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "run_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "branch_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "task_type": { "const": "ROOT_CAUSE_ASSESSMENT" },
+    "input_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["incident_id", "base_revision", "retrieval_query"],
+      "properties": {
+        "incident_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+        "base_revision": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+        "retrieval_query": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      }
+    }
+  }
+}

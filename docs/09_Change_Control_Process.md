@@ -1997,3 +1997,11 @@ required before runtime integration acceptance.
 ## CHG-154 — approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 scoring interfaces
 
 `CHG-154` adds `cap_approval_audit.postgres.grant_approval_audit_reader` (`SELECT`-only on `audit.approval_records`, `audit.approval_consumptions`, `audit.approval_requests` for restricted roles) and adds frozen `DEVELOPMENT`/`CALIBRATION` baseline scoring contracts (`cap.rca-case-set/v1`, `cap.rca-baseline-score/v1`, `cap.vision-baseline-eval/v1`) and deterministic `RCA-B1` / `VIS-F2` evaluators in `research_governance.rca_vision_baselines`.
+
+## CHG-155 — authenticated protected-action initiation producer handoffs
+
+`CHG-155` records the approved design for authenticated BFF-to-Automation admission of the existing approval-gated workflow. Yavuz owns the BFF producer contract, least-privilege Keycloak capability mapping, and signed session-derived ActorContext. Batu owns the Automation receiver contract, exact proposal/world/revision/context validation, and existing Temporal workflow admission. Asrın's WP-EVT-002 consumer adapter is sequenced after both owner-published contracts. `202` means admission only; approval, execution authorization, canonical effect, and effect verification remain separate. The exact producer handoff requirements are in `09_change/CHG-155.yaml` and `09_change/CHG-155_Handoff.md`.
+
+## CHG-156 — versioned authenticated RCA application invocation
+
+`CHG-156` adds strict `ai.rca-invocation.v2` request and registry contracts for authenticated `ROOT_CAUSE_ASSESSMENT`, bound to the durable run, world, run/branch, correlation, incident and base revision. V2 carries retrieval intent only; operational evidence and documentary citations remain server-resolved through trusted adapters and current rights-bound retrieval. Existing `ai.application-invocation.v1` remains byte-for-byte unchanged and continues to mean deterministic `SIGNAL_TRIAGE`. The application-run response envelope remains on its existing generic v1 schema, while RCA result records use `ai.root-cause-assessment.v2`. Contract tests establish schema compatibility only; the v2 HTTP/runtime caller and integrated RAG acceptance remain pending.

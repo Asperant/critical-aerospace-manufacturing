@@ -271,6 +271,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "ai.application-invocation.v1",
         "ai.evidence.v1",
         "ai.prediction.v1",
+        "ai.rca-invocation.v2",
         "ai.recommendation.v1",
         "ai.root-cause-assessment.v1",
         "ai.root-cause-assessment.v2",

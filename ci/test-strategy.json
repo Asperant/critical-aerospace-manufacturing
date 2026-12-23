@@ -3022,7 +3022,23 @@
         {
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
-          "ci_step": "RAG corpus metadata and registry unit tests (WP-RAG-001)"
+          "ci_step": "RAG rights and prompt-injection tests (WP-RAG-004)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_rag_prompt_injection.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-RAG-004",
+      "families": [
+        "TEST-RAG-INJECTION"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "RAG rights and prompt-injection tests (WP-RAG-004)"
         }
       ]
     },
