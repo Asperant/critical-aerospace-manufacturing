@@ -3117,6 +3117,24 @@
       ]
     },
     {
+      "path": "services/ai-intelligence/tests/test_agent_provider_gateway.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-AI-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_egress_inspection.py",
       "owner": "Yavuz",
       "work_package": "WP-SEC-008",

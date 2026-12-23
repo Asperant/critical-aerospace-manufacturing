@@ -7,6 +7,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
@@ -63,11 +64,34 @@ class AuthorizedProviderRequest:
 
 
 @dataclass(frozen=True)
+class ProviderUsage:
+    """Usage facts reported by the trusted provider transport adapter."""
+
+    input_tokens: int
+    output_tokens: int
+    cost: Decimal
+
+    def __post_init__(self) -> None:
+        if any(
+            isinstance(value, bool) or not isinstance(value, int) or value < 0
+            for value in (self.input_tokens, self.output_tokens)
+        ):
+            raise ValueError("provider token usage must be non-negative integers")
+        if (
+            not isinstance(self.cost, Decimal)
+            or not self.cost.is_finite()
+            or self.cost < 0
+        ):
+            raise ValueError("provider cost must be a finite non-negative Decimal")
+
+
+@dataclass(frozen=True)
 class ProviderResponse:
     provider_id: str
     model_id: str
     model_revision: str | None
     raw_output: str
+    usage: ProviderUsage | None = None
 
     def __post_init__(self) -> None:
         for field, value in (
@@ -82,6 +106,8 @@ class ProviderResponse:
             raise ValueError("model_revision must be nonblank when provided")
         if not isinstance(self.raw_output, str):
             raise ValueError("raw_output must be text")
+        if self.usage is not None and not isinstance(self.usage, ProviderUsage):
+            raise ValueError("usage must be trusted ProviderUsage metadata")
 
 
 class LLMProvider(Protocol):
@@ -109,6 +135,7 @@ class ProviderInvocation:
     completed_at: datetime
     request_sha256: str
     raw_output: str
+    usage: ProviderUsage | None
     egress_audit: EgressAuditRecord
 
     def __post_init__(self) -> None:
@@ -143,6 +170,8 @@ class ProviderInvocation:
             raise ValueError("egress audit provider binding does not match request")
         if self.egress_audit.payload_sha256 != self.request_sha256:
             raise ValueError("egress audit payload digest does not match request")
+        if self.usage is not None and not isinstance(self.usage, ProviderUsage):
+            raise ValueError("provider invocation usage is invalid")
         if self.egress_audit.decision is not EgressDecision.ALLOW:
             raise ValueError("provider invocation requires an allowed egress audit")
         _aware_timestamp(self.started_at, "started_at")
@@ -381,5 +410,6 @@ class ProviderGateway:
             completed_at=completed_at,
             request_sha256=request.payload.digest,
             raw_output=response.raw_output,
+            usage=response.usage,
             egress_audit=audit,
         )
