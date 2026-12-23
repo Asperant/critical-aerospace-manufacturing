@@ -318,9 +318,7 @@ def test_resolved_documentary_evidence_binds_into_rca_output() -> None:
     assert assessment["evidence"] == []
     assert assessment["documentary_evidence"] == [documentary]
     assert assessment["documentary_evidence_set_sha256"] == resolved.evidence_set_sha256
-    validate_persisted_assessment_binding(
-        assessment, expected_world_id="world-doc-1"
-    )
+    validate_persisted_assessment_binding(assessment, expected_world_id="world-doc-1")
 
     tampered = json.loads(json.dumps(assessment))
     tampered["documentary_evidence"][0]["excerpt"] = "changed"

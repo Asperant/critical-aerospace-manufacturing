@@ -288,8 +288,10 @@ def _validate_assessment_bindings(payload: Mapping[str, Any]) -> None:
         (evidence, "evidence_set_sha256"),
         (documentary, "documentary_evidence_set_sha256"),
     ):
-        if not records and digest_field not in payload and digest_field.startswith(
-            "documentary_"
+        if (
+            not records
+            and digest_field not in payload
+            and digest_field.startswith("documentary_")
         ):
             continue
         stable = sorted(records, key=lambda item: item["evidence_id"])
@@ -308,7 +310,10 @@ def _validate_assessment_bindings(payload: Mapping[str, Any]) -> None:
         raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")
     known = set(ids)
     for hypothesis in payload.get("hypotheses", []):
-        refs = (*hypothesis["supporting_evidence_ids"], *hypothesis["counter_evidence_ids"])
+        refs = (
+            *hypothesis["supporting_evidence_ids"],
+            *hypothesis["counter_evidence_ids"],
+        )
         if any(ref not in known for ref in refs):
             raise AssessmentError("ROOT_CAUSE_ASSESSMENT_BINDING_INVALID")
     for conflict in payload.get("conflicts", []):
