@@ -105,8 +105,7 @@ interface CanonicalDocumentaryEvidence {
 
 interface CanonicalAssessment {
   contract_version:
-    | "ai.root-cause-assessment.v1"
-    | "ai.root-cause-assessment.v2";
+    "ai.root-cause-assessment.v1" | "ai.root-cause-assessment.v2";
   assessment_id: string;
   incident_id: string;
   world_id: string;

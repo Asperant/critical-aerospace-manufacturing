@@ -129,7 +129,9 @@ describe("RootCauseAssessmentView", () => {
     expect(documentaryAssessment).not.toBeNull();
     render(<RootCauseAssessmentView assessment={documentaryAssessment!} />);
 
-    const panel = screen.getByLabelText("Documentary references (relevance only)");
+    const panel = screen.getByLabelText(
+      "Documentary references (relevance only)",
+    );
     expect(panel).toHaveTextContent("Tool wear can increase vibration.");
     expect(panel).toHaveTextContent("RELEVANCE_ONLY");
     expect(panel).toHaveTextContent("Not an observation timestamp");
