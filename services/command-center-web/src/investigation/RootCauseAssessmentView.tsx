@@ -1,11 +1,16 @@
 import type {
+  EvidenceConflictView,
   EvidenceCardView,
   HypothesisView,
   InvestigationAssessmentView,
 } from "./investigationViewModel";
 import "./investigation.css";
 
-function HypothesisStatus({ value }: { value: HypothesisView["status"] }) {
+function HypothesisStatus({
+  value,
+}: {
+  value: HypothesisView["confidenceContext"];
+}) {
   return <span className="rca-status">{value.replaceAll("_", " ")}</span>;
 }
 
@@ -23,7 +28,7 @@ function EvidenceCard({
           <p className="rca-evidence-kind">{evidence.kind}</p>
           <h4>{evidence.source}</h4>
         </div>
-        <span className="rca-status">{evidence.freshness}</span>
+        <span className="rca-status">{evidence.kind.replaceAll("_", " ")}</span>
       </div>
       <p>{evidence.summary}</p>
       <dl className="rca-evidence-meta">
@@ -100,17 +105,17 @@ function HypothesisCard({ hypothesis }: { hypothesis: HypothesisView }) {
     <article className="rca-hypothesis-card">
       <div className="rca-hypothesis-heading">
         <code>{hypothesis.id}</code>
-        <HypothesisStatus value={hypothesis.status} />
+        <HypothesisStatus value={hypothesis.confidenceContext} />
       </div>
       <p>{hypothesis.statement}</p>
       <div className="rca-hypothesis-counts">
         <span>{hypothesis.supportingEvidenceRefs.length} supporting refs</span>
         <span>{hypothesis.counterEvidenceRefs.length} counter refs</span>
       </div>
-      {hypothesis.unknowns.length > 0 ? (
+      {hypothesis.alternativeStatements.length > 0 ? (
         <ul>
-          {hypothesis.unknowns.map((unknown) => (
-            <li key={unknown}>{unknown}</li>
+          {hypothesis.alternativeStatements.map((statement) => (
+            <li key={statement}>{statement}</li>
           ))}
         </ul>
       ) : null}
@@ -138,6 +143,55 @@ function ListPanel({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+function ConflictPanel({
+  conflicts,
+  onOpenEvidence,
+}: {
+  conflicts: EvidenceConflictView[];
+  onOpenEvidence?: ((evidenceRef: string) => void) | undefined;
+}) {
+  return (
+    <section className="rca-panel" aria-label="Conflicting evidence">
+      <div className="rca-panel-heading">
+        <h3>Conflicting evidence</h3>
+        <span>{conflicts.length}</span>
+      </div>
+      {conflicts.length > 0 ? (
+        <div className="rca-evidence-list">
+          {conflicts.map((conflict) => (
+            <article className="rca-hypothesis-card" key={conflict.conflictId}>
+              <div className="rca-hypothesis-heading">
+                <code>{conflict.conflictId}</code>
+                <span className="rca-status">CONFLICT</span>
+              </div>
+              <p>{conflict.description}</p>
+              <ul aria-label={`Evidence references for ${conflict.conflictId}`}>
+                {conflict.evidenceRefs.map((reference) => (
+                  <li key={reference}>
+                    {onOpenEvidence ? (
+                      <button
+                        className="button button-quiet rca-evidence-link"
+                        type="button"
+                        onClick={() => onOpenEvidence(reference)}
+                      >
+                        Open source record <code>{reference}</code>
+                      </button>
+                    ) : (
+                      <code>{reference}</code>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="rca-empty">No conflicting evidence is reported.</p>
+      )}
+    </section>
+  );
+}
+
 export function RootCauseAssessmentView({
   assessment,
   onOpenEvidence,
@@ -146,10 +200,10 @@ export function RootCauseAssessmentView({
   onOpenEvidence?: ((evidenceRef: string) => void) | undefined;
 }) {
   const insufficient =
-    assessment.confidence === "INSUFFICIENT" ||
+    assessment.confidence === "INSUFFICIENT_EVIDENCE" ||
     assessment.primaryHypothesis === null;
   const primaryHypothesis =
-    assessment.confidence === "INSUFFICIENT"
+    assessment.confidence === "INSUFFICIENT_EVIDENCE"
       ? null
       : assessment.primaryHypothesis;
 
@@ -172,6 +226,16 @@ export function RootCauseAssessmentView({
           <span>Assessment confidence</span>
           <strong>{assessment.confidence}</strong>
         </div>
+        <div>
+          <span>Agent run</span>
+          <code>{assessment.agentRunId}</code>
+        </div>
+        <div>
+          <span>Simulation run / branch</span>
+          <code>
+            {assessment.runId} / {assessment.branchId}
+          </code>
+        </div>
       </section>
 
       {insufficient ? (
@@ -188,7 +252,7 @@ export function RootCauseAssessmentView({
               <p className="eyebrow">Primary hypothesis</p>
               <h2>{primaryHypothesis.statement}</h2>
             </div>
-            <HypothesisStatus value={primaryHypothesis.status} />
+            <HypothesisStatus value={primaryHypothesis.confidenceContext} />
           </div>
           <p className="rca-authority-note">
             This is an evidence-based hypothesis, not a confirmed root cause.
@@ -226,6 +290,11 @@ export function RootCauseAssessmentView({
         />
       </div>
 
+      <ConflictPanel
+        conflicts={assessment.conflicts}
+        onOpenEvidence={onOpenEvidence}
+      />
+
       <section className="rca-panel" aria-label="Alternative hypotheses">
         <div className="rca-panel-heading">
           <h3>Alternative hypotheses</h3>
@@ -249,25 +318,6 @@ export function RootCauseAssessmentView({
           items={assessment.missingEvidence}
         />
       </div>
-
-      <section
-        className="rca-recommendation"
-        aria-label="Operational recommendation"
-      >
-        <div>
-          <p className="eyebrow">Operational recommendation</p>
-          <h3>
-            {assessment.recommendation?.statement ??
-              "No recommendation linked."}
-          </h3>
-        </div>
-        {assessment.recommendation ? (
-          <code>{assessment.recommendation.reference}</code>
-        ) : null}
-        <p>
-          A recommendation is a proposal; approval and execution are separate.
-        </p>
-      </section>
     </div>
   );
 }
