@@ -875,7 +875,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 
 **Verification work (03 planned families).** AV-SCEN-01, AV-SCEN-09, AV-SCEN-10, TEST-DATA-TIME, TEST-EVT-ENVELOPE, TEST-OBS-TRACEPROP
 
-**Expected evidence artifact.** Scoped local envelope/schema/world-guard executions and one real Core → NATS → Twin envelope-preservation path are recorded in `evidence/WP-EVT-002/TRACE-RECONCILIATION.md`, with exact files, source commits and CI bindings. HTTP/Temporal propagation, persisted real-time evidence, broader downstream adoption and AV-SCEN-01/09/10 acceptance remain pending / `NOT_YET_EXECUTED`; no full WP acceptance is asserted.
+**Expected evidence artifact.** Scoped local envelope/schema/world-guard executions and one real Core → NATS → Twin envelope-preservation path are recorded in `evidence/WP-EVT-002/TRACE-RECONCILIATION.md`, with exact files, source commits and CI bindings. The existing BFF/Core metadata adapter passes focused local binding tests; `evidence/WP-EVT-002/HTTP-BFF-CURRENT-MAIN-2026-12-23.md` records the failed live Keycloak token request and exact credential blocker without claiming HTTP acceptance. Temporal propagation, authenticated persisted real-time evidence, broader downstream adoption and AV-SCEN-01/09/10 acceptance remain pending / `NOT_YET_EXECUTED`; no full WP acceptance is asserted.
 
 **Risk hooks (Item 69).** ARCH-R09
 
