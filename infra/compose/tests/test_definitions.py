@@ -250,9 +250,7 @@ def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
         "service_completed_successfully"
     )
     assert worker["depends_on"]["temporal"]["condition"] == "service_healthy"
-    assert worker["depends_on"]["temporal-namespace"]["condition"] == (
-        "service_completed_successfully"
-    )
+    assert worker["depends_on"]["temporal-namespace"]["condition"] == "service_healthy"
     clients = json.loads((HERE / "service_clients.json").read_text("utf-8"))
     scope_names = {scope["name"] for scope in clients["scopes"]}
     assert "automation:workflow-history:read" in scope_names
@@ -706,3 +704,20 @@ def test_mlflow_lock_has_the_driver_sqlalchemy_picks_for_postgresql_urls() -> No
     assert (
         driver in pins
     ), f"sqlalchemy {pins['sqlalchemy']} needs {driver} in the MLflow lock"
+
+
+def test_long_running_services_are_never_awaited_for_completion() -> None:
+    """A dependency on ``service_completed_successfully`` must name a one-shot job.
+    A service with ``restart`` other than "no" (or a long-lived probe such as
+    temporal-namespace, which ends in ``exec sleep infinity``) never completes, so
+    the dependant would stay Created until the startup timeout."""
+    offenders = []
+    for name, service in SERVICES.items():
+        for dependency, spec in (service.get("depends_on") or {}).items():
+            if spec.get("condition") != "service_completed_successfully":
+                continue
+            target = SERVICES[dependency]
+            command = " ".join(target.get("command") or [])
+            if target.get("restart", "no") != "no" or "sleep infinity" in command:
+                offenders.append(f"{name} -> {dependency}")
+    assert offenders == []
