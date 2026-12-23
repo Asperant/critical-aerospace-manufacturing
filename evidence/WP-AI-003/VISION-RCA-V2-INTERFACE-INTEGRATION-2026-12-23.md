@@ -1,8 +1,11 @@
 # WP-AI-003 Vision-to-RCA v2 interface integration
 
-**Run date:** 2026-12-23 UTC  
-**Source revision:** `ba4deded64be50c288af6a4426783ca00dd30f9e`  
-**Test:** `services/ai-intelligence/tests/test_vision_rca_integration.py::test_live_vision_observation_is_bound_as_rca_evidence`  
+**Run date:** 2026-12-23 UTC
+
+**Source revision:** `ba4deded64be50c288af6a4426783ca00dd30f9e`
+
+**Test:** `services/ai-intelligence/tests/test_vision_rca_integration.py::test_live_vision_observation_is_bound_as_rca_evidence`
+
 **Result:** 1 passed
 
 The test used an isolated SeaweedFS 3.80 container and temporary, least-privilege
