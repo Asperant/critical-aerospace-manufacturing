@@ -9,6 +9,7 @@
 ./packages/artifacts
 ./packages/observability[otel]
 ./packages/service-auth
+./packages/scheduler-store
 ./services/manufacturing-core
 ./services/manufacturing-simulator
 ./services/scheduler-service
