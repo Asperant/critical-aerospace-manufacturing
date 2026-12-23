@@ -501,6 +501,8 @@ describe("overview", () => {
     expect(meta).toHaveTextContent(expected.generated_at);
     expect(meta).toHaveTextContent(expected.world.world_id);
     expect(meta).toHaveTextContent(expected.freshness);
+    expect(meta).toHaveTextContent("Twin-reported operational snapshot");
+    expect(meta).not.toHaveTextContent("Live operational state");
     expect(meta).toHaveTextContent("Some data may be out of date (DEGRADED).");
     const sources = within(meta).getByRole("table", { name: "Sources" });
     for (const source of expected.sources) {
