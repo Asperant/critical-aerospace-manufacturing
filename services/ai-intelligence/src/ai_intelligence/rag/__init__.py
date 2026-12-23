@@ -7,6 +7,11 @@ from ai_intelligence.rag.access import (
     UntrustedDocument,
     assemble_untrusted_document_data,
 )
+from ai_intelligence.rag.application_caller import (
+    BoundRcaDocumentaryContextSource,
+    RcaDocumentaryContextSource,
+    RcaProviderCaller,
+)
 from ai_intelligence.rag.citation_validation import (
     ResolvedDocumentaryEvidenceSet,
     validate_documentary_evidence_set,
@@ -50,6 +55,7 @@ from ai_intelligence.rag.retrieval import (
 
 __all__ = [
     "AuthorityClass",
+    "BoundRcaDocumentaryContextSource",
     "CitationResolver",
     "CorpusVersion",
     "Document",
@@ -75,6 +81,8 @@ __all__ = [
     "ResolvedDocumentaryEvidenceSet",
     "RightsReviewStatus",
     "RcaProviderContext",
+    "RcaDocumentaryContextSource",
+    "RcaProviderCaller",
     "SearchHit",
     "SparseVocabulary",
     "SourceFamily",
