@@ -64,6 +64,11 @@
           "authority_level": "Core canonical dispatch-authorization fact; Simulator remains physical execution authority"
         },
         {
+          "family": "core.simulator-history-facts",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Core lifecycle and committed DispatchLot correspondence; Simulator run/branch context is echoed only, with no Core mutation, approval, Oracle, operation identity or Simulator-local revision authority"
+        },
+        {
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"

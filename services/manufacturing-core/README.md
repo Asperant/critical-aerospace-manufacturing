@@ -50,6 +50,16 @@ Simulator must compare those fields and its own source revisions before
 binding history. Runtime access depends on the separate CHG-094 client
 reconciliation and secret injection.
 
+CHG-126 proposes a separate `core.simulator-history-facts.v1` read boundary for
+the dedicated `cap-simulator-history-core-lifecycle-reader` identity. It returns
+current Core order/lot/route revisions and lifecycle facts plus the exact
+committed DispatchLot event at the requested lot revision. The client uses only
+`core:simulator-history-lifecycle:read`; run and branch fields are query context,
+not proof of Simulator correspondence. The reader has no Core mutation,
+approval, Oracle, operation-identity or Simulator-revision authority. The
+proposal remains under change review; no live grant or runtime acceptance is
+claimed.
+
 The runner does not provision the platform or claim shared-host/integration
 readiness. CD must execute the migration command and retain the status output.
 

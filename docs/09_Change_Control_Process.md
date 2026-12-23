@@ -1812,15 +1812,29 @@ multi-active slot limits in `cap-plane-health` and `lease.py`, allows signed
 stdin envelopes under `sudo NOSETENV`, and distinguishes global traceability-hash
 drift (`V1_DRIFT_RESOLVED_BY_V2`) in `check-done --` `shadow_v2` evaluation.
 
-## CHG-126 — canonical identifier reservation for Core simulator-history-facts read (CHG-124 collision resolution)
+## CHG-126 — Core simulator-history lifecycle and committed dispatch read
 
-`CHG-124` was assigned and merged by PR #613 (`a60076cc`). Agent 3's preserved
-branch `wp/WP-CORE-005-simulator-history-reader` provisionally referenced
-`CHG-124` in documentation and README notes prior to merge. Canonical registry
-identifier `CHG-126` is reserved (`DRAFT` / `UNDER_REVIEW`) for the
-`core.simulator-history-facts.v1` / `cap-simulator-history-core-lifecycle-reader`
-change so Agent 3's preserved implementation requires only updating its doc/README
-identifier references from `CHG-124` to `CHG-126` upon resumption.
+CHG-126 resolves the identifier collision with merged CHG-124 (PR #613,
+`a60076cc`) and approves a versioned, authenticated, read-only Core query for
+Simulator history. Its new contract, `core.simulator-history-facts.v1`, returns
+one exact Core order/lot/route revision cut, current lot lifecycle/execution/
+hold facts, and the one matching committed `DispatchLot` event. It does not
+return Simulator operation identity or Simulator-local revisions.
+
+The proposed caller is the dedicated `cap-simulator-history-core-lifecycle-reader`
+identity at the canonical Keycloak issuer, audience `manufacturing-core`, and
+exact `core:simulator-history-lifecycle:read` scope. The existing
+`cap-simulator-history` identity remains restricted to
+`core.simulator-identity-snapshot.v1`. Core rejects a wrong client, extra or
+missing scope, wrong world, malformed contract, stale revision, or missing,
+duplicate, or contradictory dispatch fact. Run and branch are request context
+only; Simulator remains the authority for physical run and branch correspondence.
+
+This approved change covers the contract and producer implementation. Keycloak
+registration, credential provisioning, exact grant readback, authenticated
+runtime acceptance, and integration readiness remain pending under the
+conditions above. CHG approval does not assert WP acceptance.
+
 ## CHG-127 — fail-closed lease canonical ownership path and telemetry wrapper
 
 `CHG-127` updates `tools/host/plane-transition/lease.py` (`DEFAULT_POLICY_PATH`)
