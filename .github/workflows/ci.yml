@@ -131,6 +131,16 @@ jobs:
           uv run --project ci --locked python ci/scripts/check_supply_chain.py locks --check
       - name: Known-vulnerability scan with disposition records (WP-CICD-004, NFR-SEC-002)
         run: uv run --project ci --locked python ci/scripts/check_vulnerabilities.py --report ci-vulnerability-scan.json
+      - name: CI isolation for untrusted contributions (WP-CICD-006, NFR-SEC-011)
+        run: uv run --project ci --locked python ci/scripts/check_ci_isolation.py --runtime --report ci-isolation-report.json
+      - name: Upload CI isolation report (TEST-SEC-CIISOLATION)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-isolation-report
+          path: ci-isolation-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

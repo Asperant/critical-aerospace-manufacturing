@@ -6711,13 +6711,14 @@ NFR-SEC-011:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-011 L171891"}
   DERIVED_FROM: [ITEM-41, ITEM-49, SEC-INV-13, CI-INV-14]
   ALLOCATED_TO: [ARCH-PLAT-CICD, ARCH-SEC-SUPPLYCHAIN]
+  REALIZED_BY: {surface: "workflow permission model and untrusted-job isolation check", deployable: "CI (t1-static)", ref: "ci/scripts/check_ci_isolation.py; .github/workflows/release-build.yml"}
   MEASUREMENT: {metric: "privileged credentials / sensitive runners available to untrusted fork/PR jobs", threshold: "= 0", workload: "CI configuration", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-CIISOLATION]
   MITIGATES: [PLAT-R07]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_ci_isolation.py derives every untrusted-reachable job from .github/workflows and refuses write/OIDC scopes, secrets, environments and non-hosted runners for them, plus privileged triggers and run: interpolation; release publish split to a main-only caller; t1-static records cap.ci-isolation-report/v1 with the PR runtime observation; the formal main-run record pending
 NFR-SEC-012:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-012 L171904"}
   DERIVED_FROM: [ITEM-48, SEC-INV-24]

@@ -98,6 +98,24 @@
       ]
     },
     {
+      "path": "ci/tests/test_check_ci_isolation.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-006",
+      "families": [
+        "TEST-SEC-CIISOLATION"
+      ],
+      "test_ids": [
+        "TEST-CICD-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_check_supply_chain.py",
       "owner": "Yavuz",
       "work_package": "WP-CICD-004",

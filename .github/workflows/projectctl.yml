@@ -41,7 +41,9 @@ jobs:
           CATALOG_BASE: ${{ github.event.pull_request.base.sha }}
         run: timeout --signal=TERM 90s projectctl catalog-lint --base "$CATALOG_BASE"
       - name: Whitespace and repository hygiene
-        run: timeout --signal=TERM 90s git diff --check "${{ github.event.pull_request.base.sha }}" HEAD
+        env:
+          HYGIENE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: timeout --signal=TERM 90s git diff --check "$HYGIENE_BASE" HEAD
       - name: Fast-gate diagnostics
         if: failure() || cancelled()
         shell: bash
