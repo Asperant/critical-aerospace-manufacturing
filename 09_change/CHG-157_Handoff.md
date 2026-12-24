@@ -245,6 +245,49 @@ If any item is unavailable, keep `POST /v2/agent-runs` unregistered and return
 the precise missing binding to the owner rather than substituting deterministic
 or in-process test components for production.
 
+## Owner-confirmed Simulator contract direction and policy reconciliation
+
+Batuhan confirmed on 2026-12-24 that Simulator owns immutable world identity
+and classification at world creation and is the producer for
+`simulator.world-context.v1`. The proposed strict read record has exactly
+`world_id`, `world_kind`, `simulation_run_id`, `branch_id`, and nullable
+`parent_world_id`. The proposed top-level kinds are `PRIMARY`, `WHAT_IF`,
+`REPLAY`, and `EVALUATION`; `COUNTERFACTUAL` describes a WHAT_IF purpose, while
+`SYNTHETIC` is provenance or policy classification. The owner has not yet
+published the producer schema/endpoint or a wire-level contract artifact.
+
+Before treating the taxonomy as final, the C3 review must reconcile legacy
+`docs/02_System_Architecture_Specification.md` passages that list
+`COUNTERFACTUAL` as a world kind and the AI v1 tool catalog's legacy
+`COUNTERFACTUAL` consumer enum / omission of `EVALUATION`. Consumer policy maps
+must be explicit and versioned. Unknown values and any world/run/branch or
+parent inconsistency fail closed. `REPLAY` may never inherit `PRIMARY`
+execution authority. No producer contract is being written in Batuhan's
+workspace by this handoff.
+
+Asrin's WP-AI-003 branch contains a strict read adapter for the proposed fields,
+exact ActorContext world/run/branch binding, explicit mapping for the four
+proposed top-level kinds, and fail-closed behavior for unknown kinds. It is
+wired into the RCA composition factory through a required Simulator read port.
+Its focused tests pass; this is consumer component evidence, not producer
+contract publication or live acceptance.
+
+## Zero-cost provider assessment superseding the earlier paid proposal
+
+The project lead superseded the earlier OpenAI paid-provider proposal with a
+mandatory USD 0.00 budget, no paid fallback/overage, and sanitized-synthetic
+payload egress only. `evidence/WP-AI-003/FREE_PROVIDER_ASSESSMENT_2026-12-24.md`
+records the official-source comparison. Groq `openai/gpt-oss-120b` is the
+recommended candidate for a bounded synthetic RCA evaluation, not an activated
+provider: free-plan account eligibility, no-billing configuration, exact
+account quotas, data-control settings, response fingerprint, and bounded RCA
+quality are not verified. Gemini 3.1 Flash-Lite is a free candidate but unpaid
+terms allow product-improvement use and human review. Local inference is not
+currently available in the inspected environment. No request was sent and no
+secret was inspected. Keep provider activation and AIBehaviorBundle acceptance
+blocked until the candidate is actually evaluated and its immutable response
+fingerprint is pinned.
+
 ## Existing Operations BFF handoff
 
 CHG-156 remains the consumer contract: `POST /v2/agent-runs` with
