@@ -1044,3 +1044,72 @@ def test_provider_gateway_quota_reservation_reconciliation_concurrency_and_daily
     assert tpd_guard.daily_usage(1000.0 + 25 * 70.0) == (25, 200_000)
     with pytest.raises(RuntimeError, match="PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED"):
         tpd_guard.reserve(1, now=1000.0 + 25 * 70.0)
+
+    # Failed HTTP call releases unused tokens while preserving request slot in RPM/RPD
+    fail_guard = SlidingWindowQuotaGuard(clock=lambda: 5000.0)
+
+    async def handle_500(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"error": "server error"})
+
+    fail_provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision=None,
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_500)),
+    )
+    fail_gw_1 = GatewayAgentProvider(
+        gateway=ProviderGateway(
+            EgressAuditor(clock=lambda: NOW),
+            lambda _a: None,
+            quota_guard=fail_guard,
+        ),
+        llm_provider=fail_provider,
+        behavior_bundle=_bundle(model_revision=None),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-fail-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=lambda _req: 500,
+        invocation_sink=lambda _inv: None,
+    )
+    fail_gw_2 = GatewayAgentProvider(
+        gateway=ProviderGateway(
+            EgressAuditor(clock=lambda: NOW),
+            lambda _a: None,
+            quota_guard=fail_guard,
+        ),
+        llm_provider=fail_provider,
+        behavior_bundle=_bundle(model_revision=None),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-fail-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=lambda _req: 500,
+        invocation_sink=lambda _inv: None,
+    )
+    with pytest.raises(ProviderExecutionError, match="PROVIDER_FAILURE"):
+        asyncio.run(
+            fail_gw_1.generate(
+                _request(),
+                max_output_tokens=1000,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        )
+    assert fail_guard.active_usage(5000.0) == (1, 0)
+    assert fail_guard.daily_usage(5000.0) == (1, 0)
+    with pytest.raises(ProviderExecutionError, match="PROVIDER_FAILURE"):
+        asyncio.run(
+            fail_gw_2.generate(
+                _request(),
+                max_output_tokens=1000,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        )
+    assert fail_guard.active_usage(5000.0) == (2, 0)
+    assert fail_guard.daily_usage(5000.0) == (2, 0)
+    asyncio.run(fail_provider.aclose())
