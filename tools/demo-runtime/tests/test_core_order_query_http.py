@@ -56,7 +56,7 @@ class _Connection:
 
 @pytest.fixture
 def order_query_api(monkeypatch: pytest.MonkeyPatch, request):
-    client_id = getattr(request, "param", "cap-ai-intelligence")
+    client_id = getattr(request, "param", "cap-ai-core-reader")
     monkeypatch.setenv("CAP_PG_DSN", "postgresql://core.invalid/cap")
     monkeypatch.setenv("CAP_SERVICE_AUTH_ISSUER", "http://keycloak.invalid/issuer")
     monkeypatch.setattr(
@@ -157,6 +157,7 @@ def test_bff_order_query_capability_cannot_dispatch(order_query_api) -> None:
     "principal",
     [
         _Principal("cap-twin", frozenset({SCOPE})),
+        _Principal("cap-ai-intelligence", frozenset({SCOPE})),
         _Principal("cap-ai-intelligence", frozenset()),
         _Principal(
             "cap-ai-intelligence",
@@ -218,7 +219,7 @@ def test_missing_auth_and_world_mismatch_never_query_core(
     monkeypatch.setattr(
         core_api,
         "core_service_verifier",
-        lambda: _Verifier(_Principal("cap-ai-intelligence", frozenset({SCOPE}))),
+        lambda: _Verifier(_Principal("cap-ai-core-reader", frozenset({SCOPE}))),
     )
     queried: list[bool] = []
     monkeypatch.setattr(
@@ -246,7 +247,7 @@ def test_incomplete_core_order_closure_fails_closed(
     monkeypatch.setattr(
         core_api,
         "core_service_verifier",
-        lambda: _Verifier(_Principal("cap-ai-intelligence", frozenset({SCOPE}))),
+        lambda: _Verifier(_Principal("cap-ai-core-reader", frozenset({SCOPE}))),
     )
     monkeypatch.setattr(
         core_api,
