@@ -1,8 +1,6 @@
 """Contract and authorization checks for the CHG-157 Core producer boundary."""
 
 import pytest
-from pydantic import ValidationError
-
 from manufacturing_core.authz import Decision, evaluate_core_command
 from manufacturing_core.quality_excursions import (
     QualityExcursionComponentRefV1,
@@ -12,6 +10,7 @@ from manufacturing_core.quality_excursions import (
     TrustedQualityExcursionProducer,
     bind_quality_excursion_producer_command_v1,
 )
+from pydantic import ValidationError
 
 
 def event(**updates: object) -> QualityExcursionProducerEventV1:

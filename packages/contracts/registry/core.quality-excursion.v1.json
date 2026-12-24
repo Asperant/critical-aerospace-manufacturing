@@ -26,5 +26,11 @@
   "deprecation": {
     "status": "ACTIVE",
     "replacement": null
-  }
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/quality-excursion.contract-test.json",
+      "sha256": "ba08845e1c78013b120a7dbea622b34ce03c765178c85f9c2b951b9aff5974ce"
+    }
+  ]
 }

@@ -18,8 +18,8 @@ from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 import psycopg
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from psycopg.rows import DictRow
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from manufacturing_core.authz import Decision, evaluate_core_command
 
@@ -156,15 +156,11 @@ def bind_quality_excursion_producer_command_v1(
         evaluate_core_command(producer.permissions, "RecordQualityExcursion")
         is not Decision.ALLOW
     ):
-        raise QualityExcursionRejected(
-            QualityExcursionRejection.UNAUTHORIZED_PRODUCER
-        )
+        raise QualityExcursionRejected(QualityExcursionRejection.UNAUTHORIZED_PRODUCER)
     return BoundQualityExcursionProducerCommandV1(event=event, producer=producer)
 
 
-def _source_digest(
-    producer_id: str, event: QualityExcursionProducerEventV1
-) -> str:
+def _source_digest(producer_id: str, event: QualityExcursionProducerEventV1) -> str:
     payload = {"producer_id": producer_id, "event": event.model_dump(mode="json")}
     canonical = json.dumps(
         payload,
@@ -195,7 +191,9 @@ def _component_bindings(
     bindings: list[QualityExcursionComponentBinding] = []
     for position, (expected, row) in enumerate(zip(ordered, rows, strict=True)):
         if row["component_id"] != expected.component_id:
-            raise QualityExcursionRejected(QualityExcursionRejection.COMPONENT_NOT_FOUND)
+            raise QualityExcursionRejected(
+                QualityExcursionRejection.COMPONENT_NOT_FOUND
+            )
         if row["component_revision"] != expected.expected_revision:
             raise QualityExcursionRejected(
                 QualityExcursionRejection.COMPONENT_REVISION_STALE
@@ -247,7 +245,7 @@ def record_quality_excursion_v1(
     with conn.transaction():
         for key in lock_keys:
             conn.execute(
-                "SELECT pg_catalog.pg_advisory_xact_lock(" 
+                "SELECT pg_catalog.pg_advisory_xact_lock("
                 "pg_catalog.hashtextextended(%s, 0))",
                 (key,),
             )
@@ -265,7 +263,9 @@ def record_quality_excursion_v1(
         ).fetchall()
         if existing:
             if len(existing) != 1 or existing[0]["source_digest"] != digest:
-                raise QualityExcursionRejected(QualityExcursionRejection.SOURCE_CONFLICT)
+                raise QualityExcursionRejected(
+                    QualityExcursionRejection.SOURCE_CONFLICT
+                )
             return QualityExcursionWriteResult(
                 record=_load_record(conn, existing[0]), idempotent_replay=True
             )

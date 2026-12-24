@@ -27,7 +27,9 @@ from psycopg.rows import DictRow
 pytestmark = pytest.mark.integration
 
 
-def _event(suffix: str, *, component_revision: str = "component-r1") -> QualityExcursionProducerEventV1:
+def _event(
+    suffix: str, *, component_revision: str = "component-r1"
+) -> QualityExcursionProducerEventV1:
     return QualityExcursionProducerEventV1(
         contract_version="core.quality-excursion.v1",
         incident_id=f"INC-{suffix}",
@@ -49,9 +51,13 @@ def _event(suffix: str, *, component_revision: str = "component-r1") -> QualityE
 
 def _seed(conn: psycopg.Connection[DictRow], suffix: str) -> None:
     repo = CoreRepository(conn)
-    repo.insert(ManufacturingRoute(id=f"ROUTE-{suffix}", revision="route-r1", visits=()))
     repo.insert(
-        ProductionOrder(id=f"ORDER-{suffix}", revision="order-r1", route_id=f"ROUTE-{suffix}")
+        ManufacturingRoute(id=f"ROUTE-{suffix}", revision="route-r1", visits=())
+    )
+    repo.insert(
+        ProductionOrder(
+            id=f"ORDER-{suffix}", revision="order-r1", route_id=f"ROUTE-{suffix}"
+        )
     )
     repo.insert(Lot(id=f"LOT-{suffix}", revision="lot-r1", order_id=f"ORDER-{suffix}"))
     repo.insert(
@@ -80,7 +86,11 @@ def test_confirmed_quality_source_is_atomic_core_derived_and_idempotent(
             f"LOT-{suffix}",
             f"ORDER-{suffix}",
         )
-        assert (binding.component_revision, binding.lot_revision, binding.order_revision) == (
+        assert (
+            binding.component_revision,
+            binding.lot_revision,
+            binding.order_revision,
+        ) == (
             "component-r1",
             "lot-r1",
             "order-r1",
@@ -88,12 +98,18 @@ def test_confirmed_quality_source_is_atomic_core_derived_and_idempotent(
         replay = record_quality_excursion_v1(conn, event, producer)
         assert replay.idempotent_replay is True
         assert replay.record == accepted.record
-        assert conn.execute(
-            "SELECT count(*) AS n FROM core.quality_excursion"
-        ).fetchone()["n"] == 1
-        assert conn.execute(
-            "SELECT count(*) AS n FROM core.quality_excursion_component"
-        ).fetchone()["n"] == 1
+        assert (
+            conn.execute("SELECT count(*) AS n FROM core.quality_excursion").fetchone()[
+                "n"
+            ]
+            == 1
+        )
+        assert (
+            conn.execute(
+                "SELECT count(*) AS n FROM core.quality_excursion_component"
+            ).fetchone()["n"]
+            == 1
+        )
 
 
 def test_quality_source_rejects_stale_components_conflicts_and_unauthorized_producers(
@@ -111,15 +127,23 @@ def test_quality_source_rejects_stale_components_conflicts_and_unauthorized_prod
         _seed(conn, suffix)
         with pytest.raises(QualityExcursionRejected) as unauthorized:
             record_quality_excursion_v1(conn, _event(suffix), denied)
-        assert unauthorized.value.code is QualityExcursionRejection.UNAUTHORIZED_PRODUCER
+        assert (
+            unauthorized.value.code is QualityExcursionRejection.UNAUTHORIZED_PRODUCER
+        )
 
         stale = _event(suffix, component_revision="old-component-r0")
         with pytest.raises(QualityExcursionRejected) as revision_error:
             record_quality_excursion_v1(conn, stale, allowed)
-        assert revision_error.value.code is QualityExcursionRejection.COMPONENT_REVISION_STALE
-        assert conn.execute(
-            "SELECT count(*) AS n FROM core.quality_excursion"
-        ).fetchone()["n"] == 0
+        assert (
+            revision_error.value.code
+            is QualityExcursionRejection.COMPONENT_REVISION_STALE
+        )
+        assert (
+            conn.execute("SELECT count(*) AS n FROM core.quality_excursion").fetchone()[
+                "n"
+            ]
+            == 0
+        )
 
         first = record_quality_excursion_v1(conn, _event(suffix), allowed)
         changed = _event(suffix).model_copy(update={"source_revision": "quality-r8"})
@@ -150,9 +174,12 @@ def test_quality_source_rejects_missing_component_without_partial_record(
         with pytest.raises(QualityExcursionRejected) as error:
             record_quality_excursion_v1(conn, missing, producer)
         assert error.value.code is QualityExcursionRejection.COMPONENT_NOT_FOUND
-        assert conn.execute(
-            "SELECT count(*) AS n FROM core.quality_excursion"
-        ).fetchone()["n"] == 0
+        assert (
+            conn.execute("SELECT count(*) AS n FROM core.quality_excursion").fetchone()[
+                "n"
+            ]
+            == 0
+        )
 
 
 def test_quality_source_and_associations_reject_database_mutation(
