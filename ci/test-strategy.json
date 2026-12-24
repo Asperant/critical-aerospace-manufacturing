@@ -2946,6 +2946,24 @@
       ]
     },
     {
+      "path": "packages/analysis-package/tests/test_analysis_package.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-RES-004",
+      "families": [
+        "TEST-EVAL-ANALYSIS",
+        "TEST-REP-ANALYSIS"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": null,
+          "on_request": "PYTHONPATH=packages/analysis-package/src uv run --project ci --frozen pytest packages/analysis-package/tests -q"
+        }
+      ]
+    },
+    {
       "path": "packages/rag-corpus-registry/tests",
       "owner": "Asr\u0131n",
       "work_package": "WP-RAG-001",

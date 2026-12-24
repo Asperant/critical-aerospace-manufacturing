@@ -1,9 +1,13 @@
 # CHG-157 — Trusted RCA context producer handoff
 
 **Status: APPROVED_WITH_CONDITIONS (Core scope).** The project lead approved the
-Core C3 technical scope on 2026-12-24. This handoff records the remaining
-producer, rights, provider, and deployment bindings; it does not authorize live
-service activation or change Simulator/Platform ownership.
+Core C3 technical scope on 2026-12-24. WP-CORE-001's append-only source and
+authenticated idempotent write command are implemented in commit
+`0f7d2d197d947e185b7dcaf34da2946696b8fab8`. WP-CORE-004's exact-context v1
+read adapter and registered contract are implemented in the current worktree.
+The work remains unmerged and does not authorize live service activation. The
+upstream producer grant, Simulator world-kind source, approved provider/bundle,
+and Yavuz-owned deployment bindings remain separate gates.
 
 ## Evidence from current contracts
 

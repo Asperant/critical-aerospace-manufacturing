@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 769d09f6bd737a2f68e580172ee507b81f42e1efd8ab145715e11ea43727658c
+  sha256: 98bade7dd0b49b878b30255aaaa8ab5f21f65d4639ae996ebbda9f150e6fd131
 requirements:
   FR-GOV-001:
     meta:
@@ -488,9 +488,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: versioned typed command contract surface, including the confirmed quality-excursion producer boundary
+      surface: versioned typed command and authorized query contract surface, including confirmed quality writes and exact-context RCA operational association lookup
       deployable: manufacturing-core
-      ref: services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json
+      ref: services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json
   FR-SIM-001:
     meta:
       class: F0
@@ -6354,6 +6354,8 @@ edges:
 - {"from": "FR-CORE-016", "relation": "EXPOSED_BY", "to": "Core Query API", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "EXPOSED_BY", "to": "Core Command Acceptance API", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:packages/contracts/registry/core.operational-command.v1.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-016", "relation": "VERIFIED_BY", "to": "TEST-CORE-CONTRACT", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
