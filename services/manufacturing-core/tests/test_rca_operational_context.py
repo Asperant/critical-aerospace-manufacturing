@@ -1,7 +1,9 @@
 """Focused contract and fail-closed checks for the WP-CORE-004 read adapter."""
 
 from contextlib import nullcontext
+from typing import cast
 
+import psycopg
 import pytest
 from manufacturing_core.rca_operational_context import (
     RCA_OPERATIONAL_CONTEXT_PERMISSION,
@@ -9,6 +11,7 @@ from manufacturing_core.rca_operational_context import (
     RcaOperationalContextStatus,
     query_rca_operational_context_v1,
 )
+from psycopg.rows import DictRow
 from pydantic import ValidationError
 
 
@@ -82,6 +85,19 @@ def association(**updates: object) -> dict[str, object]:
     return value
 
 
+def _query(
+    conn: _Connection,
+    query_request: RcaOperationalContextRequestV1,
+    *,
+    trusted_permissions: frozenset[str],
+):
+    return query_rca_operational_context_v1(
+        cast(psycopg.Connection[DictRow], conn),
+        query_request,
+        trusted_permissions=trusted_permissions,
+    )
+
+
 def test_request_is_exact_and_rejects_client_selected_targets() -> None:
     with pytest.raises(ValidationError):
         request(order_id="ORDER-CLIENT")
@@ -90,15 +106,13 @@ def test_request_is_exact_and_rejects_client_selected_targets() -> None:
 def test_query_requires_exact_trusted_permission() -> None:
     conn = _Connection(source(), [association()])
     with pytest.raises(PermissionError):
-        query_rca_operational_context_v1(
-            conn, request(), trusted_permissions=frozenset()
-        )
+        _query(conn, request(), trusted_permissions=frozenset())
     assert conn.calls == []
 
 
 def test_query_returns_exact_source_and_persisted_core_associations() -> None:
     conn = _Connection(source(), [association()])
-    result = query_rca_operational_context_v1(
+    result = _query(
         conn,
         request(),
         trusted_permissions=frozenset({RCA_OPERATIONAL_CONTEXT_PERMISSION}),
@@ -126,7 +140,7 @@ def test_query_rejects_context_and_revision_drift(
     expected: RcaOperationalContextStatus,
 ) -> None:
     conn = _Connection(source(**source_changes), [association()])
-    result = query_rca_operational_context_v1(
+    result = _query(
         conn,
         request(**request_changes),
         trusted_permissions=frozenset({RCA_OPERATIONAL_CONTEXT_PERMISSION}),
@@ -137,7 +151,7 @@ def test_query_rejects_context_and_revision_drift(
 
 def test_query_marks_current_core_revision_drift_stale() -> None:
     conn = _Connection(source(), [association(current_lot_revision="l-r2")])
-    result = query_rca_operational_context_v1(
+    result = _query(
         conn,
         request(),
         trusted_permissions=frozenset({RCA_OPERATIONAL_CONTEXT_PERMISSION}),
@@ -149,11 +163,9 @@ def test_query_marks_current_core_revision_drift_stale() -> None:
 
 def test_missing_source_and_incomplete_persisted_associations_are_explicit() -> None:
     permission = frozenset({RCA_OPERATIONAL_CONTEXT_PERMISSION})
-    missing = query_rca_operational_context_v1(
-        _Connection(None, []), request(), trusted_permissions=permission
-    )
+    missing = _query(_Connection(None, []), request(), trusted_permissions=permission)
     assert missing.status is RcaOperationalContextStatus.NOT_FOUND
-    incomplete = query_rca_operational_context_v1(
+    incomplete = _query(
         _Connection(source(), []), request(), trusted_permissions=permission
     )
     assert incomplete.status is RcaOperationalContextStatus.AMBIGUOUS
