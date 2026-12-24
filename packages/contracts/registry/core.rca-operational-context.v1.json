@@ -1,0 +1,35 @@
+{
+  "contract_id": "core.rca-operational-context.v1",
+  "name": "Core exact-context RCA operational associations",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "ai-intelligence"
+  ],
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json",
+    "sha256": "5cc35f6f0e5bb8c99fe6571034a09358a0bdf8d525c754b8f23e0a2afabb75a7"
+  },
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json",
+    "sha256": "02a1b4a4466e517fb8c393d52e1252cc1aad4e81d62a34eb3d45b47041e04c1d"
+  },
+  "fixtures": [],
+  "authority_level": "Read-only Core persisted incident-to-component/lot/order associations and exact source identity/revisions; no excursion detection, target inference, or manufacturing mutation",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal manufacturing identities and revisions; no credentials or Oracle labels",
+  "semantics": {
+    "authorization": "Only an authenticated Core service principal with exact core.rca-operational-context.read permission may call this query.",
+    "context": "Incident, world, simulation run, branch and base revision must exactly match the append-only Core QualityExcursion source record.",
+    "revision": "Captured association revisions and current Core revisions are both returned. Any linked entity revision drift returns STALE.",
+    "source": "Associations come only from core.quality_excursion and core.quality_excursion_component. Event-history scans, text matching and client-selected target IDs are prohibited.",
+    "failure": "Returns exactly one of FOUND, NOT_FOUND, AMBIGUOUS, STALE or CONTEXT_MISMATCH. Missing or inconsistent persisted associations fail closed.",
+    "authority": "The query provides evidence context only. It does not authorize protected actions or change canonical state."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

@@ -142,3 +142,15 @@ The stored world/run/branch/base-revision tuple is explicit producer context.
 Core does not determine Simulator `world_kind`; that authority stays with the
 Simulator owner. Identical producer/event/idempotency bindings replay the
 original append-only record. Reuse with different content is rejected.
+
+# `core.rca-operational-context.v1`
+
+Read-only authenticated Core query keyed by the exact incident, world,
+simulation run, branch, and Core base revision. It returns only the typed
+component/lot/order associations persisted with the accepted
+`QualityExcursion`, including captured and current revisions. It never scans
+event history or matches incident text. Results distinguish `FOUND`,
+`NOT_FOUND`, `AMBIGUOUS`, `STALE`, and `CONTEXT_MISMATCH`; only `FOUND` with
+unchanged revisions is suitable for RCA operational-context composition. The
+transport must derive the exact `core.rca-operational-context.read` permission
+from an authenticated service identity.
