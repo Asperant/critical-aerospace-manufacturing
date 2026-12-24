@@ -172,6 +172,11 @@ and maps provider errors to payload-free codes. Deployment composition must
 provide the exact provider identity, endpoint, secret source where required,
 and token-price policy. The adapter does not select or approve a provider/model,
 construct prompts, attest payload rights, or make remote use production-ready.
+For FR-AI-011 it returns the configured provider/model identity to the gateway;
+the gateway remains responsible for binding the full BehaviorBundle. The
+adapter alone does not satisfy NFR-REP-009 repeated-trial characterization or
+NFR-SEC-009 payload classification; each still requires its existing trusted
+composition and evidence path.
 
 `DeterministicTriageBaseline` provides a no-LLM path over already classified
 `ANOMALOUS`, `NORMAL` or `UNKNOWN` evidence signals. It can request review, report
