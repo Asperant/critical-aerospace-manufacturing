@@ -3,8 +3,8 @@
 from .analysis import (
     AnalysisPackageV1,
     AnalysisResultV1,
-    FrozenInputV1,
     FigureDataV1,
+    FrozenInputV1,
     TableDataV1,
 )
 from .metrics import (

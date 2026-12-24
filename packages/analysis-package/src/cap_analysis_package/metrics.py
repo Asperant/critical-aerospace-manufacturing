@@ -10,7 +10,9 @@ from typing import Literal
 
 
 def _identity(prefix: str, value: object) -> str:
-    payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    payload = json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
     return prefix + hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -40,24 +42,44 @@ class MetricDefinitionV1:
 
 SCHEDULE_METRIC_DEFINITIONS_V1 = (
     MetricDefinitionV1(
-        "schedule.assignment_changes", "1.0.0", "operations", "Operations assigned to a different machine than baseline.",
-        "count(op in intersection where candidate.machine_id != baseline.machine_id)", "LOWER",
+        "schedule.assignment_changes",
+        "1.0.0",
+        "operations",
+        "Operations assigned to a different machine than baseline.",
+        "count(op in intersection where candidate.machine_id != baseline.machine_id)",
+        "LOWER",
     ),
     MetricDefinitionV1(
-        "schedule.changed_machine_count", "1.0.0", "machines", "Distinct machines whose assignment membership changed.",
-        "count(distinct machine in symmetric_difference(baseline memberships, candidate memberships))", "LOWER",
+        "schedule.changed_machine_count",
+        "1.0.0",
+        "machines",
+        "Distinct machines whose assignment membership changed.",
+        "count(distinct machine in symmetric_difference(baseline memberships, candidate memberships))",
+        "LOWER",
     ),
     MetricDefinitionV1(
-        "schedule.sequence_pair_disruption", "1.0.0", "ratio", "Fraction of comparable operation pairs whose relative order reverses on a shared machine.",
-        "reversed comparable same-machine pairs / all comparable same-machine pairs", "LOWER",
+        "schedule.sequence_pair_disruption",
+        "1.0.0",
+        "ratio",
+        "Fraction of comparable operation pairs whose relative order reverses on a shared machine.",
+        "reversed comparable same-machine pairs / all comparable same-machine pairs",
+        "LOWER",
     ),
     MetricDefinitionV1(
-        "schedule.start_shift_median", "1.0.0", "seconds", "Median absolute start-time displacement for operations present in both plans.",
-        "median(abs(candidate.start - baseline.start))", "LOWER",
+        "schedule.start_shift_median",
+        "1.0.0",
+        "seconds",
+        "Median absolute start-time displacement for operations present in both plans.",
+        "median(abs(candidate.start - baseline.start))",
+        "LOWER",
     ),
     MetricDefinitionV1(
-        "schedule.changed_assignment_percentage", "1.0.0", "percent", "Percent of unioned operation IDs whose machine assignment changed or was added/removed.",
-        "100 * changed operations / union(baseline operation IDs, candidate operation IDs)", "LOWER",
+        "schedule.changed_assignment_percentage",
+        "1.0.0",
+        "percent",
+        "Percent of unioned operation IDs whose machine assignment changed or was added/removed.",
+        "100 * changed operations / union(baseline operation IDs, candidate operation IDs)",
+        "LOWER",
     ),
 )
 
@@ -120,7 +142,8 @@ def compare_schedule_plans_v1(
     old_memberships = memberships(old)
     new_memberships = memberships(new)
     changed_machines = sum(
-        old_memberships.get(machine, frozenset()) != new_memberships.get(machine, frozenset())
+        old_memberships.get(machine, frozenset())
+        != new_memberships.get(machine, frozenset())
         for machine in old_memberships.keys() | new_memberships.keys()
     )
 
@@ -132,26 +155,45 @@ def compare_schedule_plans_v1(
             new_left, new_right = new[left_id], new[right_id]
             if old_left.machine_id != old_right.machine_id:
                 continue
-            if new_left.machine_id != new_right.machine_id or new_left.machine_id != old_left.machine_id:
+            if (
+                new_left.machine_id != new_right.machine_id
+                or new_left.machine_id != old_left.machine_id
+            ):
                 continue
             comparable_pairs += 1
-            if (old_left.sequence < old_right.sequence) != (new_left.sequence < new_right.sequence):
+            if (old_left.sequence < old_right.sequence) != (
+                new_left.sequence < new_right.sequence
+            ):
                 reversed_pairs += 1
 
-    shifts = sorted(abs(new[key].start_seconds - old[key].start_seconds) for key in common)
+    shifts = sorted(
+        abs(new[key].start_seconds - old[key].start_seconds) for key in common
+    )
     if shifts:
         middle = len(shifts) // 2
-        median = Decimal(shifts[middle]) if len(shifts) % 2 else Decimal(shifts[middle - 1] + shifts[middle]) / 2
+        median = (
+            Decimal(shifts[middle])
+            if len(shifts) % 2
+            else Decimal(shifts[middle - 1] + shifts[middle]) / 2
+        )
     else:
         median = Decimal(0)
     universe = old.keys() | new.keys()
     changed = (old.keys() ^ new.keys()) | {
         key for key in common if old[key].machine_id != new[key].machine_id
     }
-    percentage = Decimal(100 * len(changed)) / Decimal(len(universe)) if universe else Decimal(0)
-    disruption = Decimal(reversed_pairs) / Decimal(comparable_pairs) if comparable_pairs else None
+    percentage = (
+        Decimal(100 * len(changed)) / Decimal(len(universe)) if universe else Decimal(0)
+    )
+    disruption = (
+        Decimal(reversed_pairs) / Decimal(comparable_pairs)
+        if comparable_pairs
+        else None
+    )
     return ScheduleStabilityV1(
-        definition_ids=tuple(item.definition_id for item in SCHEDULE_METRIC_DEFINITIONS_V1),
+        definition_ids=tuple(
+            item.definition_id for item in SCHEDULE_METRIC_DEFINITIONS_V1
+        ),
         baseline_plan_id=baseline.plan_id,
         candidate_plan_id=candidate.plan_id,
         comparable_operation_count=len(common),

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Sequence
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,7 +17,11 @@ class PairedBootstrapV1:
     confidence_level: Decimal = Decimal("0.95")
 
     def __post_init__(self) -> None:
-        if not self.unit_ids or len(self.unit_ids) != len(self.baseline) or len(self.baseline) != len(self.candidate):
+        if (
+            not self.unit_ids
+            or len(self.unit_ids) != len(self.baseline)
+            or len(self.baseline) != len(self.candidate)
+        ):
             raise ValueError("paired arrays must be nonempty and have equal length")
         if len(set(self.unit_ids)) != len(self.unit_ids):
             raise ValueError("analysis unit IDs must be unique")
@@ -40,22 +44,29 @@ class PairedSummaryV1:
 
 
 def _u64(seed: bytes, counter: int) -> int:
-    return int.from_bytes(hashlib.sha256(seed + counter.to_bytes(8, "big")).digest()[:8], "big")
+    return int.from_bytes(
+        hashlib.sha256(seed + counter.to_bytes(8, "big")).digest()[:8], "big"
+    )
 
 
 def _quantile(values: Sequence[Decimal], q: Decimal) -> Decimal:
     ordered = sorted(values)
-    position = (Decimal(len(ordered) - 1) * q)
+    position = Decimal(len(ordered) - 1) * q
     low = int(position)
     high = min(low + 1, len(ordered) - 1)
     fraction = position - low
     return ordered[low] + fraction * (ordered[high] - ordered[low])
 
 
-def paired_bootstrap_v1(data: PairedBootstrapV1, *, seed_material: str) -> PairedSummaryV1:
+def paired_bootstrap_v1(
+    data: PairedBootstrapV1, *, seed_material: str
+) -> PairedSummaryV1:
     if not seed_material.strip():
         raise ValueError("seed material must be explicit")
-    pairs = tuple(candidate - baseline for baseline, candidate in zip(data.baseline, data.candidate, strict=True))
+    pairs = tuple(
+        candidate - baseline
+        for baseline, candidate in zip(data.baseline, data.candidate, strict=True)
+    )
     seed = hashlib.sha256(seed_material.encode("utf-8")).digest()
     n = len(pairs)
     deltas: list[Decimal] = []
