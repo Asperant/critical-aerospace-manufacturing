@@ -260,14 +260,15 @@ and classification at world creation and is the producer for
 `SYNTHETIC` is provenance or policy classification. The owner has not yet
 published the producer schema/endpoint or a wire-level contract artifact.
 
-Before treating the taxonomy as final, the C3 review must reconcile legacy
-`docs/02_System_Architecture_Specification.md` passages that list
-`COUNTERFACTUAL` as a world kind and the AI v1 tool catalog's legacy
-`COUNTERFACTUAL` consumer enum / omission of `EVALUATION`. Consumer policy maps
-must be explicit and versioned. Unknown values and any world/run/branch or
-parent inconsistency fail closed. `REPLAY` may never inherit `PRIMARY`
-execution authority. No producer contract is being written in Batuhan's
-workspace by this handoff.
+The legacy `docs/02_System_Architecture_Specification.md` passages that listed
+`COUNTERFACTUAL` as a world kind and the AI v1 tool catalog/tests' legacy
+`COUNTERFACTUAL` consumer enum have been reconciled in WP-AI-003 (PR #707) to
+`PRIMARY`, `WHAT_IF`, `REPLAY`, and `EVALUATION`. Consumer policy maps are
+explicit and versioned. Unknown values and any world/run/branch or parent
+inconsistency fail closed. `REPLAY` may never inherit `PRIMARY` execution
+authority. Producer publication, RAG activation, provider evaluation/activation,
+and deployment remain pending; no producer contract is being written in
+Batuhan's workspace by this handoff.
 
 Asrin's WP-AI-003 branch contains a strict read adapter for the proposed fields,
 exact ActorContext world/run/branch binding, explicit mapping for the four
