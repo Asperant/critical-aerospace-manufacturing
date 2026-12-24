@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 1d9e70b68bc3745125de01b2a3d1aadb3a9b656988a5fbee5ff87594df3b1cfd
+  sha256: db49d6896f88f6aa229b8672fabf792ce0c1c0102986e119f382d36ff3e95b11
 requirements:
   FR-GOV-001:
     meta:
@@ -205,9 +205,9 @@ requirements:
       evidence: EVIDENCE_PENDING
     note: Core boundary/contract tests and real PostgreSQL normal-order read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 939c6e8ac9c59dfa7bfc84bce481436ab8e7365a, whose required CI, projectctl regression and release passed (47950401648, 47950401524, 47950401925). The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed.
     realization:
-      surface: canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder
+      surface: canonical production/material/route/equipment and confirmed QualityExcursion model, Core migrations, versioned order query and internal HTTP context binder
       deployable: manufacturing-core
-      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py
+      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/quality_excursions.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py
   FR-CORE-002:
     meta:
       class: F0
@@ -488,9 +488,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: versioned typed command contract surface
+      surface: versioned typed command and authorized query contract surface, including exact-context RCA operational association lookup
       deployable: manufacturing-core
-      ref: packages/contracts/registry/core.operational-command.v1.json
+      ref: services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context.v1.schema.json
   FR-SIM-001:
     meta:
       class: F0
@@ -6137,6 +6137,7 @@ edges:
 - {"from": "FR-CORE-001", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-DB", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "EXPOSED_BY", "to": "Core Query API (versioned)", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/domain.py", "applicability": "RECORDED"}
+- {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/quality_excursions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/repository.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/query_v1.py", "applicability": "RECORDED"}
@@ -6348,7 +6349,8 @@ edges:
 - {"from": "FR-CORE-016", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-VERSIONING", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "EXPOSED_BY", "to": "Core Query API", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "EXPOSED_BY", "to": "Core Command Acceptance API", "applicability": "PLANNED"}
-- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:packages/contracts/registry/core.operational-command.v1.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/rca-operational-context.v1.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-016", "relation": "VERIFIED_BY", "to": "TEST-CORE-CONTRACT", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-SIM-001", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
