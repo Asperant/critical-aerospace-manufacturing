@@ -71,7 +71,7 @@
         {
           "family": "core.quality-excursion",
           "contract_type": "COMMAND",
-          "authority_level": "Authenticated producer records a confirmed quality decision; Core validates and persists canonical associations but does not detect excursions or authorize manufacturing action"
+          "authority_level": "Authenticated producer write; Core canonical quality record and association persistence only; no excursion detection, protected action, approval or physical execution authority"
         },
         {
           "family": "core.operational-command",
