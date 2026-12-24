@@ -59,10 +59,12 @@
         "CAP_VISION_RUNTIME_PASSWORD",
         "CAP_VISION_READER_PASSWORD",
         "CAP_AUTOMATION_RUNTIME_PASSWORD",
-        "CAP_AUTOMATION_HISTORY_READER_PASSWORD"
+        "CAP_AUTOMATION_HISTORY_READER_PASSWORD",
+        "CAP_RAG_MIGRATION_PASSWORD",
+        "CAP_RAG_RUNTIME_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime, cap_vision_reader, cap_automation_runtime and cap_automation_history_reader roles)"
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime, cap_vision_reader, cap_automation_runtime, cap_automation_history_reader, cap_rag_migrator and cap_rag_runtime roles)"
       ]
     },
     "nats": {
