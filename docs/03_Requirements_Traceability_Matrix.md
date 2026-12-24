@@ -5836,14 +5836,14 @@ FR-SEC-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-008 L170103"}
   DERIVED_FROM: [ITEM-48, ITEM-74, DX-INV-15, SEC-INV-21, TEST-INV-21]
   ALLOCATED_TO: [ARCH-SEC-IDP, ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "test-auth mode flag rejected by formal runtime profile", deployable: "formal environment configuration", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "test-auth mode flag rejected by formal runtime profile", deployable: "formal environment configuration", ref: "services/operations-bff/src/operations_bff/bounded_auth.py; services/operations-bff/src/operations_bff/main.py; ci/scripts/check_test_auth.py"}
   GOVERNED_BY: ["EnvironmentManifest (auth mode)"]
   VERIFIED_BY: [TEST-SEC-TESTAUTH-NEG]
   EXERCISED_IN: [E2E-01, DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # test-auth only as an explicit BoundedTestAuth object refused outside LOCAL/CI_EPHEMERAL; shipped BFF entrypoint refuses OPERATIONS_BFF_TEST_AUTH (formal classes) before start; enabled mode is header-marked and counted
 FR-SEC-009:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-SEC-009 L170104"}
   DERIVED_FROM: [ITEM-26, ITEM-48, SEC-INV-16, RAG-INV-09]
@@ -6617,7 +6617,7 @@ NFR-SEC-002:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; check_sbom.py reads every release image SPDX SBOM back (dry-run OCI layout on PRs, published index on main) and requires every locked package in it, and reports (report-only, OSV distribution advisories carry no severity) the OS-layer deb/apk findings per image; third-party runtime images, OS-layer gating and the formal release run pending
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_vulnerabilities.py scans every committed lock (deployed: demo-runtime, MLflow, web production deps; not-deployed: CI toolchain, ai-intelligence) at OSV in t1-static; deployed Critical needs NOT_AFFECTED/MITIGATED, High/unknown a dated disposition, OSV outage fails closed; check_sbom.py reads every release image SPDX SBOM back (dry-run OCI layout on PRs, published index on main) and requires every locked package in it, and scans the OS-layer deb/apk packages at OSV with CVSS v3 severity: an OS Critical fails the release unless the Debian Security Tracker rates it unimportant or a NOT_AFFECTED/MITIGATED disposition exists; OS High/unknown findings are counted without a disposition (not yet dispositioned); third-party runtime images and the formal release measurement pending
 NFR-SEC-003:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-SEC-003 L171785"}
   DERIVED_FROM: [ITEM-48, INTEG-INV-07]
@@ -6660,7 +6660,7 @@ NFR-SEC-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # BFF health reports test-auth state and use count; ci/scripts/check_test_auth.py asserts 0 uses on the running formal (DEMO-class) platform and none configured in compose; formal-run evidence (E2E-01/DEMO-GS01-001) pending
 NFR-SEC-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-007 L171833"}
   DERIVED_FROM: [ITEM-48, ITEM-39]

@@ -203,6 +203,7 @@ def test_health_reports_disabled_capabilities_truthfully() -> None:
         "login": "READY",
         "overview": "UNAVAILABLE",
         "facility_state": "UNAVAILABLE",
+        "test_auth": "READY",
         "approval_center": "UNAVAILABLE",
         "incident_timeline": "UNAVAILABLE",
     }

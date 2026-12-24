@@ -1,10 +1,9 @@
 """Authenticated, durable HTTP application for the bounded AI boundary.
 
-The first application task is deliberately the existing deterministic
-``SIGNAL_TRIAGE`` baseline. It does not claim RCA, provider execution, evidence
-verification, or proposal authority. Every request still passes the trusted
-BFF actor assertion, scoped service token, deterministic orchestrator, and a
-durable idempotent run store.
+The v1 endpoint remains the deterministic ``SIGNAL_TRIAGE`` baseline. The v2
+RCA endpoint is registered only when a trusted server-side handler is supplied;
+it binds the signed BFF actor, strict invocation, rights-filtered retrieval
+caller, output assessment, and durable idempotent run store.
 """
 
 from __future__ import annotations
@@ -36,6 +35,7 @@ from cap_service_auth import (
     ServiceTokenVerifier,
     bearer_token,
 )
+from cap_service_auth.actor_context import VerifiedActorContext
 from fastapi import FastAPI, Header, Response
 from fastapi.responses import JSONResponse
 from jsonschema import Draft202012Validator, FormatChecker
@@ -44,6 +44,7 @@ from .baseline import TriageObservation, TriageRequest, TriageSignal
 from .orchestrator import (
     AgentBudgetProfile,
     AgentRunRequest,
+    AgentRunResult,
     AgentState,
     AgentTaskPolicy,
     DeterministicOrchestrator,
@@ -60,6 +61,7 @@ from .runtime_composition import (
     AuthenticatedAiToolRuntime,
     compose_ai_tool_runtime_from_environment,
 )
+from .tool_authorization import RequestScopedRunGrantBroker
 from .tool_registry import ActorContext, ToolContext, WorldKind
 
 CLIENT_ID = "cap-operations-bff"
@@ -103,6 +105,7 @@ class AgentRunStore(Protocol):
         traceparent: str,
         actor_subject: str,
         actor_roles: tuple[str, ...],
+        policy_version: str,
         now: datetime,
     ) -> tuple[AgentRunRecord, bool]: ...
 
@@ -221,6 +224,7 @@ class AgentRunApplication:
                 traceparent=traceparent,
                 actor_subject=actor.subject,
                 actor_roles=tuple(sorted(actor.roles)),
+                policy_version=POLICY_VERSION,
                 now=now,
             )
         except AgentRunStoreError:
@@ -364,9 +368,185 @@ class AgentRunApplication:
         return record
 
 
+class RcaInvocationHandler(Protocol):
+    """Trusted server composition that runs one bound RCA request."""
+
+    async def execute(
+        self,
+        body: Mapping[str, Any],
+        *,
+        actor: VerifiedActorContext,
+        traceparent: str,
+        causation_id: str | None,
+    ) -> AgentRunResult: ...
+
+
+RCA_POLICY_VERSION = "evidence-grounded-rca-v2"
+
+
+@dataclass(frozen=True, slots=True)
+class RcaInvocationApplication:
+    """Authenticate, persist, and bind one strict RCA v2 invocation."""
+
+    service_verifier: ServiceTokenVerifier
+    actor_verifier: ActorContextVerifier
+    store: AgentRunStore
+    request_validator: Draft202012Validator
+    handler: RcaInvocationHandler
+
+    async def invoke(
+        self,
+        body: Mapping[str, Any],
+        *,
+        authorization: str | None,
+        actor_assertion: str | None,
+        traceparent: str | None,
+        causation_id: str | None,
+    ) -> AgentRunRecord:
+        try:
+            principal = self.service_verifier.verify(bearer_token(authorization))
+        except ServiceAuthError as error:
+            raise AgentRunStoreError("AUTHENTICATION_REQUIRED") from error
+        if principal.client_id != CLIENT_ID or principal.audience != SERVICE_AUDIENCE:
+            raise AgentRunStoreError("AUTHORIZATION_DENIED")
+        try:
+            principal.require_exact_scopes(frozenset({SERVICE_SCOPE}))
+        except ServiceAuthError as error:
+            raise AgentRunStoreError("AUTHORIZATION_DENIED") from error
+
+        if list(self.request_validator.iter_errors(dict(body))):
+            raise AgentRunStoreError("INVALID_REQUEST")
+        if not isinstance(traceparent, str) or not TRACEPARENT.fullmatch(traceparent):
+            raise AgentRunStoreError("INVALID_REQUEST")
+        if causation_id is not None and (
+            not causation_id.strip() or len(causation_id) > 128
+        ):
+            raise AgentRunStoreError("INVALID_REQUEST")
+        try:
+            actor = self.actor_verifier.verify(
+                actor_assertion or "",
+                world_id=cast(str, body["world_id"]),
+                run_id=cast(str, body["run_id"]),
+                branch_id=cast(str, body["branch_id"]),
+                correlation_id=cast(str, body["correlation_id"]),
+            )
+        except ServiceAuthError as error:
+            raise AgentRunStoreError("AUTHORIZATION_DENIED") from error
+
+        digest_payload = {
+            "invocation": dict(body),
+            "actor_subject": actor.subject,
+            "actor_roles": sorted(actor.roles),
+            "traceparent": traceparent,
+            "causation_id": causation_id,
+        }
+        request_digest = hashlib.sha256(
+            json.dumps(
+                digest_payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")
+        ).hexdigest()
+        now = datetime.now(UTC)
+        try:
+            existing, created = await self.store.reserve(
+                agent_run_id=cast(str, body["agent_run_id"]),
+                client_id=principal.client_id,
+                idempotency_key=cast(str, body["idempotency_key"]),
+                request_digest=request_digest,
+                assertion_id=actor.assertion_id,
+                world_id=actor.world_id,
+                run_id=actor.run_id,
+                branch_id=actor.branch_id,
+                correlation_id=actor.correlation_id,
+                causation_id=causation_id,
+                traceparent=traceparent,
+                actor_subject=actor.subject,
+                actor_roles=tuple(sorted(actor.roles)),
+                policy_version=RCA_POLICY_VERSION,
+                now=now,
+            )
+        except AgentRunStoreError:
+            raise
+        except Exception as error:
+            raise AgentRunStoreError("PERSISTENCE_UNAVAILABLE") from error
+
+        if not created:
+            if existing.request_digest != request_digest:
+                raise AgentRunStoreError("IDEMPOTENCY_CONFLICT")
+            if existing.state == "ACCEPTED":
+                raise AgentRunStoreError("RUN_IN_PROGRESS")
+            return AgentRunRecord(
+                agent_run_id=existing.agent_run_id,
+                state=existing.state,
+                state_history=existing.state_history,
+                policy_version=existing.policy_version,
+                toolset_version=existing.toolset_version,
+                request_digest=existing.request_digest,
+                output=existing.output,
+                failure_code=existing.failure_code,
+                idempotent_replay=True,
+            )
+
+        run_id = cast(str, body["agent_run_id"])
+        try:
+            result = await self.handler.execute(
+                body,
+                actor=actor,
+                traceparent=traceparent,
+                causation_id=causation_id,
+            )
+            output = result.output
+            if result.agent_run_id != run_id:
+                raise AssessmentError("RCA_RUN_BINDING_MISMATCH")
+            if result.outcome is TerminalOutcome.COMPLETED and output is None:
+                raise AssessmentError("RCA_OUTPUT_REQUIRED")
+            if output is not None:
+                if not isinstance(output, Mapping):
+                    raise AssessmentError("RCA_V2_OUTPUT_REQUIRED")
+                if output.get("contract_version") != "ai.root-cause-assessment.v2":
+                    raise AssessmentError("RCA_V2_OUTPUT_REQUIRED")
+                request_context = cast(dict[str, Any], body["input_context"])
+                if (
+                    output.get("incident_id") != request_context["incident_id"]
+                    or output.get("base_revision") != request_context["base_revision"]
+                ):
+                    raise AssessmentError("RCA_REQUEST_BINDING_MISMATCH")
+                validate_persisted_assessment_binding(
+                    output, expected_world_id=actor.world_id
+                )
+            state_history = tuple(event.state.value for event in result.state_history)
+            state = (
+                "COMPLETED"
+                if result.outcome is TerminalOutcome.COMPLETED
+                else result.outcome.value
+            )
+            failure_code = result.failure_code
+        except AssessmentError:
+            state = "FAILED"
+            state_history = ("CREATED", "AUTHENTICATED", "CONTEXT_BOUND", "FAILED")
+            output = None
+            failure_code = "RCA_OUTPUT_BINDING_INVALID"
+        except Exception:
+            state = "FAILED"
+            state_history = ("CREATED", "AUTHENTICATED", "CONTEXT_BOUND", "FAILED")
+            output = None
+            failure_code = "RCA_RUNTIME_FAILURE"
+        try:
+            return await self.store.finish(
+                agent_run_id=run_id,
+                state=state,
+                state_history=state_history,
+                output=output,
+                failure_code=failure_code,
+                now=datetime.now(UTC),
+            )
+        except Exception as error:
+            raise AgentRunStoreError("PERSISTENCE_UNAVAILABLE") from error
+
+
 def create_app(
     application: AgentRunApplication,
     *,
+    rca_application: RcaInvocationApplication | None = None,
     tool_runtime: AuthenticatedAiToolRuntime | None = None,
 ) -> FastAPI:
     """Create a strict HTTP surface; no provider, task policy or credentials default."""
@@ -437,6 +617,37 @@ def create_app(
                 },
             )
         return JSONResponse(content=_run_response(record))
+
+    if rca_application is not None:
+
+        @app.post("/v2/agent-runs", status_code=200)
+        async def invoke_rca(
+            body: dict[str, Any],
+            authorization: str | None = Header(default=None, alias="Authorization"),
+            actor_assertion: str | None = Header(
+                default=None, alias="X-Cap-Actor-Context"
+            ),
+            traceparent: str | None = Header(default=None, alias="traceparent"),
+            causation_id: str | None = Header(default=None, alias="X-Cap-Causation-ID"),
+        ) -> JSONResponse:
+            try:
+                record = await rca_application.invoke(
+                    body,
+                    authorization=authorization,
+                    actor_assertion=actor_assertion,
+                    traceparent=traceparent,
+                    causation_id=causation_id,
+                )
+            except AgentRunStoreError as error:
+                status = _ERRORS.get(error.code, 400)
+                return JSONResponse(
+                    status_code=status,
+                    content={
+                        "schema_version": "ai.application-error.v1",
+                        "code": error.code,
+                    },
+                )
+            return JSONResponse(content=_run_response(record))
 
     @app.get("/v1/agent-runs/{agent_run_id}")
     async def read(
@@ -510,13 +721,14 @@ def app_from_environment() -> FastAPI:
         audience=ACTOR_AUDIENCE,
         public_key=public_key,
     )
-    # This service version has no RCA task-policy grant issuer yet. The runtime
-    # is composed with the exact production Core/Twin identities, while every
-    # tool dispatch remains denied until an application-owned run grant exists.
+    # The broker resolves only a verified grant bound around the current
+    # authenticated RCA invocation. Until that handler is composed, dispatch
+    # remains denied because no request-local grant is active.
+    run_grant_broker = RequestScopedRunGrantBroker()
     tool_runtime = asyncio.run(
         compose_ai_tool_runtime_from_environment(
             repo_root,
-            resolve_run_grant=lambda _context: None,
+            resolve_run_grant=run_grant_broker.resolve,
             trace_headers=lambda: {"traceparent": _request_traceparent.get() or ""},
             environ=os.environ,
         )
@@ -525,7 +737,7 @@ def app_from_environment() -> FastAPI:
     orchestrator = DeterministicOrchestrator(
         registry, _NoProvider(), _authorize_signal_triage
     )
-    return create_app(
+    app = create_app(
         AgentRunApplication(
             service_verifier=service_verifier,
             actor_verifier=actor_verifier,
@@ -535,6 +747,8 @@ def app_from_environment() -> FastAPI:
         ),
         tool_runtime=tool_runtime,
     )
+    app.state.run_grant_broker = run_grant_broker
+    return app
 
 
 def _request_validator(repo_root: Path) -> Draft202012Validator:
@@ -546,6 +760,18 @@ def _request_validator(repo_root: Path) -> Draft202012Validator:
         schema = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise RuntimeError("AI invocation contract unavailable") from error
+    return Draft202012Validator(schema, format_checker=FormatChecker())
+
+
+def _rca_request_validator(repo_root: Path) -> Draft202012Validator:
+    path = (
+        repo_root
+        / "services/ai-intelligence/contracts/v2/ai.rca-invocation.v2.schema.json"
+    )
+    try:
+        schema = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise RuntimeError("RCA invocation v2 contract unavailable") from error
     return Draft202012Validator(schema, format_checker=FormatChecker())
 
 

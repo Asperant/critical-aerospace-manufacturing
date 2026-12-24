@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from ai_intelligence.tool_authorization import RunScopedToolAuthorizer, RunToolGrant
+from ai_intelligence.tool_authorization import (
+    RequestScopedRunGrantBroker,
+    RunScopedToolAuthorizer,
+    RunToolGrant,
+)
 from ai_intelligence.tool_registry import (
     ActorContext,
     ToolContext,
@@ -101,3 +106,97 @@ def test_run_scoped_authorizer_denies_expired_and_unavailable_policy() -> None:
         allowed_tool_ids=context.allowed_tool_ids,
     )
     assert not RunScopedToolAuthorizer(lambda _context: expired)(definition, no_actor)
+
+
+def test_request_scoped_broker_resolves_only_during_exact_bound_run() -> None:
+    registry = ToolRegistry.load(ROOT, authorizer=lambda _definition, _context: True)
+    context = _context()
+    broker = RequestScopedRunGrantBroker()
+    grant = broker.issue(
+        policy_version="rca-tools-v2",
+        context=context,
+        expires_at=datetime.now(UTC) + timedelta(minutes=1),
+    )
+    authorizer = RunScopedToolAuthorizer(broker.resolve)
+    definition = registry.definitions["core.order.read"]
+
+    assert broker.resolve(context) is None
+    with broker.bind(grant):
+        assert broker.resolve(context) == grant
+        assert authorizer(definition, context)
+        assert not authorizer(
+            definition,
+            _context(run_id="419e92f6-81ee-4e2e-b68f-91689ed21045"),
+        )
+    assert broker.resolve(context) is None
+
+
+def test_request_scoped_broker_rejects_unverified_context_and_nested_duplicate() -> (
+    None
+):
+    broker = RequestScopedRunGrantBroker()
+    context = _context()
+    grant = broker.issue(
+        policy_version="rca-tools-v2",
+        context=context,
+        expires_at=datetime.now(UTC) + timedelta(minutes=1),
+    )
+    no_actor = ToolContext(
+        world_id=context.world_id,
+        world_kind=context.world_kind,
+        task_type=context.task_type,
+        allowed_tool_ids=context.allowed_tool_ids,
+    )
+    try:
+        broker.issue(
+            policy_version="rca-tools-v2",
+            context=no_actor,
+            expires_at=datetime.now(UTC) + timedelta(minutes=1),
+        )
+    except ValueError as error:
+        assert str(error) == "verified AI service actor context is required"
+    else:
+        raise AssertionError("unverified context unexpectedly issued a grant")
+
+    with broker.bind(grant):
+        try:
+            with broker.bind(grant):
+                raise AssertionError("duplicate run grant unexpectedly bound")
+        except ValueError as error:
+            assert str(error) == "run grant is already bound in this request context"
+
+
+def test_request_scoped_broker_isolates_concurrent_async_invocations() -> None:
+    broker = RequestScopedRunGrantBroker()
+    context_a = _context()
+    context_b = _context(run_id="419e92f6-81ee-4e2e-b68f-91689ed21045")
+    grants = tuple(
+        broker.issue(
+            policy_version="rca-tools-v2",
+            context=context,
+            expires_at=datetime.now(UTC) + timedelta(minutes=1),
+        )
+        for context in (context_a, context_b)
+    )
+    rendezvous = asyncio.Event()
+    arrivals = 0
+
+    async def invoke(context: ToolContext, grant: RunToolGrant) -> RunToolGrant:
+        nonlocal arrivals
+        with broker.bind(grant):
+            arrivals += 1
+            if arrivals == 2:
+                rendezvous.set()
+            await rendezvous.wait()
+            resolved = broker.resolve(context)
+            assert resolved == grant
+            return resolved
+
+    async def run_both() -> tuple[RunToolGrant, RunToolGrant]:
+        return await asyncio.gather(
+            invoke(context_a, grants[0]), invoke(context_b, grants[1])
+        )
+
+    resolved_a, resolved_b = asyncio.run(run_both())
+    assert resolved_a.agent_run_id == context_a.actor_context.agent_run_id
+    assert resolved_b.agent_run_id == context_b.actor_context.agent_run_id
