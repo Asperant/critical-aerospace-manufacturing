@@ -72,6 +72,29 @@ names needed by the AI factory. Do not send secret values. Deployment follows
 Yavuz's platform-owned path; this handoff requests no shared-stack restart or
 credential operation.
 
+### Asrın / AI and RAG
+
+Return an exact deployment binding or an explicit `NO_READY_BINDING` for each
+of the following before the RCA route is enabled:
+
+1. `CorpusVersion` ID and digest, current rights-review identities/statuses,
+   and the exact `RetrievalProfile` ID/version bound to that corpus. Confirm the
+   corresponding Qdrant collection/index and sparse/dense encoder identities.
+   Do not choose a candidate document, collection, profile, or fallback from a
+   client request or a mutable alias.
+2. Provider `ProviderIdentity` (provider ID, mode, model ID and immutable
+   revision where available), the accepted `AIBehaviorBundle` version, egress
+   policy, budget profile and cost-accounting binding. The deployment must
+   provide endpoint and protected secret-reference names only; no source or
+   image may supply defaults.
+3. The exact authenticated read scopes/audiences and service endpoints after
+   the Core/world producer contracts are approved. Map each route to the
+   minimum producer scope; the RCA tool allowlist remains server-owned.
+
+If any item is unavailable, keep `POST /v2/agent-runs` unregistered and return
+the precise missing binding to the owner rather than substituting deterministic
+or in-process test components for production.
+
 ## Existing Operations BFF handoff
 
 CHG-156 remains the consumer contract: `POST /v2/agent-runs` with
@@ -98,9 +121,10 @@ composition. Component checks do not satisfy live RCA acceptance.
 2. Governance records the approved contract scope and required consumer review.
 3. Yavuz returns deployment revision, exact non-secret identity/scope/audience
    names, endpoint/config bindings and secret-reference names.
-4. Asrın implements the authenticated Core/world adapters and app-factory
-   composition, then supplies negative exact-binding tests and a live
-   producer-backed integration run.
+4. Asrın records the exact rights-approved RAG/provider bindings or
+   `NO_READY_BINDING`, then implements the authenticated Core/world adapters
+   and app-factory composition once producer scopes exist. Supply negative
+   exact-binding tests and a live producer-backed integration run.
 5. Yavuz confirms the unchanged BFF v2 mapping and enables it only after the
    production prerequisites above pass. No component-only result is full
    RCA/RAG acceptance.
