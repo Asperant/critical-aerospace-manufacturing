@@ -7135,7 +7135,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-RES-ANALYSIS |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/analysis-package/src/cap_analysis_package/`; `packages/analysis-package/tests/` |
 
 **Purpose.** Make every published number regenerable from frozen raw evidence by a versioned analysis package.
 
