@@ -34,6 +34,8 @@ def measure(folder, provider, n):
         raise ValueError("provider unavailable")
     cv2.setNumThreads(1)
     data = folder.parents[2] / "v2" / d["task"] / "data"
+    if d["task"] == "ksdd2-anomaly":
+        data = folder.parents[2] / "v2/ksdd2-segment/data"
     dev = (
         data / "dev" / "defect"
         if d["task"] == "ksdd2-classify"
@@ -53,6 +55,20 @@ def measure(folder, provider, n):
     h, w = inp.shape[-2:]
 
     def prepare(im):
+        if d["task"] == "ksdd2-anomaly":
+            rgb = (
+                cv2.resize(im, (w, h), interpolation=cv2.INTER_LINEAR)[
+                    :, :, ::-1
+                ].astype(np.float32)
+                / 255.0
+            )
+            if d["model"] in ("patchcore", "ae"):
+                rgb = (rgb - np.float32([0.485, 0.456, 0.406])) / np.float32(
+                    [0.229, 0.224, 0.225]
+                )
+            elif d["model"] != "efficientad":
+                raise ValueError("unknown anomaly preprocessing")
+            return np.ascontiguousarray(rgb.transpose(2, 0, 1)[None])
         if "input" in d and "ImageNet" in d["input"].get("normalisation", ""):
             rgb = (
                 cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)[:, :, ::-1].astype(
@@ -132,11 +148,7 @@ if __name__ == "__main__":
             for r in map(json.loads, (a.work / "ledger.jsonl").read_text().splitlines())
         }
         for r in rows.values():
-            if (
-                r["status"] != "COMPLETED"
-                or r.get("parity") != "PASS"
-                or r["task"].startswith("T4")
-            ):
+            if r["status"] != "COMPLETED" or r.get("parity") != "PASS":
                 continue
             name = r["name"]
             if Path(name).name != name:
