@@ -143,3 +143,4 @@ CHG-153,"Add Core-owned InspectionRequested outbox producer and relay routing fo
 CHG-154,"Add approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 baseline scoring interfaces",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-RES-006,WP-AUTO-006"
 CHG-155,"Define authenticated protected-action initiation handoffs across BFF and Automation",C3,CR-3,Asrın,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,"WP-EVT-002,WP-AUTO-001,WP-AUTO-003,WP-UI-004"
 CHG-156,"Add a versioned authenticated RCA invocation while preserving application invocation v1",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-RAG-004,WP-UI-004"
+CHG-157,"Add trusted world-kind and incident operational-context resolution for RCA v2",C2,CR-3,Asrın,DRAFT,DRAFT,"WP-AI-003,WP-CORE-004,WP-SIM-004"

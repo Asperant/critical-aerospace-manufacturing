@@ -1,0 +1,52 @@
+CHG-157:
+  title: Add trusted world-kind and incident operational-context resolution for RCA v2
+  trigger: Review of the existing Core and Twin contracts found no trusted server-side binding from an RCA incident identifier to canonical operational records, and no world-kind query bound to the authenticated world/run/branch context.
+  reason: The current RCA v2 request intentionally carries incident_id, world_id, run_id, branch_id and base_revision but no client-selected order, lot, component or world_kind. Existing Core order-query v1 is not world-bound; Core event-history v1 is explicitly for Twin rebuild; Core facility snapshots and Twin scheduling snapshots do not publish world kind or incident-to-record mapping. Lot operational-semantics v1 includes a related incident value in a transport-free model but explicitly has no world binding. A trusted producer contract is required before RCA can bind operational evidence without trusting caller-selected targets.
+  class: C2
+  review_risk_class: CR-3
+  raised_in: S8
+  raised_on: 2026-12-24
+  owner: Asrın Dündar
+  application_control_item: WP-AI-003
+  required_human_approvals: 0
+  reviewers: [Batuhan Kaya, Yavuz Gümüş]
+  decision: DRAFT
+  status: DRAFT
+  decision_basis: Prepared under the user's instruction to resolve RCA bindings from canonical trusted sources and raise a CHG when a producer contract is genuinely missing. Owner and source-of-truth assignments for world context remain for the relevant producer owners to confirm; repository development approvals remain zero under CHG-018.
+  conditions:
+    - Keep ai.rca-invocation.v2 strict and unchanged; the BFF must not add world_kind, order_id, lot_id, component_id, evidence, citations, or retrieval-profile selection.
+    - A proposed Core incident-context query must resolve only canonical Core-owned incident-to-order/lot/component associations, bind incident_id, world_id, simulation_run_id, branch_id and exact base_revision, return source identities and revisions, and fail explicitly when the association is missing, ambiguous, stale, or mismatched.
+    - A proposed world-context query must resolve world_kind from an owner-designated authoritative source and bind the exact world_id, simulation_run_id and branch_id. Core/Twin projections must not be treated as authoritative world-kind registries without an approved source decision.
+    - No untrusted request field, ActorContext role, branch naming convention, or client header may determine world_kind or operational target identities.
+    - Keep Core as canonical manufacturing-state owner, Simulator as simulation-world authority, Twin as a rebuildable projection, and AI as READ/SIMULATE/PROPOSE only.
+    - Do not register or enable the production RCA route until the trusted producer bindings, rights-approved RAG profile, provider behavior binding, and deployment configuration are complete.
+  affected_requirements: [FR-AI-005, FR-AI-006, FR-AI-007, FR-AI-008]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-SIM-SNAPSHOT, ARCH-TWIN-API, ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: ai.rca-invocation.v2
+      compatibility: NON_BREAKING
+      consumers_reviewed: [Operations BFF handoff remains CHG-156; no new request field]
+    - id: PROPOSED-core.incident-operational-context.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [AI Intelligence consumer; Core producer owner confirmation pending]
+    - id: PROPOSED-world.context.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [AI Intelligence consumer; Simulator/Core producer owner confirmation pending]
+  affected_work_packages: [WP-AI-003, WP-CORE-004, WP-SIM-004]
+  affected_dependencies: [DEP-067, DEP-069]
+  affected_evidence:
+    - TEST-AI-OUTPUT
+    - AV-SCEN-03
+    - strict producer/consumer contract tests for exact world, run, branch, incident, and revision binding
+    - live authenticated Core/authoritative-world-source integration after producer deployment
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing v2 invocation schema and authenticated application component checks; they make no claim of operational-context or world-kind resolution]
+    rerun_required: [Producer contract compatibility; AI negative binding tests; live authenticated integration and RCA output binding after deployment]
+  security_authority_impact: World kind controls the AI tool allowlist and incident association selects operational evidence. Both must be resolved from exact authenticated request context and trusted producer data; no caller-supplied target, kind, role, or evidence may confer authority. No protected-action authority or manufacturing mutation is added.
+  rollout: Producer owners first confirm the authoritative source and publish versioned read contracts. Asrın then adds authenticated AI read adapters and application-factory composition on the WP-AI-003 branch. Yavuz deploys the approved producer and AI images and provisions only the exact read identities/scopes through the platform process. BFF continues using CHG-156 unchanged.
+  rollback: Disable the RCA v2 route and retain durable run records; existing ai.application-invocation.v1 SIGNAL_TRIAGE and existing Core/Twin APIs remain unchanged.
+  required_rerun: [Contract registry compatibility; provider and AI authorization negative suite; exact-binding tests across world/run/branch/incident/base revision; live producer and BFF-to-AI integration after deployment]
+  documentation_updates: [09_change/change_requests.csv; confirm producer-authority registry and contract names after owner decision; update WP-AI-003 trace and CHG-156 handoff only after contracts are published]
+  freeze_context: PRE_M6
