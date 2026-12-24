@@ -1342,6 +1342,17 @@ The canonical demonstration that the whole event model closes end-to-end: `Defec
 4. **Approvals cannot cross worlds** — an `ApprovalRequest` is bound to the exact `world_id` it was raised in (§"HITL Governance" §6.8); an approval computed against a counterfactual branch's projected outcome does not itself authorize a primary-world action (the primary-world `ActionProposal`/`RecoveryPlan` still needs its own approval bound to the primary world).
 5. The **evaluator/benchmark plane** may compare worlds read-only (e.g., comparing a primary-world outcome against a counterfactual projection for scheduling evaluation) without ever acquiring manufacturing mutation authority over either world.
 
+`WorldKind` is the Simulator-owned top-level world identity classification and is
+versioned independently from epistemic state and action-policy purpose. The v1
+Simulator vocabulary is `PRIMARY`, `WHAT_IF`, `REPLAY`, and `EVALUATION`; a
+counterfactual fork has kind `WHAT_IF`, with `COUNTERFACTUAL` describing its
+purpose or the epistemic class of a derived fact. `SYNTHETIC` describes trusted
+provenance or policy classification and is not inferred as a world kind. A
+consumer that needs an action-policy classification must map the authoritative
+world context explicitly at its trusted boundary. Unknown or inconsistent
+values fail closed. `REPLAY` and `EVALUATION` never inherit `PRIMARY` execution
+authority.
+
 ```mermaid
 flowchart TB
     subgraph Primary["Primary World (PRIMARY)"]
