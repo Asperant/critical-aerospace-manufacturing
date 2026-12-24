@@ -83,6 +83,7 @@ CORE_COMMAND_PERMISSIONS: Mapping[str, str] = MappingProxyType(
     {
         "DispatchLot": "core.lot.dispatch",
         "ActivateSchedule": "core.schedule.activate",
+        "RecordQualityExcursion": "core.quality-excursion.record",
     }
 )
 

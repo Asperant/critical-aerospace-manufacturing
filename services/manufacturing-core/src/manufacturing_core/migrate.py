@@ -16,7 +16,7 @@ from sqlalchemy.engine import URL
 
 from manufacturing_core.database import connect, require_restricted_role
 
-VERSION = "0012_scheduling_facts"
+VERSION = "0013_quality_excursions"
 REWORK_TABLES = (
     "rework_history",
     "rework_directive",
@@ -50,6 +50,8 @@ TABLES = (
     "outbox",
     *REWORK_TABLES,
     *LINEAGE_TABLES,
+    "quality_excursion",
+    "quality_excursion_component",
 )
 
 
@@ -122,6 +124,7 @@ def migrate(dsn: str, runtime_role: str) -> bool:
                 "migrations/0011_approved_rework_command.sql",
             ),
             ("0012_scheduling_facts", "migrations/0012_scheduling_facts.sql"),
+            ("0013_quality_excursions", "migrations/0013_quality_excursions.sql"),
         )
     )
     expected = [
