@@ -43,10 +43,10 @@ SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID = (
 )
 DISPATCH_LOT_CLIENT_ID = "cap-automation-dispatch"
 SCHEDULE_ACTIVATION_CLIENT_ID = "cap-automation-schedule-activation"
-AI_ORDER_QUERY_CLIENT_ID = "cap-ai-intelligence"
+AI_CORE_ORDER_QUERY_CLIENT_ID = "cap-ai-core-reader"
 BFF_ORDER_QUERY_CLIENT_ID = "cap-operations-bff"
 ORDER_QUERY_CLIENT_IDS = frozenset(
-    {AI_ORDER_QUERY_CLIENT_ID, BFF_ORDER_QUERY_CLIENT_ID}
+    {AI_CORE_ORDER_QUERY_CLIENT_ID, BFF_ORDER_QUERY_CLIENT_ID}
 )
 AUTOMATION_POLICY_READER_CLIENT_ID = "cap-automation-policy-reader"
 KEYCLOAK_ISSUER = "http://keycloak:8080/realms/cap-platform"
