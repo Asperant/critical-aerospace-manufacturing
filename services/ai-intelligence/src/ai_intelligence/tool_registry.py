@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 from collections.abc import Awaitable, Callable, Mapping
+from copy import deepcopy
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -228,6 +229,16 @@ Authorizer = Callable[[ToolDefinition, ToolContext], bool]
 
 
 @dataclass(frozen=True)
+class AuthorizedToolSpec:
+    """Read-only tool metadata and input schema authorized for a ToolContext."""
+
+    tool_id: str
+    description: str
+    authority: ToolAuthority
+    input_schema: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
 class _LoadedDefinition:
     definition: ToolDefinition
     input_validator: Draft202012Validator
@@ -413,6 +424,44 @@ class ToolRegistry:
         return {
             tool_id: loaded.definition for tool_id, loaded in self._definitions.items()
         }
+
+    def authorized_tools(self, context: ToolContext) -> tuple[AuthorizedToolSpec, ...]:
+        """Return only tools permitted by catalog, world kind, task, and authorizer."""
+        specs: list[AuthorizedToolSpec] = []
+        for tool_id in sorted(self._definitions):
+            loaded = self._definitions[tool_id]
+            definition = loaded.definition
+            if tool_id not in context.allowed_tool_ids:
+                continue
+            if context.world_kind not in definition.allowed_world_kinds:
+                continue
+            try:
+                authorized = self._authorizer(definition, context) is True
+            except Exception:
+                authorized = False
+            if not authorized:
+                continue
+            schema = loaded.input_validator.schema
+            properties = (
+                schema.get("properties", {}) if isinstance(schema, Mapping) else {}
+            )
+            raw_input_schema = (
+                properties.get("input", {}) if isinstance(properties, Mapping) else {}
+            )
+            input_schema = (
+                deepcopy(raw_input_schema)
+                if isinstance(raw_input_schema, Mapping)
+                else {}
+            )
+            specs.append(
+                AuthorizedToolSpec(
+                    tool_id=tool_id,
+                    description=definition.description,
+                    authority=definition.authority,
+                    input_schema=input_schema,
+                )
+            )
+        return tuple(specs)
 
     async def dispatch(
         self, raw_invocation: Mapping[str, Any], context: ToolContext

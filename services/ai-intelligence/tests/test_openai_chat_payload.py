@@ -4,6 +4,7 @@ import asyncio
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
@@ -15,20 +16,37 @@ from ai_intelligence.http_provider import HttpProviderError
 from ai_intelligence.openai_chat_payload import (
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
+    authorized_tools_for_phase,
     compose_groq_free_provider,
     env_secret_source,
     estimate_chat_tokens,
     groq_gpt_oss_120b_identity,
     zero_cost_usage,
 )
-from ai_intelligence.orchestrator import AgentState, ProviderRequest, TerminalOutcome
+from ai_intelligence.orchestrator import (
+    AgentBudgetProfile,
+    AgentRunRequest,
+    AgentState,
+    AgentTaskPolicy,
+    DeterministicOrchestrator,
+    ProviderRequest,
+    TerminalOutcome,
+)
 from ai_intelligence.provider import (
     AuthorizedProviderRequest,
     ProviderExecutionError,
     ProviderGateway,
 )
+from ai_intelligence.rca_composition import RCA_ALLOWED_TOOL_IDS
+from ai_intelligence.tool_registry import (
+    ActorContext,
+    ToolContext,
+    ToolRegistry,
+    WorldKind,
+)
 
 NOW = datetime(2026, 12, 25, tzinfo=UTC)
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def _bundle(*, model_revision: str | None = "fp_groq_20261225") -> AIBehaviorBundle:
@@ -292,3 +310,217 @@ def test_env_secret_source_reads_external_var_and_fails_closed_when_unset() -> N
             )
         )
     asyncio.run(missing_provider.aclose())
+
+
+def _tool_context(
+    *,
+    world_kind: WorldKind,
+    allowed_tool_ids: frozenset[str] = RCA_ALLOWED_TOOL_IDS,
+    agent_run_id: str | None = None,
+) -> ToolContext:
+    run_id = agent_run_id or str(uuid4())
+    return ToolContext(
+        world_id="world-synth-1",
+        world_kind=world_kind,
+        task_type="ROOT_CAUSE_ANALYSIS",
+        allowed_tool_ids=allowed_tool_ids,
+        actor_context=ActorContext(
+            initiated_by="operator-1",
+            service_identity="cap-operations-bff",
+            delegated_actor=None,
+            correlation_id="corr-synth-1",
+            agent_run_id=run_id,
+        ),
+    )
+
+
+def test_dynamic_tool_prompt_respects_registry_world_kind_and_phase_policy() -> None:
+    registry = ToolRegistry.load(
+        ROOT,
+        authorizer=lambda definition, _context: (
+            definition.tool_id != "twin.scheduling_snapshot.read"
+        ),
+    )
+    primary_ctx = _tool_context(world_kind=WorldKind.PRIMARY)
+    phase_policy = {
+        AgentState.EVIDENCE_GATHERING: RCA_ALLOWED_TOOL_IDS,
+        AgentState.EVIDENCE_NORMALIZATION: frozenset(),
+    }
+
+    gathering_tools = authorized_tools_for_phase(
+        registry,
+        primary_ctx,
+        AgentState.EVIDENCE_GATHERING,
+        phase_allowed_tools=phase_policy,
+    )
+    assert [spec.tool_id for spec in gathering_tools] == ["core.order.read"]
+    assert gathering_tools[0].input_schema["required"] == ["order_id"]
+
+    normalization_tools = authorized_tools_for_phase(
+        registry,
+        primary_ctx,
+        AgentState.EVIDENCE_NORMALIZATION,
+        phase_allowed_tools=phase_policy,
+    )
+    assert normalization_tools == ()
+
+    # Counterfactual tool is never exposed in PRIMARY, REPLAY, or EVALUATION.
+    for non_what_if in (WorldKind.PRIMARY, WorldKind.REPLAY, WorldKind.EVALUATION):
+        specs = registry.authorized_tools(_tool_context(world_kind=non_what_if))
+        assert "sim.recovery.counterfactual" not in {spec.tool_id for spec in specs}
+        assert "ai.recovery.propose" not in {spec.tool_id for spec in specs}
+
+    # In WHAT_IF, only WHAT_IF-compatible RCA tools appear (not PRIMARY-only or PROPOSE).
+    what_if_specs = registry.authorized_tools(
+        _tool_context(world_kind=WorldKind.WHAT_IF)
+    )
+    assert [spec.tool_id for spec in what_if_specs] == ["sim.recovery.counterfactual"]
+    assert what_if_specs[0].input_schema["required"] == ["scenario_id", "change_set"]
+
+    # Prompt builder injects exact tool names and parameter schemas dynamically.
+    builder = OpenAICompatibleChatPayloadBuilder(
+        model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+        source_ref="synthetic:rca-eval-v1",
+        external_processing_permitted=True,
+        resolve_tools=lambda req: authorized_tools_for_phase(
+            registry,
+            primary_ctx,
+            req.phase,
+            phase_allowed_tools=phase_policy,
+        ),
+    )
+    payload = builder(_request(), 256, Decimal("0"), "USD").as_mapping()
+    system_message = payload["messages"][0]["content"]
+    assert "core.order.read" in system_message
+    assert '"required":["order_id"]' in system_message
+    assert "sim.recovery.counterfactual" not in system_message
+    assert "twin.scheduling_snapshot.read" not in system_message
+    assert "ai.recovery.propose" not in system_message
+
+
+@pytest.mark.parametrize(
+    ("attempted_tool_id", "attempted_input", "expected_failure_code"),
+    [
+        (
+            "sim.recovery.counterfactual",
+            {"scenario_id": "S1", "change_set": ["hold:LOT-1"]},
+            "AUTHORIZATION_TOOL_DISPATCH_DENIED",
+        ),
+        (
+            "ai.recovery.propose",
+            {
+                "action_kind": "HOLD",
+                "base_revision": "rev-1",
+                "evidence_refs": ["ev-1"],
+            },
+            "AUTHORIZATION_TOOL_NOT_ALLOWED",
+        ),
+        (
+            "fetch_incident_logs",
+            {"incident_id": "INC-SYNTH-001"},
+            "UNKNOWN_TOOL_REQUEST",
+        ),
+    ],
+)
+def test_orchestrator_rejects_unauthorized_or_unknown_tool_calls_fail_closed(
+    attempted_tool_id: str,
+    attempted_input: dict[str, object],
+    expected_failure_code: str,
+) -> None:
+    registry = ToolRegistry.load(ROOT, authorizer=lambda _def, _ctx: True)
+    run_id = str(uuid4())
+    primary_ctx = _tool_context(world_kind=WorldKind.PRIMARY, agent_run_id=run_id)
+
+    async def handle_bad_tool(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "model": GROQ_GPT_OSS_120B_MODEL_ID,
+                "system_fingerprint": "fp_groq_20261225",
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "schema_version": "ai.agent-provider-turn.v1",
+                                    "phase_complete": True,
+                                    "tool_calls": [
+                                        {
+                                            "tool_id": attempted_tool_id,
+                                            "input": attempted_input,
+                                        }
+                                    ],
+                                    "phase_output": {"status": "TOOLS_REQUESTED"},
+                                    "final_output": None,
+                                    "requested_outcome": None,
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 50, "completion_tokens": 30},
+            },
+        )
+
+    provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision="fp_groq_20261225",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_bad_tool)),
+    )
+    gateway_provider = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), lambda _a: None),
+        llm_provider=provider,
+        behavior_bundle=_bundle(),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-eval-v1",
+            external_processing_permitted=True,
+            resolve_tools=lambda req: authorized_tools_for_phase(
+                registry, primary_ctx, req.phase
+            ),
+        ),
+        estimate_tokens=estimate_chat_tokens,
+        invocation_sink=lambda _inv: None,
+    )
+    orchestrator = DeterministicOrchestrator(
+        registry=registry,
+        provider=gateway_provider,
+        run_authorizer=lambda _req: True,
+    )
+    policy = AgentTaskPolicy(
+        task_type="ROOT_CAUSE_ANALYSIS",
+        phases=(AgentState.EVIDENCE_GATHERING,),
+        output_schema={"type": "object"},
+        required_tool_phases=frozenset({AgentState.EVIDENCE_GATHERING}),
+    )
+    budget = AgentBudgetProfile(
+        max_wall_time_seconds=10.0,
+        max_llm_calls=2,
+        max_tool_calls=2,
+        max_calls_per_tool=2,
+        max_parallel_tools=1,
+        max_input_tokens=4000,
+        max_output_tokens=1000,
+        context_budget_tokens=8000,
+        max_async_jobs=0,
+        cost_budget=Decimal("0.01"),
+        cost_unit="USD",
+        max_retries=0,
+    )
+    result = asyncio.run(
+        orchestrator.execute(
+            AgentRunRequest(
+                agent_run_id=run_id,
+                tool_context=primary_ctx,
+                input_context={"incident_id": "INC-SYNTH-001"},
+            ),
+            policy,
+            budget,
+        )
+    )
+    asyncio.run(provider.aclose())
+    assert result.outcome in {
+        TerminalOutcome.FAILED,
+        TerminalOutcome.AUTHORIZATION_BLOCKED,
+    }
+    assert result.failure_code == expected_failure_code
