@@ -12,7 +12,7 @@ CHG-157:
   reviewers: [Batuhan Kaya, Yavuz Gümüş]
   decision: DRAFT
   status: DRAFT
-  decision_basis: Prepared under the user's instruction to resolve RCA bindings from canonical trusted sources and raise a CHG when a producer contract is genuinely missing. Owner and source-of-truth assignments for world context remain for the relevant producer owners to confirm; repository development approvals remain zero under CHG-018.
+  decision_basis: Asrın accepted the technical direction in principle on 2026-12-24. This is not a canonical approval or producer-owner confirmation. Owner and source-of-truth assignments for world context remain for the relevant producer owners to confirm; required change governance remains pending; repository development PR approvals remain zero under CHG-018.
   conditions:
     - Keep ai.rca-invocation.v2 strict and unchanged; the BFF must not add world_kind, order_id, lot_id, component_id, evidence, citations, or retrieval-profile selection.
     - A proposed Core incident-context query must resolve only canonical Core-owned incident-to-order/lot/component associations, bind incident_id, world_id, simulation_run_id, branch_id and exact base_revision, return source identities and revisions, and fail explicitly when the association is missing, ambiguous, stale, or mismatched.
