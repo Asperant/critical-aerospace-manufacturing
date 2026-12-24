@@ -51,12 +51,12 @@ CHG-157:
     - id: ai.rca-invocation.v2
       compatibility: NON_BREAKING
       consumers_reviewed: [Operations BFF handoff remains CHG-156; no new request field]
-    - id: PROPOSED-core.quality-excursion.v1
+    - id: core.quality-excursion.v1
       compatibility: NON_BREAKING
-      consumers_reviewed: [Registered quality-decision producer; producer identity and source event contract pending]
-    - id: PROPOSED-core.rca-operational-context.v1
+      consumers_reviewed: [Quality decision producer identity and upstream source event binding pending before live invocation]
+    - id: core.rca-operational-context.v1
       compatibility: NON_BREAKING
-      consumers_reviewed: [AI Intelligence consumer; Core schema/query owner confirmation pending]
+      consumers_reviewed: [AI Intelligence adapter in WP-AI-003; authenticated live consumer grant and integration pending]
     - id: simulator.world-context.v1
       compatibility: NON_BREAKING
       consumers_reviewed: [AI Intelligence consumer; Simulator owner direction confirmed, producer publication pending]
@@ -81,5 +81,5 @@ CHG-157:
   rollout: WP-CORE-001 implements the canonical source and authenticated producer write path; WP-CORE-004 implements the versioned query. The upstream quality producer owner confirms its event identity and write scope without transferring quality-detection authority to Core. Batuhan owns publication of the Simulator producer contract. Asrın implements authenticated AI read adapters and application-factory composition after exact consumer-policy reconciliation. Yavuz deploys approved producer and AI images and provisions exact identities/scopes through the platform process. BFF continues using CHG-156 unchanged.
   rollback: Disable the RCA v2 route and retain durable run records; existing ai.application-invocation.v1 SIGNAL_TRIAGE and existing Core/Twin APIs remain unchanged.
   required_rerun: [Contract registry compatibility; provider and AI authorization negative suite; exact-binding tests across world/run/branch/incident/base revision; live producer and BFF-to-AI integration after deployment]
-  documentation_updates: [09_change/change_requests.csv; register the Core quality-decision producer and `core.quality-excursion.v1` write contract after its owner decision; register `core.rca-operational-context.v1`; update WP-CORE-001/WP-CORE-004/WP-AI-003 trace and CHG-156 handoff after publication]
+  documentation_updates: [09_change/change_requests.csv; publish the registered `core.quality-excursion.v1` and `core.rca-operational-context.v1` declarations after their PRs merge; confirm upstream quality-decision producer identity/source binding; update WP-CORE-001/WP-CORE-004/WP-AI-003 trace and CHG-156 handoff after publication]
   freeze_context: PRE_M6
