@@ -13,6 +13,7 @@ from .http_clients import (
     CORE_AUDIENCE,
     CORE_CLIENT_ID,
     CORE_ORDER_QUERY_SCOPE,
+    CORE_RCA_OPERATIONAL_CONTEXT_SCOPE,
     TWIN_CLIENT_ID,
     TWIN_SCHEDULING_SNAPSHOT_SCOPE,
 )
@@ -73,6 +74,19 @@ def ai_core_query_credentials(
         client_id=CORE_CLIENT_ID,
         audience=CORE_AUDIENCE,
         scope=CORE_ORDER_QUERY_SCOPE,
+        secret_env=CORE_SECRET_ENV,
+        environ=environ,
+    )
+
+
+def ai_core_rca_context_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ScopedAsyncCredentials:
+    """Build cap-ai-core-reader → manufacturing-core RCA context permission."""
+    return _provider(
+        client_id=CORE_CLIENT_ID,
+        audience=CORE_AUDIENCE,
+        scope=CORE_RCA_OPERATIONAL_CONTEXT_SCOPE,
         secret_env=CORE_SECRET_ENV,
         environ=environ,
     )

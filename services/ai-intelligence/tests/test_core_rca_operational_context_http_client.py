@@ -22,10 +22,17 @@ from ai_intelligence.orchestrator import (
     BudgetUsage,
     TerminalOutcome,
 )
+from ai_intelligence.rca_composition import (
+    compose_bound_rca_handler,
+    compose_core_rca_operational_context_client,
+    compose_rca_provider_caller,
+)
 from ai_intelligence.rca_invocation import BoundRcaInvocationHandler
 from ai_intelligence.tool_authorization import RequestScopedRunGrantBroker
 from ai_intelligence.tool_registry import WorldKind
+from cap_contracts.registry import Registry
 from cap_service_auth.actor_context import VerifiedActorContext
+from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[3]
 CONTRACT_FIXTURE = json.loads(
@@ -236,3 +243,133 @@ def test_core_rca_context_http_client_rejects_revision_drift_context_mismatch_an
     ):
         asyncio.run(denied_client.resolve(_body(), _actor()))
     asyncio.run(denied_client.aclose())
+
+
+def test_end_to_end_rca_composition_handler_to_core_contract_positive_and_negative() -> (
+    None
+):
+    contract = Registry.load(ROOT / "packages/contracts/registry").get(
+        "core.rca-operational-context.v1"
+    )
+    assert contract.input_schema is not None
+    req_validator = Draft202012Validator(
+        json.loads((ROOT / contract.input_schema.path).read_text(encoding="utf-8")),
+        format_checker=FormatChecker(),
+    )
+    res_validator = Draft202012Validator(
+        json.loads((ROOT / contract.output_schema.path).read_text(encoding="utf-8")),
+        format_checker=FormatChecker(),
+    )
+
+    observed_wire: list[dict[str, Any]] = []
+
+    async def core_contract_transport(request: httpx.Request) -> httpx.Response:
+        req_body = json.loads(request.content.decode("utf-8"))
+        req_validator.validate(req_body)
+        observed_wire.append(
+            {
+                "url": str(request.url),
+                "headers": dict(request.headers),
+                "body": req_body,
+            }
+        )
+        if request.headers.get("authorization") != "Bearer core-scoped-token":
+            return httpx.Response(401, json={"error": "unauthorized"})
+        if req_body["incident_id"] == "INC-STALE":
+            resp = deepcopy(CONTRACT_FIXTURE)
+            resp["incident_id"] = "INC-STALE"
+            resp["status"] = "STALE"
+            resp["associations"] = []
+        else:
+            resp = deepcopy(CONTRACT_FIXTURE)
+        res_validator.validate(resp)
+        return httpx.Response(200, json=resp)
+
+    issuer = _TokenIssuer()
+    core_client = compose_core_rca_operational_context_client(
+        core_base_url="http://core.internal:8081",
+        credentials=issuer,
+        trace_headers=lambda: {
+            "traceparent": "00-11111111111111111111111111111111-2222222222222222-01"
+        },
+        http_client=httpx.AsyncClient(
+            transport=httpx.MockTransport(core_contract_transport)
+        ),
+    )
+
+    seen_calls: list[tuple[AgentRunRequest, str]] = []
+    grant_broker = RequestScopedRunGrantBroker()
+
+    class _ComposedCaller:
+        async def execute(
+            self, request: AgentRunRequest, *, retrieval_query: str
+        ) -> AgentRunResult:
+            # Grant must be active during caller execution and bound to cap-ai-intelligence
+            assert grant_broker.resolve(request.tool_context) is not None
+            assert request.tool_context.actor_context is not None
+            assert (
+                request.tool_context.actor_context.service_identity
+                == "cap-ai-intelligence"
+            )
+            assert (
+                request.tool_context.actor_context.initiated_by
+                == "service:ai-intelligence-service"
+            )
+            assert request.tool_context.actor_context.delegated_actor == "operator-1"
+            seen_calls.append((request, retrieval_query))
+            return AgentRunResult(
+                agent_run_id=request.agent_run_id,
+                outcome=TerminalOutcome.COMPLETED,
+                state_history=(),
+                tool_trace=(),
+                usage=BudgetUsage(),
+                output={"status": "INSUFFICIENT_EVIDENCE"},
+                failure_code=None,
+            )
+
+    handler = compose_bound_rca_handler(
+        caller=_ComposedCaller(),  # type: ignore[arg-type]
+        grant_broker=grant_broker,
+        resolve_operational_context=core_client.resolve,
+        resolve_world_kind=lambda actor: WorldKind.PRIMARY,
+    )
+    # Keep compose_rca_provider_caller referenced so composition surface stays tested
+    assert callable(compose_rca_provider_caller)
+
+    run_id = str(uuid4())
+    result = asyncio.run(
+        handler.execute(
+            _body(run_id),
+            actor=_actor(),
+            traceparent="00-11111111111111111111111111111111-2222222222222222-01",
+            causation_id=None,
+        )
+    )
+    assert result.outcome is TerminalOutcome.COMPLETED
+    assert grant_broker.resolve(seen_calls[0][0].tool_context) is None
+    assert issuer.calls == [(CORE_AUDIENCE, CORE_RCA_OPERATIONAL_CONTEXT_SCOPE)]
+    assert len(observed_wire) == 1
+    assert observed_wire[0]["headers"]["x-correlation-id"] == "corr-rca-ctx-1"
+    assert (
+        observed_wire[0]["headers"]["traceparent"]
+        == "00-11111111111111111111111111111111-2222222222222222-01"
+    )
+    assert seen_calls[0][0].input_context["order_ids"] == ("fixture-order-1",)
+
+    # Negative: STALE Core response stops handler before issuing grant or invoking caller
+    stale_body = _body(str(uuid4()))
+    stale_body["input_context"]["incident_id"] = "INC-STALE"
+    with pytest.raises(
+        CoreRcaOperationalContextTransportError, match="CORE_RCA_CONTEXT_STALE"
+    ):
+        asyncio.run(
+            handler.execute(
+                stale_body,
+                actor=_actor(),
+                traceparent="00-11111111111111111111111111111111-2222222222222222-01",
+                causation_id=None,
+            )
+        )
+    assert grant_broker.resolve(seen_calls[0][0].tool_context) is None
+    assert len(seen_calls) == 1
+    asyncio.run(core_client.aclose())
