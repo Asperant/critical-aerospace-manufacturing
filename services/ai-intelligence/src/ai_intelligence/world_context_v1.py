@@ -26,7 +26,10 @@ class SimulatorWorldContextRequestV1:
     branch_id: str
 
     def __post_init__(self) -> None:
-        if not all(value.strip() for value in (self.world_id, self.simulation_run_id, self.branch_id)):
+        if not all(
+            value.strip()
+            for value in (self.world_id, self.simulation_run_id, self.branch_id)
+        ):
             raise ValueError("world context request identities must be nonblank")
 
 
@@ -39,25 +42,50 @@ class SimulatorWorldContextV1:
     parent_world_id: str | None
 
     def __post_init__(self) -> None:
-        if not all(value.strip() for value in (self.world_id, self.world_kind, self.simulation_run_id, self.branch_id)):
-            raise ValueError("world context identities and classification must be nonblank")
+        if not all(
+            value.strip()
+            for value in (
+                self.world_id,
+                self.world_kind,
+                self.simulation_run_id,
+                self.branch_id,
+            )
+        ):
+            raise ValueError(
+                "world context identities and classification must be nonblank"
+            )
         if self.parent_world_id is not None and not self.parent_world_id.strip():
             raise ValueError("parent_world_id must be null or nonblank")
 
 
 class SimulatorWorldContextReader(Protocol):
-    def __call__(self, request: SimulatorWorldContextRequestV1) -> Mapping[str, object]: ...
+    def __call__(
+        self, request: SimulatorWorldContextRequestV1
+    ) -> Mapping[str, object]: ...
 
 
-def parse_simulator_world_context_v1(value: Mapping[str, object]) -> SimulatorWorldContextV1:
-    expected = {"world_id", "world_kind", "simulation_run_id", "branch_id", "parent_world_id"}
+def parse_simulator_world_context_v1(
+    value: Mapping[str, object],
+) -> SimulatorWorldContextV1:
+    expected = {
+        "world_id",
+        "world_kind",
+        "simulation_run_id",
+        "branch_id",
+        "parent_world_id",
+    }
     if set(value) != expected:
         raise SimulatorWorldContextError("WORLD_CONTEXT_SCHEMA_MISMATCH")
     try:
         parent = value["parent_world_id"]
         if parent is not None and not isinstance(parent, str):
             raise TypeError
-        fields = (value["world_id"], value["world_kind"], value["simulation_run_id"], value["branch_id"])
+        fields = (
+            value["world_id"],
+            value["world_kind"],
+            value["simulation_run_id"],
+            value["branch_id"],
+        )
         if any(not isinstance(item, str) for item in fields):
             raise TypeError
         return SimulatorWorldContextV1(

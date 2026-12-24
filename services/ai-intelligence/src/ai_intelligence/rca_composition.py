@@ -28,8 +28,8 @@ from .rca_invocation import (
     BoundRcaInvocationHandler,
     OperationalContextSource,
 )
-from .world_context_v1 import SimulatorWorldContextReader, SimulatorWorldKindResolverV1
 from .tool_authorization import RequestScopedRunGrantBroker
+from .world_context_v1 import SimulatorWorldContextReader, SimulatorWorldKindResolverV1
 
 RCA_TASK_TYPE = "ROOT_CAUSE_ANALYSIS"
 RCA_TOOL_POLICY_VERSION = "rca-run-tool-policy-v2"
