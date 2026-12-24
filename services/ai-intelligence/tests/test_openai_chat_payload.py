@@ -16,6 +16,7 @@ from ai_intelligence.http_provider import HttpProviderError
 from ai_intelligence.openai_chat_payload import (
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
+    TurnPhaseMode,
     agent_provider_turn_response_format,
     authorized_tools_for_phase,
     compose_groq_free_provider,
@@ -45,7 +46,7 @@ from ai_intelligence.tool_registry import (
     ToolRegistry,
     WorldKind,
 )
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 NOW = datetime(2026, 12, 25, tzinfo=UTC)
 ROOT = Path(__file__).resolve().parents[3]
@@ -580,10 +581,135 @@ def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
         (),
         is_final_phase=True,
         final_output_schema=rca_policy.output_schema,
+        turn_mode=TurnPhaseMode.PHASE_COMPLETE_ONLY,
     )
     final_schema = final_rf["json_schema"]["schema"]
     Draft202012Validator.check_schema(final_schema)
     _assert_strict_object_nodes(final_schema)
     assert "$defs" in final_schema
     assert "hypothesis" in final_schema["$defs"]
-    assert final_schema["properties"]["final_output"]["anyOf"][1] == {"type": "null"}
+    assert final_schema["properties"]["phase_complete"]["enum"] == [True]
+    assert final_schema["properties"]["final_output"]["type"] == "object"
+
+    # Positive & negative phase-transition schema enforcement
+    tool_req_schema = agent_provider_turn_response_format(
+        tools,
+        is_final_phase=False,
+        turn_mode=TurnPhaseMode.TOOL_REQUIRED,
+    )["json_schema"]["schema"]
+    Draft202012Validator.check_schema(tool_req_schema)
+    _assert_strict_object_nodes(tool_req_schema)
+    tool_validator = Draft202012Validator(tool_req_schema)
+    # Valid incomplete tool turn
+    tool_validator.validate(
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": False,
+            "tool_calls": [
+                {"tool_id": "core.order.read", "input": {"order_id": "ORD-1"}}
+            ],
+            "phase_output": None,
+            "final_output": None,
+            "requested_outcome": None,
+        }
+    )
+    # Rejects INCOMPLETE_PHASE_HAS_OUTPUT and REQUIRED_TOOL_PHASE_EMPTY
+    for invalid_tool_turn in (
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": False,
+            "tool_calls": [
+                {"tool_id": "core.order.read", "input": {"order_id": "ORD-1"}}
+            ],
+            "phase_output": {"status": "OK", "summary": "s", "evidence_refs": []},
+            "final_output": None,
+            "requested_outcome": None,
+        },
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": False,
+            "tool_calls": [],
+            "phase_output": None,
+            "final_output": None,
+            "requested_outcome": None,
+        },
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": {"status": "OK", "summary": "s", "evidence_refs": []},
+            "final_output": None,
+            "requested_outcome": None,
+        },
+    ):
+        with pytest.raises(ValidationError):
+            tool_validator.validate(invalid_tool_turn)
+
+    # Non-final PHASE_COMPLETE_ONLY rejects PHASE_OUTPUT_MISSING & FINAL_OUTPUT_BEFORE_FINAL_PHASE
+    non_final_complete_schema = agent_provider_turn_response_format(
+        tools,
+        is_final_phase=False,
+        turn_mode=TurnPhaseMode.PHASE_COMPLETE_ONLY,
+    )["json_schema"]["schema"]
+    non_final_validator = Draft202012Validator(non_final_complete_schema)
+    non_final_validator.validate(
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": {"status": "OK", "summary": "done", "evidence_refs": []},
+            "final_output": None,
+            "requested_outcome": None,
+        }
+    )
+    for invalid_complete_turn in (
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": None,
+            "final_output": None,
+            "requested_outcome": None,
+        },
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": {"status": "OK", "summary": "done", "evidence_refs": []},
+            "final_output": {"unexpected": True},
+            "requested_outcome": None,
+        },
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": {"status": "OK", "summary": "done", "evidence_refs": []},
+            "final_output": None,
+            "requested_outcome": "COMPLETED",
+        },
+    ):
+        with pytest.raises(ValidationError):
+            non_final_validator.validate(invalid_complete_turn)
+
+    # Final PHASE_COMPLETE_ONLY rejects FINAL_OUTPUT_MISSING & INVALID_MODEL_TERMINAL_OUTCOME
+    final_validator = Draft202012Validator(final_schema)
+    for invalid_final_turn in (
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": {"status": "OK", "summary": "done", "evidence_refs": []},
+            "final_output": None,
+            "requested_outcome": "COMPLETED",
+        },
+        {
+            "schema_version": "ai.agent-provider-turn.v1",
+            "phase_complete": True,
+            "tool_calls": [],
+            "phase_output": {"status": "OK", "summary": "done", "evidence_refs": []},
+            "final_output": {"status": "INSUFFICIENT_EVIDENCE"},
+            "requested_outcome": "NOT_A_VALID_OUTCOME",
+        },
+    ):
+        with pytest.raises(ValidationError):
+            final_validator.validate(invalid_final_turn)

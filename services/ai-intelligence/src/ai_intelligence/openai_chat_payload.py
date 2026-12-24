@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 from typing import Any
 
 import httpx
@@ -39,6 +40,38 @@ _ALLOWED_OUTCOMES = (
     "HUMAN_INPUT_REQUIRED",
 )
 
+_UNSUPPORTED_STRICT_KEYS = frozenset(
+    {
+        "$schema",
+        "$id",
+        "title",
+        "description",
+        "format",
+        "allOf",
+        "if",
+        "then",
+        "else",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "minLength",
+        "maxLength",
+        "pattern",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "default",
+    }
+)
+
+
+class TurnPhaseMode(StrEnum):
+    TOOL_REQUIRED = "TOOL_REQUIRED"
+    PHASE_COMPLETE_ONLY = "PHASE_COMPLETE_ONLY"
+    FLEXIBLE = "FLEXIBLE"
+
+
 _BASE_SYSTEM_PROMPT = (
     "You are an aerospace manufacturing Root Cause Analysis (RCA) engine. "
     "Return ONLY a single JSON object matching ai.agent-provider-turn.v1 with exact keys: "
@@ -48,6 +81,8 @@ _BASE_SYSTEM_PROMPT = (
     '"phase_output" (object or null), '
     '"final_output" (object or null, only when phase_complete=true in final phase), '
     '"requested_outcome" (string or null). '
+    "Rules: when phase_complete is false, phase_output, final_output, and requested_outcome MUST all be null; "
+    "when phase_complete is true, phase_output MUST be a non-null object. "
     "Do not invent evidence or execute protected actions."
 )
 
@@ -80,7 +115,7 @@ def _strictify_schema_node(node: Any) -> Any:
         return node
     result: dict[str, Any] = {}
     for key, value in node.items():
-        if key in {"$schema", "$id", "title", "description", "format"}:
+        if key in _UNSUPPORTED_STRICT_KEYS:
             continue
         if key == "const":
             result["enum"] = [value]
@@ -100,8 +135,15 @@ def agent_provider_turn_response_format(
     *,
     is_final_phase: bool = False,
     final_output_schema: Mapping[str, Any] | None = None,
+    turn_mode: TurnPhaseMode | None = None,
 ) -> dict[str, Any]:
     """Build strict JSON Schema response_format for ai.agent-provider-turn.v1."""
+    mode = turn_mode or (
+        TurnPhaseMode.PHASE_COMPLETE_ONLY if not tools else TurnPhaseMode.FLEXIBLE
+    )
+    if mode is TurnPhaseMode.TOOL_REQUIRED and not tools:
+        raise ValueError("TOOL_REQUIRED mode requires at least one authorized tool")
+
     if tools:
         tool_call_item_schema: dict[str, Any] = {
             "anyOf": [
@@ -123,6 +165,10 @@ def agent_provider_turn_response_format(
             "type": "array",
             "items": tool_call_item_schema,
         }
+        if mode is TurnPhaseMode.TOOL_REQUIRED:
+            tool_calls_schema["minItems"] = 1
+        elif mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+            tool_calls_schema["maxItems"] = 0
     else:
         tool_calls_schema = {
             "type": "array",
@@ -143,27 +189,32 @@ def agent_provider_turn_response_format(
             },
         }
 
-    phase_output_schema: dict[str, Any] = {
-        "anyOf": [
-            {
-                "type": "object",
-                "additionalProperties": False,
-                "required": ["status", "summary", "evidence_refs"],
-                "properties": {
-                    "status": {"type": "string"},
-                    "summary": {"type": "string"},
-                    "evidence_refs": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                    },
-                },
+    phase_output_obj: dict[str, Any] = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["status", "summary", "evidence_refs"],
+        "properties": {
+            "status": {"type": "string"},
+            "summary": {"type": "string"},
+            "evidence_refs": {
+                "type": "array",
+                "items": {"type": "string"},
             },
-            {"type": "null"},
-        ]
+        },
     }
 
+    if mode is TurnPhaseMode.TOOL_REQUIRED:
+        phase_complete_schema: dict[str, Any] = {"type": "boolean", "enum": [False]}
+        phase_output_schema: dict[str, Any] = {"type": "null"}
+    elif mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+        phase_complete_schema = {"type": "boolean", "enum": [True]}
+        phase_output_schema = phase_output_obj
+    else:
+        phase_complete_schema = {"type": "boolean"}
+        phase_output_schema = {"anyOf": [phase_output_obj, {"type": "null"}]}
+
     root_defs: dict[str, Any] = {}
-    if not is_final_phase:
+    if not is_final_phase or mode is TurnPhaseMode.TOOL_REQUIRED:
         final_schema: dict[str, Any] = {"type": "null"}
         outcome_schema: dict[str, Any] = {"type": "null"}
     else:
@@ -178,14 +229,13 @@ def agent_provider_turn_response_format(
             raw_defs = raw_copy.pop("$defs", None)
             if isinstance(raw_defs, Mapping):
                 root_defs = _strictify_schema_node(raw_defs)
-            final_schema = {
-                "anyOf": [
-                    _strictify_schema_node(raw_copy),
-                    {"type": "null"},
-                ]
-            }
+            strict_final = _strictify_schema_node(raw_copy)
         else:
-            final_schema = phase_output_schema
+            strict_final = phase_output_obj
+        if mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+            final_schema = strict_final
+        else:
+            final_schema = {"anyOf": [strict_final, {"type": "null"}]}
 
     schema: dict[str, Any] = {
         "type": "object",
@@ -203,7 +253,7 @@ def agent_provider_turn_response_format(
                 "type": "string",
                 "enum": ["ai.agent-provider-turn.v1"],
             },
-            "phase_complete": {"type": "boolean"},
+            "phase_complete": phase_complete_schema,
             "tool_calls": tool_calls_schema,
             "phase_output": phase_output_schema,
             "final_output": final_schema,
@@ -320,6 +370,7 @@ class OpenAICompatibleChatPayloadBuilder:
     resolve_tools: ToolSpecResolver | None = None
     is_final_phase: FinalPhaseChecker | None = None
     final_output_schema: Mapping[str, Any] | None = None
+    required_tool_phases: frozenset[AgentState] = frozenset()
 
     def __post_init__(self) -> None:
         if not self.model_id.strip():
@@ -345,6 +396,17 @@ class OpenAICompatibleChatPayloadBuilder:
         final_phase = (
             self.is_final_phase(request) if self.is_final_phase is not None else False
         )
+        if not tools:
+            turn_mode = TurnPhaseMode.PHASE_COMPLETE_ONLY
+        elif (
+            request.phase in self.required_tool_phases
+            and not request.phase_tool_results
+        ):
+            turn_mode = TurnPhaseMode.TOOL_REQUIRED
+        elif request.phase in self.required_tool_phases and request.phase_tool_results:
+            turn_mode = TurnPhaseMode.PHASE_COMPLETE_ONLY
+        else:
+            turn_mode = TurnPhaseMode.FLEXIBLE
         system_prompt = render_system_prompt(tools)
         user_content = json.dumps(
             _serialize_request_context(request),
@@ -361,6 +423,7 @@ class OpenAICompatibleChatPayloadBuilder:
                 tools,
                 is_final_phase=final_phase,
                 final_output_schema=self.final_output_schema,
+                turn_mode=turn_mode,
             ),
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -439,6 +502,7 @@ __all__ = [
     "GROQ_GPT_OSS_120B_MODEL_ID",
     "OpenAICompatibleChatPayloadBuilder",
     "ToolSpecResolver",
+    "TurnPhaseMode",
     "agent_provider_turn_response_format",
     "authorized_tools_for_phase",
     "compose_groq_free_provider",
