@@ -1,0 +1,270 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import UTC, datetime
+from decimal import Decimal
+from uuid import uuid4
+
+import httpx
+import pytest
+from ai_intelligence.agent_provider_gateway import GatewayAgentProvider
+from ai_intelligence.behavior import AIBehaviorBundle
+from ai_intelligence.egress import EgressAuditor, EgressDenied
+from ai_intelligence.http_provider import HttpProviderError
+from ai_intelligence.openai_chat_payload import (
+    GROQ_GPT_OSS_120B_MODEL_ID,
+    OpenAICompatibleChatPayloadBuilder,
+    compose_groq_free_provider,
+    estimate_chat_tokens,
+    groq_gpt_oss_120b_identity,
+    zero_cost_usage,
+)
+from ai_intelligence.orchestrator import AgentState, ProviderRequest, TerminalOutcome
+from ai_intelligence.provider import (
+    AuthorizedProviderRequest,
+    ProviderExecutionError,
+    ProviderGateway,
+)
+
+NOW = datetime(2026, 12, 25, tzinfo=UTC)
+
+
+def _bundle(*, model_revision: str | None = "fp_groq_20261225") -> AIBehaviorBundle:
+    return AIBehaviorBundle(
+        provider=groq_gpt_oss_120b_identity(model_revision=model_revision),
+        prompt_version="rca-prompt-v1",
+        toolset_version="ai.tool-interface.v1",
+        retrieval_config_version="rag-profile-v1",
+        agent_config_version="rca-agent-v1",
+        runtime_config_version="rca-runtime-v1",
+        policy_guardrail_version="rca-guardrails-v1",
+    )
+
+
+def _request(*, input_context: dict[str, object] | None = None) -> ProviderRequest:
+    return ProviderRequest(
+        agent_run_id=str(uuid4()),
+        task_type="ROOT_CAUSE_ANALYSIS",
+        phase=AgentState.EVIDENCE_GATHERING,
+        input_context=input_context or {"incident_id": "INC-SYNTH-001"},
+        prior_phase_artifacts=(),
+        phase_tool_results=(),
+    )
+
+
+def test_groq_payload_builder_and_gateway_structured_tool_turn() -> None:
+    observed_bodies: list[dict[str, object]] = []
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        observed_bodies.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "model": GROQ_GPT_OSS_120B_MODEL_ID,
+                "system_fingerprint": "fp_groq_20261225",
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "schema_version": "ai.agent-provider-turn.v1",
+                                    "phase_complete": True,
+                                    "tool_calls": [
+                                        {
+                                            "tool_id": "core.order.read",
+                                            "input": {"order_id": "ORD-SYNTH-1"},
+                                        }
+                                    ],
+                                    "phase_output": {"status": "TOOLS_REQUESTED"},
+                                    "final_output": None,
+                                    "requested_outcome": None,
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 45},
+            },
+        )
+
+    audits = []
+    invocations = []
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision="fp_groq_20261225",
+        http_client=http_client,
+    )
+    gateway_provider = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), audits.append),
+        llm_provider=provider,
+        behavior_bundle=_bundle(),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-eval-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=estimate_chat_tokens,
+        invocation_sink=invocations.append,
+    )
+
+    async def run():
+        try:
+            return await gateway_provider.generate(
+                _request(),
+                max_output_tokens=512,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        finally:
+            await provider.aclose()
+
+    turn = asyncio.run(run())
+    assert len(observed_bodies) == 1
+    assert "tools" not in observed_bodies[0]
+    assert observed_bodies[0]["response_format"] == {"type": "json_object"}
+    assert observed_bodies[0]["model"] == GROQ_GPT_OSS_120B_MODEL_ID
+    assert turn.phase_complete is True
+    assert len(turn.tool_calls) == 1
+    assert turn.tool_calls[0].tool_id == "core.order.read"
+    assert turn.usage.cost == Decimal("0")
+    assert len(invocations) == 1
+    assert invocations[0].reported_model_revision == "fp_groq_20261225"
+
+
+def test_groq_free_provider_rejects_fingerprint_mismatch_and_429() -> None:
+    async def handle_mismatch(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "model": GROQ_GPT_OSS_120B_MODEL_ID,
+                "system_fingerprint": "fp_unexpected",
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "schema_version": "ai.agent-provider-turn.v1",
+                                    "phase_complete": True,
+                                    "tool_calls": [],
+                                    "phase_output": {"status": "ABSTAIN"},
+                                    "final_output": {
+                                        "status": "ABSTAIN",
+                                        "evidence_ids": [],
+                                    },
+                                    "requested_outcome": TerminalOutcome.ROOT_CAUSE_NOT_ESTABLISHED.value,
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 10},
+            },
+        )
+
+    provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision="fp_groq_20261225",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_mismatch)),
+    )
+    gateway_provider = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), lambda _a: None),
+        llm_provider=provider,
+        behavior_bundle=_bundle(),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-eval-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=estimate_chat_tokens,
+        invocation_sink=lambda _inv: None,
+    )
+
+    with pytest.raises(ProviderExecutionError, match="PROVIDER_IDENTITY_MISMATCH"):
+        asyncio.run(
+            gateway_provider.generate(
+                _request(),
+                max_output_tokens=256,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        )
+    asyncio.run(provider.aclose())
+
+    async def handle_429(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"error": {"message": "rate limit"}})
+
+    rate_limited = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision="fp_groq_20261225",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_429)),
+    )
+    limited_gateway = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), lambda _a: None),
+        llm_provider=rate_limited,
+        behavior_bundle=_bundle(),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-eval-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=estimate_chat_tokens,
+        invocation_sink=lambda _inv: None,
+    )
+    with pytest.raises(ProviderExecutionError):
+        asyncio.run(
+            limited_gateway.generate(
+                _request(),
+                max_output_tokens=256,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        )
+    with pytest.raises(HttpProviderError, match="PROVIDER_RATE_LIMITED"):
+        asyncio.run(
+            rate_limited.complete(
+                AuthorizedProviderRequest(
+                    agent_run_id="59e11450-19a6-4df2-90c5-e021b35cba16",
+                    task_type="ROOT_CAUSE_ANALYSIS",
+                    behavior_bundle_version="sha256:bundle",
+                    payload_json=b'{"model":"openai/gpt-oss-120b","messages":[]}',
+                    payload_sha256="a" * 64,
+                )
+            )
+        )
+    asyncio.run(rate_limited.aclose())
+
+
+def test_groq_payload_builder_fails_closed_when_egress_unpermitted() -> None:
+    provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision="fp_groq_20261225",
+    )
+    gateway_provider = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), lambda _a: None),
+        llm_provider=provider,
+        behavior_bundle=_bundle(),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-eval-v1",
+            external_processing_permitted=False,
+        ),
+        estimate_tokens=estimate_chat_tokens,
+        invocation_sink=lambda _inv: None,
+    )
+    with pytest.raises(EgressDenied, match="MODEL_EGRESS_DENIED"):
+        asyncio.run(
+            gateway_provider.generate(
+                _request(),
+                max_output_tokens=256,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        )
+    asyncio.run(provider.aclose())
+    assert zero_cost_usage(1000, 500) == Decimal("0")
