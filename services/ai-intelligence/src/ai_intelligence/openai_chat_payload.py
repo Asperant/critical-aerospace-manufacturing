@@ -78,17 +78,89 @@ class TurnPhaseMode(StrEnum):
     FLEXIBLE = "FLEXIBLE"
 
 
+@dataclass(frozen=True, slots=True)
+class TurnContractPolicy:
+    """Single source of truth driving both strict JSON Schema and system prompt."""
+
+    phase: AgentState
+    turn_mode: TurnPhaseMode
+    is_final_phase: bool
+    tools: tuple[AuthorizedToolSpec, ...]
+    final_output_schema: Mapping[str, Any] | None = None
+
+    @property
+    def phase_complete_rule(self) -> str:
+        if self.turn_mode is TurnPhaseMode.TOOL_REQUIRED:
+            return "false"
+        if self.turn_mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+            return "true"
+        return "boolean (true when finishing phase, false if requesting tools)"
+
+    @property
+    def tool_calls_rule(self) -> str:
+        if not self.tools or self.turn_mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+            return "[] (must be empty array)"
+        if self.turn_mode is TurnPhaseMode.TOOL_REQUIRED:
+            return "non-empty array of authorized tool calls"
+        return "array of authorized tool calls (or [] when phase_complete is true)"
+
+    @property
+    def phase_output_rule(self) -> str:
+        if self.turn_mode is TurnPhaseMode.TOOL_REQUIRED:
+            return "null"
+        if self.turn_mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+            return 'object {"status": string, "summary": string, "evidence_refs": string[]}'
+        return 'object {"status", "summary", "evidence_refs"} if phase_complete=true else null'
+
+    @property
+    def final_output_rule(self) -> str:
+        if not self.is_final_phase or self.turn_mode is TurnPhaseMode.TOOL_REQUIRED:
+            return "null"
+        if self.turn_mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
+            return "non-null ai.root-cause-assessment.v2 object"
+        return "ai.root-cause-assessment.v2 object if phase_complete=true else null"
+
+    @property
+    def requested_outcome_rule(self) -> str:
+        if not self.is_final_phase or self.turn_mode is TurnPhaseMode.TOOL_REQUIRED:
+            return "null"
+        return f"one of {list(_ALLOWED_OUTCOMES)} or null"
+
+
+def resolve_turn_contract_policy(
+    request: ProviderRequest,
+    tools: Sequence[AuthorizedToolSpec],
+    *,
+    is_final_phase: bool = False,
+    final_output_schema: Mapping[str, Any] | None = None,
+    required_tool_phases: frozenset[AgentState] = frozenset(),
+    turn_mode: TurnPhaseMode | None = None,
+) -> TurnContractPolicy:
+    """Resolve the single TurnContractPolicy for a phase and turn state."""
+    if turn_mode is not None:
+        resolved_mode = turn_mode
+    elif not tools:
+        resolved_mode = TurnPhaseMode.PHASE_COMPLETE_ONLY
+    elif request.phase in required_tool_phases and not request.phase_tool_results:
+        resolved_mode = TurnPhaseMode.TOOL_REQUIRED
+    elif request.phase in required_tool_phases and request.phase_tool_results:
+        resolved_mode = TurnPhaseMode.PHASE_COMPLETE_ONLY
+    else:
+        resolved_mode = TurnPhaseMode.FLEXIBLE
+    return TurnContractPolicy(
+        phase=request.phase,
+        turn_mode=resolved_mode,
+        is_final_phase=is_final_phase,
+        tools=tuple(tools),
+        final_output_schema=final_output_schema,
+    )
+
+
 _BASE_SYSTEM_PROMPT = (
     "You are an aerospace manufacturing Root Cause Analysis (RCA) engine. "
     "Return ONLY a single JSON object matching ai.agent-provider-turn.v1 with exact keys: "
     '"schema_version" ("ai.agent-provider-turn.v1"), '
-    '"phase_complete" (boolean), '
-    '"tool_calls" (array of {"tool_id": string, "input": object}), '
-    '"phase_output" (object or null), '
-    '"final_output" (object or null, only when phase_complete=true in final phase), '
-    '"requested_outcome" (string or null). '
-    "Rules: when phase_complete is false, phase_output, final_output, and requested_outcome MUST all be null; "
-    "when phase_complete is true, phase_output MUST be a non-null object. "
+    '"phase_complete", "tool_calls", "phase_output", "final_output", "requested_outcome". '
     "Do not invent evidence or execute protected actions."
 )
 
@@ -290,31 +362,64 @@ def authorized_tools_for_phase(
     return tuple(spec for spec in authorized if spec.tool_id in phase_allowlist)
 
 
-def render_system_prompt(tools: Sequence[AuthorizedToolSpec]) -> str:
-    """Render the system prompt with only the currently authorized tools."""
-    if not tools:
-        return (
-            f"{_BASE_SYSTEM_PROMPT} "
+def render_system_prompt(
+    tools: Sequence[AuthorizedToolSpec] | TurnContractPolicy,
+) -> str:
+    """Render the system prompt from a TurnContractPolicy or tool list."""
+    if isinstance(tools, TurnContractPolicy):
+        policy = tools
+        tool_list = policy.tools
+        phase_rules = (
+            f"Current phase: {policy.phase.value} (mode={policy.turn_mode.value}, "
+            f"is_final_phase={str(policy.is_final_phase).lower()}). "
+            "Required field rules for this turn: "
+            f"phase_complete={policy.phase_complete_rule}; "
+            f"tool_calls={policy.tool_calls_rule}; "
+            f"phase_output={policy.phase_output_rule}; "
+            f"final_output={policy.final_output_rule}; "
+            f"requested_outcome={policy.requested_outcome_rule}."
+        )
+        if policy.is_final_phase and policy.final_output_schema is not None:
+            phase_rules += (
+                " For final_output (ai.root-cause-assessment.v2): "
+                'contract_version="ai.root-cause-assessment.v2", '
+                "assessment_id must be a valid UUID, created_at and observed_at must be RFC3339 date-time strings, "
+                "evidence_set_sha256 must be a 64-char lowercase hex SHA-256, "
+                'if status="ASSESSMENT_READY" include >=1 hypothesis (and reference only valid evidence_id values), '
+                'if status="INSUFFICIENT_EVIDENCE" hypotheses MUST be [].'
+            )
+    else:
+        tool_list = tools
+        phase_rules = ""
+
+    if not tool_list:
+        tools_text = (
             'Authorized tools for this phase and world: none ("tool_calls" MUST be []).'
         )
-    encoded_tools = json.dumps(
-        [
-            {
-                "tool_id": spec.tool_id,
-                "authority": spec.authority.value,
-                "description": spec.description,
-                "input_schema": dict(spec.input_schema),
-            }
-            for spec in tools
-        ],
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    return (
-        f"{_BASE_SYSTEM_PROMPT} "
-        f"Authorized tools for this phase and world (use ONLY these exact tool_id values and input schemas): {encoded_tools}"
-    )
+    else:
+        encoded_tools = json.dumps(
+            [
+                {
+                    "tool_id": spec.tool_id,
+                    "authority": spec.authority.value,
+                    "description": spec.description,
+                    "input_schema": dict(spec.input_schema),
+                }
+                for spec in tool_list
+            ],
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+        tools_text = (
+            "Authorized tools for this phase and world "
+            f"(use ONLY these exact tool_id values and input schemas): {encoded_tools}"
+        )
+    parts = [_BASE_SYSTEM_PROMPT]
+    if phase_rules:
+        parts.append(phase_rules)
+    parts.append(tools_text)
+    return " ".join(parts)
 
 
 def zero_cost_usage(input_tokens: int, output_tokens: int) -> Decimal:
@@ -348,10 +453,21 @@ def estimate_chat_tokens(
     request: ProviderRequest,
     *,
     resolve_tools: ToolSpecResolver | None = None,
+    is_final_phase: FinalPhaseChecker | None = None,
+    final_output_schema: Mapping[str, Any] | None = None,
+    required_tool_phases: frozenset[AgentState] = frozenset(),
 ) -> int:
     """Conservative deterministic token estimate (~4 chars/token + system prompt)."""
     tools = resolve_tools(request) if resolve_tools is not None else ()
-    system_prompt = render_system_prompt(tools)
+    final_phase = is_final_phase(request) if is_final_phase is not None else False
+    policy = resolve_turn_contract_policy(
+        request,
+        tools,
+        is_final_phase=final_phase,
+        final_output_schema=final_output_schema,
+        required_tool_phases=required_tool_phases,
+    )
+    system_prompt = render_system_prompt(policy)
     serialized = json.dumps(
         _serialize_request_context(request),
         sort_keys=True,
@@ -398,18 +514,14 @@ class OpenAICompatibleChatPayloadBuilder:
         final_phase = (
             self.is_final_phase(request) if self.is_final_phase is not None else False
         )
-        if not tools:
-            turn_mode = TurnPhaseMode.PHASE_COMPLETE_ONLY
-        elif (
-            request.phase in self.required_tool_phases
-            and not request.phase_tool_results
-        ):
-            turn_mode = TurnPhaseMode.TOOL_REQUIRED
-        elif request.phase in self.required_tool_phases and request.phase_tool_results:
-            turn_mode = TurnPhaseMode.PHASE_COMPLETE_ONLY
-        else:
-            turn_mode = TurnPhaseMode.FLEXIBLE
-        system_prompt = render_system_prompt(tools)
+        policy = resolve_turn_contract_policy(
+            request,
+            tools,
+            is_final_phase=final_phase,
+            final_output_schema=self.final_output_schema,
+            required_tool_phases=self.required_tool_phases,
+        )
+        system_prompt = render_system_prompt(policy)
         user_content = json.dumps(
             _serialize_request_context(request),
             sort_keys=True,
@@ -422,10 +534,10 @@ class OpenAICompatibleChatPayloadBuilder:
             "temperature": self.temperature,
             "max_tokens": max_output_tokens,
             "response_format": agent_provider_turn_response_format(
-                tools,
-                is_final_phase=final_phase,
-                final_output_schema=self.final_output_schema,
-                turn_mode=turn_mode,
+                policy.tools,
+                is_final_phase=policy.is_final_phase,
+                final_output_schema=policy.final_output_schema,
+                turn_mode=policy.turn_mode,
             ),
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -504,6 +616,7 @@ __all__ = [
     "GROQ_GPT_OSS_120B_MODEL_ID",
     "OpenAICompatibleChatPayloadBuilder",
     "ToolSpecResolver",
+    "TurnContractPolicy",
     "TurnPhaseMode",
     "agent_provider_turn_response_format",
     "authorized_tools_for_phase",
@@ -512,5 +625,6 @@ __all__ = [
     "estimate_chat_tokens",
     "groq_gpt_oss_120b_identity",
     "render_system_prompt",
+    "resolve_turn_contract_policy",
     "zero_cost_usage",
 ]

@@ -49,6 +49,8 @@ from ai_intelligence.tool_registry import (
     ActorContext,
     ToolContext,
     ToolRegistry,
+    ToolResult,
+    ToolResultStatus,
     WorldKind,
 )
 from jsonschema import Draft202012Validator, ValidationError
@@ -614,11 +616,55 @@ def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
             prior_phase_artifacts=(),
             phase_tool_results=(),
         )
-        phase_schema = builder(phase_req, 512, Decimal("0"), "USD").as_mapping()[
-            "response_format"
-        ]["json_schema"]["schema"]
+        built = builder(phase_req, 512, Decimal("0"), "USD").as_mapping()
+        phase_schema = built["response_format"]["json_schema"]["schema"]
+        system_prompt = built["messages"][0]["content"]
         Draft202012Validator.check_schema(phase_schema)
         _assert_strict_object_nodes(phase_schema)
+        if phase in rca_policy.required_tool_phases:
+            assert f"Current phase: {phase.value} (mode=TOOL_REQUIRED" in system_prompt
+            assert "phase_complete=false" in system_prompt
+            assert phase_schema["properties"]["phase_complete"]["enum"] == [False]
+            assert phase_schema["properties"]["phase_output"] == {"type": "null"}
+            post_tool_req = ProviderRequest(
+                agent_run_id=phase_req.agent_run_id,
+                task_type="ROOT_CAUSE_ANALYSIS",
+                phase=phase,
+                input_context={"incident_id": "INC-SYNTH-001"},
+                prior_phase_artifacts=(),
+                phase_tool_results=(
+                    ToolResult(
+                        tool_id="core.order.read",
+                        tool_version=1,
+                        invocation_id=str(uuid4()),
+                        world_id="world-synth-1",
+                        status=ToolResultStatus.SUCCESS,
+                        payload={"order": {"id": "ORD-1"}},
+                    ),
+                ),
+            )
+            post_built = builder(post_tool_req, 512, Decimal("0"), "USD").as_mapping()
+            post_schema = post_built["response_format"]["json_schema"]["schema"]
+            post_prompt = post_built["messages"][0]["content"]
+            assert (
+                f"Current phase: {phase.value} (mode=PHASE_COMPLETE_ONLY" in post_prompt
+            )
+            assert "phase_complete=true" in post_prompt
+            assert post_schema["properties"]["phase_complete"]["enum"] == [True]
+        else:
+            assert (
+                f"Current phase: {phase.value} (mode=PHASE_COMPLETE_ONLY"
+                in system_prompt
+            )
+            assert "phase_complete=true" in system_prompt
+            assert phase_schema["properties"]["phase_complete"]["enum"] == [True]
+            if phase == RCA_PHASES[-1]:
+                assert "is_final_phase=true" in system_prompt
+                assert "ai.root-cause-assessment.v2" in system_prompt
+                assert phase_schema["properties"]["final_output"]["type"] == "object"
+            else:
+                assert "is_final_phase=false" in system_prompt
+                assert phase_schema["properties"]["final_output"] == {"type": "null"}
 
     final_rf = agent_provider_turn_response_format(
         (),
