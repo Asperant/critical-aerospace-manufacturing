@@ -3,14 +3,13 @@
 from contextlib import nullcontext
 
 import pytest
-from pydantic import ValidationError
-
 from manufacturing_core.rca_operational_context import (
     RCA_OPERATIONAL_CONTEXT_PERMISSION,
     RcaOperationalContextRequestV1,
     RcaOperationalContextStatus,
     query_rca_operational_context_v1,
 )
+from pydantic import ValidationError
 
 
 class _Connection:
@@ -91,7 +90,9 @@ def test_request_is_exact_and_rejects_client_selected_targets() -> None:
 def test_query_requires_exact_trusted_permission() -> None:
     conn = _Connection(source(), [association()])
     with pytest.raises(PermissionError):
-        query_rca_operational_context_v1(conn, request(), trusted_permissions=frozenset())
+        query_rca_operational_context_v1(
+            conn, request(), trusted_permissions=frozenset()
+        )
     assert conn.calls == []
 
 

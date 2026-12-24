@@ -74,6 +74,11 @@
           "authority_level": "Authenticated producer write; Core canonical quality record and association persistence only; no excursion detection, protected action, approval or physical execution authority"
         },
         {
+          "family": "core.rca-operational-context",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Core persisted incident-to-component/lot/order associations and exact source identity/revisions; no excursion detection, target inference, or manufacturing mutation"
+        },
+        {
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"

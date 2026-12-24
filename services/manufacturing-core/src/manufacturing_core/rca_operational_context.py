@@ -12,8 +12,8 @@ from enum import StrEnum
 from typing import Annotated, Literal
 
 import psycopg
-from pydantic import BaseModel, ConfigDict, StringConstraints
 from psycopg.rows import DictRow
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 _Identity = Annotated[str, StringConstraints(strict=True, pattern=r"^\S+$")]
 RCA_OPERATIONAL_CONTEXT_PERMISSION = "core.rca-operational-context.read"
@@ -125,10 +125,14 @@ def query_rca_operational_context_v1(
             or source["branch_id"] != request.branch_id
         ):
             return _result(
-                request.incident_id, RcaOperationalContextStatus.CONTEXT_MISMATCH, source
+                request.incident_id,
+                RcaOperationalContextStatus.CONTEXT_MISMATCH,
+                source,
             )
         if source["base_revision"] != request.base_revision:
-            return _result(request.incident_id, RcaOperationalContextStatus.STALE, source)
+            return _result(
+                request.incident_id, RcaOperationalContextStatus.STALE, source
+            )
 
         rows = conn.execute(
             "SELECT q.position, q.component_id, q.component_revision, "
@@ -142,9 +146,13 @@ def query_rca_operational_context_v1(
             "WHERE q.incident_id = %s ORDER BY q.position",
             (request.incident_id,),
         ).fetchall()
-        associations = tuple(RcaOperationalAssociationV1.model_validate(row) for row in rows)
+        associations = tuple(
+            RcaOperationalAssociationV1.model_validate(row) for row in rows
+        )
         if not associations:
-            return _result(request.incident_id, RcaOperationalContextStatus.AMBIGUOUS, source)
+            return _result(
+                request.incident_id, RcaOperationalContextStatus.AMBIGUOUS, source
+            )
 
         stale = any(
             item.component_revision != item.current_component_revision
@@ -154,7 +162,9 @@ def query_rca_operational_context_v1(
         )
         return _result(
             request.incident_id,
-            RcaOperationalContextStatus.STALE if stale else RcaOperationalContextStatus.FOUND,
+            RcaOperationalContextStatus.STALE
+            if stale
+            else RcaOperationalContextStatus.FOUND,
             source,
             associations,
         )

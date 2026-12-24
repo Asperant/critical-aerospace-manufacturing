@@ -16,7 +16,12 @@
     "path": "services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json",
     "sha256": "02a1b4a4466e517fb8c393d52e1252cc1aad4e81d62a34eb3d45b47041e04c1d"
   },
-  "fixtures": [],
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/rca-operational-context.contract-test.json",
+      "sha256": "f61851c006d020f8bd0f500086aac64a59081aa9c91d67a3e06aa287a2d8cf3e"
+    }
+  ],
   "authority_level": "Read-only Core persisted incident-to-component/lot/order associations and exact source identity/revisions; no excursion detection, target inference, or manufacturing mutation",
   "sync_semantics": "SYNC",
   "security_classification": "Internal manufacturing identities and revisions; no credentials or Oracle labels",

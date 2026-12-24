@@ -1,0 +1,26 @@
+{
+  "contract_version": "core.rca-operational-context.v1",
+  "status": "FOUND",
+  "incident_id": "fixture-incident-1",
+  "producer_id": "fixture-quality-producer",
+  "source_event_id": "fixture-event-1",
+  "source_revision": "fixture-source-revision-1",
+  "world_id": "fixture-primary-world",
+  "simulation_run_id": "fixture-run-1",
+  "branch_id": "fixture-main-branch",
+  "base_revision": "fixture-core-revision-1",
+  "associations": [
+    {
+      "position": 0,
+      "component_id": "fixture-component-1",
+      "component_revision": "fixture-component-rev-1",
+      "current_component_revision": "fixture-component-rev-1",
+      "lot_id": "fixture-lot-1",
+      "lot_revision": "fixture-lot-rev-1",
+      "current_lot_revision": "fixture-lot-rev-1",
+      "order_id": "fixture-order-1",
+      "order_revision": "fixture-order-rev-1",
+      "current_order_revision": "fixture-order-rev-1"
+    }
+  ]
+}
