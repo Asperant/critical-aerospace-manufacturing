@@ -86,6 +86,8 @@ jobs:
               # WP-VIS-009 Oracle-taint guard: changes run TEST-VIS-ORACLE-NEG over REAL SeaweedFS.
               "services/vision-service/src/vision_service/taint.py",
               "services/vision-service/tests/test_oracle_taint_integration.py",
+              # WP-DR-001 backup round trip and restore drill against the REAL platform.
+              "tools/backup/",
           )
           required = any(
               any(path.startswith(prefix) for prefix in integration_prefixes)
@@ -315,6 +317,8 @@ jobs:
         run: |
           uv run --project ci --locked python tools/retention/retention.py check
           uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
+      - name: Backup automation and integrity tests (WP-DR-001)
+        run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m 'not integration' -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -579,6 +583,8 @@ jobs:
         env:
           CAP_ARTIFACT_TEST_DISPOSABLE: "1"
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
+      - name: Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)
+        run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m integration -q -p pytest_quarantine
       - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
         env:
           CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"

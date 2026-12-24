@@ -5708,13 +5708,13 @@ FR-PLAT-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-008 L170086"}
   DERIVED_FROM: [ITEM-53, DR-INV-02, DR-INV-11]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-DATA-PG, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy", deployable: "backup/restore automation", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy", deployable: "backup/restore automation", ref: "tools/backup/cap_backup.py; tools/backup/cap-backup.timer; tools/backup/restore-drill.schema.json"}
   GOVERNED_BY: ["BackupPolicy (RC-A/RC-B)"]
   VERIFIED_BY: [RESTORE-PG-001, RESTORE-HOST-001, INSP-REC-BACKUP]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_backup.py: BackupSet (cap.backup-set/v1) of every platform database (pg_dump under an exported snapshot with its exact row counts) and the RC-B bucket, SHA256SUMS verification, off-host copy to CAP_BACKUP_OFFHOST, RESTORE-PG-001 drill into an isolated container; off-host target and the formal INTEGRATION drill record pending; RESTORE-HOST-001 not executed
 FR-PLAT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-009 L170087"}
   DERIVED_FROM: [ITEM-53, DR-INV-08, DB-INV-13]
@@ -6483,12 +6483,13 @@ NFR-REC-001:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REC-001 L171626"}
   DERIVED_FROM: [ITEM-53, DR-INV-03]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-DATA-PG]
+  REALIZED_BY: {surface: "daily BackupSet timer and recovery-point-age status", deployable: "operator systemd user timer", ref: "tools/backup/cap-backup.timer; tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "recovery point age for canonical Integration mutable data", threshold: "RPO ≤ 24 h", workload: "Integration backup schedule", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, RESTORE-PG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [02-STALE-OD]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [02-STALE-OD]}  # cap-backup.timer runs daily; `cap_backup.py status` measures the newest verified set's age against 24 h; the INTEGRATION measurement record pending
   note: "02 OD-REC-01 still describes this as deferred (GAP-RTM-015)."
 NFR-REC-002:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-002 L171637"}
@@ -6538,13 +6539,14 @@ NFR-REC-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-006 L171696"}
   DERIVED_FROM: [ITEM-53, DR-INV-10, DR-INV-30]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP]
+  REALIZED_BY: {surface: "BackupSet SHA256SUMS and pg_restore archive verification", deployable: "backup/restore automation", ref: "tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "acceptance/DR-critical backup artifacts failing checksum/integrity verification", threshold: "= 0 (100% verified)", workload: "final/DR BackupSets", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, TEST-DATA-CHECKSUM]
   MITIGATES: [DR-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # every payload file and the manifest are in SHA256SUMS; RC-B objects are checked against their recorded SHA-256; verify recomputes all digests and lists every dump with pg_restore; final/DR BackupSets in EVALUATION pending
 NFR-REC-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-007 L171707"}
   DERIVED_FROM: [ITEM-53, DR-INV-30]
@@ -6583,12 +6585,13 @@ NFR-REC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-010 L171742"}
   DERIVED_FROM: [ITEM-53, DR-INV-16]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP]
+  REALIZED_BY: {surface: "cap.restore-drill/v1 record format and validator", deployable: "backup/restore automation", ref: "tools/backup/restore-drill.schema.json; tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "formal restore drills missing backup source/target release/EnvironmentID/timestamps/result", threshold: "= 0", workload: "every formal drill", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, RESTORE-PG-001, RESTORE-HOST-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # drill-pg refuses a record without backup source, target release, EnvironmentID, start/end timestamps or validation result; formal INTEGRATION drills pending
 ```
 
 ### 17.NF NFR-SEC
