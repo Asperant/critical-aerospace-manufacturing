@@ -41,9 +41,13 @@ class ToolSideEffect(StrEnum):
 
 
 class WorldKind(StrEnum):
+    # Consumer policy kinds include the canonical Simulator top-level kinds.
+    # COUNTERFACTUAL remains a legacy policy-purpose value and is never read
+    # directly from a Simulator world-kind field.
     PRIMARY = "PRIMARY"
     WHAT_IF = "WHAT_IF"
     REPLAY = "REPLAY"
+    EVALUATION = "EVALUATION"
     COUNTERFACTUAL = "COUNTERFACTUAL"
 
 

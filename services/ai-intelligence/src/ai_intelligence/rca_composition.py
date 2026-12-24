@@ -27,8 +27,8 @@ from .rag.application_caller import RcaDocumentaryContextSource, RcaProviderCall
 from .rca_invocation import (
     BoundRcaInvocationHandler,
     OperationalContextSource,
-    WorldKindResolver,
 )
+from .world_context_v1 import SimulatorWorldContextReader, SimulatorWorldKindResolverV1
 from .tool_authorization import RequestScopedRunGrantBroker
 
 RCA_TASK_TYPE = "ROOT_CAUSE_ANALYSIS"
@@ -98,14 +98,14 @@ def compose_bound_rca_handler(
     caller: RcaProviderCaller,
     grant_broker: RequestScopedRunGrantBroker,
     resolve_operational_context: OperationalContextSource,
-    resolve_world_kind: WorldKindResolver,
+    read_simulator_world_context: SimulatorWorldContextReader,
 ) -> BoundRcaInvocationHandler:
-    """Bind one server-owned tool allowlist to authenticated RCA invocations."""
+    """Bind server-owned RCA policy to Simulator-authoritative world context."""
     return BoundRcaInvocationHandler(
         caller=caller,
         grant_broker=grant_broker,
         resolve_operational_context=resolve_operational_context,
-        resolve_world_kind=resolve_world_kind,
+        resolve_world_kind=SimulatorWorldKindResolverV1(read_simulator_world_context),
         allowed_tool_ids=RCA_ALLOWED_TOOL_IDS,
         tool_policy_version=RCA_TOOL_POLICY_VERSION,
     )
@@ -123,7 +123,7 @@ def compose_rca_application(
     budget: AgentBudgetProfile,
     grant_broker: RequestScopedRunGrantBroker,
     resolve_operational_context: OperationalContextSource,
-    resolve_world_kind: WorldKindResolver,
+    read_simulator_world_context: SimulatorWorldContextReader,
 ) -> RcaInvocationApplication:
     """Compose a complete authenticated RCA v2 application from live ports."""
     caller = compose_rca_provider_caller(
@@ -136,7 +136,7 @@ def compose_rca_application(
         caller=caller,
         grant_broker=grant_broker,
         resolve_operational_context=resolve_operational_context,
-        resolve_world_kind=resolve_world_kind,
+        read_simulator_world_context=read_simulator_world_context,
     )
     return RcaInvocationApplication(
         service_verifier=service_verifier,
