@@ -5719,7 +5719,7 @@ FR-PLAT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-009 L170087"}
   DERIVED_FROM: [ITEM-53, DR-INV-08, DB-INV-13]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-TWIN-REBUILD, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "RecoveryDependencyGraph-driven rebuild runbooks", deployable: "backup/restore automation + derived-state owners", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "RecoveryDependencyGraph-driven rebuild runbooks", deployable: "backup/restore automation + derived-state owners", ref: "infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py"}
   GOVERNED_BY: ["RecoveryDependencyGraph"]
   VERIFIED_BY: [RES-TWINREBUILD-001, RES-IDXREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
@@ -5727,7 +5727,7 @@ FR-PLAT-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # recovery_graph.json classifies every compose volume, database and bucket RC-A/B/C/D; check_recovery_graph.py fails on an unclassified store or an RC-C store rebuilt from a non-RC-A/B source; twin_drill.py runs the RES-TWINREBUILD-001 full+partial rebuild and compares projection fingerprints (cap.rebuild-drill/v1); INTEGRATION drill on populated canonical data pending; RES-IDXREBUILD-001 needs a RAG registry-to-index loader (not yet present)
 FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]

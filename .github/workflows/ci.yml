@@ -305,6 +305,10 @@ jobs:
         run: |
           uv run --project ci --locked python tools/retention/retention.py check
           uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
+      - name: Recovery dependency graph and rebuild drill tests (WP-DR-003)
+        run: |
+          uv run --project ci --locked python tools/recovery/check_recovery_graph.py
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/recovery/tests -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
