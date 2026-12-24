@@ -1112,9 +1112,11 @@ configs:
       \getenv vision_reader_pw CAP_VISION_READER_PASSWORD
       \getenv automation_runtime_pw CAP_AUTOMATION_RUNTIME_PASSWORD
       \getenv automation_history_reader_pw CAP_AUTOMATION_HISTORY_READER_PASSWORD
+      \getenv rag_migration_pw CAP_RAG_MIGRATION_PASSWORD
+      \getenv rag_runtime_pw CAP_RAG_RUNTIME_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
@@ -1124,10 +1126,17 @@ configs:
       FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw'),
                    ('cap_migrator', :'migration_pw'), ('cap_vision_runtime', :'vision_runtime_pw'),
                    ('cap_vision_reader', :'vision_reader_pw'), ('cap_automation_runtime', :'automation_runtime_pw'),
-                   ('cap_automation_history_reader', :'automation_history_reader_pw')) AS v(r, pw)
+                   ('cap_automation_history_reader', :'automation_history_reader_pw'),
+                   ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw')) AS v(r, pw)
       \gexec
 
+      -- RAG corpus registry: the runtime role never inherits a migration identity
+      -- (cap_rag_corpus_registry.migrate refuses one that does) and receives its grants
+      -- from that migration; the migration role may only create new schemas.
+      ALTER ROLE cap_rag_runtime NOINHERIT;
+
       GRANT CREATE ON DATABASE cap TO cap_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_rag_migrator;
 
       SELECT format('CREATE DATABASE %I OWNER %I', d, o)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
