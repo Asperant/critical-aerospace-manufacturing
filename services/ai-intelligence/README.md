@@ -164,6 +164,15 @@ module does not classify arbitrary source text or decide data rights. Until a
 trusted classifier and approved provider adapter are wired by application
 composition, remote provider use is not production-ready.
 
+`ai_intelligence.http_provider.OpenAICompatibleHttpProvider` is an explicitly
+configured transport adapter for Chat Completions compatible endpoints. It has
+no endpoint, model, or credential defaults, sends the already audited canonical
+payload bytes unchanged, disables redirects, rejects response model mismatches,
+and maps provider errors to payload-free codes. Deployment composition must
+provide the exact provider identity, endpoint, secret source where required,
+and token-price policy. The adapter does not select or approve a provider/model,
+construct prompts, attest payload rights, or make remote use production-ready.
+
 `DeterministicTriageBaseline` provides a no-LLM path over already classified
 `ANOMALOUS`, `NORMAL` or `UNKNOWN` evidence signals. It can request review, report
 that supplied signals are normal, or abstain for insufficient evidence. It does
