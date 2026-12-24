@@ -18,7 +18,6 @@ import httpx
 from .behavior import ProviderIdentity, ProviderMode
 from .provider import (
     AuthorizedProviderRequest,
-    LLMProvider,
     ProviderResponse,
     ProviderUsage,
 )
@@ -45,7 +44,7 @@ class HttpProviderError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
-class OpenAICompatibleHttpProvider(LLMProvider):
+class OpenAICompatibleHttpProvider:
     """Transport to an explicitly configured Chat Completions compatible API.
 
     ``endpoint`` must be the complete ``/chat/completions`` URL. The audited
