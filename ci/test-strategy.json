@@ -2811,6 +2811,23 @@
       ]
     },
     {
+      "path": "tools/demo-runtime/tests/test_core_rca_operational_context_http.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-CORE-004",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core RCA operational-context HTTP endpoint auth, exact client/scope and request schema validation; mocked verifier, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_vision_rca_integration.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
