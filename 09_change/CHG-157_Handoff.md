@@ -13,8 +13,13 @@ deployment until the source owners confirm the authoritative producers.
   event envelopes; it does not define an RCA incident-to-order association.
 - `core.facility-state-query.v1` provides a world-scoped snapshot with run and
   branch selectors, but its contract has no `world_kind` or incident mapping.
-- `core.lot-operational-semantics.v1` includes `related_incident_id` in its
-  transport-free rework semantics and explicitly does not define world binding.
+- `core.lot-operational-semantics.v1` includes an optional
+  `related_incident_id` on a rework directive. The persisted column is nullable
+  text with a nonblank check, not an incident foreign key. The directive has no
+  world, simulation-run, branch or base-revision binding, and Core has no
+  incident or quality-excursion aggregate, producer write path or query in the
+  inspected contracts/schema. This is a partial pointer, not an authoritative
+  general incident-to-operational-record association.
 - Twin scheduling snapshots bind world and snapshot revision/freshness. Twin is
   a projection, and the contract does not identify a canonical world kind or
   RCA incident mapping.
@@ -30,18 +35,41 @@ field supplied by the BFF.
 
 ### Asrın / Core
 
-1. Confirm whether Core has a canonical persisted association from the opaque
-   `incident_id` to an order, lot and/or serialized component. Identify the
-   owning record/table or event and its exact revision semantics.
-2. If present, publish the owner-approved read contract and producer route. Its
-   request/result must bind `incident_id`, `world_id`, `simulation_run_id`,
-   `branch_id` and `base_revision`, and return source record identities and
-   revisions. Missing, ambiguous, stale and mismatched associations must be
-   distinct unavailable/conflict outcomes; none may be treated as negative
-   evidence.
-3. If no canonical association exists, record that fact and the Core-owned
-   producer write path that will create it. Do not infer an association by
-   scanning arbitrary event history or matching incident text.
+The targeted inspection found no authoritative persisted general association.
+The optional rework pointer above is the only Core `incident_id` occurrence; it
+does not provide the required source or context guarantees. The smallest safe
+Core design, pending owner and governance decisions, is:
+
+1. Core owner designates the canonical incident/quality-event source and its
+   owning WP. If Core has no such source, creating one is a separately scoped
+   Core requirement; the AI service, BFF and arbitrary rework writes cannot
+   become its producer.
+2. Add one Core-owned association write at that source's creation/update
+   boundary. Derive typed order/lot/component references from the exact Core
+   source and canonical genealogy in the same transaction, or record an
+   append-only idempotent association command bound to the source ID and exact
+   source revision. Bind the association to `incident_id`, `world_id`,
+   `simulation_run_id`, `branch_id` and `base_revision`; preserve immutable
+   component identity and reject stale revisions, conflicting replays and
+   context mismatch. Never accept client-selected target IDs as authority.
+3. Publish one versioned internal read contract keyed by the exact tuple
+   `(incident_id, world_id, simulation_run_id, branch_id, base_revision)`. It
+   returns typed operational record IDs plus source and association revisions.
+   Return explicit `FOUND`, `NOT_FOUND`, `AMBIGUOUS`, `STALE` and
+   `CONTEXT_MISMATCH` outcomes. It performs no incident-text matching and no
+   event-history scan.
+4. Only after the Core owner confirms the source/WP and mandatory CHG governance
+   approves the scope should Core implement the producer and Asrin implement
+   the authenticated AI read adapter.
+
+Required governance before implementation: keep CHG-157 in DRAFT; record the
+Core source owner, WP and exact source/revision semantics; classify and approve
+the contract/persistence/authority change under `docs/09_*`; register the
+versioned contract and consumer; update WP-AI-003/DEP-069 and the owning Core WP
+trace; specify exact-binding, idempotency, stale/conflict and authorization
+negative tests. CHG-018's zero human PR approval rule does not approve CHG-157.
+Do not infer an association by scanning arbitrary event history or matching
+incident text.
 
 Once the source and governance decision are recorded, Asrın will implement the
 AI authenticated read adapter and bind it in the application factory.
