@@ -1,0 +1,30 @@
+{
+  "contract_id": "core.quality-excursion.v1",
+  "name": "Core confirmed quality-excursion producer command",
+  "contract_type": "COMMAND",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "Quality decision producer"
+  ],
+  "purpose": "Persist one already-confirmed quality decision and its exact Core-derived operational associations.",
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json",
+    "sha256": "de88ff1ec55bb14c04e3ab6bbfafd56ecb428d85bd32ec7420b9e7ba0e6994ca"
+  },
+  "authority_level": "Authenticated producer write; Core canonical quality record and association persistence only; no excursion detection, protected action, approval or physical execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Authenticated producer command metadata; no credentials, Oracle labels or client-selected order/lot authority",
+  "semantics": {
+    "identity": "incident_id is the immutable Core quality-excursion identity; producer_id is authenticated server context, and source_event_id, source_revision and idempotency_key are explicit",
+    "context": "world_id, simulation_run_id, branch_id and base_revision are required exact context values and are stored without inferring world kind",
+    "targets": "The producer supplies serialized-component identities and expected component revisions from its confirmed source; Core validates them against current canonical Core rows and derives lot/order identities and revisions itself",
+    "idempotency": "Same producer, source event, idempotency key and canonical payload returns the original append-only record; reuse with different content or conflicting incident identity is rejected",
+    "authority": "Core stores a confirmed quality decision and associations only; no quality detection or protected manufacturing transition occurs"
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

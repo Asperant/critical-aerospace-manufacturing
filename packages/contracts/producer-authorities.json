@@ -69,6 +69,11 @@
           "authority_level": "Read-only Core lifecycle and committed DispatchLot correspondence; Simulator run/branch context is echoed only, with no Core mutation, approval, Oracle, operation identity or Simulator-local revision authority"
         },
         {
+          "family": "core.quality-excursion",
+          "contract_type": "COMMAND",
+          "authority_level": "Authenticated producer records a confirmed quality decision; Core validates and persists canonical associations but does not detect excursions or authorize manufacturing action"
+        },
+        {
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"
