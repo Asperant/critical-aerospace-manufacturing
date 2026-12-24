@@ -14,6 +14,7 @@ from manufacturing_core.domain import (
     SerializedComponent,
 )
 from manufacturing_core.quality_excursions import (
+    QualityExcursionComponentRefV1,
     QualityExcursionProducerEventV1,
     QualityExcursionRejected,
     QualityExcursionRejection,
@@ -41,10 +42,9 @@ def _event(
         branch_id="branch-exact",
         base_revision="core-context-r8",
         affected_components=(
-            {
-                "component_id": f"COMP-{suffix}",
-                "expected_revision": component_revision,
-            },
+            QualityExcursionComponentRefV1(
+                component_id=f"COMP-{suffix}", expected_revision=component_revision
+            ),
         ),
     )
 
@@ -98,18 +98,14 @@ def test_confirmed_quality_source_is_atomic_core_derived_and_idempotent(
         replay = record_quality_excursion_v1(conn, event, producer)
         assert replay.idempotent_replay is True
         assert replay.record == accepted.record
-        assert (
-            conn.execute("SELECT count(*) AS n FROM core.quality_excursion").fetchone()[
-                "n"
-            ]
-            == 1
-        )
-        assert (
-            conn.execute(
-                "SELECT count(*) AS n FROM core.quality_excursion_component"
-            ).fetchone()["n"]
-            == 1
-        )
+        excursion_count = conn.execute(
+            "SELECT count(*) AS n FROM core.quality_excursion"
+        ).fetchone()
+        component_count = conn.execute(
+            "SELECT count(*) AS n FROM core.quality_excursion_component"
+        ).fetchone()
+        assert excursion_count is not None and excursion_count["n"] == 1
+        assert component_count is not None and component_count["n"] == 1
 
 
 def test_quality_source_rejects_stale_components_conflicts_and_unauthorized_producers(
@@ -138,12 +134,10 @@ def test_quality_source_rejects_stale_components_conflicts_and_unauthorized_prod
             revision_error.value.code
             is QualityExcursionRejection.COMPONENT_REVISION_STALE
         )
-        assert (
-            conn.execute("SELECT count(*) AS n FROM core.quality_excursion").fetchone()[
-                "n"
-            ]
-            == 0
-        )
+        excursion_count = conn.execute(
+            "SELECT count(*) AS n FROM core.quality_excursion"
+        ).fetchone()
+        assert excursion_count is not None and excursion_count["n"] == 0
 
         first = record_quality_excursion_v1(conn, _event(suffix), allowed)
         changed = _event(suffix).model_copy(update={"source_revision": "quality-r8"})
@@ -174,12 +168,10 @@ def test_quality_source_rejects_missing_component_without_partial_record(
         with pytest.raises(QualityExcursionRejected) as error:
             record_quality_excursion_v1(conn, missing, producer)
         assert error.value.code is QualityExcursionRejection.COMPONENT_NOT_FOUND
-        assert (
-            conn.execute("SELECT count(*) AS n FROM core.quality_excursion").fetchone()[
-                "n"
-            ]
-            == 0
-        )
+        excursion_count = conn.execute(
+            "SELECT count(*) AS n FROM core.quality_excursion"
+        ).fetchone()
+        assert excursion_count is not None and excursion_count["n"] == 0
 
 
 def test_quality_source_and_associations_reject_database_mutation(
