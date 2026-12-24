@@ -92,6 +92,7 @@ class ProviderResponse:
     model_revision: str | None
     raw_output: str
     usage: ProviderUsage | None = None
+    system_fingerprint: str | None = None
 
     def __post_init__(self) -> None:
         for field, value in (
@@ -104,6 +105,11 @@ class ProviderResponse:
             not isinstance(self.model_revision, str) or not self.model_revision.strip()
         ):
             raise ValueError("model_revision must be nonblank when provided")
+        if self.system_fingerprint is not None and (
+            not isinstance(self.system_fingerprint, str)
+            or not self.system_fingerprint.strip()
+        ):
+            raise ValueError("system_fingerprint must be nonblank when provided")
         if not isinstance(self.raw_output, str):
             raise ValueError("raw_output must be text")
         if self.usage is not None and not isinstance(self.usage, ProviderUsage):
@@ -137,6 +143,7 @@ class ProviderInvocation:
     raw_output: str
     usage: ProviderUsage | None
     egress_audit: EgressAuditRecord
+    reported_system_fingerprint: str | None = None
 
     def __post_init__(self) -> None:
         try:
@@ -412,4 +419,5 @@ class ProviderGateway:
             raw_output=response.raw_output,
             usage=response.usage,
             egress_audit=audit,
+            reported_system_fingerprint=response.system_fingerprint,
         )

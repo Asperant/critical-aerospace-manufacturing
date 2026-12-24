@@ -11,9 +11,10 @@ from __future__ import annotations
 import json
 import math
 import os
+from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -28,6 +29,9 @@ from .tool_registry import AuthorizedToolSpec, ToolContext, ToolRegistry
 
 GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_GPT_OSS_120B_MODEL_ID = "openai/gpt-oss-120b"
+GROQ_FREE_RPM = 10
+GROQ_FREE_TPM = 8000
+GROQ_FREE_WINDOW_SECONDS = 60.0
 
 ToolSpecResolver = Callable[[ProviderRequest], Sequence[AuthorizedToolSpec]]
 FinalPhaseChecker = Callable[[ProviderRequest], bool]
@@ -596,25 +600,91 @@ def compose_groq_free_provider(
     model_revision: str | None = None,
     endpoint: str = GROQ_CHAT_COMPLETIONS_URL,
     http_client: httpx.AsyncClient | None = None,
+    require_system_fingerprint: bool = True,
+    separate_runtime_fingerprint: bool | None = None,
 ) -> OpenAICompatibleHttpProvider:
     """Compose the zero-cost Groq OpenAI-compatible transport (no paid fallback)."""
     resolved_secret = (
         env_secret_source("GROQ_API_KEY") if secret_source is None else secret_source
+    )
+    separate = (
+        model_revision is None
+        if separate_runtime_fingerprint is None
+        else separate_runtime_fingerprint
     )
     return OpenAICompatibleHttpProvider(
         identity=groq_gpt_oss_120b_identity(model_revision=model_revision),
         endpoint=endpoint,
         usage_cost=zero_cost_usage,
         secret_source=resolved_secret,
+        require_system_fingerprint=require_system_fingerprint,
+        separate_runtime_fingerprint=separate,
         _client=http_client,
     )
+
+
+@dataclass(slots=True)
+class SlidingWindowQuotaGuard:
+    """Track 60s sliding-window RPM and TPM usage without exceeding free limits."""
+
+    max_rpm: int = GROQ_FREE_RPM
+    max_tpm: int = GROQ_FREE_TPM
+    window_seconds: float = GROQ_FREE_WINDOW_SECONDS
+    _events: deque[tuple[float, int]] = field(default_factory=deque, init=False)
+
+    def __post_init__(self) -> None:
+        if self.max_rpm <= 0 or self.max_tpm <= 0 or self.window_seconds <= 0:
+            raise ValueError("quota limits and window_seconds must be positive")
+
+    def _prune(self, now: float) -> None:
+        cutoff = now - self.window_seconds
+        while self._events and self._events[0][0] <= cutoff:
+            self._events.popleft()
+
+    def active_usage(self, now: float) -> tuple[int, int]:
+        """Return (requests_in_window, tokens_in_window) at timestamp ``now``."""
+        self._prune(now)
+        return len(self._events), sum(tokens for _, tokens in self._events)
+
+    def required_wait_seconds(self, now: float, estimated_tokens: int) -> float:
+        """Return seconds to wait before a call fits inside the sliding window."""
+        if estimated_tokens < 0:
+            raise ValueError("estimated_tokens must be non-negative")
+        if estimated_tokens > self.max_tpm:
+            raise ValueError("single request exceeds sliding-window max_tpm")
+        self._prune(now)
+        wait_until = now
+        events = list(self._events)
+        while len(events) >= self.max_rpm:
+            oldest_ts, _ = events.pop(0)
+            wait_until = max(wait_until, oldest_ts + self.window_seconds)
+        while sum(tokens for _, tokens in events) + estimated_tokens > self.max_tpm:
+            oldest_ts, _ = events.pop(0)
+            wait_until = max(wait_until, oldest_ts + self.window_seconds)
+        return max(0.0, wait_until - now)
+
+    def check_available(self, now: float, estimated_tokens: int) -> None:
+        """Fail closed if a request at ``now`` would exceed RPM or TPM."""
+        if self.required_wait_seconds(now, estimated_tokens) > 0.0:
+            raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
+
+    def record_usage(self, now: float, total_tokens: int) -> None:
+        """Record actual request + token consumption in the sliding window."""
+        if total_tokens < 0:
+            raise ValueError("total_tokens must be non-negative")
+        self._prune(now)
+        self._events.append((now, total_tokens))
 
 
 __all__ = [
     "FinalPhaseChecker",
     "GROQ_CHAT_COMPLETIONS_URL",
+    "GROQ_FREE_RPM",
+    "GROQ_FREE_TPM",
+    "GROQ_FREE_WINDOW_SECONDS",
     "GROQ_GPT_OSS_120B_MODEL_ID",
     "OpenAICompatibleChatPayloadBuilder",
+    "SlidingWindowQuotaGuard",
     "ToolSpecResolver",
     "TurnContractPolicy",
     "TurnPhaseMode",

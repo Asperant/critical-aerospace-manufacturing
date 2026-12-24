@@ -17,6 +17,7 @@ from ai_intelligence.openai_chat_payload import (
     _UNSUPPORTED_STRICT_KEYS,
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
+    SlidingWindowQuotaGuard,
     TurnPhaseMode,
     agent_provider_turn_response_format,
     authorized_tools_for_phase,
@@ -794,3 +795,128 @@ def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
     ):
         with pytest.raises(ValidationError):
             final_validator.validate(invalid_final_turn)
+
+
+def test_runtime_fingerprint_is_audited_separately_and_required_when_unpinned() -> None:
+    async def handle_with_fp(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "model": GROQ_GPT_OSS_120B_MODEL_ID,
+                "system_fingerprint": "fp_shard_alpha",
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "schema_version": "ai.agent-provider-turn.v1",
+                                    "phase_complete": True,
+                                    "tool_calls": [],
+                                    "phase_output": {
+                                        "status": "OK",
+                                        "summary": "done",
+                                        "evidence_refs": [],
+                                    },
+                                    "final_output": None,
+                                    "requested_outcome": None,
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 40, "completion_tokens": 20},
+            },
+        )
+
+    invocations = []
+    provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision=None,
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_with_fp)),
+    )
+    gateway = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), lambda _a: None),
+        llm_provider=provider,
+        behavior_bundle=_bundle(model_revision=None),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-fp-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=estimate_chat_tokens,
+        invocation_sink=invocations.append,
+    )
+    asyncio.run(
+        gateway.generate(
+            _request(),
+            max_output_tokens=256,
+            remaining_cost=Decimal("0"),
+            cost_unit="USD",
+            timeout_seconds=15.0,
+        )
+    )
+    asyncio.run(provider.aclose())
+    assert len(invocations) == 1
+    assert invocations[0].reported_model_revision is None
+    assert invocations[0].reported_system_fingerprint == "fp_shard_alpha"
+
+    # Missing system_fingerprint must fail closed when require_system_fingerprint=True
+    async def handle_missing_fp(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "model": GROQ_GPT_OSS_120B_MODEL_ID,
+                "choices": [{"message": {"content": "{}"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+            },
+        )
+
+    strict_fp_provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision=None,
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_missing_fp)),
+    )
+    with pytest.raises(HttpProviderError, match="PROVIDER_RESPONSE_INVALID"):
+        asyncio.run(
+            strict_fp_provider.complete(
+                AuthorizedProviderRequest(
+                    agent_run_id="59e11450-19a6-4df2-90c5-e021b35cba16",
+                    task_type="ROOT_CAUSE_ANALYSIS",
+                    behavior_bundle_version="sha256:bundle",
+                    payload_json=b'{"model":"openai/gpt-oss-120b","messages":[]}',
+                    payload_sha256="a" * 64,
+                )
+            )
+        )
+    asyncio.run(strict_fp_provider.aclose())
+
+
+def test_sliding_window_8k_tpm_and_10_rpm_quota_guard() -> None:
+    guard = SlidingWindowQuotaGuard()
+    # Record 4 calls totaling 6,500 tokens between t=0 and t=21
+    guard.record_usage(0.0, 1500)
+    guard.record_usage(7.0, 1500)
+    guard.record_usage(14.0, 1500)
+    guard.record_usage(21.0, 2000)
+    assert guard.active_usage(21.0) == (4, 6500)
+
+    # Next call estimating 2,000 tokens at t=28 would reach 8,500 > 8,000 TPM
+    wait = guard.required_wait_seconds(28.0, 2000)
+    assert wait == pytest.approx(32.0)  # t=0.0 entry expires at t=60.0 (60 - 28 = 32)
+    with pytest.raises(RuntimeError, match="PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED"):
+        guard.check_available(28.0, 2000)
+
+    # Once t=60.1 passes, t=0.0 (1500) expires -> 5000 active + 2000 <= 8000
+    assert guard.required_wait_seconds(60.1, 2000) == 0.0
+    guard.check_available(60.1, 2000)
+
+    # RPM cap (10 requests in 60s)
+    rpm_guard = SlidingWindowQuotaGuard(max_rpm=10, max_tpm=8000, window_seconds=60.0)
+    for idx in range(10):
+        rpm_guard.record_usage(100.0 + idx, 100)
+    assert rpm_guard.required_wait_seconds(110.0, 100) == pytest.approx(50.0)
+    with pytest.raises(RuntimeError, match="PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED"):
+        rpm_guard.check_available(110.0, 100)
+
+    with pytest.raises(ValueError, match="exceeds sliding-window max_tpm"):
+        guard.required_wait_seconds(120.0, 8001)
