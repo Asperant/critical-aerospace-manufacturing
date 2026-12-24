@@ -48,13 +48,18 @@ _UNSUPPORTED_STRICT_KEYS = frozenset(
         "description",
         "format",
         "allOf",
+        "oneOf",
+        "not",
         "if",
         "then",
         "else",
+        "dependentRequired",
+        "dependentSchemas",
         "minimum",
         "maximum",
         "exclusiveMinimum",
         "exclusiveMaximum",
+        "multipleOf",
         "minLength",
         "maxLength",
         "pattern",
@@ -62,6 +67,7 @@ _UNSUPPORTED_STRICT_KEYS = frozenset(
         "maxItems",
         "uniqueItems",
         "default",
+        "examples",
     }
 )
 
@@ -165,14 +171,9 @@ def agent_provider_turn_response_format(
             "type": "array",
             "items": tool_call_item_schema,
         }
-        if mode is TurnPhaseMode.TOOL_REQUIRED:
-            tool_calls_schema["minItems"] = 1
-        elif mode is TurnPhaseMode.PHASE_COMPLETE_ONLY:
-            tool_calls_schema["maxItems"] = 0
     else:
         tool_calls_schema = {
             "type": "array",
-            "maxItems": 0,
             "items": {
                 "type": "object",
                 "additionalProperties": False,

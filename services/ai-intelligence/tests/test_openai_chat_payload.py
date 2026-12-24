@@ -14,6 +14,7 @@ from ai_intelligence.behavior import AIBehaviorBundle
 from ai_intelligence.egress import EgressAuditor, EgressDenied
 from ai_intelligence.http_provider import HttpProviderError
 from ai_intelligence.openai_chat_payload import (
+    _UNSUPPORTED_STRICT_KEYS,
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
     TurnPhaseMode,
@@ -39,7 +40,11 @@ from ai_intelligence.provider import (
     ProviderExecutionError,
     ProviderGateway,
 )
-from ai_intelligence.rca_composition import RCA_ALLOWED_TOOL_IDS, rca_task_policy
+from ai_intelligence.rca_composition import (
+    RCA_ALLOWED_TOOL_IDS,
+    RCA_PHASES,
+    rca_task_policy,
+)
 from ai_intelligence.tool_registry import (
     ActorContext,
     ToolContext,
@@ -540,6 +545,8 @@ def _assert_strict_object_nodes(node: object) -> None:
         return
     if not isinstance(node, dict):
         return
+    forbidden = set(node.keys()) & _UNSUPPORTED_STRICT_KEYS
+    assert not forbidden, f"Unsupported strict JSON Schema keys found: {forbidden}"
     if node.get("type") == "object" and "properties" in node:
         assert node.get("additionalProperties") is False
         assert sorted(node.get("required", [])) == sorted(node["properties"].keys())
@@ -573,10 +580,41 @@ def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
     Draft202012Validator.check_schema(empty_rf["json_schema"]["schema"])
     _assert_strict_object_nodes(empty_rf["json_schema"]["schema"])
     assert (
-        empty_rf["json_schema"]["schema"]["properties"]["tool_calls"]["maxItems"] == 0
+        "maxItems" not in empty_rf["json_schema"]["schema"]["properties"]["tool_calls"]
     )
 
     rca_policy = rca_task_policy(ROOT)
+    builder = OpenAICompatibleChatPayloadBuilder(
+        model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+        source_ref="synthetic:rca-eval-v1",
+        external_processing_permitted=True,
+        resolve_tools=lambda req: authorized_tools_for_phase(
+            registry,
+            primary_ctx,
+            req.phase,
+            phase_allowed_tools={
+                p: RCA_ALLOWED_TOOL_IDS for p in rca_policy.required_tool_phases
+            },
+        ),
+        is_final_phase=lambda req: req.phase == RCA_PHASES[-1],
+        final_output_schema=rca_policy.output_schema,
+        required_tool_phases=rca_policy.required_tool_phases,
+    )
+    for phase in RCA_PHASES:
+        phase_req = ProviderRequest(
+            agent_run_id=str(uuid4()),
+            task_type="ROOT_CAUSE_ANALYSIS",
+            phase=phase,
+            input_context={"incident_id": "INC-SYNTH-001"},
+            prior_phase_artifacts=(),
+            phase_tool_results=(),
+        )
+        phase_schema = builder(phase_req, 512, Decimal("0"), "USD").as_mapping()[
+            "response_format"
+        ]["json_schema"]["schema"]
+        Draft202012Validator.check_schema(phase_schema)
+        _assert_strict_object_nodes(phase_schema)
+
     final_rf = agent_provider_turn_response_format(
         (),
         is_final_phase=True,
@@ -613,7 +651,7 @@ def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
             "requested_outcome": None,
         }
     )
-    # Rejects INCOMPLETE_PHASE_HAS_OUTPUT and REQUIRED_TOOL_PHASE_EMPTY
+    # Rejects INCOMPLETE_PHASE_HAS_OUTPUT and phase_complete=True in TOOL_REQUIRED mode
     for invalid_tool_turn in (
         {
             "schema_version": "ai.agent-provider-turn.v1",
@@ -622,14 +660,6 @@ def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
                 {"tool_id": "core.order.read", "input": {"order_id": "ORD-1"}}
             ],
             "phase_output": {"status": "OK", "summary": "s", "evidence_refs": []},
-            "final_output": None,
-            "requested_outcome": None,
-        },
-        {
-            "schema_version": "ai.agent-provider-turn.v1",
-            "phase_complete": False,
-            "tool_calls": [],
-            "phase_output": None,
             "final_output": None,
             "requested_outcome": None,
         },
