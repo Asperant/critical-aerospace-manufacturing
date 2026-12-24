@@ -8,6 +8,7 @@
   "declared_consumers": [
     "ai-intelligence"
   ],
+  "purpose": "Return the exact persisted Core quality-excursion source and associated canonical component, lot, and order identities for an authenticated RCA request.",
   "input_schema": {
     "path": "services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json",
     "sha256": "5cc35f6f0e5bb8c99fe6571034a09358a0bdf8d525c754b8f23e0a2afabb75a7"
