@@ -16,6 +16,7 @@ from ai_intelligence.http_provider import HttpProviderError
 from ai_intelligence.openai_chat_payload import (
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
+    agent_provider_turn_response_format,
     authorized_tools_for_phase,
     compose_groq_free_provider,
     env_secret_source,
@@ -37,13 +38,14 @@ from ai_intelligence.provider import (
     ProviderExecutionError,
     ProviderGateway,
 )
-from ai_intelligence.rca_composition import RCA_ALLOWED_TOOL_IDS
+from ai_intelligence.rca_composition import RCA_ALLOWED_TOOL_IDS, rca_task_policy
 from ai_intelligence.tool_registry import (
     ActorContext,
     ToolContext,
     ToolRegistry,
     WorldKind,
 )
+from jsonschema import Draft202012Validator
 
 NOW = datetime(2026, 12, 25, tzinfo=UTC)
 ROOT = Path(__file__).resolve().parents[3]
@@ -143,7 +145,11 @@ def test_groq_payload_builder_and_gateway_structured_tool_turn() -> None:
     turn = asyncio.run(run())
     assert len(observed_bodies) == 1
     assert "tools" not in observed_bodies[0]
-    assert observed_bodies[0]["response_format"] == {"type": "json_object"}
+    response_format = observed_bodies[0]["response_format"]
+    assert isinstance(response_format, dict)
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["name"] == "ai_agent_provider_turn_v1"
+    assert response_format["json_schema"]["strict"] is True
     assert observed_bodies[0]["model"] == GROQ_GPT_OSS_120B_MODEL_ID
     assert turn.phase_complete is True
     assert len(turn.tool_calls) == 1
@@ -524,3 +530,60 @@ def test_orchestrator_rejects_unauthorized_or_unknown_tool_calls_fail_closed(
         TerminalOutcome.AUTHORIZATION_BLOCKED,
     }
     assert result.failure_code == expected_failure_code
+
+
+def _assert_strict_object_nodes(node: object) -> None:
+    if isinstance(node, list):
+        for item in node:
+            _assert_strict_object_nodes(item)
+        return
+    if not isinstance(node, dict):
+        return
+    if node.get("type") == "object" and "properties" in node:
+        assert node.get("additionalProperties") is False
+        assert sorted(node.get("required", [])) == sorted(node["properties"].keys())
+    for value in node.values():
+        _assert_strict_object_nodes(value)
+
+
+def test_strict_response_format_binds_tools_and_rca_v2_final_schema() -> None:
+    registry = ToolRegistry.load(
+        ROOT,
+        authorizer=lambda definition, _context: (
+            definition.tool_id != "twin.scheduling_snapshot.read"
+        ),
+    )
+    primary_ctx = _tool_context(world_kind=WorldKind.PRIMARY)
+    tools = authorized_tools_for_phase(
+        registry, primary_ctx, AgentState.EVIDENCE_GATHERING
+    )
+
+    non_final_rf = agent_provider_turn_response_format(tools, is_final_phase=False)
+    non_final_schema = non_final_rf["json_schema"]["schema"]
+    Draft202012Validator.check_schema(non_final_schema)
+    _assert_strict_object_nodes(non_final_schema)
+    assert non_final_schema["properties"]["final_output"] == {"type": "null"}
+    assert non_final_schema["properties"]["requested_outcome"] == {"type": "null"}
+    tool_variants = non_final_schema["properties"]["tool_calls"]["items"]["anyOf"]
+    assert len(tool_variants) == 1
+    assert tool_variants[0]["properties"]["tool_id"]["enum"] == ["core.order.read"]
+
+    empty_rf = agent_provider_turn_response_format((), is_final_phase=False)
+    Draft202012Validator.check_schema(empty_rf["json_schema"]["schema"])
+    _assert_strict_object_nodes(empty_rf["json_schema"]["schema"])
+    assert (
+        empty_rf["json_schema"]["schema"]["properties"]["tool_calls"]["maxItems"] == 0
+    )
+
+    rca_policy = rca_task_policy(ROOT)
+    final_rf = agent_provider_turn_response_format(
+        (),
+        is_final_phase=True,
+        final_output_schema=rca_policy.output_schema,
+    )
+    final_schema = final_rf["json_schema"]["schema"]
+    Draft202012Validator.check_schema(final_schema)
+    _assert_strict_object_nodes(final_schema)
+    assert "$defs" in final_schema
+    assert "hypothesis" in final_schema["$defs"]
+    assert final_schema["properties"]["final_output"]["anyOf"][1] == {"type": "null"}

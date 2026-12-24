@@ -12,6 +12,7 @@ import json
 import math
 import os
 from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -28,6 +29,15 @@ GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_GPT_OSS_120B_MODEL_ID = "openai/gpt-oss-120b"
 
 ToolSpecResolver = Callable[[ProviderRequest], Sequence[AuthorizedToolSpec]]
+FinalPhaseChecker = Callable[[ProviderRequest], bool]
+
+_ALLOWED_OUTCOMES = (
+    "COMPLETED",
+    "ROOT_CAUSE_NOT_ESTABLISHED",
+    "CONFLICTING_EVIDENCE",
+    "DEGRADED",
+    "HUMAN_INPUT_REQUIRED",
+)
 
 _BASE_SYSTEM_PROMPT = (
     "You are an aerospace manufacturing Root Cause Analysis (RCA) engine. "
@@ -40,6 +50,177 @@ _BASE_SYSTEM_PROMPT = (
     '"requested_outcome" (string or null). '
     "Do not invent evidence or execute protected actions."
 )
+
+
+def _escape_pointer_part(part: str | int) -> str:
+    return str(part).replace("~", "~0").replace("/", "~1")
+
+
+def _json_leaf_paths(value: Any, prefix: str = "") -> list[str]:
+    if isinstance(value, Mapping):
+        paths: list[str] = []
+        for key, item in value.items():
+            paths.extend(
+                _json_leaf_paths(item, f"{prefix}/{_escape_pointer_part(key)}")
+            )
+        return paths
+    if isinstance(value, list):
+        paths = []
+        for index, item in enumerate(value):
+            paths.extend(_json_leaf_paths(item, f"{prefix}/{index}"))
+        return paths
+    return [prefix or "/"]
+
+
+def _strictify_schema_node(node: Any) -> Any:
+    """Normalize a JSON Schema node for OpenAI/Groq strict: true mode."""
+    if isinstance(node, list):
+        return [_strictify_schema_node(item) for item in node]
+    if not isinstance(node, Mapping):
+        return node
+    result: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in {"$schema", "$id", "title", "description", "format"}:
+            continue
+        if key == "const":
+            result["enum"] = [value]
+            continue
+        result[key] = _strictify_schema_node(value)
+    if result.get("type") == "object" or "properties" in result:
+        props = result.get("properties")
+        if isinstance(props, Mapping):
+            result["type"] = "object"
+            result["additionalProperties"] = False
+            result["required"] = sorted(props.keys())
+    return result
+
+
+def agent_provider_turn_response_format(
+    tools: Sequence[AuthorizedToolSpec],
+    *,
+    is_final_phase: bool = False,
+    final_output_schema: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build strict JSON Schema response_format for ai.agent-provider-turn.v1."""
+    if tools:
+        tool_call_item_schema: dict[str, Any] = {
+            "anyOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["tool_id", "input"],
+                    "properties": {
+                        "tool_id": {"type": "string", "enum": [spec.tool_id]},
+                        "input": _strictify_schema_node(
+                            deepcopy(dict(spec.input_schema))
+                        ),
+                    },
+                }
+                for spec in tools
+            ]
+        }
+        tool_calls_schema: dict[str, Any] = {
+            "type": "array",
+            "items": tool_call_item_schema,
+        }
+    else:
+        tool_calls_schema = {
+            "type": "array",
+            "maxItems": 0,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["tool_id", "input"],
+                "properties": {
+                    "tool_id": {"type": "string"},
+                    "input": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": [],
+                        "properties": {},
+                    },
+                },
+            },
+        }
+
+    phase_output_schema: dict[str, Any] = {
+        "anyOf": [
+            {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["status", "summary", "evidence_refs"],
+                "properties": {
+                    "status": {"type": "string"},
+                    "summary": {"type": "string"},
+                    "evidence_refs": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
+                },
+            },
+            {"type": "null"},
+        ]
+    }
+
+    root_defs: dict[str, Any] = {}
+    if not is_final_phase:
+        final_schema: dict[str, Any] = {"type": "null"}
+        outcome_schema: dict[str, Any] = {"type": "null"}
+    else:
+        outcome_schema = {
+            "anyOf": [
+                {"type": "string", "enum": list(_ALLOWED_OUTCOMES)},
+                {"type": "null"},
+            ]
+        }
+        if final_output_schema is not None:
+            raw_copy = deepcopy(dict(final_output_schema))
+            raw_defs = raw_copy.pop("$defs", None)
+            if isinstance(raw_defs, Mapping):
+                root_defs = _strictify_schema_node(raw_defs)
+            final_schema = {
+                "anyOf": [
+                    _strictify_schema_node(raw_copy),
+                    {"type": "null"},
+                ]
+            }
+        else:
+            final_schema = phase_output_schema
+
+    schema: dict[str, Any] = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": [
+            "schema_version",
+            "phase_complete",
+            "tool_calls",
+            "phase_output",
+            "final_output",
+            "requested_outcome",
+        ],
+        "properties": {
+            "schema_version": {
+                "type": "string",
+                "enum": ["ai.agent-provider-turn.v1"],
+            },
+            "phase_complete": {"type": "boolean"},
+            "tool_calls": tool_calls_schema,
+            "phase_output": phase_output_schema,
+            "final_output": final_schema,
+            "requested_outcome": outcome_schema,
+        },
+    }
+    if root_defs:
+        schema["$defs"] = root_defs
+
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "ai_agent_provider_turn_v1",
+            "strict": True,
+            "schema": schema,
+        },
+    }
 
 
 def authorized_tools_for_phase(
@@ -137,6 +318,8 @@ class OpenAICompatibleChatPayloadBuilder:
     external_processing_permitted: bool = False
     temperature: float = 0.0
     resolve_tools: ToolSpecResolver | None = None
+    is_final_phase: FinalPhaseChecker | None = None
+    final_output_schema: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not self.model_id.strip():
@@ -147,6 +330,8 @@ class OpenAICompatibleChatPayloadBuilder:
             raise ValueError("external_processing_permitted must be a boolean")
         if self.resolve_tools is not None and not callable(self.resolve_tools):
             raise ValueError("resolve_tools must be callable")
+        if self.is_final_phase is not None and not callable(self.is_final_phase):
+            raise ValueError("is_final_phase must be callable")
 
     def __call__(
         self,
@@ -157,6 +342,9 @@ class OpenAICompatibleChatPayloadBuilder:
     ) -> OutboundPayload:
         del remaining_cost, cost_unit
         tools = self.resolve_tools(request) if self.resolve_tools is not None else ()
+        final_phase = (
+            self.is_final_phase(request) if self.is_final_phase is not None else False
+        )
         system_prompt = render_system_prompt(tools)
         user_content = json.dumps(
             _serialize_request_context(request),
@@ -169,22 +357,16 @@ class OpenAICompatibleChatPayloadBuilder:
             "model": self.model_id,
             "temperature": self.temperature,
             "max_tokens": max_output_tokens,
-            "response_format": {"type": "json_object"},
+            "response_format": agent_provider_turn_response_format(
+                tools,
+                is_final_phase=final_phase,
+                final_output_schema=self.final_output_schema,
+            ),
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content},
             ],
         }
-        leaf_paths = (
-            "/model",
-            "/temperature",
-            "/max_tokens",
-            "/response_format/type",
-            "/messages/0/role",
-            "/messages/0/content",
-            "/messages/1/role",
-            "/messages/1/content",
-        )
         attestations = tuple(
             FieldEgressAttestation(
                 path=path,
@@ -193,7 +375,7 @@ class OpenAICompatibleChatPayloadBuilder:
                 oracle_truth=False,
                 external_processing_permitted=self.external_processing_permitted,
             )
-            for path in leaf_paths
+            for path in _json_leaf_paths(body)
         )
         return OutboundPayload.from_mapping(body, attestations)
 
@@ -252,10 +434,12 @@ def compose_groq_free_provider(
 
 
 __all__ = [
+    "FinalPhaseChecker",
     "GROQ_CHAT_COMPLETIONS_URL",
     "GROQ_GPT_OSS_120B_MODEL_ID",
     "OpenAICompatibleChatPayloadBuilder",
     "ToolSpecResolver",
+    "agent_provider_turn_response_format",
     "authorized_tools_for_phase",
     "compose_groq_free_provider",
     "env_secret_source",
