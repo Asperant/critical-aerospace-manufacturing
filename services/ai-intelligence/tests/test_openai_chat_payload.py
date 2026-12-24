@@ -547,9 +547,14 @@ def _assert_strict_object_nodes(node: object) -> None:
         return
     forbidden = set(node.keys()) & _UNSUPPORTED_STRICT_KEYS
     assert not forbidden, f"Unsupported strict JSON Schema keys found: {forbidden}"
-    if node.get("type") == "object" and "properties" in node:
-        assert node.get("additionalProperties") is False
-        assert sorted(node.get("required", [])) == sorted(node["properties"].keys())
+    if node.get("type") == "object":
+        props = node.get("properties")
+        if isinstance(props, dict) and props:
+            assert node.get("additionalProperties") is False
+            assert sorted(node.get("required", [])) == sorted(props.keys())
+        elif "properties" in node or "additionalProperties" in node:
+            assert node.get("additionalProperties") is False
+            assert "required" not in node
     for value in node.values():
         _assert_strict_object_nodes(value)
 

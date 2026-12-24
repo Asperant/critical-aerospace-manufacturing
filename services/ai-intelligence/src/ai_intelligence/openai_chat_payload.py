@@ -132,7 +132,10 @@ def _strictify_schema_node(node: Any) -> Any:
         if isinstance(props, Mapping):
             result["type"] = "object"
             result["additionalProperties"] = False
-            result["required"] = sorted(props.keys())
+            if props:
+                result["required"] = sorted(props.keys())
+            else:
+                result.pop("required", None)
     return result
 
 
@@ -183,8 +186,6 @@ def agent_provider_turn_response_format(
                     "input": {
                         "type": "object",
                         "additionalProperties": False,
-                        "required": [],
-                        "properties": {},
                     },
                 },
             },
