@@ -26,6 +26,7 @@ on:
       - 'infra/compose/ingress/**'
       - 'services/command-center-web/Dockerfile'
       - '.github/workflows/release.yml'
+      - '.github/workflows/release-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -75,120 +76,34 @@ jobs:
           print("matrix=" + json.dumps(rows))
           PY
 
+  # NFR-SEC-011: pull requests (including forks) and non-main dry runs get a
+  # read-only token; only the trusted main publish gets registry/attestation write.
   build:
-    name: release-build (${{ matrix.image.name }})
     needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-build.yml
+    with:
+      matrix: ${{ needs.plan.outputs.matrix }}
+      publish: false
+
+  publish:
+    needs: plan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ${{ fromJson(needs.plan.outputs.matrix) }}
-    env:
-      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-      IMAGE: ${{ matrix.image.owner }}/${{ matrix.image.repository }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Log in to GHCR
-        if: env.PUBLISH == 'true'
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build (and, on main, publish) the image
-        id: build
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: ${{ matrix.image.context }}
-          file: ${{ matrix.image.dockerfile }}
-          push: ${{ env.PUBLISH == 'true' }}
-          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
-          # Pull requests export the dry-run build (with its attestations) as an OCI
-          # layout so the SBOM can be verified without publishing anything.
-          outputs: ${{ env.PUBLISH != 'true' && format('type=oci,dest={0}/image.oci.tar', runner.temp) || '' }}
-          # SBOM and SLSA provenance attestations are attached to the image index.
-          # Every stage is scanned, so dependencies bundled from a build stage are listed.
-          sbom: true
-          build-args: BUILDKIT_SBOM_SCAN_STAGE=true
-          provenance: mode=max
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-      - name: Verify the image SBOM against its dependency lock (WP-CICD-004, NFR-SEC-002)
-        env:
-          NAME: ${{ matrix.image.name }}
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: |
-          mkdir -p sbom
-          if [ "$PUBLISH" = "true" ]; then
-            docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{ json .SBOM }}' > "$RUNNER_TEMP/sbom-raw.json"
-            source=(--imagetools-json "$RUNNER_TEMP/sbom-raw.json")
-          else
-            source=(--oci-archive "$RUNNER_TEMP/image.oci.tar")
-          fi
-          python3 ci/scripts/check_sbom.py --image "$NAME" "${source[@]}" \
-            --spdx-out "sbom/sbom-$NAME.spdx.json" --summary-out "sbom/sbom-$NAME.summary.json" \
-            --os-report-out "sbom/sbom-$NAME.os-vulnerabilities.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: sbom-${{ matrix.image.name }}
-          path: sbom/
-          retention-days: 90
-          if-no-files-found: error
-      - name: Sign the build provenance (attestation)
-        id: attest
-        if: env.PUBLISH == 'true'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-      - name: Record the digest
-        if: env.PUBLISH == 'true'
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-          ATTESTATION: ${{ steps.attest.outputs.attestation-url }}
-          NAME: ${{ matrix.image.name }}
-        run: |
-          mkdir -p digests
-          python3 - <<'PY'
-          import json, os
-          name = os.environ["NAME"]
-          digest = os.environ["DIGEST"]
-          assert digest.startswith("sha256:") and len(digest) == 71, digest
-          s = json.load(open(f"sbom/sbom-{name}.summary.json"))
-          json.dump(
-              {
-                  "digest": digest,
-                  "sbom": (
-                      f"{os.environ['IMAGE']}@{digest} SPDX attestation (verified: document sha256:{s['sbom_sha256']}, "
-                      f"{s['packages']} packages, " + (f"lock {s['lock']} {s['locked_packages_in_sbom']}/{s['locked_packages']})" if s['lock'] else "no repository lock: base image only)")
-                  ),
-                  "attestation": os.environ["ATTESTATION"],
-              },
-              open(f"digests/digest-{name}.json", "w"),
-          )
-          PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: env.PUBLISH == 'true'
-        with:
-          name: digest-${{ matrix.image.name }}
-          path: digests/digest-${{ matrix.image.name }}.json
-          if-no-files-found: error
-          retention-days: 7  # consumed by release-manifest in the same run (WP-OBJ-002)
+    uses: ./.github/workflows/release-build.yml
+    with:
+      matrix: ${{ needs.plan.outputs.matrix }}
+      publish: true
 
   manifest:
     name: release-manifest
-    needs: build
+    needs: publish
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
