@@ -292,6 +292,7 @@ def test_repository_registry_loads_and_verifies() -> None:
         "core.material-hold-released.v1",
         "core.operational-command.v1",
         EXEMPLAR,
+        "core.quality-excursion.v1",
         "core.schedule-activation.v1",
         "core.schedule-state-event.v1",
         "core.scheduling-facts.v1",
