@@ -1378,7 +1378,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-CORE-013 | schema-level grants; per-service DB roles; `core` schema privacy | POLICY:DB role/grant configuration | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-014 | domain-event emission per accepted transition | CONTRACT:Core domain event schemas (Production/Equipment/Quality/Schedule namespaces) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-015 | transactional outbox table + relay | CONTRACT:Outbox record schema | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-CORE-016 | versioned authorized query/command surface for canonical Core entities, including the confirmed quality-excursion producer boundary | `core.quality-excursion.v1`; CONTRACT:Core Command Acceptance API | `services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json`; `packages/contracts/registry/core.operational-command.v1.json` | M4 (F0/F1) |
+| FR-CORE-016 | versioned authorized query/command surface for canonical Core entities, including confirmed quality-excursion writes and exact-context RCA operational reads | `core.quality-excursion.v1`; `core.rca-operational-context.v1`; CONTRACT:Core Command Acceptance API | `services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json`; `packages/contracts/registry/core.operational-command.v1.json` | M4 (F0/F1) |
 
 ### 8.FC FR-SIM — Operational Simulator
 
@@ -3898,7 +3898,7 @@ FR-CORE-016:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-016 L169864"}
   DERIVED_FROM: [ITEM-22, ITEM-34, INT-INV-15, EV-INV-06]
   ALLOCATED_TO: [ARCH-CORE-CMD, ARCH-CTR-API, ARCH-CTR-VERSIONING]
-  REALIZED_BY: {surface: "versioned typed command contract surface, including the confirmed quality-excursion producer boundary", deployable: "manufacturing-core", ref: "services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json"}
+  REALIZED_BY: {surface: "versioned typed command and authorized query contract surface, including confirmed quality writes and exact-context RCA operational association lookup", deployable: "manufacturing-core", ref: "services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json"}
   EXPOSED_BY: ["Core Query API", "Core Command Acceptance API"]
   VERIFIED_BY: [TEST-CORE-CONTRACT, TEST-EVT-SCHEMA]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
