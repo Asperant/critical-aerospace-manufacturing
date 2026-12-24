@@ -28,6 +28,12 @@ from ai_intelligence.rca_composition import (
     compose_rca_provider_caller,
 )
 from ai_intelligence.rca_invocation import BoundRcaInvocationHandler
+from ai_intelligence.service_credentials import (
+    CORE_SECRET_ENV,
+    TWIN_SECRET_ENV,
+    ai_core_rca_context_credentials,
+    ai_twin_snapshot_credentials,
+)
 from ai_intelligence.tool_authorization import RequestScopedRunGrantBroker
 from ai_intelligence.tool_registry import WorldKind
 from cap_contracts.registry import Registry
@@ -373,3 +379,73 @@ def test_end_to_end_rca_composition_handler_to_core_contract_positive_and_negati
     assert grant_broker.resolve(seen_calls[0][0].tool_context) is None
     assert len(seen_calls) == 1
     asyncio.run(core_client.aclose())
+
+
+def test_core_rca_auth_boundary_rejects_wrong_actor_audience_and_wrong_credentials() -> (
+    None
+):
+    # Missing Core reader secret fails closed
+    with pytest.raises(ValueError, match=CORE_SECRET_ENV):
+        ai_core_rca_context_credentials({})
+
+    # Valid Core reader credentials are scoped only to manufacturing-core + core.rca-operational-context.read
+    core_creds = ai_core_rca_context_credentials(
+        {CORE_SECRET_ENV: "synthetic-core-secret"}
+    )
+    with pytest.raises(ValueError, match="requested AI service capability"):
+        asyncio.run(
+            core_creds.access_token(
+                audience=CORE_AUDIENCE, scope="core:order-query:read"
+            )
+        )
+
+    # Wrong credentials (Twin credentials) fail closed before any HTTP call
+    twin_creds = ai_twin_snapshot_credentials(
+        {TWIN_SECRET_ENV: "synthetic-twin-secret"}
+    )
+    called = False
+
+    async def should_not_run(_request: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, json=CONTRACT_FIXTURE)
+
+    wrong_creds_client = CoreRcaOperationalContextHttpClient(
+        base_url="http://core.internal:8081",
+        credentials=twin_creds,
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(should_not_run)),
+    )
+    with pytest.raises(
+        CoreRcaOperationalContextTransportError, match="SERVICE_TOKEN_UNAVAILABLE"
+    ):
+        asyncio.run(wrong_creds_client.resolve(_body(), _actor()))
+    assert not called
+    asyncio.run(wrong_creds_client.aclose())
+
+    # Wrong VerifiedActorContext audience fails closed before token issuance or HTTP call
+    now = datetime(2026, 12, 25, tzinfo=UTC)
+    wrong_actor = VerifiedActorContext(
+        subject="operator-1",
+        roles=frozenset({"QUALITY_ENGINEER"}),
+        audience="operations-bff",
+        world_id="fixture-primary-world",
+        run_id="fixture-run-1",
+        branch_id="fixture-main-branch",
+        correlation_id="corr-rca-ctx-1",
+        assertion_id="assert-1",
+        authenticated_at=now,
+        expires_at=now + timedelta(minutes=5),
+    )
+    issuer = _TokenIssuer()
+    actor_guard_client = CoreRcaOperationalContextHttpClient(
+        base_url="http://core.internal:8081",
+        credentials=issuer,
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(should_not_run)),
+    )
+    with pytest.raises(
+        CoreRcaOperationalContextTransportError, match="CORE_RCA_CONTEXT_DENIED"
+    ):
+        asyncio.run(actor_guard_client.resolve(_body(), wrong_actor))
+    assert issuer.calls == []
+    assert not called
+    asyncio.run(actor_guard_client.aclose())

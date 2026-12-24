@@ -586,6 +586,7 @@ class CoreRcaOperationalContextHttpClient:
         base_url: str,
         credentials: ScopedTokenIssuer,
         audience: str = CORE_AUDIENCE,
+        expected_actor_audience: str = "ai-intelligence-service",
         endpoint_path: str = "/internal/v1/rca-operational-context/query",
         trace_headers: Callable[[], Mapping[str, str]] | None = None,
         http_client: httpx.AsyncClient | None = None,
@@ -594,10 +595,13 @@ class CoreRcaOperationalContextHttpClient:
             raise ValueError("Core base_url must be an absolute HTTP URL")
         if not audience.strip():
             raise ValueError("Core token audience must be configured")
+        if not expected_actor_audience.strip():
+            raise ValueError("expected_actor_audience must be configured")
         if not endpoint_path.startswith("/"):
             raise ValueError("endpoint_path must start with '/'")
         self._base_url = base_url.rstrip("/")
         self._audience = audience
+        self._expected_actor_audience = expected_actor_audience
         self._endpoint_path = endpoint_path
         self._credentials = credentials
         self._trace_headers = trace_headers
@@ -619,6 +623,8 @@ class CoreRcaOperationalContextHttpClient:
             raise CoreRcaOperationalContextTransportError(
                 "TRUSTED_ACTOR_CONTEXT_REQUIRED"
             )
+        if actor.audience != self._expected_actor_audience:
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_DENIED")
         raw_input = body.get("input_context")
         if not isinstance(raw_input, Mapping):
             raise CoreRcaOperationalContextTransportError(
