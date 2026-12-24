@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -155,19 +157,40 @@ def groq_gpt_oss_120b_identity(
     )
 
 
+def env_secret_source(
+    var_name: str = "GROQ_API_KEY",
+    environ: Mapping[str, str] | None = None,
+) -> SecretValueSource:
+    """Read a provider API key from an external environment variable on demand."""
+    if not var_name.strip():
+        raise ValueError("environment variable name is required")
+
+    def _read() -> str | None:
+        source = os.environ if environ is None else environ
+        value = source.get(var_name, "").strip()
+        if not value:
+            raise ValueError(f"{var_name} is not set")
+        return value
+
+    return _read
+
+
 def compose_groq_free_provider(
     *,
-    secret_source: SecretValueSource,
+    secret_source: SecretValueSource | None = None,
     model_revision: str | None = None,
     endpoint: str = GROQ_CHAT_COMPLETIONS_URL,
     http_client: httpx.AsyncClient | None = None,
 ) -> OpenAICompatibleHttpProvider:
     """Compose the zero-cost Groq OpenAI-compatible transport (no paid fallback)."""
+    resolved_secret = (
+        env_secret_source("GROQ_API_KEY") if secret_source is None else secret_source
+    )
     return OpenAICompatibleHttpProvider(
         identity=groq_gpt_oss_120b_identity(model_revision=model_revision),
         endpoint=endpoint,
         usage_cost=zero_cost_usage,
-        secret_source=secret_source,
+        secret_source=resolved_secret,
         _client=http_client,
     )
 
@@ -177,6 +200,7 @@ __all__ = [
     "GROQ_GPT_OSS_120B_MODEL_ID",
     "OpenAICompatibleChatPayloadBuilder",
     "compose_groq_free_provider",
+    "env_secret_source",
     "estimate_chat_tokens",
     "groq_gpt_oss_120b_identity",
     "zero_cost_usage",

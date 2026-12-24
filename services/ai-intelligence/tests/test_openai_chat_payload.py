@@ -16,6 +16,7 @@ from ai_intelligence.openai_chat_payload import (
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
     compose_groq_free_provider,
+    env_secret_source,
     estimate_chat_tokens,
     groq_gpt_oss_120b_identity,
     zero_cost_usage,
@@ -268,3 +269,26 @@ def test_groq_payload_builder_fails_closed_when_egress_unpermitted() -> None:
         )
     asyncio.run(provider.aclose())
     assert zero_cost_usage(1000, 500) == Decimal("0")
+
+
+def test_env_secret_source_reads_external_var_and_fails_closed_when_unset() -> None:
+    present = env_secret_source("GROQ_API_KEY", environ={"GROQ_API_KEY": "gsk_test"})
+    assert present() == "gsk_test"
+
+    missing_provider = compose_groq_free_provider(
+        secret_source=env_secret_source("GROQ_API_KEY", environ={}),
+        model_revision="fp_groq_20261225",
+    )
+    with pytest.raises(HttpProviderError, match="PROVIDER_CREDENTIAL_UNAVAILABLE"):
+        asyncio.run(
+            missing_provider.complete(
+                AuthorizedProviderRequest(
+                    agent_run_id="59e11450-19a6-4df2-90c5-e021b35cba16",
+                    task_type="ROOT_CAUSE_ANALYSIS",
+                    behavior_bundle_version="sha256:bundle",
+                    payload_json=b'{"model":"openai/gpt-oss-120b","messages":[]}',
+                    payload_sha256="a" * 64,
+                )
+            )
+        )
+    asyncio.run(missing_provider.aclose())
