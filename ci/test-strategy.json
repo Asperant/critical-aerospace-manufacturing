@@ -98,6 +98,24 @@
       ]
     },
     {
+      "path": "ci/tests/test_check_ci_isolation.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-006",
+      "families": [
+        "TEST-SEC-CIISOLATION"
+      ],
+      "test_ids": [
+        "TEST-CICD-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_check_supply_chain.py",
       "owner": "Yavuz",
       "work_package": "WP-CICD-004",
@@ -730,6 +748,44 @@
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": "Recovery dependency graph and rebuild drill tests (WP-DR-003)"
+        }
+      ]
+    },
+    {
+      "path": "tools/backup/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-001",
+      "families": [
+        "INSP-REC-BACKUP",
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-DR-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Backup automation and integrity tests (WP-DR-001)"
+        }
+      ]
+    },
+    {
+      "path": "tools/backup/tests/test_backup_real.py",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-001",
+      "families": [
+        "INSP-REC-BACKUP",
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-DR-001-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)"
         }
       ]
     },
@@ -2943,6 +2999,24 @@
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": null,
           "on_request": "npm run bench:ui (BENCH=1); never a CI gate"
+        }
+      ]
+    },
+    {
+      "path": "packages/analysis-package/tests/test_analysis_package.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-RES-004",
+      "families": [
+        "TEST-EVAL-ANALYSIS",
+        "TEST-REP-ANALYSIS"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": null,
+          "on_request": "PYTHONPATH=packages/analysis-package/src uv run --project ci --frozen pytest packages/analysis-package/tests -q"
         }
       ]
     },

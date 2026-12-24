@@ -1378,7 +1378,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-CORE-013 | schema-level grants; per-service DB roles; `core` schema privacy | POLICY:DB role/grant configuration | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-014 | domain-event emission per accepted transition | CONTRACT:Core domain event schemas (Production/Equipment/Quality/Schedule namespaces) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-015 | transactional outbox table + relay | CONTRACT:Outbox record schema | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-CORE-016 | versioned authorized query/command surface for canonical Core entities, including the confirmed quality-excursion producer boundary | `core.quality-excursion.v1`; CONTRACT:Core Command Acceptance API | `services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json`; `packages/contracts/registry/core.operational-command.v1.json` | M4 (F0/F1) |
+| FR-CORE-016 | versioned authorized query/command surface for canonical Core entities, including confirmed quality-excursion writes and exact-context RCA operational reads | `core.quality-excursion.v1`; `core.rca-operational-context.v1`; CONTRACT:Core Command Acceptance API | `services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json`; `packages/contracts/registry/core.operational-command.v1.json` | M4 (F0/F1) |
 
 ### 8.FC FR-SIM — Operational Simulator
 
@@ -1510,7 +1510,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-SCH-008 | RecoveryPlan schema (Item 83 example: CONTRACT-RecoveryPlan-v1) | CONTRACT:IC-SCH-004 RecoveryPlan | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-009 | OR-Tools CP-SAT candidate strategy (backfill ADR 8) | ADR-0008 · POLICY:SchedulerPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-010 | FIFO/EDD/CR/SPT/SRPT baseline implementations (BaselineDefinition) | DATA:BaselineDefinition | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-SCH-011 | churn/stability metric calculators separate from objective | DATA:MetricDefinitions | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-SCH-011 | churn/stability metric calculators separate from objective | DATA:MetricDefinitions | `packages/analysis-package/src/cap_analysis_package/metrics.py` | M4 (F0/F1) |
 | FR-SCH-012 | bounded fallback policy + explicit failure state | POLICY:SchedulerPolicy (fallback) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-013 | counterfactual candidate evaluation per fork WorldID | POLICY:World-Scope Model | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-014 | AI-originated plan requests routed through validator (no bypass path) | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -1604,7 +1604,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-EVAL-003 | BenchmarkRunRecord persistence | DATA:BenchmarkRunRecord | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-004 | append-only run status incl. failed/invalid attempts | DATA:BenchmarkRunRecord · DATA:RunDispositionRegister | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-005 | RetryOf + disposition provenance | DATA:RunDispositionRegister | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
-| FR-EVAL-006 | versioned AnalysisPackage (metric calculators, tests, tables, figures) | DATA:AnalysisPackage | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
+| FR-EVAL-006 | versioned AnalysisPackage (metric calculators, tests, tables, figures) | DATA:AnalysisPackage | `packages/analysis-package/src/cap_analysis_package/` | M5/M7 (R1) |
 | FR-EVAL-007 | EvidenceSeal + FinalBenchmarkEvidenceBundle assembly | DATA:FinalBenchmarkEvidenceBundle | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-008 | off-host evidence copy + restore test job | POLICY:BackupPolicy (RC-B) | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-009 | RQ outcome derivation step (SUPPORTED/PARTIAL/NOT/INCONCLUSIVE) from sealed evidence | DATA:AnalysisPackage · DATA:ResearchHypothesis | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
@@ -3898,7 +3898,7 @@ FR-CORE-016:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-016 L169864"}
   DERIVED_FROM: [ITEM-22, ITEM-34, INT-INV-15, EV-INV-06]
   ALLOCATED_TO: [ARCH-CORE-CMD, ARCH-CTR-API, ARCH-CTR-VERSIONING]
-  REALIZED_BY: {surface: "versioned typed command contract surface, including the confirmed quality-excursion producer boundary", deployable: "manufacturing-core", ref: "services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json"}
+  REALIZED_BY: {surface: "versioned typed command and authorized query contract surface, including confirmed quality writes and exact-context RCA operational association lookup", deployable: "manufacturing-core", ref: "services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json"}
   EXPOSED_BY: ["Core Query API", "Core Command Acceptance API"]
   VERIFIED_BY: [TEST-CORE-CONTRACT, TEST-EVT-SCHEMA]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -5708,13 +5708,13 @@ FR-PLAT-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-008 L170086"}
   DERIVED_FROM: [ITEM-53, DR-INV-02, DR-INV-11]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-DATA-PG, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy", deployable: "backup/restore automation", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy", deployable: "backup/restore automation", ref: "tools/backup/cap_backup.py; tools/backup/cap-backup.timer; tools/backup/restore-drill.schema.json"}
   GOVERNED_BY: ["BackupPolicy (RC-A/RC-B)"]
   VERIFIED_BY: [RESTORE-PG-001, RESTORE-HOST-001, INSP-REC-BACKUP]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_backup.py: BackupSet (cap.backup-set/v1) of every platform database (pg_dump under an exported snapshot with its exact row counts) and the RC-B bucket, SHA256SUMS verification, off-host copy to CAP_BACKUP_OFFHOST, RESTORE-PG-001 drill into an isolated container; off-host target and the formal INTEGRATION drill record pending; RESTORE-HOST-001 not executed
 FR-PLAT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-009 L170087"}
   DERIVED_FROM: [ITEM-53, DR-INV-08, DB-INV-13]
@@ -6483,12 +6483,13 @@ NFR-REC-001:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REC-001 L171626"}
   DERIVED_FROM: [ITEM-53, DR-INV-03]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-DATA-PG]
+  REALIZED_BY: {surface: "daily BackupSet timer and recovery-point-age status", deployable: "operator systemd user timer", ref: "tools/backup/cap-backup.timer; tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "recovery point age for canonical Integration mutable data", threshold: "RPO ≤ 24 h", workload: "Integration backup schedule", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, RESTORE-PG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [02-STALE-OD]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [02-STALE-OD]}  # cap-backup.timer runs daily; `cap_backup.py status` measures the newest verified set's age against 24 h; the INTEGRATION measurement record pending
   note: "02 OD-REC-01 still describes this as deferred (GAP-RTM-015)."
 NFR-REC-002:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-002 L171637"}
@@ -6538,13 +6539,14 @@ NFR-REC-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-006 L171696"}
   DERIVED_FROM: [ITEM-53, DR-INV-10, DR-INV-30]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP]
+  REALIZED_BY: {surface: "BackupSet SHA256SUMS and pg_restore archive verification", deployable: "backup/restore automation", ref: "tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "acceptance/DR-critical backup artifacts failing checksum/integrity verification", threshold: "= 0 (100% verified)", workload: "final/DR BackupSets", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, TEST-DATA-CHECKSUM]
   MITIGATES: [DR-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # every payload file and the manifest are in SHA256SUMS; RC-B objects are checked against their recorded SHA-256; verify recomputes all digests and lists every dump with pg_restore; final/DR BackupSets in EVALUATION pending
 NFR-REC-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-007 L171707"}
   DERIVED_FROM: [ITEM-53, DR-INV-30]
@@ -6583,12 +6585,13 @@ NFR-REC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-010 L171742"}
   DERIVED_FROM: [ITEM-53, DR-INV-16]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP]
+  REALIZED_BY: {surface: "cap.restore-drill/v1 record format and validator", deployable: "backup/restore automation", ref: "tools/backup/restore-drill.schema.json; tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "formal restore drills missing backup source/target release/EnvironmentID/timestamps/result", threshold: "= 0", workload: "every formal drill", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, RESTORE-PG-001, RESTORE-HOST-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # drill-pg refuses a record without backup source, target release, EnvironmentID, start/end timestamps or validation result; formal INTEGRATION drills pending
 ```
 
 ### 17.NF NFR-SEC
@@ -6711,13 +6714,14 @@ NFR-SEC-011:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-011 L171891"}
   DERIVED_FROM: [ITEM-41, ITEM-49, SEC-INV-13, CI-INV-14]
   ALLOCATED_TO: [ARCH-PLAT-CICD, ARCH-SEC-SUPPLYCHAIN]
+  REALIZED_BY: {surface: "workflow permission model and untrusted-job isolation check", deployable: "CI (t1-static)", ref: "ci/scripts/check_ci_isolation.py; .github/workflows/release-build.yml"}
   MEASUREMENT: {metric: "privileged credentials / sensitive runners available to untrusted fork/PR jobs", threshold: "= 0", workload: "CI configuration", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-CIISOLATION]
   MITIGATES: [PLAT-R07]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_ci_isolation.py derives every untrusted-reachable job from .github/workflows and refuses write/OIDC scopes, secrets, environments and non-hosted runners for them, plus privileged triggers and run: interpolation; release publish split to a main-only caller; t1-static records cap.ci-isolation-report/v1 with the PR runtime observation; the formal main-run record pending
 NFR-SEC-012:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-012 L171904"}
   DERIVED_FROM: [ITEM-48, SEC-INV-24]

@@ -86,6 +86,8 @@ jobs:
               # WP-VIS-009 Oracle-taint guard: changes run TEST-VIS-ORACLE-NEG over REAL SeaweedFS.
               "services/vision-service/src/vision_service/taint.py",
               "services/vision-service/tests/test_oracle_taint_integration.py",
+              # WP-DR-001 backup round trip and restore drill against the REAL platform.
+              "tools/backup/",
           )
           required = any(
               any(path.startswith(prefix) for prefix in integration_prefixes)
@@ -131,6 +133,16 @@ jobs:
           uv run --project ci --locked python ci/scripts/check_supply_chain.py locks --check
       - name: Known-vulnerability scan with disposition records (WP-CICD-004, NFR-SEC-002)
         run: uv run --project ci --locked python ci/scripts/check_vulnerabilities.py --report ci-vulnerability-scan.json
+      - name: CI isolation for untrusted contributions (WP-CICD-006, NFR-SEC-011)
+        run: uv run --project ci --locked python ci/scripts/check_ci_isolation.py --runtime --report ci-isolation-report.json
+      - name: Upload CI isolation report (TEST-SEC-CIISOLATION)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-isolation-report
+          path: ci-isolation-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -305,6 +317,8 @@ jobs:
         run: |
           uv run --project ci --locked python tools/retention/retention.py check
           uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
+      - name: Backup automation and integrity tests (WP-DR-001)
+        run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m 'not integration' -q -p pytest_quarantine
       - name: Recovery dependency graph and rebuild drill tests (WP-DR-003)
         run: |
           uv run --project ci --locked python tools/recovery/check_recovery_graph.py
@@ -573,6 +587,8 @@ jobs:
         env:
           CAP_ARTIFACT_TEST_DISPOSABLE: "1"
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
+      - name: Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)
+        run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m integration -q -p pytest_quarantine
       - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
         env:
           CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"

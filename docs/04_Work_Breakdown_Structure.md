@@ -253,7 +253,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-PLAT-REPO |
 | Size band (indicative, no hour estimates) | L (≈7–12 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-core/src/manufacturing_core/rca_operational_context.py`; `services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json`; `packages/contracts/registry/core.rca-operational-context.v1.json` |
 
 **Purpose.** Implement the Item 83 trace graph (nodes, controlled relations, applicability) and the CI validation that keeps 03 honest as code lands.
 
@@ -594,6 +594,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - split/merge relation model
 - genealogy/exposure query API (relational, per backfill ADR 12)
 - versioned exact-context RCA operational-association query with explicit not-found, ambiguous, stale and mismatch outcomes
+- registered `core.rca-operational-context.v1` request/result schemas and Core read adapter over persisted QualityExcursion associations
 
 **Major tasks.**
 - implement ReworkDirective execution without overwriting history
@@ -7134,7 +7135,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-RES-ANALYSIS |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/analysis-package/src/cap_analysis_package/`; `packages/analysis-package/tests/` |
 
 **Purpose.** Make every published number regenerable from frozen raw evidence by a versioned analysis package.
 
