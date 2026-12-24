@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import inspect
+from collections.abc import Awaitable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
@@ -27,7 +28,7 @@ class OperationalContextSource(Protocol):
 
     def __call__(
         self, body: Mapping[str, Any], actor: VerifiedActorContext
-    ) -> Mapping[str, Any]: ...
+    ) -> Mapping[str, Any] | Awaitable[Mapping[str, Any]]: ...
 
 
 class WorldKindResolver(Protocol):
@@ -70,7 +71,10 @@ class BoundRcaInvocationHandler:
         ):
             raise ValueError("RCA_INPUT_CONTEXT_INVALID")
 
-        operational = dict(self.resolve_operational_context(body, actor))
+        resolved = self.resolve_operational_context(body, actor)
+        if inspect.isawaitable(resolved):
+            resolved = await resolved
+        operational = dict(resolved)
         if "documentary_context" in operational:
             raise ValueError("RCA_DOCUMENTARY_CONTEXT_IS_SERVER_OWNED")
         if "incident_id" in operational and operational["incident_id"] != incident_id:

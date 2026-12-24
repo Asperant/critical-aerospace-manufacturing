@@ -2726,6 +2726,23 @@
       ]
     },
     {
+      "path": "services/ai-intelligence/tests/test_core_rca_operational_context_http_client.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core RCA operational-context consumer scope, exact context/revision binding and fail-closed response contract; mocked transport, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
