@@ -920,3 +920,127 @@ def test_sliding_window_8k_tpm_and_10_rpm_quota_guard() -> None:
 
     with pytest.raises(ValueError, match="exceeds sliding-window max_tpm"):
         guard.required_wait_seconds(120.0, 8001)
+
+
+def test_provider_gateway_quota_reservation_reconciliation_concurrency_and_daily() -> (
+    None
+):
+    clock_now = 1000.0
+    guard = SlidingWindowQuotaGuard(clock=lambda: clock_now)
+    observed_during_call: list[tuple[int, int]] = []
+    http_calls = 0
+
+    async def handle_ok(_request: httpx.Request) -> httpx.Response:
+        nonlocal http_calls
+        http_calls += 1
+        # During the in-flight HTTP call, pre-request reservation is already active
+        observed_during_call.append(guard.active_usage())
+        await asyncio.sleep(0.01)
+        return httpx.Response(
+            200,
+            json={
+                "model": GROQ_GPT_OSS_120B_MODEL_ID,
+                "system_fingerprint": "fp_quota_1",
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "schema_version": "ai.agent-provider-turn.v1",
+                                    "phase_complete": True,
+                                    "tool_calls": [],
+                                    "phase_output": {
+                                        "status": "OK",
+                                        "summary": "done",
+                                        "evidence_refs": [],
+                                    },
+                                    "final_output": None,
+                                    "requested_outcome": None,
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 50},
+            },
+        )
+
+    provider = compose_groq_free_provider(
+        secret_source=lambda: "gsk_synthetic_test_token_value",
+        model_revision=None,
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle_ok)),
+    )
+    gateway = GatewayAgentProvider(
+        gateway=ProviderGateway(
+            EgressAuditor(clock=lambda: NOW),
+            lambda _a: None,
+            quota_guard=guard,
+        ),
+        llm_provider=provider,
+        behavior_bundle=_bundle(model_revision=None),
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id=GROQ_GPT_OSS_120B_MODEL_ID,
+            source_ref="synthetic:rca-quota-v1",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=lambda _req: 500,
+        invocation_sink=lambda _inv: None,
+    )
+
+    asyncio.run(
+        gateway.generate(
+            _request(),
+            max_output_tokens=1500,
+            remaining_cost=Decimal("0"),
+            cost_unit="USD",
+            timeout_seconds=15.0,
+        )
+    )
+    # In-flight reserved 500 + 1500 = 2000 tokens; post-response reconciled to 100 + 50 = 150
+    assert observed_during_call == [(1, 2000)]
+    assert guard.active_usage() == (1, 150)
+    assert guard.daily_usage() == (1, 150)
+
+    # Concurrent calls: 3 calls each reserving 3500 tokens against 8000 TPM -> 2 succeed, 1 blocked
+    async def run_concurrent():
+        return await asyncio.gather(
+            *(
+                gateway.generate(
+                    _request(),
+                    max_output_tokens=3000,
+                    remaining_cost=Decimal("0"),
+                    cost_unit="USD",
+                    timeout_seconds=15.0,
+                )
+                for _ in range(3)
+            ),
+            return_exceptions=True,
+        )
+
+    results = asyncio.run(run_concurrent())
+    asyncio.run(provider.aclose())
+    errors = [r for r in results if isinstance(r, BaseException)]
+    assert len(errors) == 1
+    assert isinstance(errors[0], ProviderExecutionError)
+    assert errors[0].failure.code.value == "PROVIDER_QUOTA_EXCEEDED"
+    assert http_calls == 3  # 1 initial + 2 concurrent; blocked call never hit HTTP
+
+    # Daily limits (100 RPD and 200K TPD) enforced across >60s spacing
+    rpd_guard = SlidingWindowQuotaGuard(
+        max_rpm=10, max_tpm=8000, max_rpd=100, max_tpd=200_000
+    )
+    for idx in range(100):
+        rpd_guard.record_usage(1000.0 + idx * 70.0, 100)
+    assert rpd_guard.active_usage(1000.0 + 100 * 70.0)[0] == 0  # 60s window clear
+    assert rpd_guard.daily_usage(1000.0 + 100 * 70.0) == (100, 10000)
+    with pytest.raises(RuntimeError, match="PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED"):
+        rpd_guard.reserve(100, now=1000.0 + 100 * 70.0)
+
+    tpd_guard = SlidingWindowQuotaGuard(
+        max_rpm=10, max_tpm=8000, max_rpd=100, max_tpd=200_000
+    )
+    for idx in range(25):
+        tpd_guard.record_usage(1000.0 + idx * 70.0, 8000)
+    assert tpd_guard.daily_usage(1000.0 + 25 * 70.0) == (25, 200_000)
+    with pytest.raises(RuntimeError, match="PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED"):
+        tpd_guard.reserve(1, now=1000.0 + 25 * 70.0)

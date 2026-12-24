@@ -78,12 +78,16 @@ class GatewayAgentProvider(AgentProvider):
         )
         if not isinstance(payload, OutboundPayload):
             raise ValueError("provider payload builder must return OutboundPayload")
+        estimated_total_tokens = self.estimate_input_tokens(request) + max(
+            0, max_output_tokens
+        )
         invocation = await self.gateway.invoke(
             ProviderCallRequest(
                 agent_run_id=request.agent_run_id,
                 task_type=request.task_type,
                 payload=payload,
                 timeout_seconds=timeout_seconds,
+                estimated_tokens=estimated_total_tokens,
             ),
             self.behavior_bundle,
             self.llm_provider,

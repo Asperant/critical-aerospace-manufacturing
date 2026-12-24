@@ -33,6 +33,7 @@ class ProviderCallRequest:
     task_type: str
     payload: OutboundPayload
     timeout_seconds: float
+    estimated_tokens: int | None = None
 
     def __post_init__(self) -> None:
         try:
@@ -50,6 +51,12 @@ class ProviderCallRequest:
             or self.timeout_seconds <= 0
         ):
             raise ValueError("timeout_seconds must be a finite positive budget")
+        if self.estimated_tokens is not None and (
+            isinstance(self.estimated_tokens, bool)
+            or not isinstance(self.estimated_tokens, int)
+            or self.estimated_tokens < 0
+        ):
+            raise ValueError("estimated_tokens must be a non-negative integer")
 
 
 @dataclass(frozen=True)
@@ -192,6 +199,17 @@ class ProviderFailureCode(StrEnum):
     FAILED = "PROVIDER_FAILURE"
     INVALID_RESPONSE = "PROVIDER_INVALID_RESPONSE"
     IDENTITY_MISMATCH = "PROVIDER_IDENTITY_MISMATCH"
+    QUOTA_EXCEEDED = "PROVIDER_QUOTA_EXCEEDED"
+
+
+class ProviderQuotaGuard(Protocol):
+    """Atomic pre-request reservation and post-response usage reconciliation."""
+
+    def reserve(self, estimated_tokens: int) -> object: ...
+
+    def reconcile(self, reservation: object, actual_tokens: int) -> None: ...
+
+    def release(self, reservation: object) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -265,12 +283,14 @@ class ProviderGateway:
         audit_sink: Callable[[EgressAuditRecord], None],
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        quota_guard: ProviderQuotaGuard | None = None,
     ) -> None:
         if not callable(audit_sink):
             raise ValueError("an egress audit sink is required")
         self._auditor = auditor
         self._audit_sink = audit_sink
         self._clock = clock
+        self._quota_guard = quota_guard
 
     def _failure(
         self,
@@ -334,6 +354,25 @@ class ProviderGateway:
         )
         started_at = self._clock()
         _aware_timestamp(started_at, "provider clock")
+        reserved_tokens = (
+            request.estimated_tokens
+            if request.estimated_tokens is not None
+            else max(1, math.ceil(len(request.payload.body_json) / 4))
+        )
+        reservation: object | None = None
+        if self._quota_guard is not None:
+            try:
+                reservation = self._quota_guard.reserve(reserved_tokens)
+            except Exception:
+                raise self._failure(
+                    code=ProviderFailureCode.QUOTA_EXCEEDED,
+                    request=request,
+                    behavior_bundle=behavior_bundle,
+                    identity=identity,
+                    audit=audit,
+                    started_at=started_at,
+                ) from None
+
         provider_task = asyncio.create_task(provider.complete(authorized))
         try:
             completed, _pending = await asyncio.wait(
@@ -342,10 +381,14 @@ class ProviderGateway:
         except asyncio.CancelledError:
             provider_task.cancel()
             await asyncio.gather(provider_task, return_exceptions=True)
+            if self._quota_guard is not None and reservation is not None:
+                self._quota_guard.release(reservation)
             raise
         if not completed:
             provider_task.cancel()
             await asyncio.gather(provider_task, return_exceptions=True)
+            if self._quota_guard is not None and reservation is not None:
+                self._quota_guard.release(reservation)
             raise self._failure(
                 code=ProviderFailureCode.TIMEOUT,
                 request=request,
@@ -357,6 +400,8 @@ class ProviderGateway:
         try:
             response = provider_task.result()
         except asyncio.CancelledError:
+            if self._quota_guard is not None and reservation is not None:
+                self._quota_guard.release(reservation)
             raise self._failure(
                 code=ProviderFailureCode.FAILED,
                 request=request,
@@ -366,6 +411,8 @@ class ProviderGateway:
                 started_at=started_at,
             ) from None
         except Exception:
+            if self._quota_guard is not None and reservation is not None:
+                self._quota_guard.release(reservation)
             # Adapter details can contain response or credential data; expose only a
             # stable code and bound failure context to the caller-owned recorder.
             raise self._failure(
@@ -380,6 +427,8 @@ class ProviderGateway:
         completed_at = self._clock()
         _aware_timestamp(completed_at, "provider clock")
         if not isinstance(response, ProviderResponse):
+            if self._quota_guard is not None and reservation is not None:
+                self._quota_guard.release(reservation)
             raise self._failure(
                 code=ProviderFailureCode.INVALID_RESPONSE,
                 request=request,
@@ -388,6 +437,13 @@ class ProviderGateway:
                 audit=audit,
                 started_at=started_at,
             ) from None
+        if self._quota_guard is not None and reservation is not None:
+            actual_tokens = (
+                response.usage.input_tokens + response.usage.output_tokens
+                if response.usage is not None
+                else reserved_tokens
+            )
+            self._quota_guard.reconcile(reservation, actual_tokens)
         if (
             response.provider_id != identity.provider_id
             or response.model_id != identity.model_id

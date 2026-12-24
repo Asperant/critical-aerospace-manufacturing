@@ -11,7 +11,8 @@ from __future__ import annotations
 import json
 import math
 import os
-from collections import deque
+import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -32,6 +33,9 @@ GROQ_GPT_OSS_120B_MODEL_ID = "openai/gpt-oss-120b"
 GROQ_FREE_RPM = 10
 GROQ_FREE_TPM = 8000
 GROQ_FREE_WINDOW_SECONDS = 60.0
+GROQ_FREE_RPD = 100
+GROQ_FREE_TPD = 200_000
+GROQ_FREE_DAILY_WINDOW_SECONDS = 86400.0
 
 ToolSpecResolver = Callable[[ProviderRequest], Sequence[AuthorizedToolSpec]]
 FinalPhaseChecker = Callable[[ProviderRequest], bool]
@@ -623,67 +627,194 @@ def compose_groq_free_provider(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class QuotaReservation:
+    """Opaque token representing an atomic pre-request quota reservation."""
+
+    reservation_id: int
+
+
 @dataclass(slots=True)
 class SlidingWindowQuotaGuard:
-    """Track 60s sliding-window RPM and TPM usage without exceeding free limits."""
+    """Thread-safe 60s (RPM/TPM) and 24h (RPD/TPD) quota guard with reservation."""
 
     max_rpm: int = GROQ_FREE_RPM
     max_tpm: int = GROQ_FREE_TPM
     window_seconds: float = GROQ_FREE_WINDOW_SECONDS
-    _events: deque[tuple[float, int]] = field(default_factory=deque, init=False)
+    max_rpd: int = GROQ_FREE_RPD
+    max_tpd: int = GROQ_FREE_TPD
+    daily_window_seconds: float = GROQ_FREE_DAILY_WINDOW_SECONDS
+    clock: Callable[[], float] = time.monotonic
+    _events: dict[int, tuple[float, int]] = field(default_factory=dict, init=False)
+    _next_id: int = field(default=0, init=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
 
     def __post_init__(self) -> None:
-        if self.max_rpm <= 0 or self.max_tpm <= 0 or self.window_seconds <= 0:
-            raise ValueError("quota limits and window_seconds must be positive")
+        if (
+            self.max_rpm <= 0
+            or self.max_tpm <= 0
+            or self.window_seconds <= 0
+            or self.max_rpd <= 0
+            or self.max_tpd <= 0
+            or self.daily_window_seconds < self.window_seconds
+        ):
+            raise ValueError("quota limits and windows must be valid positive values")
 
-    def _prune(self, now: float) -> None:
-        cutoff = now - self.window_seconds
-        while self._events and self._events[0][0] <= cutoff:
-            self._events.popleft()
+    def _prune_unlocked(self, now: float) -> None:
+        daily_cutoff = now - self.daily_window_seconds
+        expired = [key for key, (ts, _) in self._events.items() if ts <= daily_cutoff]
+        for key in expired:
+            del self._events[key]
 
-    def active_usage(self, now: float) -> tuple[int, int]:
-        """Return (requests_in_window, tokens_in_window) at timestamp ``now``."""
-        self._prune(now)
-        return len(self._events), sum(tokens for _, tokens in self._events)
+    def _window_events_unlocked(
+        self, now: float, window: float
+    ) -> list[tuple[float, int]]:
+        cutoff = now - window
+        return sorted(
+            ((ts, tokens) for ts, tokens in self._events.values() if ts > cutoff),
+            key=lambda item: item[0],
+        )
 
-    def required_wait_seconds(self, now: float, estimated_tokens: int) -> float:
-        """Return seconds to wait before a call fits inside the sliding window."""
-        if estimated_tokens < 0:
-            raise ValueError("estimated_tokens must be non-negative")
-        if estimated_tokens > self.max_tpm:
+    def active_usage(self, now: float | None = None) -> tuple[int, int]:
+        """Return (requests_in_window, tokens_in_window) for the 60s window."""
+        ts = self.clock() if now is None else now
+        with self._lock:
+            self._prune_unlocked(ts)
+            events = self._window_events_unlocked(ts, self.window_seconds)
+            return len(events), sum(tokens for _, tokens in events)
+
+    def daily_usage(self, now: float | None = None) -> tuple[int, int]:
+        """Return (requests_in_daily_window, tokens_in_daily_window) for 24h."""
+        ts = self.clock() if now is None else now
+        with self._lock:
+            self._prune_unlocked(ts)
+            events = self._window_events_unlocked(ts, self.daily_window_seconds)
+            return len(events), sum(tokens for _, tokens in events)
+
+    def _wait_for_window(
+        self,
+        events: list[tuple[float, int]],
+        now: float,
+        estimated_tokens: int,
+        max_requests: int,
+        max_tokens: int,
+        window: float,
+    ) -> float:
+        if estimated_tokens > max_tokens:
             raise ValueError("single request exceeds sliding-window max_tpm")
-        self._prune(now)
         wait_until = now
-        events = list(self._events)
-        while len(events) >= self.max_rpm:
-            oldest_ts, _ = events.pop(0)
-            wait_until = max(wait_until, oldest_ts + self.window_seconds)
-        while sum(tokens for _, tokens in events) + estimated_tokens > self.max_tpm:
-            oldest_ts, _ = events.pop(0)
-            wait_until = max(wait_until, oldest_ts + self.window_seconds)
+        remaining = list(events)
+        while len(remaining) >= max_requests:
+            oldest_ts, _ = remaining.pop(0)
+            wait_until = max(wait_until, oldest_ts + window)
+        while sum(tokens for _, tokens in remaining) + estimated_tokens > max_tokens:
+            oldest_ts, _ = remaining.pop(0)
+            wait_until = max(wait_until, oldest_ts + window)
         return max(0.0, wait_until - now)
 
+    def required_wait_seconds(self, now: float, estimated_tokens: int) -> float:
+        """Return seconds to wait before a call fits inside both 60s and 24h windows."""
+        if estimated_tokens < 0:
+            raise ValueError("estimated_tokens must be non-negative")
+        with self._lock:
+            self._prune_unlocked(now)
+            short_wait = self._wait_for_window(
+                self._window_events_unlocked(now, self.window_seconds),
+                now,
+                estimated_tokens,
+                self.max_rpm,
+                self.max_tpm,
+                self.window_seconds,
+            )
+            daily_wait = self._wait_for_window(
+                self._window_events_unlocked(now, self.daily_window_seconds),
+                now,
+                estimated_tokens,
+                self.max_rpd,
+                self.max_tpd,
+                self.daily_window_seconds,
+            )
+            return max(short_wait, daily_wait)
+
     def check_available(self, now: float, estimated_tokens: int) -> None:
-        """Fail closed if a request at ``now`` would exceed RPM or TPM."""
+        """Fail closed if a request at ``now`` would exceed RPM/TPM or RPD/TPD."""
         if self.required_wait_seconds(now, estimated_tokens) > 0.0:
             raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
+
+    def reserve(
+        self, estimated_tokens: int, *, now: float | None = None
+    ) -> QuotaReservation:
+        """Atomically reserve request slot and estimated tokens before API call."""
+        if estimated_tokens < 0:
+            raise ValueError("estimated_tokens must be non-negative")
+        ts = self.clock() if now is None else now
+        with self._lock:
+            self._prune_unlocked(ts)
+            short_wait = self._wait_for_window(
+                self._window_events_unlocked(ts, self.window_seconds),
+                ts,
+                estimated_tokens,
+                self.max_rpm,
+                self.max_tpm,
+                self.window_seconds,
+            )
+            daily_wait = self._wait_for_window(
+                self._window_events_unlocked(ts, self.daily_window_seconds),
+                ts,
+                estimated_tokens,
+                self.max_rpd,
+                self.max_tpd,
+                self.daily_window_seconds,
+            )
+            if max(short_wait, daily_wait) > 0.0:
+                raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
+            self._next_id += 1
+            res_id = self._next_id
+            self._events[res_id] = (ts, estimated_tokens)
+            return QuotaReservation(res_id)
+
+    def reconcile(self, reservation: object, actual_tokens: int) -> None:
+        """Replace pre-request token reservation with actual response usage."""
+        if actual_tokens < 0:
+            raise ValueError("actual_tokens must be non-negative")
+        if not isinstance(reservation, QuotaReservation):
+            return
+        with self._lock:
+            entry = self._events.get(reservation.reservation_id)
+            if entry is not None:
+                self._events[reservation.reservation_id] = (entry[0], actual_tokens)
+
+    def release(self, reservation: object) -> None:
+        """Release unused reserved tokens on failed/timed-out request (keeps slot)."""
+        if not isinstance(reservation, QuotaReservation):
+            return
+        with self._lock:
+            entry = self._events.get(reservation.reservation_id)
+            if entry is not None:
+                self._events[reservation.reservation_id] = (entry[0], 0)
 
     def record_usage(self, now: float, total_tokens: int) -> None:
         """Record actual request + token consumption in the sliding window."""
         if total_tokens < 0:
             raise ValueError("total_tokens must be non-negative")
-        self._prune(now)
-        self._events.append((now, total_tokens))
+        with self._lock:
+            self._prune_unlocked(now)
+            self._next_id += 1
+            self._events[self._next_id] = (now, total_tokens)
 
 
 __all__ = [
     "FinalPhaseChecker",
     "GROQ_CHAT_COMPLETIONS_URL",
+    "GROQ_FREE_DAILY_WINDOW_SECONDS",
+    "GROQ_FREE_RPD",
     "GROQ_FREE_RPM",
+    "GROQ_FREE_TPD",
     "GROQ_FREE_TPM",
     "GROQ_FREE_WINDOW_SECONDS",
     "GROQ_GPT_OSS_120B_MODEL_ID",
     "OpenAICompatibleChatPayloadBuilder",
+    "QuotaReservation",
     "SlidingWindowQuotaGuard",
     "ToolSpecResolver",
     "TurnContractPolicy",
