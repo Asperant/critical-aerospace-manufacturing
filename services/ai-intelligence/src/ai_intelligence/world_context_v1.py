@@ -77,22 +77,24 @@ def parse_simulator_world_context_v1(
     if set(value) != expected:
         raise SimulatorWorldContextError("WORLD_CONTEXT_SCHEMA_MISMATCH")
     try:
+        world_id = value["world_id"]
+        world_kind = value["world_kind"]
+        simulation_run_id = value["simulation_run_id"]
+        branch_id = value["branch_id"]
         parent = value["parent_world_id"]
-        if parent is not None and not isinstance(parent, str):
-            raise TypeError
-        fields = (
-            value["world_id"],
-            value["world_kind"],
-            value["simulation_run_id"],
-            value["branch_id"],
-        )
-        if any(not isinstance(item, str) for item in fields):
+        if (
+            not isinstance(world_id, str)
+            or not isinstance(world_kind, str)
+            or not isinstance(simulation_run_id, str)
+            or not isinstance(branch_id, str)
+            or (parent is not None and not isinstance(parent, str))
+        ):
             raise TypeError
         return SimulatorWorldContextV1(
-            world_id=fields[0],
-            world_kind=fields[1],
-            simulation_run_id=fields[2],
-            branch_id=fields[3],
+            world_id=world_id,
+            world_kind=world_kind,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
             parent_world_id=parent,
         )
     except (TypeError, ValueError):
