@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable, Mapping
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -124,6 +126,7 @@ def compose_bound_rca_handler(
         resolve_world_kind=SimulatorWorldKindResolverV1(read_simulator_world_context),
         allowed_tool_ids=RCA_ALLOWED_TOOL_IDS,
         tool_policy_version=RCA_TOOL_POLICY_VERSION,
+        grant_ttl=timedelta(seconds=math.ceil(caller.budget.max_wall_time_seconds)),
     )
 
 

@@ -1113,3 +1113,177 @@ def test_provider_gateway_quota_reservation_reconciliation_concurrency_and_daily
     assert fail_guard.active_usage(5000.0) == (2, 0)
     assert fail_guard.daily_usage(5000.0) == (2, 0)
     asyncio.run(fail_provider.aclose())
+
+
+def test_phase_scoped_documentary_compaction_reduces_six_phase_tokens_safely() -> None:
+    docs = [
+        {
+            "citation_id": f"cit-{i}",
+            "content_sha256": f"{i}" * 64,
+            "content": f"NASA 1974 tool wear acoustic emission data chunk {i} "
+            + ("x" * 2300),
+        }
+        for i in range(5)
+    ]
+    citations = [
+        {
+            "citation_id": d["citation_id"],
+            "corpus_version_id": "cv_1",
+            "document_id": "doc_1",
+            "document_version_id": "dv_1",
+            "chunk_id": f"kc_{i}",
+            "content_sha256": d["content_sha256"],
+            "title": f"Chunk {i}",
+        }
+        for i, d in enumerate(docs)
+    ]
+    input_ctx = {
+        "incident_id": "INC-1",
+        "documentary_context": {
+            "schema": "ai.rca-provider-context.v1",
+            "corpus_version_id": "cv_1",
+            "retrieval_profile_id": "rp_1",
+            "citations": citations,
+            "untrusted_document_data": {
+                "schema": "untrusted-document-data/v1",
+                "instruction_authority": "NONE",
+                "documents": docs,
+            },
+        },
+    }
+    from ai_intelligence.openai_chat_payload import _serialize_request_context
+    from ai_intelligence.rca_composition import rca_task_policy
+
+    schema = rca_task_policy(Path(".")).output_schema
+    per_phase: dict[AgentState, int] = {}
+    for phase in RCA_PHASES:
+        req = ProviderRequest(
+            agent_run_id="00000000-0000-0000-0000-000000000001",
+            task_type="ROOT_CAUSE_ANALYSIS",
+            phase=phase,
+            input_context=input_ctx,
+            prior_phase_artifacts=(),
+            phase_tool_results=(),
+        )
+        per_phase[phase] = estimate_chat_tokens(
+            req,
+            is_final_phase=lambda r: r.phase == RCA_PHASES[-1],
+            final_output_schema=schema,
+            required_tool_phases=frozenset(
+                {AgentState.EVIDENCE_GATHERING, AgentState.COUNTER_EVIDENCE_SEARCH}
+            ),
+        )
+        serialized = _serialize_request_context(req)["input_context"][
+            "documentary_context"
+        ]
+        assert len(serialized["citations"]) == 5
+        assert serialized["untrusted_document_data"]["instruction_authority"] == "NONE"
+        first_doc = serialized["untrusted_document_data"]["documents"][0]
+        assert first_doc["citation_id"] == "cit-0"
+        assert first_doc["content_sha256"] == "0" * 64
+        if phase in {
+            AgentState.EVIDENCE_NORMALIZATION,
+            AgentState.HYPOTHESIS_GENERATION,
+        }:
+            assert len(first_doc["content"]) > 2000
+        else:
+            assert first_doc["full_text_omitted_for_phase"] is True
+            assert len(first_doc["excerpt"]) <= 160
+
+    # Compact phases must stay well under full-text phases and under 8K TPM
+    assert per_phase[AgentState.EVIDENCE_GATHERING] < 1500
+    assert per_phase[AgentState.COUNTER_EVIDENCE_SEARCH] < 1500
+    assert per_phase[AgentState.VERIFICATION] < 1500
+    assert per_phase[AgentState.RECOMMENDATION_GENERATION] < 2500
+    assert sum(per_phase.values()) < 14000
+
+
+def test_sliding_window_quota_guard_persists_across_restarts(tmp_path: Path) -> None:
+    state_file = tmp_path / "quota_state.json"
+    now = 1_700_000_000.0
+    guard_1 = SlidingWindowQuotaGuard(
+        max_rpm=10,
+        max_tpm=8000,
+        max_rpd=100,
+        max_tpd=200_000,
+        clock=lambda: now,
+        state_path=state_file,
+    )
+    res = guard_1.reserve(3000)
+    guard_1.reconcile(res, 2800)
+    guard_1.record_rate_limit(retry_after_seconds=45.0)
+    assert state_file.exists()
+
+    # Simulate process restart 10s later
+    later = now + 10.0
+    guard_2 = SlidingWindowQuotaGuard(
+        max_rpm=10,
+        max_tpm=8000,
+        max_rpd=100,
+        max_tpd=200_000,
+        clock=lambda: later,
+        state_path=state_file,
+    )
+    assert guard_2.active_usage(later) == (1, 2800)
+    assert guard_2.daily_usage(later) == (1, 2800)
+    assert guard_2.required_wait_seconds(later, 1000) >= 34.9
+
+
+def test_http_429_maps_to_provider_quota_exceeded_with_retry_after() -> None:
+    from ai_intelligence.egress import EgressAuditor
+    from ai_intelligence.http_provider import OpenAICompatibleHttpProvider
+    from ai_intelligence.provider import (
+        ProviderFailureCode,
+        ProviderGateway,
+        ProviderQuotaError,
+    )
+
+    guard = SlidingWindowQuotaGuard(
+        max_rpm=10,
+        max_tpm=8000,
+        max_rpd=100,
+        max_tpd=200_000,
+        clock=lambda: 1000.0,
+    )
+    transport = httpx.MockTransport(
+        lambda _req: httpx.Response(
+            429,
+            headers={"Retry-After": "12", "x-ratelimit-remaining-tokens": "0"},
+            json={"error": {"message": "rate limit"}},
+        )
+    )
+    bundle = _bundle()
+    http_provider = OpenAICompatibleHttpProvider(
+        identity=bundle.provider,
+        endpoint="https://api.groq.com/openai/v1/chat/completions",
+        usage_cost=zero_cost_usage,
+        secret_source=lambda: "test-key",
+        _client=httpx.AsyncClient(transport=transport),
+    )
+    gateway = ProviderGateway(EgressAuditor(), lambda _rec: None, quota_guard=guard)
+    agent_provider = GatewayAgentProvider(
+        gateway=gateway,
+        llm_provider=http_provider,
+        behavior_bundle=bundle,
+        build_payload=OpenAICompatibleChatPayloadBuilder(
+            model_id="openai/gpt-oss-120b",
+            source_ref="test",
+            external_processing_permitted=True,
+        ),
+        estimate_tokens=lambda _req: 500,
+        invocation_sink=lambda _inv: None,
+    )
+    with pytest.raises(ProviderQuotaError) as exc_info:
+        asyncio.run(
+            agent_provider.generate(
+                _request(),
+                max_output_tokens=1000,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=15.0,
+            )
+        )
+    assert exc_info.value.failure.code is ProviderFailureCode.QUOTA_EXCEEDED
+    assert exc_info.value.failure.retry_after_seconds == 12.0
+    assert guard.required_wait_seconds(1000.0, 100) >= 12.0
+    asyncio.run(http_provider.aclose())

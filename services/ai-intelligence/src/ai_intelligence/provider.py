@@ -223,6 +223,7 @@ class ProviderInvocationFailure:
     request_sha256: str
     egress_audit: EgressAuditRecord
     code: ProviderFailureCode
+    retry_after_seconds: float | None = None
 
     def __post_init__(self) -> None:
         try:
@@ -270,6 +271,10 @@ class ProviderExecutionError(Exception):
         super().__init__(failure.code.value)
 
 
+class ProviderQuotaError(ProviderExecutionError):
+    """Upstream 429 or local quota guard rejection with retry metadata."""
+
+
 class ProviderBindingError(Exception):
     """A provider cannot be used with the requested behavior identity."""
 
@@ -301,22 +306,25 @@ class ProviderGateway:
         identity: ProviderIdentity,
         audit: EgressAuditRecord,
         started_at: datetime,
+        retry_after_seconds: float | None = None,
     ) -> ProviderExecutionError:
         failed_at = self._clock()
         _aware_timestamp(failed_at, "provider failure clock")
-        return ProviderExecutionError(
-            ProviderInvocationFailure(
-                agent_run_id=request.agent_run_id,
-                task_type=request.task_type,
-                behavior_bundle_version=behavior_bundle.version,
-                requested_provider=identity,
-                started_at=started_at,
-                failed_at=failed_at,
-                request_sha256=request.payload.digest,
-                egress_audit=audit,
-                code=code,
-            )
+        failure = ProviderInvocationFailure(
+            agent_run_id=request.agent_run_id,
+            task_type=request.task_type,
+            behavior_bundle_version=behavior_bundle.version,
+            requested_provider=identity,
+            started_at=started_at,
+            failed_at=failed_at,
+            request_sha256=request.payload.digest,
+            egress_audit=audit,
+            code=code,
+            retry_after_seconds=retry_after_seconds,
         )
+        if code is ProviderFailureCode.QUOTA_EXCEEDED:
+            return ProviderQuotaError(failure)
+        return ProviderExecutionError(failure)
 
     async def invoke(
         self,
@@ -410,9 +418,28 @@ class ProviderGateway:
                 audit=audit,
                 started_at=started_at,
             ) from None
-        except Exception:
+        except Exception as error:
             if self._quota_guard is not None and reservation is not None:
                 self._quota_guard.release(reservation)
+            if getattr(error, "code", None) == "PROVIDER_RATE_LIMITED":
+                raw_retry = getattr(error, "retry_after_seconds", None)
+                retry_after = (
+                    float(raw_retry)
+                    if isinstance(raw_retry, int | float) and raw_retry >= 0
+                    else None
+                )
+                recorder = getattr(self._quota_guard, "record_rate_limit", None)
+                if callable(recorder):
+                    recorder(retry_after)
+                raise self._failure(
+                    code=ProviderFailureCode.QUOTA_EXCEEDED,
+                    request=request,
+                    behavior_bundle=behavior_bundle,
+                    identity=identity,
+                    audit=audit,
+                    started_at=started_at,
+                    retry_after_seconds=retry_after,
+                ) from None
             # Adapter details can contain response or credential data; expose only a
             # stable code and bound failure context to the caller-owned recorder.
             raise self._failure(
