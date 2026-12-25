@@ -750,6 +750,26 @@
       ]
     },
     {
+      "path": "tools/profiles/tests/test_measurement_context.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PERF-001",
+      "families": [
+        "TEST-DATA-REFINTEGRITY"
+      ],
+      "test_ids": [
+        "TEST-PERF-001-001",
+        "TEST-PERF-001-002",
+        "TEST-PERF-001-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"
+        }
+      ]
+    },
+    {
       "path": "tools/retention/tests",
       "owner": "Yavuz",
       "work_package": "WP-OBJ-002",

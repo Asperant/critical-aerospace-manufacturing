@@ -1,0 +1,15 @@
+{
+  "schema": "cap.workload-profile/v1",
+  "id": "SP-STRESS",
+  "status": "CANONICAL",
+  "kind": "SCHEDULER",
+  "canonical_ref": "docs/01 Item 82 \u2014 Scheduler Profiles",
+  "composition": {
+    "eligible_lots_max": 250,
+    "relevant_tools_max": 100,
+    "approximate": true
+  },
+  "purpose": "Stress scheduling decision-window benchmark, not full-world monolithic optimization.",
+  "run_verification": "Each scheduling instance records its eligible-lot and relevant-tool counts; an instance above the bounds is not an instance of this profile.",
+  "scope_note": "Research-scale operational load, not a claim about real manufacturing facility capacity."
+}
