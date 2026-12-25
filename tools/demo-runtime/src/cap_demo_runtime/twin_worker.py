@@ -11,6 +11,7 @@ import httpx
 import nats
 import psycopg
 from cap_event_consumer.consumer import DeliveryContext
+from cap_event_consumer.dead_letter import DeadLetterQueue
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer
 from cap_event_consumer.ledger import ProcessedMessageLedger
 from cap_observability.telemetry import configure
@@ -90,6 +91,26 @@ async def run() -> None:
         expected_world_id=settings.world_id,
         expected_branch_id=settings.branch_id,
         freshness_is_degraded=freshness.is_degraded,
+    )
+    # WP-EVT-004 / FR-EVT-010: a poison or retry-exhausted event is quarantined
+    # (and ACKed only after its row commits) instead of crash-looping the worker
+    # until JetStream stops redelivering it. See `twin-dead-letters`.
+    dead_letters = DeadLetterQueue("twin_consumer")
+    consumer.dead_letters = dead_letters
+
+    def dead_letter_depth(_options: object) -> list[Observation]:
+        try:
+            with connect() as connection:
+                health = dead_letters.health(connection, settings.consumer_scope)
+        except psycopg.Error:
+            return []
+        return [Observation(int(health["depth"]))]  # type: ignore[call-overload]
+
+    metrics.get_meter("digital-twin-service").create_observable_gauge(
+        "twin_dead_letter_depth",
+        callbacks=[dead_letter_depth],
+        unit="{event}",
+        description="Quarantined Twin consumer deliveries awaiting re-drive (alert > 0)",
     )
 
     core_client = httpx.Client(base_url=settings.core_url, timeout=5.0)

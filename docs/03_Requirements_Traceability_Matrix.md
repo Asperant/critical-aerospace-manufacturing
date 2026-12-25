@@ -4348,25 +4348,25 @@ FR-EVT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-EVT-009 L169918"}
   DERIVED_FROM: [ITEM-36, EV-INV-07, EVTINF-INV-11, AUTO-INV-07]
   ALLOCATED_TO: [ARCH-EVT-REPLAY, ARCH-EVT-CONSUMER]
-  REALIZED_BY: {surface: "replay procedure with World/revision/idempotency guards", deployable: "NATS JetStream runtime + consumers", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "replay procedure with World/revision/idempotency guards", deployable: "NATS JetStream runtime + consumers", ref: "packages/event-consumer/src/cap_event_consumer/replay.py; packages/event-consumer/src/cap_event_consumer/consumer.py; docs/runbooks/event-replay-dlq.md"}
   GOVERNED_BY: ["replay runbook"]
   VERIFIED_BY: [TEST-EVT-REPLAY-DLQ, RES-BROKER-001]
   MITIGATES: [ARCH-R08]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # ReplayRun (cap_event_consumer.replay): replay admitted only for a RUNNING run naming the consumer, isolated target and the event's World/branch; per-target ledger scope keeps live ledger untouched and repeated replay duplicate-free; unretained range fails explicitly; allow_replay=False consumers refuse; TEST-EVT-REPLAY-DLQ in CI (real PG + JetStream); RES-BROKER-001 not executed
 FR-EVT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-EVT-010 L169919"}
   DERIVED_FROM: [ITEM-36, ITEM-52, EVTINF-INV-10, SRE-INV-06, RES-INV-05]
   ALLOCATED_TO: [ARCH-EVT-REPLAY, ARCH-OBS-HEALTH]
-  REALIZED_BY: {surface: "poison-message quarantine/DLQ path + alert (policy choice OD-FAIL-01)", deployable: "NATS JetStream runtime + consumers", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "poison-message quarantine/DLQ path + alert (policy choice OD-FAIL-01)", deployable: "NATS JetStream runtime + consumers", ref: "packages/event-consumer/src/cap_event_consumer/dead_letter.py; packages/event-consumer/src/cap_event_consumer/consumer.py; tools/demo-runtime/src/cap_demo_runtime/twin_dead_letters.py; docs/runbooks/event-replay-dlq.md"}
   GOVERNED_BY: ["poison-message disposition (OD-FAIL-01)"]
   VERIFIED_BY: [TEST-EVT-REPLAY-DLQ, RES-DEPFAIL-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # per-consumer dead_letter table: POISON at first delivery, RETRY_EXHAUSTED on the final broker delivery, row committed before ACK (write failure NAKs); ERROR alert log + twin_dead_letter_depth gauge; controlled re-drive keeps event_id; Twin worker wired; Vision consumer opt-in pending; alert notification routing and RES-DEPFAIL-001 not yet executed
 ```
 
 ### 17.FF FR-VIS
