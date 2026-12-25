@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import re
+import time
 from collections.abc import Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -859,7 +860,13 @@ def _rca_app_from_environment(
             model_revision=environ.get("CAP_AI_GROQ_MODEL", "").strip() or None,
             http_client=httpx.AsyncClient(timeout=30.0),
         )
-        quota_guard = SlidingWindowQuotaGuard(max_short_wait_seconds=65.0)
+        quota_state_raw = environ.get("CAP_AI_QUOTA_STATE_FILE", "").strip()
+        quota_state_path = Path(quota_state_raw) if quota_state_raw else None
+        quota_guard = SlidingWindowQuotaGuard(
+            max_short_wait_seconds=65.0,
+            clock=time.time if quota_state_path is not None else time.monotonic,
+            state_path=quota_state_path,
+        )
         auditor = EgressAuditor(known_secrets=(groq_key,))
         audit_logger = logging.getLogger("uvicorn.error")
 
@@ -931,7 +938,13 @@ def _rca_app_from_environment(
                 final_output_schema=task_policy.output_schema,
                 required_tool_phases=task_policy.required_tool_phases,
             ),
-            estimate_tokens=estimate_chat_tokens,
+            estimate_tokens=lambda req: estimate_chat_tokens(
+                req,
+                resolve_tools=_resolve_phase_tools,
+                is_final_phase=lambda r: r.phase == task_policy.phases[-1],
+                final_output_schema=task_policy.output_schema,
+                required_tool_phases=task_policy.required_tool_phases,
+            ),
             invocation_sink=_log_provider_audit,
             max_turn_output_tokens=1000,
         )

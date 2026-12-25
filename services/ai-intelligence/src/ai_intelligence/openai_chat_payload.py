@@ -18,6 +18,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -436,12 +437,66 @@ def zero_cost_usage(input_tokens: int, output_tokens: int) -> Decimal:
     return Decimal("0")
 
 
+_FULL_DOCUMENT_TEXT_PHASES = frozenset(
+    {AgentState.EVIDENCE_NORMALIZATION, AgentState.HYPOTHESIS_GENERATION}
+)
+
+
+def _compact_documentary_context_for_phase(
+    doc_ctx: Mapping[str, Any], phase: AgentState
+) -> dict[str, Any]:
+    """Project documentary context per phase without weakening citation or egress rules."""
+    if doc_ctx.get("schema") != "ai.rca-provider-context.v1":
+        return dict(doc_ctx)
+    if phase in _FULL_DOCUMENT_TEXT_PHASES:
+        return dict(doc_ctx)
+    raw_untrusted = doc_ctx.get("untrusted_document_data")
+    compacted_untrusted: Any = raw_untrusted
+    if isinstance(raw_untrusted, Mapping):
+        raw_docs = raw_untrusted.get("documents")
+        compacted_docs: list[dict[str, Any]] = []
+        if isinstance(raw_docs, Sequence) and not isinstance(raw_docs, str | bytes):
+            for doc in raw_docs:
+                if not isinstance(doc, Mapping):
+                    continue
+                raw_text = doc.get("content")
+                if raw_text is None:
+                    raw_text = doc.get("text")
+                excerpt = str(raw_text or "")[:160]
+                compacted_docs.append(
+                    {
+                        "citation_id": doc.get("citation_id"),
+                        "content_sha256": doc.get("content_sha256"),
+                        "excerpt": excerpt,
+                        "full_text_omitted_for_phase": True,
+                    }
+                )
+        compacted_untrusted = {
+            "schema": raw_untrusted.get("schema", "untrusted-document-data/v1"),
+            "instruction_authority": raw_untrusted.get("instruction_authority", "NONE"),
+            "documents": compacted_docs,
+        }
+    return {
+        "schema": doc_ctx["schema"],
+        "corpus_version_id": doc_ctx.get("corpus_version_id"),
+        "retrieval_profile_id": doc_ctx.get("retrieval_profile_id"),
+        "citations": doc_ctx.get("citations", []),
+        "untrusted_document_data": compacted_untrusted,
+    }
+
+
 def _serialize_request_context(request: ProviderRequest) -> dict[str, Any]:
+    input_ctx = dict(request.input_context)
+    raw_doc_ctx = input_ctx.get("documentary_context")
+    if isinstance(raw_doc_ctx, Mapping):
+        input_ctx["documentary_context"] = _compact_documentary_context_for_phase(
+            raw_doc_ctx, request.phase
+        )
     return {
         "agent_run_id": request.agent_run_id,
         "task_type": request.task_type,
         "phase": request.phase.value,
-        "input_context": dict(request.input_context),
+        "input_context": input_ctx,
         "prior_phase_artifacts": [
             {"phase": item.phase.value, "value": dict(item.value)}
             for item in request.prior_phase_artifacts
@@ -465,7 +520,7 @@ def estimate_chat_tokens(
     final_output_schema: Mapping[str, Any] | None = None,
     required_tool_phases: frozenset[AgentState] = frozenset(),
 ) -> int:
-    """Conservative deterministic token estimate (~4 chars/token + system prompt)."""
+    """Conservative deterministic token estimate (~4 chars/token + prompt + schema)."""
     tools = resolve_tools(request) if resolve_tools is not None else ()
     final_phase = is_final_phase(request) if is_final_phase is not None else False
     policy = resolve_turn_contract_policy(
@@ -476,13 +531,25 @@ def estimate_chat_tokens(
         required_tool_phases=required_tool_phases,
     )
     system_prompt = render_system_prompt(policy)
+    response_format_json = json.dumps(
+        agent_provider_turn_response_format(
+            policy.tools,
+            is_final_phase=policy.is_final_phase,
+            final_output_schema=policy.final_output_schema,
+            turn_mode=policy.turn_mode,
+        ),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
     serialized = json.dumps(
         _serialize_request_context(request),
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
     )
-    return max(1, math.ceil((len(system_prompt) + len(serialized)) / 4))
+    total_chars = len(system_prompt) + len(response_format_json) + len(serialized)
+    return max(1, math.ceil(total_chars / 4))
 
 
 @dataclass(frozen=True, slots=True)
@@ -647,8 +714,10 @@ class SlidingWindowQuotaGuard:
     max_short_wait_seconds: float = 0.0
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
+    state_path: Path | None = None
     _events: dict[int, tuple[float, int]] = field(default_factory=dict, init=False)
     _next_id: int = field(default=0, init=False)
+    _blocked_until: float = field(default=0.0, init=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
 
     def __post_init__(self) -> None:
@@ -661,6 +730,57 @@ class SlidingWindowQuotaGuard:
             or self.daily_window_seconds < self.window_seconds
         ):
             raise ValueError("quota limits and windows must be valid positive values")
+        if self.state_path is not None:
+            self._load_state_unlocked(self.clock())
+
+    def _load_state_unlocked(self, now: float) -> None:
+        if self.state_path is None or not self.state_path.exists():
+            return
+        try:
+            raw = json.loads(self.state_path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        if not isinstance(raw, Mapping):
+            return
+        daily_cutoff = now - self.daily_window_seconds
+        for item in raw.get("events", ()):
+            if (
+                isinstance(item, list)
+                and len(item) == 2
+                and isinstance(item[0], int | float)
+                and isinstance(item[1], int)
+                and not isinstance(item[1], bool)
+                and item[1] >= 0
+                and daily_cutoff < float(item[0]) <= now + 5.0
+            ):
+                self._next_id += 1
+                self._events[self._next_id] = (float(item[0]), item[1])
+        blocked = raw.get("blocked_until")
+        if isinstance(blocked, int | float) and float(blocked) > now:
+            self._blocked_until = min(float(blocked), now + self.daily_window_seconds)
+
+    def _persist_unlocked(self, now: float) -> None:
+        if self.state_path is None:
+            return
+        self._prune_unlocked(now)
+        payload = {
+            "version": 1,
+            "events": [
+                [ts, tokens]
+                for ts, tokens in sorted(
+                    self._events.values(), key=lambda item: item[0]
+                )
+            ],
+            "blocked_until": self._blocked_until if self._blocked_until > now else 0.0,
+        }
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = self.state_path.with_suffix(
+            f"{self.state_path.suffix}.tmp.{os.getpid()}"
+        )
+        tmp_path.write_text(
+            json.dumps(payload, separators=(",", ":")), encoding="utf-8"
+        )
+        os.replace(tmp_path, self.state_path)
 
     def _prune_unlocked(self, now: float) -> None:
         daily_cutoff = now - self.daily_window_seconds
@@ -736,7 +856,8 @@ class SlidingWindowQuotaGuard:
                 self.max_tpd,
                 self.daily_window_seconds,
             )
-            return max(short_wait, daily_wait)
+            blocked_wait = max(0.0, self._blocked_until - now)
+            return max(short_wait, daily_wait, blocked_wait)
 
     def check_available(self, now: float, estimated_tokens: int) -> None:
         """Fail closed if a request at ``now`` would exceed RPM/TPM or RPD/TPD."""
@@ -771,18 +892,21 @@ class SlidingWindowQuotaGuard:
                 )
                 if daily_wait > 0.0:
                     raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
-                if short_wait <= 0.0:
+                blocked_wait = max(0.0, self._blocked_until - ts)
+                effective_short_wait = max(short_wait, blocked_wait)
+                if effective_short_wait <= 0.0:
                     self._next_id += 1
                     res_id = self._next_id
                     self._events[res_id] = (ts, estimated_tokens)
+                    self._persist_unlocked(ts)
                     return QuotaReservation(res_id)
                 if (
                     now is not None
                     or estimated_tokens > self.max_tpm
-                    or short_wait > self.max_short_wait_seconds
+                    or effective_short_wait > self.max_short_wait_seconds
                 ):
                     raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
-            self.sleep(short_wait + 1.0)
+            self.sleep(effective_short_wait + 1.0)
 
     def reconcile(self, reservation: object, actual_tokens: int) -> None:
         """Replace pre-request token reservation with actual response usage."""
@@ -793,10 +917,9 @@ class SlidingWindowQuotaGuard:
         with self._lock:
             entry = self._events.get(reservation.reservation_id)
             if entry is not None:
-                self._events[reservation.reservation_id] = (
-                    max(entry[0], self.clock()),
-                    actual_tokens,
-                )
+                now = max(entry[0], self.clock())
+                self._events[reservation.reservation_id] = (now, actual_tokens)
+                self._persist_unlocked(now)
 
     def release(self, reservation: object) -> None:
         """Release unused reserved tokens on failed/timed-out request (keeps slot)."""
@@ -806,6 +929,20 @@ class SlidingWindowQuotaGuard:
             entry = self._events.get(reservation.reservation_id)
             if entry is not None:
                 self._events[reservation.reservation_id] = (entry[0], 0)
+                self._persist_unlocked(max(entry[0], self.clock()))
+
+    def record_rate_limit(
+        self, retry_after_seconds: float | None = None, *, now: float | None = None
+    ) -> None:
+        """Record an upstream 429 rate-limit backoff window."""
+        ts = self.clock() if now is None else now
+        backoff = (
+            self.window_seconds if retry_after_seconds is None else retry_after_seconds
+        )
+        bounded = min(max(float(backoff), 1.0), self.daily_window_seconds)
+        with self._lock:
+            self._blocked_until = max(self._blocked_until, ts + bounded)
+            self._persist_unlocked(ts)
 
     def record_usage(self, now: float, total_tokens: int) -> None:
         """Record actual request + token consumption in the sliding window."""
@@ -815,6 +952,7 @@ class SlidingWindowQuotaGuard:
             self._prune_unlocked(now)
             self._next_id += 1
             self._events[self._next_id] = (now, total_tokens)
+            self._persist_unlocked(now)
 
 
 __all__ = [

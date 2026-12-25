@@ -24,6 +24,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 
 from .baseline import DeterministicTriageBaseline, TriageRequest
+from .provider import ProviderExecutionError, ProviderFailureCode
 from .tool_registry import (
     ToolContext,
     ToolDispatchError,
@@ -720,6 +721,16 @@ class DeterministicOrchestrator:
             )
             failure_code = error.code
             output = None
+        except ProviderExecutionError as error:
+            if error.failure.code is ProviderFailureCode.QUOTA_EXCEEDED:
+                machine.terminate(AgentState.BUDGET_EXCEEDED)
+                outcome = TerminalOutcome.BUDGET_EXCEEDED
+                failure_code = "PROVIDER_QUOTA_EXCEEDED"
+            else:
+                machine.terminate(AgentState.FAILED)
+                outcome = TerminalOutcome.FAILED
+                failure_code = error.failure.code.value
+            output = None
         except Exception as error:
             logging.getLogger("uvicorn.error").warning(
                 "orchestrator_failed run_id=%s error_type=%s code=%s detail=%s",
@@ -812,6 +823,16 @@ class DeterministicOrchestrator:
                 else TerminalOutcome.FAILED
             )
             failure_code = error.code
+            output = None
+        except ProviderExecutionError as error:
+            if error.failure.code is ProviderFailureCode.QUOTA_EXCEEDED:
+                machine.terminate(AgentState.BUDGET_EXCEEDED)
+                outcome = TerminalOutcome.BUDGET_EXCEEDED
+                failure_code = "PROVIDER_QUOTA_EXCEEDED"
+            else:
+                machine.terminate(AgentState.FAILED)
+                outcome = TerminalOutcome.FAILED
+                failure_code = error.failure.code.value
             output = None
         except Exception as error:
             logging.getLogger("uvicorn.error").warning(

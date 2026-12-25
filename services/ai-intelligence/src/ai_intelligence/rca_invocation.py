@@ -45,6 +45,7 @@ class BoundRcaInvocationHandler:
     resolve_world_kind: WorldKindResolver
     allowed_tool_ids: frozenset[str]
     tool_policy_version: str = "rca-run-tool-policy-v2"
+    grant_ttl: timedelta = timedelta(minutes=7)
 
     async def execute(
         self,
@@ -105,10 +106,12 @@ class BoundRcaInvocationHandler:
             ),
             input_context=operational,
         )
+        if self.grant_ttl <= timedelta(0):
+            raise ValueError("RCA_GRANT_TTL_INVALID")
         grant = self.grant_broker.issue(
             policy_version=self.tool_policy_version,
             context=request.tool_context,
-            expires_at=datetime.now(UTC) + timedelta(minutes=8),
+            expires_at=datetime.now(UTC) + self.grant_ttl,
         )
         with self.grant_broker.bind(grant):
             return await self.caller.execute(

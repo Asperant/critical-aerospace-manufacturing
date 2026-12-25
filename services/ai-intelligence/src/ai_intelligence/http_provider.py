@@ -43,6 +43,87 @@ class HttpProviderError(RuntimeError):
         super().__init__(code)
 
 
+class HttpQuotaExceededError(HttpProviderError):
+    """Provider HTTP 429 rate-limit/quota failure with sanitized retry metadata."""
+
+    def __init__(
+        self,
+        code: str = "PROVIDER_RATE_LIMITED",
+        *,
+        retry_after_seconds: float | None = None,
+        rate_limit_remaining: int | None = None,
+        rate_limit_reset_seconds: float | None = None,
+    ) -> None:
+        self.retry_after_seconds = retry_after_seconds
+        self.rate_limit_remaining = rate_limit_remaining
+        self.rate_limit_reset_seconds = rate_limit_reset_seconds
+        super().__init__(code)
+
+
+def _parse_duration_seconds(raw: str | None) -> float | None:
+    if not raw or not isinstance(raw, str):
+        return None
+    text = raw.strip().lower()
+    if not text:
+        return None
+    try:
+        val = float(text)
+        return val if val >= 0 else None
+    except ValueError:
+        pass
+    total = 0.0
+    num = ""
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch.isdigit() or ch == ".":
+            num += ch
+            i += 1
+            continue
+        if not num:
+            return None
+        val = float(num)
+        num = ""
+        if text.startswith("ms", i):
+            total += val / 1000.0
+            i += 2
+        elif ch == "h":
+            total += val * 3600.0
+            i += 1
+        elif ch == "m":
+            total += val * 60.0
+            i += 1
+        elif ch == "s":
+            total += val
+            i += 1
+        else:
+            return None
+    if num:
+        total += float(num)
+    return total if total >= 0 else None
+
+
+def _parse_rate_limit_headers(
+    headers: httpx.Headers,
+) -> tuple[float | None, int | None, float | None]:
+    retry_after = _parse_duration_seconds(headers.get("retry-after"))
+    reset_tokens = _parse_duration_seconds(headers.get("x-ratelimit-reset-tokens"))
+    reset_requests = _parse_duration_seconds(headers.get("x-ratelimit-reset-requests"))
+    reset_candidates = [v for v in (reset_tokens, reset_requests) if v is not None]
+    reset_seconds = max(reset_candidates) if reset_candidates else None
+    remaining: int | None = None
+    for key in ("x-ratelimit-remaining-tokens", "x-ratelimit-remaining-requests"):
+        raw_rem = headers.get(key)
+        if raw_rem is not None:
+            try:
+                parsed = int(raw_rem.strip())
+                remaining = parsed if remaining is None else min(remaining, parsed)
+            except ValueError:
+                pass
+    effective_retry = retry_after if retry_after is not None else reset_seconds
+    return effective_retry, remaining, reset_seconds
+
+
 @dataclass(frozen=True, slots=True)
 class OpenAICompatibleHttpProvider:
     """Transport to an explicitly configured Chat Completions compatible API.
@@ -134,7 +215,15 @@ class OpenAICompatibleHttpProvider:
         if response.status_code in {401, 403}:
             raise HttpProviderError("PROVIDER_AUTHORIZATION_FAILED")
         if response.status_code == 429:
-            raise HttpProviderError("PROVIDER_RATE_LIMITED")
+            retry_after, remaining, reset_seconds = _parse_rate_limit_headers(
+                response.headers
+            )
+            raise HttpQuotaExceededError(
+                "PROVIDER_RATE_LIMITED",
+                retry_after_seconds=retry_after,
+                rate_limit_remaining=remaining,
+                rate_limit_reset_seconds=reset_seconds,
+            )
         if response.status_code < 200 or response.status_code >= 300:
             raise HttpProviderError("PROVIDER_HTTP_FAILURE")
         try:
@@ -206,6 +295,7 @@ def _parse_response(
 
 __all__ = [
     "HttpProviderError",
+    "HttpQuotaExceededError",
     "OpenAICompatibleHttpProvider",
     "SecretValueSource",
     "UsageCostSource",
