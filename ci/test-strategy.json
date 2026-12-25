@@ -604,6 +604,33 @@
       ]
     },
     {
+      "path": "ci/integration/test_av_scenarios.py",
+      "owner": "Yavuz",
+      "work_package": "WP-TEST-004",
+      "families": [
+        "AV-SCEN-05",
+        "AV-SCEN-06",
+        "AV-SCEN-07",
+        "RES-DUP-001",
+        "RES-WORKER-001",
+        "RES-BROKER-001",
+        "TEST-EVT-CONSUMER-IDEMP"
+      ],
+      "family_note": "CI-scale drills on disposable PostgreSQL/NATS with correctness-counter reports; the 5-minute NFR-REL-006 outage is judged only with CAP_SCENARIO_BROKER_OUTAGE_S>=300 under a bound WorkloadProfile, otherwise NOT_JUDGED",
+      "test_ids": [
+        "TEST-TEST-004-001",
+        "TEST-TEST-004-002",
+        "TEST-TEST-004-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "packages/observability/tests",
       "owner": "Yavuz",
       "work_package": "WP-OBS-001",

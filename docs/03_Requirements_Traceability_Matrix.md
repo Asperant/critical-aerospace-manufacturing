@@ -6429,7 +6429,7 @@ NFR-REL-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # ci/integration/test_av_scenarios.py AV-SCEN-07 driver: stops the disposable broker while Core keeps committing, drains via the real OutboxRelay and Twin consumer and counts committed vs applied effects; CAP_SCENARIO_BROKER_OUTAGE_S>=300 with a bound WorkloadProfile is required for a verdict (CI runs report NOT_JUDGED); WP-NORMAL 5-min run pending
   note: "Item 83 example allocation: NATS + Outbox/Consumers + Platform."
 NFR-REL-007:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REL-007 L171566"}
