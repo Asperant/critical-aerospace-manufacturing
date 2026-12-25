@@ -644,7 +644,9 @@ class SlidingWindowQuotaGuard:
     max_rpd: int = GROQ_FREE_RPD
     max_tpd: int = GROQ_FREE_TPD
     daily_window_seconds: float = GROQ_FREE_DAILY_WINDOW_SECONDS
+    max_short_wait_seconds: float = 0.0
     clock: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
     _events: dict[int, tuple[float, int]] = field(default_factory=dict, init=False)
     _next_id: int = field(default=0, init=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
@@ -747,31 +749,40 @@ class SlidingWindowQuotaGuard:
         """Atomically reserve request slot and estimated tokens before API call."""
         if estimated_tokens < 0:
             raise ValueError("estimated_tokens must be non-negative")
-        ts = self.clock() if now is None else now
-        with self._lock:
-            self._prune_unlocked(ts)
-            short_wait = self._wait_for_window(
-                self._window_events_unlocked(ts, self.window_seconds),
-                ts,
-                estimated_tokens,
-                self.max_rpm,
-                self.max_tpm,
-                self.window_seconds,
-            )
-            daily_wait = self._wait_for_window(
-                self._window_events_unlocked(ts, self.daily_window_seconds),
-                ts,
-                estimated_tokens,
-                self.max_rpd,
-                self.max_tpd,
-                self.daily_window_seconds,
-            )
-            if max(short_wait, daily_wait) > 0.0:
-                raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
-            self._next_id += 1
-            res_id = self._next_id
-            self._events[res_id] = (ts, estimated_tokens)
-            return QuotaReservation(res_id)
+        while True:
+            ts = self.clock() if now is None else now
+            with self._lock:
+                self._prune_unlocked(ts)
+                short_wait = self._wait_for_window(
+                    self._window_events_unlocked(ts, self.window_seconds),
+                    ts,
+                    estimated_tokens,
+                    self.max_rpm,
+                    self.max_tpm,
+                    self.window_seconds,
+                )
+                daily_wait = self._wait_for_window(
+                    self._window_events_unlocked(ts, self.daily_window_seconds),
+                    ts,
+                    estimated_tokens,
+                    self.max_rpd,
+                    self.max_tpd,
+                    self.daily_window_seconds,
+                )
+                if daily_wait > 0.0:
+                    raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
+                if short_wait <= 0.0:
+                    self._next_id += 1
+                    res_id = self._next_id
+                    self._events[res_id] = (ts, estimated_tokens)
+                    return QuotaReservation(res_id)
+                if (
+                    now is not None
+                    or estimated_tokens > self.max_tpm
+                    or short_wait > self.max_short_wait_seconds
+                ):
+                    raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
+            self.sleep(short_wait + 0.05)
 
     def reconcile(self, reservation: object, actual_tokens: int) -> None:
         """Replace pre-request token reservation with actual response usage."""
