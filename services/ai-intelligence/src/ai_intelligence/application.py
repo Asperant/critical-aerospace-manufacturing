@@ -775,7 +775,7 @@ def _required_env(environ: Mapping[str, str], name: str) -> str:
 
 def _rca_budget() -> AgentBudgetProfile:
     return AgentBudgetProfile(
-        max_wall_time_seconds=120,
+        max_wall_time_seconds=240,
         max_llm_calls=12,
         max_tool_calls=8,
         max_calls_per_tool=4,
@@ -859,7 +859,7 @@ def _rca_app_from_environment(
             model_revision=environ.get("CAP_AI_GROQ_MODEL", "").strip() or None,
             http_client=httpx.AsyncClient(timeout=30.0),
         )
-        quota_guard = SlidingWindowQuotaGuard()
+        quota_guard = SlidingWindowQuotaGuard(max_short_wait_seconds=65.0)
         auditor = EgressAuditor(known_secrets=(groq_key,))
         audit_logger = logging.getLogger("ai_intelligence.audit")
 
@@ -939,6 +939,7 @@ def _rca_app_from_environment(
             ),
             estimate_tokens=estimate_chat_tokens,
             invocation_sink=lambda _rec: None,
+            max_turn_output_tokens=1500,
         )
     elif provider_kind == "test-double":
         provider = _NoProvider()

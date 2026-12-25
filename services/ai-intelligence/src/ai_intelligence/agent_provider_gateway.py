@@ -50,6 +50,7 @@ class GatewayAgentProvider(AgentProvider):
     build_payload: PayloadBuilder
     estimate_tokens: TokenEstimator
     invocation_sink: InvocationSink
+    max_turn_output_tokens: int | None = None
 
     def __post_init__(self) -> None:
         for name in ("build_payload", "estimate_tokens", "invocation_sink"):
@@ -73,13 +74,18 @@ class GatewayAgentProvider(AgentProvider):
         cost_unit: str,
         timeout_seconds: float,
     ) -> ProviderTurn:
+        turn_output_tokens = (
+            min(max_output_tokens, self.max_turn_output_tokens)
+            if self.max_turn_output_tokens is not None
+            else max_output_tokens
+        )
         payload = self.build_payload(
-            request, max_output_tokens, remaining_cost, cost_unit
+            request, turn_output_tokens, remaining_cost, cost_unit
         )
         if not isinstance(payload, OutboundPayload):
             raise ValueError("provider payload builder must return OutboundPayload")
         estimated_total_tokens = self.estimate_input_tokens(request) + max(
-            0, max_output_tokens
+            0, turn_output_tokens
         )
         invocation = await self.gateway.invoke(
             ProviderCallRequest(
