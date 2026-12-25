@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 25f55cef83ec6d82c1d5772888f0277d15c069ca86950b82e97cd588f9c48d51
+  sha256: cb8ff6bddda0eb308ce59da4e0cad11e7ec59d77a34417983ae497be9f7c8e47
 requirements:
   FR-GOV-001:
     meta:
@@ -3310,7 +3310,7 @@ requirements:
     realization:
       surface: ExperimentRun manifest binding + runner CLI
       deployable: experiment runner — GAP-RTM-002
-      ref: tools/research_governance/experiment_runner.py; tools/research_governance/schemas/run-manifest.v1.schema.json
+      ref: tools/research_governance/experiment_runner.py; tools/research_governance/reproduction.py; tools/research_governance/schemas/run-manifest.v1.schema.json
   FR-EVAL-002:
     meta:
       class: R1
@@ -8383,6 +8383,7 @@ edges:
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-EXPERIMENT", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-EVIDENCE", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
+- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/reproduction.py", "applicability": "RECORDED"}
 - {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/schemas/run-manifest.v1.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "ExperimentDefinition", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "SeedSet", "applicability": "PLANNED"}
