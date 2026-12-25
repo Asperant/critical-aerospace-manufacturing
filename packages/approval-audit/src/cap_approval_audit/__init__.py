@@ -7,6 +7,15 @@ from cap_approval_audit.application import (
     build_decision_record,
     create_approval_snapshot,
 )
+from cap_approval_audit.break_glass import (
+    BreakGlassError,
+    BreakGlassGrant,
+    BreakGlassReason,
+    BreakGlassReview,
+    BreakGlassUse,
+    BreakGlassUsedRecord,
+    PostgresBreakGlassStore,
+)
 from cap_approval_audit.postgres import (
     ApprovalConnection,
     approval_connection,
@@ -44,6 +53,13 @@ from cap_approval_audit.verification import (
 )
 
 __all__ = [
+    "BreakGlassError",
+    "BreakGlassGrant",
+    "BreakGlassReason",
+    "BreakGlassReview",
+    "BreakGlassUse",
+    "BreakGlassUsedRecord",
+    "PostgresBreakGlassStore",
     "ActionOutcome",
     "ApprovalApplicationError",
     "ActorContext",
