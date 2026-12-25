@@ -16,15 +16,22 @@ publishable Git history). Two kinds of finding:
 
 No matched value is printed. Exit status is 1 when any finding remains.
 
+WP-OBS-005 adds ``--path`` for logs, diagnostic bundles and evidence directories
+before they are sealed or shared: regular files, ``.gz`` files and tar archives
+(plain or gzip) are read in full; anything unreadable fails closed (exit 2).
+
 Usage::
 
-    secret_scan.py [--history] [--tree] [--image REF ...] [--known-values FILE]
+    secret_scan.py [--history] [--tree] [--image REF ...] [--path P ...]
+                   [--known-values FILE]
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import io
 import json
 import math
 import re
@@ -327,6 +334,61 @@ def image_files(reference: str) -> Iterator[tuple[str, bytes]]:
         yield from archive_files(saved, reference)
 
 
+PATH_MAX_BYTES = 256 * 1024 * 1024
+
+
+def _read_limited(handle: IO[bytes] | gzip.GzipFile, location: str) -> bytes:
+    data = handle.read(PATH_MAX_BYTES + 1)
+    if len(data) > PATH_MAX_BYTES:
+        raise UnscannableLayer(f"{location}: larger than {PATH_MAX_BYTES} bytes")
+    return data
+
+
+def _path_file(path: Path, location: str) -> Iterator[tuple[str, bytes]]:
+    with path.open("rb") as handle:
+        head = handle.read(512)
+        handle.seek(0)
+        if head.startswith(GZIP_MAGIC):
+            with gzip.open(handle) as inner:
+                data = _read_limited(inner, location)
+            if len(data) >= 512 and data[257:262] == b"ustar":
+                with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
+                    yield from _tar_members(archive, f"{location}!")
+            else:
+                yield location, data
+            return
+        if len(head) == 512 and head[257:262] == b"ustar":
+            with tarfile.open(fileobj=handle, mode="r:") as archive:
+                yield from _tar_members(archive, f"{location}!")
+            return
+        if head.startswith(ZSTD_MAGIC):
+            raise UnscannableLayer(f"{location}: zstd-compressed")
+        yield location, _read_limited(handle, location)
+
+
+def _tar_members(archive: tarfile.TarFile, prefix: str) -> Iterator[tuple[str, bytes]]:
+    for member in archive:
+        if not member.isfile():
+            continue
+        handle = archive.extractfile(member)
+        if handle is not None:
+            yield f"{prefix}{member.name}", _read_limited(handle, prefix + member.name)
+
+
+def path_files(paths: Iterable[Path]) -> Iterator[tuple[str, bytes]]:
+    """Every file under the given files/directories, archives expanded."""
+    for path in paths:
+        if not path.exists():
+            raise UnscannableLayer(f"{path}: does not exist")
+        files = (
+            sorted(p for p in path.rglob("*") if p.is_file())
+            if path.is_dir()
+            else [path]
+        )
+        for file in files:
+            yield from _path_file(file, str(file))
+
+
 def scan(
     sources: Iterable[tuple[str, bytes]],
     *,
@@ -356,14 +418,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--tree", action="store_true", help="tracked + untracked files")
     parser.add_argument("--image", action="append", default=[], help="local image ref")
+    parser.add_argument(
+        "--path",
+        action="append",
+        default=[],
+        type=Path,
+        help="log/bundle/evidence file or directory (archives expanded)",
+    )
     parser.add_argument("--known-values", type=Path, help="KEY=VALUE live secrets file")
     parser.add_argument(
         "--no-patterns", action="store_true", help="only search the known values"
     )
     parser.add_argument("--json", type=Path, help="write a redacted summary here")
     args = parser.parse_args(argv)
-    if not (args.history or args.tree or args.image):
-        parser.error("choose at least one of --history, --tree, --image")
+    if not (args.history or args.tree or args.image or args.path):
+        parser.error("choose at least one of --history, --tree, --image, --path")
     root: Path = args.root.resolve()
     known = load_known_values(args.known_values) if args.known_values else {}
     allowlist = load_allowlist(root)
@@ -381,12 +450,19 @@ def main(argv: list[str] | None = None) -> int:
         targets.append(("tree", tree_files(root)))
     for reference in args.image:
         targets.append((f"image:{reference}", image_files(reference)))
+    if args.path:
+        targets.append(("path", path_files(args.path)))
     for name, source in targets:
         try:
             findings, scanned = scan(
                 source, patterns=not args.no_patterns, known=known, allowlist=allowlist
             )
-        except (UnscannableLayer, subprocess.CalledProcessError) as error:
+        except (
+            UnscannableLayer,
+            subprocess.CalledProcessError,
+            OSError,
+            tarfile.TarError,
+        ) as error:
             print(f"secret-scan {name}: UNSCANNABLE ({error})", file=sys.stderr)
             return 2
         failures.extend(findings)

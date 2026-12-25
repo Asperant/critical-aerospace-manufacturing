@@ -235,3 +235,46 @@ def test_an_unreadable_layer_fails_closed() -> None:
 
 def test_the_current_tree_has_no_unreviewed_secret_shapes() -> None:
     assert main(["--root", str(ROOT), "--tree"]) == 0
+
+
+def test_path_mode_scans_logs_gz_and_bundles_and_fails_closed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WP-OBS-005 / TEST-OBS-REDACTION: logs, bundles and evidence before sealing."""
+    clean = tmp_path / "clean"
+    clean.mkdir()
+    (clean / "service.log").write_text("started ok\n", encoding="utf-8")
+    assert main(["--root", str(tmp_path), "--path", str(clean)]) == 0
+
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "rotated.log.gz").write_bytes(
+        gzip.compress(f"connect {SAMPLES['url-password']}\n".encode())
+    )
+    bundle = tmp_path / "bundle.tar.gz"
+    bundle.write_bytes(gzip.compress(_tar({"b/doctor.json": f"x {LIVE} y".encode()})))
+    values = tmp_path / "live.env"
+    values.write_text(f"CAP_DB_PASSWORD={LIVE}\n", encoding="utf-8")
+    code = main(
+        [
+            "--root",
+            str(tmp_path),
+            "--path",
+            str(logs),
+            "--path",
+            str(bundle),
+            "--known-values",
+            str(values),
+        ]
+    )
+    out = capsys.readouterr()
+    assert code == 1
+    assert "pattern:url-password" in out.err and "rotated.log.gz:1" in out.err
+    assert (
+        "known:CAP_DB_PASSWORD" in out.err and "bundle.tar.gz!b/doctor.json" in out.err
+    )
+    assert LIVE not in out.out + out.err
+
+    assert main(["--root", str(tmp_path), "--path", str(tmp_path / "missing")]) == 2
+    (tmp_path / "x.zst").write_bytes(b"\x28\xb5\x2f\xfd" + b"\0" * 600)
+    assert main(["--root", str(tmp_path), "--path", str(tmp_path / "x.zst")]) == 2

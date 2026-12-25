@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 7f6c99c04dce675ab981434ce9af0d0b4d6bbbaaab9dbfd53f22b9a369e6ec33
+  sha256: 940f459c05f8d07c2a00ee71ea372cab291063e8182059c2da5ddb0f757e69b5
 requirements:
   FR-GOV-001:
     meta:
@@ -4993,9 +4993,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known plaintext secrets in final logs/evidence
       threshold: = 0
@@ -5723,9 +5723,9 @@ requirements:
       env: DEV + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: diagnostic-bundle generation duration; unredacted secrets
       threshold: ≤ 2 min; secrets = 0

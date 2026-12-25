@@ -256,19 +256,44 @@ def diagnose_bundle(
     output: Path | None = typer.Option(
         None, "--output", help="Directory for the archive (default: state dir)."
     ),
+    measurement: Path | None = typer.Option(
+        None, "--measurement", help="Write a BENCH-DX-001 timing record here."
+    ),
 ) -> None:
-    """Write a redacted diagnostics archive; review it before sharing."""
+    """Write a redacted, leak-checked diagnostics archive; review it before sharing."""
     with _timed("diagnose bundle"):
+        start = time.monotonic()
         env = doctor_module.default_environment(_repo_root())
-        files = diagnose_module.collect(env, os.environ)
+        try:
+            files = diagnose_module.assemble(env, os.environ, datetime.now(UTC))
+        except diagnose_module.BundleLeakError as exc:
+            typer.echo("ERROR: secret survived redaction; no bundle written:", err=True)
+            for finding in exc.findings:
+                typer.echo(f"  {finding}", err=True)
+            raise typer.Exit(1) from exc
+        except OSError as exc:
+            typer.echo(f"ERROR: cannot read credentials file: {exc}", err=True)
+            raise typer.Exit(1) from exc
         target = output or diagnose_module.default_target(os.environ)
         try:
             path = diagnose_module.write_bundle(files, target, datetime.now(UTC))
         except OSError as exc:
             typer.echo(f"ERROR: cannot write bundle: {exc}", err=True)
             raise typer.Exit(1) from exc
+        total = time.monotonic() - start
         typer.echo(f"Diagnostics bundle: {path}")
         typer.echo("Contents: " + ", ".join(sorted(files)))
+        typer.echo(
+            f"Generated in {total:.2f}s (bound {diagnose_module.THRESHOLD_SECONDS:.0f}s); "
+            "leak scan PASS."
+        )
+        if measurement is not None:
+            record = diagnose_module.measurement(files, path, total)
+            measurement.parent.mkdir(parents=True, exist_ok=True)
+            measurement.write_text(
+                json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+            typer.echo(f"Measurement record: {measurement}")
         typer.echo("Secrets are redacted, but review the archive before sharing it.")
 
 
