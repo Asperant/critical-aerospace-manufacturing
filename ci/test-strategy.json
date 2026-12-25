@@ -631,6 +631,27 @@
       ]
     },
     {
+      "path": "ci/integration/test_av_scenario_rebuild.py",
+      "owner": "Yavuz",
+      "work_package": "WP-TEST-004",
+      "families": [
+        "AV-SCEN-08",
+        "RES-TWINREBUILD-001",
+        "TEST-TWIN-PROJECTION"
+      ],
+      "family_note": "CI-scale projection loss + FULL rebuild + PARTIAL catch-up from Core history queried in-process (HTTP/auth transport covered by its own tests); NFR-REC-008 is NOT_JUDGED here and judged only by the benchmark-scale twin_drill run",
+      "test_ids": [
+        "TEST-TEST-004-004"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "packages/observability/tests",
       "owner": "Yavuz",
       "work_package": "WP-OBS-001",
