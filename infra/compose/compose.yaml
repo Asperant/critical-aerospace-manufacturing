@@ -822,7 +822,19 @@ services:
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
       CAP_AI_REPOSITORY_ROOT: /app
+      HF_HOME: /app/.cache/huggingface
+      HF_HUB_CACHE: /app/.cache/huggingface/hub
+      HF_HUB_OFFLINE: "${CAP_AI_HF_HUB_OFFLINE:-1}"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes:
+      - type: bind
+        source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-public.pem
+        target: /run/cap/actor-context-public.pem
+        read_only: true
+      - type: bind
+        source: ${CAP_AI_HF_CACHE_DIR:-/tmp/cap-hf-cache}
+        target: /app/.cache/huggingface
+        read_only: true
     command: ["uvicorn", "ai_intelligence.main:app", "--host", "0.0.0.0", "--port", "8086"]
     ports:
       - "127.0.0.1:${CAP_AI_PORT:-28086}:8086"
@@ -847,7 +859,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 512m
+          memory: 4g
     restart: unless-stopped
 
   demo-core:

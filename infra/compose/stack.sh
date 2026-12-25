@@ -179,7 +179,7 @@ load_credentials() {
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${TWIN_SCHEDULING_CORE_CLIENT}" "${CAP_KEYCLOAK_TWIN_CLIENT_SECRET}" > "${STATE_DIR}/demo-twin-api.env"
     printf 'CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\nCAP_SERVICE_AUTH_ISSUER=%s\nCAP_SERVICE_AUTH_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-simulator\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-ai-intelligence\n' \
       "${CAP_SIMULATOR_RUNTIME_PASSWORD}" "${issuer}" "${issuer}" > "${STATE_DIR}/demo-simulator-api.env"
-    printf 'CAP_AI_DATABASE_URL=postgresql://cap_core_runtime:%s@postgres:5432/cap\nCAP_KEYCLOAK_ISSUER=%s\nCAP_KEYCLOAK_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_TOKEN_URL=%s/protocol/openid-connect/token\nCAP_AI_CORE_BASE_URL=http://demo-core:8081\nCAP_AI_TWIN_BASE_URL=http://demo-twin-api:8083\nCAP_AI_SIMULATOR_BASE_URL=http://demo-simulator-api:8085\nCAP_QDRANT_URL=http://qdrant:6333\nCAP_QDRANT_READ_API_KEY=%s\nCAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET=%s\nCAP_KEYCLOAK_AI_CLIENT_SECRET=%s\nCAP_AI_RCA_ENABLED=false\n' \
+    printf 'CAP_AI_DATABASE_URL=postgresql://cap_core_runtime:%s@postgres:5432/cap\nCAP_KEYCLOAK_ISSUER=%s\nCAP_KEYCLOAK_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_TOKEN_URL=%s/protocol/openid-connect/token\nCAP_BFF_ACTOR_CONTEXT_PUBLIC_KEY_FILE=/run/cap/actor-context-public.pem\nCAP_AI_CORE_BASE_URL=http://demo-core:8081\nCAP_AI_TWIN_BASE_URL=http://demo-twin-api:8083\nCAP_AI_SIMULATOR_BASE_URL=http://demo-simulator-api:8085\nCAP_QDRANT_URL=http://qdrant:6333\nCAP_QDRANT_READ_API_KEY=%s\nCAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET=%s\nCAP_KEYCLOAK_AI_CLIENT_SECRET=%s\nCAP_AI_RCA_ENABLED=false\n' \
       "${CAP_CORE_RUNTIME_PASSWORD}" "${issuer}" "${issuer}" "${issuer}" "${CAP_QDRANT_READ_API_KEY}" "${CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET}" "${CAP_KEYCLOAK_AI_CLIENT_SECRET}" > "${STATE_DIR}/ai-intelligence.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_NATS_URL=nats://cap-bff:%s@nats:4222\nCAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n' \
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
@@ -221,6 +221,13 @@ load_credentials() {
       "{\"name\": \"${S3_READER_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_READER_KEY}\", \"secretKey\": \"${CAP_S3_READER_SECRET}\"}], \"actions\": [$(s3_actions Read)]}" \
       "{\"name\": \"${S3_MLFLOW_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_MLFLOW_KEY}\", \"secretKey\": \"${CAP_S3_MLFLOW_SECRET}\"}], \"actions\": [\"Read:${MLFLOW_BUCKET}\", \"List:${MLFLOW_BUCKET}\", \"Write:${MLFLOW_BUCKET}\"]}" \
       > "${STATE_DIR}/s3.json" )
+  if [[ ! -f "${STATE_DIR}/actor-context-public.pem" ]]; then
+    ( umask 077
+      openssl genpkey -algorithm Ed25519 -out "${STATE_DIR}/actor-context-private.pem"
+    )
+    openssl pkey -in "${STATE_DIR}/actor-context-private.pem" -pubout -out "${STATE_DIR}/actor-context-public.pem"
+    chmod 644 "${STATE_DIR}/actor-context-public.pem"
+  fi
   # SeaweedFS reads s3.json only when it starts: an identity added here (WP-PLAT-003:
   # cap-mlflow) would stay unknown to a running gateway until it restarts.
   S3_IDENTITIES_CHANGED=0

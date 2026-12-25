@@ -181,6 +181,12 @@ def migrate_simulator_state(
             "GRANT SELECT, INSERT ON TABLE simulator.physical_state_snapshot TO {}"
         ).format(sql.Identifier(simulator_runtime_role))
     )
+    connection.execute("REVOKE ALL ON TABLE simulator.world_context FROM PUBLIC")
+    connection.execute(
+        sql.SQL(
+            "GRANT SELECT, INSERT, UPDATE ON TABLE simulator.world_context TO {}"
+        ).format(sql.Identifier(simulator_runtime_role))
+    )
     connection.execute(
         sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
             sql.Identifier(core_runtime_role)
