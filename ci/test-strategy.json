@@ -313,6 +313,26 @@
       ]
     },
     {
+      "path": "ci/tests/test_wp_res_001_hardware_binding.py",
+      "owner": "Yavuz",
+      "work_package": "WP-RES-001",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [
+        "TEST-RES-001-001",
+        "TEST-RES-001-002",
+        "TEST-RES-001-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_ai_tool_contract.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-002",

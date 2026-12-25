@@ -4,12 +4,20 @@ Wraps WP-RES-002's protocol-freeze, split-manifest and seed governance runner
 without duplicating partition/seed guards, adding versioned ExperimentDefinition
 validation, ReleaseManifest/EnvironmentManifest binding, HardwareProfile capture,
 non-owner CLI execution, and immutable RunManifest persistence.
+
+FR-PLAT-010: a run may bind an accepted HardwareProfile record
+(tools/profiles/records, cap.hardware-profile/v1 status ACCEPTED) whose host
+check against this machine is MATCH, and a canonical WorkloadProfile. Formal
+runs -- an EVALUATION/DEMO EnvironmentManifest or the FINAL_TEST partition --
+refuse to start without that HardwareProfile binding; a mismatch, a
+non-accepted record or an unreadable host fails closed.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -39,6 +47,8 @@ from .governance import GovernanceError, content_sha256
 from .runner import ExecutionPlan, RunnerConfigurationError, run_experiment
 
 SCHEMAS_DIR = Path(__file__).resolve().parent / "schemas"
+PROFILES_DIR = Path(__file__).resolve().parents[1] / "profiles"
+FORMAL_ENVIRONMENT_CLASSES = {"EVALUATION", "DEMO"}
 SECRET_KEY_RE = re.compile(
     r"(password|passwd|secret|token|api[_-]?key|private[_-]?key)", re.I
 )
@@ -275,6 +285,87 @@ def capture_hardware_profile(artifact_path: Path | None = None) -> dict[str, Any
     return profile
 
 
+def _profiles_module() -> Any:
+    """tools/profiles/profiles.py under a private name (no sys.path collision)."""
+    cached = sys.modules.get("cap_tools_profiles")
+    if cached is not None:
+        return cached
+    spec = importlib.util.spec_from_file_location(
+        "cap_tools_profiles", PROFILES_DIR / "profiles.py"
+    )
+    if spec is None or spec.loader is None:
+        raise ExperimentRunnerError("tools/profiles/profiles.py is not loadable")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["cap_tools_profiles"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _profile_records(records_dir: Path | None) -> dict[str, dict[str, Any]]:
+    module = _profiles_module()
+    if records_dir is None:
+        return module.load_records()
+    return module.load_records(records_dir)
+
+
+def is_formal_run(environment: Mapping[str, Any], partition: str) -> bool:
+    """An EnvironmentManifest ``environment_class`` EVALUATION/DEMO, or FINAL_TEST.
+
+    The free-form ``profile`` name is not a class and never decides this.
+    """
+    declared = str(environment.get("environment_class") or "").strip().upper()
+    return partition == "FINAL_TEST" or declared in FORMAL_ENVIRONMENT_CLASSES
+
+
+def bind_hardware_profile(
+    profile_id: str,
+    *,
+    records_dir: Path | None = None,
+    observe: Callable[[], Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Bind an ACCEPTED HardwareProfile record whose host check is MATCH."""
+    records = _profile_records(records_dir)
+    record = records.get(profile_id)
+    if record is None or record.get("schema") != "cap.hardware-profile/v1":
+        raise ExperimentRunnerError(
+            f"hardware profile {profile_id}: not a profile record"
+        )
+    if record.get("status") != "ACCEPTED":
+        raise ExperimentRunnerError(f"hardware profile {profile_id}: not ACCEPTED")
+    module = _profiles_module()
+    try:
+        observed = observe() if observe is not None else module.observe_host()
+        mismatches, drift = module.compare_host(record, observed)
+    except Exception as exc:  # noqa: BLE001 - an unreadable host is never MATCH
+        raise ExperimentRunnerError(
+            f"hardware profile {profile_id}: host check UNKNOWN ({type(exc).__name__})"
+        ) from exc
+    if mismatches:
+        raise ExperimentRunnerError(
+            f"hardware profile {profile_id}: host MISMATCH ({'; '.join(mismatches)})"
+        )
+    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+    return {
+        "id": profile_id,
+        "record_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        "host_check": "MATCH",
+        "drift": list(drift),
+    }
+
+
+def bind_workload_profile(profile_id: str, *, records_dir: Path | None = None) -> str:
+    record = _profile_records(records_dir).get(profile_id)
+    if (
+        record is None
+        or record.get("schema") != "cap.workload-profile/v1"
+        or record.get("status") != "CANONICAL"
+    ):
+        raise ExperimentRunnerError(
+            f"workload profile {profile_id}: not a canonical record"
+        )
+    return profile_id
+
+
 def _git_provenance(repo_root: Path | None) -> tuple[str, bool | None]:
     if repo_root is None:
         return "UNKNOWN", None
@@ -355,6 +446,10 @@ def execute_experiment_definition(
     executor_registry: Mapping[str, LaneExecutor] | None = None,
     allow_final_evaluation: bool = False,
     repo_root: Path | None = None,
+    hardware_profile_id: str | None = None,
+    workload_profile_id: str | None = None,
+    profile_records_dir: Path | None = None,
+    host_observer: Callable[[], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Validate protocol/manifests, execute lane callable, and emit immutable RunManifest."""
     definition = load_experiment_definition(definition_path)
@@ -369,6 +464,23 @@ def execute_experiment_definition(
         raise ExperimentRunnerError(
             "FINAL_TEST partition execution is disabled without explicit FINAL_EVALUATION authorization"
         )
+
+    if is_formal_run(environment.record, partition) and not hardware_profile_id:
+        raise ExperimentRunnerError(
+            "formal EVALUATION/DEMO/FINAL_TEST run requires an accepted HardwareProfile binding"
+        )
+    hardware_binding = (
+        bind_hardware_profile(
+            hardware_profile_id, records_dir=profile_records_dir, observe=host_observer
+        )
+        if hardware_profile_id
+        else None
+    )
+    workload = (
+        bind_workload_profile(workload_profile_id, records_dir=profile_records_dir)
+        if workload_profile_id
+        else None
+    )
 
     registry = executor_registry if executor_registry is not None else BUILTIN_EXECUTORS
     selected_executor = (
@@ -472,6 +584,10 @@ def execute_experiment_definition(
         "outputs": outputs,
         "error": error_record,
     }
+    if hardware_binding is not None:
+        manifest["hardware_profile_binding"] = hardware_binding
+    if workload is not None:
+        manifest["workload_profile"] = workload
     manifest["manifest_sha256"] = content_sha256(manifest, "manifest_sha256")
     _validate_schema(manifest, "run-manifest.v1.schema.json", "run manifest")
     manifest_bytes = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
@@ -576,6 +692,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     run_p.add_argument("--run-id", default=None)
     run_p.add_argument("--repo-root", type=Path, default=None)
+    run_p.add_argument(
+        "--hardware-profile",
+        default=None,
+        help="accepted HardwareProfile record id (required for EVALUATION/DEMO)",
+    )
+    run_p.add_argument("--workload-profile", default=None)
 
     args = parser.parse_args(argv)
     try:
@@ -615,6 +737,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 partition_override=args.partition,
                 run_id=args.run_id,
                 repo_root=args.repo_root,
+                hardware_profile_id=args.hardware_profile,
+                workload_profile_id=args.workload_profile,
             )
             print(json.dumps(manifest, indent=2, sort_keys=True))
             return 0
