@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: cb8ff6bddda0eb308ce59da4e0cad11e7ec59d77a34417983ae497be9f7c8e47
+  sha256: 25b25d71e1e456c74da44c91b16caf7a9b184b105f6e98878da988f087157874
 requirements:
   FR-GOV-001:
     meta:
@@ -4296,9 +4296,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: 5-min broker interruption → backlog drain; committed Core effect loss
       threshold: drain ≤ 15 min; loss = 0
