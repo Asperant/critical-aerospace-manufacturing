@@ -16,6 +16,7 @@ import pytest
 from cap_event_consumer.consumer import AdmissionError, DeliveryContext
 from cap_event_consumer.jetstream import Binding, JetStreamConsumer, JetStreamDelivery
 from cap_event_consumer.ledger import Outcome
+from cap_event_consumer.replay import ReplayRegistry, ReplayRun
 from conftest import Database
 from nats.aio.client import Client
 from nats.errors import ConnectionClosedError
@@ -31,7 +32,10 @@ pytestmark = pytest.mark.integration
 def clean(database: Database) -> Iterator[None]:
     yield
     with psycopg.connect(database.admin_dsn) as conn:
-        conn.execute("TRUNCATE consumer.effect, consumer.processed_message")
+        conn.execute(
+            "TRUNCATE consumer.effect, consumer.processed_message, "
+            "consumer.dead_letter, consumer.replay_run"
+        )
 
 
 def counts(database: Database) -> tuple[int, int]:
@@ -42,6 +46,40 @@ def counts(database: Database) -> tuple[int, int]:
         ).fetchone()
         assert row is not None
         return row
+
+
+def start_run(
+    database: Database,
+    replay_id: str,
+    scope: str,
+    target: str,
+    *,
+    world_id: str = "W1",
+    first: int = 1,
+    last: int = 1_000_000,
+    stream: str = "EVT_TEST",
+    subject: str = "evt.test",
+) -> None:
+    with (
+        psycopg.Connection[DictRow].connect(database.runtime_dsn) as conn,
+        conn.transaction(),
+    ):
+        ReplayRegistry("consumer").start(
+            conn,
+            ReplayRun(
+                replay_id,
+                scope,
+                target,
+                stream,
+                subject,
+                first,
+                last,
+                world_id,
+                "PRIMARY",
+                "test-operator",
+                "test replay",
+            ),
+        )
 
 
 def url() -> str:
@@ -329,7 +367,7 @@ def test_isolated_replay_and_live_rejection(database: Database) -> None:
                 replay=True, replay_id="test-run", target="shadow-test"
             )
             live = await boundary(js, binding, database, context=context)
-            await js.publish(binding.subject, b'{"event_id":"replay"}')
+            await js.publish(binding.subject, b'{"event_id":"replay","world_id":"W1"}')
             with pytest.raises(AdmissionError):
                 await live.receive_once(timeout=3)
             assert counts(database) == (0, 0)
@@ -342,8 +380,13 @@ def test_isolated_replay_and_live_rejection(database: Database) -> None:
                 context=context,
                 replay=True,
             )
+            # FR-EVT-009: no RUNNING ReplayRun -> refused, nothing applied.
+            with pytest.raises(AdmissionError, match="RUNNING ReplayRun"):
+                await shadow.receive_once(timeout=3)
+            assert counts(database) == (0, 0)
+            start_run(database, "test-run", "test/shadow-generation", "shadow-test")
             assert await shadow.receive_once(timeout=3) is Outcome.PROCESSED
-            await js.publish(binding.subject, b'{"event_id":"replay"}')
+            await js.publish(binding.subject, b'{"event_id":"replay","world_id":"W1"}')
             assert await shadow.receive_once(timeout=3) is Outcome.DUPLICATE
             assert counts(database) == (1, 1)
             await shadow.close()
