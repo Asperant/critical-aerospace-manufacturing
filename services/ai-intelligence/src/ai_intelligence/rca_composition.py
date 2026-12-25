@@ -238,6 +238,7 @@ def compose_bound_rag_context_source(
         citation_resolver=CitationResolver(
             corpus=corpus,
             canonical_chunks=canonical_chunks,
+            retrieval_profile_ids=(profile.profile_id,),
         ),
     )
 
