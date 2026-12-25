@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f8309a8920024a9950ced86494528151cb1793a6c86f56babe9bd1cf4ca078c9
+  sha256: de67814f793b93a6bcd59da43fa4f3267fbab3574c4e9dd386d2a0542aad8215
 requirements:
   FR-GOV-001:
     meta:
@@ -4156,9 +4156,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: concurrent authenticated interactive sessions without correctness degradation
       threshold: ≥ 8 sessions

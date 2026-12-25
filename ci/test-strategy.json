@@ -770,6 +770,25 @@
       ]
     },
     {
+      "path": "tools/profiles/tests/test_sessions.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-004",
+      "families": [
+        "BENCH-CAP-ENV"
+      ],
+      "test_ids": [
+        "TEST-PLAT-004-004",
+        "TEST-PLAT-004-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"
+        }
+      ]
+    },
+    {
       "path": "tools/profiles/tests/test_measurement_context.py",
       "owner": "Yavuz",
       "work_package": "WP-PERF-001",

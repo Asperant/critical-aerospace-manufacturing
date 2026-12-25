@@ -6345,7 +6345,7 @@ NFR-CAP-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # tools/profiles/sessions.py logs N sessions in through the real BFF -> Keycloak code flow (own cookie jars), runs concurrent read rounds after a barrier and fails on a non-200 read, shared CSRF/session or logout crossing sessions; fewer than 8 sessions never PASS; Integration run pending
 NFR-CAP-010:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-CAP-010 L171467"}
   DERIVED_FROM: [ITEM-43, ITEM-51, ENV-INV-12]
