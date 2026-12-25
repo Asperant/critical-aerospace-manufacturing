@@ -409,3 +409,72 @@ def test_world_context_v1_creation_time_classification_and_fail_closed() -> None
                 "oracle_label": "WEAR",
             }
         )
+
+
+def test_snapshot_capture_fork_and_restore_bind_world_context_registry() -> None:
+    from manufacturing_simulator.world_context import (
+        InMemoryWorldContextRegistry,
+        SimulatorWorldKind,
+        WorldContextMismatchError,
+    )
+
+    fac_cfg = _sample_facility_config(world_id="DEMO-WORLD")
+    k, fac, _ = _build_world(fac_cfg, seed=99)
+    reg = InMemoryWorldContextRegistry()
+    snap = capture_world_snapshot(
+        world_id="DEMO-WORLD",
+        snapshot_id="snap-wc-1",
+        kernel=k,
+        facility=fac,
+        facility_config=fac_cfg,
+        world_context_registry=reg,
+        world_kind=SimulatorWorldKind.PRIMARY,
+        simulation_run_id="sim-run-1",
+        branch_id="PRIMARY",
+    )
+    assert (
+        reg.query_v1(
+            {
+                "world_id": "DEMO-WORLD",
+                "simulation_run_id": "sim-run-1",
+                "branch_id": "PRIMARY",
+            }
+        )["world_kind"]
+        == "PRIMARY"
+    )
+
+    # Restore verifies run/branch against registry and fails closed on mismatch
+    restored = restore_world_snapshot(
+        snap,
+        world_context_registry=reg,
+        simulation_run_id="sim-run-1",
+        branch_id="PRIMARY",
+    )
+    assert restored.world_id == "DEMO-WORLD"
+    with pytest.raises(WorldContextMismatchError):
+        restore_world_snapshot(
+            snap,
+            world_context_registry=reg,
+            simulation_run_id="sim-run-1",
+            branch_id="WRONG-BRANCH",
+        )
+
+    # Fork registers WHAT_IF child world with parent_world_id
+    forked = fork_isolated_world(
+        snap,
+        fork_world_id="DEMO-WORLD-FORK-1",
+        world_context_registry=reg,
+        world_kind=SimulatorWorldKind.WHAT_IF,
+        simulation_run_id="sim-run-fork-1",
+        branch_id="alt-cnc",
+    )
+    assert forked.world_id == "DEMO-WORLD-FORK-1"
+    fork_doc = reg.query_v1(
+        {
+            "world_id": "DEMO-WORLD-FORK-1",
+            "simulation_run_id": "sim-run-fork-1",
+            "branch_id": "alt-cnc",
+        }
+    )
+    assert fork_doc["world_kind"] == "WHAT_IF"
+    assert fork_doc["parent_world_id"] == "DEMO-WORLD"

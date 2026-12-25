@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # (its SBOM must still exist and be valid SPDX; lock coverage is NOT_APPLICABLE).
 IMAGE_LOCKS: Mapping[str, tuple[str, str] | None] = {
     "demo-runtime": ("infra/compose/demo-runtime/requirements.lock", "pypi"),
+    "ai-intelligence": ("infra/compose/ai-intelligence/requirements.lock", "pypi"),
     "mlflow": ("infra/compose/mlflow/requirements.lock", "pypi"),
     "command-center-web": ("services/command-center-web/package-lock.json", "npm"),
     "ingress": None,  # caddy:2.11.9-alpine pinned by exact tag; only a copied binary is added

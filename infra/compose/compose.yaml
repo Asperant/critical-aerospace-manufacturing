@@ -765,6 +765,91 @@ services:
           memory: 384m
     restart: unless-stopped
 
+  demo-simulator-api:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-api.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    command: ["uvicorn", "cap_demo_runtime.simulator_api:create_app_from_environment", "--factory", "--host", "0.0.0.0", "--port", "8085"]
+    ports:
+      - "127.0.0.1:${CAP_SIMULATOR_API_PORT:-28085}:8085"
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: unless-stopped
+
+  ai-intelligence:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/ai-intelligence:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/ai-intelligence/Dockerfile
+    profiles:
+      - ai
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/ai-intelligence.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      CAP_AI_REPOSITORY_ROOT: /app
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    command: ["uvicorn", "ai_intelligence.main:app", "--host", "0.0.0.0", "--port", "8086"]
+    ports:
+      - "127.0.0.1:${CAP_AI_PORT:-28086}:8086"
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      demo-twin-api:
+        condition: service_healthy
+      demo-simulator-api:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    restart: unless-stopped
+
   demo-core:
     <<: *hardened
     logging: *bounded-logging

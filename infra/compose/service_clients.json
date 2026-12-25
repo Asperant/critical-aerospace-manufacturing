@@ -14,6 +14,11 @@
       "description": "Read Core RCA operational context closure through core.rca-operational-context.v1 under WP-AI-003 and WP-CORE-004"
     },
     {
+      "name": "simulator:world-context:read",
+      "audience": "manufacturing-simulator",
+      "description": "Read Simulator creation-time world classification through simulator.world-context.v1 under CHG-157"
+    },
+    {
       "name": "twin:scheduling-snapshot:read",
       "audience": "digital-twin-service",
       "description": "Read the Twin scheduling snapshot under CHG-100"
@@ -139,7 +144,8 @@
       "name": "CHG-100 read-only AI Twin scheduling snapshot principal",
       "secret_env": "CAP_KEYCLOAK_AI_CLIENT_SECRET",
       "optional_scopes": [
-        "twin:scheduling-snapshot:read"
+        "twin:scheduling-snapshot:read",
+        "simulator:world-context:read"
       ],
       "excluded_default_scopes": [
         "email",
