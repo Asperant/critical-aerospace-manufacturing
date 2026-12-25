@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: de67814f793b93a6bcd59da43fa4f3267fbab3574c4e9dd386d2a0542aad8215
+  sha256: 25f55cef83ec6d82c1d5772888f0277d15c069ca86950b82e97cd588f9c48d51
 requirements:
   FR-GOV-001:
     meta:
@@ -3103,13 +3103,13 @@ requirements:
       env: CI + EVALUATION + DEMO
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile
       deployable: experiment runner + demo tooling
-      ref: tools/profiles
+      ref: tools/profiles; tools/research_governance/experiment_runner.py
   FR-SEC-001:
     meta:
       class: F1
@@ -3303,14 +3303,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
     realization:
       surface: ExperimentRun manifest binding + runner CLI
       deployable: experiment runner — GAP-RTM-002
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/research_governance/experiment_runner.py; tools/research_governance/schemas/run-manifest.v1.schema.json
   FR-EVAL-002:
     meta:
       class: R1
@@ -8218,6 +8218,7 @@ edges:
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "PERF-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/profiles", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "EnvironmentManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "ReleaseManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "HardwareProfile", "applicability": "PLANNED"}
@@ -8381,7 +8382,8 @@ edges:
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CLI", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-EXPERIMENT", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-EVIDENCE", "applicability": "PLANNED"}
-- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
+- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/schemas/run-manifest.v1.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "ExperimentDefinition", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "SeedSet", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "HardwareProfile", "applicability": "PLANNED"}

@@ -154,6 +154,9 @@ def _write_experiment_fixture(
     return root / "experiment.json"
 
 
+write_experiment_fixture = _write_experiment_fixture  # shared with the binding tests
+
+
 def test_hardware_profile_capture_is_valid_and_digest_verified(tmp_path: Path) -> None:
     profile = capture_hardware_profile(tmp_path)
     assert profile["schema"] == "cap.hardware-profile/v1"

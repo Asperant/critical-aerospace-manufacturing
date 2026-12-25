@@ -5732,14 +5732,14 @@ FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) and measurement profile MP-UI-STATE-VISIBILITY-01 records with host/envelope checks; runner/demo manifest binding pending
+  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles; tools/research_governance/experiment_runner.py"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) with host/envelope checks; RunManifest hardware_profile_binding (record digest, host MATCH) required for EnvironmentManifest environment_class EVALUATION/DEMO and FINAL_TEST; demo manifest binding pending
   USES_DATA: ["EnvironmentManifest", "ReleaseManifest", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, INSP-GOV-ACCEPT, BENCH-FBC-001]
   EXERCISED_IN: [DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION + DEMO", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # formal runs fail closed without an accepted HardwareProfile bound by host MATCH; EVALUATION/DEMO run evidence pending
 ```
 
 ### 17.FO FR-SEC
@@ -5877,14 +5877,14 @@ FR-EVAL-001:
   meta: {class: R1, owner: Yavuz, anchor: "01 Item81 FR-EVAL-001 L170119"}
   DERIVED_FROM: [ITEM-60, ITEM-79, EXP-INV-30, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE, ARCH-DATA-LINEAGE, ARCH-PLAT-CLI, ARCH-PLAT-EXPERIMENT, ARCH-DATA-EVIDENCE]
-  REALIZED_BY: {surface: "ExperimentRun manifest binding + runner CLI", deployable: "experiment runner — GAP-RTM-002", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ExperimentRun manifest binding + runner CLI", deployable: "experiment runner — GAP-RTM-002", ref: "tools/research_governance/experiment_runner.py; tools/research_governance/schemas/run-manifest.v1.schema.json"}
   USES_DATA: ["ExperimentDefinition", "SeedSet", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, REPRO-NONOWNER-001, BENCH-FBC-001]
   MITIGATES: [RES-R15, RES-R08]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}  # experiment_runner.py binds ExperimentDefinition, Release/Environment manifests, split/seed/protocol freeze, dataset/scenario, code revision and an ACCEPTED HardwareProfile (host MATCH) + WorkloadProfile into an immutable RunManifest; non-owner CLI; DEV/CAL runs recorded under evidence/WP-RES-001; REPRO-NONOWNER-001 and BENCH-FBC-001 lane dry-runs pending
 FR-EVAL-002:
   meta: {class: R1, owner: Asrın, anchor: "01 Item81 FR-EVAL-002 L170120"}
   DERIVED_FROM: [ITEM-60, EXP-INV-04, EXP-INV-07]
