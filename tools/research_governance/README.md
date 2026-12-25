@@ -28,6 +28,12 @@ protocol-bound Experiment Runner CLI (`python -m research_governance.experiment_
 and `execute_experiment_definition` API binding `ExperimentDefinition`,
 `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable
 `RunManifest` records while enforcing the `WP-RES-002` `FINAL_TEST` guard.
+`run --hardware-profile HP-ID [--workload-profile WP-ID]` binds an ACCEPTED
+`tools/profiles` HardwareProfile whose host check is MATCH (record digest in
+`hardware_profile_binding`) and a canonical WorkloadProfile (FR-PLAT-010). An
+EnvironmentManifest with `environment_class` EVALUATION or DEMO, or the
+`FINAL_TEST` partition, refuses to run without that binding.
+
 # Read-only BaselineRun audit (WP-RES-006)
 
 `baseline_audit.audit_baseline_run` checks a BaselineRun's schema and content
