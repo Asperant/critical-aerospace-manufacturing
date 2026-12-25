@@ -13,6 +13,8 @@ from psycopg.rows import DictRow
 class Outcome(Enum):
     PROCESSED = "processed"
     DUPLICATE = "duplicate"
+    # WP-EVT-004: recorded in the consumer's dead-letter table, then ACKed.
+    QUARANTINED = "quarantined"
 
 
 @dataclass(frozen=True)

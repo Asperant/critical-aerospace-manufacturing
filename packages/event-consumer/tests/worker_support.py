@@ -2,12 +2,18 @@
 
 import psycopg
 from cap_event_consumer.consumer import AdmissionError, Consumer, DeliveryContext, Event
+from cap_event_consumer.dead_letter import DeadLetterQueue
 from cap_event_consumer.ledger import ProcessedMessageLedger
+from cap_event_consumer.replay import ReplayRegistry
 from psycopg.rows import DictRow, dict_row
 
 
 def make_consumer(
-    dsn: str, scope: str = "test/live", *, replay: bool = False
+    dsn: str,
+    scope: str = "test/live",
+    *,
+    replay: bool = False,
+    quarantine: bool = False,
 ) -> Consumer:
     def connect() -> psycopg.Connection[DictRow]:
         return psycopg.Connection[DictRow].connect(dsn, row_factory=dict_row)
@@ -36,4 +42,6 @@ def make_consumer(
         admit,
         effect,
         allow_replay=replay,
+        dead_letters=DeadLetterQueue("consumer") if quarantine else None,
+        replay_runs=ReplayRegistry("consumer") if replay else None,
     )
