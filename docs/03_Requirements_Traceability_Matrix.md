@@ -5877,14 +5877,14 @@ FR-EVAL-001:
   meta: {class: R1, owner: Yavuz, anchor: "01 Item81 FR-EVAL-001 L170119"}
   DERIVED_FROM: [ITEM-60, ITEM-79, EXP-INV-30, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE, ARCH-DATA-LINEAGE, ARCH-PLAT-CLI, ARCH-PLAT-EXPERIMENT, ARCH-DATA-EVIDENCE]
-  REALIZED_BY: {surface: "ExperimentRun manifest binding + runner CLI", deployable: "experiment runner — GAP-RTM-002", ref: "tools/research_governance/experiment_runner.py; tools/research_governance/schemas/run-manifest.v1.schema.json"}
+  REALIZED_BY: {surface: "ExperimentRun manifest binding + runner CLI", deployable: "experiment runner — GAP-RTM-002", ref: "tools/research_governance/experiment_runner.py; tools/research_governance/reproduction.py; tools/research_governance/schemas/run-manifest.v1.schema.json"}
   USES_DATA: ["ExperimentDefinition", "SeedSet", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, REPRO-NONOWNER-001, BENCH-FBC-001]
   MITIGATES: [RES-R15, RES-R08]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}  # experiment_runner.py binds ExperimentDefinition, Release/Environment manifests, split/seed/protocol freeze, dataset/scenario, code revision and an ACCEPTED HardwareProfile (host MATCH) + WorkloadProfile into an immutable RunManifest; non-owner CLI; DEV/CAL runs recorded under evidence/WP-RES-001; REPRO-NONOWNER-001 and BENCH-FBC-001 lane dry-runs pending
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}  # experiment_runner.py binds ExperimentDefinition, Release/Environment manifests, split/seed/protocol freeze, dataset/scenario, code revision and an ACCEPTED HardwareProfile (host MATCH) + WorkloadProfile into an immutable RunManifest; non-owner CLI; DEV/CAL runs recorded under evidence/WP-RES-001; research_governance.reproduction checks a reproduction run (identity fields, outputs, artifact digests, distinct OS owner with --require-non-owner); REPRO-NONOWNER-001 run by another account and BENCH-FBC-001 lane dry-runs pending
 FR-EVAL-002:
   meta: {class: R1, owner: Asrın, anchor: "01 Item81 FR-EVAL-002 L170120"}
   DERIVED_FROM: [ITEM-60, EXP-INV-04, EXP-INV-07]
