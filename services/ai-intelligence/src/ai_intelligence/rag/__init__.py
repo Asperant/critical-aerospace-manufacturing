@@ -51,6 +51,7 @@ from ai_intelligence.rag.retrieval import (
     RetrievalResult,
     SearchHit,
     SparseVocabulary,
+    summarize_latencies_ms,
 )
 
 __all__ = [
@@ -92,5 +93,6 @@ __all__ = [
     "assemble_untrusted_document_data",
     "evidence_payload",
     "retrieve_rca_provider_context",
+    "summarize_latencies_ms",
     "validate_documentary_evidence_set",
 ]

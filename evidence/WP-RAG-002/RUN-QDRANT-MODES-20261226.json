@@ -1,0 +1,57 @@
+{
+  "acceptance_claim": false,
+  "collection_name": "rag-a81cea2806bc5b505f461b9e",
+  "corpus_version_id": "cv_65f696938f34f5c8e7017da8e1c3b8dcb69954a769333a7947d31411c2b6f1f8",
+  "encoder_note": "deterministic fixture encoder used for Qdrant transport/fusion/latency verification; not a relevance quality claim",
+  "executed_at_utc": "2026-12-25T23:54:55.152686+00:00",
+  "indexed_points": 8,
+  "isolated_ephemeral_container": true,
+  "modes": {
+    "DENSE": {
+      "latency_ms": {
+        "count": 5.0,
+        "max_ms": 1.9114515744149685,
+        "min_ms": 1.2533082626760006,
+        "p50_ms": 1.3903439976274967,
+        "p95_ms": 1.845742668956518
+      },
+      "max_hits": 3,
+      "min_hits": 3,
+      "nfr_perf_006_p95_le_2000ms": true,
+      "profile_id": "rp_fded84795eaecedcabe0a8ca5e5ef875a95603f113adb86589389c16b9263e2d",
+      "query_count": 5
+    },
+    "HYBRID": {
+      "latency_ms": {
+        "count": 5.0,
+        "max_ms": 1.9691362977027893,
+        "min_ms": 1.8426389433443546,
+        "p50_ms": 1.8828916363418102,
+        "p95_ms": 1.955962460488081
+      },
+      "max_hits": 3,
+      "min_hits": 3,
+      "nfr_perf_006_p95_le_2000ms": true,
+      "profile_id": "rp_6416ab43921c5ebcfa5ebd17ebed40c41259acf03317185e5faef0bba0e6368b",
+      "query_count": 5
+    },
+    "SPARSE": {
+      "latency_ms": {
+        "count": 5.0,
+        "max_ms": 3.4749750047922134,
+        "min_ms": 1.76995899528265,
+        "p50_ms": 1.9091651774942875,
+        "p95_ms": 3.2118123956024647
+      },
+      "max_hits": 2,
+      "min_hits": 1,
+      "nfr_perf_006_p95_le_2000ms": true,
+      "profile_id": "rp_025cacd6bfb71004ca2a460179cb756cd8f92f2463a8461db3bf7dbfc5e3fe0b",
+      "query_count": 5
+    }
+  },
+  "qdrant_image": "qdrant/qdrant:v1.19.2",
+  "schema": "wp-rag-002-qdrant-modes-verification/v1",
+  "sparse_vocabulary_id": "sv_819f3ab8530dca200046ed8ddf75075ce9dd1da1b08c5576b601a711b0ba877e",
+  "work_package": "WP-RAG-002"
+}
