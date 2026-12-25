@@ -233,6 +233,11 @@
           "family": "simulator.operational-history-export",
           "contract_type": "ARTIFACT",
           "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority"
+        },
+        {
+          "family": "simulator.world-context",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Simulator creation-time world classification; never inferred from branch names or caller fields, and REPLAY never inherits PRIMARY authority"
         }
       ]
     },
