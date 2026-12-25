@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+import httpx
 from cap_service_auth import ActorContextVerifier, ServiceTokenVerifier
 from jsonschema import Draft202012Validator
 
 from .application import AgentRunStore, RcaInvocationApplication
+from .http_clients import (
+    CORE_AUDIENCE,
+    CoreRcaOperationalContextHttpClient,
+    ScopedTokenIssuer,
+)
 from .orchestrator import (
     AgentBudgetProfile,
     AgentState,
@@ -140,13 +147,73 @@ def compose_rca_application(
     )
 
 
+def compose_core_rca_operational_context_client(
+    *,
+    core_base_url: str,
+    credentials: ScopedTokenIssuer,
+    trace_headers: Callable[[], Mapping[str, str]] | None = None,
+    http_client: httpx.AsyncClient | None = None,
+    audience: str = CORE_AUDIENCE,
+) -> CoreRcaOperationalContextHttpClient:
+    """Compose the authenticated Core RCA operational-context HTTP client."""
+    return CoreRcaOperationalContextHttpClient(
+        base_url=core_base_url,
+        credentials=credentials,
+        audience=audience,
+        trace_headers=trace_headers,
+        http_client=http_client,
+    )
+
+
+def compose_rca_application_with_core_client(
+    *,
+    repo_root: Path,
+    service_verifier: ServiceTokenVerifier,
+    actor_verifier: ActorContextVerifier,
+    store: AgentRunStore,
+    request_validator: Draft202012Validator,
+    context_source: RcaDocumentaryContextSource,
+    orchestrator: DeterministicOrchestrator,
+    budget: AgentBudgetProfile,
+    grant_broker: RequestScopedRunGrantBroker,
+    core_base_url: str,
+    core_credentials: ScopedTokenIssuer,
+    resolve_world_kind: WorldKindResolver,
+    trace_headers: Callable[[], Mapping[str, str]] | None = None,
+    core_http_client: httpx.AsyncClient | None = None,
+) -> tuple[RcaInvocationApplication, CoreRcaOperationalContextHttpClient]:
+    """Compose RCA v2 application wired to CoreRcaOperationalContextHttpClient."""
+    core_client = compose_core_rca_operational_context_client(
+        core_base_url=core_base_url,
+        credentials=core_credentials,
+        trace_headers=trace_headers,
+        http_client=core_http_client,
+    )
+    app = compose_rca_application(
+        repo_root=repo_root,
+        service_verifier=service_verifier,
+        actor_verifier=actor_verifier,
+        store=store,
+        request_validator=request_validator,
+        context_source=context_source,
+        orchestrator=orchestrator,
+        budget=budget,
+        grant_broker=grant_broker,
+        resolve_operational_context=core_client.resolve,
+        resolve_world_kind=resolve_world_kind,
+    )
+    return app, core_client
+
+
 __all__ = [
     "RCA_ALLOWED_TOOL_IDS",
     "RCA_PHASES",
     "RCA_TASK_TYPE",
     "RCA_TOOL_POLICY_VERSION",
     "compose_bound_rca_handler",
+    "compose_core_rca_operational_context_client",
     "compose_rca_application",
+    "compose_rca_application_with_core_client",
     "compose_rca_provider_caller",
     "rca_task_policy",
 ]

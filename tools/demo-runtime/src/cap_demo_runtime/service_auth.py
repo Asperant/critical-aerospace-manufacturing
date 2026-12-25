@@ -30,6 +30,7 @@ from cap_service_auth import (
 
 FACILITY_STATE_READ_SCOPE = "core:facility-state:read"
 ORDER_QUERY_READ_SCOPE = "core:order-query:read"
+RCA_OPERATIONAL_CONTEXT_READ_SCOPE = "core.rca-operational-context.read"
 CORE_SCHEDULING_FACTS_READ_SCOPE = "core:scheduling-facts:read"
 CORE_EVENT_HISTORY_READ_SCOPE = "core:event-history:read"
 DISPATCH_LOT_SCOPE = "core:lot:dispatch"
