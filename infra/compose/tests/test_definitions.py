@@ -179,7 +179,7 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     ]
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
     assert (
-        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader"
+        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader,cap-ai-core-reader"
         in script
     )
     assert "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET" not in core_env_definition

@@ -134,7 +134,7 @@ load_credentials() {
   # WP-SEC-002: Twin -> Core facility-state query with a Keycloak client-credentials
   # token (service_clients.json). Issuer as reached on the platform network.
   local issuer="http://keycloak:8080/realms/cap-platform"
-  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader\n"
+  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader,cap-ai-core-reader\n"
   local TWIN_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\nCAP_CORE_CLIENT_SCOPE=core:facility-state:read\nCAP_CORE_EVENT_HISTORY_SCOPE=core:event-history:read\n"
   local TWIN_SCHEDULING_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\n"
   local SIMULATOR_IDENTITY_CORE_CLIENT="CAP_CORE_IDENTITY_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_IDENTITY_CLIENT_ID=cap-simulator-history\nCAP_CORE_IDENTITY_SCOPE=core:simulator-identity:read\n"
