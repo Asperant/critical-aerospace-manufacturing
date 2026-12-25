@@ -337,7 +337,13 @@ def test_end_to_end_rca_composition_handler_to_core_contract_positive_and_negati
         caller=_ComposedCaller(),  # type: ignore[arg-type]
         grant_broker=grant_broker,
         resolve_operational_context=core_client.resolve,
-        resolve_world_kind=lambda actor: WorldKind.PRIMARY,
+        read_simulator_world_context=lambda req: {
+            "world_id": req.world_id,
+            "world_kind": "PRIMARY",
+            "simulation_run_id": req.simulation_run_id,
+            "branch_id": req.branch_id,
+            "parent_world_id": None,
+        },
     )
     # Keep compose_rca_provider_caller referenced so composition surface stays tested
     assert callable(compose_rca_provider_caller)
@@ -449,3 +455,51 @@ def test_core_rca_auth_boundary_rejects_wrong_actor_audience_and_wrong_credentia
     assert issuer.calls == []
     assert not called
     asyncio.run(actor_guard_client.aclose())
+
+
+def test_simulator_world_context_http_client_binds_to_rca_consumer() -> None:
+    from ai_intelligence.rca_composition import compose_simulator_world_context_client
+    from ai_intelligence.world_context_v1 import (
+        SimulatorWorldContextError,
+        SimulatorWorldKindResolverV1,
+    )
+
+    class _SyncIssuer:
+        def token(self) -> str:
+            return "sim-scoped-token"
+
+    def sim_transport(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/internal/v1/worlds/context/query"
+        if request.headers.get("authorization") != "Bearer sim-scoped-token":
+            return httpx.Response(401, json={"detail": "unauthorized"})
+        body = json.loads(request.content.decode("utf-8"))
+        if body["branch_id"] == "MISMATCH":
+            return httpx.Response(
+                409, json={"detail": "WORLD_CONTEXT_BINDING_MISMATCH"}
+            )
+        return httpx.Response(
+            200,
+            json={
+                "world_id": body["world_id"],
+                "world_kind": "PRIMARY",
+                "simulation_run_id": body["simulation_run_id"],
+                "branch_id": body["branch_id"],
+                "parent_world_id": None,
+            },
+        )
+
+    sim_client = compose_simulator_world_context_client(
+        simulator_base_url="http://simulator.internal:8085",
+        credentials=_SyncIssuer(),
+        http_client=httpx.Client(transport=httpx.MockTransport(sim_transport)),
+    )
+    resolver = SimulatorWorldKindResolverV1(sim_client)
+    assert resolver(_actor()) is WorldKind.PRIMARY
+
+    from dataclasses import replace
+
+    mismatch_actor = replace(_actor(), branch_id="MISMATCH")
+    with pytest.raises(
+        SimulatorWorldContextError, match="WORLD_CONTEXT_BINDING_MISMATCH"
+    ):
+        resolver(mismatch_actor)

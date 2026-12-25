@@ -174,7 +174,6 @@ def test_runtime_catalog_is_exactly_bound_to_versioned_contract_and_outputs() ->
     }
     assert runtime.definitions["sim.recovery.counterfactual"].allowed_world_kinds == {
         WorldKind.WHAT_IF,
-        WorldKind.COUNTERFACTUAL,
     }
 
 
@@ -287,7 +286,7 @@ def test_simulation_requires_counterfactual_world_and_returns_bound_reference() 
         asyncio.run(runtime.dispatch(invocation, primary_context))
 
     result = asyncio.run(
-        runtime.dispatch(invocation, tool_context(invocation, WorldKind.COUNTERFACTUAL))
+        runtime.dispatch(invocation, tool_context(invocation, WorldKind.WHAT_IF))
     )
     assert result.status is ToolResultStatus.SUCCESS
     assert result.payload == output
@@ -468,7 +467,7 @@ def test_typed_client_ports_bind_twin_simulator_and_proposal_inputs() -> None:
     sim_result = asyncio.run(
         sim_runtime.dispatch(
             sim_invocation,
-            tool_context(sim_invocation, WorldKind.COUNTERFACTUAL),
+            tool_context(sim_invocation, WorldKind.WHAT_IF),
         )
     )
     assert sim_result.status is ToolResultStatus.SUCCESS

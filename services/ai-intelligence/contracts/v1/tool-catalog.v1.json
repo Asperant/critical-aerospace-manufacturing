@@ -38,8 +38,7 @@
       "allowed_world_kinds": [
         "PRIMARY",
         "WHAT_IF",
-        "REPLAY",
-        "COUNTERFACTUAL"
+        "REPLAY"
       ],
       "timeout_seconds": 10,
       "max_retries": 0,
@@ -61,8 +60,7 @@
         "sha256": "404bd8d8c58947ef639b6cc1e66450fbe42eae605f8d3af838da6fca5d9f9afd"
       },
       "allowed_world_kinds": [
-        "WHAT_IF",
-        "COUNTERFACTUAL"
+        "WHAT_IF"
       ],
       "timeout_seconds": 60,
       "max_retries": 0,

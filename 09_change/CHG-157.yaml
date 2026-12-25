@@ -77,7 +77,13 @@ CHG-157:
     simulator_owner: Batuhan Kaya
     confirmed_on: 2026-12-24
     confirmed_scope: Simulator owns immutable world identity and classification at world creation and the simulator.world-context.v1 producer direction.
-    consumer_mapping_pending_governance: true
+    consumer_mapping_pending_governance: false
+    consumer_mapping_reconciled_on: 2026-12-25
+    consumer_mapping_reconciled_scope: >-
+      AI WorldKind enum, tool-catalog.v1, ci/tests/test_ai_tool_contract.py, and
+      docs/02_System_Architecture_Specification.md reconciled to PRIMARY/WHAT_IF/REPLAY/EVALUATION;
+      Simulator producer publication, RAG activation, provider evaluation/activation,
+      and deployment remain pending.
   rollout: WP-CORE-001 implements the canonical source and authenticated producer write path; WP-CORE-004 implements the versioned query. The upstream quality producer owner confirms its event identity and write scope without transferring quality-detection authority to Core. Batuhan owns publication of the Simulator producer contract. Asrın implements authenticated AI read adapters and application-factory composition after exact consumer-policy reconciliation. Yavuz deploys approved producer and AI images and provisions exact identities/scopes through the platform process. BFF continues using CHG-156 unchanged.
   rollback: Disable the RCA v2 route and retain durable run records; existing ai.application-invocation.v1 SIGNAL_TRIAGE and existing Core/Twin APIs remain unchanged.
   required_rerun: [Contract registry compatibility; provider and AI authorization negative suite; exact-binding tests across world/run/branch/incident/base revision; live producer and BFF-to-AI integration after deployment]

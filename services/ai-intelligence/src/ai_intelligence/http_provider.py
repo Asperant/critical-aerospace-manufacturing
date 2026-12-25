@@ -57,6 +57,8 @@ class OpenAICompatibleHttpProvider:
     endpoint: str
     usage_cost: UsageCostSource
     secret_source: SecretValueSource | None = field(default=None, repr=False)
+    require_system_fingerprint: bool = False
+    separate_runtime_fingerprint: bool = False
     _client: httpx.AsyncClient | None = field(default=None, repr=False, compare=False)
     _owns_client: bool = field(default=False, init=False, repr=False, compare=False)
 
@@ -137,7 +139,13 @@ class OpenAICompatibleHttpProvider:
             raise HttpProviderError("PROVIDER_HTTP_FAILURE")
         try:
             body = response.json()
-            result = _parse_response(body, self.identity, self.usage_cost)
+            result = _parse_response(
+                body,
+                self.identity,
+                self.usage_cost,
+                require_system_fingerprint=self.require_system_fingerprint,
+                separate_runtime_fingerprint=self.separate_runtime_fingerprint,
+            )
         except Exception:
             raise HttpProviderError("PROVIDER_RESPONSE_INVALID") from None
         return result
@@ -147,6 +155,9 @@ def _parse_response(
     body: object,
     identity: ProviderIdentity,
     usage_cost: UsageCostSource,
+    *,
+    require_system_fingerprint: bool = False,
+    separate_runtime_fingerprint: bool = False,
 ) -> ProviderResponse:
     if not isinstance(body, Mapping):
         raise ValueError("response object required")
@@ -161,9 +172,13 @@ def _parse_response(
     message = choice.get("message")
     if not isinstance(message, Mapping) or not isinstance(message.get("content"), str):
         raise ValueError("text message required")
-    revision = body.get("system_fingerprint")
-    if revision is not None and (not isinstance(revision, str) or not revision.strip()):
+    fingerprint = body.get("system_fingerprint")
+    if fingerprint is not None and (
+        not isinstance(fingerprint, str) or not fingerprint.strip()
+    ):
         raise ValueError("invalid provider revision")
+    if require_system_fingerprint and fingerprint is None:
+        raise ValueError("provider system_fingerprint is required")
     raw_usage = body.get("usage")
     if not isinstance(raw_usage, Mapping):
         raise ValueError("usage object required")
@@ -178,12 +193,14 @@ def _parse_response(
         raise ValueError("token usage required")
     cost = usage_cost(prompt_tokens, completion_tokens)
     usage = ProviderUsage(prompt_tokens, completion_tokens, cost)
+    model_revision = None if separate_runtime_fingerprint else fingerprint
     return ProviderResponse(
         provider_id=identity.provider_id,
         model_id=identity.model_id,
-        model_revision=revision,
+        model_revision=model_revision,
         raw_output=message["content"],
         usage=usage,
+        system_fingerprint=fingerprint,
     )
 
 
