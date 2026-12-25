@@ -6953,7 +6953,7 @@ NFR-RES-001:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container and judges p95 only over >=1800 s with WorkloadProfile, release, host MATCH and envelope slice bound; WP-NORMAL steady run pending
 NFR-RES-002:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-002 L172170"}
   DERIVED_FROM: [ITEM-39, ITEM-51, PERF-INV-19]
@@ -6964,7 +6964,7 @@ NFR-RES-002:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container and judges peak <= 14 GiB with no OOM only with full binding; accepted-peak run pending
 NFR-RES-003:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-RES-003 L172183"}
   DERIVED_FROM: [ITEM-51, PERF-INV-19]
@@ -6974,7 +6974,7 @@ NFR-RES-003:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container and judges zero OOM kills only over the 8 h soak window; RES-SOAK-001 run pending
 NFR-RES-004:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-004 L172194"}
   DERIVED_FROM: [ITEM-75, ITEM-79, NFR-INV-40]
@@ -7027,7 +7027,7 @@ NFR-RES-008:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container; records mean/p95/max CPU cores and saturated fraction (>=90 % of logical CPUs); WP-NORMAL/stress characterization pending
 ```
 
 ### 17.NJ NFR-DEP

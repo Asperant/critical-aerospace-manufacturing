@@ -313,6 +313,7 @@ jobs:
         run: |
           uv run --project ci --locked python tools/profiles/profiles.py check
           uv run --project ci --locked python tools/profiles/measurement_context.py
+          uv run --project ci --locked python tools/profiles/footprint.py budget RP-FULL-16G
           uv run --project ci --locked python -m pytest tools/profiles/tests -q -p pytest_quarantine
       - name: Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)
         run: |

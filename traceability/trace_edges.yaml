@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 940f459c05f8d07c2a00ee71ea372cab291063e8182059c2da5ddb0f757e69b5
+  sha256: f8309a8920024a9950ced86494528151cb1793a6c86f56babe9bd1cf4ca078c9
 requirements:
   FR-GOV-001:
     meta:
@@ -5266,9 +5266,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: p95 cgroup-accounted combined mandatory container memory over 30-min steady window
       threshold: ≤ 12 GiB
@@ -5286,9 +5286,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: combined mandatory container memory during accepted short peaks; OOM kills
       threshold: ≤ 14 GiB; OOM = 0
@@ -5306,9 +5306,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: OOM kills during final 8-hour normal soak
       threshold: = 0
@@ -5410,9 +5410,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: mean CPU, p95 CPU, saturation behavior
       threshold: C3 — characterize
