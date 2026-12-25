@@ -108,7 +108,7 @@ class BoundRcaInvocationHandler:
         grant = self.grant_broker.issue(
             policy_version=self.tool_policy_version,
             context=request.tool_context,
-            expires_at=datetime.now(UTC) + timedelta(minutes=2),
+            expires_at=datetime.now(UTC) + timedelta(minutes=8),
         )
         with self.grant_broker.bind(grant):
             return await self.caller.execute(
