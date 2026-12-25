@@ -28,7 +28,13 @@
         "demo-relay",
         "demo-twin",
         "demo-simulator-api",
-        "demo-bff"
+        "demo-bff",
+        "automation-history-api",
+        "automation-history-worker",
+        "demo-simulator-producer",
+        "demo-twin-api",
+        "vision-migrate",
+        "vision-observation-query"
       ]
     },
     {

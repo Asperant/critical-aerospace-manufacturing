@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: d66a907339cc1d7003b1b671d9b20a3ede730558af75035b0793838bf8d1df59
+  sha256: 38615f0864790a6db77c1c379b04cd8b3563ec10cd5df2564c828f6ff34ed07c
 requirements:
   FR-GOV-001:
     meta:
@@ -5206,9 +5206,9 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: formal deployments referencing mutable artifact/image identities
       threshold: = 0

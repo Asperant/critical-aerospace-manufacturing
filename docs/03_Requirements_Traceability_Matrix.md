@@ -6916,7 +6916,7 @@ NFR-REP-007:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_release registry-check (CI) fails on any Compose service that a formal deployment starts with a mutable tag: released services are digest-pinned by the deploy override (6 demo-runtime services added to release/images.json), every third-party service names image@sha256; per-deployment count over formal deployments pending
 NFR-REP-008:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REP-008 L172121"}
   DERIVED_FROM: [ITEM-78, ITEM-79]
