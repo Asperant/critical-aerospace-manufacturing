@@ -5474,14 +5474,14 @@ FR-HITL-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-HITL-010 L170054"}
   DERIVED_FROM: [ITEM-24, ITEM-48, SEC-INV-23, SEC-INV-24, HITL-INV-13]
   ALLOCATED_TO: [ARCH-SEC-BREAKGLASS, ARCH-OBS-AUDIT]
-  REALIZED_BY: {surface: "break-glass path flag + high-risk audit record", deployable: "security/identity + automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "break-glass path flag + high-risk audit record", deployable: "security/identity + automation-service", ref: "packages/approval-audit/src/cap_approval_audit/break_glass.py; packages/approval-audit/src/cap_approval_audit/migrations/0004_break_glass.sql"}
   GOVERNED_BY: ["break-glass policy"]
   VERIFIED_BY: [TEST-SEC-BREAKGLASS, TEST-SEC-AUDIT]
   MITIGATES: [SEC-R05]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}  # human-only L4 grant bound to actor/action/target/world/window, soft-policy overrides only, BREAK_GLASS_USED record appended with each authorized use, mandatory human post-action review; drill ci/integration/test_break_glass_drill.py on real PostgreSQL; no service caller enables break-glass yet (automation gate still BREAK_GLASS_NOT_AUTOMATABLE), INTEGRATION drill pending
 ```
 
 ### 17.FM FR-UI
@@ -6732,7 +6732,7 @@ NFR-SEC-012:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap.break-glass-drill/v1 counts authorized uses vs BREAK_GLASS_USED records (append-only, written in the use transaction); CI drill on disposable PostgreSQL, INTEGRATION-environment drill pending
 ```
 
 ### 17.NG NFR-OBS

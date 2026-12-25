@@ -1092,6 +1092,44 @@
       ]
     },
     {
+      "path": "packages/approval-audit/tests/test_break_glass.py",
+      "owner": "Yavuz",
+      "work_package": "WP-HITL-007",
+      "families": [
+        "TEST-SEC-BREAKGLASS"
+      ],
+      "test_ids": [
+        "TEST-HITL-007-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_break_glass_drill.py",
+      "owner": "Yavuz",
+      "work_package": "WP-HITL-007",
+      "families": [
+        "TEST-SEC-BREAKGLASS",
+        "TEST-SEC-AUDIT"
+      ],
+      "family_note": "break-glass drill on a disposable PostgreSQL 18 database with the packaged migrations; component-level, no service caller enables break-glass on this revision",
+      "test_ids": [
+        "TEST-HITL-007-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "services/hitl-approval/tests/test_listing.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",

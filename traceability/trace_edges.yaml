@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 25b25d71e1e456c74da44c91b16caf7a9b184b105f6e98878da988f087157874
+  sha256: ee8c41eb1d88c677ef854323e134e4131f52ced615212ecce06daf7ed1713480
 requirements:
   FR-GOV-001:
     meta:
@@ -2733,15 +2733,15 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
     realization:
       surface: break-glass path flag + high-risk audit record
       deployable: security/identity + automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/approval-audit/src/cap_approval_audit/break_glass.py; packages/approval-audit/src/cap_approval_audit/migrations/0004_break_glass.sql
   FR-UI-001:
     meta:
       class: F0
@@ -4865,9 +4865,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: break-glass invocations generating explicit high-risk audit records
       threshold: 100% (if enabled)
@@ -7965,7 +7965,8 @@ edges:
 - {"from": "FR-HITL-010", "relation": "DERIVED_FROM", "to": "HITL-INV-13", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-BREAKGLASS", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
-- {"from": "FR-HITL-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/break_glass.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0004_break_glass.sql", "applicability": "RECORDED"}
 - {"from": "FR-HITL-010", "relation": "GOVERNED_BY", "to": "break-glass policy", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-BREAKGLASS", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
