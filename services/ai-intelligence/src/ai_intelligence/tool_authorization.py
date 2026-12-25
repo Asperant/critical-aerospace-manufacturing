@@ -101,6 +101,16 @@ class RequestScopedRunGrantBroker:
         finally:
             _active_grants.reset(token)
 
+    def active_grant(self, agent_run_id: str) -> RunToolGrant | None:
+        if not agent_run_id:
+            return None
+        matches = tuple(
+            grant
+            for grant in _active_grants.get()
+            if grant.agent_run_id == agent_run_id
+        )
+        return matches[0] if len(matches) == 1 else None
+
     def resolve(self, context: ToolContext) -> RunToolGrant | None:
         actor = context.actor_context
         if actor is None or actor.service_identity != AI_SERVICE_IDENTITY:

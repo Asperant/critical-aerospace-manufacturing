@@ -861,7 +861,7 @@ def _rca_app_from_environment(
         )
         quota_guard = SlidingWindowQuotaGuard(max_short_wait_seconds=65.0)
         auditor = EgressAuditor(known_secrets=(groq_key,))
-        audit_logger = logging.getLogger("ai_intelligence.audit")
+        audit_logger = logging.getLogger("uvicorn.error")
 
         def _log_provider_audit(rec: Any) -> None:
             usage = getattr(rec, "usage", None)
@@ -894,26 +894,20 @@ def _rca_app_from_environment(
         def _resolve_phase_tools(req: Any) -> Any:
             if req.phase not in task_policy.required_tool_phases:
                 return ()
-            ctx_map = (
-                req.input_context if isinstance(req.input_context, Mapping) else {}
-            )
-            op_ctx = ctx_map.get("operational_context")
-            world_id = (
-                str(op_ctx.get("world_id"))
-                if isinstance(op_ctx, Mapping) and op_ctx.get("world_id")
-                else str(ctx_map.get("world_id") or "SYNTH-RCA-WORLD-001")
-            )
+            grant = run_grant_broker.active_grant(req.agent_run_id)
+            if grant is None:
+                return ()
             return authorized_tools_for_phase(
                 registry,
                 ToolContext(
-                    world_id=world_id,
+                    world_id=grant.world_id,
                     world_kind=WorldKind.PRIMARY,
-                    task_type=req.task_type,
-                    allowed_tool_ids=RCA_ALLOWED_TOOL_IDS,
+                    task_type=grant.task_type,
+                    allowed_tool_ids=grant.allowed_tool_ids,
                     actor_context=ActorContext(
-                        initiated_by=f"service:{CLIENT_ID}",
+                        initiated_by=f"service:{ACTOR_AUDIENCE}",
                         service_identity=SERVICE_IDENTITY,
-                        delegated_actor="rca-runtime",
+                        delegated_actor=grant.actor_subject,
                         correlation_id=req.agent_run_id,
                         agent_run_id=req.agent_run_id,
                     ),
