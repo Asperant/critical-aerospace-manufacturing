@@ -1494,6 +1494,26 @@
       ]
     },
     {
+      "path": "tools/mfgctl/tests/test_diagnose.py",
+      "owner": "Yavuz",
+      "work_package": "WP-OBS-005",
+      "families": [
+        "TEST-OBS-REDACTION"
+      ],
+      "test_ids": [
+        "TEST-OBS-005-001",
+        "TEST-OBS-005-002",
+        "TEST-OBS-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "mfgctl tests (quarantine-aware)"
+        }
+      ]
+    },
+    {
       "path": "tools/trace/tests",
       "owner": "Yavuz",
       "work_package": "WP-GOV-002",

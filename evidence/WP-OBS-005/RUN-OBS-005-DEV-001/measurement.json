@@ -1,0 +1,24 @@
+{
+  "benchmark": "BENCH-DX-001",
+  "binding": {
+    "environment_class": "DEV",
+    "environment_id": "dev-yavuz",
+    "hardware_profile": "HP-AILAB-01",
+    "release_id": "DEV-3fb379d3e5b7",
+    "workload_profile": null
+  },
+  "binding_complete": false,
+  "binding_missing": [
+    "workload_profile"
+  ],
+  "bundle": "mfgctl-diagnose-20261225T175711Z.tar.gz",
+  "bundle_sha256": "c041e4e5d2e053ce266369e9c6addf3c69f4363089db592f0676757ba8685f0e",
+  "generated_at": "2026-12-25T17:57:11.380732+00:00",
+  "leak_scan": "PASS",
+  "metric": "mfgctl diagnose bundle wall time (collect, redact, scan, write)",
+  "observed_seconds": 0.082,
+  "requirement": "NFR-DX-008",
+  "schema": "mfgctl.diagnose-measurement/v1",
+  "threshold_seconds": 120.0,
+  "within_threshold": true
+}

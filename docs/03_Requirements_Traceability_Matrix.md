@@ -6800,7 +6800,7 @@ NFR-OBS-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # telemetry redacts at emission (cap_observability); mfgctl diagnose redacts patterns + exact known values and refuses to write a bundle if anything survives; secret_scan.py --path scans logs, .gz, tar bundles and evidence dirs (patterns + --known-values), fail-closed; final EVALUATION log/evidence check pending
 NFR-OBS-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-OBS-007 L171988"}
   DERIVED_FROM: [ITEM-47, SRE-INV-03, NFR-INV-32, RES-INV-20]
@@ -7189,7 +7189,7 @@ NFR-DX-008:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "DEV + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # mfgctl diagnose bundle records duration vs the 120 s bound in bundle.json and, with --measurement, a BENCH-DX-001 record bound to release/environment/hardware/workload; leak scan must PASS before writing; EVALUATION run on the accepted HardwareProfile pending
 ```
 
 ### 17.NL NFR-DATA
