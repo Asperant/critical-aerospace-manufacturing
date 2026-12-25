@@ -3648,13 +3648,13 @@ FR-GOV-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-GOV-006 L169837"}
   DERIVED_FROM: [ITEM-81, ITEM-83, FRC-INV-08, RTM-INV-68]
   ALLOCATED_TO: [ARCH-PLAT-CICD, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "EVIDENCED_BY edge rule bound to immutable EvidenceIDs", deployable: "trace registry + evidence store", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EVIDENCED_BY edge rule bound to immutable EvidenceIDs", deployable: "trace registry + evidence store", ref: "tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py"}
   USES_DATA: ["EvidenceBundle"]
   VERIFIED_BY: [TEST-GOV-TRACELINT, INSP-GOV-ACCEPT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # acceptance.py binds per-requirement verdicts only to sealed EvidenceBundles whose artifact digests verify at the working tree, a manifest revision or the seal commit; unbound/unverifiable bundles are UNKNOWN/INVALID, never PASS; INSP-GOV-ACCEPT on a real release manifest pending
 FR-GOV-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-GOV-007 L169838"}
   DERIVED_FROM: [ITEM-81, ITEM-73, FRC-INV-25, FRC-INV-26]
@@ -3692,13 +3692,13 @@ FR-GOV-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-GOV-010 L169841"}
   DERIVED_FROM: [ITEM-81, ITEM-83, FRC-INV-09, RTM-INV-46]
   ALLOCATED_TO: [ARCH-PLAT-CICD]
-  REALIZED_BY: {surface: "VERIFIED-state derivation only from applicable CURRENT evidence", deployable: "trace registry tooling", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "VERIFIED-state derivation only from applicable CURRENT evidence", deployable: "trace registry tooling", ref: "tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py"}
   USES_DATA: ["EvidenceApplicability"]
   VERIFIED_BY: [TEST-GOV-TRACELINT, INSP-GOV-ACCEPT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # acceptance.py derives VERIFIED only when every VERIFIED_BY asset and every acceptance env is covered by CURRENT PASS evidence; STALE/INVALID/UNKNOWN never verify; INSP-GOV-ACCEPT on a real release manifest pending
 ```
 
 ### 17.FB FR-CORE
