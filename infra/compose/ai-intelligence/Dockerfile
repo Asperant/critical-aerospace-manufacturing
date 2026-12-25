@@ -3,6 +3,9 @@ FROM python:3.11.16-slim
 WORKDIR /app
 ENV PYTHONPATH=/app/services/ai-intelligence/src
 
+COPY infra/compose/ai-intelligence/requirements.lock /app/requirements.lock
+RUN pip install --no-cache-dir --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r /app/requirements.lock
+
 COPY packages/contracts /app/packages/contracts
 COPY packages/artifacts /app/packages/artifacts
 COPY packages/agent-run-store /app/packages/agent-run-store
@@ -12,9 +15,7 @@ COPY services/ai-intelligence /app/services/ai-intelligence
 COPY services/manufacturing-core/contracts /app/services/manufacturing-core/contracts
 COPY services/manufacturing-simulator/contracts /app/services/manufacturing-simulator/contracts
 
-COPY infra/compose/ai-intelligence/requirements.lock /app/requirements.lock
-RUN pip install --no-cache-dir --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r /app/requirements.lock \
-    && pip install --no-cache-dir --no-deps --no-build-isolation \
+RUN pip install --no-cache-dir --no-deps --no-build-isolation \
     /app/packages/contracts \
     /app/packages/artifacts \
     /app/packages/agent-run-store \
