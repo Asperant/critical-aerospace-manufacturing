@@ -399,3 +399,60 @@ def test_environment_composition_binds_chg118_core_reader_and_canonical_twin(
         assert twin._scope == TWIN_SCHEDULING_SNAPSHOT_SCOPE
 
     asyncio.run(scenario())
+
+
+def test_rca_app_from_environment_fails_closed_on_missing_or_invalid_bindings() -> None:
+    from ai_intelligence.application import _rca_app_from_environment
+
+    with pytest.raises(ValueError, match="CAP_AI_SIMULATOR_BASE_URL"):
+        _rca_app_from_environment(
+            {"CAP_AI_CORE_BASE_URL": "http://core:8081"},
+            repo_root=ROOT,
+            service_verifier=object(),  # type: ignore[arg-type]
+            actor_verifier=object(),  # type: ignore[arg-type]
+            store=object(),  # type: ignore[arg-type]
+            registry=object(),
+            run_grant_broker=object(),  # type: ignore[arg-type]
+        )
+
+    with pytest.raises(ValueError, match="GROQ_API_KEY"):
+        _rca_app_from_environment(
+            {
+                "CAP_AI_CORE_BASE_URL": "http://core:8081",
+                "CAP_AI_SIMULATOR_BASE_URL": "http://sim:8085",
+                "CAP_QDRANT_URL": "http://qdrant:6333",
+                "CAP_QDRANT_READ_API_KEY": "read-key",
+                "CAP_RAG_RUNTIME_DSN": "postgresql://rag:pw@pg:5432/cap",
+                "CAP_RAG_COLLECTION_NAME": "rag-coll",
+                "CAP_RAG_CORPUS_VERSION_ID": "cv_1",
+                "CAP_RAG_RETRIEVAL_PROFILE_ID": "rp_1",
+                "CAP_AI_PROVIDER_KIND": "groq",
+            },
+            repo_root=ROOT,
+            service_verifier=object(),  # type: ignore[arg-type]
+            actor_verifier=object(),  # type: ignore[arg-type]
+            store=object(),  # type: ignore[arg-type]
+            registry=object(),
+            run_grant_broker=object(),  # type: ignore[arg-type]
+        )
+
+    with pytest.raises(ValueError, match="UNSUPPORTED_AI_PROVIDER_KIND"):
+        _rca_app_from_environment(
+            {
+                "CAP_AI_CORE_BASE_URL": "http://core:8081",
+                "CAP_AI_SIMULATOR_BASE_URL": "http://sim:8085",
+                "CAP_QDRANT_URL": "http://qdrant:6333",
+                "CAP_QDRANT_READ_API_KEY": "read-key",
+                "CAP_RAG_RUNTIME_DSN": "postgresql://rag:pw@pg:5432/cap",
+                "CAP_RAG_COLLECTION_NAME": "rag-coll",
+                "CAP_RAG_CORPUS_VERSION_ID": "cv_1",
+                "CAP_RAG_RETRIEVAL_PROFILE_ID": "rp_1",
+                "CAP_AI_PROVIDER_KIND": "paid-cloud",
+            },
+            repo_root=ROOT,
+            service_verifier=object(),  # type: ignore[arg-type]
+            actor_verifier=object(),  # type: ignore[arg-type]
+            store=object(),  # type: ignore[arg-type]
+            registry=object(),
+            run_grant_broker=object(),  # type: ignore[arg-type]
+        )

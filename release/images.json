@@ -27,6 +27,7 @@
         "demo-core",
         "demo-relay",
         "demo-twin",
+        "demo-simulator-api",
         "demo-bff"
       ]
     },
@@ -45,6 +46,14 @@
       "dockerfile": "infra/compose/ingress/Dockerfile",
       "compose_file": "infra/compose/compose.yaml",
       "compose_services": ["ingress"]
+    },
+    {
+      "name": "ai-intelligence",
+      "repository": "cap-ai-intelligence",
+      "context": ".",
+      "dockerfile": "infra/compose/ai-intelligence/Dockerfile",
+      "compose_file": "infra/compose/compose.yaml",
+      "compose_services": ["ai-intelligence"]
     }
   ],
   "database_migrations": [

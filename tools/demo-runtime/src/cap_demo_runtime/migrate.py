@@ -68,17 +68,16 @@ def _twin_sql() -> str:
 
 
 def _simulator_sql() -> str:
-    candidates = (
-        Path(
-            "/app/services/manufacturing-simulator/migrations/0001_physical_state.sql"
-        ),
+    roots = (
+        Path("/app/services/manufacturing-simulator/migrations"),
         Path(__file__).resolve().parents[4]
-        / "services/manufacturing-simulator/migrations/0001_physical_state.sql",
+        / "services/manufacturing-simulator/migrations",
     )
-    for path in candidates:
-        if path.is_file():
-            return path.read_text()
-    raise FileNotFoundError("Simulator physical-state migration SQL is not packaged")
+    for root in roots:
+        migrations = sorted(root.glob("*.sql")) if root.is_dir() else []
+        if migrations:
+            return "\n".join(path.read_text(encoding="utf-8") for path in migrations)
+    raise FileNotFoundError("Simulator migration SQL is not packaged")
 
 
 def _dsn(prefix: str, *, host: str, database: str, password: str) -> str:

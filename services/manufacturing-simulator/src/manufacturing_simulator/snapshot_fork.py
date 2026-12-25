@@ -45,6 +45,10 @@ from manufacturing_simulator.scenario import (
     ScenarioEngine,
 )
 from manufacturing_simulator.serialization import canonical_bytes
+from manufacturing_simulator.world_context import (
+    SimulatorWorldKind,
+    WorldContextRecord,
+)
 
 WORLD_SNAPSHOT_SCHEMA = "simulator.world-snapshot.v1"
 
@@ -221,6 +225,11 @@ def capture_world_snapshot(
     facility: OperationalFacility,
     facility_config: FacilityConfig,
     seed_lineage: Sequence[int] = (),
+    world_context_registry: Any | None = None,
+    world_kind: SimulatorWorldKind = SimulatorWorldKind.PRIMARY,
+    simulation_run_id: str | None = None,
+    branch_id: str | None = None,
+    parent_world_id: str | None = None,
 ) -> WorldSnapshotV1:
     """Capture a consistent, digest-protected mid-run or boundary world snapshot."""
     _require_ident(snapshot_id, "snapshot_id")
@@ -297,6 +306,20 @@ def capture_world_snapshot(
         "facility_state": fac_state_doc,
     }
     _reject_oracle_fields(body, where="capture_world_snapshot")
+    if world_context_registry is not None:
+        if simulation_run_id is None or branch_id is None:
+            raise WorldSnapshotError(
+                "world_context_registry requires simulation_run_id and branch_id"
+            )
+        world_context_registry.register_world(
+            WorldContextRecord(
+                world_id=world_id,
+                world_kind=world_kind,
+                simulation_run_id=simulation_run_id,
+                branch_id=branch_id,
+                parent_world_id=parent_world_id,
+            )
+        )
     digest = _compute_digest(body)
     return WorldSnapshotV1(
         schema_version=WORLD_SNAPSHOT_SCHEMA,
@@ -467,12 +490,25 @@ def restore_world_snapshot(
     expected_world_id: str | None = None,
     provider: DecisionProvider | None = None,
     publisher: OperationalPublisher | None = None,
+    world_context_registry: Any | None = None,
+    simulation_run_id: str | None = None,
+    branch_id: str | None = None,
 ) -> RestoredWorld:
     """Restore an identical primary world from a verified :class:`WorldSnapshotV1`."""
     verify_world_snapshot(snapshot)
     if expected_world_id is not None:
         assert_world_scope(
             expected_world_id, snapshot.world_id, action="restore_world_snapshot"
+        )
+    if world_context_registry is not None:
+        if simulation_run_id is None or branch_id is None:
+            raise WorldSnapshotError(
+                "world_context_registry requires simulation_run_id and branch_id"
+            )
+        world_context_registry.resolve(
+            world_id=snapshot.world_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
         )
     return _build_world_from_snapshot(
         snapshot,
@@ -494,6 +530,10 @@ def fork_isolated_world(
     publisher: OperationalPublisher | None = None,
     extra_events: Sequence[EventSpec] = (),
     horizon_override: int | None = None,
+    world_context_registry: Any | None = None,
+    world_kind: SimulatorWorldKind = SimulatorWorldKind.WHAT_IF,
+    simulation_run_id: str | None = None,
+    branch_id: str | None = None,
 ) -> RestoredWorld:
     """Fork a new isolated child world from ``snapshot`` under a distinct ``fork_world_id``."""
     verify_world_snapshot(snapshot)
@@ -501,6 +541,18 @@ def fork_isolated_world(
     if target == snapshot.world_id:
         raise WorldScopeMismatchError(
             f"fork_world_id {target!r} must differ from parent world_id {snapshot.world_id!r}"
+        )
+    if world_context_registry is not None:
+        if simulation_run_id is None or branch_id is None:
+            raise WorldSnapshotError(
+                "world_context_registry requires simulation_run_id and branch_id"
+            )
+        world_context_registry.fork_world(
+            parent_world_id=snapshot.world_id,
+            world_id=target,
+            world_kind=world_kind,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
         )
     restored = _build_world_from_snapshot(
         snapshot,

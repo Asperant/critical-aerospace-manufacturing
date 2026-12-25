@@ -737,18 +737,241 @@ def app_from_environment() -> FastAPI:
     orchestrator = DeterministicOrchestrator(
         registry, _NoProvider(), _authorize_signal_triage
     )
+    store = PostgresAgentRunStore(database_url)
+    rca_app: RcaInvocationApplication | None = None
+    if os.environ.get("CAP_AI_RCA_ENABLED", "").strip().lower() in {"1", "true", "yes"}:
+        rca_app = _rca_app_from_environment(
+            os.environ,
+            repo_root=repo_root,
+            service_verifier=service_verifier,
+            actor_verifier=actor_verifier,
+            store=store,
+            registry=registry,
+            run_grant_broker=run_grant_broker,
+        )
     app = create_app(
         AgentRunApplication(
             service_verifier=service_verifier,
             actor_verifier=actor_verifier,
-            store=PostgresAgentRunStore(database_url),
+            store=store,
             orchestrator=orchestrator,
             request_validator=_request_validator(repo_root),
         ),
+        rca_application=rca_app,
         tool_runtime=tool_runtime,
     )
     app.state.run_grant_broker = run_grant_broker
     return app
+
+
+def _required_env(environ: Mapping[str, str], name: str) -> str:
+    value = environ.get(name, "").strip()
+    if not value:
+        raise ValueError(f"{name} is required when CAP_AI_RCA_ENABLED is true")
+    return value
+
+
+def _rca_budget() -> AgentBudgetProfile:
+    return AgentBudgetProfile(
+        max_wall_time_seconds=60,
+        max_llm_calls=12,
+        max_tool_calls=8,
+        max_calls_per_tool=4,
+        max_parallel_tools=2,
+        max_retries=0,
+        max_input_tokens=6000,
+        max_output_tokens=2000,
+        context_budget_tokens=6000,
+        cost_budget=Decimal("0"),
+        cost_unit="USD",
+        max_async_jobs=0,
+    )
+
+
+def _authorize_rca_run(request: AgentRunRequest) -> bool:
+    actor = request.tool_context.actor_context
+    return (
+        request.tool_context.task_type == "ROOT_CAUSE_ANALYSIS"
+        and actor is not None
+        and actor.service_identity == SERVICE_IDENTITY
+    )
+
+
+def _rca_app_from_environment(
+    environ: Mapping[str, str],
+    *,
+    repo_root: Path,
+    service_verifier: ServiceTokenVerifier,
+    actor_verifier: ActorContextVerifier,
+    store: PostgresAgentRunStore,
+    registry: Any,
+    run_grant_broker: RequestScopedRunGrantBroker,
+) -> RcaInvocationApplication:
+    """Compose the unified RCA v2 application from explicit runtime bindings."""
+    from cap_rag_corpus_registry.records import (
+        CorpusVersionRecord,
+        KnowledgeChunkRecord,
+    )
+    from cap_rag_corpus_registry.registry import Registry as RagRegistry
+    from qdrant_client import QdrantClient
+
+    from .agent_provider_gateway import GatewayAgentProvider
+    from .behavior import AIBehaviorBundle
+    from .egress import EgressAuditor
+    from .openai_chat_payload import (
+        OpenAICompatibleChatPayloadBuilder,
+        SlidingWindowQuotaGuard,
+        compose_groq_free_provider,
+        estimate_chat_tokens,
+    )
+    from .provider import ProviderGateway
+    from .rag.bge_m3 import BgeM3DenseEncoder
+    from .rag.retrieval import SparseVocabulary
+    from .rca_composition import (
+        RCA_TOOL_POLICY_VERSION,
+        compose_bound_rag_context_source,
+        compose_rca_application_with_core_client,
+        compose_simulator_world_context_client,
+        rca_task_policy,
+    )
+    from .service_credentials import (
+        ai_core_rca_context_credentials,
+        ai_simulator_world_context_credentials,
+    )
+
+    core_base_url = _required_env(environ, "CAP_AI_CORE_BASE_URL")
+    sim_base_url = _required_env(environ, "CAP_AI_SIMULATOR_BASE_URL")
+    qdrant_url = _required_env(environ, "CAP_QDRANT_URL")
+    qdrant_read_key = _required_env(environ, "CAP_QDRANT_READ_API_KEY")
+    rag_dsn = _required_env(environ, "CAP_RAG_RUNTIME_DSN")
+    collection_name = _required_env(environ, "CAP_RAG_COLLECTION_NAME")
+    corpus_version_id = _required_env(environ, "CAP_RAG_CORPUS_VERSION_ID")
+    profile_id = _required_env(environ, "CAP_RAG_RETRIEVAL_PROFILE_ID")
+    provider_kind = environ.get("CAP_AI_PROVIDER_KIND", "groq").strip().lower()
+
+    if provider_kind == "groq":
+        groq_key = _required_env(environ, "GROQ_API_KEY")
+        llm_provider = compose_groq_free_provider(
+            model_revision=environ.get("CAP_AI_GROQ_MODEL", "").strip() or None
+        )
+        quota_guard = SlidingWindowQuotaGuard()
+        auditor = EgressAuditor(known_secrets=(groq_key,))
+        gateway = ProviderGateway(
+            auditor,
+            lambda _rec: None,
+            quota_guard=quota_guard,
+        )
+        task_policy = rca_task_policy(repo_root)
+        bundle = AIBehaviorBundle(
+            provider=llm_provider.identity,
+            prompt_version="rca-prompt-v2",
+            toolset_version=TOOLSET_VERSION,
+            retrieval_config_version=profile_id,
+            agent_config_version="rca-agent-v2",
+            runtime_config_version="0.1.0",
+            policy_guardrail_version=RCA_TOOL_POLICY_VERSION,
+        )
+        provider: Any = GatewayAgentProvider(
+            gateway=gateway,
+            llm_provider=llm_provider,
+            behavior_bundle=bundle,
+            build_payload=OpenAICompatibleChatPayloadBuilder(
+                model_id=llm_provider.identity.model_id,
+                source_ref="rca-runtime-v2",
+                external_processing_permitted=True,
+                resolve_tools=lambda phase: registry.authorized_specs(
+                    phase, task_policy.required_tool_phases
+                )
+                if hasattr(registry, "authorized_specs")
+                else (),
+                is_final_phase=lambda phase: phase == task_policy.phases[-1],
+                final_output_schema=task_policy.output_schema,
+                required_tool_phases=task_policy.required_tool_phases,
+            ),
+            estimate_tokens=estimate_chat_tokens,
+            invocation_sink=lambda _rec: None,
+        )
+    elif provider_kind == "test-double":
+        provider = _NoProvider()
+    else:
+        raise ValueError(f"UNSUPPORTED_AI_PROVIDER_KIND: {provider_kind}")
+
+    rag_reg = RagRegistry.connect(rag_dsn)
+    try:
+        members = rag_reg.corpus_members(corpus_version_id)
+        if not members:
+            raise ValueError(f"RAG corpus_version_id not found: {corpus_version_id}")
+        corpus_row = rag_reg.conn.execute(
+            "SELECT content_sha256, created_at FROM rag.corpus_version WHERE corpus_version_id = %s",
+            (corpus_version_id,),
+        ).fetchone()
+        if corpus_row is None:
+            raise ValueError(f"RAG corpus_version_id not found: {corpus_version_id}")
+        corpus = CorpusVersionRecord(
+            corpus_version_id=corpus_version_id,
+            document_version_ids=members,
+            content_sha256=corpus_row["content_sha256"],
+            created_at=corpus_row["created_at"],
+        )
+        chunk_rows = rag_reg.conn.execute(
+            "SELECT chunk_id, document_version_id, section_path, ordinal, identity_occurrence, "
+            "content, content_sha256, source_location, chunk_policy_version "
+            "FROM rag.knowledge_chunk WHERE document_version_id = ANY(%s) ORDER BY document_version_id, ordinal",
+            (list(members),),
+        ).fetchall()
+        chunks = tuple(
+            KnowledgeChunkRecord(
+                chunk_id=row["chunk_id"],
+                document_version_id=row["document_version_id"],
+                section_path=tuple(row["section_path"]),
+                ordinal=row["ordinal"],
+                identity_occurrence=row["identity_occurrence"],
+                content=row["content"],
+                content_sha256=row["content_sha256"],
+                source_location=row["source_location"],
+                chunk_policy_version=row["chunk_policy_version"],
+            )
+            for row in chunk_rows
+        )
+    finally:
+        rag_reg.close()
+
+    encoder = BgeM3DenseEncoder(
+        batch_size=2, torch_threads=2, cache_dir=environ.get("HF_HOME")
+    )
+    vocabulary = SparseVocabulary.from_chunks(corpus_version_id, chunks)
+    qdrant_client = QdrantClient(url=qdrant_url, api_key=qdrant_read_key, timeout=30)
+    context_source = compose_bound_rag_context_source(
+        qdrant_client=qdrant_client,
+        corpus=corpus,
+        canonical_chunks=chunks,
+        vocabulary=vocabulary,
+        encoder=encoder,
+        collection_name=collection_name,
+        expected_corpus_version_id=corpus_version_id,
+        expected_profile_id=profile_id,
+    )
+
+    rca_orchestrator = DeterministicOrchestrator(registry, provider, _authorize_rca_run)
+    rca_app, _core_client = compose_rca_application_with_core_client(
+        repo_root=repo_root,
+        service_verifier=service_verifier,
+        actor_verifier=actor_verifier,
+        store=store,
+        request_validator=_rca_request_validator(repo_root),
+        context_source=context_source,
+        orchestrator=rca_orchestrator,
+        budget=_rca_budget(),
+        grant_broker=run_grant_broker,
+        core_base_url=core_base_url,
+        core_credentials=ai_core_rca_context_credentials(environ),
+        read_simulator_world_context=compose_simulator_world_context_client(
+            simulator_base_url=sim_base_url,
+            credentials=ai_simulator_world_context_credentials(environ),
+        ),
+        trace_headers=lambda: {"traceparent": _request_traceparent.get() or ""},
+    )
+    return rca_app
 
 
 def _request_validator(repo_root: Path) -> Draft202012Validator:

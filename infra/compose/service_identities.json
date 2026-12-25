@@ -232,6 +232,29 @@
         "keycloak cap-simulator-history-core-lifecycle-reader (read-only Core lifecycle/committed-dispatch facts; exact optional core:simulator-history-lifecycle:read scope at manufacturing-core audience)"
       ]
     },
+    "demo-simulator-api": {
+      "secrets": [
+        "CAP_SIMULATOR_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_simulator_runtime (Simulator HTTP world-context producer)",
+        "Keycloak resource server for audience manufacturing-simulator and scope simulator:world-context:read"
+      ]
+    },
+    "ai-intelligence": {
+      "secrets": [
+        "CAP_CORE_RUNTIME_PASSWORD",
+        "CAP_QDRANT_READ_API_KEY",
+        "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_AI_CLIENT_SECRET"
+      ],
+      "identities": [
+        "postgres cap_core_runtime (AI AgentRun and RCA composition store)",
+        "qdrant qdrant-reader (read-only RAG retrieval key)",
+        "keycloak cap-ai-core-reader (read-only Core order-query and RCA operational-context reader)",
+        "keycloak cap-ai-intelligence (read-only Twin scheduling snapshot and Simulator world-context reader)"
+      ]
+    },
     "demo-core": {
       "secrets": [
         "CAP_CORE_RUNTIME_PASSWORD",
