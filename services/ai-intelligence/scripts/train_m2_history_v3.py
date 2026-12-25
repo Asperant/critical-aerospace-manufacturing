@@ -76,9 +76,9 @@ def _read_profile(
 
     if schema_version == "m2-nominal-work-profile.v1":
         for candidate in exports[1:]:
-            if candidate.manifest["scenario"].get("config_sha256") != reference_scenario.get(
+            if candidate.manifest["scenario"].get(
                 "config_sha256"
-            ):
+            ) != reference_scenario.get("config_sha256"):
                 raise HistoryV3Error("M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH")
         for profile_key, scenario_key in (
             ("scenario_id", "scenario_id"),

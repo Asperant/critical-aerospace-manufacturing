@@ -17,7 +17,11 @@ from ai_intelligence.predictive.history_v3 import HistoryV3Error  # noqa: E402
 from train_m2_history_v3 import _read_profile  # noqa: E402
 
 
-def _export(config_sha256: str, *, scenario_family: str = "component-follows-canonical-lot-route-v1") -> SimpleNamespace:
+def _export(
+    config_sha256: str,
+    *,
+    scenario_family: str = "component-follows-canonical-lot-route-v1",
+) -> SimpleNamespace:
     return SimpleNamespace(
         manifest={
             "scenario": {
@@ -50,7 +54,9 @@ def test_v1_profile_rejects_cross_export_config_mismatch(tmp_path: Path) -> None
         encoding="utf-8",
     )
     exports = (_export("sha256:" + ("a" * 64)), _export("sha256:" + ("b" * 64)))
-    with pytest.raises(HistoryV3Error, match="M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH"):
+    with pytest.raises(
+        HistoryV3Error, match="M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH"
+    ):
         _read_profile(profile_path, exports)
 
 
@@ -82,7 +88,9 @@ def test_v2_profile_accepts_explicit_cohort_config_allowlist(tmp_path: Path) -> 
     assert profile["profile_id"] == "p2"
     assert values == {("R1", "r1"): 4.0, ("R2", "r1"): 4.0}
 
-    with pytest.raises(HistoryV3Error, match="M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH"):
+    with pytest.raises(
+        HistoryV3Error, match="M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH"
+    ):
         _read_profile(profile_path, (_export(cfg_a), _export("sha256:" + ("c" * 64))))
 
     with pytest.raises(HistoryV3Error, match="M2_CROSS_EXPORT_SCENARIO_MISMATCH"):
