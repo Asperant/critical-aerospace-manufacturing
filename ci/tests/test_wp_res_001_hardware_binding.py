@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import test_wp_plat_005_formal_binding as plat005  # noqa: E402
 import test_wp_res_001_experiment_runner as base_tests  # noqa: E402
 from research_governance.experiment_runner import (  # noqa: E402
     ExperimentRunnerError,
@@ -74,11 +75,13 @@ def test_formal_run_without_hardware_binding_does_not_start(tmp_path: Path) -> N
 
 
 def test_formal_run_binds_accepted_profile_and_workload(tmp_path: Path) -> None:
-    definition = _formal(tmp_path / "bundle", "DEMO")
+    # WP-PLAT-005: a formal run also needs an exact release + environment binding.
+    definition, checkout, _ = plat005.bound_bundle(tmp_path, environment_class="DEMO")
     manifest = execute_experiment_definition(
         definition,
         output_dir=tmp_path / "runs",
         run_id="r1",
+        repo_root=checkout,
         hardware_profile_id="HP-AILAB-01",
         workload_profile_id="WP-NORMAL",
         host_observer=same_host,
