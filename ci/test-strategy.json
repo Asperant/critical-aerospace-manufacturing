@@ -472,6 +472,24 @@
       ]
     },
     {
+      "path": "ci/integration/test_twin_dead_letter.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)"
+        }
+      ]
+    },
+    {
       "path": "ci/integration/test_core_simulator_twin.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-CORE-008",
@@ -686,6 +704,24 @@
       ],
       "test_ids": [
         "TEST-SEC-002-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_twin_dead_letters.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-004"
       ],
       "runs": [
         {
@@ -1560,6 +1596,42 @@
           "tier": "integration",
           "boundary_mode": "REAL",
           "ci_step": "Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)"
+        }
+      ]
+    },
+    {
+      "path": "packages/event-consumer/tests/test_dead_letter_replay.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)"
+        }
+      ]
+    },
+    {
+      "path": "packages/event-consumer/tests/test_dead_letter_unit.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Consumer framework pure checks (WP-EVT-003)"
         }
       ]
     },
