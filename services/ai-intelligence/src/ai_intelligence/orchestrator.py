@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import time
 from collections import Counter
@@ -719,7 +720,14 @@ class DeterministicOrchestrator:
             )
             failure_code = error.code
             output = None
-        except Exception:
+        except Exception as error:
+            logging.getLogger("uvicorn.error").warning(
+                "orchestrator_failed run_id=%s error_type=%s code=%s detail=%s",
+                request.agent_run_id,
+                type(error).__name__,
+                getattr(error, "code", None),
+                str(error)[:200],
+            )
             machine.terminate(AgentState.FAILED)
             outcome = TerminalOutcome.FAILED
             failure_code = "ORCHESTRATION_FAILED"
@@ -805,7 +813,14 @@ class DeterministicOrchestrator:
             )
             failure_code = error.code
             output = None
-        except Exception:
+        except Exception as error:
+            logging.getLogger("uvicorn.error").warning(
+                "orchestrator_failed run_id=%s error_type=%s code=%s detail=%s",
+                request.agent_run_id,
+                type(error).__name__,
+                getattr(error, "code", None),
+                str(error)[:200],
+            )
             machine.terminate(AgentState.FAILED)
             outcome = TerminalOutcome.FAILED
             failure_code = "ORCHESTRATION_FAILED"

@@ -782,7 +782,7 @@ class SlidingWindowQuotaGuard:
                     or short_wait > self.max_short_wait_seconds
                 ):
                     raise RuntimeError("PROVIDER_SLIDING_WINDOW_QUOTA_EXCEEDED")
-            self.sleep(short_wait + 0.05)
+            self.sleep(short_wait + 1.0)
 
     def reconcile(self, reservation: object, actual_tokens: int) -> None:
         """Replace pre-request token reservation with actual response usage."""
@@ -793,7 +793,10 @@ class SlidingWindowQuotaGuard:
         with self._lock:
             entry = self._events.get(reservation.reservation_id)
             if entry is not None:
-                self._events[reservation.reservation_id] = (entry[0], actual_tokens)
+                self._events[reservation.reservation_id] = (
+                    max(entry[0], self.clock()),
+                    actual_tokens,
+                )
 
     def release(self, reservation: object) -> None:
         """Release unused reserved tokens on failed/timed-out request (keeps slot)."""

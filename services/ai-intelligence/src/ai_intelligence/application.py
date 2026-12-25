@@ -933,7 +933,7 @@ def _rca_app_from_environment(
             ),
             estimate_tokens=estimate_chat_tokens,
             invocation_sink=_log_provider_audit,
-            max_turn_output_tokens=1500,
+            max_turn_output_tokens=1000,
         )
     elif provider_kind == "test-double":
         provider = _NoProvider()
