@@ -47,16 +47,6 @@ from .world_context_v1 import SimulatorWorldContextReader, SimulatorWorldKindRes
 
 RCA_TASK_TYPE = "ROOT_CAUSE_ANALYSIS"
 RCA_TOOL_POLICY_VERSION = "rca-run-tool-policy-v2"
-ACTIVE_NASA_1974_CORPUS_VERSION_ID = (
-    "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3"
-)
-ACTIVE_NASA_1974_DOCUMENT_VERSION_ID = (
-    "dv_33f85534369f44eb396dd118564f427a43e9df73b2d19a9c41ee7cb8e8aab254"
-)
-ACTIVE_NASA_1974_COLLECTION_NAME = "rag-9ffc81ddb6a8892d45868a48"
-ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID = (
-    "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da"
-)
 RCA_ALLOWED_TOOL_IDS = frozenset(
     {
         "core.order.read",
@@ -189,20 +179,22 @@ def compose_core_rca_operational_context_client(
     )
 
 
-def compose_active_rag_context_source(
+def compose_bound_rag_context_source(
     *,
     qdrant_client: Any,
     corpus: CorpusVersionRecord,
     canonical_chunks: tuple[KnowledgeChunkRecord, ...],
     vocabulary: SparseVocabulary,
     encoder: DenseEncoder,
-    collection_name: str = ACTIVE_NASA_1974_COLLECTION_NAME,
-    expected_corpus_version_id: str = ACTIVE_NASA_1974_CORPUS_VERSION_ID,
-    expected_profile_id: str = ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID,
+    collection_name: str,
+    expected_corpus_version_id: str,
+    expected_profile_id: str,
     top_k: int = 5,
     candidate_k: int = 20,
 ) -> BoundRcaDocumentaryContextSource:
-    """Bind the verified active RAG retrieval profile into RCA documentary context."""
+    """Bind an explicitly configured RAG retrieval profile into RCA documentary context."""
+    if not collection_name.strip():
+        raise ValueError("RAG collection_name is required")
     if corpus.corpus_version_id != expected_corpus_version_id:
         raise ValueError(
             f"RAG corpus_version_id mismatch: {corpus.corpus_version_id} != {expected_corpus_version_id}"
@@ -275,15 +267,11 @@ def compose_rca_application_with_core_client(
 
 
 __all__ = [
-    "ACTIVE_NASA_1974_COLLECTION_NAME",
-    "ACTIVE_NASA_1974_CORPUS_VERSION_ID",
-    "ACTIVE_NASA_1974_DOCUMENT_VERSION_ID",
-    "ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID",
     "RCA_ALLOWED_TOOL_IDS",
     "RCA_PHASES",
     "RCA_TASK_TYPE",
     "RCA_TOOL_POLICY_VERSION",
-    "compose_active_rag_context_source",
+    "compose_bound_rag_context_source",
     "compose_bound_rca_handler",
     "compose_core_rca_operational_context_client",
     "compose_rca_application",

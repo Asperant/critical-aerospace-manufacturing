@@ -519,16 +519,15 @@ def test_policy_requires_timezone_aware_query_time() -> None:
         RetrievalEligibilityPolicy(as_of=datetime(2026, 12, 10))
 
 
-def _nasa_sample_corpus_and_chunks() -> tuple[object, tuple[object, ...]]:
+def _sample_bound_corpus_and_chunks() -> tuple[object, tuple[object, ...]]:
     import hashlib
 
-    from ai_intelligence.rca_composition import ACTIVE_NASA_1974_DOCUMENT_VERSION_ID
     from cap_rag_corpus_registry.records import (
         CorpusVersionRecord,
         KnowledgeChunkRecord,
     )
 
-    dv_id = ACTIVE_NASA_1974_DOCUMENT_VERSION_ID
+    dv_id = "dv_" + "1" * 64
     digest = hashlib.sha256(
         json.dumps([dv_id], separators=(",", ":")).encode("utf-8")
     ).hexdigest()
@@ -558,13 +557,13 @@ def _nasa_sample_corpus_and_chunks() -> tuple[object, tuple[object, ...]]:
     return corpus, (chunk,)
 
 
-def test_compose_active_rag_context_source_rejects_mismatched_corpus() -> None:
+def test_compose_bound_rag_context_source_rejects_mismatched_corpus() -> None:
     import hashlib
 
-    from ai_intelligence.rca_composition import compose_active_rag_context_source
+    from ai_intelligence.rca_composition import compose_bound_rag_context_source
     from cap_rag_corpus_registry.records import CorpusVersionRecord
 
-    corpus, chunks = _nasa_sample_corpus_and_chunks()
+    corpus, chunks = _sample_bound_corpus_and_chunks()
     other_dv = "dv_" + "0" * 64
     wrong_digest = hashlib.sha256(
         json.dumps([other_dv], separators=(",", ":")).encode("utf-8")
@@ -591,28 +590,27 @@ def test_compose_active_rag_context_source_rejects_mismatched_corpus() -> None:
             self.corpus_version_id = cv_id
 
     with pytest.raises(ValueError, match="corpus_version_id mismatch"):
-        compose_active_rag_context_source(
+        compose_bound_rag_context_source(
             qdrant_client=object(),
             corpus=wrong_corpus,
             canonical_chunks=chunks,
             vocabulary=_StubVocab(wrong_corpus.corpus_version_id),  # type: ignore[arg-type]
             encoder=_StubEncoder(),  # type: ignore[arg-type]
+            collection_name="rag-test-collection",
+            expected_corpus_version_id=corpus.corpus_version_id,
+            expected_profile_id="rp_" + "0" * 64,
         )
 
 
-def test_compose_active_rag_context_source_binds_exact_profile() -> None:
+def test_compose_bound_rag_context_source_binds_exact_profile() -> None:
     from ai_intelligence.rag.retrieval import (
         RetrievalMode,
         RetrievalProfile,
         SparseVocabulary,
     )
-    from ai_intelligence.rca_composition import (
-        ACTIVE_NASA_1974_CORPUS_VERSION_ID,
-        ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID,
-        compose_active_rag_context_source,
-    )
+    from ai_intelligence.rca_composition import compose_bound_rag_context_source
 
-    corpus, chunks = _nasa_sample_corpus_and_chunks()
+    corpus, chunks = _sample_bound_corpus_and_chunks()
     vocab = SparseVocabulary.from_chunks(corpus.corpus_version_id, chunks)
 
     class _StubEncoder:
@@ -632,13 +630,15 @@ def test_compose_active_rag_context_source_binds_exact_profile() -> None:
         encoder.dimensions,
     )
     with pytest.raises(ValueError, match="profile_id mismatch"):
-        compose_active_rag_context_source(
+        compose_bound_rag_context_source(
             qdrant_client=object(),
             corpus=corpus,
             canonical_chunks=chunks,
             vocabulary=vocab,
             encoder=encoder,
             collection_name=coll,
+            expected_corpus_version_id=corpus.corpus_version_id,
+            expected_profile_id="rp_" + "0" * 64,
         )
 
     expected_profile_id = RetrievalProfile(
@@ -653,16 +653,16 @@ def test_compose_active_rag_context_source_binds_exact_profile() -> None:
         candidate_k=20,
     ).profile_id
 
-    source = compose_active_rag_context_source(
+    source = compose_bound_rag_context_source(
         qdrant_client=object(),
         corpus=corpus,
         canonical_chunks=chunks,
         vocabulary=vocab,
         encoder=encoder,
         collection_name=coll,
+        expected_corpus_version_id=corpus.corpus_version_id,
         expected_profile_id=expected_profile_id,
     )
-    assert source.profile.corpus_version_id == ACTIVE_NASA_1974_CORPUS_VERSION_ID
+    assert source.profile.corpus_version_id == corpus.corpus_version_id
     assert source.profile.collection_name == coll
     assert source.profile.profile_id == expected_profile_id
-    assert ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID.startswith("rp_")
