@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """WP-PLAT-005: accepted HardwareProfile and measurement-profile records.
 
+WP-PERF-001 adds the canonical WorkloadProfiles (WP-SMALL/NORMAL/STRESS,
+SP-NORMAL/STRESS) and the shared measurement protocol MPROT-CAP-01; a
+BenchmarkDefinition must name a canonical WorkloadProfile record.
+``measurement_context.py`` checks every quantitative NFR's context.
+
 Every quantitative result is bound to its HardwareProfile, resource envelope and
 workload (01 Item 82; Item 51 §134-139). The records live in ``records/`` and are
 validated against ``schemas/``.
@@ -44,6 +49,8 @@ SCHEMAS = {
     "cap.hardware-profile/v1": HERE / "schemas/hardware-profile.v1.schema.json",
     "cap.measurement-profile/v1": HERE / "schemas/measurement-profile.v1.schema.json",
     "cap.benchmark-definition/v1": HERE / "schemas/benchmark-definition.v1.schema.json",
+    "cap.workload-profile/v1": HERE / "schemas/workload-profile.v1.schema.json",
+    "cap.measurement-protocol/v1": HERE / "schemas/measurement-protocol.v1.schema.json",
 }
 HARDWARE_FIELDS = (
     "cpu_model",
@@ -122,6 +129,13 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
             problems.append(
                 f"{name}: active benchmark requires an accepted hardware profile"
             )
+        workload = records.get(str(record.get("workload_profile")))
+        if workload is None or workload.get("schema") != "cap.workload-profile/v1":
+            problems.append(
+                f"{name}: workload profile {record.get('workload_profile')!r} is not a record"
+            )
+        elif record.get("status") == "ACTIVE" and workload.get("status") != "CANONICAL":
+            problems.append(f"{name}: active benchmark requires a canonical workload")
         if record.get("status") == "ACTIVE" and measurement.get("status") != "ACCEPTED":
             problems.append(
                 f"{name}: active benchmark requires an accepted measurement profile"
