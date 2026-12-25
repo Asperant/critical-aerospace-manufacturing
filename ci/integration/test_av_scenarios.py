@@ -128,6 +128,21 @@ def write_report(
     return report
 
 
+async def wait_for_broker(url: str, *, timeout_s: float = 30.0) -> None:
+    """Block until a (re)started container accepts NATS connections."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            probe = await nats.connect(url, connect_timeout=1, allow_reconnect=False)
+        except Exception:
+            if time.monotonic() > deadline:
+                raise
+            await asyncio.sleep(0.2)
+        else:
+            await probe.close()
+            return
+
+
 @asynccontextmanager
 async def disposable_nats() -> AsyncIterator[tuple[str, str]]:
     name = f"cap-test004-{uuid.uuid4().hex[:12]}"
@@ -154,7 +169,9 @@ async def disposable_nats() -> AsyncIterator[tuple[str, str]]:
         timeout=60,
     )
     try:
-        yield name, f"nats://127.0.0.1:{port}"
+        url = f"nats://127.0.0.1:{port}"
+        await wait_for_broker(url)
+        yield name, url
     finally:
         subprocess.run(
             ["docker", "rm", "--force", name],
