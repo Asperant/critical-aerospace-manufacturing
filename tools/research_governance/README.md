@@ -34,6 +34,12 @@ and `execute_experiment_definition` API binding `ExperimentDefinition`,
 EnvironmentManifest with `environment_class` EVALUATION or DEMO, or the
 `FINAL_TEST` partition, refuses to run without that binding.
 
+`python -m research_governance.reproduction ORIGINAL_RUN REPRO_RUN
+[--require-non-owner]` (REPRO-NONOWNER-001) checks that a reproduction run
+matches the original's identity fields, outputs and artifact digests, both
+SUCCEEDED from a clean tree; the operator of each run is the OS owner of its
+`run-manifest.json`, and `--require-non-owner` fails unless they differ.
+
 # Read-only BaselineRun audit (WP-RES-006)
 
 `baseline_audit.audit_baseline_run` checks a BaselineRun's schema and content
