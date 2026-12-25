@@ -13,7 +13,7 @@ COPY services/manufacturing-core/contracts /app/services/manufacturing-core/cont
 COPY services/manufacturing-simulator/contracts /app/services/manufacturing-simulator/contracts
 
 COPY infra/compose/ai-intelligence/requirements.lock /app/requirements.lock
-RUN pip install --no-cache-dir --require-hashes -r /app/requirements.lock \
+RUN pip install --no-cache-dir --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r /app/requirements.lock \
     && pip install --no-cache-dir --no-deps --no-build-isolation \
     /app/packages/contracts \
     /app/packages/artifacts \

@@ -937,7 +937,9 @@ def _rca_app_from_environment(
         rag_reg.close()
 
     encoder = BgeM3DenseEncoder(
-        batch_size=2, torch_threads=2, cache_dir=environ.get("HF_HOME")
+        batch_size=2,
+        torch_threads=2,
+        cache_dir=environ.get("HF_HUB_CACHE") or environ.get("HF_HOME"),
     )
     vocabulary = SparseVocabulary.from_chunks(corpus_version_id, chunks)
     qdrant_client = QdrantClient(url=qdrant_url, api_key=qdrant_read_key, timeout=30)
