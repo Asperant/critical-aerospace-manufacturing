@@ -733,6 +733,25 @@
       ]
     },
     {
+      "path": "tools/recovery/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-003",
+      "families": [
+        "AV-SCEN-08"
+      ],
+      "test_ids": [
+        "TEST-DR-003-001",
+        "TEST-DR-003-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Recovery dependency graph and rebuild drill tests (WP-DR-003)"
+        }
+      ]
+    },
+    {
       "path": "tools/backup/tests",
       "owner": "Yavuz",
       "work_package": "WP-DR-001",

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: f446f96feab7813c0d1257958456514a4d7cf6d1140409dd862f3045d03fedd0
+  sha256: b4201333ca856d0c68ad2ebbee50cd5df3f3ee9411eb6c50e449318410a33805
 requirements:
   FR-GOV-001:
     meta:
@@ -3085,13 +3085,13 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: RecoveryDependencyGraph-driven rebuild runbooks
       deployable: backup/restore automation + derived-state owners
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py
   FR-PLAT-010:
     meta:
       class: F1
@@ -8197,7 +8197,9 @@ edges:
 - {"from": "FR-PLAT-009", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-BACKUP", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-REBUILD", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:infra/recovery/recovery_graph.json", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/check_recovery_graph.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/twin_drill.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "GOVERNED_BY", "to": "RecoveryDependencyGraph", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
