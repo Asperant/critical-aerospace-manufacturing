@@ -6037,7 +6037,7 @@ NFR-GOV-004:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # tools/profiles/measurement_context.py resolves every 03 §17 MEASUREMENT (metric, threshold, VERIFIED_BY, hardware, workload) against the profile records and MPROT-CAP-01; CI fails on a missing metric/asset or unresolved context; INSP-GOV-NFR pending
 NFR-GOV-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-GOV-005 L171057"}
   DERIVED_FROM: [ITEM-82, NFR-INV-03, BENCH-INV-06]
@@ -6047,7 +6047,7 @@ NFR-GOV-005:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # measurement_context.py: hardware context resolves to NOT_HARDWARE_BOUND, an ACCEPTED cap.hardware-profile/v1 record (HP-AILAB-01) or RECORDED_WITH_RUN; unresolved text is a finding; final-result binding checked at release (WP-GOV-003); INSP-GOV-NFR pending
 NFR-GOV-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-GOV-006 L171066"}
   DERIVED_FROM: [ITEM-82, NFR-INV-04, BENCH-INV-37]
@@ -6057,7 +6057,7 @@ NFR-GOV-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # canonical cap.workload-profile/v1 records WP-SMALL/NORMAL/STRESS and SP-NORMAL/STRESS; measurement_context.py requires named profiles to be canonical records and BenchmarkDefinitions to agree with their NFR; INSP-GOV-NFR pending
 NFR-GOV-007:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-GOV-007 L171075"}
   DERIVED_FROM: [ITEM-82, NFR-INV-05]

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 4a779bd44faedee2963c7213a68530c8078a63e0ee1ec1346e9bdb7192cf3411
+  sha256: 7f6c99c04dce675ab981434ce9af0d0b4d6bbbaaab9dbfd53f22b9a369e6ec33
 requirements:
   FR-GOV-001:
     meta:
@@ -3564,9 +3564,9 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: quantitative NFRs lacking metric+measurement context
       threshold: '0'
@@ -3584,9 +3584,9 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: hardware-dependent final results without HardwareProfile
       threshold: '0'
@@ -3604,9 +3604,9 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: load-dependent final results without WorkloadProfile
       threshold: '0'
