@@ -333,6 +333,24 @@
       ]
     },
     {
+      "path": "ci/tests/test_wp_plat_005_formal_binding.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_wp_res_001_reproduction.py",
       "owner": "Yavuz",
       "work_package": "WP-RES-001",
@@ -1593,6 +1611,24 @@
       ],
       "test_ids": [
         "TEST-PLAT-005-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/release/tests/test_environment.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "TEST-PLAT-CD"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-003"
       ],
       "runs": [
         {

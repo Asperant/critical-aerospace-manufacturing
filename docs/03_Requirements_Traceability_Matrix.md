@@ -5671,7 +5671,7 @@ FR-PLAT-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-005 L170083"}
   DERIVED_FROM: [ITEM-42, CD-INV-03, PLAT-INV-10]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)", deployable: "release workflow and deploy command", ref: "tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md"}
+  REALIZED_BY: {surface: "ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)", deployable: "release workflow and deploy command", ref: "tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/environment.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md"}
   USES_DATA: ["ReleaseManifest", "DeploymentRecord"]
   VERIFIED_BY: [TEST-PLAT-CD, INSP-DEP-HOST, TEST-CICD-002-002, TEST-CICD-002-003]
   EXECUTED_AS: [RUN-CICD-002-DEV-005, RUN-CICD-002-INT-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-005 DEV run; INT-001/003 INTEGRATION (EV-L3) SUCCEEDED, INT-002 FAILED at rollout (kept)
@@ -5732,14 +5732,14 @@ FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles; tools/research_governance/experiment_runner.py"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) with host/envelope checks; RunManifest hardware_profile_binding (record digest, host MATCH) required for EnvironmentManifest environment_class EVALUATION/DEMO and FINAL_TEST; demo manifest binding pending
+  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles; tools/research_governance/experiment_runner.py; tools/release/src/cap_release/environment.py"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) with host/envelope checks; RunManifest hardware_profile_binding (record digest, host MATCH) required for EnvironmentManifest environment_class EVALUATION/DEMO and FINAL_TEST; demo manifest binding pending
   USES_DATA: ["EnvironmentManifest", "ReleaseManifest", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, INSP-GOV-ACCEPT, BENCH-FBC-001]
   EXERCISED_IN: [DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION + DEMO", m6_freeze_sensitive: true}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # formal runs fail closed without an accepted HardwareProfile bound by host MATCH; EVALUATION/DEMO run evidence pending
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # formal runs fail closed unless an accepted HardwareProfile is bound by host MATCH, the ReleaseManifest is a valid digest-pinned release of the clean code being run, and the EnvironmentManifest (ADR-0016) is EVALUATION/DEMO, HEALTHY, drift-free on that release and that HardwareProfile; demo tooling binding and EVALUATION/DEMO run evidence pending
 ```
 
 ### 17.FO FR-SEC
