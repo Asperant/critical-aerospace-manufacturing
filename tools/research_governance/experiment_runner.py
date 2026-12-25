@@ -225,7 +225,12 @@ def load_bound_manifest(path: Path, *, expected_kind: str) -> BoundManifestInfo:
     elif expected_kind == "environment":
         if schema_value not in {"cap.environment-manifest/v1", "cap.environment/v1"}:
             raise ExperimentRunnerError("environment manifest: unsupported schema")
-        manifest_id = str(record.get("id") or record.get("environment") or "").strip()
+        manifest_id = str(
+            record.get("id")
+            or record.get("environment_id")
+            or record.get("environment")
+            or ""
+        ).strip()
         if not manifest_id:
             raise ExperimentRunnerError(
                 "environment manifest: missing environment identifier"
@@ -315,6 +320,73 @@ def is_formal_run(environment: Mapping[str, Any], partition: str) -> bool:
     """
     declared = str(environment.get("environment_class") or "").strip().upper()
     return partition == "FINAL_TEST" or declared in FORMAL_ENVIRONMENT_CLASSES
+
+
+RELEASE_TOOLS_DIR = Path(__file__).resolve().parents[1] / "release" / "src"
+
+
+def _release_tools() -> tuple[Any, Any]:
+    """cap_release's ReleaseManifest and EnvironmentManifest validators."""
+    if str(RELEASE_TOOLS_DIR) not in sys.path:
+        sys.path.append(str(RELEASE_TOOLS_DIR))
+    try:
+        manifest = importlib.import_module("cap_release.manifest")
+        environment = importlib.import_module("cap_release.environment")
+    except ImportError as error:
+        raise ExperimentRunnerError(
+            f"release tooling unavailable for formal binding: {error}"
+        ) from error
+    return manifest, environment
+
+
+def formal_binding_problems(
+    release: Mapping[str, Any],
+    environment: Mapping[str, Any],
+    *,
+    code_revision: str,
+    working_tree_clean: bool | None,
+    hardware_profile_id: str | None,
+) -> list[str]:
+    """Every reason a formal run is not bound to an exact release and environment.
+
+    FR-PLAT-010: the ReleaseManifest must be a valid digest-pinned release of the
+    code being run (clean tree), and the EnvironmentManifest must be an EVALUATION
+    or DEMO environment that runs exactly that release, healthy, on the bound
+    HardwareProfile.
+    """
+    manifest_tools, environment_tools = _release_tools()
+    release = json.loads(json.dumps(dict(release)))
+    environment = json.loads(json.dumps(dict(environment)))
+    problems = [
+        f"release manifest: {item}"
+        for item in manifest_tools.validate_manifest(release)
+    ]
+    source = release.get("source")
+    commit = source.get("commit") if isinstance(source, Mapping) else None
+    if commit != code_revision:
+        problems.append(
+            f"code revision {code_revision} is not the release commit {commit}"
+        )
+    if working_tree_clean is not True:
+        problems.append("the working tree is not clean")
+    problems += [
+        f"environment manifest: {item}"
+        for item in environment_tools.validate_environment_manifest(
+            environment, release
+        )
+    ]
+    if environment.get("environment_class") not in FORMAL_ENVIRONMENT_CLASSES:
+        problems.append("environment class is not EVALUATION or DEMO")
+    target = environment.get("execution_target")
+    bound = target.get("hardware_profile_id") if isinstance(target, Mapping) else None
+    if bound != hardware_profile_id:
+        problems.append(
+            f"environment runs on HardwareProfile {bound}, run binds {hardware_profile_id}"
+        )
+    health = environment.get("health")
+    if not isinstance(health, Mapping) or health.get("status") != "HEALTHY":
+        problems.append("environment health is not HEALTHY")
+    return problems
 
 
 def bind_hardware_profile(
@@ -476,6 +548,20 @@ def execute_experiment_definition(
         if hardware_profile_id
         else None
     )
+    if is_formal_run(environment.record, partition):
+        formal_revision, formal_clean = _git_provenance(repo_root)
+        refused = formal_binding_problems(
+            release.record,
+            environment.record,
+            code_revision=formal_revision,
+            working_tree_clean=formal_clean,
+            hardware_profile_id=hardware_profile_id,
+        )
+        if refused:
+            raise ExperimentRunnerError(
+                "formal run is not bound to an exact release and environment: "
+                + "; ".join(refused)
+            )
     workload = (
         bind_workload_profile(workload_profile_id, records_dir=profile_records_dir)
         if workload_profile_id
