@@ -77,7 +77,12 @@ def test_profiles_are_canonical(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_images_are_pinned_to_exact_releases(name: str) -> None:
     image = SERVICES[name]["image"]
-    repository, _, tag = image.rpartition(":")
+    reference, _, digest = image.partition("@")
+    if (
+        digest
+    ):  # WP-PLAT-005 / NFR-REP-007: an exact release, additionally digest-pinned
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"{image}: bad digest"
+    repository, _, tag = reference.rpartition(":")
     assert repository, image
     assert re.fullmatch(
         r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag

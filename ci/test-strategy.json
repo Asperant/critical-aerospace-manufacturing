@@ -1602,6 +1602,25 @@
       ]
     },
     {
+      "path": "tools/release/tests/test_image_locks.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "TEST-REP-LOCKS",
+        "TEST-PLAT-CD"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
       "path": "tools/release/tests/test_environment.py",
       "owner": "Yavuz",
       "work_package": "WP-PLAT-005",
