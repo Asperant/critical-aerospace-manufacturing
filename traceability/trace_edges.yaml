@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 16417a99f043a96453a29812f94dce364e2a761befda43b0741574c634e0d468
+  sha256: 7f6c99c04dce675ab981434ce9af0d0b4d6bbbaaab9dbfd53f22b9a369e6ec33
 requirements:
   FR-GOV-001:
     meta:
@@ -110,13 +110,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: EVIDENCED_BY edge rule bound to immutable EvidenceIDs
       deployable: trace registry + evidence store
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py
   FR-GOV-007:
     meta:
       class: F1
@@ -182,13 +182,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: VERIFIED-state derivation only from applicable CURRENT evidence
       deployable: trace registry tooling
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py
   FR-CORE-001:
     meta:
       class: F0
@@ -6093,7 +6093,8 @@ edges:
 - {"from": "FR-GOV-006", "relation": "DERIVED_FROM", "to": "RTM-INV-68", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
-- {"from": "FR-GOV-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-GOV-006", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/acceptance.py", "applicability": "RECORDED"}
+- {"from": "FR-GOV-006", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/__main__.py", "applicability": "RECORDED"}
 - {"from": "FR-GOV-006", "relation": "USES_DATA", "to": "EvidenceBundle", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "VERIFIED_BY", "to": "TEST-GOV-TRACELINT", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "VERIFIED_BY", "to": "INSP-GOV-ACCEPT", "applicability": "PLANNED"}
@@ -6140,7 +6141,8 @@ edges:
 - {"from": "FR-GOV-010", "relation": "DERIVED_FROM", "to": "FRC-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "DERIVED_FROM", "to": "RTM-INV-46", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
-- {"from": "FR-GOV-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-GOV-010", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/acceptance.py", "applicability": "RECORDED"}
+- {"from": "FR-GOV-010", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/__main__.py", "applicability": "RECORDED"}
 - {"from": "FR-GOV-010", "relation": "USES_DATA", "to": "EvidenceApplicability", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "VERIFIED_BY", "to": "TEST-GOV-TRACELINT", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "VERIFIED_BY", "to": "INSP-GOV-ACCEPT", "applicability": "PLANNED"}

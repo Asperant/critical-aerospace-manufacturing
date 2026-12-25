@@ -1516,6 +1516,27 @@
       ]
     },
     {
+      "path": "tools/trace/tests/test_acceptance.py",
+      "owner": "Yavuz",
+      "work_package": "WP-GOV-003",
+      "families": [
+        "TEST-GOV-TRACELINT"
+      ],
+      "test_ids": [
+        "TEST-GOV-003-001",
+        "TEST-GOV-003-002",
+        "TEST-GOV-003-003",
+        "TEST-GOV-003-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Trace registry lint and tests (WP-GOV-002)"
+        }
+      ]
+    },
+    {
       "path": "tools/projectctl/tests",
       "owner": "Asr\u0131n",
       "work_package": "WP-GOV-001",
