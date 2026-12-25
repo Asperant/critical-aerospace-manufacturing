@@ -337,7 +337,13 @@ def test_end_to_end_rca_composition_handler_to_core_contract_positive_and_negati
         caller=_ComposedCaller(),  # type: ignore[arg-type]
         grant_broker=grant_broker,
         resolve_operational_context=core_client.resolve,
-        resolve_world_kind=lambda actor: WorldKind.PRIMARY,
+        read_simulator_world_context=lambda req: {
+            "world_id": req.world_id,
+            "world_kind": "PRIMARY",
+            "simulation_run_id": req.simulation_run_id,
+            "branch_id": req.branch_id,
+            "parent_world_id": None,
+        },
     )
     # Keep compose_rca_provider_caller referenced so composition surface stays tested
     assert callable(compose_rca_provider_caller)

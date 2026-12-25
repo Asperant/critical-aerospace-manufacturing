@@ -517,3 +517,152 @@ def test_production_rca_context_uses_policy_retrieval_and_keeps_injection_as_dat
 def test_policy_requires_timezone_aware_query_time() -> None:
     with pytest.raises(RetrievalError, match="timezone"):
         RetrievalEligibilityPolicy(as_of=datetime(2026, 12, 10))
+
+
+def _nasa_sample_corpus_and_chunks() -> tuple[object, tuple[object, ...]]:
+    import hashlib
+
+    from ai_intelligence.rca_composition import ACTIVE_NASA_1974_DOCUMENT_VERSION_ID
+    from cap_rag_corpus_registry.records import (
+        CorpusVersionRecord,
+        KnowledgeChunkRecord,
+    )
+
+    dv_id = ACTIVE_NASA_1974_DOCUMENT_VERSION_ID
+    digest = hashlib.sha256(
+        json.dumps([dv_id], separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    corpus = CorpusVersionRecord(
+        corpus_version_id=f"cv_{digest}",
+        document_version_ids=(dv_id,),
+        content_sha256=digest,
+        created_at=datetime(2026, 12, 24, 20, 23, 19, tzinfo=UTC),
+    )
+    chunk_digest = hashlib.sha256(b"titanium machining chatter").hexdigest()
+    chunk_ident = json.dumps(
+        [dv_id, ["Page", "2"], chunk_digest, 0],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    chunk = KnowledgeChunkRecord(
+        chunk_id=f"kc_{hashlib.sha256(chunk_ident).hexdigest()}",
+        document_version_id=dv_id,
+        section_path=("Page", "2"),
+        ordinal=0,
+        identity_occurrence=0,
+        content="titanium machining chatter",
+        content_sha256=chunk_digest,
+        source_location="page:2",
+        chunk_policy_version="pdf-page-preserving/1",
+    )
+    return corpus, (chunk,)
+
+
+def test_compose_active_rag_context_source_rejects_mismatched_corpus() -> None:
+    import hashlib
+
+    from ai_intelligence.rca_composition import compose_active_rag_context_source
+    from cap_rag_corpus_registry.records import CorpusVersionRecord
+
+    corpus, chunks = _nasa_sample_corpus_and_chunks()
+    other_dv = "dv_" + "0" * 64
+    wrong_digest = hashlib.sha256(
+        json.dumps([other_dv], separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    wrong_corpus = CorpusVersionRecord(
+        corpus_version_id=f"cv_{wrong_digest}",
+        document_version_ids=(other_dv,),
+        content_sha256=wrong_digest,
+        created_at=corpus.created_at,
+    )
+
+    class _StubEncoder:
+        model_id = "BAAI/bge-m3"
+        model_version = "bge-m3"
+        dimensions = 1024
+
+        def encode(self, texts: list[str]) -> list[list[float]]:
+            return [[0.0] * self.dimensions for _ in texts]
+
+    class _StubVocab:
+        vocabulary_id = "sv_stub"
+
+        def __init__(self, cv_id: str) -> None:
+            self.corpus_version_id = cv_id
+
+    with pytest.raises(ValueError, match="corpus_version_id mismatch"):
+        compose_active_rag_context_source(
+            qdrant_client=object(),
+            corpus=wrong_corpus,
+            canonical_chunks=chunks,
+            vocabulary=_StubVocab(wrong_corpus.corpus_version_id),  # type: ignore[arg-type]
+            encoder=_StubEncoder(),  # type: ignore[arg-type]
+        )
+
+
+def test_compose_active_rag_context_source_binds_exact_profile() -> None:
+    from ai_intelligence.rag.retrieval import (
+        RetrievalMode,
+        RetrievalProfile,
+        SparseVocabulary,
+    )
+    from ai_intelligence.rca_composition import (
+        ACTIVE_NASA_1974_CORPUS_VERSION_ID,
+        ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID,
+        compose_active_rag_context_source,
+    )
+
+    corpus, chunks = _nasa_sample_corpus_and_chunks()
+    vocab = SparseVocabulary.from_chunks(corpus.corpus_version_id, chunks)
+
+    class _StubEncoder:
+        model_id = "BAAI/bge-m3"
+        model_version = "bge-m3"
+        dimensions = 1024
+
+        def encode(self, texts: list[str]) -> list[list[float]]:
+            return [[0.0] * self.dimensions for _ in texts]
+
+    encoder = _StubEncoder()
+    coll = RetrievalProfile.collection_for(
+        corpus.corpus_version_id,
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    with pytest.raises(ValueError, match="profile_id mismatch"):
+        compose_active_rag_context_source(
+            qdrant_client=object(),
+            corpus=corpus,
+            canonical_chunks=chunks,
+            vocabulary=vocab,
+            encoder=encoder,
+            collection_name=coll,
+        )
+
+    expected_profile_id = RetrievalProfile(
+        corpus_version_id=corpus.corpus_version_id,
+        collection_name=coll,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=5,
+        candidate_k=20,
+    ).profile_id
+
+    source = compose_active_rag_context_source(
+        qdrant_client=object(),
+        corpus=corpus,
+        canonical_chunks=chunks,
+        vocabulary=vocab,
+        encoder=encoder,
+        collection_name=coll,
+        expected_profile_id=expected_profile_id,
+    )
+    assert source.profile.corpus_version_id == ACTIVE_NASA_1974_CORPUS_VERSION_ID
+    assert source.profile.collection_name == coll
+    assert source.profile.profile_id == expected_profile_id
+    assert ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID.startswith("rp_")

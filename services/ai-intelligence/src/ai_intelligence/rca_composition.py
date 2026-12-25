@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from cap_rag_corpus_registry.records import CorpusVersionRecord, KnowledgeChunkRecord
 from cap_service_auth import ActorContextVerifier, ServiceTokenVerifier
 from jsonschema import Draft202012Validator
 
@@ -23,7 +24,20 @@ from .orchestrator import (
     AgentTaskPolicy,
     DeterministicOrchestrator,
 )
-from .rag.application_caller import RcaDocumentaryContextSource, RcaProviderCaller
+from .rag.access import PolicyBoundRetriever
+from .rag.application_caller import (
+    BoundRcaDocumentaryContextSource,
+    RcaDocumentaryContextSource,
+    RcaProviderCaller,
+)
+from .rag.provenance import CitationResolver
+from .rag.retrieval import (
+    DenseEncoder,
+    QdrantRetriever,
+    RetrievalMode,
+    RetrievalProfile,
+    SparseVocabulary,
+)
 from .rca_invocation import (
     BoundRcaInvocationHandler,
     OperationalContextSource,
@@ -33,6 +47,16 @@ from .world_context_v1 import SimulatorWorldContextReader, SimulatorWorldKindRes
 
 RCA_TASK_TYPE = "ROOT_CAUSE_ANALYSIS"
 RCA_TOOL_POLICY_VERSION = "rca-run-tool-policy-v2"
+ACTIVE_NASA_1974_CORPUS_VERSION_ID = (
+    "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3"
+)
+ACTIVE_NASA_1974_DOCUMENT_VERSION_ID = (
+    "dv_33f85534369f44eb396dd118564f427a43e9df73b2d19a9c41ee7cb8e8aab254"
+)
+ACTIVE_NASA_1974_COLLECTION_NAME = "rag-9ffc81ddb6a8892d45868a48"
+ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID = (
+    "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da"
+)
 RCA_ALLOWED_TOOL_IDS = frozenset(
     {
         "core.order.read",
@@ -165,6 +189,51 @@ def compose_core_rca_operational_context_client(
     )
 
 
+def compose_active_rag_context_source(
+    *,
+    qdrant_client: Any,
+    corpus: CorpusVersionRecord,
+    canonical_chunks: tuple[KnowledgeChunkRecord, ...],
+    vocabulary: SparseVocabulary,
+    encoder: DenseEncoder,
+    collection_name: str = ACTIVE_NASA_1974_COLLECTION_NAME,
+    expected_corpus_version_id: str = ACTIVE_NASA_1974_CORPUS_VERSION_ID,
+    expected_profile_id: str = ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID,
+    top_k: int = 5,
+    candidate_k: int = 20,
+) -> BoundRcaDocumentaryContextSource:
+    """Bind the verified active RAG retrieval profile into RCA documentary context."""
+    if corpus.corpus_version_id != expected_corpus_version_id:
+        raise ValueError(
+            f"RAG corpus_version_id mismatch: {corpus.corpus_version_id} != {expected_corpus_version_id}"
+        )
+    profile = RetrievalProfile(
+        corpus_version_id=corpus.corpus_version_id,
+        collection_name=collection_name,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocabulary.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=top_k,
+        candidate_k=candidate_k,
+    )
+    if profile.profile_id != expected_profile_id:
+        raise ValueError(
+            f"RAG retrieval profile_id mismatch: {profile.profile_id} != {expected_profile_id}"
+        )
+    return BoundRcaDocumentaryContextSource(
+        retriever=PolicyBoundRetriever(QdrantRetriever(qdrant_client)),
+        profile=profile,
+        vocabulary=vocabulary,
+        encoder=encoder,
+        citation_resolver=CitationResolver(
+            corpus=corpus,
+            canonical_chunks=canonical_chunks,
+        ),
+    )
+
+
 def compose_rca_application_with_core_client(
     *,
     repo_root: Path,
@@ -178,7 +247,7 @@ def compose_rca_application_with_core_client(
     grant_broker: RequestScopedRunGrantBroker,
     core_base_url: str,
     core_credentials: ScopedTokenIssuer,
-    resolve_world_kind: WorldKindResolver,
+    read_simulator_world_context: SimulatorWorldContextReader,
     trace_headers: Callable[[], Mapping[str, str]] | None = None,
     core_http_client: httpx.AsyncClient | None = None,
 ) -> tuple[RcaInvocationApplication, CoreRcaOperationalContextHttpClient]:
@@ -200,16 +269,21 @@ def compose_rca_application_with_core_client(
         budget=budget,
         grant_broker=grant_broker,
         resolve_operational_context=core_client.resolve,
-        resolve_world_kind=resolve_world_kind,
+        read_simulator_world_context=read_simulator_world_context,
     )
     return app, core_client
 
 
 __all__ = [
+    "ACTIVE_NASA_1974_COLLECTION_NAME",
+    "ACTIVE_NASA_1974_CORPUS_VERSION_ID",
+    "ACTIVE_NASA_1974_DOCUMENT_VERSION_ID",
+    "ACTIVE_NASA_1974_RETRIEVAL_PROFILE_ID",
     "RCA_ALLOWED_TOOL_IDS",
     "RCA_PHASES",
     "RCA_TASK_TYPE",
     "RCA_TOOL_POLICY_VERSION",
+    "compose_active_rag_context_source",
     "compose_bound_rca_handler",
     "compose_core_rca_operational_context_client",
     "compose_rca_application",
