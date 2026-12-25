@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Protocol, cast
 from uuid import UUID
 
+import httpx
 from cap_agent_run_store import (
     AgentRunRecord,
     AgentRunStoreError,
@@ -822,6 +823,7 @@ def _rca_app_from_environment(
     from .openai_chat_payload import (
         OpenAICompatibleChatPayloadBuilder,
         SlidingWindowQuotaGuard,
+        authorized_tools_for_phase,
         compose_groq_free_provider,
         estimate_chat_tokens,
     )
@@ -829,6 +831,7 @@ def _rca_app_from_environment(
     from .rag.bge_m3 import BgeM3DenseEncoder
     from .rag.retrieval import SparseVocabulary
     from .rca_composition import (
+        RCA_ALLOWED_TOOL_IDS,
         RCA_TOOL_POLICY_VERSION,
         compose_bound_rag_context_source,
         compose_rca_application_with_core_client,
@@ -853,7 +856,8 @@ def _rca_app_from_environment(
     if provider_kind == "groq":
         groq_key = _required_env(environ, "GROQ_API_KEY")
         llm_provider = compose_groq_free_provider(
-            model_revision=environ.get("CAP_AI_GROQ_MODEL", "").strip() or None
+            model_revision=environ.get("CAP_AI_GROQ_MODEL", "").strip() or None,
+            http_client=httpx.AsyncClient(timeout=30.0),
         )
         quota_guard = SlidingWindowQuotaGuard()
         auditor = EgressAuditor(known_secrets=(groq_key,))
@@ -886,6 +890,40 @@ def _rca_app_from_environment(
             runtime_config_version="0.1.0",
             policy_guardrail_version=RCA_TOOL_POLICY_VERSION,
         )
+
+        def _resolve_phase_tools(req: Any) -> Any:
+            if req.phase not in task_policy.required_tool_phases:
+                return ()
+            ctx_map = (
+                req.input_context if isinstance(req.input_context, Mapping) else {}
+            )
+            op_ctx = ctx_map.get("operational_context")
+            world_id = (
+                str(op_ctx.get("world_id"))
+                if isinstance(op_ctx, Mapping) and op_ctx.get("world_id")
+                else str(ctx_map.get("world_id") or "SYNTH-RCA-WORLD-001")
+            )
+            return authorized_tools_for_phase(
+                registry,
+                ToolContext(
+                    world_id=world_id,
+                    world_kind=WorldKind.PRIMARY,
+                    task_type=req.task_type,
+                    allowed_tool_ids=RCA_ALLOWED_TOOL_IDS,
+                    actor_context=ActorContext(
+                        initiated_by=f"service:{CLIENT_ID}",
+                        service_identity=SERVICE_IDENTITY,
+                        delegated_actor="rca-runtime",
+                        correlation_id=req.agent_run_id,
+                        agent_run_id=req.agent_run_id,
+                    ),
+                ),
+                req.phase,
+                phase_allowed_tools={
+                    p: RCA_ALLOWED_TOOL_IDS for p in task_policy.required_tool_phases
+                },
+            )
+
         provider: Any = GatewayAgentProvider(
             gateway=gateway,
             llm_provider=llm_provider,
@@ -894,12 +932,8 @@ def _rca_app_from_environment(
                 model_id=llm_provider.identity.model_id,
                 source_ref="rca-runtime-v2",
                 external_processing_permitted=True,
-                resolve_tools=lambda phase: registry.authorized_specs(
-                    phase, task_policy.required_tool_phases
-                )
-                if hasattr(registry, "authorized_specs")
-                else (),
-                is_final_phase=lambda phase: phase == task_policy.phases[-1],
+                resolve_tools=_resolve_phase_tools,
+                is_final_phase=lambda req: req.phase == task_policy.phases[-1],
                 final_output_schema=task_policy.output_schema,
                 required_tool_phases=task_policy.required_tool_phases,
             ),
