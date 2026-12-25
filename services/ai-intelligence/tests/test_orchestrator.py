@@ -515,6 +515,41 @@ def test_cost_overrun_is_recorded_and_the_output_is_not_published() -> None:
     assert result.output is None
 
 
+def test_zero_cost_budget_allows_zero_cost_and_rejects_nonzero_cost() -> None:
+    from dataclasses import replace
+
+    zero_turn = replace(
+        completed_turn(final=True),
+        usage=ModelUsage(input_tokens=10, output_tokens=5, cost=Decimal("0")),
+    )
+    provider = ScriptedProvider([zero_turn])
+    policy = task_policy(
+        phases=(AgentState.EVIDENCE_GATHERING,),
+        required_tool_phases=frozenset(),
+        require_counter_evidence=False,
+    )
+    ok_result = asyncio.run(
+        make_orchestrator(provider).execute(
+            run_request(),
+            policy,
+            profile(max_llm_calls=1, cost_budget=Decimal("0")),
+        )
+    )
+    assert ok_result.outcome is TerminalOutcome.COMPLETED
+    assert ok_result.usage.cost == Decimal("0")
+
+    paid_provider = ScriptedProvider([completed_turn(final=True)])
+    fail_result = asyncio.run(
+        make_orchestrator(paid_provider).execute(
+            run_request(),
+            policy,
+            profile(max_llm_calls=1, cost_budget=Decimal("0")),
+        )
+    )
+    assert fail_result.outcome is TerminalOutcome.BUDGET_EXCEEDED
+    assert fail_result.failure_code == "COST_BUDGET_EXCEEDED"
+
+
 def test_invalid_schema_and_fabricated_reference_both_fail_closed() -> None:
     turns = rca_turns()
     turns[-1] = ProviderTurn(

@@ -379,7 +379,9 @@ class BudgetLedger:
             raise BudgetExceeded("INPUT_TOKEN_BUDGET_EXCEEDED")
         if self.remaining_output_tokens <= 0:
             raise BudgetExceeded("OUTPUT_TOKEN_BUDGET_EXCEEDED")
-        if self.remaining_cost <= 0:
+        if self.remaining_cost < 0 or (
+            self.profile.cost_budget > 0 and self.remaining_cost == 0
+        ):
             raise BudgetExceeded("COST_BUDGET_EXCEEDED")
         self.usage.llm_calls += 1
 
