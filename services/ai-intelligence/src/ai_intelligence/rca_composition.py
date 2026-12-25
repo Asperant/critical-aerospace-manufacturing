@@ -17,6 +17,8 @@ from .http_clients import (
     CORE_AUDIENCE,
     CoreRcaOperationalContextHttpClient,
     ScopedTokenIssuer,
+    SimulatorWorldContextHttpClient,
+    SyncTokenIssuer,
 )
 from .orchestrator import (
     AgentBudgetProfile,
@@ -161,6 +163,20 @@ def compose_rca_application(
     )
 
 
+def compose_simulator_world_context_client(
+    *,
+    simulator_base_url: str,
+    credentials: SyncTokenIssuer,
+    http_client: httpx.Client | None = None,
+) -> SimulatorWorldContextHttpClient:
+    """Compose the authenticated Simulator world-context HTTP client."""
+    return SimulatorWorldContextHttpClient(
+        base_url=simulator_base_url,
+        credentials=credentials,
+        http_client=http_client,
+    )
+
+
 def compose_core_rca_operational_context_client(
     *,
     core_base_url: str,
@@ -277,5 +293,6 @@ __all__ = [
     "compose_rca_application",
     "compose_rca_application_with_core_client",
     "compose_rca_provider_caller",
+    "compose_simulator_world_context_client",
     "rca_task_policy",
 ]

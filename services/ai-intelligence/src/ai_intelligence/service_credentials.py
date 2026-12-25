@@ -14,6 +14,8 @@ from .http_clients import (
     CORE_CLIENT_ID,
     CORE_ORDER_QUERY_SCOPE,
     CORE_RCA_OPERATIONAL_CONTEXT_SCOPE,
+    SIMULATOR_AUDIENCE,
+    SIMULATOR_WORLD_CONTEXT_SCOPE,
     TWIN_CLIENT_ID,
     TWIN_SCHEDULING_SNAPSHOT_SCOPE,
 )
@@ -35,6 +37,9 @@ class ScopedAsyncCredentials:
         self._audience = audience
         self._scope = scope
         self._provider = provider
+
+    def token(self) -> str:
+        return self._provider.token()
 
     async def access_token(self, *, audience: str, scope: str) -> str:
         if audience != self._audience or scope != self._scope:
@@ -100,6 +105,19 @@ def ai_twin_snapshot_credentials(
         client_id=TWIN_CLIENT_ID,
         audience=TWIN_AUDIENCE,
         scope=TWIN_SCHEDULING_SNAPSHOT_SCOPE,
+        secret_env=TWIN_SECRET_ENV,
+        environ=environ,
+    )
+
+
+def ai_simulator_world_context_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ScopedAsyncCredentials:
+    """Build cap-ai-intelligence → manufacturing-simulator world-context permission."""
+    return _provider(
+        client_id=TWIN_CLIENT_ID,
+        audience=SIMULATOR_AUDIENCE,
+        scope=SIMULATOR_WORLD_CONTEXT_SCOPE,
         secret_env=TWIN_SECRET_ENV,
         environ=environ,
     )

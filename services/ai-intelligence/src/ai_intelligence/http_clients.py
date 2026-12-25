@@ -24,11 +24,18 @@ from .tool_registry import (
     ToolFailure,
     ToolResultStatus,
 )
+from .world_context_v1 import (
+    SimulatorWorldContextError,
+    SimulatorWorldContextRequestV1,
+    parse_simulator_world_context_v1,
+)
 
 CORE_ORDER_QUERY_SCOPE = "core:order-query:read"
 CORE_RCA_OPERATIONAL_CONTEXT_SCOPE = "core.rca-operational-context.read"
 CORE_AUDIENCE = "manufacturing-core"
 CORE_CLIENT_ID = "cap-ai-core-reader"
+SIMULATOR_AUDIENCE = "manufacturing-simulator"
+SIMULATOR_WORLD_CONTEXT_SCOPE = "simulator:world-context:read"
 AI_SERVICE_IDENTITY = "cap-ai-intelligence"
 _ORDER_SCHEMA = Path("services/manufacturing-core/contracts/v1/order-query.schema.json")
 _RCA_OPERATIONAL_CONTEXT_REQUEST_SCHEMA = Path(
@@ -757,3 +764,76 @@ class CoreRcaOperationalContextHttpClient:
                 dict.fromkeys(item["component_id"] for item in associations)
             ),
         }
+
+
+class SyncTokenIssuer(Protocol):
+    def token(self) -> str: ...
+
+
+class SimulatorWorldContextHttpClient:
+    """Authenticated HTTP client for ``simulator.world-context.v1``."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        credentials: SyncTokenIssuer,
+        timeout_seconds: float = 5.0,
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._credentials = credentials
+        self._owns_client = http_client is None
+        self._client = http_client or httpx.Client(
+            timeout=httpx.Timeout(timeout_seconds),
+            follow_redirects=False,
+        )
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def __call__(self, request: SimulatorWorldContextRequestV1) -> Mapping[str, object]:
+        try:
+            token = self._credentials.token()
+        except Exception as exc:
+            raise SimulatorWorldContextError("SIMULATOR_TOKEN_UNAVAILABLE") from exc
+        if not isinstance(token, str) or not token.strip():
+            raise SimulatorWorldContextError("SIMULATOR_TOKEN_UNAVAILABLE")
+
+        payload = {
+            "world_id": request.world_id,
+            "simulation_run_id": request.simulation_run_id,
+            "branch_id": request.branch_id,
+        }
+        try:
+            response = self._client.post(
+                f"{self._base_url}/internal/v1/worlds/context/query",
+                json=payload,
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        except httpx.TimeoutException as exc:
+            raise SimulatorWorldContextError("SIMULATOR_WORLD_CONTEXT_TIMEOUT") from exc
+        except httpx.HTTPError as exc:
+            raise SimulatorWorldContextError(
+                "SIMULATOR_WORLD_CONTEXT_UNAVAILABLE"
+            ) from exc
+
+        if response.status_code in {401, 403}:
+            raise SimulatorWorldContextError("SIMULATOR_WORLD_CONTEXT_DENIED")
+        if response.status_code == 404:
+            raise SimulatorWorldContextError("WORLD_CONTEXT_NOT_FOUND")
+        if response.status_code == 409:
+            raise SimulatorWorldContextError("WORLD_CONTEXT_BINDING_MISMATCH")
+        if response.status_code != 200:
+            raise SimulatorWorldContextError("SIMULATOR_WORLD_CONTEXT_UNAVAILABLE")
+
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise SimulatorWorldContextError("WORLD_CONTEXT_SCHEMA_MISMATCH") from exc
+        if not isinstance(body, Mapping):
+            raise SimulatorWorldContextError("WORLD_CONTEXT_SCHEMA_MISMATCH")
+        # Validate schema and invariants fail-closed before returning mapping.
+        parse_simulator_world_context_v1(body)
+        return body
