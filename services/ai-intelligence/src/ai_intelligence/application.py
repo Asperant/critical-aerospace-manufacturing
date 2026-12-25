@@ -775,14 +775,14 @@ def _required_env(environ: Mapping[str, str], name: str) -> str:
 
 def _rca_budget() -> AgentBudgetProfile:
     return AgentBudgetProfile(
-        max_wall_time_seconds=240,
+        max_wall_time_seconds=420,
         max_llm_calls=12,
         max_tool_calls=8,
         max_calls_per_tool=4,
         max_parallel_tools=2,
         max_retries=0,
-        max_input_tokens=24000,
-        max_output_tokens=6000,
+        max_input_tokens=60000,
+        max_output_tokens=8000,
         context_budget_tokens=16000,
         cost_budget=Decimal("0"),
         cost_unit="USD",
@@ -877,7 +877,7 @@ def _rca_app_from_environment(
 
         gateway = ProviderGateway(
             auditor,
-            _log_provider_audit,
+            lambda _rec: None,
             quota_guard=quota_guard,
         )
         task_policy = rca_task_policy(repo_root)
@@ -932,7 +932,7 @@ def _rca_app_from_environment(
                 required_tool_phases=task_policy.required_tool_phases,
             ),
             estimate_tokens=estimate_chat_tokens,
-            invocation_sink=lambda _rec: None,
+            invocation_sink=_log_provider_audit,
             max_turn_output_tokens=1500,
         )
     elif provider_kind == "test-double":
