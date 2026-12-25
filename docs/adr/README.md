@@ -16,7 +16,7 @@ matching update to `02` is an incomplete change.
 ## Identity and lifecycle
 
 Every ADR has a stable, global, immutable, never-reused ID: `ADR-0001`,
-`ADR-0002`, and so on. IDs are minted in order. The next unused ID is `ADR-0016`. A record file is named `NNNN-short-slug.md`.
+`ADR-0002`, and so on. IDs are minted in order. The next unused ID is `ADR-0017`. A record file is named `NNNN-short-slug.md`.
 
 Lifecycle: `PROPOSED -> ACCEPTED -> REJECTED -> SUPERSEDED -> DEPRECATED`.
 
@@ -147,3 +147,4 @@ all 13 records are now written.
 |---|---|---|---|---|
 | ADR-0014 | SHA-256 over the exact bytes as artifact content identity | Open decision OD-DATA-01 (Data Store, Event Backbone, Object Storage, and Local Development Bindings) | ACCEPTED | [0014-sha256-artifact-content-identity.md](0014-sha256-artifact-content-identity.md) |
 | ADR-0015 | Runtime storage retention and quota limits | Deferred retention durations (Observability Architecture open decision; Item 82 NFR-RES-006, NFR-OBS-009) | ACCEPTED | [0015-runtime-storage-retention-limits.md](0015-runtime-storage-retention-limits.md) |
+| ADR-0016 | EnvironmentManifest serialization | EnvironmentManifest/EvaluationRunManifest serialization (OD-LOCAL-01) | ACCEPTED | [0016-environment-manifest-serialization.md](0016-environment-manifest-serialization.md) |

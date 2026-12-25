@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import socket
 import subprocess
 import tempfile
 from collections.abc import Mapping
@@ -22,6 +23,7 @@ from typing import Any, Protocol, cast
 
 import yaml
 
+from cap_release.environment import build_environment_manifest
 from cap_release.manifest import canonical_bytes, fingerprint, validate_manifest
 from cap_release.migrations import (
     MigrationError,
@@ -60,6 +62,8 @@ class Host(Protocol):
     def migrate(self, target: str) -> str: ...
     def last_succeeded(self) -> tuple[dict[str, Any], dict[str, Any]] | None: ...
     def save(self, manifest: Mapping[str, Any], record: Mapping[str, Any]) -> None: ...
+    def observed_services(self) -> dict[str, str] | None: ...
+    def save_environment(self, environment: Mapping[str, Any]) -> None: ...
 
 
 def render_override(registry: ImageRegistry, manifest: Mapping[str, Any]) -> str:
@@ -173,8 +177,16 @@ def deploy(
     *,
     environment_id: str = "integration",
     environment_class: str = "INTEGRATION",
+    runtime_profile: str = "full",
+    hardware_profile_id: str | None = None,
+    host_name: str | None = None,
 ) -> Outcome:
-    """Run the five stages and return the record; the record is also saved through `host`."""
+    """Run the five stages and return the record; the record is also saved through `host`.
+
+    When the environment ends up running a known release (this one on SUCCEEDED,
+    the previous one after a successful rollback), its EnvironmentManifest is
+    rebuilt from what the host observes and saved through `host` as well.
+    """
     started = host.now()
     commit = str(cast("dict[str, Any]", manifest.get("source", {})).get("commit", ""))
     checked_out = host.checked_out_commit()
@@ -318,6 +330,29 @@ def deploy(
     if problems:
         raise DeployError(f"the deployment record would be inconsistent: {problems}")
     host.save(manifest, record)
+    running = (
+        manifest
+        if result == "SUCCEEDED"
+        else previous[1]
+        if result == "ROLLED_BACK" and previous is not None
+        else None
+    )
+    if running is not None:
+        host.save_environment(
+            build_environment_manifest(
+                environment_id=environment_id,
+                environment_class=environment_class,
+                runtime_profile=runtime_profile,
+                host=host_name or socket.gethostname(),
+                hardware_profile_id=hardware_profile_id,
+                release=running,
+                registry=registry,
+                observed=host.observed_services(),
+                unhealthy=host.unhealthy(),
+                generated_at=timestamp(host.now()),
+                deployment_record_id=str(record["record_id"]),
+            )
+        )
     return Outcome(record=record, exit_code=0 if result == "SUCCEEDED" else 1)
 
 
@@ -484,6 +519,47 @@ class SystemHost:
         )
         (self.state / "records" / f"{record['record_id']}.json").write_text(
             json.dumps(record, indent=2, sort_keys=True) + "\n", "utf-8"
+        )
+
+    def observed_services(self) -> dict[str, str] | None:
+        """The image reference each running Compose service is configured with."""
+        ids = self._run(
+            [
+                "docker",
+                "ps",
+                "--quiet",
+                "--filter",
+                "label=com.docker.compose.project=cap-platform",
+            ]
+        )
+        if ids.returncode != 0:
+            return None
+        containers = ids.stdout.split()
+        if not containers:
+            return {}
+        done = self._run(
+            [
+                "docker",
+                "inspect",
+                "--format",
+                '{{index .Config.Labels "com.docker.compose.service"}}\t{{.Config.Image}}',
+                *containers,
+            ]
+        )
+        if done.returncode != 0:
+            return None
+        observed: dict[str, str] = {}
+        for line in done.stdout.splitlines():
+            service, _, image = line.partition("\t")
+            if service and image:
+                observed[service] = image
+        return observed
+
+    def save_environment(self, environment: Mapping[str, Any]) -> None:
+        folder = self.state / "environments"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{environment['environment_id']}.json").write_text(
+            json.dumps(environment, indent=2, sort_keys=True) + "\n", "utf-8"
         )
 
     def history(self) -> list[dict[str, Any]]:

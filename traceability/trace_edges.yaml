@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: ee8c41eb1d88c677ef854323e134e4131f52ced615212ecce06daf7ed1713480
+  sha256: d66a907339cc1d7003b1b671d9b20a3ede730558af75035b0793838bf8d1df59
 requirements:
   FR-GOV-001:
     meta:
@@ -3018,7 +3018,7 @@ requirements:
     realization:
       surface: ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)
       deployable: release workflow and deploy command
-      ref: tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md
+      ref: tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/environment.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md
   FR-PLAT-006:
     meta:
       class: F1
@@ -3109,7 +3109,7 @@ requirements:
     realization:
       surface: EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile
       deployable: experiment runner + demo tooling
-      ref: tools/profiles; tools/research_governance/experiment_runner.py
+      ref: tools/profiles; tools/research_governance/experiment_runner.py; tools/release/src/cap_release/environment.py
   FR-SEC-001:
     meta:
       class: F1
@@ -8151,6 +8151,7 @@ edges:
 - {"from": "FR-PLAT-005", "relation": "DERIVED_FROM", "to": "PLAT-INV-10", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/manifest.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/environment.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/record.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/schemas/", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:release/README.md", "applicability": "RECORDED"}
@@ -8220,6 +8221,7 @@ edges:
 - {"from": "FR-PLAT-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/profiles", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/environment.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "EnvironmentManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "ReleaseManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "HardwareProfile", "applicability": "PLANNED"}
