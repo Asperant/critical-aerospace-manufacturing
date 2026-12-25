@@ -12,6 +12,7 @@ import asyncio
 import contextvars
 import hashlib
 import json
+import logging
 import os
 import re
 from collections.abc import Mapping
@@ -773,15 +774,15 @@ def _required_env(environ: Mapping[str, str], name: str) -> str:
 
 def _rca_budget() -> AgentBudgetProfile:
     return AgentBudgetProfile(
-        max_wall_time_seconds=60,
+        max_wall_time_seconds=120,
         max_llm_calls=12,
         max_tool_calls=8,
         max_calls_per_tool=4,
         max_parallel_tools=2,
         max_retries=0,
-        max_input_tokens=6000,
-        max_output_tokens=2000,
-        context_budget_tokens=6000,
+        max_input_tokens=24000,
+        max_output_tokens=6000,
+        context_budget_tokens=16000,
         cost_budget=Decimal("0"),
         cost_unit="USD",
         max_async_jobs=0,
@@ -856,9 +857,23 @@ def _rca_app_from_environment(
         )
         quota_guard = SlidingWindowQuotaGuard()
         auditor = EgressAuditor(known_secrets=(groq_key,))
+        audit_logger = logging.getLogger("ai_intelligence.audit")
+
+        def _log_provider_audit(rec: Any) -> None:
+            usage = getattr(rec, "usage", None)
+            audit_logger.info(
+                "provider_audit run_id=%s model=%s fingerprint=%s input_tokens=%s output_tokens=%s cost=%s",
+                getattr(rec, "agent_run_id", None),
+                getattr(rec, "reported_model_id", None),
+                getattr(rec, "reported_system_fingerprint", None),
+                getattr(usage, "input_tokens", None),
+                getattr(usage, "output_tokens", None),
+                getattr(usage, "cost", None),
+            )
+
         gateway = ProviderGateway(
             auditor,
-            lambda _rec: None,
+            _log_provider_audit,
             quota_guard=quota_guard,
         )
         task_policy = rca_task_policy(repo_root)
