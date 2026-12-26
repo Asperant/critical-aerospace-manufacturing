@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
@@ -156,4 +157,71 @@ def test_rebuild_rejects_incomplete_corpus_before_qdrant_write() -> None:
             )
         assert not client.collection_exists(profile.collection_name)
     finally:
+        client.close()
+
+
+@pytest.mark.integration
+def test_live_qdrant_drop_rebuild_and_parity() -> None:
+    from ai_intelligence.rag.access import (
+        PolicyBoundRetriever,
+        RetrievalEligibilityPolicy,
+    )
+
+    url = os.environ.get("CAP_QDRANT_URL")
+    api_key = os.environ.get("CAP_QDRANT_API_KEY")
+    if not url or not api_key:
+        pytest.skip("CAP_QDRANT_URL and CAP_QDRANT_API_KEY are required")
+
+    corpus, version, chunk, vocabulary, encoder, profile = source_records()
+    client = QdrantClient(url=url, api_key=api_key, timeout=30)
+    try:
+        retriever = QdrantRetriever(client)
+        policy_retriever = PolicyBoundRetriever(retriever)
+        policy = RetrievalEligibilityPolicy(NOW)
+        kwargs = {
+            "qdrant": retriever,
+            "corpus": corpus,
+            "chunks": (chunk,),
+            "document_versions": {version.document_version_id: version},
+            "vocabulary": vocabulary,
+            "profile": profile,
+            "encoder": encoder,
+            "source_revision": "b" * 40,
+        }
+        initial = rebuild_corpus_index(**kwargs)
+        assert retriever.count_corpus(profile) == 1
+        before_hits = [
+            hit.payload["chunk_id"]
+            for hit in policy_retriever.retrieve(
+                query="titanium inspection",
+                profile=profile,
+                vocabulary=vocabulary,
+                encoder=encoder,
+                policy=policy,
+            ).hits
+        ]
+        assert before_hits == [chunk.chunk_id]
+
+        assert client.delete_collection(profile.collection_name) is True
+        assert not client.collection_exists(profile.collection_name)
+
+        rebuilt = rebuild_corpus_index(**kwargs)
+        assert rebuilt.run_id == initial.run_id
+        assert rebuilt.corpus_sha256 == initial.corpus_sha256
+        assert rebuilt.indexed_count == 1
+        assert retriever.count_corpus(profile) == 1
+        after_hits = [
+            hit.payload["chunk_id"]
+            for hit in policy_retriever.retrieve(
+                query="titanium inspection",
+                profile=profile,
+                vocabulary=vocabulary,
+                encoder=encoder,
+                policy=policy,
+            ).hits
+        ]
+        assert after_hits == before_hits
+    finally:
+        if client.collection_exists(profile.collection_name):
+            client.delete_collection(profile.collection_name)
         client.close()
