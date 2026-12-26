@@ -176,13 +176,14 @@ def test_m2_and_rag_baselines_run_on_dev_and_cal(
     tmp_path: Path, partition: str
 ) -> None:
     from types import SimpleNamespace
+    from typing import Any, cast
 
     from research_governance.baseline_runner import (
         run_m2_history_baselines,
         run_rag_retrieval_baselines,
     )
 
-    plan = SimpleNamespace(partition=partition)
+    plan = cast(Any, SimpleNamespace(partition=partition))
     m2_dir = tmp_path / f"m2-{partition.lower()}"
     m2_dir.mkdir()
     m2_res = run_m2_history_baselines(plan, None, m2_dir)
@@ -198,13 +199,14 @@ def test_m2_and_rag_baselines_run_on_dev_and_cal(
 
 def test_m2_and_rag_baselines_forbid_final_test(tmp_path: Path) -> None:
     from types import SimpleNamespace
+    from typing import Any, cast
 
     from research_governance.baseline_runner import (
         run_m2_history_baselines,
         run_rag_retrieval_baselines,
     )
 
-    plan = SimpleNamespace(partition="FINAL_TEST")
+    plan = cast(Any, SimpleNamespace(partition="FINAL_TEST"))
     with pytest.raises(GovernanceError, match="forbids partition FINAL_TEST"):
         run_m2_history_baselines(plan, None, tmp_path)
     with pytest.raises(GovernanceError, match="forbids partition FINAL_TEST"):
