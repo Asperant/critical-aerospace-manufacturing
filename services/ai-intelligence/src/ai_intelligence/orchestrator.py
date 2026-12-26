@@ -297,6 +297,17 @@ class AgentProvider(Protocol):
     ) -> ProviderTurn: ...
 
 
+class RunProviderSelector(Protocol):
+    """Select one provider before a run's first model turn."""
+
+    def select(
+        self,
+        request: AgentRunRequest,
+        task_policy: AgentTaskPolicy,
+        budget_profile: AgentBudgetProfile,
+    ) -> AgentProvider: ...
+
+
 @dataclass(frozen=True)
 class RunEvent:
     state: AgentState
@@ -556,11 +567,13 @@ class DeterministicOrchestrator:
         provider: AgentProvider,
         run_authorizer: RunAuthorizer,
         *,
+        provider_selector: RunProviderSelector | None = None,
         clock: Callable[[], float] = time.monotonic,
         invocation_id_factory: Callable[[], str] = lambda: str(uuid4()),
     ) -> None:
         self._registry = registry
         self._provider = provider
+        self._provider_selector = provider_selector
         self._run_authorizer = run_authorizer
         self._clock = clock
         self._invocation_id_factory = invocation_id_factory
@@ -597,6 +610,18 @@ class DeterministicOrchestrator:
             machine.advance(AgentState.CONTEXT_BOUND)
             machine.advance(AgentState.PLAN_READY)
 
+            run_provider = (
+                self._provider
+                if self._provider_selector is None
+                else self._provider_selector.select(
+                    request, task_policy, budget_profile
+                )
+            )
+            if not callable(
+                getattr(run_provider, "estimate_input_tokens", None)
+            ) or not callable(getattr(run_provider, "generate", None)):
+                raise OrchestrationError("RUN_PROVIDER_SELECTION_INVALID")
+
             artifacts: list[PhaseArtifact] = []
             for phase_index, phase in enumerate(task_policy.phases):
                 machine.advance(phase)
@@ -611,7 +636,7 @@ class DeterministicOrchestrator:
                         prior_phase_artifacts=tuple(artifacts),
                         phase_tool_results=tuple(phase_results),
                     )
-                    estimated_tokens = self._provider.estimate_input_tokens(
+                    estimated_tokens = run_provider.estimate_input_tokens(
                         provider_request
                     )
                     ledger.begin_model_call(estimated_tokens)
@@ -619,7 +644,7 @@ class DeterministicOrchestrator:
                     if remaining_wall <= 0:
                         raise BudgetExceeded("WALL_TIME_BUDGET_EXCEEDED")
                     turn = await asyncio.wait_for(
-                        self._provider.generate(
+                        run_provider.generate(
                             provider_request,
                             max_output_tokens=ledger.remaining_output_tokens,
                             remaining_cost=ledger.remaining_cost,
