@@ -362,6 +362,418 @@ def run_m1_history_baselines(
     }
 
 
+def run_m2_history_baselines(
+    plan: ExecutionPlan,
+    _definition: Any,
+    run_dir: Path,
+) -> Mapping[str, Any]:
+    """Execute synthetic M2 remaining-work baselines strictly on DEV/CAL splits."""
+    from ai_intelligence.predictive.m2 import (
+        M2Dataset,
+        M2Example,
+        M2Feature,
+        M2FeatureOrigin,
+        M2IntervalCalibrator,
+        M2Outcome,
+        M2Partition,
+        M2Predictor,
+        M2SplitManifest,
+        M2Target,
+        evaluate_m2,
+        fit_historical_route_family_mean,
+        fit_nominal_remaining_work,
+    )
+
+    if plan.partition not in {"DEVELOPMENT", "CALIBRATION"}:
+        raise GovernanceError(f"M2 baseline forbids partition {plan.partition}")
+
+    def _ex(sample_id: str, group: str, remaining: int, workload: float) -> M2Example:
+        return M2Example(
+            sample_id=sample_id,
+            lot_id=f"lot-{group}",
+            simulation_run_id=f"run-{group}",
+            prediction_time=100,
+            feature_cutoff_time=100,
+            simulation_time_unit="sim_tick",
+            route_position="finish-cnc",
+            product_family="turbine-disc",
+            nominal_remaining_work=M2Feature(
+                value=float(max(0, remaining - 2)),
+                observed_at=95,
+                origin=M2FeatureOrigin.DERIVED_OBSERVED,
+                derivation_lineage=("route-revision:1", "nominal-duration-table:1"),
+            ),
+            due_date=115,
+            due_date_known_at=90,
+            features={
+                "workload": M2Feature(
+                    value=workload,
+                    observed_at=99,
+                    origin=M2FeatureOrigin.OBSERVED_OPERATIONAL,
+                )
+            },
+            outcome=M2Outcome(100 + remaining),
+        )
+
+    offset = 0 if plan.partition == "DEVELOPMENT" else 2
+    rows = (
+        _ex("train-1", "train-1", 8, 1.0),
+        _ex("train-2", "train-2", 10, 2.0),
+        _ex("train-3", "train-3", 12, 3.0),
+        _ex("train-4", "train-4", 14, 4.0),
+        _ex("val-1", "val-1", 9 + offset, 1.5),
+        _ex("val-2", "val-2", 13 + offset, 3.5),
+        _ex("cal-1", "cal-1", 10 + offset, 2.0),
+        _ex("cal-2", "cal-2", 12 + offset, 3.0),
+        _ex("test-1", "test-1", 8 + offset, 1.0),
+        _ex("test-2", "test-2", 12 + offset, 2.5),
+        _ex("test-3", "test-3", 16 + offset, 4.0),
+    )
+    assignments = {
+        row.split_group_id: (
+            M2Partition.TRAIN
+            if row.sample_id.startswith("train-")
+            else M2Partition.VALIDATION
+            if row.sample_id.startswith("val-")
+            else M2Partition.CAL
+            if row.sample_id.startswith("cal-")
+            else M2Partition.TEST
+        )
+        for row in rows
+    }
+    dataset = M2Dataset(
+        dataset_version=f"m2-baseline-{plan.partition.lower()}-v1",
+        feature_set_version="m2-features-v1",
+        target=M2Target("remaining-cycle-time-v1"),
+        split_manifest=M2SplitManifest.build(
+            f"m2-baseline-split-{plan.partition.lower()}", "1", assignments
+        ),
+        examples=rows,
+    )
+
+    b0_est = fit_nominal_remaining_work(dataset)
+    b0 = M2Predictor(
+        b0_est,
+        M2IntervalCalibrator.fit(
+            b0_est,
+            dataset,
+            coverage_level=0.8,
+            version="b0-cal-v1",
+        ),
+    )
+    b1_est = fit_historical_route_family_mean(dataset)
+    b1 = M2Predictor(
+        b1_est,
+        M2IntervalCalibrator.fit(
+            b1_est,
+            dataset,
+            coverage_level=0.8,
+            version="b1-cal-v1",
+        ),
+    )
+    b0_eval = evaluate_m2(b0, dataset)
+    b1_eval = evaluate_m2(b1, dataset)
+
+    payload = {
+        "schema": "cap.baseline-metrics/v1",
+        "baseline_definition_id": "ML-M2-REMAINING-WORK-V1",
+        "baseline_definition_version": "1.0.0",
+        "partition": plan.partition,
+        "m2_split_evaluated": "TEST",
+        "dataset_version": dataset.dataset_version,
+        "split_manifest_id": dataset.split_manifest.split_id,
+        "oracle_data_included": False,
+        "final_partition_accessed": False,
+        "b0": {
+            "sample_count": b0_eval.sample_count,
+            "mae": round(b0_eval.mae, 6),
+            "rmse": round(b0_eval.rmse, 6),
+            "interval_coverage": round(b0_eval.interval_coverage, 6),
+        },
+        "b1": {
+            "sample_count": b1_eval.sample_count,
+            "mae": round(b1_eval.mae, 6),
+            "rmse": round(b1_eval.rmse, 6),
+            "interval_coverage": round(b1_eval.interval_coverage, 6),
+        },
+    }
+    name, size, digest = _write_metrics_artifact(run_dir, payload)
+    return {
+        "dry_run": False,
+        "baseline_definition_id": "ML-M2-REMAINING-WORK-V1",
+        "baseline_definition_version": "1.0.0",
+        "baseline_category": "BASELINE",
+        "comparator_class": "Nominal & Historical Route-Family Mean Baseline",
+        "seeds_executed": [],
+        "metric_results": {
+            "sample_count": b1_eval.sample_count,
+            "b0_mae": round(b0_eval.mae, 6),
+            "b1_mae": round(b1_eval.mae, 6),
+            "b1_rmse": round(b1_eval.rmse, 6),
+            "b1_interval_coverage": round(b1_eval.interval_coverage, 6),
+        },
+        "tokens_used": 0,
+        "api_spend_usd": 0.0,
+        "evidence_refs": [{"path": name, "sha256": digest, "bytes": size}],
+        "metrics_sha256": digest,
+        "artifact_files": [name],
+    }
+
+
+def run_rag_retrieval_baselines(
+    plan: ExecutionPlan,
+    _definition: Any,
+    run_dir: Path,
+) -> Mapping[str, Any]:
+    """Execute reproducible RAG-B0..B3 ablation baselines strictly on DEV/CAL."""
+    from datetime import UTC, datetime, timedelta
+
+    from ai_intelligence.rag.access import (
+        PolicyBoundRetriever,
+        RetrievalEligibilityPolicy,
+    )
+    from ai_intelligence.rag.evaluation import (
+        AblationArm,
+        AblationArmId,
+        ArmAvailability,
+        RetrievalAblationPlan,
+        RetrievalBinding,
+        RetrievalQuery,
+        RetrievalQuerySet,
+        run_retrieval_ablation,
+    )
+    from ai_intelligence.rag.retrieval import (
+        QdrantRetriever,
+        RetrievalEntry,
+        RetrievalMode,
+        RetrievalProfile,
+        SparseVocabulary,
+    )
+    from cap_rag_corpus_registry.records import (
+        CorpusVersionRecord,
+        KnowledgeChunkRecord,
+    )
+    from qdrant_client import QdrantClient
+
+    if plan.partition not in {"DEVELOPMENT", "CALIBRATION"}:
+        raise GovernanceError(f"RAG baseline forbids partition {plan.partition}")
+
+    class _DeterministicFixtureEncoder:
+        model_id = "fixture/deterministic-rag-baseline"
+        model_version = "1.0.0"
+        dimensions = 8
+
+        def embed(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
+            vectors: list[list[float]] = []
+            for text in texts:
+                digest = hashlib.sha256(text.encode("utf-8")).digest()
+                raw = [
+                    ((digest[i] / 255.0) * 2.0) - 1.0 for i in range(self.dimensions)
+                ]
+                norm = sum(v * v for v in raw) ** 0.5 or 1.0
+                vectors.append([v / norm for v in raw])
+            return vectors
+
+    now = datetime(2026, 12, 26, 0, 0, tzinfo=UTC)
+    doc_id = "dv_rag_baseline_fixture_v1"
+    corpus_digest = hashlib.sha256(
+        json.dumps([doc_id], separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    corpus = CorpusVersionRecord(
+        corpus_version_id=f"cv_{corpus_digest}",
+        document_version_ids=(doc_id,),
+        content_sha256=corpus_digest,
+        created_at=now,
+    )
+    texts = (
+        "Spindle bearing thermal drift on CNC-04 causes dimensional excursion.",
+        "Titanium Ti-6Al-4V chatter suppression during end milling.",
+        "Coolant nozzle blockage triggers built-up edge on carbide insert.",
+        "Tool wear threshold exceeded on work order WO-9001.",
+    )
+    chunks = []
+    for ordinal, text in enumerate(texts):
+        c_sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        cid_raw = json.dumps(
+            [doc_id, ("sec", f"p{ordinal + 1}"), c_sha, 0],
+            separators=(",", ":"),
+        ).encode("utf-8")
+        chunks.append(
+            KnowledgeChunkRecord(
+                chunk_id=f"kc_{hashlib.sha256(cid_raw).hexdigest()}",
+                document_version_id=doc_id,
+                section_path=("sec", f"p{ordinal + 1}"),
+                ordinal=ordinal,
+                identity_occurrence=0,
+                content=text,
+                content_sha256=c_sha,
+                source_location=f"fixture://rag-baseline/p{ordinal + 1}",
+                chunk_policy_version="fixture/1",
+            )
+        )
+    chunks_tuple = tuple(chunks)
+    vocab = SparseVocabulary.from_chunks(corpus.corpus_version_id, chunks_tuple)
+    encoder = _DeterministicFixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        corpus.corpus_version_id,
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    entries = tuple(
+        RetrievalEntry(
+            c,
+            {
+                "rights_status": "APPROVED",
+                "document_lifecycle": "ACTIVE",
+                "effective_from_epoch_ms": int(
+                    (now - timedelta(days=1)).timestamp() * 1000
+                ),
+                "effective_to_epoch_ms": None,
+            },
+        )
+        for c in chunks_tuple
+    )
+    if plan.partition == "DEVELOPMENT":
+        queries = (
+            RetrievalQuery(
+                "q-dev-1", "spindle bearing thermal drift", (chunks_tuple[0].chunk_id,)
+            ),
+            RetrievalQuery(
+                "q-dev-2", "titanium chatter milling", (chunks_tuple[1].chunk_id,)
+            ),
+        )
+    else:
+        queries = (
+            RetrievalQuery(
+                "q-cal-1", "coolant nozzle built-up edge", (chunks_tuple[2].chunk_id,)
+            ),
+            RetrievalQuery("q-cal-2", "WO-9001 tool wear", (chunks_tuple[3].chunk_id,)),
+        )
+    query_set = RetrievalQuerySet(
+        corpus_version_id=corpus.corpus_version_id, queries=queries
+    )
+
+    client = QdrantClient(":memory:")
+    try:
+        retriever = QdrantRetriever(client)
+        bindings: dict[AblationArmId, RetrievalBinding] = {}
+        for arm_id, mode in (
+            (AblationArmId.SPARSE, RetrievalMode.SPARSE),
+            (AblationArmId.DENSE, RetrievalMode.DENSE),
+            (AblationArmId.HYBRID, RetrievalMode.HYBRID),
+        ):
+            profile = RetrievalProfile(
+                corpus_version_id=corpus.corpus_version_id,
+                collection_name=collection,
+                mode=mode,
+                sparse_vocabulary_id=vocab.vocabulary_id,
+                dense_model_id=encoder.model_id,
+                dense_model_version=encoder.model_version,
+                dense_dimensions=encoder.dimensions,
+                top_k=2,
+                candidate_k=4,
+            )
+            if arm_id is AblationArmId.SPARSE:
+                retriever.index_corpus(
+                    profile=profile,
+                    corpus=corpus,
+                    entries=entries,
+                    vocabulary=vocab,
+                    encoder=encoder,
+                )
+            bindings[arm_id] = RetrievalBinding(
+                profile=profile,
+                vocabulary=vocab,
+                encoder=None if mode is RetrievalMode.SPARSE else encoder,
+            )
+        ablation_plan = RetrievalAblationPlan(
+            corpus_version_id=corpus.corpus_version_id,
+            top_k=2,
+            arms=(
+                AblationArm(
+                    AblationArmId.NO_RETRIEVAL, None, ArmAvailability.AVAILABLE
+                ),
+                AblationArm(
+                    AblationArmId.SPARSE,
+                    RetrievalMode.SPARSE,
+                    ArmAvailability.AVAILABLE,
+                ),
+                AblationArm(
+                    AblationArmId.DENSE, RetrievalMode.DENSE, ArmAvailability.AVAILABLE
+                ),
+                AblationArm(
+                    AblationArmId.HYBRID,
+                    RetrievalMode.HYBRID,
+                    ArmAvailability.AVAILABLE,
+                ),
+                AblationArm(
+                    AblationArmId.PROPOSED,
+                    RetrievalMode.HYBRID,
+                    ArmAvailability.WAITING_DECISION,
+                    waiting_for=("reviewed-corpus-query-set",),
+                ),
+            ),
+        )
+        source_rev = getattr(plan, "source_revision", None)
+        if not isinstance(source_rev, str) or len(source_rev) != 40:
+            source_rev = "0" * 40
+        report = run_retrieval_ablation(
+            plan=ablation_plan,
+            query_set=query_set,
+            bindings=bindings,
+            retriever=PolicyBoundRetriever(retriever),
+            eligibility=RetrievalEligibilityPolicy(now),
+            source_revision=source_rev,
+        )
+    finally:
+        client.close()
+
+    arms_summary = {
+        arm_id: {
+            "recall_at_k": arm["recall_at_k"],
+            "mrr_at_k": arm["mrr_at_k"],
+            "ndcg_at_k": arm["ndcg_at_k"],
+            "query_count": arm["query_count"],
+        }
+        for arm_id, arm in report["arms"].items()
+        if isinstance(arm, Mapping) and arm.get("status") == "EXECUTED"
+    }
+    payload = {
+        "schema": "cap.baseline-metrics/v1",
+        "baseline_definition_id": "RAG-ABLATION-B0-B3-V1",
+        "baseline_definition_version": "1.0.0",
+        "partition": plan.partition,
+        "corpus_version_id": corpus.corpus_version_id,
+        "query_set_id": query_set.query_set_id,
+        "oracle_data_included": False,
+        "final_partition_accessed": False,
+        "arms": arms_summary,
+    }
+    name, size, digest = _write_metrics_artifact(run_dir, payload)
+    hybrid = arms_summary["RAG-B3"]
+    return {
+        "dry_run": False,
+        "baseline_definition_id": "RAG-ABLATION-B0-B3-V1",
+        "baseline_definition_version": "1.0.0",
+        "baseline_category": "BASELINE",
+        "comparator_class": "RAG Sparse/Dense/Hybrid Ablation Baseline",
+        "seeds_executed": [],
+        "metric_results": {
+            "query_count": len(queries),
+            "hybrid_recall_at_k": round(float(hybrid["recall_at_k"]), 6),
+            "hybrid_mrr_at_k": round(float(hybrid["mrr_at_k"]), 6),
+            "hybrid_ndcg_at_k": round(float(hybrid["ndcg_at_k"]), 6),
+        },
+        "tokens_used": 0,
+        "api_spend_usd": 0.0,
+        "evidence_refs": [{"path": name, "sha256": digest, "bytes": size}],
+        "metrics_sha256": digest,
+        "artifact_files": [name],
+    }
+
+
 from .rca_vision_baselines import (  # noqa: E402,F401
     VisionEvalCase,
     evaluate_rca_b1_exposure,
