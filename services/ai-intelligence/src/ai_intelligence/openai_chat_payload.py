@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import stat
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -703,6 +704,53 @@ def env_secret_source(
     return _read
 
 
+def file_secret_source(path: Path) -> SecretValueSource:
+    """Read a private provider key file on demand without following symlinks.
+
+    The file must be a regular file owned by the service uid and inaccessible
+    to group/other users. Reading on demand supports deliberate key rotation.
+    Errors contain no path or secret material.
+    """
+    resolved_path = Path(path)
+
+    def _read() -> str:
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(resolved_path, flags)
+        except OSError as error:
+            raise ValueError("provider credential file is unavailable") from error
+        try:
+            info = os.fstat(descriptor)
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.geteuid()
+                or info.st_mode & 0o077
+                or info.st_size > 16_384
+            ):
+                raise ValueError("provider credential file permissions are invalid")
+            chunks: list[bytes] = []
+            remaining = 16_385
+            while remaining:
+                chunk = os.read(descriptor, min(remaining, 4096))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            if remaining == 0:
+                raise ValueError("provider credential file is too large")
+        finally:
+            os.close(descriptor)
+        try:
+            secret = b"".join(chunks).decode("utf-8").strip()
+        except UnicodeDecodeError as error:
+            raise ValueError("provider credential file is invalid") from error
+        if not secret:
+            raise ValueError("provider credential file is empty")
+        return secret
+
+    return _read
+
+
 def compose_groq_free_provider(
     *,
     secret_source: SecretValueSource | None = None,
@@ -1044,6 +1092,7 @@ __all__ = [
     "compose_groq_free_provider",
     "compose_gemini_candidate_provider",
     "env_secret_source",
+    "file_secret_source",
     "estimate_chat_tokens",
     "groq_gpt_oss_120b_identity",
     "gemini_identity",

@@ -26,6 +26,7 @@ from ai_intelligence.openai_chat_payload import (
     compose_groq_free_provider,
     env_secret_source,
     estimate_chat_tokens,
+    file_secret_source,
     gemini_identity,
     groq_gpt_oss_120b_identity,
     zero_cost_usage,
@@ -328,6 +329,34 @@ def test_env_secret_source_reads_external_var_and_fails_closed_when_unset() -> N
             )
         )
     asyncio.run(missing_provider.aclose())
+
+
+def test_file_secret_source_reads_private_file_and_picks_up_rotation(
+    tmp_path: Path,
+) -> None:
+    secret_file = tmp_path / "api_key"
+    secret_file.write_text("first-key\n", encoding="utf-8")
+    secret_file.chmod(0o600)
+    source = file_secret_source(secret_file)
+
+    assert source() == "first-key"
+    secret_file.write_text("rotated-key\n", encoding="utf-8")
+    secret_file.chmod(0o600)
+    assert source() == "rotated-key"
+
+
+def test_file_secret_source_rejects_public_and_symlinked_files(tmp_path: Path) -> None:
+    secret_file = tmp_path / "api_key"
+    secret_file.write_text("test-key", encoding="utf-8")
+    secret_file.chmod(0o644)
+    with pytest.raises(ValueError, match="permissions are invalid"):
+        file_secret_source(secret_file)()
+
+    secret_file.chmod(0o600)
+    link = tmp_path / "api_key_link"
+    link.symlink_to(secret_file)
+    with pytest.raises(ValueError, match="unavailable"):
+        file_secret_source(link)()
 
 
 def test_gemini_candidate_transport_is_explicit_zero_cost_and_model_bound() -> None:
