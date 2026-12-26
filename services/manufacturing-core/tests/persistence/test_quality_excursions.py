@@ -185,13 +185,19 @@ def test_quality_source_and_associations_reject_database_mutation(
     with connect(database.migration_dsn) as conn, conn.transaction(force_rollback=True):
         _seed(conn, suffix)
         record_quality_excursion_v1(conn, _event(suffix), producer)
-        with pytest.raises(errors.RaiseException, match="append-only"):
+        with (
+            pytest.raises(errors.RaiseException, match="append-only"),
+            conn.transaction(),
+        ):
             conn.execute(
                 "UPDATE core.quality_excursion SET source_revision = 'changed' "
                 "WHERE incident_id = %s",
                 (f"INC-{suffix}",),
             )
-        with pytest.raises(errors.RaiseException, match="append-only"):
+        with (
+            pytest.raises(errors.RaiseException, match="append-only"),
+            conn.transaction(),
+        ):
             conn.execute(
                 "DELETE FROM core.quality_excursion_component WHERE incident_id = %s",
                 (f"INC-{suffix}",),
