@@ -9,6 +9,12 @@ from typing import Any
 
 import pytest
 from ai_intelligence.clients import ToolClientPorts
+from ai_intelligence.orchestrator import (
+    AgentRunRequest,
+    AgentRunResult,
+    BudgetUsage,
+    TerminalOutcome,
+)
 from ai_intelligence.proposals import (
     AuthorityAssessment,
     FreshnessStatus,
@@ -19,6 +25,8 @@ from ai_intelligence.proposals import (
     bind_recommendation,
     validate_recommendation,
 )
+from ai_intelligence.rca_invocation import BoundRcaInvocationHandler
+from ai_intelligence.tool_authorization import RequestScopedRunGrantBroker
 from ai_intelligence.tool_registry import (
     ActorContext,
     ToolContext,
@@ -27,6 +35,7 @@ from ai_intelligence.tool_registry import (
     ToolResultStatus,
     WorldKind,
 )
+from cap_service_auth.actor_context import VerifiedActorContext
 
 ROOT = Path(__file__).resolve().parents[3]
 NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
@@ -100,6 +109,81 @@ def test_recommendation_captures_trusted_binding_and_authority_metadata() -> Non
     assert proposal["authority_assessment"] == context.authority_assessment.as_dict()
     assert proposal["execution_authority"] == "PROPOSAL_ONLY"
     assert proposal["proposal_revision"].startswith("sha256:")
+
+
+def test_invocation_ignores_request_supplied_proposal_authority_context() -> None:
+    now = datetime.now(UTC)
+    actor = VerifiedActorContext(
+        subject="operator-1",
+        roles=frozenset({"QUALITY_ENGINEER"}),
+        audience="ai-intelligence-service",
+        world_id="primary",
+        run_id="run-1",
+        branch_id="branch-1",
+        correlation_id="corr-1",
+        assertion_id="assertion-1",
+        authenticated_at=now,
+        expires_at=now + timedelta(minutes=5),
+    )
+    observed: list[AgentRunRequest] = []
+
+    class _Caller:
+        async def execute(
+            self, request: AgentRunRequest, *, retrieval_query: str
+        ) -> AgentRunResult:
+            assert retrieval_query == "tool wear anomaly"
+            observed.append(request)
+            return AgentRunResult(
+                agent_run_id=request.agent_run_id,
+                outcome=TerminalOutcome.COMPLETED,
+                state_history=(),
+                tool_trace=(),
+                usage=BudgetUsage(),
+                output={"status": "INSUFFICIENT_EVIDENCE"},
+                failure_code=None,
+            )
+
+    handler = BoundRcaInvocationHandler(
+        caller=_Caller(),
+        grant_broker=RequestScopedRunGrantBroker(),
+        resolve_operational_context=lambda _body, trusted_actor: {
+            "world_id": trusted_actor.world_id,
+            "order_ids": ("order-1",),
+        },
+        resolve_world_kind=lambda _actor: WorldKind.PRIMARY,
+        allowed_tool_ids=frozenset({"ai.recovery.propose"}),
+    )
+    body: dict[str, Any] = {
+        "agent_run_id": "11111111-1111-4111-8111-111111111111",
+        "input_context": {
+            "incident_id": "incident-1",
+            "base_revision": "core-r42",
+            "retrieval_query": "tool wear anomaly",
+            "action_kind": "HOLD",
+            "risk_context": {"action_id": "PlaceLotOnHold", "action_version": 1},
+            "authority_assessment": {"decision": "AUTO_ALLOWED"},
+        },
+    }
+
+    result = asyncio.run(
+        handler.execute(
+            body,
+            actor=actor,
+            traceparent="",
+            causation_id=None,
+        )
+    )
+
+    assert result.outcome is TerminalOutcome.COMPLETED
+    assert len(observed) == 1
+    request = observed[0]
+    assert request.tool_context.proposal_context is None
+    assert request.input_context == {
+        "world_id": "primary",
+        "order_ids": ("order-1",),
+        "incident_id": "incident-1",
+        "base_revision": "core-r42",
+    }
 
 
 def test_registered_human_required_example_satisfies_ic_ai_004() -> None:
