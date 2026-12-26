@@ -32,6 +32,7 @@ from automation.temporal_workflow import (
 )
 from automation.worker import build_worker, start_protected_action
 from automation.workflow_context import WorkflowContext
+from cap_contracts.envelope import SimulationTime
 from doubles import binding_for
 from temporal_server import Engine
 from temporalio.api.enums.v1 import EventType
@@ -150,15 +151,32 @@ class Gate:
         assert await asyncio.to_thread(self.entered.wait, 30)
 
 
+@pytest.mark.parametrize("simulated", [False, True], ids=["utc", "simulation"])
 def test_an_approved_action_completes_and_restores_its_context(
-    engine: Engine,
+    engine: Engine, simulated: bool
 ) -> None:
     async def scenario() -> None:
         run = Run(engine, live())
         seen: list[ActivityContext | None] = []
         run.flow.case.submitter.before_return = lambda: seen.append(current())
+        instant = now()
+        time_fields: dict[str, Any] = {"utc_time": instant}
+        expected_time: datetime | SimulationTime = instant
+        if simulated:
+            time_fields = {
+                "utc_time": None,
+                "simulation_seconds": 12.5,
+                "simulation_run_id": "run-1",
+            }
+            expected_time = SimulationTime(12.5, "run-1")
+        carried = context_for(
+            run.flow,
+            causation_id="cause-of-workflow",
+            branch_id="branch-primary",
+            **time_fields,
+        )
         async with run.worker():
-            await run.start()
+            await run.start(context=carried)
             await run.reached(WAITING)
             await run.decide()
             result = await run.result()
@@ -174,6 +192,10 @@ def test_an_approved_action_completes_and_restores_its_context(
         assert run.flow.case.command["causation_id"] is None  # a different hop
         assert context.activity_type == "cap.automation.submit" and context.run_id
         assert context.worker_identity == run.client.identity
+        assert context.branch_id == "branch-primary"
+        assert type(context.time) is type(expected_time)
+        assert context.time == expected_time
+        assert context.task_queue == run.queue
         history = await run.handle.fetch_history()
         identities = {
             event.activity_task_started_event_attributes.identity
