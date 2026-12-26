@@ -63,3 +63,46 @@ def test_twin_reader_stays_bound_to_chg100_identity_and_scope() -> None:
     )
     assert credentials._audience == "digital-twin-service"
     assert credentials._scope == "twin:scheduling-snapshot:read"
+
+
+def test_ai_service_credentials_remain_read_only_and_exactly_scoped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    created: list[_Provider] = []
+
+    def provider(**kwargs: object) -> _Provider:
+        instance = _Provider(**kwargs)
+        created.append(instance)
+        return instance
+
+    monkeypatch.setattr(service_credentials, "ClientCredentialsProvider", provider)
+    environ = {
+        service_credentials.CORE_SECRET_ENV: "core-reader-test-secret",
+        service_credentials.TWIN_SECRET_ENV: "ai-reader-test-secret",
+    }
+    built = [
+        service_credentials.ai_core_query_credentials(environ),
+        service_credentials.ai_core_rca_context_credentials(environ),
+        service_credentials.ai_twin_snapshot_credentials(environ),
+        service_credentials.ai_simulator_world_context_credentials(environ),
+    ]
+
+    assert [(item.kwargs["client_id"], item.kwargs["scopes"]) for item in created] == [
+        ("cap-ai-core-reader", frozenset({"core:order-query:read"})),
+        ("cap-ai-core-reader", frozenset({"core.rca-operational-context.read"})),
+        ("cap-ai-intelligence", frozenset({"twin:scheduling-snapshot:read"})),
+        ("cap-ai-intelligence", frozenset({"simulator:world-context:read"})),
+    ]
+    assert [(item._audience, item._scope) for item in built] == [
+        ("manufacturing-core", "core:order-query:read"),
+        ("manufacturing-core", "core.rca-operational-context.read"),
+        ("digital-twin-service", "twin:scheduling-snapshot:read"),
+        ("manufacturing-simulator", "simulator:world-context:read"),
+    ]
+    assert all(
+        all(
+            scope.endswith(".read") or scope.endswith(":read")
+            for scope in item.kwargs["scopes"]
+        )
+        for item in created
+    )
