@@ -5719,7 +5719,7 @@ FR-PLAT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-009 L170087"}
   DERIVED_FROM: [ITEM-53, DR-INV-08, DB-INV-13]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-TWIN-REBUILD, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "RecoveryDependencyGraph-driven rebuild runbooks", deployable: "backup/restore automation + derived-state owners", ref: "infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py"}
+  REALIZED_BY: {surface: "RecoveryDependencyGraph-driven rebuild runbooks", deployable: "backup/restore automation + derived-state owners", ref: "infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py; tools/recovery/index_drill.py"}
   GOVERNED_BY: ["RecoveryDependencyGraph"]
   VERIFIED_BY: [RES-TWINREBUILD-001, RES-IDXREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
@@ -5727,7 +5727,7 @@ FR-PLAT-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # recovery_graph.json classifies every compose volume, database and bucket RC-A/B/C/D; check_recovery_graph.py fails on an unclassified store or an RC-C store rebuilt from a non-RC-A/B source; twin_drill.py runs the RES-TWINREBUILD-001 full+partial rebuild and compares projection fingerprints (cap.rebuild-drill/v1); INTEGRATION drill on populated canonical data pending; RES-IDXREBUILD-001 needs a RAG registry-to-index loader (not yet present)
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # recovery_graph.json classifies every compose volume, database and bucket RC-A/B/C/D; check_recovery_graph.py fails on an unclassified store or an RC-C store rebuilt from a non-RC-A/B source; twin_drill.py runs the RES-TWINREBUILD-001 full+partial rebuild and compares projection fingerprints (cap.rebuild-drill/v1); index_drill.py runs RES-IDXREBUILD-001: loads the CorpusVersion from the RAG corpus registry, derives vocabulary and profile as the AI runtime does, rebuilds into a Qdrant without the collection and compares point/payload fingerprints with the live index; CI t1-integration exercises it over real PostgreSQL and Qdrant with a fixture encoder; INTEGRATION drills on populated canonical data pending
 FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]
@@ -6563,24 +6563,26 @@ NFR-REC-008:
   DERIVED_FROM: [ITEM-11, ITEM-53, DR-INV-08]
   ALLOCATED_TO: [ARCH-TWIN-REBUILD]
   MEASUREMENT: {metric: "mandatory Twin projection rebuild duration", threshold: "≤ 60 min", workload: "final benchmark-scale retained canonical data", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
+  REALIZED_BY: {surface: "Twin rebuild drill (full + partial replay, fingerprint comparison, measured duration)", deployable: "operator tool against the Twin runtime", ref: "tools/recovery/twin_drill.py"}
   VERIFIED_BY: [RES-TWINREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
   MITIGATES: [DR-R06]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # twin_drill.py measures rebuild_elapsed_s and judges <= 60 min only with --benchmark-dataset; benchmark-scale run on the EVALUATION HardwareProfile pending
 NFR-REC-009:
   meta: {class: S2, owner: Asrın, anchor: "01 Item82 NFR-REC-009 L171729"}
   DERIVED_FROM: [ITEM-26, ITEM-53, TECH-INV-07]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
   MEASUREMENT: {metric: "Qdrant/RAG index rebuild from canonical artifacts, no manual reconstruction", threshold: "≤ 60 min", workload: "final corpus", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
+  REALIZED_BY: {surface: "registry-driven Qdrant rebuild and index rebuild drill", deployable: "operator tool against the RAG corpus registry and Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/rebuild.py; tools/recovery/index_drill.py"}
   VERIFIED_BY: [RES-IDXREBUILD-001]
   MITIGATES: [PLAT-R03]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # index_drill.py rebuilds from registry data only and judges <= 60 min only with --final-corpus; final-corpus run with the BGE-M3 encoder pending
 NFR-REC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-010 L171742"}
   DERIVED_FROM: [ITEM-53, DR-INV-16]

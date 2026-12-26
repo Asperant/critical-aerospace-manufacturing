@@ -976,17 +976,28 @@
       "owner": "Yavuz",
       "work_package": "WP-DR-003",
       "families": [
-        "AV-SCEN-08"
+        "AV-SCEN-08",
+        "RES-IDXREBUILD-001"
       ],
       "test_ids": [
         "TEST-DR-003-001",
-        "TEST-DR-003-002"
+        "TEST-DR-003-002",
+        "TEST-DR-003-003"
       ],
       "runs": [
         {
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": "Recovery dependency graph and rebuild drill tests (WP-DR-003)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "fixture_boundaries": [
+            "fixture dense encoder (not the BGE-M3 weights)",
+            "synthetic corpus in a disposable registry database"
+          ],
+          "ci_step": "Retrieval index rebuild drill over REAL PostgreSQL and Qdrant (WP-DR-003)"
         }
       ]
     },
