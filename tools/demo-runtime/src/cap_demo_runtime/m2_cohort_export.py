@@ -27,7 +27,6 @@ from .history_seed import (
 )
 from .service_auth import simulator_identity_core_credentials
 
-
 COMPONENT_HISTORY_PROFILE = "component-history"
 TARDINESS_COHORT_PROFILE = "m2-tardiness-cohort"
 _PROFILE_EXPORTERS = {
