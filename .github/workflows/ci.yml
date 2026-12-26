@@ -334,7 +334,7 @@ jobs:
       - name: Recovery dependency graph and rebuild drill tests (WP-DR-003)
         run: |
           uv run --project ci --locked python tools/recovery/check_recovery_graph.py
-          uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/recovery/tests -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/recovery/tests -m 'not integration' -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -601,6 +601,8 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
       - name: Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)
         run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m integration -q -p pytest_quarantine
+      - name: Retrieval index rebuild drill over REAL PostgreSQL and Qdrant (WP-DR-003)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/recovery/tests -m integration -q -p pytest_quarantine
       - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
         env:
           CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"

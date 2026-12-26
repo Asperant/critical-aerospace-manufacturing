@@ -99,7 +99,7 @@
       "rebuild": {
         "sources": ["postgres:cap", "bucket:cap-artifacts-rc-b"],
         "procedure": "rebuild_corpus_index from the CorpusVersion, its chunks and DocumentVersions in the RAG corpus registry; existing points are never read",
-        "ref": "services/ai-intelligence/src/ai_intelligence/rag/rebuild.py",
+        "ref": "services/ai-intelligence/src/ai_intelligence/rag/rebuild.py; tools/recovery/index_drill.py",
         "drill": "RES-IDXREBUILD-001",
         "target": "NFR-REC-009: <= 60 min for the final corpus"
       }

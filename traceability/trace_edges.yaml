@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 71159fb95a1f5161851d8ad7bd137cba9e9dcc4d9663ab6d7a73cdfac7aa81e0
+  sha256: 5d972d77c467a6019893a2205be264543c46cde17e737b0d9fdfd79447a5205c
 requirements:
   FR-GOV-001:
     meta:
@@ -3091,7 +3091,7 @@ requirements:
     realization:
       surface: RecoveryDependencyGraph-driven rebuild runbooks
       deployable: backup/restore automation + derived-state owners
-      ref: infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py
+      ref: infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py; tools/recovery/index_drill.py
   FR-PLAT-010:
     meta:
       class: F1
@@ -4553,15 +4553,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: mandatory Twin projection rebuild duration
       threshold: ≤ 60 min
       workload: final benchmark-scale retained canonical data
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: Twin rebuild drill (full + partial replay, fingerprint comparison, measured duration)
+      deployable: operator tool against the Twin runtime
+      ref: tools/recovery/twin_drill.py
   NFR-REC-009:
     meta:
       class: S2
@@ -4573,15 +4577,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: Qdrant/RAG index rebuild from canonical artifacts, no manual reconstruction
       threshold: ≤ 60 min
       workload: final corpus
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: registry-driven Qdrant rebuild and index rebuild drill
+      deployable: operator tool against the RAG corpus registry and Qdrant
+      ref: services/ai-intelligence/src/ai_intelligence/rag/rebuild.py; tools/recovery/index_drill.py
   NFR-REC-010:
     meta:
       class: H0
@@ -8213,6 +8221,7 @@ edges:
 - {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:infra/recovery/recovery_graph.json", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/check_recovery_graph.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/twin_drill.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/index_drill.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "GOVERNED_BY", "to": "RecoveryDependencyGraph", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
@@ -8887,6 +8896,7 @@ edges:
 - {"from": "NFR-REC-008", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "DERIVED_FROM", "to": "DR-INV-08", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-REBUILD", "applicability": "PLANNED"}
+- {"from": "NFR-REC-008", "relation": "REALIZED_BY", "to": "repo:tools/recovery/twin_drill.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-008", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "MITIGATES", "to": "DR-R06", "applicability": "PLANNED"}
@@ -8895,6 +8905,8 @@ edges:
 - {"from": "NFR-REC-009", "relation": "DERIVED_FROM", "to": "TECH-INV-07", "applicability": "PLANNED"}
 - {"from": "NFR-REC-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "NFR-REC-009", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
+- {"from": "NFR-REC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/rebuild.py", "applicability": "RECORDED"}
+- {"from": "NFR-REC-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/index_drill.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-009", "relation": "VERIFIED_BY", "to": "RES-IDXREBUILD-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-009", "relation": "MITIGATES", "to": "PLAT-R03", "applicability": "PLANNED"}
 - {"from": "NFR-REC-010", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
