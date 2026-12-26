@@ -18,11 +18,7 @@ from manufacturing_simulator.scenario_library import (
 )
 from manufacturing_simulator.serialization import canonical_bytes
 
-from .core_history_export import (
-    export_core_bound_component_history,
-    export_core_bound_m2_tardiness_cohort,
-    IdentitySnapshotQueryPort,
-)
+from . import core_history_export
 from .core_history_export_cli import write_bundle
 from .core_identity import CoreIdentitySnapshotHttpSource
 from .history_seed import (
@@ -35,8 +31,12 @@ from .service_auth import simulator_identity_core_credentials
 COMPONENT_HISTORY_PROFILE = "component-history"
 TARDINESS_COHORT_PROFILE = "m2-tardiness-cohort"
 _PROFILE_EXPORTERS = {
-    COMPONENT_HISTORY_PROFILE: export_core_bound_component_history,
-    TARDINESS_COHORT_PROFILE: export_core_bound_m2_tardiness_cohort,
+    COMPONENT_HISTORY_PROFILE: (
+        core_history_export.export_core_bound_component_history
+    ),
+    TARDINESS_COHORT_PROFILE: (
+        core_history_export.export_core_bound_m2_tardiness_cohort
+    ),
 }
 
 
@@ -259,7 +259,7 @@ def export_independent_m2_cohort_bundles(
     *,
     world_id: str,
     branch_id: str,
-    source: IdentitySnapshotQueryPort,
+    source: core_history_export.IdentitySnapshotQueryPort,
     cohorts: Sequence[
         IndependentHistoryCohortSpec
     ] = DEFAULT_INDEPENDENT_HISTORY_COHORTS,
