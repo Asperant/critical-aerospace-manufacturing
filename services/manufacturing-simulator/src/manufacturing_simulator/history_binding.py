@@ -22,6 +22,10 @@ from manufacturing_simulator.scenario_library import (
 )
 from manufacturing_simulator.serialization import canonical_bytes
 
+# Only this scenario family publishes its configured lot deadlines in v3 history.
+M2_TARDINESS_COHORT_FAMILY = "core-bound-m2-tardiness-cohort"
+M2_TARDINESS_DUE_AT_SOURCE = "SIMULATOR_SCENARIO_CONFIG"
+
 
 class CoreSnapshot(TypedDict):
     """JSON-decoded core.simulator-identity-snapshot.v1 response."""
@@ -272,6 +276,11 @@ def export_operational_history_v3(
         )
         snapshots_by_context.setdefault(context, []).append(snapshot)
 
+    configured_due_at = (
+        {lot.lot_id: lot.due_at for lot in scenario.facility.lots}
+        if scenario.family == M2_TARDINESS_COHORT_FAMILY
+        else {}
+    )
     source_runs = {int(run["seed"]): run for run in source["runs"]}
     runs: list[dict[str, Any]] = []
     records: list[dict[str, Any]] = []
@@ -317,6 +326,16 @@ def export_operational_history_v3(
                 "serialized_component": None,
             }
             lot_id = attributes.get("lot_id")
+            exported_event = event
+            if event.get("kind") == "LOT_RELEASED" and lot_id in configured_due_at:
+                exported_event = {
+                    **event,
+                    "attributes": {
+                        **attributes,
+                        "due_at": configured_due_at[lot_id],
+                        "due_at_source": M2_TARDINESS_DUE_AT_SOURCE,
+                    },
+                }
             matches = [
                 (candidate, lot)
                 for candidate in run_snapshots
@@ -377,6 +396,7 @@ def export_operational_history_v3(
             run_records.append(
                 {
                     **source_record,
+                    "event": exported_event,
                     "scenario_config_sha256": wire_revision,
                     "world_id": scenario.facility.world_id,
                     "branch_id": branch_id,

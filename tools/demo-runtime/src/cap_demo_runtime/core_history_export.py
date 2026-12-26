@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from manufacturing_core.identity_snapshot_v1 import (
@@ -17,6 +18,7 @@ from manufacturing_simulator.scenario_library import ScenarioVersion, SeedSet
 
 from .core_history_scenario import (
     component_history_scenario_from_core_snapshot,
+    m2_tardiness_cohort_scenario_from_core_snapshot,
     scenario_from_core_snapshot,
 )
 
@@ -59,7 +61,7 @@ def export_core_bound_history(
         core_order_id=core_order_id,
         branch_id=branch_id,
         source=source,
-        component_history=False,
+        build_scenario=scenario_from_core_snapshot,
     )
 
 
@@ -90,7 +92,38 @@ def export_core_bound_component_history(
         core_order_id=core_order_id,
         branch_id=branch_id,
         source=source,
-        component_history=True,
+        build_scenario=component_history_scenario_from_core_snapshot,
+    )
+
+
+def export_core_bound_m2_tardiness_cohort(
+    seed_set: SeedSet,
+    *,
+    core_order_id: str,
+    world_id: str,
+    branch_id: str,
+    source: IdentitySnapshotQueryPort,
+) -> dict[str, Any]:
+    """Export a multi-lot history carrying configured synthetic lot deadlines."""
+    if not core_order_id.strip() or not world_id.strip() or not branch_id.strip():
+        raise ValueError("Core order, world and branch bindings are required")
+    probe_request = SimulatorIdentitySnapshotRequestV1(
+        contract_version="core.simulator-identity-snapshot.v1",
+        order_id=core_order_id,
+        world_id=world_id,
+        simulation_run_id="core-m2-tardiness-cohort-input-snapshot-v1",
+        branch_id=branch_id,
+    )
+    initial = source.query(probe_request)
+    if not isinstance(initial, SimulatorIdentitySnapshotV1):
+        raise TypeError("Core query port returned an invalid identity snapshot")
+    return _export_core_bound_scenario(
+        seed_set,
+        initial,
+        core_order_id=core_order_id,
+        branch_id=branch_id,
+        source=source,
+        build_scenario=m2_tardiness_cohort_scenario_from_core_snapshot,
     )
 
 
@@ -101,13 +134,9 @@ def _export_core_bound_scenario(
     core_order_id: str,
     branch_id: str,
     source: IdentitySnapshotQueryPort,
-    component_history: bool,
+    build_scenario: Callable[[SimulatorIdentitySnapshotV1], ScenarioVersion],
 ) -> dict[str, Any]:
-    scenario = (
-        component_history_scenario_from_core_snapshot(initial)
-        if component_history
-        else scenario_from_core_snapshot(initial)
-    )
+    scenario = build_scenario(initial)
     exact_snapshots: list[CoreSnapshot] = []
     expected_facts = _snapshot_identity_facts(initial)
     for seed in seed_set.seeds:
