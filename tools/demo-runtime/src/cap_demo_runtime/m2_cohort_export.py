@@ -18,10 +18,7 @@ from manufacturing_simulator.scenario_library import (
 )
 from manufacturing_simulator.serialization import canonical_bytes
 
-from .core_history_export import (
-    IdentitySnapshotQueryPort,
-    export_core_bound_component_history,
-)
+from . import core_history_export
 from .core_history_export_cli import write_bundle
 from .core_identity import CoreIdentitySnapshotHttpSource
 from .history_seed import (
@@ -29,6 +26,17 @@ from .history_seed import (
     IndependentHistoryCohortSpec,
 )
 from .service_auth import simulator_identity_core_credentials
+
+COMPONENT_HISTORY_PROFILE = "component-history"
+TARDINESS_COHORT_PROFILE = "m2-tardiness-cohort"
+_PROFILE_EXPORTERS = {
+    COMPONENT_HISTORY_PROFILE: (
+        core_history_export.export_core_bound_component_history
+    ),
+    TARDINESS_COHORT_PROFILE: (
+        core_history_export.export_core_bound_m2_tardiness_cohort
+    ),
+}
 
 
 class CohortLineageOverlapError(ValueError):
@@ -250,13 +258,17 @@ def export_independent_m2_cohort_bundles(
     *,
     world_id: str,
     branch_id: str,
-    source: IdentitySnapshotQueryPort,
+    source: core_history_export.IdentitySnapshotQueryPort,
     cohorts: Sequence[
         IndependentHistoryCohortSpec
     ] = DEFAULT_INDEPENDENT_HISTORY_COHORTS,
     minimum_cohorts: int = 5,
+    profile: str = COMPONENT_HISTORY_PROFILE,
 ) -> IndependentCohortExportReport:
     """Export and verify multiple disjoint Core-bound v3 history bundles."""
+    export_cohort = _PROFILE_EXPORTERS.get(profile)
+    if export_cohort is None:
+        raise ScenarioLibraryError(f"unknown M2 cohort profile {profile!r}")
     exported: list[tuple[IndependentHistoryCohortSpec, Mapping[str, Any]]] = []
     seen_orders: set[str] = set()
     for spec in cohorts:
@@ -265,7 +277,7 @@ def export_independent_m2_cohort_bundles(
                 f"duplicate cohort order_id {spec.order_id}"
             )
         seen_orders.add(spec.order_id)
-        bundle = export_core_bound_component_history(
+        bundle = export_cohort(
             seed_set,
             core_order_id=spec.order_id,
             world_id=world_id,
@@ -312,6 +324,17 @@ def main() -> int:
     )
     parser.add_argument("--cohort-count", type=int, default=10)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument(
+        "--profile",
+        choices=tuple(_PROFILE_EXPORTERS),
+        default=COMPONENT_HISTORY_PROFILE,
+        help=(
+            "history scenario to export (default: %(default)s). "
+            f"{TARDINESS_COHORT_PROFILE} configures synthetic lot due dates and "
+            "needs at least three Core lots, each with serialized components, "
+            "in every selected order"
+        ),
+    )
     args = parser.parse_args()
     if args.cohort_count < 5 or args.cohort_count > len(
         DEFAULT_INDEPENDENT_HISTORY_COHORTS
@@ -328,6 +351,7 @@ def main() -> int:
             branch_id=args.branch_id,
             source=source,
             cohorts=DEFAULT_INDEPENDENT_HISTORY_COHORTS[: args.cohort_count],
+            profile=args.profile,
         )
         summary_path = write_independent_cohort_bundles(report, args.output_root)
     except (ScenarioLibraryError, OSError, ValueError, RuntimeError) as exc:
