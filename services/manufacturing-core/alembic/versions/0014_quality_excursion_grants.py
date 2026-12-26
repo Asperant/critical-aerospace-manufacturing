@@ -5,7 +5,7 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0014_quality_excursion_runtime_grants"
+revision = "0014_quality_excursion_grants"
 down_revision = "0013_quality_excursions"
 branch_labels = None
 depends_on = None
@@ -14,7 +14,7 @@ depends_on = None
 def upgrade() -> None:
     source_path = (
         Path(__file__).parents[2]
-        / "src/manufacturing_core/migrations/0014_quality_excursion_runtime_grants.sql"
+        / "src/manufacturing_core/migrations/0014_quality_excursion_grants.sql"
     )
     source = source_path.read_text(encoding="utf-8")
     connection = op.get_bind()
