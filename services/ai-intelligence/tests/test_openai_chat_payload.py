@@ -15,15 +15,18 @@ from ai_intelligence.egress import EgressAuditor, EgressDenied
 from ai_intelligence.http_provider import HttpProviderError
 from ai_intelligence.openai_chat_payload import (
     _UNSUPPORTED_STRICT_KEYS,
+    GEMINI_CHAT_COMPLETIONS_URL,
     GROQ_GPT_OSS_120B_MODEL_ID,
     OpenAICompatibleChatPayloadBuilder,
     SlidingWindowQuotaGuard,
     TurnPhaseMode,
     agent_provider_turn_response_format,
     authorized_tools_for_phase,
+    compose_gemini_candidate_provider,
     compose_groq_free_provider,
     env_secret_source,
     estimate_chat_tokens,
+    gemini_identity,
     groq_gpt_oss_120b_identity,
     zero_cost_usage,
 )
@@ -325,6 +328,60 @@ def test_env_secret_source_reads_external_var_and_fails_closed_when_unset() -> N
             )
         )
     asyncio.run(missing_provider.aclose())
+
+
+def test_gemini_candidate_transport_is_explicit_zero_cost_and_model_bound() -> None:
+    model_id = "gemini-3.5-flash-lite"
+    seen: list[httpx.Request] = []
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "model": model_id,
+                "system_fingerprint": "runtime-fp-test",
+                "choices": [{"message": {"content": '{"ok":true}'}}],
+                "usage": {"prompt_tokens": 11, "completion_tokens": 7},
+            },
+        )
+
+    async def run() -> None:
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+        provider = compose_gemini_candidate_provider(
+            model_id=model_id,
+            secret_source=lambda: "test-gemini-key",
+            http_client=client,
+        )
+        try:
+            response = await provider.complete(
+                AuthorizedProviderRequest(
+                    agent_run_id="59e11450-19a6-4df2-90c5-e021b35cba16",
+                    task_type="ROOT_CAUSE_ANALYSIS",
+                    behavior_bundle_version="sha256:bundle",
+                    payload_json=(f'{{"model":"{model_id}","messages":[]}}'.encode()),
+                    payload_sha256="a" * 64,
+                )
+            )
+        finally:
+            await provider.aclose()
+            await client.aclose()
+
+        assert provider.identity == gemini_identity(model_id)
+        assert provider.endpoint == GEMINI_CHAT_COMPLETIONS_URL
+        assert seen[0].headers["authorization"] == "Bearer test-gemini-key"
+        assert response.raw_output == '{"ok":true}'
+        assert response.model_revision is None
+        assert response.system_fingerprint == "runtime-fp-test"
+        assert response.usage is not None
+        assert response.usage.cost == Decimal("0")
+
+    asyncio.run(run())
+
+
+def test_gemini_candidate_transport_rejects_unverified_model_codes() -> None:
+    with pytest.raises(ValueError, match="documented candidate set"):
+        gemini_identity("gemini-3.5-flash-lite-preview-unverified")
 
 
 def _tool_context(

@@ -31,6 +31,21 @@ from .tool_registry import AuthorizedToolSpec, ToolContext, ToolRegistry
 
 GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_GPT_OSS_120B_MODEL_ID = "openai/gpt-oss-120b"
+GEMINI_CHAT_COMPLETIONS_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+)
+GEMINI_API_MODEL_IDS = frozenset(
+    {
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3-flash-preview",
+        "gemini-helium",
+        "gemini-2.5-flash-lite",
+    }
+)
 GROQ_FREE_RPM = 10
 GROQ_FREE_TPM = 8000
 GROQ_FREE_WINDOW_SECONDS = 60.0
@@ -647,6 +662,29 @@ def groq_gpt_oss_120b_identity(
     )
 
 
+def gemini_identity(
+    model_id: str,
+    *,
+    model_revision: str | None = None,
+    provider_version: str = "gemini-openai-compatible-v1",
+) -> ProviderIdentity:
+    """Return an explicitly named Gemini API identity from the documented pool.
+
+    This only validates the public model code. Free-tier eligibility and
+    structured-turn compatibility still require project-specific verification
+    before a model is enabled for runtime routing.
+    """
+    if model_id not in GEMINI_API_MODEL_IDS:
+        raise ValueError("Gemini model is not in the documented candidate set")
+    return ProviderIdentity(
+        provider_id="google-gemini",
+        model_id=model_id,
+        mode=ProviderMode.REMOTE,
+        provider_version=provider_version,
+        model_revision=model_revision,
+    )
+
+
 def env_secret_source(
     var_name: str = "GROQ_API_KEY",
     environ: Mapping[str, str] | None = None,
@@ -690,6 +728,34 @@ def compose_groq_free_provider(
         secret_source=resolved_secret,
         require_system_fingerprint=require_system_fingerprint,
         separate_runtime_fingerprint=separate,
+        _client=http_client,
+    )
+
+
+def compose_gemini_candidate_provider(
+    *,
+    model_id: str,
+    secret_source: SecretValueSource | None = None,
+    model_revision: str | None = None,
+    endpoint: str = GEMINI_CHAT_COMPLETIONS_URL,
+    http_client: httpx.AsyncClient | None = None,
+) -> OpenAICompatibleHttpProvider:
+    """Compose a zero-cost Gemini candidate transport without enabling routing.
+
+    Google model availability and Free-tier limits depend on the API project.
+    This constructor intentionally supplies no model-selection or quota policy;
+    runtime activation requires those explicit bindings elsewhere.
+    """
+    resolved_secret = (
+        env_secret_source("GEMINI_API_KEY") if secret_source is None else secret_source
+    )
+    return OpenAICompatibleHttpProvider(
+        identity=gemini_identity(model_id, model_revision=model_revision),
+        endpoint=endpoint,
+        usage_cost=zero_cost_usage,
+        secret_source=resolved_secret,
+        require_system_fingerprint=False,
+        separate_runtime_fingerprint=True,
         _client=http_client,
     )
 
@@ -957,6 +1023,8 @@ class SlidingWindowQuotaGuard:
 
 __all__ = [
     "FinalPhaseChecker",
+    "GEMINI_API_MODEL_IDS",
+    "GEMINI_CHAT_COMPLETIONS_URL",
     "GROQ_CHAT_COMPLETIONS_URL",
     "GROQ_FREE_DAILY_WINDOW_SECONDS",
     "GROQ_FREE_RPD",
@@ -974,9 +1042,11 @@ __all__ = [
     "agent_provider_turn_response_format",
     "authorized_tools_for_phase",
     "compose_groq_free_provider",
+    "compose_gemini_candidate_provider",
     "env_secret_source",
     "estimate_chat_tokens",
     "groq_gpt_oss_120b_identity",
+    "gemini_identity",
     "render_system_prompt",
     "resolve_turn_contract_policy",
     "zero_cost_usage",
