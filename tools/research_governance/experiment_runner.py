@@ -41,6 +41,8 @@ from jsonschema.exceptions import SchemaError, ValidationError
 from .baseline_runner import (
     run_ai_triage_baseline,
     run_m1_history_baselines,
+    run_m2_history_baselines,
+    run_rag_retrieval_baselines,
     run_scheduler_dispatch_baselines,
 )
 from .governance import GovernanceError, content_sha256
@@ -504,6 +506,8 @@ BUILTIN_EXECUTORS: Mapping[str, LaneExecutor] = MappingProxyType(
         "scheduler-dispatch-baselines": run_scheduler_dispatch_baselines,
         "ai-triage-baseline": run_ai_triage_baseline,
         "m1-history-baselines": run_m1_history_baselines,
+        "m2-history-baselines": run_m2_history_baselines,
+        "rag-retrieval-baselines": run_rag_retrieval_baselines,
     }
 )
 
