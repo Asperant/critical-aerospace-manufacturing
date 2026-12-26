@@ -16,7 +16,7 @@ from sqlalchemy.engine import URL
 
 from manufacturing_core.database import connect, require_restricted_role
 
-VERSION = "0013_quality_excursions"
+VERSION = "0014_quality_excursion_runtime_grants"
 REWORK_TABLES = (
     "rework_history",
     "rework_directive",
