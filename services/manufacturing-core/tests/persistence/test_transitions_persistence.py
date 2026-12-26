@@ -97,7 +97,9 @@ def test_hold_release_is_atomic_retained_and_idempotent(
     assert revision["revision"] == "l-r1"
     event = connection.execute(
         "SELECT event, publication_status, attempt_count FROM core.outbox "
-        "WHERE event->>'event_type' = 'production.lot-held'"
+        "WHERE event->>'event_type' = 'production.lot-held' "
+        "AND event->'payload'->>'material_hold_id' = %s",
+        ("H-1",),
     ).fetchone()
     assert event is not None
     assert event["event"]["event_type"] == "production.lot-held"
