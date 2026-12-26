@@ -5308,13 +5308,14 @@ FR-AUTO-011:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-011 L170034"}
   DERIVED_FROM: [ITEM-18, AUTO-INV-10, SRE-INV-07]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-OBS-AUDIT]
-  REALIZED_BY: {surface: "workflow history query surface + audit linkage", deployable: "automation-service + Temporal history", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "workflow history query surface + audit linkage", deployable: "automation-service + Temporal history", ref: "services/automation/src/automation/workflow_history.py; services/automation/src/automation/history_api.py; services/automation/src/automation/history_worker.py; services/automation/src/automation/history_producer.py; services/automation/src/automation/history_store.py; services/automation/src/automation/migrations/0001_workflow_history_projection.sql; services/operations-bff/src/operations_bff/incident_timeline.py"}
   EXPOSED_BY: ["IC-AUTO-001 WorkflowState"]
   VERIFIED_BY: [TEST-AUTO-ACTIONCAT, TEST-SEC-AUDIT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Source implementation only (WP-AUTO-006): a read-only history API, a Temporal-derived history worker and the BFF history consumer. The composed worker is given a read-only approval-audit DSN, but the Compose profile has no approval producer, so approval_link is neither populated nor demonstrated in that runtime. Real Temporal persistence through worker restart (DEP-095), real-identity acceptance and EV-L3 evidence remain pending. Realization is not verification."
 FR-AUTO-012:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-012 L170035"}
   DERIVED_FROM: [ITEM-18, ITEM-23, AUTO-INV-09, AUTH-INV-12]

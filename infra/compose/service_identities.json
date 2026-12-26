@@ -170,10 +170,11 @@
         "CAP_TWIN_RUNTIME_PASSWORD",
         "CAP_SIMULATOR_RUNTIME_PASSWORD",
         "CAP_AUTOMATION_RUNTIME_PASSWORD",
-        "CAP_AUTOMATION_HISTORY_READER_PASSWORD"
+        "CAP_AUTOMATION_HISTORY_READER_PASSWORD",
+        "CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates the migration and runtime roles)",
+        "postgres cap (one-shot: creates the migration and runtime roles, including the dedicated cap_automation_approval_audit_reader role)",
         "postgres cap_migrator"
       ]
     },
@@ -205,10 +206,12 @@
     },
     "automation-history-worker": {
       "secrets": [
-        "CAP_AUTOMATION_RUNTIME_PASSWORD"
+        "CAP_AUTOMATION_RUNTIME_PASSWORD",
+        "CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD"
       ],
       "identities": [
         "postgres cap_automation_runtime (workflow-history projection writer)",
+        "postgres cap_automation_approval_audit_reader (CHG-154 SELECT-only approval-audit lookup)",
         "Temporal client for the configured namespace; no Core protected-action identity"
       ]
     },

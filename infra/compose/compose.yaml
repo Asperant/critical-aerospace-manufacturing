@@ -551,6 +551,7 @@ services:
       CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime
       CAP_AUTOMATION_RUNTIME_ROLE: cap_automation_runtime
       CAP_AUTOMATION_HISTORY_READER_ROLE: cap_automation_history_reader
+      CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE: cap_automation_approval_audit_reader
     command: ["python", "-m", "cap_demo_runtime.migrate"]
     depends_on:
       postgres:
@@ -583,6 +584,11 @@ services:
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/automation-history-api.env
         required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     command: ["python", "-m", "automation.history_api"]
     depends_on:
       postgres:
@@ -618,6 +624,11 @@ services:
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/automation-history-worker.env
         required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     command: ["python", "-m", "automation.history_worker"]
     depends_on:
       postgres:

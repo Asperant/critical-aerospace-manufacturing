@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import pwd
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -8,9 +9,11 @@ from typing import LiteralString, cast
 
 import psycopg
 from automation.migrate import migrate as migrate_automation
+from cap_approval_audit import migrate_approval_database
 from cap_event_consumer.migrate import migrate as migrate_consumer
 from manufacturing_core.migrate import migrate as migrate_core
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import DictRow, dict_row
 
 DEFAULT_RETRY_ATTEMPTS = 30
@@ -252,12 +255,45 @@ def _run_once() -> None:
     automation_history_reader = os.environ.get(
         "CAP_AUTOMATION_HISTORY_READER_ROLE", "cap_automation_history_reader"
     )
+    approval_audit_reader = os.environ.get(
+        "CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE",
+        "cap_automation_approval_audit_reader",
+    )
+    # Reject before any role mutation: a shared name would give another identity
+    # the approval-audit grants.
+    other_roles = (
+        migrator,
+        core_runtime,
+        twin_runtime,
+        simulator_runtime,
+        automation_runtime,
+        automation_history_reader,
+    )
+    if not all(role.strip() for role in (*other_roles, approval_audit_reader)):
+        raise ValueError("explicit non-empty database role names are required")
+    # The admin and migration logins are not configured roles above, but sharing
+    # a name with either would hand that login's password and grants to the reader.
+    # A DSN may omit the user. libpq then takes PGUSER, else the OS account of
+    # the effective uid (which the LOGNAME/USER variables do not change).
+    admin_user = (
+        conninfo_to_dict(admin_dsn).get("user")
+        or os.environ.get("PGUSER")
+        or pwd.getpwuid(os.geteuid()).pw_name
+    )
+    login_users = (admin_user, os.environ["CAP_MIGRATION_USER"])
+    if approval_audit_reader in (*other_roles, *login_users):
+        raise ValueError(
+            "the approval-audit reader role must be different from every other role"
+        )
     migrator_password = os.environ["CAP_MIGRATION_PASSWORD"]
     core_password = os.environ["CAP_CORE_RUNTIME_PASSWORD"]
     twin_password = os.environ["CAP_TWIN_RUNTIME_PASSWORD"]
     simulator_password = os.environ["CAP_SIMULATOR_RUNTIME_PASSWORD"]
     automation_password = os.environ["CAP_AUTOMATION_RUNTIME_PASSWORD"]
     automation_reader_password = os.environ["CAP_AUTOMATION_HISTORY_READER_PASSWORD"]
+    approval_audit_password = os.environ[
+        "CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD"
+    ]
     twin_sql = _twin_sql()
     simulator_sql = _simulator_sql()
 
@@ -269,6 +305,7 @@ def _run_once() -> None:
             (simulator_runtime, simulator_password),
             (automation_runtime, automation_password),
             (automation_history_reader, automation_reader_password),
+            (approval_audit_reader, approval_audit_password),
         ):
             exists = connection.execute(
                 "SELECT 1 FROM pg_catalog.pg_roles WHERE rolname=%s", (role,)
@@ -311,6 +348,9 @@ def _run_once() -> None:
             automation_runtime,
             reader_role=automation_history_reader,
         )
+    # CHG-154: only the history worker reads approvals, through its own SELECT-only
+    # role. No other demo job creates the audit schema that the grant needs.
+    migrate_approval_database(migration_dsn, reader_roles=(approval_audit_reader,))
     Path("/tmp/cap-demo-migrate.done").touch()
     print("demo runtime migrations verified")
 

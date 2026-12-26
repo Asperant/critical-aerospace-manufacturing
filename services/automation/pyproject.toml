@@ -12,6 +12,7 @@ dependencies = [
     "cap-contracts",
     "cap-authority-policy",
     "cap-event-consumer",
+    "cap-observability[otel]",
     "cap-service-auth",
     "fastapi>=0.115,<1",
     "temporalio==1.38.0",
@@ -23,6 +24,7 @@ cap-approval-audit = { path = "../../packages/approval-audit", editable = true }
 cap-contracts = { path = "../../packages/contracts", editable = true }
 cap-authority-policy = { path = "../../packages/authority-policy", editable = true }
 cap-event-consumer = { path = "../../packages/event-consumer", editable = true }
+cap-observability = { path = "../../packages/observability", editable = true }
 cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [project.optional-dependencies]
@@ -44,5 +46,6 @@ pythonpath = [
   "../../packages/authority-policy/src",
   "../../packages/event-consumer/src",
   "../../packages/service-auth/src",
+  "../../packages/observability/src",
 ]
 addopts = "-p no:cacheprovider"

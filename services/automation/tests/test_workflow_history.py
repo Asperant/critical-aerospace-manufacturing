@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import logging
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from automation.history_telemetry import configure_history_telemetry
 from automation.model import ActionBinding, StateRevision
 from automation.outcome import AutomationOutcome, OutcomeState
 from automation.workflow_history import (
@@ -28,6 +31,7 @@ from automation.workflow_history import (
     workflow_history_verifier,
 )
 from automation.workflow_state import Observation, WorkflowStateRecord
+from cap_observability.standard import check_log_record
 from cap_service_auth import ServiceAuthError, ServicePrincipal
 from fastapi.testclient import TestClient
 
@@ -296,6 +300,66 @@ def test_workflow_history_http_auth_positive_and_negative_cases() -> None:
 
     with pytest.raises(RuntimeError):
         workflow_history_verifier({})
+
+
+class _FailingStore(InMemoryWorkflowHistoryStore):
+    def query(self, **_: object):
+        raise RuntimeError("postgresql://reader:hunter2@postgres:5432/cap refused")
+
+
+def test_history_requests_emit_bounded_correlated_log_events() -> None:
+    t0 = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
+    verifier = _StubVerifier(
+        {
+            "tok-bff": ServicePrincipal(
+                client_id="cap-operations-bff",
+                audience=AUTOMATION_AUDIENCE,
+                scopes=frozenset({WORKFLOW_HISTORY_READ_SCOPE}),
+                subject="bff",
+                expires_at=t0 + timedelta(hours=1),
+            )
+        }
+    )
+    stream = io.StringIO()
+    root = logging.getLogger()
+    level = root.level
+    telemetry = configure_history_telemetry(
+        environ={"CAP_ENVIRONMENT_CLASS": "LOCAL", "USER": "tester"}, stream=stream
+    )
+    try:
+        client = TestClient(
+            create_workflow_history_app(InMemoryWorkflowHistoryStore(), verifier)
+        )
+        failing = TestClient(
+            create_workflow_history_app(_FailingStore(), verifier),
+            raise_server_exceptions=False,
+        )
+        url = "/internal/v1/workflows/history?world_id=DEMO-WORLD"
+        auth = {"Authorization": "Bearer tok-bff"}
+        client.get("/healthz")
+        client.get(url, headers={**auth, "X-Correlation-Id": "corr-bff-1"})
+        client.get(url, headers={"X-Correlation-Id": "not a valid id"})
+        client.get("/caller-chosen-path")
+        assert failing.get(url, headers=auth).status_code == 500
+    finally:
+        telemetry.shutdown()
+        root.setLevel(level)
+
+    records = [json.loads(line) for line in stream.getvalue().splitlines()]
+    events = [r for r in records if r["event_name"].startswith("automation.")]
+    assert [check_log_record(r) for r in events] == [[], [], [], []]
+    ok, denied, unmatched, crashed = events
+    assert ok["correlation_id"] == "corr-bff-1"
+    assert ok["world_id"] == "DEMO-WORLD"
+    assert ok["attributes"]["route"] == "/internal/v1/workflows/history"
+    assert denied["error_code"] == "HISTORY_HTTP_401"
+    assert denied["correlation_id"] != "not a valid id"
+    assert "world_id" not in denied
+    assert unmatched["attributes"]["route"] == "unmatched"
+    assert crashed["severity"] == "ERROR"
+    assert crashed["error_type"] == "RuntimeError"
+    text = json.dumps(events)
+    assert "tok-bff" not in text and "hunter2" not in text
 
 
 def test_checked_in_fixture_matches_registry_sha() -> None:

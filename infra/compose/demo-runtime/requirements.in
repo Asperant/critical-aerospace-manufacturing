@@ -10,6 +10,8 @@
 ./packages/observability[otel]
 ./packages/service-auth
 ./packages/scheduler-store
+./packages/approval-audit
+./packages/approval-binding
 ./services/manufacturing-core
 ./services/manufacturing-simulator
 ./services/scheduler-service
