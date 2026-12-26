@@ -73,7 +73,7 @@ def outbox_twin_dsn() -> Iterator[OutboxTwinDatabase]:
     if not admin_dsn or os.environ.get("OUTBOX_TWIN_TEST_DISPOSABLE") != "1":
         pytest.fail("real disposable PostgreSQL DSN and explicit opt-in required")
     suffix = uuid.uuid4().hex[:12]
-    name = "outbox_twin_" + suffix
+    name = "outbox_" + suffix
     migration_role = name + "_migration"
     core_runtime_role = name + "_core_runtime"
     simulator_runtime_role = name + "_simulator_runtime"
