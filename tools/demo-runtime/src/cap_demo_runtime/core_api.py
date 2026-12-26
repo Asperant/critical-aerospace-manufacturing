@@ -100,6 +100,10 @@ from manufacturing_core.query_v1 import (
     OrderQueryRequestV1,
     QueryReferenceError,
 )
+from manufacturing_core.rca_operational_context import (
+    RcaOperationalContextRequestV1,
+    query_rca_operational_context_v1,
+)
 from manufacturing_core.repository import CoreRepository
 from manufacturing_core.schedule_activation import (
     ActivateScheduleRequest,
@@ -150,6 +154,7 @@ from pydantic import (
 
 from .config import Settings
 from .service_auth import (
+    AI_CORE_ORDER_QUERY_CLIENT_ID,
     AUTOMATION_POLICY_READER_CLIENT_ID,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
@@ -157,6 +162,7 @@ from .service_auth import (
     FACILITY_STATE_READ_SCOPE,
     ORDER_QUERY_CLIENT_IDS,
     ORDER_QUERY_READ_SCOPE,
+    RCA_OPERATIONAL_CONTEXT_READ_SCOPE,
     SCHEDULE_ACTIVATION_CLIENT_ID,
     SCHEDULE_ACTIVATION_SCOPE,
     SIMULATOR_HISTORY_CLIENT_ID,
@@ -618,6 +624,62 @@ def create_app(
                 )
             },
         )
+
+    @app.post(
+        "/internal/v1/rca-operational-context/query",
+        operation_id="coreRcaOperationalContextV1",
+    )
+    def rca_operational_context_v1(  # pyright: ignore[reportUnusedFunction]
+        body: dict[str, Any], request: Request
+    ) -> dict[str, object]:
+        """Expose persisted Core QualityExcursion associations for RCA v2."""
+        try:
+            principal = authenticate_service(
+                service_verifier, request.headers.get("authorization")
+            )
+            if principal.client_id != AI_CORE_ORDER_QUERY_CLIENT_ID:
+                raise ServiceAuthError("CLIENT_NOT_ALLOWED")
+            principal.require_scope(RCA_OPERATIONAL_CONTEXT_READ_SCOPE)
+            principal.require_exact_scopes(
+                frozenset({RCA_OPERATIONAL_CONTEXT_READ_SCOPE})
+            )
+        except ServiceAuthError as exc:
+            status = (
+                503
+                if exc.code == "SIGNING_KEYS_UNAVAILABLE"
+                else 401
+                if exc.code in {"BEARER_TOKEN_REQUIRED", "INVALID_TOKEN"}
+                else 403
+            )
+            raise HTTPException(
+                status_code=status,
+                detail="Core RCA operational context query denied",
+            ) from exc
+        try:
+            query = RcaOperationalContextRequestV1.model_validate(body)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="Core RCA operational context request rejected",
+            ) from exc
+        try:
+            with _connect(settings) as connection:
+                result = query_rca_operational_context_v1(
+                    connection,
+                    query,
+                    trusted_permissions=frozenset(principal.scopes),
+                )
+        except PermissionError as exc:
+            raise HTTPException(
+                status_code=403,
+                detail="Core RCA operational context query denied",
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Core RCA operational context query unavailable",
+            ) from exc
+        return result.model_dump(mode="json")
 
     @app.get(
         DISPATCH_POLICY_FACTS_ROUTE_PATH,

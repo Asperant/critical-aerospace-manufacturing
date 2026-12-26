@@ -4,12 +4,20 @@ Wraps WP-RES-002's protocol-freeze, split-manifest and seed governance runner
 without duplicating partition/seed guards, adding versioned ExperimentDefinition
 validation, ReleaseManifest/EnvironmentManifest binding, HardwareProfile capture,
 non-owner CLI execution, and immutable RunManifest persistence.
+
+FR-PLAT-010: a run may bind an accepted HardwareProfile record
+(tools/profiles/records, cap.hardware-profile/v1 status ACCEPTED) whose host
+check against this machine is MATCH, and a canonical WorkloadProfile. Formal
+runs -- an EVALUATION/DEMO EnvironmentManifest or the FINAL_TEST partition --
+refuse to start without that HardwareProfile binding; a mismatch, a
+non-accepted record or an unreadable host fails closed.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -33,12 +41,16 @@ from jsonschema.exceptions import SchemaError, ValidationError
 from .baseline_runner import (
     run_ai_triage_baseline,
     run_m1_history_baselines,
+    run_m2_history_baselines,
+    run_rag_retrieval_baselines,
     run_scheduler_dispatch_baselines,
 )
 from .governance import GovernanceError, content_sha256
 from .runner import ExecutionPlan, RunnerConfigurationError, run_experiment
 
 SCHEMAS_DIR = Path(__file__).resolve().parent / "schemas"
+PROFILES_DIR = Path(__file__).resolve().parents[1] / "profiles"
+FORMAL_ENVIRONMENT_CLASSES = {"EVALUATION", "DEMO"}
 SECRET_KEY_RE = re.compile(
     r"(password|passwd|secret|token|api[_-]?key|private[_-]?key)", re.I
 )
@@ -215,7 +227,12 @@ def load_bound_manifest(path: Path, *, expected_kind: str) -> BoundManifestInfo:
     elif expected_kind == "environment":
         if schema_value not in {"cap.environment-manifest/v1", "cap.environment/v1"}:
             raise ExperimentRunnerError("environment manifest: unsupported schema")
-        manifest_id = str(record.get("id") or record.get("environment") or "").strip()
+        manifest_id = str(
+            record.get("id")
+            or record.get("environment_id")
+            or record.get("environment")
+            or ""
+        ).strip()
         if not manifest_id:
             raise ExperimentRunnerError(
                 "environment manifest: missing environment identifier"
@@ -273,6 +290,202 @@ def capture_hardware_profile(artifact_path: Path | None = None) -> dict[str, Any
     profile["profile_sha256"] = content_sha256(profile, "profile_sha256")
     _validate_schema(profile, "hardware-profile.v1.schema.json", "hardware profile")
     return profile
+
+
+def _profiles_module() -> Any:
+    """tools/profiles/profiles.py under a private name (no sys.path collision)."""
+    cached = sys.modules.get("cap_tools_profiles")
+    if cached is not None:
+        return cached
+    spec = importlib.util.spec_from_file_location(
+        "cap_tools_profiles", PROFILES_DIR / "profiles.py"
+    )
+    if spec is None or spec.loader is None:
+        raise ExperimentRunnerError("tools/profiles/profiles.py is not loadable")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["cap_tools_profiles"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _profile_records(records_dir: Path | None) -> dict[str, dict[str, Any]]:
+    module = _profiles_module()
+    if records_dir is None:
+        return module.load_records()
+    return module.load_records(records_dir)
+
+
+def is_formal_run(environment: Mapping[str, Any], partition: str) -> bool:
+    """An EnvironmentManifest ``environment_class`` EVALUATION/DEMO, or FINAL_TEST.
+
+    The free-form ``profile`` name is not a class and never decides this.
+    """
+    declared = str(environment.get("environment_class") or "").strip().upper()
+    return partition == "FINAL_TEST" or declared in FORMAL_ENVIRONMENT_CLASSES
+
+
+RELEASE_TOOLS_DIR = Path(__file__).resolve().parents[1] / "release" / "src"
+
+
+def _release_tools() -> tuple[Any, Any]:
+    """cap_release's ReleaseManifest and EnvironmentManifest validators."""
+    if str(RELEASE_TOOLS_DIR) not in sys.path:
+        sys.path.append(str(RELEASE_TOOLS_DIR))
+    try:
+        manifest = importlib.import_module("cap_release.manifest")
+        environment = importlib.import_module("cap_release.environment")
+    except ImportError as error:
+        raise ExperimentRunnerError(
+            f"release tooling unavailable for formal binding: {error}"
+        ) from error
+    return manifest, environment
+
+
+NEGATIVE_SUITE_SCRIPT_DIR = Path(__file__).resolve().parents[2] / "ci" / "scripts"
+
+
+def bind_security_negative_report(
+    report_path: Path | None, *, code_revision: str
+) -> dict[str, Any]:
+    """WP-SEC-008: a formal campaign runs only after the negative suite PASSed here.
+
+    The report must be a PASS of the current ``ci/security/negative_suite.json``
+    produced from a clean tree at exactly the code revision being run.
+    """
+    if report_path is None:
+        raise ExperimentRunnerError(
+            "formal run requires a security negative suite report "
+            "(ci/scripts/security_negative_suite.py run --report ...)"
+        )
+    if str(NEGATIVE_SUITE_SCRIPT_DIR) not in sys.path:
+        sys.path.append(str(NEGATIVE_SUITE_SCRIPT_DIR))
+    try:
+        suite = importlib.import_module("security_negative_suite")
+    except ImportError as error:
+        raise ExperimentRunnerError(
+            f"security negative suite tooling unavailable: {error}"
+        ) from error
+    try:
+        raw = report_path.read_bytes()
+        report = json.loads(raw)
+    except (OSError, ValueError) as error:
+        raise ExperimentRunnerError(
+            f"security negative suite report unreadable: {type(error).__name__}"
+        ) from error
+    if not isinstance(report, dict):
+        raise ExperimentRunnerError("security negative suite report is not an object")
+    problems = suite.verify_report(report, commit=code_revision)
+    if problems:
+        raise ExperimentRunnerError(
+            "security negative suite report does not allow a formal run: "
+            + "; ".join(problems)
+        )
+    return {
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "commit": code_revision,
+        "verdict": "PASS",
+        "attempts": int(report["attempts"]),
+        "refused": int(report["refused"]),
+    }
+
+
+def formal_binding_problems(
+    release: Mapping[str, Any],
+    environment: Mapping[str, Any],
+    *,
+    code_revision: str,
+    working_tree_clean: bool | None,
+    hardware_profile_id: str | None,
+) -> list[str]:
+    """Every reason a formal run is not bound to an exact release and environment.
+
+    FR-PLAT-010: the ReleaseManifest must be a valid digest-pinned release of the
+    code being run (clean tree), and the EnvironmentManifest must be an EVALUATION
+    or DEMO environment that runs exactly that release, healthy, on the bound
+    HardwareProfile.
+    """
+    manifest_tools, environment_tools = _release_tools()
+    release = json.loads(json.dumps(dict(release)))
+    environment = json.loads(json.dumps(dict(environment)))
+    problems = [
+        f"release manifest: {item}"
+        for item in manifest_tools.validate_manifest(release)
+    ]
+    source = release.get("source")
+    commit = source.get("commit") if isinstance(source, Mapping) else None
+    if commit != code_revision:
+        problems.append(
+            f"code revision {code_revision} is not the release commit {commit}"
+        )
+    if working_tree_clean is not True:
+        problems.append("the working tree is not clean")
+    problems += [
+        f"environment manifest: {item}"
+        for item in environment_tools.validate_environment_manifest(
+            environment, release
+        )
+    ]
+    if environment.get("environment_class") not in FORMAL_ENVIRONMENT_CLASSES:
+        problems.append("environment class is not EVALUATION or DEMO")
+    target = environment.get("execution_target")
+    bound = target.get("hardware_profile_id") if isinstance(target, Mapping) else None
+    if bound != hardware_profile_id:
+        problems.append(
+            f"environment runs on HardwareProfile {bound}, run binds {hardware_profile_id}"
+        )
+    health = environment.get("health")
+    if not isinstance(health, Mapping) or health.get("status") != "HEALTHY":
+        problems.append("environment health is not HEALTHY")
+    return problems
+
+
+def bind_hardware_profile(
+    profile_id: str,
+    *,
+    records_dir: Path | None = None,
+    observe: Callable[[], Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Bind an ACCEPTED HardwareProfile record whose host check is MATCH."""
+    records = _profile_records(records_dir)
+    record = records.get(profile_id)
+    if record is None or record.get("schema") != "cap.hardware-profile/v1":
+        raise ExperimentRunnerError(
+            f"hardware profile {profile_id}: not a profile record"
+        )
+    if record.get("status") != "ACCEPTED":
+        raise ExperimentRunnerError(f"hardware profile {profile_id}: not ACCEPTED")
+    module = _profiles_module()
+    try:
+        observed = observe() if observe is not None else module.observe_host()
+        mismatches, drift = module.compare_host(record, observed)
+    except Exception as exc:  # noqa: BLE001 - an unreadable host is never MATCH
+        raise ExperimentRunnerError(
+            f"hardware profile {profile_id}: host check UNKNOWN ({type(exc).__name__})"
+        ) from exc
+    if mismatches:
+        raise ExperimentRunnerError(
+            f"hardware profile {profile_id}: host MISMATCH ({'; '.join(mismatches)})"
+        )
+    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+    return {
+        "id": profile_id,
+        "record_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        "host_check": "MATCH",
+        "drift": list(drift),
+    }
+
+
+def bind_workload_profile(profile_id: str, *, records_dir: Path | None = None) -> str:
+    record = _profile_records(records_dir).get(profile_id)
+    if (
+        record is None
+        or record.get("schema") != "cap.workload-profile/v1"
+        or record.get("status") != "CANONICAL"
+    ):
+        raise ExperimentRunnerError(
+            f"workload profile {profile_id}: not a canonical record"
+        )
+    return profile_id
 
 
 def _git_provenance(repo_root: Path | None) -> tuple[str, bool | None]:
@@ -341,6 +554,8 @@ BUILTIN_EXECUTORS: Mapping[str, LaneExecutor] = MappingProxyType(
         "scheduler-dispatch-baselines": run_scheduler_dispatch_baselines,
         "ai-triage-baseline": run_ai_triage_baseline,
         "m1-history-baselines": run_m1_history_baselines,
+        "m2-history-baselines": run_m2_history_baselines,
+        "rag-retrieval-baselines": run_rag_retrieval_baselines,
     }
 )
 
@@ -355,6 +570,11 @@ def execute_experiment_definition(
     executor_registry: Mapping[str, LaneExecutor] | None = None,
     allow_final_evaluation: bool = False,
     repo_root: Path | None = None,
+    hardware_profile_id: str | None = None,
+    workload_profile_id: str | None = None,
+    profile_records_dir: Path | None = None,
+    host_observer: Callable[[], Mapping[str, Any]] | None = None,
+    security_negative_report: Path | None = None,
 ) -> dict[str, Any]:
     """Validate protocol/manifests, execute lane callable, and emit immutable RunManifest."""
     definition = load_experiment_definition(definition_path)
@@ -369,6 +589,42 @@ def execute_experiment_definition(
         raise ExperimentRunnerError(
             "FINAL_TEST partition execution is disabled without explicit FINAL_EVALUATION authorization"
         )
+
+    if is_formal_run(environment.record, partition) and not hardware_profile_id:
+        raise ExperimentRunnerError(
+            "formal EVALUATION/DEMO/FINAL_TEST run requires an accepted HardwareProfile binding"
+        )
+    hardware_binding = (
+        bind_hardware_profile(
+            hardware_profile_id, records_dir=profile_records_dir, observe=host_observer
+        )
+        if hardware_profile_id
+        else None
+    )
+    if is_formal_run(environment.record, partition):
+        formal_revision, formal_clean = _git_provenance(repo_root)
+        refused = formal_binding_problems(
+            release.record,
+            environment.record,
+            code_revision=formal_revision,
+            working_tree_clean=formal_clean,
+            hardware_profile_id=hardware_profile_id,
+        )
+        if refused:
+            raise ExperimentRunnerError(
+                "formal run is not bound to an exact release and environment: "
+                + "; ".join(refused)
+            )
+        negative_binding: dict[str, Any] | None = bind_security_negative_report(
+            security_negative_report, code_revision=formal_revision
+        )
+    else:
+        negative_binding = None
+    workload = (
+        bind_workload_profile(workload_profile_id, records_dir=profile_records_dir)
+        if workload_profile_id
+        else None
+    )
 
     registry = executor_registry if executor_registry is not None else BUILTIN_EXECUTORS
     selected_executor = (
@@ -472,6 +728,12 @@ def execute_experiment_definition(
         "outputs": outputs,
         "error": error_record,
     }
+    if hardware_binding is not None:
+        manifest["hardware_profile_binding"] = hardware_binding
+    if workload is not None:
+        manifest["workload_profile"] = workload
+    if negative_binding is not None:
+        manifest["security_negative_report"] = negative_binding
     manifest["manifest_sha256"] = content_sha256(manifest, "manifest_sha256")
     _validate_schema(manifest, "run-manifest.v1.schema.json", "run manifest")
     manifest_bytes = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
@@ -576,6 +838,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     run_p.add_argument("--run-id", default=None)
     run_p.add_argument("--repo-root", type=Path, default=None)
+    run_p.add_argument(
+        "--hardware-profile",
+        default=None,
+        help="accepted HardwareProfile record id (required for EVALUATION/DEMO)",
+    )
+    run_p.add_argument("--workload-profile", default=None)
+    run_p.add_argument(
+        "--security-negative-report",
+        type=Path,
+        default=None,
+        help="PASS report of ci/scripts/security_negative_suite.py at this revision"
+        " (required for EVALUATION/DEMO)",
+    )
 
     args = parser.parse_args(argv)
     try:
@@ -615,6 +890,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 partition_override=args.partition,
                 run_id=args.run_id,
                 repo_root=args.repo_root,
+                hardware_profile_id=args.hardware_profile,
+                workload_profile_id=args.workload_profile,
+                security_negative_report=args.security_negative_report,
             )
             print(json.dumps(manifest, indent=2, sort_keys=True))
             return 0

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import math
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
@@ -22,6 +25,7 @@ from .provider import (
     ProviderCallRequest,
     ProviderGateway,
     ProviderInvocation,
+    ProviderQuotaError,
     ProviderUsage,
 )
 
@@ -50,6 +54,9 @@ class GatewayAgentProvider(AgentProvider):
     build_payload: PayloadBuilder
     estimate_tokens: TokenEstimator
     invocation_sink: InvocationSink
+    max_turn_output_tokens: int | None = None
+    provider_retry_limit: int = 0
+    max_provider_retry_after_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         for name in ("build_payload", "estimate_tokens", "invocation_sink"):
@@ -57,6 +64,13 @@ class GatewayAgentProvider(AgentProvider):
                 raise ValueError(f"{name} is required for provider composition")
         if self.behavior_bundle.provider != self.llm_provider.identity:
             raise ValueError("provider identity does not match behavior bundle")
+        if (
+            type(self.provider_retry_limit) is not int
+            or self.provider_retry_limit not in (0, 1)
+            or not math.isfinite(self.max_provider_retry_after_seconds)
+            or self.max_provider_retry_after_seconds < 0
+        ):
+            raise ValueError("provider retry policy must be bounded to one retry")
 
     def estimate_input_tokens(self, request: ProviderRequest) -> int:
         value = self.estimate_tokens(request)
@@ -73,21 +87,49 @@ class GatewayAgentProvider(AgentProvider):
         cost_unit: str,
         timeout_seconds: float,
     ) -> ProviderTurn:
+        turn_output_tokens = (
+            min(max_output_tokens, self.max_turn_output_tokens)
+            if self.max_turn_output_tokens is not None
+            else max_output_tokens
+        )
         payload = self.build_payload(
-            request, max_output_tokens, remaining_cost, cost_unit
+            request, turn_output_tokens, remaining_cost, cost_unit
         )
         if not isinstance(payload, OutboundPayload):
             raise ValueError("provider payload builder must return OutboundPayload")
-        invocation = await self.gateway.invoke(
-            ProviderCallRequest(
-                agent_run_id=request.agent_run_id,
-                task_type=request.task_type,
-                payload=payload,
-                timeout_seconds=timeout_seconds,
-            ),
-            self.behavior_bundle,
-            self.llm_provider,
+        estimated_total_tokens = self.estimate_input_tokens(request) + max(
+            0, turn_output_tokens
         )
+        call_request = ProviderCallRequest(
+            agent_run_id=request.agent_run_id,
+            task_type=request.task_type,
+            payload=payload,
+            timeout_seconds=timeout_seconds,
+            estimated_tokens=estimated_total_tokens,
+        )
+        retry_started = time.monotonic()
+        invocation: ProviderInvocation | None = None
+        for attempt in range(self.provider_retry_limit + 1):
+            try:
+                invocation = await self.gateway.invoke(
+                    call_request,
+                    self.behavior_bundle,
+                    self.llm_provider,
+                )
+                break
+            except ProviderQuotaError as error:
+                retry_after = error.failure.retry_after_seconds
+                elapsed = time.monotonic() - retry_started
+                if (
+                    attempt >= self.provider_retry_limit
+                    or retry_after is None
+                    or retry_after > self.max_provider_retry_after_seconds
+                    or elapsed + retry_after >= timeout_seconds
+                ):
+                    raise
+                await asyncio.sleep(retry_after)
+        if invocation is None:
+            raise RuntimeError("PROVIDER_INVOCATION_UNAVAILABLE")
         try:
             self.invocation_sink(invocation)
         except Exception:

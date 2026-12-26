@@ -134,6 +134,25 @@ an artifact to an approved evidence destination only after verifying its manifes
 contract, exact canonical references and dataset eligibility; do not commit generated
 datasets to Git.
 
+### M2 tardiness cohort profile
+
+`python -m cap_demo_runtime.m2_cohort_export --profile m2-tardiness-cohort` exports
+`core-bound-m2-tardiness-cohort@1.0.0`. The default `component-history` profile is
+unchanged.
+
+- Every selected Core order needs at least three canonical lots, each with serialized
+  components, on the order's route. Otherwise the export fails and writes nothing.
+  The current CHG-151 seed has one lot per order, so it cannot use this profile.
+- All lots release at tick 0 and share the route's equipment. The first two lot IDs in
+  sorted order get the minimum route processing time as deadline; the rest get the
+  worst-case time to process every lot serially.
+- `LOT_RELEASED` events carry `due_at` (integer simulation tick) and
+  `due_at_source=SIMULATOR_SCENARIO_CONFIG`. These are synthetic scenario inputs,
+  not Core or factory due dates.
+- No label is exported. Tardiness comes from comparing `due_at` with the tick of the
+  lot's `LOT_COMPLETED` event. Parsing and evaluating it belongs to the downstream
+  M2 consumer (WP-ML-006).
+
 ## Model observation context (WP-SIM-006, CHG-147)
 
 A facility constructed with an `ObservationScope` numbers what it exposes. Without one

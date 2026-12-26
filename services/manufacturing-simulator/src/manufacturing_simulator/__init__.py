@@ -127,6 +127,18 @@ from manufacturing_simulator.snapshot_fork import (
     verify_world_snapshot,
     write_world_snapshot,
 )
+from manufacturing_simulator.world_context import (
+    SIMULATOR_WORLD_CONTEXT_READ_SCOPE,
+    InMemoryWorldContextRegistry,
+    SimulatorWorldKind,
+    WorldContextConflictError,
+    WorldContextError,
+    WorldContextMismatchError,
+    WorldContextNotFoundError,
+    WorldContextQueryV1,
+    WorldContextRecord,
+    WorldContextRegistry,
+)
 
 __all__ = [
     "BaselinePolicy",
@@ -208,6 +220,16 @@ __all__ = [
     "UnknownEventKindError",
     "UnknownStreamError",
     "WORLD_SNAPSHOT_SCHEMA",
+    "SIMULATOR_WORLD_CONTEXT_READ_SCOPE",
+    "InMemoryWorldContextRegistry",
+    "SimulatorWorldKind",
+    "WorldContextConflictError",
+    "WorldContextError",
+    "WorldContextMismatchError",
+    "WorldContextNotFoundError",
+    "WorldContextQueryV1",
+    "WorldContextRecord",
+    "WorldContextRegistry",
     "RestoredWorld",
     "WorldScopeMismatchError",
     "WorldSnapshotError",

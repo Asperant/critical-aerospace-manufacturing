@@ -98,6 +98,24 @@
       ]
     },
     {
+      "path": "ci/tests/test_check_ci_isolation.py",
+      "owner": "Yavuz",
+      "work_package": "WP-CICD-006",
+      "families": [
+        "TEST-SEC-CIISOLATION"
+      ],
+      "test_ids": [
+        "TEST-CICD-006-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_check_supply_chain.py",
       "owner": "Yavuz",
       "work_package": "WP-CICD-004",
@@ -295,6 +313,102 @@
       ]
     },
     {
+      "path": "ci/tests/test_wp_res_001_hardware_binding.py",
+      "owner": "Yavuz",
+      "work_package": "WP-RES-001",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [
+        "TEST-RES-001-001",
+        "TEST-RES-001-002",
+        "TEST-RES-001-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_plat_005_formal_binding.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_sec_008_negative_suite.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-008",
+      "families": [
+        "TEST-AUTH-NEG",
+        "TEST-SEC-AUTHZ-NEG",
+        "TEST-SEC-AUDIT",
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-SEC-008-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_sec_008_audit_coverage.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-008",
+      "families": [
+        "TEST-SEC-AUDIT"
+      ],
+      "test_ids": [
+        "TEST-SEC-008-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
+      "path": "ci/tests/test_wp_res_001_reproduction.py",
+      "owner": "Yavuz",
+      "work_package": "WP-RES-001",
+      "families": [
+        "TEST-EVAL-RUNNER"
+      ],
+      "test_ids": [
+        "TEST-RES-001-004",
+        "TEST-RES-001-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_ai_tool_contract.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-002",
@@ -454,6 +568,24 @@
       ]
     },
     {
+      "path": "ci/integration/test_twin_dead_letter.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Core outbox to durable Twin projection (real PostgreSQL and JetStream)"
+        }
+      ]
+    },
+    {
       "path": "ci/integration/test_core_simulator_twin.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-CORE-008",
@@ -519,6 +651,54 @@
       ],
       "test_ids": [
         "TEST-TWIN-002-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_av_scenarios.py",
+      "owner": "Yavuz",
+      "work_package": "WP-TEST-004",
+      "families": [
+        "AV-SCEN-05",
+        "AV-SCEN-06",
+        "AV-SCEN-07",
+        "RES-DUP-001",
+        "RES-WORKER-001",
+        "RES-BROKER-001",
+        "TEST-EVT-CONSUMER-IDEMP"
+      ],
+      "family_note": "CI-scale drills on disposable PostgreSQL/NATS with correctness-counter reports; the 5-minute NFR-REL-006 outage is judged only with CAP_SCENARIO_BROKER_OUTAGE_S>=300 under a bound WorkloadProfile, otherwise NOT_JUDGED",
+      "test_ids": [
+        "TEST-TEST-004-001",
+        "TEST-TEST-004-002",
+        "TEST-TEST-004-003"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_av_scenario_rebuild.py",
+      "owner": "Yavuz",
+      "work_package": "WP-TEST-004",
+      "families": [
+        "AV-SCEN-08",
+        "RES-TWINREBUILD-001",
+        "TEST-TWIN-PROJECTION"
+      ],
+      "family_note": "CI-scale projection loss + FULL rebuild + PARTIAL catch-up from Core history queried in-process (HTTP/auth transport covered by its own tests); NFR-REC-008 is NOT_JUDGED here and judged only by the benchmark-scale twin_drill run",
+      "test_ids": [
+        "TEST-TEST-004-004"
       ],
       "runs": [
         {
@@ -678,6 +858,24 @@
       ]
     },
     {
+      "path": "tools/demo-runtime/tests/test_twin_dead_letters.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Demo runtime migration tests (WP-DOC-004)"
+        }
+      ]
+    },
+    {
       "path": "tools/profiles/tests",
       "owner": "Yavuz",
       "work_package": "WP-PLAT-005",
@@ -686,6 +884,65 @@
       ],
       "test_ids": [
         "TEST-PLAT-005-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"
+        }
+      ]
+    },
+    {
+      "path": "tools/profiles/tests/test_footprint.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-004",
+      "families": [
+        "BENCH-RES-FOOTPRINT"
+      ],
+      "test_ids": [
+        "TEST-PLAT-004-001",
+        "TEST-PLAT-004-002",
+        "TEST-PLAT-004-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"
+        }
+      ]
+    },
+    {
+      "path": "tools/profiles/tests/test_sessions.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-004",
+      "families": [
+        "BENCH-CAP-ENV"
+      ],
+      "test_ids": [
+        "TEST-PLAT-004-004",
+        "TEST-PLAT-004-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Accepted hardware and measurement profiles (WP-PLAT-005)"
+        }
+      ]
+    },
+    {
+      "path": "tools/profiles/tests/test_measurement_context.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PERF-001",
+      "families": [
+        "TEST-DATA-REFINTEGRITY"
+      ],
+      "test_ids": [
+        "TEST-PERF-001-001",
+        "TEST-PERF-001-002",
+        "TEST-PERF-001-003"
       ],
       "runs": [
         {
@@ -711,6 +968,74 @@
           "tier": "unit",
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": "Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)"
+        }
+      ]
+    },
+    {
+      "path": "tools/recovery/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-003",
+      "families": [
+        "AV-SCEN-08",
+        "RES-IDXREBUILD-001"
+      ],
+      "test_ids": [
+        "TEST-DR-003-001",
+        "TEST-DR-003-002",
+        "TEST-DR-003-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Recovery dependency graph and rebuild drill tests (WP-DR-003)"
+        },
+        {
+          "tier": "integration",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "fixture_boundaries": [
+            "fixture dense encoder (not the BGE-M3 weights)",
+            "synthetic corpus in a disposable registry database"
+          ],
+          "ci_step": "Retrieval index rebuild drill over REAL PostgreSQL and Qdrant (WP-DR-003)"
+        }
+      ]
+    },
+    {
+      "path": "tools/backup/tests",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-001",
+      "families": [
+        "INSP-REC-BACKUP",
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-DR-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Backup automation and integrity tests (WP-DR-001)"
+        }
+      ]
+    },
+    {
+      "path": "tools/backup/tests/test_backup_real.py",
+      "owner": "Yavuz",
+      "work_package": "WP-DR-001",
+      "families": [
+        "INSP-REC-BACKUP",
+        "TEST-DATA-CHECKSUM"
+      ],
+      "test_ids": [
+        "TEST-DR-001-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)"
         }
       ]
     },
@@ -831,6 +1156,44 @@
           "tier": "unit",
           "boundary_mode": "STUB_ALLOWED",
           "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "packages/approval-audit/tests/test_break_glass.py",
+      "owner": "Yavuz",
+      "work_package": "WP-HITL-007",
+      "families": [
+        "TEST-SEC-BREAKGLASS"
+      ],
+      "test_ids": [
+        "TEST-HITL-007-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_break_glass_drill.py",
+      "owner": "Yavuz",
+      "work_package": "WP-HITL-007",
+      "families": [
+        "TEST-SEC-BREAKGLASS",
+        "TEST-SEC-AUDIT"
+      ],
+      "family_note": "break-glass drill on a disposable PostgreSQL 18 database with the packaged migrations; component-level, no service caller enables break-glass on this revision",
+      "test_ids": [
+        "TEST-HITL-007-002"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
         }
       ]
     },
@@ -1289,6 +1652,43 @@
       ]
     },
     {
+      "path": "tools/release/tests/test_image_locks.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "TEST-REP-LOCKS",
+        "TEST-PLAT-CD"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/release/tests/test_environment.py",
+      "owner": "Yavuz",
+      "work_package": "WP-PLAT-005",
+      "families": [
+        "TEST-PLAT-CD"
+      ],
+      "test_ids": [
+        "TEST-PLAT-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Release tooling lint and tests (WP-CICD-002)"
+        }
+      ]
+    },
+    {
       "path": "tools/release/tests/test_migrations.py",
       "owner": "Yavuz",
       "work_package": "WP-CICD-003",
@@ -1363,6 +1763,26 @@
       ]
     },
     {
+      "path": "tools/mfgctl/tests/test_diagnose.py",
+      "owner": "Yavuz",
+      "work_package": "WP-OBS-005",
+      "families": [
+        "TEST-OBS-REDACTION"
+      ],
+      "test_ids": [
+        "TEST-OBS-005-001",
+        "TEST-OBS-005-002",
+        "TEST-OBS-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "mfgctl tests (quarantine-aware)"
+        }
+      ]
+    },
+    {
       "path": "tools/trace/tests",
       "owner": "Yavuz",
       "work_package": "WP-GOV-002",
@@ -1375,6 +1795,27 @@
         "TEST-GOV-002-003",
         "TEST-GOV-002-004",
         "TEST-GOV-002-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Trace registry lint and tests (WP-GOV-002)"
+        }
+      ]
+    },
+    {
+      "path": "tools/trace/tests/test_acceptance.py",
+      "owner": "Yavuz",
+      "work_package": "WP-GOV-003",
+      "families": [
+        "TEST-GOV-TRACELINT"
+      ],
+      "test_ids": [
+        "TEST-GOV-003-001",
+        "TEST-GOV-003-002",
+        "TEST-GOV-003-003",
+        "TEST-GOV-003-004"
       ],
       "runs": [
         {
@@ -1464,6 +1905,42 @@
           "tier": "integration",
           "boundary_mode": "REAL",
           "ci_step": "Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)"
+        }
+      ]
+    },
+    {
+      "path": "packages/event-consumer/tests/test_dead_letter_replay.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Consumer idempotency acceptance (REAL PostgreSQL and JetStream, WP-EVT-003)"
+        }
+      ]
+    },
+    {
+      "path": "packages/event-consumer/tests/test_dead_letter_unit.py",
+      "owner": "Yavuz",
+      "work_package": "WP-EVT-004",
+      "families": [
+        "TEST-EVT-REPLAY-DLQ"
+      ],
+      "test_ids": [
+        "TEST-EVT-004-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Consumer framework pure checks (WP-EVT-003)"
         }
       ]
     },
@@ -2651,6 +3128,23 @@
       ]
     },
     {
+      "path": "services/ai-intelligence/tests/test_core_rca_operational_context_http_client.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-003",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core RCA operational-context consumer scope, exact context/revision binding and fail-closed response contract; mocked transport, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_twin_scheduling_snapshot_http_client.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-003",
@@ -2704,11 +3198,28 @@
     {
       "path": "tools/demo-runtime/tests/test_core_order_query_http.py",
       "owner": "Asr\u0131n",
-      "work_package": "WP-AI-003",
+      "work_package": "WP-CORE-008",
       "families": [
         "TEST-AUTH-NEG"
       ],
       "family_note": "Core order-query producer auth, world and unavailable-response boundary; injected verifier, no live Keycloak acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI Core order query capability tests (WP-AI-003)"
+        }
+      ]
+    },
+    {
+      "path": "tools/demo-runtime/tests/test_core_rca_operational_context_http.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-CORE-004",
+      "families": [
+        "TEST-AUTH-NEG"
+      ],
+      "family_note": "Core RCA operational-context HTTP endpoint auth, exact client/scope and request schema validation; mocked verifier, no live Keycloak acceptance",
       "test_ids": [],
       "runs": [
         {
@@ -2924,6 +3435,24 @@
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": null,
           "on_request": "npm run bench:ui (BENCH=1); never a CI gate"
+        }
+      ]
+    },
+    {
+      "path": "packages/analysis-package/tests/test_analysis_package.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-RES-004",
+      "families": [
+        "TEST-EVAL-ANALYSIS",
+        "TEST-REP-ANALYSIS"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": null,
+          "on_request": "PYTHONPATH=packages/analysis-package/src uv run --project ci --frozen pytest packages/analysis-package/tests -q"
         }
       ]
     },
@@ -3153,6 +3682,42 @@
       ]
     },
     {
+      "path": "services/ai-intelligence/tests/test_provider_pool.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-AI-005-006"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_provider_pool_composition.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-AI-005-007"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_agent_provider_gateway.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-005",
@@ -3161,6 +3726,42 @@
       ],
       "test_ids": [
         "TEST-AI-005-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_http_provider.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-AI-005-004"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "AI provider and deterministic baseline tests (WP-AI-005)"
+        }
+      ]
+    },
+    {
+      "path": "services/ai-intelligence/tests/test_openai_chat_payload.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-AI-005",
+      "families": [
+        "TEST-SEC-EGRESS"
+      ],
+      "test_ids": [
+        "TEST-AI-005-005"
       ],
       "runs": [
         {

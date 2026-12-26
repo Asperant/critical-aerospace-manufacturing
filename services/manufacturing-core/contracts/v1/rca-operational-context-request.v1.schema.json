@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:rca-operational-context-request:v1",
+  "title": "Core RCA operational context request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "incident_id", "world_id", "simulation_run_id", "branch_id", "base_revision"],
+  "properties": {
+    "contract_version": {"const": "core.rca-operational-context.v1"},
+    "incident_id": {"$ref": "#/$defs/identity"},
+    "world_id": {"$ref": "#/$defs/identity"},
+    "simulation_run_id": {"$ref": "#/$defs/identity"},
+    "branch_id": {"$ref": "#/$defs/identity"},
+    "base_revision": {"$ref": "#/$defs/identity"}
+  },
+  "$defs": {"identity": {"type": "string", "minLength": 1, "pattern": "^\\S+$"}}
+}

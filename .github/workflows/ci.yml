@@ -86,6 +86,8 @@ jobs:
               # WP-VIS-009 Oracle-taint guard: changes run TEST-VIS-ORACLE-NEG over REAL SeaweedFS.
               "services/vision-service/src/vision_service/taint.py",
               "services/vision-service/tests/test_oracle_taint_integration.py",
+              # WP-DR-001 backup round trip and restore drill against the REAL platform.
+              "tools/backup/",
           )
           required = any(
               any(path.startswith(prefix) for prefix in integration_prefixes)
@@ -131,6 +133,16 @@ jobs:
           uv run --project ci --locked python ci/scripts/check_supply_chain.py locks --check
       - name: Known-vulnerability scan with disposition records (WP-CICD-004, NFR-SEC-002)
         run: uv run --project ci --locked python ci/scripts/check_vulnerabilities.py --report ci-vulnerability-scan.json
+      - name: CI isolation for untrusted contributions (WP-CICD-006, NFR-SEC-011)
+        run: uv run --project ci --locked python ci/scripts/check_ci_isolation.py --runtime --report ci-isolation-report.json
+      - name: Upload CI isolation report (TEST-SEC-CIISOLATION)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-isolation-report
+          path: ci-isolation-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Set up Node (version pinned in .node-version)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -238,6 +250,16 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q -p pytest_quarantine
       - name: AI egress content inspection tests (WP-SEC-008)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_egress_inspection.py -q -p pytest_quarantine
+      - name: Security negative suite (WP-SEC-008, NFR-SEC-004/009/010)
+        run: uv run --project ci --locked python ci/scripts/security_negative_suite.py run --report security-negative-report.json
+      - name: Upload the security negative suite report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-negative-report
+          path: security-negative-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Authority policy tests and typing (WP-HITL-001)
         run: |
           uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine
@@ -247,7 +269,7 @@ jobs:
           uv run --project ci --locked python -m pytest -c packages/approval-freshness/pyproject.toml packages/approval-freshness/tests -q -p pytest_quarantine
           uv run --project ci --locked pyright --project packages/approval-freshness/pyrightconfig.json
       - name: Approval audit record tests (WP-HITL-005)
-        run: PYTHONPATH=ci:ci/scripts:services/hitl-approval/src:packages/approval-audit/src uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py packages/approval-audit/tests/test_audit_reader_grants.py services/hitl-approval/tests/test_listing.py -m 'not integration' -q -p pytest_quarantine
+        run: PYTHONPATH=ci:ci/scripts:services/hitl-approval/src:packages/approval-audit/src uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_records.py packages/approval-audit/tests/test_store.py packages/approval-audit/tests/test_verification.py packages/approval-audit/tests/test_audit_reader_grants.py packages/approval-audit/tests/test_break_glass.py services/hitl-approval/tests/test_listing.py -m 'not integration' -q -p pytest_quarantine
       - name: Twin local projection tests and typing (WP-TWIN-001)
         run: |
           uv run --project ci --locked python -m pytest -c services/operational-twin/pyproject.toml services/operational-twin/tests -m 'not integration' --ignore=services/operational-twin/tests/test_effect_verification.py -q -p pytest_quarantine
@@ -300,11 +322,19 @@ jobs:
       - name: Accepted hardware and measurement profiles (WP-PLAT-005)
         run: |
           uv run --project ci --locked python tools/profiles/profiles.py check
+          uv run --project ci --locked python tools/profiles/measurement_context.py
+          uv run --project ci --locked python tools/profiles/footprint.py budget RP-FULL-16G
           uv run --project ci --locked python -m pytest tools/profiles/tests -q -p pytest_quarantine
       - name: Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)
         run: |
           uv run --project ci --locked python tools/retention/retention.py check
           uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
+      - name: Backup automation and integrity tests (WP-DR-001)
+        run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m 'not integration' -q -p pytest_quarantine
+      - name: Recovery dependency graph and rebuild drill tests (WP-DR-003)
+        run: |
+          uv run --project ci --locked python tools/recovery/check_recovery_graph.py
+          uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/recovery/tests -m 'not integration' -q -p pytest_quarantine
       - name: Release tooling lint and tests (WP-CICD-002)
         run: |
           PYTHONPATH="tools/release/src:${PYTHONPATH}" uv run --project ci --locked python -m cap_release registry-check
@@ -488,7 +518,7 @@ jobs:
       - name: Approval audit PostgreSQL store tests (WP-HITL-005)
         run: CAP_WP_HITL005_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_hitl005" uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_postgres_store_integration.py -m integration -q -p pytest_quarantine
       - name: Core outbox to durable Twin projection (real PostgreSQL and JetStream)
-        run: uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py -m integration -q -p pytest_quarantine
+        run: uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py ci/integration/test_twin_dead_letter.py -m integration -q -p pytest_quarantine
       - name: Core-authorized dispatch through Simulator and Twin (WP-CORE-008)
         run: uv run --project ci --locked python -m pytest ci/integration/test_core_simulator_twin.py -m integration -q -p pytest_quarantine
       - name: Upload Core migration status artifact
@@ -569,6 +599,10 @@ jobs:
         env:
           CAP_ARTIFACT_TEST_DISPOSABLE: "1"
         run: uv run --project ci --locked python -m pytest -c packages/artifacts/pyproject.toml packages/artifacts/tests -m integration -q -p pytest_quarantine
+      - name: Backup, verification and PostgreSQL restore drill (REAL platform, WP-DR-001)
+        run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m integration -q -p pytest_quarantine
+      - name: Retrieval index rebuild drill over REAL PostgreSQL and Qdrant (WP-DR-003)
+        run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/recovery/tests -m integration -q -p pytest_quarantine
       - name: RAG corpus PostgreSQL registry tests (WP-RAG-001)
         env:
           CAP_RAG_CORPUS_TEST_DISPOSABLE: "1"

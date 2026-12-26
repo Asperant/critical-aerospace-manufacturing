@@ -14,6 +14,12 @@ from manufacturing_core.authz import (
 )
 
 ACTIONS = sorted(PROTECTED_ACTIONS)
+AI_READ_SCOPES = (
+    "core:order-query:read",
+    "core.rca-operational-context.read",
+    "twin:scheduling-snapshot:read",
+    "simulator:world-context:read",
+)
 CANDIDATE_MEMBERS = {
     "PlaceLotOnHold",
     "ReleaseMaterialHold",
@@ -141,6 +147,7 @@ def test_dispatch_permission_uses_separate_core_rbac_map() -> None:
     assert CORE_COMMAND_PERMISSIONS == {
         "DispatchLot": "core.lot.dispatch",
         "ActivateSchedule": "core.schedule.activate",
+        "RecordQualityExcursion": "core.quality-excursion.record",
     }
     assert evaluate_core_command({"core.lot.dispatch"}, "DispatchLot") is Decision.ALLOW
     assert evaluate_core_command(set(), "DispatchLot") is Decision.DENY
@@ -148,3 +155,19 @@ def test_dispatch_permission_uses_separate_core_rbac_map() -> None:
         evaluate_core_command({"core.lot.place_hold"}, "DispatchLot") is Decision.DENY
     )
     assert evaluate_core_command({"core.lot.dispatch"}, "Unknown") is Decision.DENY
+
+
+@pytest.mark.parametrize("scope", AI_READ_SCOPES)
+@pytest.mark.parametrize("action", ACTIONS)
+def test_ai_read_scopes_cannot_authorize_protected_actions(
+    scope: str, action: str
+) -> None:
+    assert evaluate({scope}, action) is Decision.DENY
+
+
+@pytest.mark.parametrize("scope", AI_READ_SCOPES)
+@pytest.mark.parametrize("command", sorted(CORE_COMMAND_PERMISSIONS))
+def test_ai_read_scopes_cannot_authorize_core_commands(
+    scope: str, command: str
+) -> None:
+    assert evaluate_core_command({scope}, command) is Decision.DENY

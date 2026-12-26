@@ -96,6 +96,7 @@ def test_persistence_to_read_only_query(database: Database, scenario: str) -> No
                 "core.lineage_lot, core.lineage_event, core.lineage_history, "
                 "core.rework_command, core.rework_execution, core.rework_route_visit, "
                 "core.rework_segment, core.rework_directive, core.rework_history, "
+                "core.quality_excursion_component, core.quality_excursion, "
                 "core.outbox, core.lot_event_sequence, core.material_hold, "
                 "core.serialized_component_state, core.lot_state, "
                 "core.production_order_state, core.serialized_component, core.lot, "

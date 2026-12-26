@@ -128,3 +128,29 @@ physical process execution; no process event, route-pointer change, or
 cross-service atomicity is inferred. First execution after expiry is rejected;
 an existing Core outcome may be replayed after expiry under the same
 idempotency binding.
+# `core.quality-excursion.v1`
+
+Authenticated Core write boundary for one already-confirmed quality excursion.
+The caller's producer identity and exact permission are server-derived, not
+wire fields. Core validates affected serialized components and their expected
+revisions, derives lot/order identities and revisions from canonical Core rows,
+and atomically persists the source plus those associations. Core does not
+detect excursions, accept Vision observations as confirmed quality decisions,
+infer targets from text, or use Simulator Oracle state.
+
+The stored world/run/branch/base-revision tuple is explicit producer context.
+Core does not determine Simulator `world_kind`; that authority stays with the
+Simulator owner. Identical producer/event/idempotency bindings replay the
+original append-only record. Reuse with different content is rejected.
+
+# `core.rca-operational-context.v1`
+
+Read-only authenticated Core query keyed by the exact incident, world,
+simulation run, branch, and Core base revision. It returns only the typed
+component/lot/order associations persisted with the accepted
+`QualityExcursion`, including captured and current revisions. It never scans
+event history or matches incident text. Results distinguish `FOUND`,
+`NOT_FOUND`, `AMBIGUOUS`, `STALE`, and `CONTEXT_MISMATCH`; only `FOUND` with
+unchanged revisions is suitable for RCA operational-context composition. The
+transport must derive the exact `core.rca-operational-context.read` permission
+from an authenticated service identity.

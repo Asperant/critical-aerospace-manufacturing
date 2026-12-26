@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.environment-manifest/v1",
+  "title": "EnvironmentManifest (WP-PLAT-005, ADR-0016)",
+  "description": "What one environment is meant to run (desired release) and what it runs (observed). No secret plaintext.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "environment_id",
+    "environment_class",
+    "runtime_profile",
+    "execution_target",
+    "desired_release",
+    "observed_release",
+    "config_revision",
+    "db_schema_versions",
+    "contract_versions",
+    "model_versions",
+    "workflow_versions",
+    "resource_profile_id",
+    "external_dependency_profile",
+    "deployment_record_id",
+    "health",
+    "generated_at",
+    "content_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.environment-manifest/v1"
+    },
+    "environment_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "environment_class": {
+      "enum": [
+        "LOCAL",
+        "CI",
+        "INTEGRATION",
+        "EVALUATION",
+        "DEMO"
+      ]
+    },
+    "runtime_profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "execution_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "hardware_profile_id"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hardware_profile_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "desired_release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "release_id",
+        "product_version",
+        "source_commit",
+        "manifest_sha256"
+      ],
+      "properties": {
+        "release_id": {
+          "type": "string",
+          "pattern": "^REL-[0-9a-f]{12}-[0-9]+$"
+        },
+        "product_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?(\\+[0-9A-Za-z.]+)?$"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "observed_release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "services",
+        "matches_desired",
+        "drift"
+      ],
+      "properties": {
+        "services": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "matches_desired": {
+          "type": "boolean"
+        },
+        "drift": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "config_revision": {
+      "$ref": "#/$defs/bound_or_not_yet"
+    },
+    "db_schema_versions": {
+      "$ref": "#/$defs/bound_or_not_yet"
+    },
+    "contract_versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest",
+        "contracts"
+      ],
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "contracts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "model_versions": {
+      "$ref": "#/$defs/bound_or_not_yet"
+    },
+    "workflow_versions": {
+      "$ref": "#/$defs/bound_or_not_yet"
+    },
+    "resource_profile_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "external_dependency_profile": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "deployment_record_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "unhealthy"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "HEALTHY",
+            "DEGRADED",
+            "UNKNOWN"
+          ]
+        },
+        "unhealthy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "bound_or_not_yet": {
+      "description": "A bound identity, or the explicit statement that its producer does not exist yet. Never null, never a guess.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "identity"
+          ],
+          "properties": {
+            "state": {
+              "const": "BOUND"
+            },
+            "identity": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "NOT_YET_PRODUCED"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

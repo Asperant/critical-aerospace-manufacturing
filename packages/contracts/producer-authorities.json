@@ -69,6 +69,16 @@
           "authority_level": "Read-only Core lifecycle and committed DispatchLot correspondence; Simulator run/branch context is echoed only, with no Core mutation, approval, Oracle, operation identity or Simulator-local revision authority"
         },
         {
+          "family": "core.quality-excursion",
+          "contract_type": "COMMAND",
+          "authority_level": "Authenticated producer write; Core canonical quality record and association persistence only; no excursion detection, protected action, approval or physical execution authority"
+        },
+        {
+          "family": "core.rca-operational-context",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Core persisted incident-to-component/lot/order associations and exact source identity/revisions; no excursion detection, target inference, or manufacturing mutation"
+        },
+        {
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"
@@ -223,6 +233,11 @@
           "family": "simulator.operational-history-export",
           "contract_type": "ARTIFACT",
           "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority"
+        },
+        {
+          "family": "simulator.world-context",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Simulator creation-time world classification; never inferred from branch names or caller fields, and REPLAY never inherits PRIMARY authority"
         }
       ]
     },

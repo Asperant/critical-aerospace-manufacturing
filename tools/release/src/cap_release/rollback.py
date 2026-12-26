@@ -27,6 +27,7 @@ restore (WP-DR), not a rollback, and the refusal says so instead of hiding it.
 from __future__ import annotations
 
 import json
+import socket
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Protocol, cast
 
@@ -37,6 +38,7 @@ from cap_release.deploy import (
     render_override,
     run_rollout,
 )
+from cap_release.environment import build_environment_manifest
 from cap_release.manifest import fingerprint, validate_manifest
 from cap_release.migrations import Entry
 from cap_release.record import (
@@ -228,8 +230,17 @@ def rollback(
     environment_id: str = "integration",
     environment_class: str = "INTEGRATION",
     plan_only: bool = False,
+    runtime_profile: str = "full",
+    hardware_profile_id: str | None = None,
+    host_name: str | None = None,
 ) -> Outcome:
-    """Roll the environment back to a known-good release, or with ``plan_only`` only check."""
+    """Roll the environment back to a known-good release, or with ``plan_only`` only check.
+
+    A SUCCEEDED rollback also rebuilds the EnvironmentManifest (WP-PLAT-005) for the
+    target release from what the host observes, so the environment no longer names
+    the release it was rolled back from. A FAILED rollback leaves it alone: the drift
+    check of the next ``environment`` run reports what actually runs.
+    """
     decided = host.now()
     history = host.history()
     current = current_release(history)
@@ -370,4 +381,20 @@ def rollback(
     if problems:
         raise DeployError(f"the rollback record would be inconsistent: {problems}")
     host.save(manifest, record)
+    if result == "SUCCEEDED":
+        host.save_environment(
+            build_environment_manifest(
+                environment_id=environment_id,
+                environment_class=environment_class,
+                runtime_profile=runtime_profile,
+                host=host_name or socket.gethostname(),
+                hardware_profile_id=hardware_profile_id,
+                release=manifest,
+                registry=registry,
+                observed=host.observed_services(),
+                unhealthy=host.unhealthy(),
+                generated_at=timestamp(host.now()),
+                deployment_record_id=str(record["record_id"]),
+            )
+        )
     return Outcome(record=record, exit_code=0 if result == "SUCCEEDED" else 1)

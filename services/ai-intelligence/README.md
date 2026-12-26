@@ -164,6 +164,20 @@ module does not classify arbitrary source text or decide data rights. Until a
 trusted classifier and approved provider adapter are wired by application
 composition, remote provider use is not production-ready.
 
+`ai_intelligence.http_provider.OpenAICompatibleHttpProvider` is an explicitly
+configured transport adapter for Chat Completions compatible endpoints. It has
+no endpoint, model, or credential defaults, sends the already audited canonical
+payload bytes unchanged, disables redirects, rejects response model mismatches,
+and maps provider errors to payload-free codes. Deployment composition must
+provide the exact provider identity, endpoint, secret source where required,
+and token-price policy. The adapter does not select or approve a provider/model,
+construct prompts, attest payload rights, or make remote use production-ready.
+For FR-AI-011 it returns the configured provider/model identity to the gateway;
+the gateway remains responsible for binding the full BehaviorBundle. The
+adapter alone does not satisfy NFR-REP-009 repeated-trial characterization or
+NFR-SEC-009 payload classification; each still requires its existing trusted
+composition and evidence path.
+
 `DeterministicTriageBaseline` provides a no-LLM path over already classified
 `ANOMALOUS`, `NORMAL` or `UNKNOWN` evidence signals. It can request review, report
 that supplied signals are normal, or abstain for insufficient evidence. It does
@@ -175,6 +189,28 @@ request digest and raw response for a caller-owned evaluation recorder. This
 package does not persist raw outputs or claim the repeated-trial and aggregate
 uncertainty evidence required by `NFR-REP-009`; those formal evaluation records
 remain an integration/evidence obligation.
+
+## Free-provider pool quota configuration
+
+The opt-in `CAP_AI_PROVIDER_KIND=pool` configuration evaluates Gemini before
+Groq and keeps the selected provider pinned for one tracked run. The only
+verified Gemini candidate is `gemini-3.5-flash-lite`; Groq GPT-OSS 120B is the
+final eligible free fallback. Do not add other Gemini models until their
+project access and free-tier eligibility are verified.
+
+For the verified Gemini project, the Free-tier dashboard showed 15 RPM,
+250,000 input TPM, and 500 RPD. Google did not display a TPD limit. The runtime
+still requires `CAP_AI_GEMINI_FREE_TPD`, so configure it as `20000000` and treat
+it solely as a local application safety cap, not as a Google quota. The
+application applies rolling 60-second and 24-hour windows. The rolling daily
+window is intentionally stricter than Google's RPD reset at midnight Pacific;
+it can delay requests after that reset but will not grant quota early.
+
+Quota state files must live on persistent storage. The guard serializes
+reservations within one process and rejects malformed persisted state at
+startup. The current implementation does not coordinate quota reservations
+across multiple processes or replicas; keep the AI service to one worker and
+one replica while using this local accounting.
 
 ## Deterministic orchestration core
 

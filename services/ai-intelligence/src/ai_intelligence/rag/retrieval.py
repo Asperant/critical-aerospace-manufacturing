@@ -93,6 +93,61 @@ class SparseVocabulary:
         ).encode("utf-8")
         return f"sv_{hashlib.sha256(encoded).hexdigest()}"
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": "sparse-vocabulary/v1",
+            "vocabulary_id": self.vocabulary_id,
+            "corpus_version_id": self.corpus_version_id,
+            "tokenizer_version": self.tokenizer_version,
+            "tokens": list(self.tokens),
+        }
+
+    def to_json(self) -> str:
+        return (
+            json.dumps(
+                self.to_dict(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> SparseVocabulary:
+        if not isinstance(payload, Mapping):
+            raise RetrievalError("sparse vocabulary artifact must be a mapping")
+        if payload.get("schema") != "sparse-vocabulary/v1":
+            raise RetrievalError("unsupported sparse vocabulary schema")
+        corpus_version_id = payload.get("corpus_version_id")
+        tokenizer_version = payload.get("tokenizer_version")
+        raw_tokens = payload.get("tokens")
+        if not isinstance(corpus_version_id, str) or not isinstance(
+            tokenizer_version, str
+        ):
+            raise RetrievalError("sparse vocabulary identity fields must be strings")
+        if not isinstance(raw_tokens, list) or any(
+            not isinstance(item, str) for item in raw_tokens
+        ):
+            raise RetrievalError("sparse vocabulary tokens must be a list of strings")
+        vocab = cls(
+            corpus_version_id=corpus_version_id,
+            tokens=tuple(raw_tokens),
+            tokenizer_version=tokenizer_version,
+        )
+        expected_id = payload.get("vocabulary_id")
+        if expected_id is not None and expected_id != vocab.vocabulary_id:
+            raise RetrievalError("sparse vocabulary_id does not match canonical hash")
+        return vocab
+
+    @classmethod
+    def from_json(cls, raw: str) -> SparseVocabulary:
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RetrievalError("sparse vocabulary JSON is invalid") from exc
+        return cls.from_dict(payload)
+
     def encode(self, text: str) -> models.SparseVector | None:
         counts = Counter(self.tokenize(text))
         selected: list[tuple[int, int]] = []
@@ -212,6 +267,77 @@ class RetrievalProfile:
             "fusion": self.fusion,
         }
 
+    def to_artifact_dict(self) -> dict[str, Any]:
+        """Serialize the immutable RetrievalProfile with its canonical profile_id."""
+        payload = self.to_dict()
+        payload["profile_id"] = self.profile_id
+        return payload
+
+    def to_json(self) -> str:
+        return (
+            json.dumps(
+                self.to_artifact_dict(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> RetrievalProfile:
+        """Deserialize and validate an immutable RetrievalProfile artifact."""
+        if not isinstance(payload, Mapping):
+            raise RetrievalError("retrieval profile artifact must be a mapping")
+        raw_mode = payload.get("mode")
+        if not isinstance(raw_mode, str):
+            raise RetrievalError("retrieval profile mode must be a string")
+        try:
+            mode = RetrievalMode(raw_mode)
+        except ValueError as exc:
+            raise RetrievalError(f"unsupported retrieval mode: {raw_mode}") from exc
+        required_str = (
+            "schema",
+            "corpus_version_id",
+            "collection_name",
+            "sparse_vocabulary_id",
+            "dense_model_id",
+            "dense_model_version",
+            "fusion",
+        )
+        for field_name in required_str:
+            if not isinstance(payload.get(field_name), str):
+                raise RetrievalError(f"{field_name} must be a string")
+        for int_field in ("dense_dimensions", "top_k", "candidate_k"):
+            val = payload.get(int_field)
+            if isinstance(val, bool) or not isinstance(val, int):
+                raise RetrievalError(f"{int_field} must be an integer")
+        profile = cls(
+            corpus_version_id=str(payload["corpus_version_id"]),
+            collection_name=str(payload["collection_name"]),
+            mode=mode,
+            sparse_vocabulary_id=str(payload["sparse_vocabulary_id"]),
+            dense_model_id=str(payload["dense_model_id"]),
+            dense_model_version=str(payload["dense_model_version"]),
+            dense_dimensions=int(payload["dense_dimensions"]),
+            top_k=int(payload["top_k"]),
+            candidate_k=int(payload["candidate_k"]),
+            fusion=str(payload["fusion"]),
+            profile_schema=str(payload["schema"]),
+        )
+        expected_id = payload.get("profile_id")
+        if expected_id is not None and expected_id != profile.profile_id:
+            raise RetrievalError("retrieval profile_id does not match canonical hash")
+        return profile
+
+    @classmethod
+    def from_json(cls, raw: str) -> RetrievalProfile:
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RetrievalError("retrieval profile JSON is invalid") from exc
+        return cls.from_dict(payload)
+
 
 @dataclass(frozen=True, slots=True)
 class RetrievalEntry:
@@ -254,6 +380,35 @@ class RetrievalResult:
     mode: RetrievalMode
     elapsed_ms: float
     hits: tuple[SearchHit, ...]
+
+
+def summarize_latencies_ms(samples: Sequence[float]) -> dict[str, float]:
+    """Compute deterministic latency quantiles (ms) for NFR-PERF-006 reporting."""
+    if not samples:
+        raise RetrievalError("at least one latency sample is required")
+    ordered = sorted(float(value) for value in samples)
+    if any(not math.isfinite(value) or value < 0 for value in ordered):
+        raise RetrievalError("latency samples must be finite and non-negative")
+    count = len(ordered)
+
+    def _percentile(fraction: float) -> float:
+        if count == 1:
+            return ordered[0]
+        rank = fraction * (count - 1)
+        lower = math.floor(rank)
+        upper = math.ceil(rank)
+        if lower == upper:
+            return ordered[lower]
+        weight = rank - lower
+        return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+    return {
+        "count": float(count),
+        "min_ms": ordered[0],
+        "p50_ms": _percentile(0.50),
+        "p95_ms": _percentile(0.95),
+        "max_ms": ordered[-1],
+    }
 
 
 class QdrantRetriever:

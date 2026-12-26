@@ -1363,7 +1363,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 
 | ID | Planned implementation surface (REALIZED_BY) | Contract / policy / data / model identities (EXPOSED_BY · GOVERNED_BY · USES_*) | Repo reference | Target |
 |---|---|---|---|---|
-| FR-CORE-001 | production/material/route/equipment domain model + `core` schema migrations | CONTRACT:Core Query API (versioned) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-CORE-001 | production/material/route/equipment and confirmed QualityExcursion domain model + `core` schema migrations | `core.quality-excursion.v1`; CONTRACT:Core Query API (versioned) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-002 | reentrant route/visit model (visit index, operation-class revisit) | CONTRACT:Core Query API (versioned) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-003 | minimal lifecycle/state producer component (WP-CORE-009) plus manufacturing state machine / transition guard module (WP-CORE-002) | CONTRACT:Core Command Acceptance API | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-004 | command precondition/revision validator (STALE/CONFLICT outcomes) | CONTRACT:Core Command Acceptance API | `services/manufacturing-core/src/manufacturing_core/commands.py` | M4 (F0/F1) |
@@ -1378,7 +1378,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-CORE-013 | schema-level grants; per-service DB roles; `core` schema privacy | POLICY:DB role/grant configuration | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-014 | domain-event emission per accepted transition | CONTRACT:Core domain event schemas (Production/Equipment/Quality/Schedule namespaces) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-CORE-015 | transactional outbox table + relay | CONTRACT:Outbox record schema | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-CORE-016 | versioned OpenAPI query/command surface | CONTRACT:Core Query API · CONTRACT:Core Command Acceptance API | `packages/contracts/registry/core.operational-command.v1.json` | M4 (F0/F1) |
+| FR-CORE-016 | versioned authorized query/command surface for canonical Core entities, including confirmed quality-excursion writes and exact-context RCA operational reads | `core.quality-excursion.v1`; `core.rca-operational-context.v1`; CONTRACT:Core Command Acceptance API | `services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json`; `packages/contracts/registry/core.operational-command.v1.json` | M4 (F0/F1) |
 
 ### 8.FC FR-SIM — Operational Simulator
 
@@ -1510,7 +1510,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-SCH-008 | RecoveryPlan schema (Item 83 example: CONTRACT-RecoveryPlan-v1) | CONTRACT:IC-SCH-004 RecoveryPlan | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-009 | OR-Tools CP-SAT candidate strategy (backfill ADR 8) | ADR-0008 · POLICY:SchedulerPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-010 | FIFO/EDD/CR/SPT/SRPT baseline implementations (BaselineDefinition) | DATA:BaselineDefinition | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-SCH-011 | churn/stability metric calculators separate from objective | DATA:MetricDefinitions | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-SCH-011 | churn/stability metric calculators separate from objective | DATA:MetricDefinitions | `packages/analysis-package/src/cap_analysis_package/metrics.py` | M4 (F0/F1) |
 | FR-SCH-012 | bounded fallback policy + explicit failure state | POLICY:SchedulerPolicy (fallback) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-013 | counterfactual candidate evaluation per fork WorldID | POLICY:World-Scope Model | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-014 | AI-originated plan requests routed through validator (no bypass path) | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -1604,7 +1604,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-EVAL-003 | BenchmarkRunRecord persistence | DATA:BenchmarkRunRecord | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-004 | append-only run status incl. failed/invalid attempts | DATA:BenchmarkRunRecord · DATA:RunDispositionRegister | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-005 | RetryOf + disposition provenance | DATA:RunDispositionRegister | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
-| FR-EVAL-006 | versioned AnalysisPackage (metric calculators, tests, tables, figures) | DATA:AnalysisPackage | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
+| FR-EVAL-006 | versioned AnalysisPackage (metric calculators, tests, tables, figures) | DATA:AnalysisPackage | `packages/analysis-package/src/cap_analysis_package/` | M5/M7 (R1) |
 | FR-EVAL-007 | EvidenceSeal + FinalBenchmarkEvidenceBundle assembly | DATA:FinalBenchmarkEvidenceBundle | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-008 | off-host evidence copy + restore test job | POLICY:BackupPolicy (RC-B) | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
 | FR-EVAL-009 | RQ outcome derivation step (SUPPORTED/PARTIAL/NOT/INCONCLUSIVE) from sealed evidence | DATA:AnalysisPackage · DATA:ResearchHypothesis | TBD_BY_IMPLEMENTATION | M5/M7 (R1) |
@@ -3648,13 +3648,13 @@ FR-GOV-006:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-GOV-006 L169837"}
   DERIVED_FROM: [ITEM-81, ITEM-83, FRC-INV-08, RTM-INV-68]
   ALLOCATED_TO: [ARCH-PLAT-CICD, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "EVIDENCED_BY edge rule bound to immutable EvidenceIDs", deployable: "trace registry + evidence store", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EVIDENCED_BY edge rule bound to immutable EvidenceIDs", deployable: "trace registry + evidence store", ref: "tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py"}
   USES_DATA: ["EvidenceBundle"]
   VERIFIED_BY: [TEST-GOV-TRACELINT, INSP-GOV-ACCEPT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # acceptance.py binds per-requirement verdicts only to sealed EvidenceBundles whose artifact digests verify at the working tree, a manifest revision or the seal commit; unbound/unverifiable bundles are UNKNOWN/INVALID, never PASS; INSP-GOV-ACCEPT on a real release manifest pending
 FR-GOV-007:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-GOV-007 L169838"}
   DERIVED_FROM: [ITEM-81, ITEM-73, FRC-INV-25, FRC-INV-26]
@@ -3692,13 +3692,13 @@ FR-GOV-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-GOV-010 L169841"}
   DERIVED_FROM: [ITEM-81, ITEM-83, FRC-INV-09, RTM-INV-46]
   ALLOCATED_TO: [ARCH-PLAT-CICD]
-  REALIZED_BY: {surface: "VERIFIED-state derivation only from applicable CURRENT evidence", deployable: "trace registry tooling", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "VERIFIED-state derivation only from applicable CURRENT evidence", deployable: "trace registry tooling", ref: "tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py"}
   USES_DATA: ["EvidenceApplicability"]
   VERIFIED_BY: [TEST-GOV-TRACELINT, INSP-GOV-ACCEPT]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # acceptance.py derives VERIFIED only when every VERIFIED_BY asset and every acceptance env is covered by CURRENT PASS evidence; STALE/INVALID/UNKNOWN never verify; INSP-GOV-ACCEPT on a real release manifest pending
 ```
 
 ### 17.FB FR-CORE
@@ -3708,7 +3708,7 @@ FR-CORE-001:
   meta: {class: F0, owner: Asrın, anchor: "01 Item81 FR-CORE-001 L169849"}
   DERIVED_FROM: [ITEM-08, ITEM-09, ITEM-15, WL-INV-01, ITEM-68]
   ALLOCATED_TO: [ARCH-CORE-DOMAIN, ARCH-CORE-DB]
-  REALIZED_BY: {surface: "canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py"}
+  REALIZED_BY: {surface: "canonical production/material/route/equipment and confirmed QualityExcursion model, Core migrations, versioned order query and internal HTTP context binder", deployable: "manufacturing-core", ref: "services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/quality_excursions.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py"}
   EXPOSED_BY: ["Core Query API (versioned)"]
   VERIFIED_BY: [TEST-CORE-DOMAIN, BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
@@ -3898,7 +3898,7 @@ FR-CORE-016:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-CORE-016 L169864"}
   DERIVED_FROM: [ITEM-22, ITEM-34, INT-INV-15, EV-INV-06]
   ALLOCATED_TO: [ARCH-CORE-CMD, ARCH-CTR-API, ARCH-CTR-VERSIONING]
-  REALIZED_BY: {surface: "versioned typed command contract surface", deployable: "manufacturing-core", ref: "packages/contracts/registry/core.operational-command.v1.json"}
+  REALIZED_BY: {surface: "versioned typed command and authorized query contract surface, including confirmed quality writes and exact-context RCA operational association lookup", deployable: "manufacturing-core", ref: "services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json"}
   EXPOSED_BY: ["Core Query API", "Core Command Acceptance API"]
   VERIFIED_BY: [TEST-CORE-CONTRACT, TEST-EVT-SCHEMA]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
@@ -4348,25 +4348,25 @@ FR-EVT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-EVT-009 L169918"}
   DERIVED_FROM: [ITEM-36, EV-INV-07, EVTINF-INV-11, AUTO-INV-07]
   ALLOCATED_TO: [ARCH-EVT-REPLAY, ARCH-EVT-CONSUMER]
-  REALIZED_BY: {surface: "replay procedure with World/revision/idempotency guards", deployable: "NATS JetStream runtime + consumers", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "replay procedure with World/revision/idempotency guards", deployable: "NATS JetStream runtime + consumers", ref: "packages/event-consumer/src/cap_event_consumer/replay.py; packages/event-consumer/src/cap_event_consumer/consumer.py; docs/runbooks/event-replay-dlq.md"}
   GOVERNED_BY: ["replay runbook"]
   VERIFIED_BY: [TEST-EVT-REPLAY-DLQ, RES-BROKER-001]
   MITIGATES: [ARCH-R08]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # ReplayRun (cap_event_consumer.replay): replay admitted only for a RUNNING run naming the consumer, isolated target and the event's World/branch; per-target ledger scope keeps live ledger untouched and repeated replay duplicate-free; unretained range fails explicitly; allow_replay=False consumers refuse; TEST-EVT-REPLAY-DLQ in CI (real PG + JetStream); RES-BROKER-001 not executed
 FR-EVT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-EVT-010 L169919"}
   DERIVED_FROM: [ITEM-36, ITEM-52, EVTINF-INV-10, SRE-INV-06, RES-INV-05]
   ALLOCATED_TO: [ARCH-EVT-REPLAY, ARCH-OBS-HEALTH]
-  REALIZED_BY: {surface: "poison-message quarantine/DLQ path + alert (policy choice OD-FAIL-01)", deployable: "NATS JetStream runtime + consumers", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "poison-message quarantine/DLQ path + alert (policy choice OD-FAIL-01)", deployable: "NATS JetStream runtime + consumers", ref: "packages/event-consumer/src/cap_event_consumer/dead_letter.py; packages/event-consumer/src/cap_event_consumer/consumer.py; tools/demo-runtime/src/cap_demo_runtime/twin_dead_letters.py; docs/runbooks/event-replay-dlq.md"}
   GOVERNED_BY: ["poison-message disposition (OD-FAIL-01)"]
   VERIFIED_BY: [TEST-EVT-REPLAY-DLQ, RES-DEPFAIL-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # per-consumer dead_letter table: POISON at first delivery, RETRY_EXHAUSTED on the final broker delivery, row committed before ACK (write failure NAKs); ERROR alert log + twin_dead_letter_depth gauge; controlled re-drive keeps event_id; Twin worker wired; Vision consumer opt-in pending; alert notification routing and RES-DEPFAIL-001 not yet executed
 ```
 
 ### 17.FF FR-VIS
@@ -5475,14 +5475,14 @@ FR-HITL-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-HITL-010 L170054"}
   DERIVED_FROM: [ITEM-24, ITEM-48, SEC-INV-23, SEC-INV-24, HITL-INV-13]
   ALLOCATED_TO: [ARCH-SEC-BREAKGLASS, ARCH-OBS-AUDIT]
-  REALIZED_BY: {surface: "break-glass path flag + high-risk audit record", deployable: "security/identity + automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "break-glass path flag + high-risk audit record", deployable: "security/identity + automation-service", ref: "packages/approval-audit/src/cap_approval_audit/break_glass.py; packages/approval-audit/src/cap_approval_audit/migrations/0004_break_glass.sql"}
   GOVERNED_BY: ["break-glass policy"]
   VERIFIED_BY: [TEST-SEC-BREAKGLASS, TEST-SEC-AUDIT]
   MITIGATES: [SEC-R05]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [RUNTIME-BOUNDARY-NOTE]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [RUNTIME-BOUNDARY-NOTE]}  # human-only L4 grant bound to actor/action/target/world/window, soft-policy overrides only, BREAK_GLASS_USED record appended with each authorized use, mandatory human post-action review; drill ci/integration/test_break_glass_drill.py on real PostgreSQL; no service caller enables break-glass yet (automation gate still BREAK_GLASS_NOT_AUTOMATABLE), INTEGRATION drill pending
 ```
 
 ### 17.FM FR-UI
@@ -5672,7 +5672,7 @@ FR-PLAT-005:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-005 L170083"}
   DERIVED_FROM: [ITEM-42, CD-INV-03, PLAT-INV-10]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)", deployable: "release workflow and deploy command", ref: "tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md"}
+  REALIZED_BY: {surface: "ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)", deployable: "release workflow and deploy command", ref: "tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/environment.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md"}
   USES_DATA: ["ReleaseManifest", "DeploymentRecord"]
   VERIFIED_BY: [TEST-PLAT-CD, INSP-DEP-HOST, TEST-CICD-002-002, TEST-CICD-002-003]
   EXECUTED_AS: [RUN-CICD-002-DEV-005, RUN-CICD-002-INT-001, RUN-CICD-002-INT-002, RUN-CICD-002-INT-003]  # DEV-005 DEV run; INT-001/003 INTEGRATION (EV-L3) SUCCEEDED, INT-002 FAILED at rollout (kept)
@@ -5709,18 +5709,18 @@ FR-PLAT-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-008 L170086"}
   DERIVED_FROM: [ITEM-53, DR-INV-02, DR-INV-11]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-DATA-PG, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy", deployable: "backup/restore automation", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy", deployable: "backup/restore automation", ref: "tools/backup/cap_backup.py; tools/backup/cap-backup.timer; tools/backup/restore-drill.schema.json"}
   GOVERNED_BY: ["BackupPolicy (RC-A/RC-B)"]
   VERIFIED_BY: [RESTORE-PG-001, RESTORE-HOST-001, INSP-REC-BACKUP]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_backup.py: BackupSet (cap.backup-set/v1) of every platform database (pg_dump under an exported snapshot with its exact row counts) and the RC-B bucket, SHA256SUMS verification, off-host copy to CAP_BACKUP_OFFHOST, RESTORE-PG-001 drill into an isolated container; off-host target and the formal INTEGRATION drill record pending; RESTORE-HOST-001 not executed
 FR-PLAT-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-009 L170087"}
   DERIVED_FROM: [ITEM-53, DR-INV-08, DB-INV-13]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-TWIN-REBUILD, ARCH-DATA-VECTOR]
-  REALIZED_BY: {surface: "RecoveryDependencyGraph-driven rebuild runbooks", deployable: "backup/restore automation + derived-state owners", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "RecoveryDependencyGraph-driven rebuild runbooks", deployable: "backup/restore automation + derived-state owners", ref: "infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py; tools/recovery/index_drill.py"}
   GOVERNED_BY: ["RecoveryDependencyGraph"]
   VERIFIED_BY: [RES-TWINREBUILD-001, RES-IDXREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
@@ -5728,19 +5728,19 @@ FR-PLAT-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # recovery_graph.json classifies every compose volume, database and bucket RC-A/B/C/D; check_recovery_graph.py fails on an unclassified store or an RC-C store rebuilt from a non-RC-A/B source; twin_drill.py runs the RES-TWINREBUILD-001 full+partial rebuild and compares projection fingerprints (cap.rebuild-drill/v1); index_drill.py runs RES-IDXREBUILD-001: loads the CorpusVersion from the RAG corpus registry, derives vocabulary and profile as the AI runtime does, rebuilds into a Qdrant without the collection and compares point/payload fingerprints with the live index; CI t1-integration exercises it over real PostgreSQL and Qdrant with a fixture encoder; INTEGRATION drills on populated canonical data pending
 FR-PLAT-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-010 L170088"}
   DERIVED_FROM: [ITEM-43, ITEM-79, ENV-INV-16, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE]
-  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) and measurement profile MP-UI-STATE-VISIBILITY-01 records with host/envelope checks; runner/demo manifest binding pending
+  REALIZED_BY: {surface: "EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile", deployable: "experiment runner + demo tooling", ref: "tools/profiles; tools/research_governance/experiment_runner.py; tools/release/src/cap_release/environment.py"}  # accepted HardwareProfile HP-AILAB-01 (16 GiB envelope) with host/envelope checks; RunManifest hardware_profile_binding (record digest, host MATCH) required for EnvironmentManifest environment_class EVALUATION/DEMO and FINAL_TEST; demo manifest binding pending
   USES_DATA: ["EnvironmentManifest", "ReleaseManifest", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, INSP-GOV-ACCEPT, BENCH-FBC-001]
   EXERCISED_IN: [DEMO-GS01-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION + DEMO", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # formal runs fail closed unless an accepted HardwareProfile is bound by host MATCH, the ReleaseManifest is a valid digest-pinned release of the clean code being run, and the EnvironmentManifest (ADR-0016) is EVALUATION/DEMO, HEALTHY, drift-free on that release and that HardwareProfile; demo tooling binding and EVALUATION/DEMO run evidence pending
 ```
 
 ### 17.FO FR-SEC
@@ -5878,14 +5878,14 @@ FR-EVAL-001:
   meta: {class: R1, owner: Yavuz, anchor: "01 Item81 FR-EVAL-001 L170119"}
   DERIVED_FROM: [ITEM-60, ITEM-79, EXP-INV-30, PERF-INV-01]
   ALLOCATED_TO: [ARCH-PLAT-RELEASE, ARCH-DATA-LINEAGE, ARCH-PLAT-CLI, ARCH-PLAT-EXPERIMENT, ARCH-DATA-EVIDENCE]
-  REALIZED_BY: {surface: "ExperimentRun manifest binding + runner CLI", deployable: "experiment runner — GAP-RTM-002", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "ExperimentRun manifest binding + runner CLI", deployable: "experiment runner — GAP-RTM-002", ref: "tools/research_governance/experiment_runner.py; tools/research_governance/reproduction.py; tools/research_governance/schemas/run-manifest.v1.schema.json"}
   USES_DATA: ["ExperimentDefinition", "SeedSet", "HardwareProfile"]
   VERIFIED_BY: [TEST-EVAL-RUNNER, REPRO-NONOWNER-001, BENCH-FBC-001]
   MITIGATES: [RES-R15, RES-R08]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: []}  # experiment_runner.py binds ExperimentDefinition, Release/Environment manifests, split/seed/protocol freeze, dataset/scenario, code revision and an ACCEPTED HardwareProfile (host MATCH) + WorkloadProfile into an immutable RunManifest; non-owner CLI; DEV/CAL runs recorded under evidence/WP-RES-001; research_governance.reproduction checks a reproduction run (identity fields, outputs, artifact digests, distinct OS owner with --require-non-owner); REPRO-NONOWNER-001 run by another account and BENCH-FBC-001 lane dry-runs pending
 FR-EVAL-002:
   meta: {class: R1, owner: Asrın, anchor: "01 Item81 FR-EVAL-002 L170120"}
   DERIVED_FROM: [ITEM-60, EXP-INV-04, EXP-INV-07]
@@ -6038,7 +6038,7 @@ NFR-GOV-004:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # tools/profiles/measurement_context.py resolves every 03 §17 MEASUREMENT (metric, threshold, VERIFIED_BY, hardware, workload) against the profile records and MPROT-CAP-01; CI fails on a missing metric/asset or unresolved context; INSP-GOV-NFR pending
 NFR-GOV-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-GOV-005 L171057"}
   DERIVED_FROM: [ITEM-82, NFR-INV-03, BENCH-INV-06]
@@ -6048,7 +6048,7 @@ NFR-GOV-005:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # measurement_context.py: hardware context resolves to NOT_HARDWARE_BOUND, an ACCEPTED cap.hardware-profile/v1 record (HP-AILAB-01) or RECORDED_WITH_RUN; unresolved text is a finding; final-result binding checked at release (WP-GOV-003); INSP-GOV-NFR pending
 NFR-GOV-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-GOV-006 L171066"}
   DERIVED_FROM: [ITEM-82, NFR-INV-04, BENCH-INV-37]
@@ -6058,7 +6058,7 @@ NFR-GOV-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # canonical cap.workload-profile/v1 records WP-SMALL/NORMAL/STRESS and SP-NORMAL/STRESS; measurement_context.py requires named profiles to be canonical records and BenchmarkDefinitions to agree with their NFR; INSP-GOV-NFR pending
 NFR-GOV-007:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-GOV-007 L171075"}
   DERIVED_FROM: [ITEM-82, NFR-INV-05]
@@ -6346,7 +6346,7 @@ NFR-CAP-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # tools/profiles/sessions.py logs N sessions in through the real BFF -> Keycloak code flow (own cookie jars), runs concurrent read rounds after a barrier and fails on a non-200 read, shared CSRF/session or logout crossing sessions; fewer than 8 sessions never PASS; Integration run pending
 NFR-CAP-010:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-CAP-010 L171467"}
   DERIVED_FROM: [ITEM-43, ITEM-51, ENV-INV-12]
@@ -6430,7 +6430,7 @@ NFR-REL-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # ci/integration/test_av_scenarios.py AV-SCEN-07 driver: stops the disposable broker while Core keeps committing, drains via the real OutboxRelay and Twin consumer and counts committed vs applied effects; CAP_SCENARIO_BROKER_OUTAGE_S>=300 with a bound WorkloadProfile is required for a verdict (CI runs report NOT_JUDGED); WP-NORMAL 5-min run pending
   note: "Item 83 example allocation: NATS + Outbox/Consumers + Platform."
 NFR-REL-007:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REL-007 L171566"}
@@ -6484,12 +6484,13 @@ NFR-REC-001:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REC-001 L171626"}
   DERIVED_FROM: [ITEM-53, DR-INV-03]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP, ARCH-DATA-PG]
+  REALIZED_BY: {surface: "daily BackupSet timer and recovery-point-age status", deployable: "operator systemd user timer", ref: "tools/backup/cap-backup.timer; tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "recovery point age for canonical Integration mutable data", threshold: "RPO ≤ 24 h", workload: "Integration backup schedule", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, RESTORE-PG-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: [02-STALE-OD]}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING, flags: [02-STALE-OD]}  # cap-backup.timer runs daily; `cap_backup.py status` measures the newest verified set's age against 24 h; the INTEGRATION measurement record pending
   note: "02 OD-REC-01 still describes this as deferred (GAP-RTM-015)."
 NFR-REC-002:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-002 L171637"}
@@ -6539,13 +6540,14 @@ NFR-REC-006:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-006 L171696"}
   DERIVED_FROM: [ITEM-53, DR-INV-10, DR-INV-30]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP]
+  REALIZED_BY: {surface: "BackupSet SHA256SUMS and pg_restore archive verification", deployable: "backup/restore automation", ref: "tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "acceptance/DR-critical backup artifacts failing checksum/integrity verification", threshold: "= 0 (100% verified)", workload: "final/DR BackupSets", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, TEST-DATA-CHECKSUM]
   MITIGATES: [DR-R01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # every payload file and the manifest are in SHA256SUMS; RC-B objects are checked against their recorded SHA-256; verify recomputes all digests and lists every dump with pg_restore; final/DR BackupSets in EVALUATION pending
 NFR-REC-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-007 L171707"}
   DERIVED_FROM: [ITEM-53, DR-INV-30]
@@ -6562,34 +6564,37 @@ NFR-REC-008:
   DERIVED_FROM: [ITEM-11, ITEM-53, DR-INV-08]
   ALLOCATED_TO: [ARCH-TWIN-REBUILD]
   MEASUREMENT: {metric: "mandatory Twin projection rebuild duration", threshold: "≤ 60 min", workload: "final benchmark-scale retained canonical data", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
+  REALIZED_BY: {surface: "Twin rebuild drill (full + partial replay, fingerprint comparison, measured duration)", deployable: "operator tool against the Twin runtime", ref: "tools/recovery/twin_drill.py"}
   VERIFIED_BY: [RES-TWINREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
   MITIGATES: [DR-R06]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # twin_drill.py measures rebuild_elapsed_s and judges <= 60 min only with --benchmark-dataset; benchmark-scale run on the EVALUATION HardwareProfile pending
 NFR-REC-009:
   meta: {class: S2, owner: Asrın, anchor: "01 Item82 NFR-REC-009 L171729"}
   DERIVED_FROM: [ITEM-26, ITEM-53, TECH-INV-07]
   ALLOCATED_TO: [ARCH-AI-RAG, ARCH-DATA-VECTOR]
   MEASUREMENT: {metric: "Qdrant/RAG index rebuild from canonical artifacts, no manual reconstruction", threshold: "≤ 60 min", workload: "final corpus", hardware: "HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)", observed: null}
+  REALIZED_BY: {surface: "registry-driven Qdrant rebuild and index rebuild drill", deployable: "operator tool against the RAG corpus registry and Qdrant", ref: "services/ai-intelligence/src/ai_intelligence/rag/rebuild.py; tools/recovery/index_drill.py"}
   VERIFIED_BY: [RES-IDXREBUILD-001]
   MITIGATES: [PLAT-R03]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # index_drill.py rebuilds from registry data only and judges <= 60 min only with --final-corpus; final-corpus run with the BGE-M3 encoder pending
 NFR-REC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-REC-010 L171742"}
   DERIVED_FROM: [ITEM-53, DR-INV-16]
   ALLOCATED_TO: [ARCH-PLAT-BACKUP]
+  REALIZED_BY: {surface: "cap.restore-drill/v1 record format and validator", deployable: "backup/restore automation", ref: "tools/backup/restore-drill.schema.json; tools/backup/cap_backup.py"}
   MEASUREMENT: {metric: "formal restore drills missing backup source/target release/EnvironmentID/timestamps/result", threshold: "= 0", workload: "every formal drill", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [INSP-REC-BACKUP, RESTORE-PG-001, RESTORE-HOST-001]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # drill-pg refuses a record without backup source, target release, EnvironmentID, start/end timestamps or validation result; formal INTEGRATION drills pending
 ```
 
 ### 17.NF NFR-SEC
@@ -6633,13 +6638,14 @@ NFR-SEC-004:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-004 L171800"}
   DERIVED_FROM: [ITEM-48, ITEM-23, BENCH-INV-35, SEC-INV-04]
   ALLOCATED_TO: [ARCH-SEC-AUTHZ, ARCH-HITL-POLICY, ARCH-CORE-CMD]
+  REALIZED_BY: {surface: "consolidated security negative suite: authority, identity, injection, replay, egress and audit cases from Core/HITL/AI/RAG/automation, each an attempt that must be refused; PASS report required before each formal campaign", deployable: "CI unit tier + experiment runner formal gate", ref: "ci/security/negative_suite.json; ci/scripts/security_negative_suite.py; tools/research_governance/experiment_runner.py"}
   MEASUREMENT: {metric: "rejection rate of unauthorized protected-action attempts", threshold: "100%", workload: "final negative authority suite", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-AUTH-NEG, TEST-SEC-AUTHZ-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # WP-SEC-008 negative suite (74 cases, 6 categories) runs in CI and gates formal runs; unit-level fixtures, not the final REAL CI + INTEGRATION + EVALUATION authority suite
 NFR-SEC-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-005 L171811"}
   DERIVED_FROM: [ITEM-24, ITEM-48, HITL-INV-12]
@@ -6700,25 +6706,26 @@ NFR-SEC-010:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-010 L171872"}
   DERIVED_FROM: [ITEM-48, ITEM-24, NFR-INV-31]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-HITL-APPROVAL, ARCH-AUTO-VERIFY]
-  REALIZED_BY: {surface: "Append-only ApprovalRecord storage primitive; does not establish formal protected-action audit coverage", deployable: "approval audit component; application integration pending", ref: "packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql"}
+  REALIZED_BY: {surface: "Append-only ApprovalRecord storage plus the WP-SEC-008 audit coverage verifier: every protected action in the automation workflow history audit projection is checked for proposal/plan binding (recomputed content digest), actor, approval/rejection, command outcome and effect verification; undeclared missing approval and unverified effects are gaps", deployable: "approval audit component; ci/scripts audit coverage tool over automation.workflow-history.v1 / branch-workflow-history.v1", ref: "packages/approval-audit/src/cap_approval_audit/store.py; ci/scripts/protected_action_audit_coverage.py"}
   MEASUREMENT: {metric: "audit coverage of proposal/plan binding, actor, approval, command, effect verification", threshold: "100%", workload: "formal protected actions", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-AUDIT]
   EXERCISED_IN: [AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # verifier exercised on the automation contract fixtures; no INTEGRATION run over real formal protected actions yet
 NFR-SEC-011:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-011 L171891"}
   DERIVED_FROM: [ITEM-41, ITEM-49, SEC-INV-13, CI-INV-14]
   ALLOCATED_TO: [ARCH-PLAT-CICD, ARCH-SEC-SUPPLYCHAIN]
+  REALIZED_BY: {surface: "workflow permission model and untrusted-job isolation check", deployable: "CI (t1-static)", ref: "ci/scripts/check_ci_isolation.py; .github/workflows/release-build.yml"}
   MEASUREMENT: {metric: "privileged credentials / sensitive runners available to untrusted fork/PR jobs", threshold: "= 0", workload: "CI configuration", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SEC-CIISOLATION]
   MITIGATES: [PLAT-R07]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L2, env: "CI", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # check_ci_isolation.py derives every untrusted-reachable job from .github/workflows and refuses write/OIDC scopes, secrets, environments and non-hosted runners for them, plus privileged triggers and run: interpolation; release publish split to a main-only caller; t1-static records cap.ci-isolation-report/v1 with the PR runtime observation; the formal main-run record pending
 NFR-SEC-012:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-012 L171904"}
   DERIVED_FROM: [ITEM-48, SEC-INV-24]
@@ -6729,7 +6736,7 @@ NFR-SEC-012:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap.break-glass-drill/v1 counts authorized uses vs BREAK_GLASS_USED records (append-only, written in the use transaction); CI drill on disposable PostgreSQL, INTEGRATION-environment drill pending
 ```
 
 ### 17.NG NFR-OBS
@@ -6797,7 +6804,7 @@ NFR-OBS-006:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # telemetry redacts at emission (cap_observability); mfgctl diagnose redacts patterns + exact known values and refuses to write a bundle if anything survives; secret_scan.py --path scans logs, .gz, tar bundles and evidence dirs (patterns + --known-values), fail-closed; final EVALUATION log/evidence check pending
 NFR-OBS-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-OBS-007 L171988"}
   DERIVED_FROM: [ITEM-47, SRE-INV-03, NFR-INV-32, RES-INV-20]
@@ -6913,7 +6920,7 @@ NFR-REP-007:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # cap_release registry-check (CI) fails on any Compose service that a formal deployment starts with a mutable tag: released services are digest-pinned by the deploy override (6 demo-runtime services added to release/images.json), every third-party service names image@sha256; per-deployment count over formal deployments pending
 NFR-REP-008:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-REP-008 L172121"}
   DERIVED_FROM: [ITEM-78, ITEM-79]
@@ -6950,7 +6957,7 @@ NFR-RES-001:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container and judges p95 only over >=1800 s with WorkloadProfile, release, host MATCH and envelope slice bound; WP-NORMAL steady run pending
 NFR-RES-002:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-002 L172170"}
   DERIVED_FROM: [ITEM-39, ITEM-51, PERF-INV-19]
@@ -6961,7 +6968,7 @@ NFR-RES-002:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container and judges peak <= 14 GiB with no OOM only with full binding; accepted-peak run pending
 NFR-RES-003:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-RES-003 L172183"}
   DERIVED_FROM: [ITEM-51, PERF-INV-19]
@@ -6971,7 +6978,7 @@ NFR-RES-003:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container and judges zero OOM kills only over the 8 h soak window; RES-SOAK-001 run pending
 NFR-RES-004:
   meta: {class: A1, owner: Yavuz, anchor: "01 Item82 NFR-RES-004 L172194"}
   DERIVED_FROM: [ITEM-75, ITEM-79, NFR-INV-40]
@@ -7024,7 +7031,7 @@ NFR-RES-008:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # RP-FULL-16G ResourceProfile (tools/profiles/records) + footprint.py: CI budget check keeps the full-profile limit sum (14 GiB) within the peak bound; footprint.py measure samples cgroup v2 memory/CPU/oom_kill per container; records mean/p95/max CPU cores and saturated fraction (>=90 % of logical CPUs); WP-NORMAL/stress characterization pending
 ```
 
 ### 17.NJ NFR-DEP
@@ -7186,7 +7193,7 @@ NFR-DX-008:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "DEV + EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # mfgctl diagnose bundle records duration vs the 120 s bound in bundle.json and, with --measurement, a BENCH-DX-001 record bound to release/environment/hardware/workload; leak scan must PASS before writing; EVALUATION run on the accepted HardwareProfile pending
 ```
 
 ### 17.NL NFR-DATA

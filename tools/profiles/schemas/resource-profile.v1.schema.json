@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.resource-profile/v1",
+  "title": "ResourceProfile: memory bounds and service classes of one Compose profile (WP-PLAT-004)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "status", "compose_profile", "hardware_profile", "bounds", "service_classes", "rules"],
+  "properties": {
+    "schema": {"const": "cap.resource-profile/v1"},
+    "id": {"type": "string", "pattern": "^RP-[A-Z0-9-]+$"},
+    "status": {"enum": ["ACTIVE", "RETIRED"]},
+    "compose_profile": {"type": "string", "minLength": 1},
+    "hardware_profile": {"type": "string", "pattern": "^HP-[A-Z0-9-]+$"},
+    "bounds": {
+      "type": "object", "additionalProperties": false,
+      "required": ["steady_p95_memory_bytes", "peak_memory_bytes", "steady_window_seconds", "soak_window_seconds"],
+      "properties": {
+        "steady_p95_memory_bytes": {"type": "integer", "minimum": 1},
+        "peak_memory_bytes": {"type": "integer", "minimum": 1},
+        "steady_window_seconds": {"type": "integer", "minimum": 1},
+        "soak_window_seconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "service_classes": {
+      "type": "object", "minProperties": 1,
+      "additionalProperties": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+    },
+    "rules": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+  }
+}

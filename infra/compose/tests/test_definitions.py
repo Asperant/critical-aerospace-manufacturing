@@ -77,7 +77,12 @@ def test_profiles_are_canonical(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_images_are_pinned_to_exact_releases(name: str) -> None:
     image = SERVICES[name]["image"]
-    repository, _, tag = image.rpartition(":")
+    reference, _, digest = image.partition("@")
+    if (
+        digest
+    ):  # WP-PLAT-005 / NFR-REP-007: an exact release, additionally digest-pinned
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"{image}: bad digest"
+    repository, _, tag = reference.rpartition(":")
     assert repository, image
     assert re.fullmatch(
         r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag
@@ -179,7 +184,7 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     ]
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
     assert (
-        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader"
+        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader,cap-ai-core-reader"
         in script
     )
     assert "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET" not in core_env_definition
@@ -292,6 +297,42 @@ def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
         assert environment["CAP_ENVIRONMENT_CLASS"] == "DEMO"
         assert environment["CAP_RELEASE_ID"] == "0.1.0"
         assert "OTEL_EXPORTER_OTLP_ENDPOINT" in environment
+
+
+def test_rag_registry_has_distinct_restricted_migration_and_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    sql = COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    for role in ("cap_rag_migrator", "cap_rag_runtime"):
+        assert f"'{role}'" in sql.split("\\gexec")[0]
+    assert "('cap_rag_migrator', :'rag_migration_pw')" in sql
+    assert "('cap_rag_runtime', :'rag_runtime_pw')" in sql
+    assert "ALTER ROLE cap_rag_runtime NOINHERIT;" in sql
+    assert "GRANT CREATE ON DATABASE cap TO cap_rag_migrator;" in sql
+    assert "cap_rag_runtime TO" not in sql and "GRANT cap_rag_migrator" not in sql
+    for var in ("CAP_RAG_MIGRATION_PASSWORD", "CAP_RAG_RUNTIME_PASSWORD"):
+        assert (
+            f"\\getenv {var.replace('CAP_RAG_', 'rag_').replace('_PASSWORD', '_pw').lower()} {var}"
+            in sql
+        )
+        secret_vars = script[
+            script.index("SECRET_VARS=(") : script.index(
+                ")", script.index("SECRET_VARS=(")
+            )
+        ]
+        assert var in secret_vars
+    identities_start = script.index("printf 'PGPASSWORD=")
+    identities = script[
+        identities_start : script.index("postgres-identities.env", identities_start)
+    ]
+    assert "CAP_RAG_MIGRATION_PASSWORD" in identities
+    assert "CAP_RAG_RUNTIME_PASSWORD" in identities
+    env = script[script.index("  env)") : script.index("  status)")]
+    assert "CAP_RAG_MIGRATION_DSN=postgresql://cap_rag_migrator:" in env
+    assert "CAP_RAG_RUNTIME_DSN=postgresql://cap_rag_runtime:" in env
+    assert "CAP_RAG_RUNTIME_ROLE=cap_rag_runtime" in env
+    # No long-running service receives either RAG registry credential.
+    for name, service in SERVICES.items():
+        assert "CAP_RAG_" not in json.dumps(service.get("environment", {})), name
 
 
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
@@ -421,10 +462,12 @@ STARTUP_LAYERS = {
     "demo-seed": 3,
     "demo-relay": 3,
     "demo-simulator-producer": 4,
+    "demo-simulator-api": 4,
     "demo-core": 4,
     "vision-observation-query": 4,
     "demo-twin": 4,
     "demo-twin-api": 4,
+    "ai-intelligence": 4,
     "demo-bff": 4,
     "demo-ui": 4,
     "ingress": 5,

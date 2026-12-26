@@ -253,7 +253,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-PLAT-REPO |
 | Size band (indicative, no hour estimates) | L (≈7–12 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-core/src/manufacturing_core/rca_operational_context.py`; `services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json`; `packages/contracts/registry/core.rca-operational-context.v1.json` |
 
 **Purpose.** Implement the Item 83 trace graph (nodes, controlled relations, applicability) and the CI validation that keeps 03 honest as code lands.
 
@@ -412,6 +412,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - domain model modules in manufacturing-core
 - `core` schema migrations
 - versioned Core query contract (v1) + fixtures
+- authenticated idempotent producer command and persisted canonical `QualityExcursion` source, with exact source and Core context revisions
 - contract test suite
 
 **Major tasks.**
@@ -419,6 +420,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - design reentrant route/visit representation (operation-class revisit)
 - author migrations and per-service DB roles/grants
 - publish query contract + example fixtures for Simulator/Twin/Scheduler consumers
+- persist confirmed quality-excursion records from authenticated quality-decision producers without performing excursion detection; derive typed Core associations from canonical state
 - component tests for identity, revision and route traversal
 
 **Verification work (03 planned families).** AV-SCEN-01, AV-SCEN-02, BENCH-E2E-001, E2E-01, TEST-ARCH-BOUNDARY, TEST-AUTH-NEG, TEST-CORE-DOMAIN, TEST-CORE-GENEALOGY, TEST-SEC-SVCID
@@ -591,11 +593,14 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - append-only route-visit history
 - split/merge relation model
 - genealogy/exposure query API (relational, per backfill ADR 12)
+- versioned exact-context RCA operational-association query with explicit not-found, ambiguous, stale and mismatch outcomes
+- registered `core.rca-operational-context.v1` request/result schemas and Core read adapter over persisted QualityExcursion associations
 
 **Major tasks.**
 - implement ReworkDirective execution without overwriting history
 - model split/merge lineage relations
 - implement exposure queries used by AI tools
+- resolve persisted QualityExcursion associations through Core state and genealogy, without text matching or event-history scans
 - performance-sanity checks on lineage queries at WP-NORMAL scale
 
 **Verification work (03 planned families).** AV-SCEN-01, BENCH-E2E-001, BENCH-RQ1-001, TEST-CORE-GENEALOGY, TEST-CORE-STATEMACHINE
@@ -7130,7 +7135,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-RES-ANALYSIS |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/analysis-package/src/cap_analysis_package/`; `packages/analysis-package/tests/` |
 
 **Purpose.** Make every published number regenerable from frozen raw evidence by a versioned analysis package.
 

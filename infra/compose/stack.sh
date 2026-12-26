@@ -53,12 +53,14 @@ CAP_QDRANT_PORT="${CAP_QDRANT_PORT:-26333}"
 CAP_QDRANT_GRPC_PORT="${CAP_QDRANT_GRPC_PORT:-26334}"
 CAP_MLFLOW_PORT="${CAP_MLFLOW_PORT:-25000}"
 CAP_CORE_PORT="${CAP_CORE_PORT:-28081}"
+CAP_SIMULATOR_API_PORT="${CAP_SIMULATOR_API_PORT:-28085}"
+CAP_AI_PORT="${CAP_AI_PORT:-28086}"
 CAP_UI_PORT="${CAP_UI_PORT:-29080}"
 CAP_INGRESS_PORT="${CAP_INGRESS_PORT:-29443}"
 export CAP_PG_PORT CAP_NATS_PORT CAP_NATS_MON_PORT CAP_VALKEY_PORT CAP_S3_PORT \
   CAP_SEAWEED_MASTER_PORT CAP_KEYCLOAK_PORT CAP_TEMPORAL_PORT CAP_TEMPORAL_HTTP_PORT \
   CAP_TEMPORAL_NAMESPACE CAP_QDRANT_PORT CAP_QDRANT_GRPC_PORT CAP_MLFLOW_PORT \
-  CAP_CORE_PORT CAP_UI_PORT CAP_INGRESS_PORT
+  CAP_CORE_PORT CAP_SIMULATOR_API_PORT CAP_AI_PORT CAP_UI_PORT CAP_INGRESS_PORT
 PROFILES_ALL=(infra core vision ai planning platform full e2e)
 
 secret() { printf 's'; od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
@@ -81,7 +83,8 @@ SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECR
   CAP_KEYCLOAK_SIMULATOR_HISTORY_VISION_READER_CLIENT_SECRET
   CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET
   CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET
-  CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET)
+  CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET
+  CAP_RAG_MIGRATION_PASSWORD CAP_RAG_RUNTIME_PASSWORD)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -134,7 +137,7 @@ load_credentials() {
   # WP-SEC-002: Twin -> Core facility-state query with a Keycloak client-credentials
   # token (service_clients.json). Issuer as reached on the platform network.
   local issuer="http://keycloak:8080/realms/cap-platform"
-  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader\n"
+  local SERVICE_AUTH_VERIFIER="CAP_SERVICE_AUTH_ISSUER=${issuer}\nCAP_SERVICE_AUTH_JWKS_URL=${issuer}/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-core\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader,cap-ai-core-reader\n"
   local TWIN_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\nCAP_CORE_CLIENT_SCOPE=core:facility-state:read\nCAP_CORE_EVENT_HISTORY_SCOPE=core:event-history:read\n"
   local TWIN_SCHEDULING_CORE_CLIENT="CAP_CORE_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_CLIENT_ID=cap-twin\n"
   local SIMULATOR_IDENTITY_CORE_CLIENT="CAP_CORE_IDENTITY_TOKEN_URL=${issuer}/protocol/openid-connect/token\nCAP_CORE_IDENTITY_CLIENT_ID=cap-simulator-history\nCAP_CORE_IDENTITY_SCOPE=core:simulator-identity:read\n"
@@ -147,8 +150,8 @@ load_credentials() {
       "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats.env"
     printf 'CAP_NATS_USER=cap-monitor\nCAP_NATS_PASSWORD=%s\n' "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats-host.env"
     # WP-SEC-002: the one-shot job that creates the per-service PostgreSQL roles.
-    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\nCAP_MIGRATION_PASSWORD=%s\nCAP_VISION_RUNTIME_PASSWORD=%s\nCAP_VISION_READER_PASSWORD=%s\nCAP_AUTOMATION_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_HISTORY_READER_PASSWORD=%s\n' \
-      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_VISION_RUNTIME_PASSWORD}" "${CAP_VISION_READER_PASSWORD}" "${CAP_AUTOMATION_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_HISTORY_READER_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
+    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\nCAP_MIGRATION_PASSWORD=%s\nCAP_VISION_RUNTIME_PASSWORD=%s\nCAP_VISION_READER_PASSWORD=%s\nCAP_AUTOMATION_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_HISTORY_READER_PASSWORD=%s\nCAP_RAG_MIGRATION_PASSWORD=%s\nCAP_RAG_RUNTIME_PASSWORD=%s\n' \
+      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_VISION_RUNTIME_PASSWORD}" "${CAP_VISION_READER_PASSWORD}" "${CAP_AUTOMATION_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_HISTORY_READER_PASSWORD}" "${CAP_RAG_MIGRATION_PASSWORD}" "${CAP_RAG_RUNTIME_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
     printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\nCAP_SIMULATOR_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_HISTORY_READER_PASSWORD=%s\nCAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD=%s\n' \
       "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_HISTORY_READER_PASSWORD}" "${CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\n' \
@@ -175,6 +178,10 @@ load_credentials() {
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${TWIN_CORE_CLIENT}" "${CAP_KEYCLOAK_TWIN_CLIENT_SECRET}" > "${STATE_DIR}/demo-twin.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_CORE_URL=http://demo-core:8081\nCAP_CORE_PRIVATE_INTERNAL_HTTP=true\n%bCAP_CORE_CLIENT_SECRET=%s\n' \
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${TWIN_SCHEDULING_CORE_CLIENT}" "${CAP_KEYCLOAK_TWIN_CLIENT_SECRET}" > "${STATE_DIR}/demo-twin-api.env"
+    printf 'CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\nCAP_SERVICE_AUTH_ISSUER=%s\nCAP_SERVICE_AUTH_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_AUDIENCE=manufacturing-simulator\nCAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-ai-intelligence\n' \
+      "${CAP_SIMULATOR_RUNTIME_PASSWORD}" "${issuer}" "${issuer}" > "${STATE_DIR}/demo-simulator-api.env"
+    printf 'CAP_AI_DATABASE_URL=postgresql://cap_core_runtime:%s@postgres:5432/cap\nCAP_KEYCLOAK_ISSUER=%s\nCAP_KEYCLOAK_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_SERVICE_AUTH_TOKEN_URL=%s/protocol/openid-connect/token\nCAP_BFF_ACTOR_CONTEXT_PUBLIC_KEY_FILE=/run/cap/actor-context-public.pem\nCAP_AI_CORE_BASE_URL=http://demo-core:8081\nCAP_AI_TWIN_BASE_URL=http://demo-twin-api:8083\nCAP_AI_SIMULATOR_BASE_URL=http://demo-simulator-api:8085\nCAP_QDRANT_URL=http://qdrant:6333\nCAP_QDRANT_READ_API_KEY=%s\nCAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET=%s\nCAP_KEYCLOAK_AI_CLIENT_SECRET=%s\nCAP_AI_RCA_ENABLED=false\n' \
+      "${CAP_CORE_RUNTIME_PASSWORD}" "${issuer}" "${issuer}" "${issuer}" "${CAP_QDRANT_READ_API_KEY}" "${CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET}" "${CAP_KEYCLOAK_AI_CLIENT_SECRET}" > "${STATE_DIR}/ai-intelligence.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_USER=cap_twin_runtime\nCAP_PG_PASSWORD=%s\nCAP_PG_DATABASE=cap\nCAP_WORLD_ID=DEMO-WORLD\nCAP_NATS_URL=nats://cap-bff:%s@nats:4222\nCAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s@postgres:5432/cap\n' \
       "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" > "${STATE_DIR}/demo-bff.env"
     printf 'OPERATIONS_BFF_CORE_URL=http://demo-core:8081\nOPERATIONS_BFF_CORE_WORLD_ID=DEMO-WORLD\nOPERATIONS_BFF_CORE_TOKEN_URL=%s/protocol/openid-connect/token\nOPERATIONS_BFF_CORE_CLIENT_ID=cap-operations-bff\nOPERATIONS_BFF_CORE_SCOPE=core:order-query:read\nOPERATIONS_BFF_CORE_CLIENT_SECRET=%s\n' \
@@ -215,6 +222,13 @@ load_credentials() {
       "{\"name\": \"${S3_READER_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_READER_KEY}\", \"secretKey\": \"${CAP_S3_READER_SECRET}\"}], \"actions\": [$(s3_actions Read)]}" \
       "{\"name\": \"${S3_MLFLOW_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_MLFLOW_KEY}\", \"secretKey\": \"${CAP_S3_MLFLOW_SECRET}\"}], \"actions\": [\"Read:${MLFLOW_BUCKET}\", \"List:${MLFLOW_BUCKET}\", \"Write:${MLFLOW_BUCKET}\"]}" \
       > "${STATE_DIR}/s3.json" )
+  if [[ ! -f "${STATE_DIR}/actor-context-public.pem" ]]; then
+    ( umask 077
+      openssl genpkey -algorithm Ed25519 -out "${STATE_DIR}/actor-context-private.pem"
+    )
+    openssl pkey -in "${STATE_DIR}/actor-context-private.pem" -pubout -out "${STATE_DIR}/actor-context-public.pem"
+    chmod 644 "${STATE_DIR}/actor-context-public.pem"
+  fi
   # SeaweedFS reads s3.json only when it starts: an identity added here (WP-PLAT-003:
   # cap-mlflow) would stay unknown to a running gateway until it restarts.
   S3_IDENTITIES_CHANGED=0
@@ -371,6 +385,11 @@ case "${1:-}" in
     echo "CAP_QDRANT_URL=http://127.0.0.1:${CAP_QDRANT_PORT}"
     echo "CAP_QDRANT_API_KEY=${CAP_QDRANT_API_KEY}"
     echo "CAP_QDRANT_READ_API_KEY=${CAP_QDRANT_READ_API_KEY}"
+    # WP-SEC-002: RAG corpus registry (cap_rag_corpus_registry). The migration role
+    # owns only the `rag` schema; the runtime role is a separate, non-inheriting login.
+    echo "CAP_RAG_MIGRATION_DSN=postgresql://cap_rag_migrator:${CAP_RAG_MIGRATION_PASSWORD}@127.0.0.1:${CAP_PG_PORT}/cap"
+    echo "CAP_RAG_RUNTIME_ROLE=cap_rag_runtime"
+    echo "CAP_RAG_RUNTIME_DSN=postgresql://cap_rag_runtime:${CAP_RAG_RUNTIME_PASSWORD}@127.0.0.1:${CAP_PG_PORT}/cap"
     echo "CAP_MLFLOW_URL=http://127.0.0.1:${CAP_MLFLOW_PORT}"
     ;;
   status)

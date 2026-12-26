@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """WP-PLAT-005: accepted HardwareProfile and measurement-profile records.
 
+WP-PERF-001 adds the canonical WorkloadProfiles (WP-SMALL/NORMAL/STRESS,
+SP-NORMAL/STRESS) and the shared measurement protocol MPROT-CAP-01; a
+BenchmarkDefinition must name a canonical WorkloadProfile record.
+``measurement_context.py`` checks every quantitative NFR's context.
+
 Every quantitative result is bound to its HardwareProfile, resource envelope and
 workload (01 Item 82; Item 51 §134-139). The records live in ``records/`` and are
 validated against ``schemas/``.
@@ -44,6 +49,9 @@ SCHEMAS = {
     "cap.hardware-profile/v1": HERE / "schemas/hardware-profile.v1.schema.json",
     "cap.measurement-profile/v1": HERE / "schemas/measurement-profile.v1.schema.json",
     "cap.benchmark-definition/v1": HERE / "schemas/benchmark-definition.v1.schema.json",
+    "cap.workload-profile/v1": HERE / "schemas/workload-profile.v1.schema.json",
+    "cap.measurement-protocol/v1": HERE / "schemas/measurement-protocol.v1.schema.json",
+    "cap.resource-profile/v1": HERE / "schemas/resource-profile.v1.schema.json",
 }
 HARDWARE_FIELDS = (
     "cpu_model",
@@ -98,6 +106,22 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
                 f"{name}: accepted profile binds non-accepted {hardware.get('id')}"
             )
     for name, record in records.items():
+        if record.get("schema") != "cap.resource-profile/v1":
+            continue
+        hardware = records.get(str(record.get("hardware_profile")))
+        if hardware is None or hardware.get("schema") != "cap.hardware-profile/v1":
+            problems.append(
+                f"{name}: hardware profile {record.get('hardware_profile')!r} is not a record"
+            )
+        bounds = cast(dict[str, int], record.get("bounds") or {})
+        if bounds.get("steady_p95_memory_bytes", 0) > bounds.get(
+            "peak_memory_bytes", 0
+        ):
+            problems.append(f"{name}: steady bound exceeds the peak bound")
+        envelope = cast(dict[str, Any], (hardware or {}).get("resource_envelope") or {})
+        if bounds.get("peak_memory_bytes", 0) > envelope.get("memory_max_bytes", 0):
+            problems.append(f"{name}: peak bound exceeds the hardware envelope")
+    for name, record in records.items():
         if record.get("schema") != "cap.benchmark-definition/v1":
             continue
         measurement = records.get(str(record.get("measurement_profile")))
@@ -122,6 +146,13 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
             problems.append(
                 f"{name}: active benchmark requires an accepted hardware profile"
             )
+        workload = records.get(str(record.get("workload_profile")))
+        if workload is None or workload.get("schema") != "cap.workload-profile/v1":
+            problems.append(
+                f"{name}: workload profile {record.get('workload_profile')!r} is not a record"
+            )
+        elif record.get("status") == "ACTIVE" and workload.get("status") != "CANONICAL":
+            problems.append(f"{name}: active benchmark requires a canonical workload")
         if record.get("status") == "ACTIVE" and measurement.get("status") != "ACCEPTED":
             problems.append(
                 f"{name}: active benchmark requires an accepted measurement profile"

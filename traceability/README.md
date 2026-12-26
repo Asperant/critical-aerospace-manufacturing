@@ -47,6 +47,25 @@ uv run --project ci --locked python -m cap_trace drift           # registry vs 0
 Exit codes: 0 clean; 1 findings (or drift with `--strict`); 2 inputs unreadable
 (missing file, invalid YAML, a §17 record that cannot be seeded without guessing).
 
+## Acceptance coverage and release record (WP-GOV-003)
+
+```bash
+uv run --project ci --locked python -m cap_trace acceptance --out <dir> \
+    [--release-manifest <cap.release-manifest/v1>] [--check] [--require-pass]
+```
+
+Writes `acceptance_coverage_report.json` (`cap.acceptance-coverage-report/v1`) and
+`release_acceptance_record.json` (`cap.release-acceptance-record/v1`) from the
+registry and `evidence/**/manifest.json`. A bundle counts for a requirement only
+through its manifest `acceptance` block (`release_id`, `environment_class`,
+`environment_id`, `evidence_level`, `boundary_mode`, `hardware_profile`,
+`workload_profile`, `results: {REQ: {verification, verdict, measurement}}`) and
+only when its artifact digests verify (working tree, a manifest revision, or the
+commit that sealed it). Unbound evidence is UNKNOWN, unverifiable is INVALID;
+VERIFIED needs CURRENT PASS for every VERIFIED_BY asset and every acceptance env.
+No composite score is emitted. `--check` regenerates and compares; `--require-pass`
+exits 1 unless the record is PRODUCT_PASS.
+
 ## Checks implemented
 
 | Check | State | Rule |

@@ -273,3 +273,208 @@ def test_snapshot_artifact_persistence_tamper_and_oracle_rejection(
                 ),
             ),
         )
+
+
+def test_world_context_v1_creation_time_classification_and_fail_closed() -> None:
+    from jsonschema import Draft202012Validator
+    from manufacturing_simulator.world_context import (
+        InMemoryWorldContextRegistry,
+        SimulatorWorldKind,
+        WorldContextConflictError,
+        WorldContextError,
+        WorldContextMismatchError,
+        WorldContextNotFoundError,
+        WorldContextRecord,
+    )
+
+    repo_root = Path(__file__).resolve().parents[3]
+    req_schema = json.loads(
+        (
+            repo_root
+            / "services/manufacturing-simulator/contracts/v1/world-context-request.v1.schema.json"
+        ).read_text(encoding="utf-8")
+    )
+    res_schema = json.loads(
+        (
+            repo_root
+            / "services/manufacturing-simulator/contracts/v1/world-context.v1.schema.json"
+        ).read_text(encoding="utf-8")
+    )
+    fixture = json.loads(
+        (
+            repo_root
+            / "services/manufacturing-simulator/contracts/v1/world-context.contract-test.json"
+        ).read_text(encoding="utf-8")
+    )
+    req_val = Draft202012Validator(req_schema)
+    res_val = Draft202012Validator(res_schema)
+    res_val.validate(fixture)
+    req_val.validate(
+        {
+            "world_id": fixture["world_id"],
+            "simulation_run_id": fixture["simulation_run_id"],
+            "branch_id": fixture["branch_id"],
+        }
+    )
+
+    registry = InMemoryWorldContextRegistry()
+    primary = WorldContextRecord(
+        world_id="DEMO-WORLD",
+        world_kind=SimulatorWorldKind.PRIMARY,
+        simulation_run_id="sim-run-primary-1",
+        branch_id="PRIMARY",
+        parent_world_id=None,
+    )
+    assert registry.register_world(primary) == primary
+    # Idempotent exact replay succeeds
+    assert registry.register_world(primary) == primary
+
+    # Conflicting re-registration fails closed
+    with pytest.raises(WorldContextConflictError):
+        registry.register_world(
+            WorldContextRecord(
+                world_id="DEMO-WORLD",
+                world_kind=SimulatorWorldKind.WHAT_IF,
+                simulation_run_id="sim-run-primary-1",
+                branch_id="PRIMARY",
+                parent_world_id=None,
+            )
+        )
+
+    # Forking a child world requires non-PRIMARY kind and preserves parent_world_id
+    what_if = registry.fork_world(
+        parent_world_id="DEMO-WORLD",
+        world_id="DEMO-WORLD-WHATIF-1",
+        world_kind=SimulatorWorldKind.WHAT_IF,
+        simulation_run_id="sim-run-whatif-1",
+        branch_id="recovery-alt-cnc",
+    )
+    assert what_if.parent_world_id == "DEMO-WORLD"
+    res_val.validate(what_if.to_v1_dict())
+
+    with pytest.raises(WorldContextError, match="FORKED_WORLD_CANNOT_BE_PRIMARY"):
+        registry.fork_world(
+            parent_world_id="DEMO-WORLD",
+            world_id="DEMO-WORLD-BAD-PRIMARY",
+            world_kind=SimulatorWorldKind.PRIMARY,
+            simulation_run_id="sim-run-bad-1",
+            branch_id="PRIMARY",
+        )
+
+    # Exact query succeeds and matches contract schema
+    out = registry.query_v1(
+        {
+            "world_id": "DEMO-WORLD",
+            "simulation_run_id": "sim-run-primary-1",
+            "branch_id": "PRIMARY",
+        }
+    )
+    res_val.validate(out)
+    assert out["world_kind"] == "PRIMARY"
+    assert out["parent_world_id"] is None
+
+    # Unknown world or mismatched run/branch fails closed
+    with pytest.raises(WorldContextNotFoundError):
+        registry.query_v1(
+            {
+                "world_id": "UNKNOWN-WORLD",
+                "simulation_run_id": "sim-run-primary-1",
+                "branch_id": "PRIMARY",
+            }
+        )
+    with pytest.raises(WorldContextMismatchError):
+        registry.query_v1(
+            {
+                "world_id": "DEMO-WORLD",
+                "simulation_run_id": "wrong-run",
+                "branch_id": "PRIMARY",
+            }
+        )
+    with pytest.raises(WorldContextMismatchError):
+        registry.query_v1(
+            {
+                "world_id": "DEMO-WORLD",
+                "simulation_run_id": "sim-run-primary-1",
+                "branch_id": "WHAT_IF",
+            }
+        )
+
+    # Oracle field in query fails closed
+    with pytest.raises(WorldContextError, match="ORACLE_FIELD_FORBIDDEN"):
+        registry.query_v1(
+            {
+                "world_id": "DEMO-WORLD",
+                "simulation_run_id": "sim-run-primary-1",
+                "branch_id": "PRIMARY",
+                "oracle_label": "WEAR",
+            }
+        )
+
+
+def test_snapshot_capture_fork_and_restore_bind_world_context_registry() -> None:
+    from manufacturing_simulator.world_context import (
+        InMemoryWorldContextRegistry,
+        SimulatorWorldKind,
+        WorldContextMismatchError,
+    )
+
+    fac_cfg = _sample_facility_config(world_id="DEMO-WORLD")
+    k, fac, _ = _build_world(fac_cfg, seed=99)
+    reg = InMemoryWorldContextRegistry()
+    snap = capture_world_snapshot(
+        world_id="DEMO-WORLD",
+        snapshot_id="snap-wc-1",
+        kernel=k,
+        facility=fac,
+        facility_config=fac_cfg,
+        world_context_registry=reg,
+        world_kind=SimulatorWorldKind.PRIMARY,
+        simulation_run_id="sim-run-1",
+        branch_id="PRIMARY",
+    )
+    assert (
+        reg.query_v1(
+            {
+                "world_id": "DEMO-WORLD",
+                "simulation_run_id": "sim-run-1",
+                "branch_id": "PRIMARY",
+            }
+        )["world_kind"]
+        == "PRIMARY"
+    )
+
+    # Restore verifies run/branch against registry and fails closed on mismatch
+    restored = restore_world_snapshot(
+        snap,
+        world_context_registry=reg,
+        simulation_run_id="sim-run-1",
+        branch_id="PRIMARY",
+    )
+    assert restored.world_id == "DEMO-WORLD"
+    with pytest.raises(WorldContextMismatchError):
+        restore_world_snapshot(
+            snap,
+            world_context_registry=reg,
+            simulation_run_id="sim-run-1",
+            branch_id="WRONG-BRANCH",
+        )
+
+    # Fork registers WHAT_IF child world with parent_world_id
+    forked = fork_isolated_world(
+        snap,
+        fork_world_id="DEMO-WORLD-FORK-1",
+        world_context_registry=reg,
+        world_kind=SimulatorWorldKind.WHAT_IF,
+        simulation_run_id="sim-run-fork-1",
+        branch_id="alt-cnc",
+    )
+    assert forked.world_id == "DEMO-WORLD-FORK-1"
+    fork_doc = reg.query_v1(
+        {
+            "world_id": "DEMO-WORLD-FORK-1",
+            "simulation_run_id": "sim-run-fork-1",
+            "branch_id": "alt-cnc",
+        }
+    )
+    assert fork_doc["world_kind"] == "WHAT_IF"
+    assert fork_doc["parent_world_id"] == "DEMO-WORLD"

@@ -27,6 +27,7 @@ dependencies = [
 
 [project.scripts]
 twin-rebuild = "cap_demo_runtime.twin_rebuild:main"
+twin-dead-letters = "cap_demo_runtime.twin_dead_letters:main"
 
 [tool.uv.sources]
 cap-approval-audit = { path = "../../packages/approval-audit", editable = true }

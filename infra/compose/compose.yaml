@@ -94,7 +94,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "70:70"  # the image's postgres account; it owns the data volume
-    image: postgres:18.6-alpine
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     profiles: *infra-profiles
     environment:
       POSTGRES_USER: cap
@@ -131,7 +131,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "70:70"
-    image: postgres:18.6-alpine
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     profiles: *infra-profiles
     environment:
       PGHOST: postgres
@@ -167,7 +167,7 @@ services:
   nats:
     <<: *hardened
     logging: *bounded-logging
-    image: nats:2.10.22-alpine
+    image: nats:2.10.22-alpine@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca
     profiles: *infra-profiles
     # WP-SEC-002 / FR-SEC-002: no anonymous client. Each deployable has its own
     # user, scoped to the subjects and JetStream API calls it actually makes;
@@ -199,7 +199,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "999:1000"  # the image's valkey account; nothing is persisted
-    image: valkey/valkey:8.0.1-alpine
+    image: valkey/valkey:8.0.1-alpine@sha256:75010b6854cb5ba6a0b1540d1bd3238541a31e3f8018cd31f9e5b92bb3192fa6
     profiles: *infra-profiles
     command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
@@ -221,7 +221,7 @@ services:
     # Root inside the container, without write or ownership override: it only needs
     # to read the host-owned 0600 s3.json identity file that is bind-mounted below.
     cap_add: ["DAC_READ_SEARCH"]
-    image: chrislusf/seaweedfs:3.80
+    image: chrislusf/seaweedfs:3.80@sha256:1055999e08eed1789b0ae45d235126e4495e23d3fb9d6396293fd42539b1ae6a
     profiles: *infra-profiles
     # Every bucket is a SeaweedFS collection that grows 7 volumes on its first
     # write; -volume.max must leave room for all artifact buckets (WP-OBJ-001: three
@@ -263,7 +263,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "1000:0"
-    image: quay.io/keycloak/keycloak:26.0.5
+    image: quay.io/keycloak/keycloak:26.0.5@sha256:089b5898cb0ba151224c83aef3806538582880029eb5ea71c2afd00b627d4907
     profiles: *infra-profiles
     # --import-realm creates the platform realm from the definition below when it
     # does not exist yet; an existing realm is never overwritten (WP-PLAT-003).
@@ -312,7 +312,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "1000:1000"
-    image: temporalio/admin-tools:1.32.1
+    image: temporalio/admin-tools:1.32.1@sha256:9ef0dc5b063bf4ffd5c1512de72e0e73e225bd2c7006a18ce69bd592a8862a83
     profiles: *temporal-profiles
     environment: *temporal-sql
     env_file:
@@ -340,7 +340,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "1000:1000"
-    image: temporalio/server:1.32.1
+    image: temporalio/server:1.32.1@sha256:acecbab5b0b8ae9cf4012b508866ca97feda3709577bf157b537239f40029049
     profiles: *temporal-profiles
     environment:
       DB: postgres12
@@ -383,7 +383,7 @@ services:
     <<: *hardened
     logging: *bounded-logging
     user: "1000:1000"
-    image: temporalio/admin-tools:1.32.1
+    image: temporalio/admin-tools:1.32.1@sha256:9ef0dc5b063bf4ffd5c1512de72e0e73e225bd2c7006a18ce69bd592a8862a83
     profiles: *temporal-profiles
     environment:
       TEMPORAL_ADDRESS: temporal:7233
@@ -422,7 +422,7 @@ services:
   qdrant:
     <<: *hardened
     logging: *bounded-logging
-    image: qdrant/qdrant:v1.19.2
+    image: qdrant/qdrant:v1.19.2@sha256:b7b0444c4c351c970b98e90a6f89c2ee4287c65b44e52b4cb503fa5b2aa927ad
     profiles: *qdrant-profiles
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/qdrant.env
@@ -776,6 +776,103 @@ services:
           memory: 384m
     restart: unless-stopped
 
+  demo-simulator-api:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-api.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    command: ["uvicorn", "cap_demo_runtime.simulator_api:create_app_from_environment", "--factory", "--host", "0.0.0.0", "--port", "8085"]
+    ports:
+      - "127.0.0.1:${CAP_SIMULATOR_API_PORT:-28085}:8085"
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: unless-stopped
+
+  ai-intelligence:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/ai-intelligence:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/ai-intelligence/Dockerfile
+    profiles:
+      - ai
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/ai-intelligence.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      CAP_AI_REPOSITORY_ROOT: /app
+      HF_HOME: /app/.cache/huggingface
+      HF_HUB_CACHE: /app/.cache/huggingface/hub
+      HF_HUB_OFFLINE: "${CAP_AI_HF_HUB_OFFLINE:-1}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes:
+      - type: bind
+        source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-public.pem
+        target: /run/cap/actor-context-public.pem
+        read_only: true
+      - type: bind
+        source: ${CAP_AI_HF_CACHE_DIR:-/tmp/cap-hf-cache}
+        target: /app/.cache/huggingface
+        read_only: true
+    command: ["uvicorn", "ai_intelligence.main:app", "--host", "0.0.0.0", "--port", "8086"]
+    ports:
+      - "127.0.0.1:${CAP_AI_PORT:-28086}:8086"
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      demo-twin-api:
+        condition: service_healthy
+      demo-simulator-api:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+    restart: unless-stopped
+
   demo-core:
     <<: *hardened
     logging: *bounded-logging
@@ -1123,9 +1220,11 @@ configs:
       \getenv vision_reader_pw CAP_VISION_READER_PASSWORD
       \getenv automation_runtime_pw CAP_AUTOMATION_RUNTIME_PASSWORD
       \getenv automation_history_reader_pw CAP_AUTOMATION_HISTORY_READER_PASSWORD
+      \getenv rag_migration_pw CAP_RAG_MIGRATION_PASSWORD
+      \getenv rag_runtime_pw CAP_RAG_RUNTIME_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
@@ -1135,10 +1234,17 @@ configs:
       FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw'),
                    ('cap_migrator', :'migration_pw'), ('cap_vision_runtime', :'vision_runtime_pw'),
                    ('cap_vision_reader', :'vision_reader_pw'), ('cap_automation_runtime', :'automation_runtime_pw'),
-                   ('cap_automation_history_reader', :'automation_history_reader_pw')) AS v(r, pw)
+                   ('cap_automation_history_reader', :'automation_history_reader_pw'),
+                   ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw')) AS v(r, pw)
       \gexec
 
+      -- RAG corpus registry: the runtime role never inherits a migration identity
+      -- (cap_rag_corpus_registry.migrate refuses one that does) and receives its grants
+      -- from that migration; the migration role may only create new schemas.
+      ALTER ROLE cap_rag_runtime NOINHERIT;
+
       GRANT CREATE ON DATABASE cap TO cap_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_rag_migrator;
 
       SELECT format('CREATE DATABASE %I OWNER %I', d, o)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),

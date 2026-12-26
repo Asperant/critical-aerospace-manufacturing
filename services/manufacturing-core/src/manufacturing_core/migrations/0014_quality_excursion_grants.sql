@@ -1,0 +1,3 @@
+-- Runtime-role grants are applied by the versioned Alembic migration using
+-- the explicit, safely quoted runtime role provided to the migration runner.
+-- The granted privileges are SELECT and INSERT on both quality tables.

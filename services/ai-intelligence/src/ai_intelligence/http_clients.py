@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from urllib.parse import quote
 
 import httpx
+from cap_service_auth.actor_context import VerifiedActorContext
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .clients import CoreOrderReadRequest, TwinSnapshotReadRequest
@@ -23,12 +24,26 @@ from .tool_registry import (
     ToolFailure,
     ToolResultStatus,
 )
+from .world_context_v1 import (
+    SimulatorWorldContextError,
+    SimulatorWorldContextRequestV1,
+    parse_simulator_world_context_v1,
+)
 
 CORE_ORDER_QUERY_SCOPE = "core:order-query:read"
+CORE_RCA_OPERATIONAL_CONTEXT_SCOPE = "core.rca-operational-context.read"
 CORE_AUDIENCE = "manufacturing-core"
 CORE_CLIENT_ID = "cap-ai-core-reader"
+SIMULATOR_AUDIENCE = "manufacturing-simulator"
+SIMULATOR_WORLD_CONTEXT_SCOPE = "simulator:world-context:read"
 AI_SERVICE_IDENTITY = "cap-ai-intelligence"
 _ORDER_SCHEMA = Path("services/manufacturing-core/contracts/v1/order-query.schema.json")
+_RCA_OPERATIONAL_CONTEXT_REQUEST_SCHEMA = Path(
+    "services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json"
+)
+_RCA_OPERATIONAL_CONTEXT_RESULT_SCHEMA = Path(
+    "services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json"
+)
 TWIN_SCHEDULING_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
 TWIN_CLIENT_ID = "cap-ai-intelligence"
 _TWIN_SNAPSHOT_SCHEMA = Path(
@@ -538,3 +553,287 @@ class VisionObservationQueryHttpClient:
 
 
 TokenProviderFactory = Callable[[str, str], Awaitable[str]]
+
+
+class CoreRcaOperationalContextTransportError(RuntimeError):
+    """Fail-closed error from the authenticated Core RCA operational context query."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+def _rca_context_validators() -> tuple[Draft202012Validator, Draft202012Validator]:
+    root = Path(__file__).resolve().parents[4]
+    try:
+        import json
+
+        req_schema = json.loads(
+            (root / _RCA_OPERATIONAL_CONTEXT_REQUEST_SCHEMA).read_text(encoding="utf-8")
+        )
+        res_schema = json.loads(
+            (root / _RCA_OPERATIONAL_CONTEXT_RESULT_SCHEMA).read_text(encoding="utf-8")
+        )
+        return (
+            Draft202012Validator(req_schema, format_checker=FormatChecker()),
+            Draft202012Validator(res_schema, format_checker=FormatChecker()),
+        )
+    except (OSError, ValueError) as exc:
+        raise CoreRcaOperationalContextTransportError(
+            "CORE_RCA_CONTEXT_SCHEMA_UNAVAILABLE"
+        ) from exc
+
+
+class CoreRcaOperationalContextHttpClient:
+    """Authenticated HTTP client for ``core.rca-operational-context.v1``."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        credentials: ScopedTokenIssuer,
+        audience: str = CORE_AUDIENCE,
+        expected_actor_audience: str = "ai-intelligence-service",
+        endpoint_path: str = "/internal/v1/rca-operational-context/query",
+        trace_headers: Callable[[], Mapping[str, str]] | None = None,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        if not base_url.startswith(("http://", "https://")):
+            raise ValueError("Core base_url must be an absolute HTTP URL")
+        if not audience.strip():
+            raise ValueError("Core token audience must be configured")
+        if not expected_actor_audience.strip():
+            raise ValueError("expected_actor_audience must be configured")
+        if not endpoint_path.startswith("/"):
+            raise ValueError("endpoint_path must start with '/'")
+        self._base_url = base_url.rstrip("/")
+        self._audience = audience
+        self._expected_actor_audience = expected_actor_audience
+        self._endpoint_path = endpoint_path
+        self._credentials = credentials
+        self._trace_headers = trace_headers
+        self._client = http_client or httpx.AsyncClient(
+            timeout=3.0, follow_redirects=False
+        )
+        self._owns_client = http_client is None
+        self._req_schema, self._res_schema = _rca_context_validators()
+
+    async def aclose(self) -> None:
+        if self._owns_client:
+            await self._client.aclose()
+
+    async def resolve(
+        self, body: Mapping[str, Any], actor: VerifiedActorContext
+    ) -> Mapping[str, Any]:
+        """Resolve persisted Core associations bound to verified actor context."""
+        if not isinstance(actor, VerifiedActorContext):
+            raise CoreRcaOperationalContextTransportError(
+                "TRUSTED_ACTOR_CONTEXT_REQUIRED"
+            )
+        if actor.audience != self._expected_actor_audience:
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_DENIED")
+        raw_input = body.get("input_context")
+        if not isinstance(raw_input, Mapping):
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_REQUEST_INVALID"
+            )
+        request_payload = {
+            "contract_version": "core.rca-operational-context.v1",
+            "incident_id": raw_input.get("incident_id"),
+            "world_id": actor.world_id,
+            "simulation_run_id": actor.run_id,
+            "branch_id": actor.branch_id,
+            "base_revision": raw_input.get("base_revision"),
+        }
+        if list(self._req_schema.iter_errors(request_payload)):
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_REQUEST_INVALID"
+            )
+        try:
+            token = await self._credentials.access_token(
+                audience=self._audience,
+                scope=CORE_RCA_OPERATIONAL_CONTEXT_SCOPE,
+            )
+        except Exception as exc:
+            raise CoreRcaOperationalContextTransportError(
+                "SERVICE_TOKEN_UNAVAILABLE"
+            ) from exc
+        if not isinstance(token, str) or not token.strip():
+            raise CoreRcaOperationalContextTransportError("SERVICE_TOKEN_UNAVAILABLE")
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "X-Correlation-ID": actor.correlation_id,
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+        }
+        if self._trace_headers is not None:
+            try:
+                headers.update(dict(self._trace_headers()))
+            except Exception as exc:
+                raise CoreRcaOperationalContextTransportError(
+                    "CORE_RCA_CONTEXT_TRACE_UNAVAILABLE"
+                ) from exc
+
+        url = f"{self._base_url}{self._endpoint_path}"
+        try:
+            response = await self._client.post(
+                url, json=request_payload, headers=headers
+            )
+        except httpx.TimeoutException as exc:
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_TIMEOUT"
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_UNAVAILABLE"
+            ) from exc
+
+        if response.status_code in {401, 403}:
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_DENIED")
+        if response.status_code != 200:
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_UNAVAILABLE"
+            )
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_RESPONSE_INVALID"
+            ) from exc
+        if not isinstance(payload, Mapping) or list(
+            self._res_schema.iter_errors(payload)
+        ):
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_RESPONSE_INVALID"
+            )
+
+        status = payload["status"]
+        if status == "NOT_FOUND":
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_NOT_FOUND")
+        if status == "AMBIGUOUS":
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_AMBIGUOUS")
+        if status == "STALE":
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_STALE")
+        if status == "CONTEXT_MISMATCH":
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_MISMATCH")
+        if status != "FOUND":
+            raise CoreRcaOperationalContextTransportError(
+                "CORE_RCA_CONTEXT_RESPONSE_INVALID"
+            )
+
+        for field in (
+            "incident_id",
+            "world_id",
+            "simulation_run_id",
+            "branch_id",
+            "base_revision",
+        ):
+            if payload.get(field) != request_payload[field]:
+                raise CoreRcaOperationalContextTransportError(
+                    "CORE_RCA_CONTEXT_MISMATCH"
+                )
+
+        associations = payload["associations"]
+        if not associations:
+            raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_NOT_FOUND")
+        for assoc in associations:
+            if (
+                assoc["component_revision"] != assoc["current_component_revision"]
+                or assoc["lot_revision"] != assoc["current_lot_revision"]
+                or assoc["order_revision"] != assoc["current_order_revision"]
+            ):
+                raise CoreRcaOperationalContextTransportError("CORE_RCA_CONTEXT_STALE")
+
+        return {
+            "incident_id": payload["incident_id"],
+            "base_revision": payload["base_revision"],
+            "world_id": payload["world_id"],
+            "simulation_run_id": payload["simulation_run_id"],
+            "branch_id": payload["branch_id"],
+            "producer_id": payload.get("producer_id"),
+            "source_event_id": payload.get("source_event_id"),
+            "source_revision": payload.get("source_revision"),
+            "associations": [dict(item) for item in associations],
+            "order_ids": tuple(
+                dict.fromkeys(item["order_id"] for item in associations)
+            ),
+            "lot_ids": tuple(dict.fromkeys(item["lot_id"] for item in associations)),
+            "component_ids": tuple(
+                dict.fromkeys(item["component_id"] for item in associations)
+            ),
+        }
+
+
+class SyncTokenIssuer(Protocol):
+    def token(self) -> str: ...
+
+
+class SimulatorWorldContextHttpClient:
+    """Authenticated HTTP client for ``simulator.world-context.v1``."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        credentials: SyncTokenIssuer,
+        timeout_seconds: float = 5.0,
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._credentials = credentials
+        self._owns_client = http_client is None
+        self._client = http_client or httpx.Client(
+            timeout=httpx.Timeout(timeout_seconds),
+            follow_redirects=False,
+        )
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def __call__(self, request: SimulatorWorldContextRequestV1) -> Mapping[str, object]:
+        try:
+            token = self._credentials.token()
+        except Exception as exc:
+            raise SimulatorWorldContextError("SIMULATOR_TOKEN_UNAVAILABLE") from exc
+        if not isinstance(token, str) or not token.strip():
+            raise SimulatorWorldContextError("SIMULATOR_TOKEN_UNAVAILABLE")
+
+        payload = {
+            "world_id": request.world_id,
+            "simulation_run_id": request.simulation_run_id,
+            "branch_id": request.branch_id,
+        }
+        try:
+            response = self._client.post(
+                f"{self._base_url}/internal/v1/worlds/context/query",
+                json=payload,
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        except httpx.TimeoutException as exc:
+            raise SimulatorWorldContextError("SIMULATOR_WORLD_CONTEXT_TIMEOUT") from exc
+        except httpx.HTTPError as exc:
+            raise SimulatorWorldContextError(
+                "SIMULATOR_WORLD_CONTEXT_UNAVAILABLE"
+            ) from exc
+
+        if response.status_code in {401, 403}:
+            raise SimulatorWorldContextError("SIMULATOR_WORLD_CONTEXT_DENIED")
+        if response.status_code == 404:
+            raise SimulatorWorldContextError("WORLD_CONTEXT_NOT_FOUND")
+        if response.status_code == 409:
+            raise SimulatorWorldContextError("WORLD_CONTEXT_BINDING_MISMATCH")
+        if response.status_code != 200:
+            raise SimulatorWorldContextError("SIMULATOR_WORLD_CONTEXT_UNAVAILABLE")
+
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise SimulatorWorldContextError("WORLD_CONTEXT_SCHEMA_MISMATCH") from exc
+        if not isinstance(body, Mapping):
+            raise SimulatorWorldContextError("WORLD_CONTEXT_SCHEMA_MISMATCH")
+        # Validate schema and invariants fail-closed before returning mapping.
+        parse_simulator_world_context_v1(body)
+        return body

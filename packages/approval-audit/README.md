@@ -106,3 +106,31 @@ acceptance remain separate evidence.
 The listing summary omits request/decision idempotency keys and presentation
 evidence. Detail is separately authorized, and decision, verification,
 consumption and durable command execution remain distinct operations.
+
+## Break-glass (WP-HITL-007)
+
+`cap_approval_audit.break_glass` and migration `0004_break_glass.sql` implement
+the Level 4 exceptional path for FR-HITL-010 / NFR-SEC-012:
+
+- A `BreakGlassGrant` is human-only at L4, needs an explicit `BREAK_GLASS_ONLY`
+  policy result (`DENIED` never implies eligibility), carries actor, reason,
+  incident, action, target, world/environment scope and a bounded window, and may
+  override only `APPROVAL_QUORUM`, `SOFT_GOVERNANCE_GATE` or `TIMING_CONSTRAINT`.
+  Hard limits (identity, audit, typed command schema, world isolation, target
+  existence, Core domain invariants, data integrity, Oracle isolation) and the
+  `DIRECT_DATABASE_MUTATION` / `AI_BREAK_GLASS` classes are refused, in code and
+  by table constraints. The deployment must pass `max_duration`; there is no
+  default ceiling.
+- `PostgresBreakGlassStore.authorize_use` checks actor, action, target, world
+  and window against the stored grant and appends the `BREAK_GLASS_USED`
+  (severity `HIGH`) record in the caller's transaction before returning; the
+  database rejects a use row that does not match its grant or window. It also
+  emits a WARNING log line as the alert; the audit row is authoritative. The
+  authorized use still needs its typed command to pass Core validation.
+- Every use stays in `pending_reviews()` until a human `BreakGlassReview`
+  (why needed, why the normal path failed, what was applied, impact, corrective
+  action) is appended. All three tables are append-only.
+
+No caller in a service uses break-glass yet: the automation gate still denies
+`BREAK_GLASS_ONLY` actions (`BREAK_GLASS_NOT_AUTOMATABLE`), so the path is not
+enabled in any deployment on this revision.

@@ -217,6 +217,71 @@
     "manifest_sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "hardware_profile_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "record_sha256",
+        "host_check",
+        "drift"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^HP-[A-Z0-9-]+$"
+        },
+        "record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "host_check": {
+          "const": "MATCH"
+        },
+        "drift": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "workload_profile": {
+      "type": "string",
+      "pattern": "^(WP|SP)-[A-Z0-9-]+$"
+    },
+    "security_negative_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "commit",
+        "verdict",
+        "attempts",
+        "refused"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "verdict": {
+          "const": "PASS"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "refused": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   }
 }

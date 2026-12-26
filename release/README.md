@@ -112,6 +112,21 @@ PYTHONPATH=tools/release/src uv run --project ci --locked python -m cap_release 
 - The record has `operation: ROLLBACK` and `duration_seconds` from the decision (command start) to
   the last stage. Roll forward again with an ordinary `deploy` of the newer manifest.
 
+## EnvironmentManifest (WP-PLAT-005, ADR-0016)
+
+A SUCCEEDED deployment, a deploy's own rollback or a SUCCEEDED `rollback` writes
+`$CAP_RELEASE_STATE_DIR/environments/<environment>.json`
+(`cap.environment-manifest/v1`): the desired release, the image each running
+Compose service is configured with, drift, health and the release's version
+identities. `python -m cap_release environment [--environment evaluation
+--environment-class EVALUATION --hardware-profile HP-AILAB-01] [--save]`
+rebuilds it from the live host and exits 1 when the host drifts from the last
+SUCCEEDED release. Pass `--environment-class` and `--hardware-profile` to
+`deploy` and `rollback` for an EVALUATION or DEMO environment. Formal experiment runs refuse an
+EnvironmentManifest that drifts, is not HEALTHY, is not EVALUATION/DEMO, runs
+another HardwareProfile, or names a release whose commit is not the clean code
+being run.
+
 ## Operating notes
 
 - The preflight asks GitHub for `ci-gate` through `gh`, which needs a writable cache directory.

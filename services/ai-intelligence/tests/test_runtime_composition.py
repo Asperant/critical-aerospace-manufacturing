@@ -23,6 +23,14 @@ from ai_intelligence.tool_registry import (
     ToolResultStatus,
     WorldKind,
 )
+from ai_intelligence.world_context_v1 import (
+    SimulatorWorldContextError,
+    SimulatorWorldContextRequestV1,
+    SimulatorWorldKindResolverV1,
+    map_simulator_world_context_v1,
+    parse_simulator_world_context_v1,
+)
+from cap_service_auth.actor_context import VerifiedActorContext
 
 ROOT = Path(__file__).resolve().parents[3]
 ORDER = json.loads(
@@ -39,6 +47,116 @@ SNAPSHOT = json.loads(
 TRACE_HEADERS = {
     "traceparent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01"
 }
+
+
+def _verified_world_actor() -> VerifiedActorContext:
+    now = datetime.now(UTC)
+    return VerifiedActorContext(
+        subject="operator-1",
+        roles=frozenset(),
+        audience="cap-ai-intelligence",
+        world_id="world-1",
+        run_id="run-1",
+        branch_id="branch-1",
+        correlation_id="corr-1",
+        assertion_id="assertion-1",
+        authenticated_at=now,
+        expires_at=now + timedelta(minutes=1),
+    )
+
+
+def _simulator_world_record(world_kind: str, **updates: object) -> dict[str, object]:
+    value: dict[str, object] = {
+        "world_id": "world-1",
+        "world_kind": world_kind,
+        "simulation_run_id": "run-1",
+        "branch_id": "branch-1",
+        "parent_world_id": None,
+    }
+    value.update(updates)
+    return value
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        ("PRIMARY", WorldKind.PRIMARY),
+        ("WHAT_IF", WorldKind.WHAT_IF),
+        ("REPLAY", WorldKind.REPLAY),
+        ("EVALUATION", WorldKind.EVALUATION),
+    ],
+)
+def test_simulator_world_context_kinds_map_explicitly(
+    kind: str, expected: WorldKind
+) -> None:
+    context = parse_simulator_world_context_v1(_simulator_world_record(kind))
+    assert (
+        map_simulator_world_context_v1(
+            context,
+            expected_world_id="world-1",
+            expected_simulation_run_id="run-1",
+            expected_branch_id="branch-1",
+        )
+        is expected
+    )
+
+
+def test_simulator_replay_unknown_and_non_kind_classifications_fail_closed() -> None:
+    replay = map_simulator_world_context_v1(
+        parse_simulator_world_context_v1(_simulator_world_record("REPLAY")),
+        expected_world_id="world-1",
+        expected_simulation_run_id="run-1",
+        expected_branch_id="branch-1",
+    )
+    assert replay is WorldKind.REPLAY
+    for value in ("SYNTHETIC", "COUNTERFACTUAL"):
+        with pytest.raises(SimulatorWorldContextError, match="WORLD_KIND_UNSUPPORTED"):
+            map_simulator_world_context_v1(
+                parse_simulator_world_context_v1(_simulator_world_record(value)),
+                expected_world_id="world-1",
+                expected_simulation_run_id="run-1",
+                expected_branch_id="branch-1",
+            )
+
+
+def test_simulator_world_context_mismatch_and_inconsistent_parent_are_rejected() -> (
+    None
+):
+    with pytest.raises(SimulatorWorldContextError, match="BINDING_MISMATCH"):
+        map_simulator_world_context_v1(
+            parse_simulator_world_context_v1(
+                _simulator_world_record("PRIMARY", branch_id="branch-other")
+            ),
+            expected_world_id="world-1",
+            expected_simulation_run_id="run-1",
+            expected_branch_id="branch-1",
+        )
+    with pytest.raises(SimulatorWorldContextError, match="INCONSISTENT_PARENT"):
+        map_simulator_world_context_v1(
+            parse_simulator_world_context_v1(
+                _simulator_world_record("PRIMARY", parent_world_id="parent-1")
+            ),
+            expected_world_id="world-1",
+            expected_simulation_run_id="run-1",
+            expected_branch_id="branch-1",
+        )
+
+
+def test_simulator_world_resolver_uses_only_verified_actor_fields() -> None:
+    calls: list[SimulatorWorldContextRequestV1] = []
+
+    def read(request: SimulatorWorldContextRequestV1) -> dict[str, object]:
+        calls.append(request)
+        return _simulator_world_record("REPLAY")
+
+    assert (
+        SimulatorWorldKindResolverV1(read)(_verified_world_actor()) is WorldKind.REPLAY
+    )
+    assert calls == [SimulatorWorldContextRequestV1("world-1", "run-1", "branch-1")]
+    with pytest.raises(SimulatorWorldContextError, match="SCHEMA_MISMATCH"):
+        parse_simulator_world_context_v1(
+            {**_simulator_world_record("PRIMARY"), "provenance_class": "SYNTHETIC"}
+        )
 
 
 class _Tokens:
@@ -281,3 +399,60 @@ def test_environment_composition_binds_chg118_core_reader_and_canonical_twin(
         assert twin._scope == TWIN_SCHEDULING_SNAPSHOT_SCOPE
 
     asyncio.run(scenario())
+
+
+def test_rca_app_from_environment_fails_closed_on_missing_or_invalid_bindings() -> None:
+    from ai_intelligence.application import _rca_app_from_environment
+
+    with pytest.raises(ValueError, match="CAP_AI_SIMULATOR_BASE_URL"):
+        _rca_app_from_environment(
+            {"CAP_AI_CORE_BASE_URL": "http://core:8081"},
+            repo_root=ROOT,
+            service_verifier=object(),  # type: ignore[arg-type]
+            actor_verifier=object(),  # type: ignore[arg-type]
+            store=object(),  # type: ignore[arg-type]
+            registry=object(),
+            run_grant_broker=object(),  # type: ignore[arg-type]
+        )
+
+    with pytest.raises(ValueError, match="GROQ_API_KEY"):
+        _rca_app_from_environment(
+            {
+                "CAP_AI_CORE_BASE_URL": "http://core:8081",
+                "CAP_AI_SIMULATOR_BASE_URL": "http://sim:8085",
+                "CAP_QDRANT_URL": "http://qdrant:6333",
+                "CAP_QDRANT_READ_API_KEY": "read-key",
+                "CAP_RAG_RUNTIME_DSN": "postgresql://rag:pw@pg:5432/cap",
+                "CAP_RAG_COLLECTION_NAME": "rag-coll",
+                "CAP_RAG_CORPUS_VERSION_ID": "cv_1",
+                "CAP_RAG_RETRIEVAL_PROFILE_ID": "rp_1",
+                "CAP_AI_PROVIDER_KIND": "groq",
+            },
+            repo_root=ROOT,
+            service_verifier=object(),  # type: ignore[arg-type]
+            actor_verifier=object(),  # type: ignore[arg-type]
+            store=object(),  # type: ignore[arg-type]
+            registry=object(),
+            run_grant_broker=object(),  # type: ignore[arg-type]
+        )
+
+    with pytest.raises(ValueError, match="UNSUPPORTED_AI_PROVIDER_KIND"):
+        _rca_app_from_environment(
+            {
+                "CAP_AI_CORE_BASE_URL": "http://core:8081",
+                "CAP_AI_SIMULATOR_BASE_URL": "http://sim:8085",
+                "CAP_QDRANT_URL": "http://qdrant:6333",
+                "CAP_QDRANT_READ_API_KEY": "read-key",
+                "CAP_RAG_RUNTIME_DSN": "postgresql://rag:pw@pg:5432/cap",
+                "CAP_RAG_COLLECTION_NAME": "rag-coll",
+                "CAP_RAG_CORPUS_VERSION_ID": "cv_1",
+                "CAP_RAG_RETRIEVAL_PROFILE_ID": "rp_1",
+                "CAP_AI_PROVIDER_KIND": "paid-cloud",
+            },
+            repo_root=ROOT,
+            service_verifier=object(),  # type: ignore[arg-type]
+            actor_verifier=object(),  # type: ignore[arg-type]
+            store=object(),  # type: ignore[arg-type]
+            registry=object(),
+            run_grant_broker=object(),  # type: ignore[arg-type]
+        )
