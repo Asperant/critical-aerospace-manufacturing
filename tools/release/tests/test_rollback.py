@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from cap_release.environment import expected_services, validate_environment_manifest
 from cap_release.manifest import fingerprint
 from cap_release.migrations import Entry
 from cap_release.record import validate_record
@@ -257,6 +258,50 @@ def test_a_failed_smoke_after_rollback_is_failed_not_retried(repo: Path) -> None
     outcome = rollback(load_registry(repo), host)
     assert outcome.record["result"] == "FAILED" and len(host.rollouts) == 1
     assert results(outcome.record)["smoke"] == "FAILED"
+
+
+def test_a_succeeded_rollback_rewrites_the_environment_manifest(repo: Path) -> None:
+    # WP-PLAT-005 binding: after the rollback the environment names the target release.
+    host = RollbackFake(repo)
+    host.observed = expected_services(load_registry(repo), host.old)
+    outcome = rollback(
+        load_registry(repo),
+        host,
+        environment_id="evaluation",
+        environment_class="EVALUATION",
+        hardware_profile_id="HP-AILAB-01",
+        host_name="ailab",
+    )
+    assert outcome.record["result"] == "SUCCEEDED"
+    (document,) = host.environments
+    assert validate_environment_manifest(document, host.old) == []
+    assert validate_environment_manifest(document, host.new) != []
+    assert document["deployment_record_id"] == outcome.record["record_id"]
+    assert document["environment_class"] == "EVALUATION"
+    assert document["execution_target"] == {
+        "host": "ailab",
+        "hardware_profile_id": "HP-AILAB-01",
+    }
+
+
+def test_a_rollback_still_running_the_replaced_digests_is_drift(repo: Path) -> None:
+    host = RollbackFake(repo)
+    host.observed = expected_services(load_registry(repo), host.new)
+    rollback(load_registry(repo), host, host_name="ailab")
+    (document,) = host.environments
+    assert document["observed_release"]["matches_desired"] is False
+    assert validate_environment_manifest(document, host.old) != []
+
+
+@pytest.mark.parametrize("change", [{"smoke_ok": False}, {"gate": "failure"}])
+def test_a_failed_rollback_or_plan_leaves_the_environment_manifest_alone(
+    repo: Path, change: dict[str, Any]
+) -> None:
+    host = RollbackFake(repo, **change)
+    rollback(load_registry(repo), host, host_name="ailab")
+    plan = RollbackFake(repo)
+    rollback(load_registry(repo), plan, plan_only=True)
+    assert host.environments == [] and plan.environments == []
 
 
 def test_the_plan_checks_everything_and_changes_nothing(repo: Path) -> None:

@@ -212,7 +212,10 @@ def cmd_rollback(args: argparse.Namespace) -> int:
         SystemHost(root, profile=args.profile, cgroup_parent=args.cgroup_parent),
         to=args.to,
         environment_id=args.environment,
+        environment_class=args.environment_class,
         plan_only=args.plan,
+        runtime_profile=args.profile,
+        hardware_profile_id=args.hardware_profile,
     )
     print(json.dumps(outcome.record, indent=2, sort_keys=True))
     return outcome.exit_code
@@ -269,6 +272,14 @@ def main(argv: list[str] | None = None) -> int:
     back.add_argument("--to", help="a known-good release id; default: the newest one")
     back.add_argument("--environment", default="integration")
     back.add_argument("--profile", default="full")
+    back.add_argument(
+        "--environment-class",
+        default="INTEGRATION",
+        choices=("LOCAL", "CI", "INTEGRATION", "EVALUATION", "DEMO"),
+    )
+    back.add_argument(
+        "--hardware-profile", help="accepted HardwareProfile id of this host"
+    )
     back.add_argument("--plan", action="store_true", help="check only, change nothing")
     back.add_argument(
         "--checkout",
