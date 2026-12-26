@@ -170,6 +170,8 @@ def test_openapi_structure() -> None:
     assert doc["info"]["version"] == "1.0.0"
     assert "servers" not in doc
     assert set(doc["paths"]) == {
+        "/v1/inspections",
+        "/v1/inspections/image",
         "/v1/overview",
         "/v1/facility-state",
         "/v1/ai/agent-runs/{agent_run_id}",
@@ -186,6 +188,8 @@ def test_openapi_structure() -> None:
     }
     ops = operations()
     assert set(ops) == {
+        "getInspection",
+        "getInspectionImage",
         "getManufacturingOverview",
         "getFacilityState",
         "readAiAgentRun",
@@ -400,6 +404,8 @@ def test_stream_messages_are_revision_aware_and_resync_via_query() -> None:
 
 
 PROTECTED = {
+    "getInspection": False,
+    "getInspectionImage": False,
     "getManufacturingOverview": False,
     "readAiAgentRun": False,
     "getIncidentTimeline": False,

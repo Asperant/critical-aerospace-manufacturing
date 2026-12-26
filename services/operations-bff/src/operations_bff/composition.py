@@ -43,6 +43,7 @@ from .incident_timeline import (
     IncidentTimelineService,
     ScopedTokenProvider,
 )
+from .inspection import InspectionReader
 from .login import InMemoryLoginStore, LoginService
 from .observability import SERVICE, SERVICE_VERSION
 from .oidc import OidcIdentityProvider, OidcSettings
@@ -253,6 +254,7 @@ def build_app(
     *,
     http_client: httpx.Client | None = None,
     clock: Callable[[], datetime] = utc_now,
+    inspections: InspectionReader | None = None,
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
     approval_center: ApprovalCenterService | None = None,
@@ -336,6 +338,7 @@ def build_app(
         login=login,
         post_login_redirect=settings.post_login_path,
         lifespan=lifespan,
+        inspections=inspections,
         overview=overview,
         facility_state=facility_state,
         approval_center=approval_center,

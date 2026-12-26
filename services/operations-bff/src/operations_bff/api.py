@@ -31,6 +31,7 @@ from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
 from .errors import BadRequest, BffError, Unavailable
 from .facility_state import FacilityStateQuery, FacilityStateService
 from .incident_timeline import IncidentTimelineQuery, IncidentTimelineService
+from .inspection import InspectionReader
 from .login import LoginService
 from .observability import (
     CORRELATION_HEADER,
@@ -127,6 +128,7 @@ def create_app(
     login: LoginService | None = None,
     post_login_redirect: str = "/",
     lifespan: Lifespan[FastAPI] | None = None,
+    inspections: InspectionReader | None = None,
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
     approval_center: ApprovalCenterService | None = None,
@@ -226,6 +228,8 @@ def create_app(
 
     if login is not None:
         _add_login_routes(app, login, cookie, clock, post_login_redirect)
+    if inspections is not None:
+        _add_inspection_routes(app, inspections)
     if overview is not None:
         _add_overview_route(app, overview, clock)
     if facility_state is not None:
@@ -532,3 +536,35 @@ def _add_login_routes(
         write_session_cookie(response, record, cookie, now)
         _clear_login_cookie(response, cookie)
         return response
+
+
+def _add_inspection_routes(app: FastAPI, reader: InspectionReader) -> None:
+    from .inspection import image, lookup
+
+    headers = {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+    }
+
+    @app.get("/v1/inspections", operation_id="getInspection")
+    def inspection(
+        auth: Session, world_id: Ident, observation_id: Ident
+    ) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
+        grant = lookup(
+            reader, derive_actor_context(auth.session, world_id), observation_id
+        )
+        return JSONResponse(grant.observation, headers=headers)
+
+    @app.get("/v1/inspections/image", operation_id="getInspectionImage")
+    def artifact(
+        auth: Session,
+        world_id: Ident,
+        observation_id: Ident,
+        defect_id: OptIdent = None,
+    ) -> Response:  # pyright: ignore[reportUnusedFunction]
+        grant = lookup(
+            reader, derive_actor_context(auth.session, world_id), observation_id
+        )
+        return Response(
+            image(reader, grant, defect_id), media_type="image/png", headers=headers
+        )
