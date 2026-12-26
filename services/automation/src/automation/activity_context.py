@@ -35,6 +35,7 @@ class ActivityContext:
     activity_type: str
     task_queue: str
     worker_identity: str
+    branch_id: str | None
 
 
 _CURRENT: ContextVar[ActivityContext | None] = ContextVar(
@@ -79,6 +80,7 @@ def restored(
         info.activity_type,
         info.task_queue,
         worker_identity,
+        context.branch_id,
     )
     token = _CURRENT.set(value)
     try:
