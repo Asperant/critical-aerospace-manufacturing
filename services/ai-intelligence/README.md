@@ -190,6 +190,28 @@ package does not persist raw outputs or claim the repeated-trial and aggregate
 uncertainty evidence required by `NFR-REP-009`; those formal evaluation records
 remain an integration/evidence obligation.
 
+## Free-provider pool quota configuration
+
+The opt-in `CAP_AI_PROVIDER_KIND=pool` configuration evaluates Gemini before
+Groq and keeps the selected provider pinned for one tracked run. The only
+verified Gemini candidate is `gemini-3.5-flash-lite`; Groq GPT-OSS 120B is the
+final eligible free fallback. Do not add other Gemini models until their
+project access and free-tier eligibility are verified.
+
+For the verified Gemini project, the Free-tier dashboard showed 15 RPM,
+250,000 input TPM, and 500 RPD. Google did not display a TPD limit. The runtime
+still requires `CAP_AI_GEMINI_FREE_TPD`, so configure it as `20000000` and treat
+it solely as a local application safety cap, not as a Google quota. The
+application applies rolling 60-second and 24-hour windows. The rolling daily
+window is intentionally stricter than Google's RPD reset at midnight Pacific;
+it can delay requests after that reset but will not grant quota early.
+
+Quota state files must live on persistent storage. The guard serializes
+reservations within one process and rejects malformed persisted state at
+startup. The current implementation does not coordinate quota reservations
+across multiple processes or replicas; keep the AI service to one worker and
+one replica while using this local accounting.
+
 ## Deterministic orchestration core
 
 `ai_intelligence.orchestrator.DeterministicOrchestrator` runs a trusted

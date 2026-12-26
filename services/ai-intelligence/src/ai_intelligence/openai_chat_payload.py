@@ -852,25 +852,39 @@ class SlidingWindowQuotaGuard:
             return
         try:
             raw = json.loads(self.state_path.read_text(encoding="utf-8"))
-        except Exception:
-            return
-        if not isinstance(raw, Mapping):
-            return
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("PROVIDER_QUOTA_STATE_INVALID") from exc
+        if (
+            not isinstance(raw, Mapping)
+            or raw.get("version") != 1
+            or not isinstance(raw.get("events"), list)
+        ):
+            raise ValueError("PROVIDER_QUOTA_STATE_INVALID")
         daily_cutoff = now - self.daily_window_seconds
-        for item in raw.get("events", ()):
+        for item in raw["events"]:
             if (
-                isinstance(item, list)
-                and len(item) == 2
-                and isinstance(item[0], int | float)
-                and isinstance(item[1], int)
-                and not isinstance(item[1], bool)
-                and item[1] >= 0
-                and daily_cutoff < float(item[0]) <= now + 5.0
+                not isinstance(item, list)
+                or len(item) != 2
+                or not isinstance(item[0], int | float)
+                or isinstance(item[0], bool)
+                or not math.isfinite(float(item[0]))
+                or not isinstance(item[1], int)
+                or isinstance(item[1], bool)
+                or item[1] < 0
+                or float(item[0]) > now + 5.0
             ):
+                raise ValueError("PROVIDER_QUOTA_STATE_INVALID")
+            if float(item[0]) > daily_cutoff:
                 self._next_id += 1
                 self._events[self._next_id] = (float(item[0]), item[1])
         blocked = raw.get("blocked_until")
-        if isinstance(blocked, int | float) and float(blocked) > now:
+        if (
+            not isinstance(blocked, int | float)
+            or isinstance(blocked, bool)
+            or not math.isfinite(float(blocked))
+        ):
+            raise ValueError("PROVIDER_QUOTA_STATE_INVALID")
+        if float(blocked) > now:
             self._blocked_until = min(float(blocked), now + self.daily_window_seconds)
 
     def _persist_unlocked(self, now: float) -> None:
