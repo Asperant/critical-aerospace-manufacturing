@@ -1,0 +1,146 @@
+{
+  "baseline_comparison": {
+    "candidate": {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "calibration_version": "b1_historical_route_family_mean-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:373c7643cd78e6e08235f143116039187351aff39f5698500bfcbe265a586f24",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "interval_coverage": 1.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.09999999999999998,
+      "mae": 0.5,
+      "mean_interval_width": 2.0,
+      "rmse": 0.7071067811865476,
+      "sample_count": 8,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-6232d78a7f5a8e0a",
+      "split_manifest_sha256": "ee3b9bc41a95654873817ef35857efc900615df1f8d3889e2631b8615c4c358a",
+      "tardiness_brier_score": null,
+      "tardiness_calibration_error": null,
+      "tardiness_pr_auc": null,
+      "tardiness_precision": null,
+      "tardiness_recall": null,
+      "tardiness_sample_count": 0,
+      "tardy_count": 0,
+      "upper_quantile_loss": 0.09999999999999998
+    },
+    "mae_delta": 0.0,
+    "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+    "reference": {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "calibration_version": "b0_nominal_remaining_work-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:373c7643cd78e6e08235f143116039187351aff39f5698500bfcbe265a586f24",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "interval_coverage": 1.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.09999999999999998,
+      "mae": 0.5,
+      "mean_interval_width": 2.0,
+      "rmse": 0.7071067811865476,
+      "sample_count": 8,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-6232d78a7f5a8e0a",
+      "split_manifest_sha256": "ee3b9bc41a95654873817ef35857efc900615df1f8d3889e2631b8615c4c358a",
+      "tardiness_brier_score": null,
+      "tardiness_calibration_error": null,
+      "tardiness_pr_auc": null,
+      "tardiness_precision": null,
+      "tardiness_recall": null,
+      "tardiness_sample_count": 0,
+      "tardy_count": 0,
+      "upper_quantile_loss": 0.09999999999999998
+    },
+    "rmse_delta": 0.0
+  },
+  "calibration_partition": "CAL",
+  "calibration_sample_counts": [
+    8,
+    8
+  ],
+  "dataset_version": "m2-history-v3:373c7643cd78e6e08235f143116039187351aff39f5698500bfcbe265a586f24",
+  "feature_set_version": "m2-history-v3-features-v2",
+  "final_partition_accessed": false,
+  "label_definition_version": "remaining-cycle-time-v1",
+  "m2_binding_gaps": [],
+  "m2_binding_ready": true,
+  "mlflow_recording": "NOT_CONFIGURED",
+  "model_packages": [
+    {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "artifact_sha256": "f398ad747c3ddddd7ce5991a7aa18290cfc05f675c07ff7044a4201760175d3d",
+      "model_version": "b0_nominal_remaining_work-0bfcbe265a586f24"
+    },
+    {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "artifact_sha256": "c2556cb51a64e28d83b9152d5671caa872869d0ae41109728679cf20aa3114b2",
+      "model_version": "b1_historical_route_family_mean-0bfcbe265a586f24"
+    }
+  ],
+  "nominal_work_profile_id": "core-bound-component-history-cohorts-nominal-work-v2",
+  "nominal_work_profile_sha256": "51fa45e461e196bb8675c9efbfac90970daa0f4e32bb500bb21d55a3691b7409",
+  "oracle_data_included": false,
+  "partition_counts": {
+    "CAL": 8,
+    "TEST": 8,
+    "TRAIN": 20,
+    "VALIDATION": 4
+  },
+  "performance_claim": "NO_GENERALIZATION_CLAIM_SINGLE_TEST_GROUP",
+  "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+  "provenance_class": "SYNTHETIC",
+  "registry_registration": "NOT_REQUESTED",
+  "schema_version": "m2-history-v3-training-evidence.v1",
+  "source_export": {
+    "event_history_sha256": "ded91a31a7d807aaa07ac4f9e9f351a8999992b37c6ed2f0ec4d6d83db7b2ed9",
+    "exports": [
+      [
+        "04cd6487e4273d4be394e33062efb35554c5879f713d6b38c2ea0efd4767178f",
+        "cd9da1d18ffd7ea6ebc1938f164f3cfd4c24ead9aa896ee0110ee5d867451bfa"
+      ],
+      [
+        "14294bd7b110b6641d51f9b4947cafa2e57b929227abf7a9e7434365d995d396",
+        "0a799130365dbc826650cb252c83d4fccb9526def1d3b4ef23c6e2565953eccb"
+      ],
+      [
+        "4934af7844fd8d8f73c0d091d9a3e7f859d31b044de8451cd5a2323f2b8799fa",
+        "300d197ab4f73d9bb7cfc07a4ed2c95dc5f42e6a07f9ea7b6cdec7a9292628ef"
+      ],
+      [
+        "5650998e3e5a8570bba8d6e9b2503487555773e0f106ae82fbd9359e123e77de",
+        "d9a490a868cb80183efc7e8bf3df7d3a457018f0224d7cf27233f47d374c7d74"
+      ],
+      [
+        "786f74c8269154ee98fe03e9b03cea00dd79508de0cf25cf2859b7eb17f8a4a0",
+        "f0886b4ebbe18df16b64b7073181331023ba45ba0779016c711cee21fa863b9b"
+      ],
+      [
+        "c9d01a2de0e8e39b6e8fe24d990c4a4b0d2ee2a5c43707313494662e7273068b",
+        "ac03f6791a30688700de39732aec437560bf76e77890267d4622ec8565067b17"
+      ],
+      [
+        "e2877b62c558aea3b084dc801d3fad5f39c0002fbef07d83db1ce55a2476ba9c",
+        "578a7610d18560fe2eee9f67051631d60eeb02375a7b03ded46890ac0072b85f"
+      ],
+      [
+        "e98cfa8a59dabbcd1069e2a5e060bb7b805efd2805846dba2a01aedb820565ef",
+        "26d09283d3d687800d1a08e0419d88bcd8cc426325b6c86e8e395944ec913295"
+      ],
+      [
+        "f758ad5e4aa2934b2c7a3c663d0bd96b18fd67e1616284d8cfce42bfca490242",
+        "512ea7fe630dd3f08e4e885aad93671a5034c8fc771614f4571a342b7b4dadec"
+      ],
+      [
+        "ffff255930bc479dafe01c088d10abaf601f64894258443b2fb20fd78078199e",
+        "5ead71f7c66dac7b0f49659570e6fbd43fabe8bfb6920e7a9b23993eac378001"
+      ]
+    ],
+    "manifest_sha256": "a2e49108b5dccc24f4325ab5eb045d47e86835c526ff11f93f162a4e3f193761",
+    "profile_sha256": "51fa45e461e196bb8675c9efbfac90970daa0f4e32bb500bb21d55a3691b7409",
+    "source_revision": "77127d6135a8f0ba51bb566535a2887f6f1d62a2"
+  },
+  "split_manifest_id": "m2-history-v3-lineage-6232d78a7f5a8e0a",
+  "split_manifest_sha256": "ee3b9bc41a95654873817ef35857efc900615df1f8d3889e2631b8615c4c358a",
+  "training_run_id": "offline-373c7643cd78e6e08235f143116039187351aff39f5698500bfcbe265a586f24"
+}
