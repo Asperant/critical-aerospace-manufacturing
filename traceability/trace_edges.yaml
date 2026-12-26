@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5d972d77c467a6019893a2205be264543c46cde17e737b0d9fdfd79447a5205c
+  sha256: edb672f0f9c4f7fc55b0975c628a259844ccbc329824e527944da50b0dd3865d
 requirements:
   FR-GOV-001:
     meta:
@@ -505,7 +505,7 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: 'The local run is the final run named in evidence/WP-SIM-001/run-manifest.json. WP-SIM-001 delivers the deterministic DES kernel only; operation semantics belong to later simulator WPs. evidence/WP-SIM-001/README.md records limits: toy fixture scenario, no REAL integrated path, E2E-01, AV-SCEN-01 and BENCH-SIMVAL-001 not executed, no VERIFIED claim.'
+    note: 'The local run is the final run named in evidence/WP-SIM-001/run-manifest.json. WP-SIM-001 delivers the deterministic DES kernel only; operation semantics belong to later simulator WPs. evidence/WP-SIM-001/README.md records limits: toy fixture scenario, no REAL integrated path, E2E-01, AV-SCEN-01 and BENCH-SIMVAL-001 not executed, no VERIFIED claim. WP-SIM-009 run-1/run-2 are historical local ABSTRACT_TEST explorations from base f45d1316 with package_dirty=true; result is null and RL-0. Their package identities are not this current-main candidate, and they do not change observed measurement or acceptance.'
     realization:
       surface: custom deterministic Python DES kernel (backfill ADR 7)
       deployable: manufacturing-simulator
@@ -5098,7 +5098,7 @@ requirements:
       workload: deterministic scenarios
       hardware: N/A (not hardware-bound)
       observed: null
-    note: Local kernel-level regression only (toy fixture); MEASUREMENT observed stays null. H0 acceptance still needs BENCH-SIMVAL-001 and a real non-owner reproduction (REPRO-NONOWNER-001), neither executed. evidence/WP-SIM-002/README.md records the limits.
+    note: Local kernel-level regression only (toy fixture); MEASUREMENT observed stays null. H0 acceptance still needs BENCH-SIMVAL-001 and a real non-owner reproduction (REPRO-NONOWNER-001), neither executed. evidence/WP-SIM-002/README.md records the limits. WP-SIM-009 run-1/run-2 are historical local ABSTRACT_TEST explorations from base f45d1316 with package_dirty=true; result is null and RL-0. Their package identities are not this current-main candidate, and they do not change observed measurement or acceptance.
   NFR-REP-002:
     meta:
       class: H0
@@ -6399,6 +6399,8 @@ edges:
 - {"from": "FR-SIM-001", "relation": "VERIFIED_BY", "to": "TEST-SIM-KERNEL", "applicability": "PLANNED"}
 - {"from": "FR-SIM-001", "relation": "VERIFIED_BY", "to": "BENCH-SIMVAL-001", "applicability": "PLANNED"}
 - {"from": "FR-SIM-001", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-001/runs/run-5-post-review", "applicability": "RECORDED"}
+- {"from": "FR-SIM-001", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-009/runs/run-1-uncommitted", "applicability": "RECORDED"}
+- {"from": "FR-SIM-001", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-009/runs/run-2-uncommitted", "applicability": "RECORDED"}
 - {"from": "FR-SIM-001", "relation": "MITIGATES", "to": "SIM-R01", "applicability": "PLANNED"}
 - {"from": "FR-SIM-001", "relation": "MITIGATES", "to": "SIM-R02", "applicability": "PLANNED"}
 - {"from": "FR-SIM-002", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
@@ -9099,6 +9101,8 @@ edges:
 - {"from": "NFR-REP-001", "relation": "VERIFIED_BY", "to": "BENCH-SIMVAL-001", "applicability": "PLANNED"}
 - {"from": "NFR-REP-001", "relation": "VERIFIED_BY", "to": "REPRO-NONOWNER-001", "applicability": "PLANNED"}
 - {"from": "NFR-REP-001", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-002/runs/run-4-committed", "applicability": "RECORDED"}
+- {"from": "NFR-REP-001", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-009/runs/run-1-uncommitted", "applicability": "RECORDED"}
+- {"from": "NFR-REP-001", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-009/runs/run-2-uncommitted", "applicability": "RECORDED"}
 - {"from": "NFR-REP-001", "relation": "MITIGATES", "to": "SIM-R06", "applicability": "PLANNED"}
 - {"from": "NFR-REP-002", "relation": "DERIVED_FROM", "to": "ITEM-60", "applicability": "PLANNED"}
 - {"from": "NFR-REP-002", "relation": "DERIVED_FROM", "to": "ITEM-79", "applicability": "PLANNED"}

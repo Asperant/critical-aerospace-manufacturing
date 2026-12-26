@@ -3932,11 +3932,11 @@ FR-SIM-001:
   VERIFIED_BY: [TEST-SIM-KERNEL, BENCH-SIMVAL-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   MITIGATES: [SIM-R01, SIM-R02]
-  EXECUTED_AS: [evidence/WP-SIM-001/runs/run-5-post-review]  # kernel-level local run (toy scenario); REAL/integrated acceptance pending
+  EXECUTED_AS: [evidence/WP-SIM-001/runs/run-5-post-review, evidence/WP-SIM-009/runs/run-1-uncommitted, evidence/WP-SIM-009/runs/run-2-uncommitted]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "The local run is the final run named in evidence/WP-SIM-001/run-manifest.json. WP-SIM-001 delivers the deterministic DES kernel only; operation semantics belong to later simulator WPs. evidence/WP-SIM-001/README.md records limits: toy fixture scenario, no REAL integrated path, E2E-01, AV-SCEN-01 and BENCH-SIMVAL-001 not executed, no VERIFIED claim."
+  note: "The local run is the final run named in evidence/WP-SIM-001/run-manifest.json. WP-SIM-001 delivers the deterministic DES kernel only; operation semantics belong to later simulator WPs. evidence/WP-SIM-001/README.md records limits: toy fixture scenario, no REAL integrated path, E2E-01, AV-SCEN-01 and BENCH-SIMVAL-001 not executed, no VERIFIED claim. WP-SIM-009 run-1/run-2 are historical local ABSTRACT_TEST explorations from base f45d1316 with package_dirty=true; result is null and RL-0. Their package identities are not this current-main candidate, and they do not change observed measurement or acceptance."
 FR-SIM-002:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-SIM-002 L169873"}
   DERIVED_FROM: [ITEM-10, ITEM-09, ITEM-68]
@@ -6850,11 +6850,11 @@ NFR-REP-001:
   MEASUREMENT: {metric: "final state + deterministic event sequence/hash equality for same release/scenario/state/seed", threshold: "identical", workload: "deterministic scenarios", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-SIM-DETERMINISM, BENCH-SIMVAL-001, REPRO-NONOWNER-001]
   MITIGATES: [SIM-R06]
-  EXECUTED_AS: [evidence/WP-SIM-002/runs/run-4-committed]  # kernel-level local run (toy scenario); REAL/integrated acceptance pending
+  EXECUTED_AS: [evidence/WP-SIM-002/runs/run-4-committed, evidence/WP-SIM-009/runs/run-1-uncommitted, evidence/WP-SIM-009/runs/run-2-uncommitted]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "CI + EVALUATION", m6_freeze_sensitive: true}
   state: {coverage: EVIDENCE_PENDING, planning: EVIDENCE_PENDING, evidence: EVIDENCE_PENDING}
-  note: "Local kernel-level regression only (toy fixture); MEASUREMENT observed stays null. H0 acceptance still needs BENCH-SIMVAL-001 and a real non-owner reproduction (REPRO-NONOWNER-001), neither executed. evidence/WP-SIM-002/README.md records the limits."
+  note: "Local kernel-level regression only (toy fixture); MEASUREMENT observed stays null. H0 acceptance still needs BENCH-SIMVAL-001 and a real non-owner reproduction (REPRO-NONOWNER-001), neither executed. evidence/WP-SIM-002/README.md records the limits. WP-SIM-009 run-1/run-2 are historical local ABSTRACT_TEST explorations from base f45d1316 with package_dirty=true; result is null and RL-0. Their package identities are not this current-main candidate, and they do not change observed measurement or acceptance."
 NFR-REP-002:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-REP-002 L172051"}
   DERIVED_FROM: [ITEM-60, ITEM-79, BENCH-INV-43]

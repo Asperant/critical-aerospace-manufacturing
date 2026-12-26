@@ -71,6 +71,22 @@ projection, not a cross-service standard, snapshot or restore format. The tests
 (`test_serialization.py`, `test_replay.py`, `test_replay_validation.py`) bound this for
 the toy handlers and are not BENCH-SIMVAL-001 or REPRO-NONOWNER-001 evidence.
 
+## Realism validation suite (WP-SIM-009)
+
+`manufacturing_simulator.realism` holds V-MICRO-01..06, RV-01..15, an independent KPI
+recalculator over raw events and the RealismReport. No reference or calibration set is
+approved, so it runs only as `ABSTRACT_TEST`: RL-3 is not claimed, and RV-14 is
+reported as unsupported. The seeds, the bootstrap interval and its pass rule are
+exploratory choices, not canonical thresholds: the report assigns no formal result and
+keeps RL-3, BENCH-SIMVAL-001 and DEP-049 `NOT_MET`.
+
+    python -m manufacturing_simulator.realism --run-id ID \
+      --report report.json --raw events.jsonl.gz
+
+The command refuses to overwrite either file and exits 1 if any case fails. Keep ad hoc
+raw event outputs outside Git; only a run explicitly retained as WP evidence belongs under
+`evidence/WP-SIM-009/`. A local run is not BENCH-SIMVAL-001 evidence.
+
 ## Physical facility view (WP-SIM-003)
 
 `OperationalFacility.physical_view(now)` returns an immutable, identity-ordered copy of
