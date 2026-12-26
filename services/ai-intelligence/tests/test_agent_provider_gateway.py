@@ -17,6 +17,7 @@ from ai_intelligence.egress import (
     FieldEgressAttestation,
     OutboundPayload,
 )
+from ai_intelligence.http_provider import HttpQuotaExceededError
 from ai_intelligence.orchestrator import AgentState, ProviderRequest, TerminalOutcome
 from ai_intelligence.provider import (
     AuthorizedProviderRequest,
@@ -144,6 +145,52 @@ def test_gateway_agent_provider_maps_audited_turn_and_adapter_usage() -> None:
     assert invocations[0].behavior_bundle_version == _bundle().version
     assert provider.requests[0].agent_run_id == request.agent_run_id
     assert provider.requests[0].payload_sha256 == audits[0].payload_sha256
+
+
+def test_gateway_agent_provider_retries_one_short_429_on_same_provider() -> None:
+    class One429Provider(LocalProvider):
+        calls = 0
+
+        async def complete(
+            self, request: AuthorizedProviderRequest
+        ) -> ProviderResponse:
+            self.calls += 1
+            if self.calls == 1:
+                raise HttpQuotaExceededError(retry_after_seconds=0.01)
+            return await super().complete(request)
+
+    provider = One429Provider(
+        ProviderResponse(
+            provider_id=_identity().provider_id,
+            model_id=_identity().model_id,
+            model_revision=_identity().model_revision,
+            raw_output=_turn_json(),
+            usage=ProviderUsage(12, 8, Decimal("0")),
+        )
+    )
+    composed = GatewayAgentProvider(
+        gateway=ProviderGateway(EgressAuditor(clock=lambda: NOW), lambda _record: None),
+        llm_provider=provider,
+        behavior_bundle=_bundle(),
+        build_payload=_payload_builder,
+        estimate_tokens=lambda _request: 12,
+        invocation_sink=lambda _invocation: None,
+        provider_retry_limit=1,
+        max_provider_retry_after_seconds=1.0,
+    )
+
+    result = asyncio.run(
+        composed.generate(
+            _request(),
+            max_output_tokens=16,
+            remaining_cost=Decimal("0"),
+            cost_unit="USD",
+            timeout_seconds=2,
+        )
+    )
+
+    assert provider.calls == 2
+    assert result.usage.cost == Decimal("0")
 
 
 def test_gateway_agent_provider_denies_unattested_payload_before_adapter() -> None:

@@ -825,10 +825,13 @@ def _rca_app_from_environment(
         OpenAICompatibleChatPayloadBuilder,
         SlidingWindowQuotaGuard,
         authorized_tools_for_phase,
+        compose_gemini_candidate_provider,
         compose_groq_free_provider,
         estimate_chat_tokens,
+        file_secret_source,
     )
     from .provider import ProviderGateway
+    from .provider_pool import ProviderPoolCandidate, QuotaAwareRunProviderSelector
     from .rag.bge_m3 import BgeM3DenseEncoder
     from .rag.retrieval import SparseVocabulary
     from .rca_composition import (
@@ -854,6 +857,11 @@ def _rca_app_from_environment(
     profile_id = _required_env(environ, "CAP_RAG_RETRIEVAL_PROFILE_ID")
     provider_kind = environ.get("CAP_AI_PROVIDER_KIND", "groq").strip().lower()
 
+    provider_configs: list[tuple[Any, SlidingWindowQuotaGuard]] = []
+    provider_secrets: list[str] = []
+    pool_selector: QuotaAwareRunProviderSelector | None = None
+    provider: Any = _NoProvider()
+
     if provider_kind == "groq":
         groq_key = _required_env(environ, "GROQ_API_KEY")
         llm_provider = compose_groq_free_provider(
@@ -867,7 +875,76 @@ def _rca_app_from_environment(
             clock=time.time if quota_state_path is not None else time.monotonic,
             state_path=quota_state_path,
         )
-        auditor = EgressAuditor(known_secrets=(groq_key,))
+        provider_secrets.append(groq_key)
+        provider_configs.append((llm_provider, quota_guard))
+    elif provider_kind == "pool":
+        groq_key = _required_env(environ, "GROQ_API_KEY")
+        gemini_model = environ.get(
+            "CAP_AI_GEMINI_MODEL", "gemini-3.5-flash-lite"
+        ).strip()
+        if gemini_model != "gemini-3.5-flash-lite":
+            raise ValueError("GEMINI_FREE_MODEL_NOT_VERIFIED")
+        gemini_source = file_secret_source(
+            Path(_required_env(environ, "CAP_AI_GEMINI_API_KEY_FILE"))
+        )
+        gemini_key = gemini_source()
+        if not isinstance(gemini_key, str) or not gemini_key.strip():
+            raise ValueError("provider credential file is unavailable")
+        groq_state_path = Path(_required_env(environ, "CAP_AI_QUOTA_STATE_FILE"))
+        gemini_state_base = Path(
+            _required_env(environ, "CAP_AI_GEMINI_QUOTA_STATE_FILE")
+        )
+        gemini_state_path = gemini_state_base.with_name(
+            f"{gemini_state_base.name}.{gemini_model}"
+        )
+
+        def _positive_limit(name: str) -> int:
+            raw = _required_env(environ, name)
+            try:
+                value = int(raw)
+            except ValueError:
+                raise ValueError(f"{name} must be a positive integer") from None
+            if value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+            return value
+
+        groq_provider = compose_groq_free_provider(
+            model_revision=environ.get("CAP_AI_GROQ_MODEL", "").strip() or None,
+            http_client=httpx.AsyncClient(timeout=30.0),
+        )
+        gemini_provider = compose_gemini_candidate_provider(
+            model_id=gemini_model,
+            # Keep the audited secret snapshot and transport credential aligned.
+            # A mounted key rotation takes effect on the next service startup.
+            secret_source=lambda: gemini_key,
+            http_client=httpx.AsyncClient(timeout=30.0),
+        )
+        groq_guard = SlidingWindowQuotaGuard(
+            max_short_wait_seconds=2.0,
+            clock=time.time,
+            state_path=groq_state_path,
+        )
+        gemini_guard = SlidingWindowQuotaGuard(
+            max_rpm=_positive_limit("CAP_AI_GEMINI_FREE_RPM"),
+            max_tpm=_positive_limit("CAP_AI_GEMINI_FREE_TPM"),
+            max_rpd=_positive_limit("CAP_AI_GEMINI_FREE_RPD"),
+            max_tpd=_positive_limit("CAP_AI_GEMINI_FREE_TPD"),
+            max_short_wait_seconds=2.0,
+            clock=time.time,
+            state_path=gemini_state_path,
+        )
+        provider_secrets.extend((groq_key, gemini_key))
+        provider_configs.extend(
+            ((groq_provider, groq_guard), (gemini_provider, gemini_guard))
+        )
+    elif provider_kind == "test-double":
+        provider = _NoProvider()
+    else:
+        raise ValueError(f"UNSUPPORTED_AI_PROVIDER_KIND: {provider_kind}")
+
+    if provider_configs:
+        task_policy = rca_task_policy(repo_root)
+        auditor = EgressAuditor(known_secrets=tuple(provider_secrets))
         audit_logger = logging.getLogger("uvicorn.error")
 
         def _log_provider_audit(rec: Any) -> None:
@@ -881,22 +958,6 @@ def _rca_app_from_environment(
                 getattr(usage, "output_tokens", None),
                 getattr(usage, "cost", None),
             )
-
-        gateway = ProviderGateway(
-            auditor,
-            lambda _rec: None,
-            quota_guard=quota_guard,
-        )
-        task_policy = rca_task_policy(repo_root)
-        bundle = AIBehaviorBundle(
-            provider=llm_provider.identity,
-            prompt_version="rca-prompt-v2",
-            toolset_version=TOOLSET_VERSION,
-            retrieval_config_version=profile_id,
-            agent_config_version="rca-agent-v2",
-            runtime_config_version="0.1.0",
-            policy_guardrail_version=RCA_TOOL_POLICY_VERSION,
-        )
 
         def _resolve_phase_tools(req: Any) -> Any:
             if req.phase not in task_policy.required_tool_phases:
@@ -920,38 +981,71 @@ def _rca_app_from_environment(
                     ),
                 ),
                 req.phase,
-                phase_allowed_tools={
-                    p: RCA_ALLOWED_TOOL_IDS for p in task_policy.required_tool_phases
-                },
+                phase_allowed_tools=dict.fromkeys(
+                    task_policy.required_tool_phases, RCA_ALLOWED_TOOL_IDS
+                ),
             )
 
-        provider: Any = GatewayAgentProvider(
-            gateway=gateway,
-            llm_provider=llm_provider,
-            behavior_bundle=bundle,
-            build_payload=OpenAICompatibleChatPayloadBuilder(
-                model_id=llm_provider.identity.model_id,
-                source_ref="rca-runtime-v2",
-                external_processing_permitted=True,
-                resolve_tools=_resolve_phase_tools,
-                is_final_phase=lambda req: req.phase == task_policy.phases[-1],
-                final_output_schema=task_policy.output_schema,
-                required_tool_phases=task_policy.required_tool_phases,
-            ),
-            estimate_tokens=lambda req: estimate_chat_tokens(
-                req,
-                resolve_tools=_resolve_phase_tools,
-                is_final_phase=lambda r: r.phase == task_policy.phases[-1],
-                final_output_schema=task_policy.output_schema,
-                required_tool_phases=task_policy.required_tool_phases,
-            ),
-            invocation_sink=_log_provider_audit,
-            max_turn_output_tokens=1000,
+        def _compose_agent_provider(
+            llm_provider: Any, quota_guard: SlidingWindowQuotaGuard
+        ) -> GatewayAgentProvider:
+            bundle = AIBehaviorBundle(
+                provider=llm_provider.identity,
+                prompt_version="rca-prompt-v2",
+                toolset_version=TOOLSET_VERSION,
+                retrieval_config_version=profile_id,
+                agent_config_version="rca-agent-v2",
+                runtime_config_version="0.1.0",
+                policy_guardrail_version=RCA_TOOL_POLICY_VERSION,
+            )
+            return GatewayAgentProvider(
+                gateway=ProviderGateway(
+                    auditor, lambda _rec: None, quota_guard=quota_guard
+                ),
+                llm_provider=llm_provider,
+                behavior_bundle=bundle,
+                build_payload=OpenAICompatibleChatPayloadBuilder(
+                    model_id=llm_provider.identity.model_id,
+                    source_ref="rca-runtime-v2",
+                    external_processing_permitted=True,
+                    resolve_tools=_resolve_phase_tools,
+                    is_final_phase=lambda req: req.phase == task_policy.phases[-1],
+                    final_output_schema=task_policy.output_schema,
+                    required_tool_phases=task_policy.required_tool_phases,
+                ),
+                estimate_tokens=lambda req: estimate_chat_tokens(
+                    req,
+                    resolve_tools=_resolve_phase_tools,
+                    is_final_phase=lambda r: r.phase == task_policy.phases[-1],
+                    final_output_schema=task_policy.output_schema,
+                    required_tool_phases=task_policy.required_tool_phases,
+                ),
+                invocation_sink=_log_provider_audit,
+                max_turn_output_tokens=1000,
+                provider_retry_limit=1 if provider_kind == "pool" else 0,
+                max_provider_retry_after_seconds=2.0,
+            )
+
+        agent_providers = tuple(
+            _compose_agent_provider(llm_provider, quota_guard)
+            for llm_provider, quota_guard in provider_configs
         )
-    elif provider_kind == "test-double":
-        provider = _NoProvider()
-    else:
-        raise ValueError(f"UNSUPPORTED_AI_PROVIDER_KIND: {provider_kind}")
+        provider = agent_providers[0]
+        if provider_kind == "pool":
+            pool_selector = QuotaAwareRunProviderSelector(
+                tuple(
+                    ProviderPoolCandidate(
+                        agent_provider,
+                        lambda tokens, guard=quota_guard: guard.required_wait_seconds(
+                            time.time(), tokens
+                        ),
+                        max_wait_seconds=0.0,
+                    )
+                    for agent_provider, (_llm_provider, quota_guard) in zip(
+                        agent_providers, provider_configs, strict=True
+                    )
+                )
+            )
 
     rag_reg = RagRegistry.connect(rag_dsn)
     try:
@@ -1011,7 +1105,12 @@ def _rca_app_from_environment(
         expected_profile_id=profile_id,
     )
 
-    rca_orchestrator = DeterministicOrchestrator(registry, provider, _authorize_rca_run)
+    rca_orchestrator = DeterministicOrchestrator(
+        registry,
+        provider,
+        _authorize_rca_run,
+        provider_selector=pool_selector,
+    )
     rca_app, _core_client = compose_rca_application_with_core_client(
         repo_root=repo_root,
         service_verifier=service_verifier,

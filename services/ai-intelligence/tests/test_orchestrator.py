@@ -611,6 +611,39 @@ def test_provider_timeout_terminates_run_with_wall_time_budget_outcome() -> None
     assert result.failure_code == "WALL_TIME_BUDGET_EXCEEDED"
 
 
+def test_provider_selector_binds_one_provider_for_the_entire_run() -> None:
+    selected = ScriptedProvider(rca_turns())
+    default = ScriptedProvider([])
+
+    class Selector:
+        calls = 0
+
+        def select(
+            self,
+            _request: AgentRunRequest,
+            _task_policy: AgentTaskPolicy,
+            _budget_profile: AgentBudgetProfile,
+        ) -> ScriptedProvider:
+            self.calls += 1
+            return selected
+
+    selector = Selector()
+    registry = ToolRegistry.load(ROOT, authorizer=lambda _definition, _context: True)
+    orchestrator = DeterministicOrchestrator(
+        registry,
+        default,
+        run_authorizer=lambda _request: True,
+        provider_selector=selector,
+    )
+
+    result = asyncio.run(orchestrator.execute(run_request(), task_policy(), profile()))
+
+    assert result.outcome is TerminalOutcome.ROOT_CAUSE_NOT_ESTABLISHED
+    assert selector.calls == 1
+    assert len(selected.requests) == len(rca_turns())
+    assert default.requests == []
+
+
 def test_budget_profile_rejects_invalid_or_implicit_limits() -> None:
     with pytest.raises(ValueError, match="max_parallel_tools"):
         profile(max_parallel_tools=0)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import stat
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -31,6 +32,21 @@ from .tool_registry import AuthorizedToolSpec, ToolContext, ToolRegistry
 
 GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_GPT_OSS_120B_MODEL_ID = "openai/gpt-oss-120b"
+GEMINI_CHAT_COMPLETIONS_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+)
+GEMINI_API_MODEL_IDS = frozenset(
+    {
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3-flash-preview",
+        "gemini-helium",
+        "gemini-2.5-flash-lite",
+    }
+)
 GROQ_FREE_RPM = 10
 GROQ_FREE_TPM = 8000
 GROQ_FREE_WINDOW_SECONDS = 60.0
@@ -647,6 +663,29 @@ def groq_gpt_oss_120b_identity(
     )
 
 
+def gemini_identity(
+    model_id: str,
+    *,
+    model_revision: str | None = None,
+    provider_version: str = "gemini-openai-compatible-v1",
+) -> ProviderIdentity:
+    """Return an explicitly named Gemini API identity from the documented pool.
+
+    This only validates the public model code. Free-tier eligibility and
+    structured-turn compatibility still require project-specific verification
+    before a model is enabled for runtime routing.
+    """
+    if model_id not in GEMINI_API_MODEL_IDS:
+        raise ValueError("Gemini model is not in the documented candidate set")
+    return ProviderIdentity(
+        provider_id="google-gemini",
+        model_id=model_id,
+        mode=ProviderMode.REMOTE,
+        provider_version=provider_version,
+        model_revision=model_revision,
+    )
+
+
 def env_secret_source(
     var_name: str = "GROQ_API_KEY",
     environ: Mapping[str, str] | None = None,
@@ -661,6 +700,53 @@ def env_secret_source(
         if not value:
             raise ValueError(f"{var_name} is not set")
         return value
+
+    return _read
+
+
+def file_secret_source(path: Path) -> SecretValueSource:
+    """Read a private provider key file on demand without following symlinks.
+
+    The file must be a regular file owned by the service uid and inaccessible
+    to group/other users. Reading on demand supports deliberate key rotation.
+    Errors contain no path or secret material.
+    """
+    resolved_path = Path(path)
+
+    def _read() -> str:
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(resolved_path, flags)
+        except OSError as error:
+            raise ValueError("provider credential file is unavailable") from error
+        try:
+            info = os.fstat(descriptor)
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.geteuid()
+                or info.st_mode & 0o077
+                or info.st_size > 16_384
+            ):
+                raise ValueError("provider credential file permissions are invalid")
+            chunks: list[bytes] = []
+            remaining = 16_385
+            while remaining:
+                chunk = os.read(descriptor, min(remaining, 4096))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            if remaining == 0:
+                raise ValueError("provider credential file is too large")
+        finally:
+            os.close(descriptor)
+        try:
+            secret = b"".join(chunks).decode("utf-8").strip()
+        except UnicodeDecodeError as error:
+            raise ValueError("provider credential file is invalid") from error
+        if not secret:
+            raise ValueError("provider credential file is empty")
+        return secret
 
     return _read
 
@@ -690,6 +776,34 @@ def compose_groq_free_provider(
         secret_source=resolved_secret,
         require_system_fingerprint=require_system_fingerprint,
         separate_runtime_fingerprint=separate,
+        _client=http_client,
+    )
+
+
+def compose_gemini_candidate_provider(
+    *,
+    model_id: str,
+    secret_source: SecretValueSource | None = None,
+    model_revision: str | None = None,
+    endpoint: str = GEMINI_CHAT_COMPLETIONS_URL,
+    http_client: httpx.AsyncClient | None = None,
+) -> OpenAICompatibleHttpProvider:
+    """Compose a zero-cost Gemini candidate transport without enabling routing.
+
+    Google model availability and Free-tier limits depend on the API project.
+    This constructor intentionally supplies no model-selection or quota policy;
+    runtime activation requires those explicit bindings elsewhere.
+    """
+    resolved_secret = (
+        env_secret_source("GEMINI_API_KEY") if secret_source is None else secret_source
+    )
+    return OpenAICompatibleHttpProvider(
+        identity=gemini_identity(model_id, model_revision=model_revision),
+        endpoint=endpoint,
+        usage_cost=zero_cost_usage,
+        secret_source=resolved_secret,
+        require_system_fingerprint=False,
+        separate_runtime_fingerprint=True,
         _client=http_client,
     )
 
@@ -957,6 +1071,8 @@ class SlidingWindowQuotaGuard:
 
 __all__ = [
     "FinalPhaseChecker",
+    "GEMINI_API_MODEL_IDS",
+    "GEMINI_CHAT_COMPLETIONS_URL",
     "GROQ_CHAT_COMPLETIONS_URL",
     "GROQ_FREE_DAILY_WINDOW_SECONDS",
     "GROQ_FREE_RPD",
@@ -974,9 +1090,12 @@ __all__ = [
     "agent_provider_turn_response_format",
     "authorized_tools_for_phase",
     "compose_groq_free_provider",
+    "compose_gemini_candidate_provider",
     "env_secret_source",
+    "file_secret_source",
     "estimate_chat_tokens",
     "groq_gpt_oss_120b_identity",
+    "gemini_identity",
     "render_system_prompt",
     "resolve_turn_contract_policy",
     "zero_cost_usage",
