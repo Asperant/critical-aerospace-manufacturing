@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 84d9353eab4fa297f7bd26d97bedeb71fd947807388f2a5e53f254a050770113
+  sha256: 71159fb95a1f5161851d8ad7bd137cba9e9dcc4d9663ab6d7a73cdfac7aa81e0
 requirements:
   FR-GOV-001:
     meta:
@@ -4821,9 +4821,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: audit coverage of proposal/plan binding, actor, approval, command, effect verification
       threshold: 100%
@@ -4831,9 +4831,9 @@ requirements:
       hardware: N/A (not hardware-bound)
       observed: null
     realization:
-      surface: Append-only ApprovalRecord storage primitive; does not establish formal protected-action audit coverage
-      deployable: approval audit component; application integration pending
-      ref: packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql
+      surface: 'Append-only ApprovalRecord storage plus the WP-SEC-008 audit coverage verifier: every protected action in the automation workflow history audit projection is checked for proposal/plan binding (recomputed content digest), actor, approval/rejection, command outcome and effect verification; undeclared missing approval and unverified effects are gaps'
+      deployable: approval audit component; ci/scripts audit coverage tool over automation.workflow-history.v1 / branch-workflow-history.v1
+      ref: packages/approval-audit/src/cap_approval_audit/store.py; ci/scripts/protected_action_audit_coverage.py
   NFR-SEC-011:
     meta:
       class: H0
@@ -8991,7 +8991,7 @@ edges:
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-VERIFY", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/store.py", "applicability": "RECORDED"}
-- {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:ci/scripts/protected_action_audit_coverage.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "DERIVED_FROM", "to": "ITEM-41", "applicability": "PLANNED"}
