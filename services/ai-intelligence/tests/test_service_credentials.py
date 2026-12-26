@@ -106,3 +106,12 @@ def test_ai_service_credentials_remain_read_only_and_exactly_scoped(
         )
         for item in created
     )
+    for credential in built:
+        with pytest.raises(ValueError, match="not configured"):
+            asyncio.run(
+                credential.access_token(
+                    audience=credential._audience,
+                    scope="core.lot.dispatch",
+                )
+            )
+    assert all(provider.calls == 0 for provider in created)
