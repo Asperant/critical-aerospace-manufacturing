@@ -364,3 +364,58 @@ def test_index_rejects_wrong_corpus_and_wrong_dense_model() -> None:
 def test_entry_metadata_cannot_replace_provenance() -> None:
     with pytest.raises(RetrievalError, match="cannot override"):
         RetrievalEntry(chunk("dv_a", "some text"), {"document_version_id": "dv_fake"})
+
+
+def test_retrieval_profile_and_vocabulary_artifact_round_trip() -> None:
+    from ai_intelligence.rag.retrieval import summarize_latencies_ms
+
+    chunks = (
+        chunk("dv_a", "chatter suppression in Ti-6Al-4V milling"),
+        chunk("dv_a", "work-order WO-9001 spindle speed"),
+    )
+    vocab = SparseVocabulary.from_chunks("cv_a", chunks)
+    restored_vocab = SparseVocabulary.from_json(vocab.to_json())
+    assert restored_vocab == vocab
+    assert restored_vocab.vocabulary_id == vocab.vocabulary_id
+
+    tampered_vocab = vocab.to_dict()
+    tampered_vocab["vocabulary_id"] = "sv_tampered"
+    with pytest.raises(RetrievalError, match="canonical hash"):
+        SparseVocabulary.from_dict(tampered_vocab)
+
+    encoder = FixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        "cv_a",
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    profile = RetrievalProfile(
+        corpus_version_id="cv_a",
+        collection_name=collection,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=5,
+        candidate_k=20,
+    )
+    restored_profile = RetrievalProfile.from_json(profile.to_json())
+    assert restored_profile == profile
+    assert restored_profile.profile_id == profile.profile_id
+
+    tampered_profile = profile.to_artifact_dict()
+    tampered_profile["profile_id"] = "rp_tampered"
+    with pytest.raises(RetrievalError, match="canonical hash"):
+        RetrievalProfile.from_dict(tampered_profile)
+
+    summary = summarize_latencies_ms([10.0, 20.0, 30.0, 40.0, 50.0])
+    assert summary["count"] == 5.0
+    assert summary["min_ms"] == 10.0
+    assert summary["p50_ms"] == 30.0
+    assert summary["p95_ms"] == 48.0
+    assert summary["max_ms"] == 50.0
+    with pytest.raises(RetrievalError, match="at least one"):
+        summarize_latencies_ms([])

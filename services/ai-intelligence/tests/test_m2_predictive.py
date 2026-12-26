@@ -798,3 +798,92 @@ def test_m2_mlflow_refuses_candidate_registration_without_validated_m2_gates(
             nominal_work_profile_sha256="c" * 64,
         )
     assert calls == []
+
+
+def test_v1_and_v2_nominal_work_profile_cohort_compatibility(tmp_path: Path) -> None:
+    import sys
+    from types import SimpleNamespace
+
+    scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+
+    from ai_intelligence.predictive.history_v3 import HistoryV3Error
+    from train_m2_history_v3 import _read_profile
+
+    def _export(
+        config_sha256: str,
+        *,
+        scenario_family: str = "component-follows-canonical-lot-route-v1",
+    ) -> SimpleNamespace:
+        return SimpleNamespace(
+            manifest={
+                "scenario": {
+                    "scenario_id": "core-bound-component-history",
+                    "scenario_version": "1.0.0",
+                    "scenario_family": scenario_family,
+                    "simulator_version": "opsem-1",
+                    "simulation_time_unit": "us",
+                    "config_sha256": config_sha256,
+                }
+            }
+        )
+
+    cfg_a = "sha256:" + ("a" * 64)
+    cfg_b = "sha256:" + ("b" * 64)
+    v1_path = tmp_path / "profile.v1.json"
+    v1_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "m2-nominal-work-profile.v1",
+                "profile_id": "p1",
+                "scenario_id": "core-bound-component-history",
+                "scenario_version": "1.0.0",
+                "scenario_config_sha256": cfg_a,
+                "time_unit": "us",
+                "source": "unit-test",
+                "routes": [{"id": "R1", "revision": "r1", "nominal_remaining_work": 4}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(
+        HistoryV3Error, match="M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH"
+    ):
+        _read_profile(v1_path, (_export(cfg_a), _export(cfg_b)))
+
+    v2_path = tmp_path / "profile.v2.json"
+    v2_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "m2-nominal-work-profile.v2",
+                "profile_id": "p2",
+                "scenario_id": "core-bound-component-history",
+                "scenario_version": "1.0.0",
+                "scenario_family": "component-follows-canonical-lot-route-v1",
+                "simulator_version": "opsem-1",
+                "time_unit": "us",
+                "allowed_scenario_config_sha256s": [cfg_a, cfg_b],
+                "source": "unit-test",
+                "routes": [
+                    {"id": "R1", "revision": "r1", "nominal_remaining_work": 4},
+                    {"id": "R2", "revision": "r1", "nominal_remaining_work": 4},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    values, profile = _read_profile(v2_path, (_export(cfg_a), _export(cfg_b)))
+    assert profile["profile_id"] == "p2"
+    assert values == {("R1", "r1"): 4.0, ("R2", "r1"): 4.0}
+
+    with pytest.raises(
+        HistoryV3Error, match="M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH"
+    ):
+        _read_profile(v2_path, (_export(cfg_a), _export("sha256:" + ("c" * 64))))
+
+    with pytest.raises(HistoryV3Error, match="M2_CROSS_EXPORT_SCENARIO_MISMATCH"):
+        _read_profile(
+            v2_path,
+            (_export(cfg_a), _export(cfg_b, scenario_family="different-family")),
+        )

@@ -12,7 +12,7 @@ import hashlib
 import json
 import os
 import platform
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -39,27 +39,80 @@ from ai_intelligence.predictive.m2_mlflow import M2MlflowTracker
 
 
 def _read_profile(
-    path: Path, export: Any
+    path: Path, exports: Sequence[Any]
 ) -> tuple[dict[tuple[str, str], float], dict[str, Any]]:
     try:
         profile = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_UNREADABLE") from error
-    if (
-        not isinstance(profile, dict)
-        or profile.get("schema_version") != "m2-nominal-work-profile.v1"
+    if not isinstance(profile, dict):
+        raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCHEMA_INVALID")
+    schema_version = profile.get("schema_version")
+    if schema_version not in (
+        "m2-nominal-work-profile.v1",
+        "m2-nominal-work-profile.v2",
     ):
         raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCHEMA_INVALID")
-    scenario = export.manifest.get("scenario")
-    if not isinstance(scenario, Mapping):
+    if not exports:
         raise HistoryV3Error("M2_SCENARIO_PROVENANCE_INVALID")
-    for profile_key, scenario_key in (
-        ("scenario_id", "scenario_id"),
-        ("scenario_version", "scenario_version"),
-        ("scenario_config_sha256", "config_sha256"),
-        ("time_unit", "simulation_time_unit"),
-    ):
-        if profile.get(profile_key) != scenario.get(scenario_key):
+    reference_scenario = exports[0].manifest.get("scenario")
+    if not isinstance(reference_scenario, Mapping):
+        raise HistoryV3Error("M2_SCENARIO_PROVENANCE_INVALID")
+
+    shared_fields = (
+        "scenario_id",
+        "scenario_version",
+        "scenario_family",
+        "simulator_version",
+        "simulation_time_unit",
+    )
+    for candidate in exports[1:]:
+        candidate_scenario = candidate.manifest.get("scenario")
+        if not isinstance(candidate_scenario, Mapping) or any(
+            candidate_scenario.get(field) != reference_scenario.get(field)
+            for field in shared_fields
+        ):
+            raise HistoryV3Error("M2_CROSS_EXPORT_SCENARIO_MISMATCH")
+
+    if schema_version == "m2-nominal-work-profile.v1":
+        for candidate in exports[1:]:
+            if candidate.manifest["scenario"].get(
+                "config_sha256"
+            ) != reference_scenario.get("config_sha256"):
+                raise HistoryV3Error("M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH")
+        for profile_key, scenario_key in (
+            ("scenario_id", "scenario_id"),
+            ("scenario_version", "scenario_version"),
+            ("scenario_config_sha256", "config_sha256"),
+            ("time_unit", "simulation_time_unit"),
+        ):
+            if profile.get(profile_key) != reference_scenario.get(scenario_key):
+                raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH")
+    else:
+        for profile_key, scenario_key in (
+            ("scenario_id", "scenario_id"),
+            ("scenario_version", "scenario_version"),
+            ("scenario_family", "scenario_family"),
+            ("simulator_version", "simulator_version"),
+            ("time_unit", "simulation_time_unit"),
+        ):
+            if profile.get(profile_key) != reference_scenario.get(scenario_key):
+                raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH")
+        allowed_configs = profile.get("allowed_scenario_config_sha256s")
+        if (
+            not isinstance(allowed_configs, list)
+            or not allowed_configs
+            or any(
+                not isinstance(item, str) or not item.startswith("sha256:")
+                for item in allowed_configs
+            )
+            or len(set(allowed_configs)) != len(allowed_configs)
+        ):
+            raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_ALLOWED_CONFIGS_INVALID")
+        export_configs = {
+            candidate.manifest["scenario"].get("config_sha256") for candidate in exports
+        }
+        if export_configs != set(allowed_configs):
             raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH")
     if (
         not isinstance(profile.get("profile_id"), str)
@@ -171,24 +224,14 @@ def main() -> int:
         if gaps:
             parser.error("M2 export binding gaps: " + ", ".join(gaps))
     export = exports[0]
-    reference_scenario = export.manifest.get("scenario")
-    if not isinstance(reference_scenario, Mapping):
-        parser.error("M2 scenario provenance is missing")
-    for candidate in exports[1:]:
-        candidate_scenario = candidate.manifest.get("scenario")
-        if not isinstance(candidate_scenario, Mapping) or any(
-            candidate_scenario.get(field) != reference_scenario.get(field)
-            for field in (
-                "scenario_id",
-                "scenario_version",
-                "scenario_family",
-                "simulator_version",
-                "simulation_time_unit",
-                "config_sha256",
-            )
-        ):
+    try:
+        nominal_work, profile = _read_profile(args.nominal_work_profile, exports)
+    except HistoryV3Error as error:
+        if str(error) == "M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH":
             parser.error("cross-export M2 dataset scenarios must match exactly")
-    nominal_work, profile = _read_profile(args.nominal_work_profile, export)
+        if str(error) == "M2_CROSS_EXPORT_SCENARIO_MISMATCH":
+            parser.error("cross-export M2 dataset scenarios must match")
+        raise
     profile_bytes = args.nominal_work_profile.read_bytes()
     profile_sha256 = hashlib.sha256(profile_bytes).hexdigest()
     if args.split_version == "2":
