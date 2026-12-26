@@ -372,6 +372,24 @@
       ]
     },
     {
+      "path": "ci/tests/test_wp_sec_008_audit_coverage.py",
+      "owner": "Yavuz",
+      "work_package": "WP-SEC-008",
+      "families": [
+        "TEST-SEC-AUDIT"
+      ],
+      "test_ids": [
+        "TEST-SEC-008-003"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "CI tooling tests"
+        }
+      ]
+    },
+    {
       "path": "ci/tests/test_wp_res_001_reproduction.py",
       "owner": "Yavuz",
       "work_package": "WP-RES-001",
