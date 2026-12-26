@@ -250,6 +250,38 @@
     "workload_profile": {
       "type": "string",
       "pattern": "^(WP|SP)-[A-Z0-9-]+$"
+    },
+    "security_negative_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "commit",
+        "verdict",
+        "attempts",
+        "refused"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "verdict": {
+          "const": "PASS"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "refused": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   }
 }

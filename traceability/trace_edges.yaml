@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 38615f0864790a6db77c1c379b04cd8b3563ec10cd5df2564c828f6ff34ed07c
+  sha256: 84d9353eab4fa297f7bd26d97bedeb71fd947807388f2a5e53f254a050770113
 requirements:
   FR-GOV-001:
     meta:
@@ -4685,15 +4685,19 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: rejection rate of unauthorized protected-action attempts
       threshold: 100%
       workload: final negative authority suite
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: 'consolidated security negative suite: authority, identity, injection, replay, egress and audit cases from Core/HITL/AI/RAG/automation, each an attempt that must be refused; PASS report required before each formal campaign'
+      deployable: CI unit tier + experiment runner formal gate
+      ref: ci/security/negative_suite.json; ci/scripts/security_negative_suite.py; tools/research_governance/experiment_runner.py
   NFR-SEC-005:
     meta:
       class: H0
@@ -8932,6 +8936,9 @@ edges:
 - {"from": "NFR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-POLICY", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-CMD", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/security/negative_suite.json", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/scripts/security_negative_suite.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-004", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUTHZ-NEG", "applicability": "PLANNED"}
