@@ -6635,13 +6635,14 @@ NFR-SEC-004:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-SEC-004 L171800"}
   DERIVED_FROM: [ITEM-48, ITEM-23, BENCH-INV-35, SEC-INV-04]
   ALLOCATED_TO: [ARCH-SEC-AUTHZ, ARCH-HITL-POLICY, ARCH-CORE-CMD]
+  REALIZED_BY: {surface: "consolidated security negative suite: authority, identity, injection, replay, egress and audit cases from Core/HITL/AI/RAG/automation, each an attempt that must be refused; PASS report required before each formal campaign", deployable: "CI unit tier + experiment runner formal gate", ref: "ci/security/negative_suite.json; ci/scripts/security_negative_suite.py; tools/research_governance/experiment_runner.py"}
   MEASUREMENT: {metric: "rejection rate of unauthorized protected-action attempts", threshold: "100%", workload: "final negative authority suite", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-AUTH-NEG, TEST-SEC-AUTHZ-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # WP-SEC-008 negative suite (74 cases, 6 categories) runs in CI and gates formal runs; unit-level fixtures, not the final REAL CI + INTEGRATION + EVALUATION authority suite
 NFR-SEC-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-SEC-005 L171811"}
   DERIVED_FROM: [ITEM-24, ITEM-48, HITL-INV-12]

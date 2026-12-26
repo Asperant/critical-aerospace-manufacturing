@@ -85,6 +85,7 @@ def test_formal_run_binds_accepted_profile_and_workload(tmp_path: Path) -> None:
         hardware_profile_id="HP-AILAB-01",
         workload_profile_id="WP-NORMAL",
         host_observer=same_host,
+        security_negative_report=tmp_path / "negative.json",
     )
     binding = manifest["hardware_profile_binding"]
     assert binding["id"] == "HP-AILAB-01" and binding["host_check"] == "MATCH"

@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "release" / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "ci" / "scripts"))
 
+import security_negative_suite as negative  # noqa: E402
 import test_wp_res_001_experiment_runner as base_tests  # noqa: E402
 from cap_release.environment import (  # noqa: E402
     build_environment_manifest,
@@ -99,6 +101,26 @@ def environment_for(release: dict[str, Any], **changes: Any) -> dict[str, Any]:
     return build_environment_manifest(**values)
 
 
+def negative_report(revision: str, **changes: Any) -> dict[str, Any]:
+    """A WP-SEC-008 negative suite report in which every listed case was refused."""
+    suite = negative.load_suite()
+    outcomes = {
+        str(group["id"]): {case: negative.REFUSED for case in group["cases"]}
+        for group in suite["groups"]
+    }
+    report = negative.build_report(
+        suite,
+        outcomes,
+        suite_sha256=negative.file_sha256(negative.SUITE_PATH),
+        commit=revision,
+        working_tree_clean=True,
+        generated_at="2026-12-26T09:00:00+00:00",
+        group_exit_codes={str(group["id"]): 0 for group in suite["groups"]},
+    )
+    report.update(changes)
+    return report
+
+
 def bound_bundle(
     tmp_path: Path,
     *,
@@ -119,6 +141,9 @@ def bound_bundle(
     (definition.parent / "env.json").write_text(
         json.dumps(environment), encoding="utf-8"
     )
+    (tmp_path / "negative.json").write_text(
+        json.dumps(negative_report(commit)), encoding="utf-8"
+    )
     return definition, checkout, release
 
 
@@ -133,6 +158,9 @@ def run(
         hardware_profile_id=kwargs.pop("hardware_profile_id", "HP-AILAB-01"),
         workload_profile_id="WP-NORMAL",
         host_observer=same_host,
+        security_negative_report=kwargs.pop(
+            "security_negative_report", tmp_path / "negative.json"
+        ),
         **kwargs,
     )
 
@@ -145,6 +173,11 @@ def test_formal_run_binds_release_environment_and_hardware(tmp_path: Path) -> No
     assert manifest["code_revision"] == release["source"]["commit"]
     assert manifest["working_tree_clean"] is True
     assert manifest["hardware_profile_binding"]["id"] == "HP-AILAB-01"
+    binding = manifest["security_negative_report"]
+    assert (
+        binding["verdict"] == "PASS" and binding["commit"] == manifest["code_revision"]
+    )
+    assert binding["attempts"] == binding["refused"] > 0
 
 
 def refused(
@@ -203,3 +236,44 @@ def test_no_checkout_means_unknown_revision_and_refusal(tmp_path: Path) -> None:
             hardware_profile_id="HP-AILAB-01",
             host_observer=same_host,
         )
+
+
+# --- WP-SEC-008: the negative suite runs before each formal campaign -------------------
+
+
+def test_formal_run_without_negative_report_is_refused(tmp_path: Path) -> None:
+    definition, checkout, _ = bound_bundle(tmp_path)
+    refused(
+        tmp_path,
+        definition,
+        checkout,
+        "requires a security negative suite report",
+        security_negative_report=None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"commit": "f" * 40}, "is for commit"),
+        ({"working_tree_clean": False}, "dirty working tree"),
+        ({"suite_sha256": "0" * 64}, "different negative suite definition"),
+        ({"verdict": "FAIL"}, "does not match its cases"),
+    ],
+)
+def test_negative_report_for_other_code_or_suite_is_refused(
+    tmp_path: Path, change: dict[str, Any], match: str
+) -> None:
+    definition, checkout, release = bound_bundle(tmp_path)
+    report = negative_report(release["source"]["commit"], **change)
+    (tmp_path / "negative.json").write_text(json.dumps(report), encoding="utf-8")
+    refused(tmp_path, definition, checkout, match)
+
+
+def test_negative_report_with_an_unrefused_attempt_is_refused(tmp_path: Path) -> None:
+    definition, checkout, release = bound_bundle(tmp_path)
+    report = negative_report(release["source"]["commit"])
+    report["cases"][0]["outcome"] = "NOT_REFUSED"
+    report.update(negative.summarize(report["cases"], report["group_exit_codes"]))
+    (tmp_path / "negative.json").write_text(json.dumps(report), encoding="utf-8")
+    refused(tmp_path, definition, checkout, "verdict FAIL")

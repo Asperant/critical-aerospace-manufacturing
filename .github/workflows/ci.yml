@@ -250,6 +250,16 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_provider_baseline.py -q -p pytest_quarantine
       - name: AI egress content inspection tests (WP-SEC-008)
         run: uv run --project ci --locked python -m pytest -c ci/pyproject.toml services/ai-intelligence/tests/test_egress_inspection.py -q -p pytest_quarantine
+      - name: Security negative suite (WP-SEC-008, NFR-SEC-004/009/010)
+        run: uv run --project ci --locked python ci/scripts/security_negative_suite.py run --report security-negative-report.json
+      - name: Upload the security negative suite report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-negative-report
+          path: security-negative-report.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Authority policy tests and typing (WP-HITL-001)
         run: |
           uv run --project ci --locked python -m pytest -c packages/authority-policy/pyproject.toml packages/authority-policy/tests -q -p pytest_quarantine

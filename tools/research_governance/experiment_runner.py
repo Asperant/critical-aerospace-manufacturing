@@ -341,6 +341,54 @@ def _release_tools() -> tuple[Any, Any]:
     return manifest, environment
 
 
+NEGATIVE_SUITE_SCRIPT_DIR = Path(__file__).resolve().parents[2] / "ci" / "scripts"
+
+
+def bind_security_negative_report(
+    report_path: Path | None, *, code_revision: str
+) -> dict[str, Any]:
+    """WP-SEC-008: a formal campaign runs only after the negative suite PASSed here.
+
+    The report must be a PASS of the current ``ci/security/negative_suite.json``
+    produced from a clean tree at exactly the code revision being run.
+    """
+    if report_path is None:
+        raise ExperimentRunnerError(
+            "formal run requires a security negative suite report "
+            "(ci/scripts/security_negative_suite.py run --report ...)"
+        )
+    if str(NEGATIVE_SUITE_SCRIPT_DIR) not in sys.path:
+        sys.path.append(str(NEGATIVE_SUITE_SCRIPT_DIR))
+    try:
+        suite = importlib.import_module("security_negative_suite")
+    except ImportError as error:
+        raise ExperimentRunnerError(
+            f"security negative suite tooling unavailable: {error}"
+        ) from error
+    try:
+        raw = report_path.read_bytes()
+        report = json.loads(raw)
+    except (OSError, ValueError) as error:
+        raise ExperimentRunnerError(
+            f"security negative suite report unreadable: {type(error).__name__}"
+        ) from error
+    if not isinstance(report, dict):
+        raise ExperimentRunnerError("security negative suite report is not an object")
+    problems = suite.verify_report(report, commit=code_revision)
+    if problems:
+        raise ExperimentRunnerError(
+            "security negative suite report does not allow a formal run: "
+            + "; ".join(problems)
+        )
+    return {
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "commit": code_revision,
+        "verdict": "PASS",
+        "attempts": int(report["attempts"]),
+        "refused": int(report["refused"]),
+    }
+
+
 def formal_binding_problems(
     release: Mapping[str, Any],
     environment: Mapping[str, Any],
@@ -526,6 +574,7 @@ def execute_experiment_definition(
     workload_profile_id: str | None = None,
     profile_records_dir: Path | None = None,
     host_observer: Callable[[], Mapping[str, Any]] | None = None,
+    security_negative_report: Path | None = None,
 ) -> dict[str, Any]:
     """Validate protocol/manifests, execute lane callable, and emit immutable RunManifest."""
     definition = load_experiment_definition(definition_path)
@@ -566,6 +615,11 @@ def execute_experiment_definition(
                 "formal run is not bound to an exact release and environment: "
                 + "; ".join(refused)
             )
+        negative_binding: dict[str, Any] | None = bind_security_negative_report(
+            security_negative_report, code_revision=formal_revision
+        )
+    else:
+        negative_binding = None
     workload = (
         bind_workload_profile(workload_profile_id, records_dir=profile_records_dir)
         if workload_profile_id
@@ -678,6 +732,8 @@ def execute_experiment_definition(
         manifest["hardware_profile_binding"] = hardware_binding
     if workload is not None:
         manifest["workload_profile"] = workload
+    if negative_binding is not None:
+        manifest["security_negative_report"] = negative_binding
     manifest["manifest_sha256"] = content_sha256(manifest, "manifest_sha256")
     _validate_schema(manifest, "run-manifest.v1.schema.json", "run manifest")
     manifest_bytes = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
@@ -788,6 +844,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="accepted HardwareProfile record id (required for EVALUATION/DEMO)",
     )
     run_p.add_argument("--workload-profile", default=None)
+    run_p.add_argument(
+        "--security-negative-report",
+        type=Path,
+        default=None,
+        help="PASS report of ci/scripts/security_negative_suite.py at this revision"
+        " (required for EVALUATION/DEMO)",
+    )
 
     args = parser.parse_args(argv)
     try:
@@ -829,6 +892,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 repo_root=args.repo_root,
                 hardware_profile_id=args.hardware_profile,
                 workload_profile_id=args.workload_profile,
+                security_negative_report=args.security_negative_report,
             )
             print(json.dumps(manifest, indent=2, sort_keys=True))
             return 0
