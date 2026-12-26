@@ -934,8 +934,10 @@ def _rca_app_from_environment(
             state_path=gemini_state_path,
         )
         provider_secrets.extend((groq_key, gemini_key))
+        # Candidate order is policy: prefer the verified zero-cost Gemini route,
+        # then fall back to Groq when Gemini's local free quota is unavailable.
         provider_configs.extend(
-            ((groq_provider, groq_guard), (gemini_provider, gemini_guard))
+            ((gemini_provider, gemini_guard), (groq_provider, groq_guard))
         )
     elif provider_kind == "test-double":
         provider = _NoProvider()
