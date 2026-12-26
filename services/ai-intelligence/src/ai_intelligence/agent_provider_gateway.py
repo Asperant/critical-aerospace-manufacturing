@@ -108,6 +108,7 @@ class GatewayAgentProvider(AgentProvider):
             estimated_tokens=estimated_total_tokens,
         )
         retry_started = time.monotonic()
+        invocation: ProviderInvocation | None = None
         for attempt in range(self.provider_retry_limit + 1):
             try:
                 invocation = await self.gateway.invoke(
@@ -127,6 +128,8 @@ class GatewayAgentProvider(AgentProvider):
                 ):
                     raise
                 await asyncio.sleep(retry_after)
+        if invocation is None:
+            raise RuntimeError("PROVIDER_INVOCATION_UNAVAILABLE")
         try:
             self.invocation_sink(invocation)
         except Exception:

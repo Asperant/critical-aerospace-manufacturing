@@ -860,6 +860,7 @@ def _rca_app_from_environment(
     provider_configs: list[tuple[Any, SlidingWindowQuotaGuard]] = []
     provider_secrets: list[str] = []
     pool_selector: QuotaAwareRunProviderSelector | None = None
+    provider: Any = _NoProvider()
 
     if provider_kind == "groq":
         groq_key = _required_env(environ, "GROQ_API_KEY")
@@ -876,7 +877,6 @@ def _rca_app_from_environment(
         )
         provider_secrets.append(groq_key)
         provider_configs.append((llm_provider, quota_guard))
-        task_policy = rca_task_policy(repo_root)
     elif provider_kind == "pool":
         groq_key = _required_env(environ, "GROQ_API_KEY")
         gemini_model = environ.get(
@@ -888,6 +888,8 @@ def _rca_app_from_environment(
             Path(_required_env(environ, "CAP_AI_GEMINI_API_KEY_FILE"))
         )
         gemini_key = gemini_source()
+        if not isinstance(gemini_key, str) or not gemini_key.strip():
+            raise ValueError("provider credential file is unavailable")
         groq_state_path = Path(_required_env(environ, "CAP_AI_QUOTA_STATE_FILE"))
         gemini_state_base = Path(
             _required_env(environ, "CAP_AI_GEMINI_QUOTA_STATE_FILE")
@@ -935,13 +937,13 @@ def _rca_app_from_environment(
         provider_configs.extend(
             ((groq_provider, groq_guard), (gemini_provider, gemini_guard))
         )
-        task_policy = rca_task_policy(repo_root)
     elif provider_kind == "test-double":
         provider = _NoProvider()
     else:
         raise ValueError(f"UNSUPPORTED_AI_PROVIDER_KIND: {provider_kind}")
 
     if provider_configs:
+        task_policy = rca_task_policy(repo_root)
         auditor = EgressAuditor(known_secrets=tuple(provider_secrets))
         audit_logger = logging.getLogger("uvicorn.error")
 
