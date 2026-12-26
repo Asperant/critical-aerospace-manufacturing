@@ -1315,6 +1315,25 @@ def test_sliding_window_quota_guard_persists_across_restarts(tmp_path: Path) -> 
     assert guard_2.required_wait_seconds(later, 1000) >= 34.9
 
 
+@pytest.mark.parametrize(
+    "raw_state",
+    (
+        "{truncated",
+        '{"version":1,"events":{},"blocked_until":0}',
+        '{"version":1,"events":[[1e100,0]],"blocked_until":0}',
+        '{"version":1,"events":[],"blocked_until":"0"}',
+    ),
+)
+def test_sliding_window_quota_guard_fails_closed_on_corrupt_persistent_state(
+    tmp_path: Path, raw_state: str
+) -> None:
+    state_file = tmp_path / "quota_state.json"
+    state_file.write_text(raw_state, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="PROVIDER_QUOTA_STATE_INVALID"):
+        SlidingWindowQuotaGuard(state_path=state_file)
+
+
 def test_http_429_maps_to_provider_quota_exceeded_with_retry_after() -> None:
     from ai_intelligence.egress import EgressAuditor
     from ai_intelligence.http_provider import OpenAICompatibleHttpProvider

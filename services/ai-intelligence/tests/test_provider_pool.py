@@ -125,22 +125,34 @@ def _budget() -> AgentBudgetProfile:
     )
 
 
-def test_selector_skips_quota_blocked_route_and_uses_stable_candidate_order() -> None:
-    blocked = _candidate_provider("model-a")
-    eligible = _candidate_provider("model-b")
+def test_selector_prefers_gemini_then_falls_back_to_groq_by_quota() -> None:
+    gemini = _candidate_provider("gemini-3.5-flash-lite")
+    groq = _candidate_provider("llama-3.3-70b-versatile")
     selector = QuotaAwareRunProviderSelector(
         (
-            ProviderPoolCandidate(blocked, lambda _tokens: 30, max_wait_seconds=0),
-            ProviderPoolCandidate(eligible, lambda tokens: 0 if tokens == 60 else 99),
+            ProviderPoolCandidate(gemini, lambda tokens: 0 if tokens == 60 else 99),
+            ProviderPoolCandidate(groq, lambda _tokens: 0),
         )
     )
 
     selected = selector.select(_request(), _policy(), _budget())
 
-    assert selected is eligible
-    assert len(blocked.estimates) == 1
-    assert len(eligible.estimates) == 1
-    assert eligible.estimates[0].phase is AgentState.EVIDENCE_GATHERING
+    assert selected is gemini
+    assert len(gemini.estimates) == 1
+    assert len(groq.estimates) == 0
+    assert gemini.estimates[0].phase is AgentState.EVIDENCE_GATHERING
+
+    # The same configured order chooses Groq only when Gemini has no free quota.
+    gemini.estimates.clear()
+    selected = QuotaAwareRunProviderSelector(
+        (
+            ProviderPoolCandidate(gemini, lambda _tokens: 1, max_wait_seconds=0),
+            ProviderPoolCandidate(groq, lambda _tokens: 0),
+        )
+    ).select(_request(), _policy(), _budget())
+    assert selected is groq
+    assert len(gemini.estimates) == 1
+    assert len(groq.estimates) == 1
 
 
 def test_selector_fails_closed_when_all_routes_are_unavailable() -> None:
