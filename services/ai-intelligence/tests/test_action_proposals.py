@@ -149,6 +149,7 @@ def test_invocation_ignores_request_supplied_proposal_authority_context() -> Non
         resolve_operational_context=lambda _body, trusted_actor: {
             "world_id": trusted_actor.world_id,
             "order_ids": ("order-1",),
+            "base_revision": "core-r42",
         },
         resolve_world_kind=lambda _actor: WorldKind.PRIMARY,
         allowed_tool_ids=frozenset({"ai.recovery.propose"}),
@@ -184,6 +185,21 @@ def test_invocation_ignores_request_supplied_proposal_authority_context() -> Non
         "incident_id": "incident-1",
         "base_revision": "core-r42",
     }
+
+    tampered_body = {
+        **body,
+        "input_context": {**body["input_context"], "base_revision": "core-r99"},
+    }
+    with pytest.raises(ValueError, match="RCA_REVISION_BINDING_MISMATCH"):
+        asyncio.run(
+            handler.execute(
+                tampered_body,
+                actor=actor,
+                traceparent="",
+                causation_id=None,
+            )
+        )
+    assert len(observed) == 1
 
 
 def test_registered_human_required_example_satisfies_ic_ai_004() -> None:
