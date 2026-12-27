@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -38,3 +41,31 @@ def test_gate_requires_integration_when_manually_requested() -> None:
     assert 'event_name == "workflow_dispatch"' in step["run"]
     assert 'os.environ.get("RUN_INTEGRATION", "false").lower() == "true"' in step["run"]
     assert 'expected.add("integration")' in step["run"]
+
+
+def test_manual_opt_in_fails_the_gate_if_integration_was_skipped() -> None:
+    gate = WORKFLOW["jobs"]["gate"]
+    step: dict[str, Any] = next(item for item in gate["steps"] if "run" in item)
+    script = step["run"].split("python3 - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+    needs = {
+        name: {"result": "success", "outputs": {}}
+        for name in ("scope", "static", "unit", "contract")
+    }
+    needs["scope"]["outputs"]["integration"] = "false"
+    needs["integration"] = {"result": "skipped", "outputs": {}}
+    env = {
+        "NEEDS": json.dumps(needs),
+        "EVENT_NAME": "workflow_dispatch",
+        "RUN_INTEGRATION": "true",
+    }
+
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert result.returncode == 1
+    assert "NOT SUCCESS integration: skipped" in result.stdout
