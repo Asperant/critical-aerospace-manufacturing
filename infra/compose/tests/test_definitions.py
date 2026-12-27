@@ -310,6 +310,65 @@ def test_rag_registry_has_distinct_restricted_migration_and_runtime_roles() -> N
         assert "CAP_RAG_" not in json.dumps(service.get("environment", {})), name
 
 
+def test_ai_agent_runs_use_distinct_migration_and_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    sql = COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    migration = SERVICES["ai-agent-run-migrate"]
+    ai = SERVICES["ai-intelligence"]
+    assert migration["command"] == [
+        "/bin/sh",
+        "-c",
+        "cap-agent-run-migrate && touch /tmp/cap-ai-agent-run-migrate.done",
+    ]
+    assert migration["restart"] == "no"
+    assert migration["user"] == "10001:10001"
+    assert migration["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert migration["depends_on"]["demo-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert ai["depends_on"]["ai-agent-run-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    migration_env = script[
+        script.index("CAP_AI_MIGRATION_DATABASE_URL=") : script.index(
+            '> "${STATE_DIR}/ai-agent-run-migrate.env"'
+        )
+    ]
+    ai_env = script[
+        script.index("CAP_AI_DATABASE_URL=") : script.index(
+            '> "${STATE_DIR}/ai-intelligence.env"'
+        )
+    ]
+    assert "cap_ai_migrator" in migration_env
+    assert "CAP_AI_MIGRATION_PASSWORD" in migration_env
+    assert "cap_ai_runtime" in ai_env
+    assert "CAP_AI_RUNTIME_PASSWORD" in ai_env
+    assert "cap_core_runtime" not in ai_env
+    assert "CAP_AI_MIGRATION_PASSWORD" not in ai_env
+    assert "cap_ai_migrator" in sql and "cap_ai_runtime" in sql
+    assert "ALTER ROLE cap_ai_runtime NOINHERIT;" in sql
+    assert "ALTER ROLE cap_ai_migrator NOINHERIT;" in sql
+    assert "GRANT CREATE ON DATABASE cap TO cap_ai_migrator;" in sql
+    assert "ALTER SCHEMA ai_intelligence OWNER TO cap_ai_migrator" in sql
+    assert "ALTER TABLE ai_intelligence.agent_runs OWNER TO cap_ai_migrator" in sql
+    assert (
+        "REVOKE ALL ON TABLE ai_intelligence.agent_runs FROM cap_core_runtime, PUBLIC"
+        in sql
+    )
+    migration_sql = (
+        HERE.parent.parent
+        / "packages/agent-run-store/src/cap_agent_run_store/migrations/0001_agent_runs.sql"
+    ).read_text("utf-8")
+    assert "GRANT USAGE ON SCHEMA ai_intelligence TO cap_ai_runtime;" in migration_sql
+    assert (
+        "GRANT SELECT, INSERT, UPDATE ON TABLE ai_intelligence.agent_runs TO cap_ai_runtime;"
+        in migration_sql
+    )
+    assert "GRANT ALL" not in migration_sql
+
+
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
     environment = SERVICES["demo-seed"].get("environment", {})
     assert (
@@ -432,6 +491,7 @@ STARTUP_LAYERS = {
     "nats": 2,
     "demo-migrate": 3,
     "vision-migrate": 3,
+    "ai-agent-run-migrate": 3,
     "automation-history-api": 4,
     "automation-history-worker": 4,
     "demo-seed": 3,

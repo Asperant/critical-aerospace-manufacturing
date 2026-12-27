@@ -52,6 +52,7 @@
       "temporal-schema",
       "mlflow-init",
       "demo-migrate",
+      "ai-agent-run-migrate",
       "vision-migrate",
       "demo-seed"
     ]
