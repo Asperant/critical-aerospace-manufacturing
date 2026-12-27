@@ -392,9 +392,17 @@ services:
     command:
       - >-
         set -eu;
-        temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1 ||
-        temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h;
-        temporal operator namespace update -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h;
+        attempt=0; registered=0;
+        while [ "$$attempt" -lt 30 ]; do
+          attempt=$$((attempt + 1));
+          if temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1; then
+            if temporal operator namespace update -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h; then registered=1; break; fi;
+          else
+            temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h >/dev/null 2>&1 || true;
+          fi;
+          sleep 2;
+        done;
+        if [ "$$registered" -ne 1 ]; then echo "Temporal namespace registration failed after 30 attempts" >&2; exit 1; fi;
         echo "namespace $$CAP_TEMPORAL_NAMESPACE registered";
         exec sleep infinity
     healthcheck:

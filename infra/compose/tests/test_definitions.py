@@ -9,7 +9,9 @@ service, a bounded memory budget, and credentials only from the environment.
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -384,6 +386,80 @@ def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     assert '"state":"NAMESPACE_STATE_REGISTERED"' in probe[1]
     assert "temporal operator namespace describe" not in probe[1]
     assert SERVICES["temporal-namespace"]["healthcheck"]["timeout"] == "10s"
+
+
+def test_temporal_namespace_registration_retries_are_bounded() -> None:
+    command = " ".join(SERVICES["temporal-namespace"]["command"])
+    assert '"$$attempt" -lt 30' in command
+    assert "temporal operator namespace describe" in command
+    assert "temporal operator namespace create" in command
+    assert "temporal operator namespace update" in command
+    assert "sleep 2" in command
+    assert "failed after 30 attempts" in command
+
+
+def _run_temporal_namespace_command(
+    tmp_path: Path, mode: str
+) -> subprocess.CompletedProcess[str]:
+    command = " ".join(SERVICES["temporal-namespace"]["command"]).replace("$$", "$")
+    temporal = tmp_path / "temporal"
+    temporal.write_text(
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$3" >> "$TEMPORAL_CALLS"\n'
+        'case "$3" in\n'
+        "  describe)\n"
+        "    count=$(grep -c '^describe$' \"$TEMPORAL_CALLS\" || true)\n"
+        '    [ "$TEMPORAL_MODE" = exhaust ] && exit 1\n'
+        '    [ "$count" -ge 3 ] ;;\n'
+        "  create) exit 0 ;;\n"
+        "  update)\n"
+        "    count=$(grep -c '^update$' \"$TEMPORAL_CALLS\" || true)\n"
+        '    [ "$count" -ge 2 ] ;;\n'
+        "  *) exit 2 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    temporal.chmod(0o755)
+    sleeper = tmp_path / "sleep"
+    sleeper.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    sleeper.chmod(0o755)
+    calls = tmp_path / "calls.log"
+    environment = {
+        **os.environ,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "TEMPORAL_CALLS": str(calls),
+        "TEMPORAL_MODE": mode,
+        "CAP_TEMPORAL_NAMESPACE": "cap",
+    }
+    return subprocess.run(
+        ["/bin/sh", "-c", command],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+
+
+def test_temporal_namespace_registration_retries_transient_errors(
+    tmp_path: Path,
+) -> None:
+    result = _run_temporal_namespace_command(tmp_path, "retry")
+    calls = (tmp_path / "calls.log").read_text("utf-8").splitlines()
+    assert result.returncode == 0, result.stderr
+    assert calls.count("describe") == 4
+    assert calls.count("create") == 2
+    assert calls.count("update") == 2
+
+
+def test_temporal_namespace_registration_fails_closed_at_retry_bound(
+    tmp_path: Path,
+) -> None:
+    result = _run_temporal_namespace_command(tmp_path, "exhaust")
+    calls = (tmp_path / "calls.log").read_text("utf-8").splitlines()
+    assert result.returncode == 1
+    assert calls.count("describe") == 30
+    assert calls.count("create") == 30
+    assert "failed after 30 attempts" in result.stderr
 
 
 # --------------------------------------------- mfgctl registry (DEP-003) ---
