@@ -563,7 +563,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 384m
+          memory: 256m
     restart: "no"
 
   automation-history-api:
@@ -700,7 +700,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256m
+          memory: 128m
     restart: "no"
 
   vision-observation-query:
