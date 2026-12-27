@@ -27,3 +27,10 @@ CREATE TABLE IF NOT EXISTS ai_intelligence.agent_runs (
 
 CREATE INDEX IF NOT EXISTS agent_runs_world_time_idx
     ON ai_intelligence.agent_runs (world_id, created_at DESC);
+
+-- CHG-107 / WP-AI-006: the runtime identity owns no schema objects and can
+-- persist only its append/update lifecycle and readback fields.
+REVOKE ALL ON SCHEMA ai_intelligence FROM PUBLIC, cap_core_runtime;
+GRANT USAGE ON SCHEMA ai_intelligence TO cap_ai_runtime;
+REVOKE ALL ON TABLE ai_intelligence.agent_runs FROM PUBLIC, cap_core_runtime;
+GRANT SELECT, INSERT, UPDATE ON TABLE ai_intelligence.agent_runs TO cap_ai_runtime;
