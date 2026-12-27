@@ -5,17 +5,23 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from cap_analysis_package import (
+_ANALYSIS_PKG_SRC = (
+    Path(__file__).resolve().parents[2] / "packages/analysis-package/src"
+)
+if str(_ANALYSIS_PKG_SRC) not in sys.path:
+    sys.path.insert(0, str(_ANALYSIS_PKG_SRC))
+
+from cap_analysis_package import (  # noqa: E402  # type: ignore[import-not-found]
     AnalysisPackageV1,
     FrozenInputV1,
     PairedBootstrapV1,
-    PairedSummaryV1,
     TableDataV1,
     holm_adjust_v1,
     paired_bootstrap_v1,
@@ -162,7 +168,7 @@ def analyze_baseline_runs_v1(
     runs: Sequence[VerifiedBaselineRunArtifact],
     *,
     analysis_unit: str = "RunManifest × Partition",
-    package: AnalysisPackageV1 | None = None,
+    package: Any | None = None,
     paired_comparisons: Mapping[str, tuple[Sequence[Decimal], Sequence[Decimal]]]
     | None = None,
     paired_p_values: Mapping[str, Decimal] | None = None,
@@ -197,7 +203,7 @@ def analyze_baseline_runs_v1(
         for metric_key in sorted(paired_comparisons):
             base_vals, cand_vals = paired_comparisons[metric_key]
             unit_ids = tuple(f"unit-{i}" for i in range(len(base_vals)))
-            summary: PairedSummaryV1 = paired_bootstrap_v1(
+            summary: Any = paired_bootstrap_v1(
                 PairedBootstrapV1(
                     unit_ids=unit_ids,
                     baseline=tuple(base_vals),
