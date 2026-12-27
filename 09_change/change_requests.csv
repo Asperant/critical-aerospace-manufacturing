@@ -145,3 +145,4 @@ CHG-155,"Define authenticated protected-action initiation handoffs across BFF an
 CHG-156,"Add a versioned authenticated RCA invocation while preserving application invocation v1",C2,CR-2,Asrın,APPROVED,APPROVED,"WP-AI-003,WP-RAG-004,WP-UI-004"
 CHG-157,"Add trusted world-kind and incident operational-context resolution for RCA v2",C3,CR-3,Asrın,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,"WP-AI-003,WP-CORE-001,WP-CORE-004,WP-SIM-004"
 CHG-158,"Approve 40-query bilingual DEV/CAL candidate protocol for BENCH-RAG-001",C2,CR-4,Asrın,APPROVED,APPROVED,"WP-RAG-007,WP-RAG-002"
+CHG-159,"Record Yavuz delegation for DEV/CAL BENCH-RAG-001 execution and query-set finalization",C2,CR-4,Asrın,APPROVED,APPROVED,"WP-RAG-007,WP-RAG-002"
