@@ -36,7 +36,5 @@ def test_gate_requires_integration_when_manually_requested() -> None:
 
     assert "RUN_INTEGRATION" in step["env"]
     assert 'event_name == "workflow_dispatch"' in step["run"]
-    assert 'os.environ.get("RUN_INTEGRATION", "false").lower() == "true"' in step[
-        "run"
-    ]
+    assert 'os.environ.get("RUN_INTEGRATION", "false").lower() == "true"' in step["run"]
     assert 'expected.add("integration")' in step["run"]
