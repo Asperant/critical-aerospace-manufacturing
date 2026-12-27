@@ -18,6 +18,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_integration:
+        description: Run the complete real-service T1 integration tier
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -481,7 +487,9 @@ jobs:
   integration:
     name: t1-integration
     needs: [scope]
-    if: github.event_name != 'pull_request' && needs.scope.outputs.integration == 'true'
+    if: >-
+      (github.event_name != 'pull_request' && needs.scope.outputs.integration == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.run_integration)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -670,14 +678,19 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT_NAME: ${{ github.event_name }}
+          RUN_INTEGRATION: ${{ inputs.run_integration || false }}
         run: |
           python3 - <<'PY'
           import json, os, sys
           needs = json.loads(os.environ["NEEDS"])
           event_name = os.environ["EVENT_NAME"]
           integration_scope = needs["scope"]["outputs"].get("integration") == "true"
+          dispatch_integration = (
+              event_name == "workflow_dispatch"
+              and os.environ.get("RUN_INTEGRATION", "false").lower() == "true"
+          )
           expected = {"scope", "static", "unit", "contract"}
-          if event_name != "pull_request" and integration_scope:
+          if (event_name != "pull_request" and integration_scope) or dispatch_integration:
               expected.add("integration")
           missing = sorted(expected - needs.keys())
           failed = {
