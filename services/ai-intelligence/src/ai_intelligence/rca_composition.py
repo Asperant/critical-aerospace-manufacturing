@@ -210,6 +210,11 @@ def compose_bound_rag_context_source(
     expected_profile_id: str,
     top_k: int = 5,
     candidate_k: int = 20,
+    mode: RetrievalMode = RetrievalMode.HYBRID,
+    fusion: str = "RRF",
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    rrf_k: int = 60,
 ) -> BoundRcaDocumentaryContextSource:
     """Bind an explicitly configured RAG retrieval profile into RCA documentary context."""
     if not collection_name.strip():
@@ -221,13 +226,17 @@ def compose_bound_rag_context_source(
     profile = RetrievalProfile(
         corpus_version_id=corpus.corpus_version_id,
         collection_name=collection_name,
-        mode=RetrievalMode.HYBRID,
+        mode=mode,
         sparse_vocabulary_id=vocabulary.vocabulary_id,
         dense_model_id=encoder.model_id,
         dense_model_version=encoder.model_version,
         dense_dimensions=encoder.dimensions,
         top_k=top_k,
         candidate_k=candidate_k,
+        fusion=fusion,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        rrf_k=rrf_k,
     )
     if profile.profile_id != expected_profile_id:
         raise ValueError(
