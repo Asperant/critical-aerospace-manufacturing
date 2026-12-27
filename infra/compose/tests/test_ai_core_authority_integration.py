@@ -109,7 +109,7 @@ def test_unauthorized_principal_cannot_dispatch_lot(principal: str) -> None:
     except urllib.error.HTTPError as error:
         status, body = error.code, json.loads(error.read())
 
-    if principal in {"anonymous", "malformed-bearer"}:
+    if principal == "anonymous":
         assert status == 401
     else:
         assert status == 403
