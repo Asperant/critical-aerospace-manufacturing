@@ -162,9 +162,9 @@ def simulator_history() -> tuple[str, str]:
 
 
 def simulator_history_core_lifecycle_reader() -> tuple[str, str]:
-    return required(
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_ID"
-    ), required("CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET")
+    return "cap-simulator-history-core-lifecycle-reader", required(
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+    )
 
 
 def automation_policy_reader() -> tuple[str, str]:
