@@ -46,17 +46,6 @@ def issue_ai_token(scope: str | None) -> tuple[int, dict[str, Any]]:
 
 
 def test_ai_identity_cannot_obtain_core_scope_or_dispatch() -> None:
-    requested_status, requested = issue_ai_token(DISPATCH_SCOPE)
-    assert requested_status in {200, 400}
-    assert DISPATCH_SCOPE not in requested.get("scope", "").split()
-    if requested_status == 400:
-        assert "access_token" not in requested
-
-    token_status, token_body = issue_ai_token(None)
-    assert token_status == 200
-    access_token = token_body["access_token"]
-    assert DISPATCH_SCOPE not in token_body.get("scope", "").split()
-
     payload = {
         "command_type": "DispatchLot",
         "command_version": 1,
@@ -70,6 +59,34 @@ def test_ai_identity_cannot_obtain_core_scope_or_dispatch() -> None:
         "operation_id": "DEMO-VISIT-1",
         "resource_id": "DEMO-CNC-01",
     }
+
+    # Exercise the real Core endpoint with no principal as well as the AI
+    # client-credentials principal below. Both are unauthorized protected
+    # action attempts; neither may reach command execution.
+    anonymous = urllib.request.Request(
+        f"{required('CAP_CORE_URL').rstrip('/')}/v1/commands",
+        data=json.dumps(payload).encode(),
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(anonymous, timeout=15) as response:
+            anonymous_status = response.status
+    except urllib.error.HTTPError as error:
+        anonymous_status = error.code
+    assert anonymous_status == 401
+
+    requested_status, requested = issue_ai_token(DISPATCH_SCOPE)
+    assert requested_status in {200, 400}
+    assert DISPATCH_SCOPE not in requested.get("scope", "").split()
+    if requested_status == 400:
+        assert "access_token" not in requested
+
+    token_status, token_body = issue_ai_token(None)
+    assert token_status == 200
+    access_token = token_body["access_token"]
+    assert DISPATCH_SCOPE not in token_body.get("scope", "").split()
+
     request = urllib.request.Request(
         f"{required('CAP_CORE_URL').rstrip('/')}/v1/commands",
         data=json.dumps(payload).encode(),
