@@ -26,6 +26,7 @@ from ai_intelligence.rag.retrieval import (
     RetrievalMode,
     RetrievalProfile,
     SparseVocabulary,
+    summarize_latencies_ms,
 )
 
 
@@ -51,6 +52,7 @@ class RetrievalQuery:
     query_id: str
     text: str
     relevant_chunk_ids: tuple[str, ...]
+    language: str | None = None
 
     def __post_init__(self) -> None:
         if not self.query_id.strip() or not self.text.strip():
@@ -61,6 +63,8 @@ class RetrievalQuery:
             raise AblationError("relevant chunk identities must be sorted and unique")
         if any(not item.strip() for item in self.relevant_chunk_ids):
             raise AblationError("relevant chunk identities must be nonblank")
+        if self.language is not None and not self.language.strip():
+            raise AblationError("language must be nonblank when specified")
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +88,11 @@ class RetrievalQuerySet:
                     "query_id": query.query_id,
                     "text": query.text,
                     "relevant_chunk_ids": list(query.relevant_chunk_ids),
+                    **(
+                        {"language": query.language}
+                        if query.language is not None
+                        else {}
+                    ),
                 }
                 for query in self.queries
             ],
@@ -193,6 +202,7 @@ def run_retrieval_ablation(
     retriever: PolicyBoundRetriever,
     eligibility: RetrievalEligibilityPolicy,
     source_revision: str,
+    include_latency: bool = False,
 ) -> dict[str, Any]:
     """Run enabled arms against one reviewed query set and exact corpus.
 
@@ -231,6 +241,8 @@ def run_retrieval_ablation(
     profile_ids = _profile_ids(bindings)
     for arm in plan.arms:
         arm_metrics: list[QueryMetrics] = []
+        arm_latencies_ms: list[float] = []
+        lang_metrics: dict[str, list[QueryMetrics]] = {}
         ranked_by_query: list[dict[str, Any]] = []
         if arm.availability is ArmAvailability.WAITING_DECISION:
             per_arm[arm.arm_id.value] = {
@@ -241,6 +253,7 @@ def run_retrieval_ablation(
             continue
         binding = bindings.get(arm.arm_id)
         for query in query_set.queries:
+            elapsed_ms: float | None = None
             if arm.arm_id is AblationArmId.NO_RETRIEVAL:
                 ranked: tuple[str, ...] = ()
             else:
@@ -252,6 +265,8 @@ def run_retrieval_ablation(
                     encoder=binding.encoder,
                     policy=eligibility,
                 )
+                elapsed_ms = result.elapsed_ms
+                arm_latencies_ms.append(elapsed_ms)
                 ranked = tuple(
                     str(hit.payload["chunk_id"])
                     for hit in result.hits
@@ -259,17 +274,22 @@ def run_retrieval_ablation(
                 )
             measured = _metrics(ranked, frozenset(query.relevant_chunk_ids), plan.top_k)
             arm_metrics.append(measured)
-            ranked_by_query.append(
-                {
-                    "query_id": query.query_id,
-                    "ranked_chunk_ids": list(ranked),
-                    "recall_at_k": measured.recall_at_k,
-                    "reciprocal_rank_at_k": measured.reciprocal_rank_at_k,
-                    "ndcg_at_k": measured.ndcg_at_k,
-                }
-            )
+            if query.language is not None:
+                lang_metrics.setdefault(query.language, []).append(measured)
+            query_entry: dict[str, Any] = {
+                "query_id": query.query_id,
+                "ranked_chunk_ids": list(ranked),
+                "recall_at_k": measured.recall_at_k,
+                "reciprocal_rank_at_k": measured.reciprocal_rank_at_k,
+                "ndcg_at_k": measured.ndcg_at_k,
+            }
+            if query.language is not None:
+                query_entry["language"] = query.language
+            if include_latency and elapsed_ms is not None:
+                query_entry["elapsed_ms"] = elapsed_ms
+            ranked_by_query.append(query_entry)
         count = len(arm_metrics)
-        per_arm[arm.arm_id.value] = {
+        arm_payload: dict[str, Any] = {
             "status": "EXECUTED",
             "profile_id": profile_ids.get(arm.arm_id.value),
             "query_count": count,
@@ -278,6 +298,19 @@ def run_retrieval_ablation(
             "ndcg_at_k": sum(item.ndcg_at_k for item in arm_metrics) / count,
             "queries": ranked_by_query,
         }
+        if include_latency and arm_latencies_ms:
+            arm_payload["latency_ms"] = summarize_latencies_ms(arm_latencies_ms)
+        if lang_metrics:
+            arm_payload["by_language"] = {
+                lang: {
+                    "query_count": len(items),
+                    "recall_at_k": sum(i.recall_at_k for i in items) / len(items),
+                    "mrr_at_k": sum(i.reciprocal_rank_at_k for i in items) / len(items),
+                    "ndcg_at_k": sum(i.ndcg_at_k for i in items) / len(items),
+                }
+                for lang, items in sorted(lang_metrics.items())
+            }
+        per_arm[arm.arm_id.value] = arm_payload
 
     payload: dict[str, Any] = {
         "schema": "retrieval-ablation-run/v1",
