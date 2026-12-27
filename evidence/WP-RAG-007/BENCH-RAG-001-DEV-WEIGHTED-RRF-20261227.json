@@ -1,0 +1,162 @@
+{
+  "benchmark_id": "BENCH-RAG-001",
+  "partition": "DEVELOPMENT",
+  "scope": "DEV-only tuning verification (CALIBRATION untouched; FINAL_TEST sealed)",
+  "source_revision": "8d43c6a1d417aa2e55fb8ec65093631ec6379d5e",
+  "measured_at_utc": "2026-12-27T13:00:41.088475+00:00",
+  "corpus_version_id": "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3",
+  "collection_name": "rag-9ffc81ddb6a8892d45868a48",
+  "query_set_id": "rqs_df2aaf54b5de3fbf130936377375a7a2fdf98a30e1ca1b87f2e35f42eacc61bf",
+  "query_set_sha256": "df2aaf54b5de3fbf130936377375a7a2fdf98a30e1ca1b87f2e35f42eacc61bf",
+  "proposed_config": {
+    "fusion": "WEIGHTED_RRF",
+    "dense_weight": 0.85,
+    "sparse_weight": 0.15,
+    "rrf_k": 60,
+    "candidate_k": 40,
+    "top_k": 5,
+    "profile_id": "rp_977ab3423c9dc0986452382164e142042e970256b2b94302184efa7574f2ec07"
+  },
+  "latency_boundary": "end_to_end_retrieval_excl_llm (includes vocabulary.encode, BgeM3DenseEncoder.embed, and Qdrant query)",
+  "arms": {
+    "RAG-B0": {
+      "status": "EXECUTED",
+      "profile_id": null,
+      "query_count": 20,
+      "recall_at_k": 0.0,
+      "mrr_at_k": 0.0,
+      "ndcg_at_k": 0.0,
+      "by_language": {
+        "en": {
+          "query_count": 10,
+          "recall_at_k": 0.0,
+          "mrr_at_k": 0.0,
+          "ndcg_at_k": 0.0
+        },
+        "tr": {
+          "query_count": 10,
+          "recall_at_k": 0.0,
+          "mrr_at_k": 0.0,
+          "ndcg_at_k": 0.0
+        }
+      },
+      "latency_ms": null
+    },
+    "RAG-B1": {
+      "status": "EXECUTED",
+      "profile_id": "rp_b77f229853bd5368e83b898a5098b3a591b9721b122f17067669971351d8c681",
+      "query_count": 20,
+      "recall_at_k": 0.4125,
+      "mrr_at_k": 0.5041666666666667,
+      "ndcg_at_k": 0.3927029279421305,
+      "by_language": {
+        "en": {
+          "query_count": 10,
+          "recall_at_k": 0.5166666666666667,
+          "mrr_at_k": 0.5583333333333333,
+          "ndcg_at_k": 0.4674985345778911
+        },
+        "tr": {
+          "query_count": 10,
+          "recall_at_k": 0.3083333333333333,
+          "mrr_at_k": 0.45,
+          "ndcg_at_k": 0.31790732130636995
+        }
+      },
+      "latency_ms": {
+        "count": 20.0,
+        "min_ms": 0.025818124413490295,
+        "p50_ms": 2.264738082885742,
+        "p95_ms": 4.041213449090719,
+        "max_ms": 4.082901403307915
+      }
+    },
+    "RAG-B2": {
+      "status": "EXECUTED",
+      "profile_id": "rp_d243ed058337b7e65034850869720225648276f3e8edcd277c394dfff1a8a72b",
+      "query_count": 20,
+      "recall_at_k": 0.8166666666666668,
+      "mrr_at_k": 0.8724999999999999,
+      "ndcg_at_k": 0.7814778173002142,
+      "by_language": {
+        "en": {
+          "query_count": 10,
+          "recall_at_k": 0.8333333333333334,
+          "mrr_at_k": 0.95,
+          "ndcg_at_k": 0.839257630274368
+        },
+        "tr": {
+          "query_count": 10,
+          "recall_at_k": 0.8,
+          "mrr_at_k": 0.795,
+          "ndcg_at_k": 0.7236980043260607
+        }
+      },
+      "latency_ms": {
+        "count": 20.0,
+        "min_ms": 143.7519621104002,
+        "p50_ms": 167.74445306509733,
+        "p95_ms": 181.4676811452955,
+        "max_ms": 185.49699382856488
+      }
+    },
+    "RAG-B3": {
+      "status": "EXECUTED",
+      "profile_id": "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da",
+      "query_count": 20,
+      "recall_at_k": 0.7333333333333333,
+      "mrr_at_k": 0.8,
+      "ndcg_at_k": 0.6769791537493198,
+      "by_language": {
+        "en": {
+          "query_count": 10,
+          "recall_at_k": 0.75,
+          "mrr_at_k": 0.85,
+          "ndcg_at_k": 0.7047715581028376
+        },
+        "tr": {
+          "query_count": 10,
+          "recall_at_k": 0.7166666666666666,
+          "mrr_at_k": 0.75,
+          "ndcg_at_k": 0.649186749395802
+        }
+      },
+      "latency_ms": {
+        "count": 20.0,
+        "min_ms": 148.62781297415495,
+        "p50_ms": 168.6683890875429,
+        "p95_ms": 187.75038202293217,
+        "max_ms": 197.48597033321857
+      }
+    },
+    "RAG-PROPOSED": {
+      "status": "EXECUTED",
+      "profile_id": "rp_977ab3423c9dc0986452382164e142042e970256b2b94302184efa7574f2ec07",
+      "query_count": 20,
+      "recall_at_k": 0.8041666666666668,
+      "mrr_at_k": 0.8641666666666665,
+      "ndcg_at_k": 0.7639693346208515,
+      "by_language": {
+        "en": {
+          "query_count": 10,
+          "recall_at_k": 0.8083333333333333,
+          "mrr_at_k": 0.95,
+          "ndcg_at_k": 0.8173336402727884
+        },
+        "tr": {
+          "query_count": 10,
+          "recall_at_k": 0.8,
+          "mrr_at_k": 0.7783333333333333,
+          "ndcg_at_k": 0.7106050289689149
+        }
+      },
+      "latency_ms": {
+        "count": 20.0,
+        "min_ms": 146.60495426505804,
+        "p50_ms": 169.42591103725135,
+        "p95_ms": 194.77032974828035,
+        "max_ms": 195.5133592709899
+      }
+    }
+  }
+}
