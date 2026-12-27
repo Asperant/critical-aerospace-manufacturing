@@ -100,18 +100,22 @@ def request_json(
     token: str,
     assertion: str,
     body: dict[str, Any] | None = None,
+    correlation_id: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "X-Cap-Actor-Context": assertion,
+        "traceparent": TRACEPARENT,
+        "Content-Type": "application/json",
+    }
+    if correlation_id is not None:
+        headers["X-Correlation-ID"] = correlation_id
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(
         url,
         data=data,
         method=method,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "X-Cap-Actor-Context": assertion,
-            "traceparent": TRACEPARENT,
-            "Content-Type": "application/json",
-        },
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
@@ -173,19 +177,21 @@ def test_agent_run_read_is_bound_to_real_actor_world_run_and_branch() -> None:
     assert created["agent_run_id"] == agent_run_id
     assert created["state"] == "COMPLETED"
 
-    query = urllib.parse.urlencode(context)
+    read_context = {key: context[key] for key in ("world_id", "run_id", "branch_id")}
+    query = urllib.parse.urlencode(read_context)
     read_url = f"{ai_url}/v1/agent-runs/{agent_run_id}?{query}"
     status, readback = request_json(
         read_url,
         method="GET",
         token=read_token["access_token"],
         assertion=assertion,
+        correlation_id=context["correlation_id"],
     )
     assert status == 200
     assert readback["agent_run_id"] == agent_run_id
 
     for field in ("world_id", "run_id", "branch_id"):
-        wrong_context = {**context, field: f"OTHER-{uuid4()}"}
+        wrong_context = {**read_context, field: f"OTHER-{uuid4()}"}
         wrong_url = (
             f"{ai_url}/v1/agent-runs/{agent_run_id}?"
             f"{urllib.parse.urlencode(wrong_context)}"
@@ -195,6 +201,7 @@ def test_agent_run_read_is_bound_to_real_actor_world_run_and_branch() -> None:
             method="GET",
             token=read_token["access_token"],
             assertion=assertion,
+            correlation_id=context["correlation_id"],
         )
         assert status == 403, field
         assert denied["code"] == "AUTHORIZATION_DENIED", field
