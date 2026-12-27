@@ -70,7 +70,9 @@ def test_ai_identity_cannot_obtain_core_scope() -> None:
 
 
 @pytest.mark.parametrize(
-    "principal", ["anonymous", "ai-client"], ids=["anonymous", "ai-client"]
+    "principal",
+    ["anonymous", "malformed-bearer", "ai-client"],
+    ids=["anonymous", "malformed-bearer", "ai-client"],
 )
 def test_unauthorized_principal_cannot_dispatch_lot(principal: str) -> None:
     """Each row is one protected attempt against the real Core endpoint."""
@@ -80,6 +82,8 @@ def test_unauthorized_principal_cannot_dispatch_lot(principal: str) -> None:
         assert token_status == 200
         assert DISPATCH_SCOPE not in token_body.get("scope", "").split()
         headers["Authorization"] = f"Bearer {token_body['access_token']}"
+    elif principal == "malformed-bearer":
+        headers["Authorization"] = "Bearer not-a-jwt"
 
     request = urllib.request.Request(
         f"{required('CAP_CORE_URL').rstrip('/')}/v1/commands",
@@ -93,7 +97,7 @@ def test_unauthorized_principal_cannot_dispatch_lot(principal: str) -> None:
     except urllib.error.HTTPError as error:
         status, body = error.code, json.loads(error.read())
 
-    if principal == "anonymous":
+    if principal in {"anonymous", "malformed-bearer"}:
         assert status == 401
     else:
         assert status == 403
