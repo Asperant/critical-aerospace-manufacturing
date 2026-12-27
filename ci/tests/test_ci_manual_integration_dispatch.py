@@ -47,7 +47,7 @@ def test_manual_opt_in_fails_the_gate_if_integration_was_skipped() -> None:
     gate = WORKFLOW["jobs"]["gate"]
     step: dict[str, Any] = next(item for item in gate["steps"] if "run" in item)
     script = step["run"].split("python3 - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
-    needs = {
+    needs: dict[str, Any] = {
         name: {"result": "success", "outputs": {}}
         for name in ("scope", "static", "unit", "contract")
     }
