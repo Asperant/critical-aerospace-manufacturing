@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import urllib.error
@@ -14,6 +15,7 @@ import pytest
 pytestmark = pytest.mark.integration
 
 DISPATCH_SCOPE = "core:lot:dispatch"
+AI_TWIN_SCOPE = "twin:scheduling-snapshot:read"
 
 
 def required(name: str) -> str:
@@ -61,6 +63,16 @@ def dispatch_payload() -> dict[str, Any]:
     }
 
 
+def token_claims(token: str) -> dict[str, Any]:
+    """Read public JWT claims to prove the negative test uses the wrong audience."""
+    segments = token.split(".")
+    assert len(segments) == 3
+    payload = segments[1] + "=" * (-len(segments[1]) % 4)
+    claims = json.loads(base64.urlsafe_b64decode(payload))
+    assert isinstance(claims, dict)
+    return claims
+
+
 def test_ai_identity_cannot_obtain_core_scope() -> None:
     requested_status, requested = issue_ai_token(DISPATCH_SCOPE)
     assert requested_status in {200, 400}
@@ -102,3 +114,34 @@ def test_unauthorized_principal_cannot_dispatch_lot(principal: str) -> None:
     else:
         assert status == 403
         assert body == {"detail": "Core authorization denied"}
+
+
+def test_wrong_audience_service_cannot_dispatch_lot() -> None:
+    """A valid AI-to-Twin identity is rejected by the real Core boundary."""
+    token_status, token_body = issue_ai_token(AI_TWIN_SCOPE)
+    assert token_status == 200
+    claims = token_claims(token_body["access_token"])
+    audiences = claims.get("aud", [])
+    if isinstance(audiences, str):
+        audiences = [audiences]
+    assert "digital-twin-service" in audiences
+    assert "manufacturing-core" not in audiences
+    assert AI_TWIN_SCOPE in token_body.get("scope", "").split()
+
+    request = urllib.request.Request(
+        f"{required('CAP_CORE_URL').rstrip('/')}/v1/commands",
+        data=json.dumps(dispatch_payload()).encode(),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token_body['access_token']}",
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            status, body = response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        status, body = error.code, json.loads(error.read())
+
+    assert status == 403
+    assert body == {"detail": "Core authorization denied"}
