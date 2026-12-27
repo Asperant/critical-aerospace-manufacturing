@@ -666,3 +666,35 @@ def test_compose_bound_rag_context_source_binds_exact_profile() -> None:
     assert source.profile.corpus_version_id == corpus.corpus_version_id
     assert source.profile.collection_name == coll
     assert source.profile.profile_id == expected_profile_id
+
+    weighted_expected_id = RetrievalProfile(
+        corpus_version_id=corpus.corpus_version_id,
+        collection_name=coll,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=5,
+        candidate_k=20,
+        fusion="WEIGHTED_RRF",
+        dense_weight=0.95,
+        sparse_weight=0.05,
+    ).profile_id
+    weighted_source = compose_bound_rag_context_source(
+        qdrant_client=object(),
+        corpus=corpus,
+        canonical_chunks=chunks,
+        vocabulary=vocab,
+        encoder=encoder,
+        collection_name=coll,
+        expected_corpus_version_id=corpus.corpus_version_id,
+        expected_profile_id=weighted_expected_id,
+        fusion="WEIGHTED_RRF",
+        dense_weight=0.95,
+        sparse_weight=0.05,
+    )
+    assert weighted_source.profile.profile_id == weighted_expected_id
+    assert weighted_source.profile.fusion == "WEIGHTED_RRF"
+    assert weighted_source.profile.dense_weight == 0.95
+    assert weighted_source.profile.sparse_weight == 0.05
