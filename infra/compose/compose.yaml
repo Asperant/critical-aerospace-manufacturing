@@ -755,7 +755,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-seed.env
         required: false
@@ -814,7 +819,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-api.env
         required: false
@@ -913,7 +923,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-core.env
         required: false
@@ -1019,7 +1034,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-twin-api.env
         required: false
