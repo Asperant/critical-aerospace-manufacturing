@@ -15,12 +15,14 @@ from ai_intelligence.predictive import (
     M1RiskPredictor,
     M1Target,
     M1TargetKind,
+    M1TrainingError,
     ModelPackageError,
     Partition,
     SplitManifest,
     ThresholdOperator,
     ThresholdRule,
     build_m1_model_package,
+    calibrate_on_cal,
     calibrate_on_validation,
     compare_baselines,
     evaluate_on_partition,
@@ -137,6 +139,38 @@ def test_point_in_time_features_reject_future_and_oracle_inputs() -> None:
             operational_exposure=1.0,
             exposure_unit="fixture-time-unit",
         )
+
+
+def test_v2_calibration_fits_only_cal_and_keeps_validation_separate() -> None:
+    original = _dataset()
+    rows = list(original.examples)
+    rows.extend(
+        [
+            _example("new-validation-0", Partition.VALIDATION, 0.15, False),
+            _example("new-validation-1", Partition.VALIDATION, 0.85, True),
+        ]
+    )
+    assignments = dict(original.split_manifest.assignments)
+    for group, partition in tuple(assignments.items()):
+        if partition is Partition.VALIDATION:
+            assignments[group] = Partition.CAL
+    assignments["group-new-validation-0"] = Partition.VALIDATION
+    assignments["group-new-validation-1"] = Partition.VALIDATION
+    dataset = replace(
+        original,
+        split_manifest=SplitManifest.build("fixture-split-v2", "2", assignments),
+        examples=tuple(rows),
+    )
+    estimator = fit_historical_prior(dataset, TARGET)
+    calibrated = calibrate_on_cal(estimator, dataset, "calibration-v2")
+    assert calibrated.calibrator is not None
+    assert calibrated.calibrator.fit_partition == "CAL"
+    assert (
+        calibrated.calibrator.calibration_protocol_version == "disjoint-calibration-v2"
+    )
+    assert calibrated.calibrator.calibration_group_count == 4
+    with pytest.raises(M1TrainingError, match="requires calibrate_on_cal"):
+        calibrate_on_validation(estimator, dataset, "wrong-validation-calibration")
 
 
 def test_censored_labels_are_not_converted_to_negative_and_events_must_be_future() -> (

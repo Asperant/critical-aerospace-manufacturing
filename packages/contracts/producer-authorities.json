@@ -3,8 +3,10 @@
   "producers": [
     {
       "producer": "manufacturing-core",
-      "semantic_owner": "Asrın Dündar",
-      "source_roots": ["services/manufacturing-core/contracts/"],
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "source_roots": [
+        "services/manufacturing-core/contracts/"
+      ],
       "contracts": [
         {
           "family": "core.order-query",
@@ -15,6 +17,11 @@
           "family": "core.scheduling-facts",
           "contract_type": "QUERY",
           "authority_level": "Core domain read; no command, approval or execution authority"
+        },
+        {
+          "family": "core.event-history",
+          "contract_type": "QUERY",
+          "authority_level": "Core retained event read for rebuildable projections; no database or mutation authority"
         },
         {
           "family": "core.simulator-identity-snapshot",
@@ -57,6 +64,21 @@
           "authority_level": "Core canonical dispatch-authorization fact; Simulator remains physical execution authority"
         },
         {
+          "family": "core.simulator-history-facts",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Core lifecycle and committed DispatchLot correspondence; Simulator run/branch context is echoed only, with no Core mutation, approval, Oracle, operation identity or Simulator-local revision authority"
+        },
+        {
+          "family": "core.quality-excursion",
+          "contract_type": "COMMAND",
+          "authority_level": "Authenticated producer write; Core canonical quality record and association persistence only; no excursion detection, protected action, approval or physical execution authority"
+        },
+        {
+          "family": "core.rca-operational-context",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Core persisted incident-to-component/lot/order associations and exact source identity/revisions; no excursion detection, target inference, or manufacturing mutation"
+        },
+        {
           "family": "core.operational-command",
           "contract_type": "COMMAND",
           "authority_level": "Core accepts intent and owns canonical state mutation; Automation owns workflow orchestration and effect verification"
@@ -80,9 +102,26 @@
     },
     {
       "producer": "ai-intelligence",
-      "semantic_owner": "Asrın Dündar",
-      "source_roots": ["services/ai-intelligence/contracts/"],
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "source_roots": [
+        "services/ai-intelligence/contracts/"
+      ],
       "contracts": [
+        {
+          "family": "ai.application-invocation",
+          "contract_type": "QUERY",
+          "authority_level": "Authenticated bounded deterministic triage only; READ/SIMULATE/PROPOSE boundary, with no approval, canonical mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.rca-invocation",
+          "contract_type": "QUERY",
+          "authority_level": "Authenticated RCA invocation with server-resolved evidence only; READ/SIMULATE/PROPOSE boundary, with no approval, canonical mutation or protected-action execution authority"
+        },
+        {
+          "family": "ai.application-error",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Safe error codes only; no credentials, provider details, canonical mutation or protected-action execution authority"
+        },
         {
           "family": "ai.tool-interface",
           "contract_type": "QUERY",
@@ -113,7 +152,9 @@
     {
       "producer": "scheduler-service",
       "semantic_owner": "Batuhan Kaya",
-      "source_roots": ["services/scheduler-service/contracts/"],
+      "source_roots": [
+        "services/scheduler-service/contracts/"
+      ],
       "contracts": [
         {
           "family": "scheduler.recovery-plan",
@@ -130,7 +171,9 @@
     {
       "producer": "automation-service",
       "semantic_owner": "Batuhan Kaya",
-      "source_roots": ["services/automation/contracts/"],
+      "source_roots": [
+        "services/automation/contracts/"
+      ],
       "contracts": [
         {
           "family": "automation.outcome",
@@ -138,16 +181,33 @@
           "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry"
         },
         {
+          "family": "automation.workflow-state",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Automation workflow observation only; not Core canonical state, an approval, a verified effect of its own, or authority to execute, approve or retry"
+        },
+        {
           "family": "automation.schedule-activation-approval-request",
           "contract_type": "ARTIFACT",
           "authority_level": "Approval request only; not a decision, active schedule or execution authority"
+        },
+        {
+          "family": "automation.workflow-history",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Automation workflow audit projection only; not Core canonical state, an approval, or authority to execute, approve or retry"
+        },
+        {
+          "family": "automation.branch-workflow-history",
+          "contract_type": "SNAPSHOT",
+          "authority_level": "Automation workflow audit projection only; not Core canonical state, an approval, or authority to execute, approve or retry"
         }
       ]
     },
     {
       "producer": "manufacturing-simulator",
       "semantic_owner": "Batuhan Kaya",
-      "source_roots": ["services/manufacturing-simulator/contracts/"],
+      "source_roots": [
+        "services/manufacturing-simulator/contracts/"
+      ],
       "contracts": [
         {
           "family": "simulator.decision-request",
@@ -173,13 +233,20 @@
           "family": "simulator.operational-history-export",
           "contract_type": "ARTIFACT",
           "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority"
+        },
+        {
+          "family": "simulator.world-context",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only Simulator creation-time world classification; never inferred from branch names or caller fields, and REPLAY never inherits PRIMARY authority"
         }
       ]
     },
     {
       "producer": "vision-service",
-      "semantic_owner": "Selman Özdemir",
-      "source_roots": ["services/vision-service/contracts/"],
+      "semantic_owner": "Selman \u00d6zdemir",
+      "source_roots": [
+        "services/vision-service/contracts/"
+      ],
       "contracts": [
         {
           "family": "vision.inspection-observation",
@@ -195,6 +262,64 @@
           "family": "vision.defect-cluster",
           "contract_type": "EVENT",
           "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority"
+        },
+        {
+          "family": "vision.inspection-observation-query",
+          "contract_type": "QUERY",
+          "authority_level": "READ_ONLY immutable Vision perception evidence; no image bytes, Oracle, Core mutation, disposition or label authority"
+        }
+      ]
+    },
+    {
+      "producer": "hitl-approval-service",
+      "semantic_owner": "Asr\u0131n D\u00fcndar",
+      "source_roots": [
+        "packages/approval-audit/contracts/"
+      ],
+      "contracts": [
+        {
+          "family": "hitl.approval-request",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Automation request only; no approval or execution authority"
+        },
+        {
+          "family": "hitl.approval-decision",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Authenticated human decision; no command or execution authority"
+        },
+        {
+          "family": "hitl.approval-decision-command",
+          "contract_type": "COMMAND",
+          "authority_level": "Authenticated human approval input; no command execution or manufacturing mutation authority"
+        },
+        {
+          "family": "hitl.approval-requests",
+          "contract_type": "QUERY",
+          "authority_level": "Authenticated participant-scoped approval listing; no approval or execution authority"
+        },
+        {
+          "family": "hitl.approval-verification",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only verified human quorum; not consumption or command execution"
+        },
+        {
+          "family": "hitl.schedule-approval-decision-query",
+          "contract_type": "QUERY",
+          "authority_level": "Read-only exact-bound L3 approval facts for Core schedule activation; no mutation, consumption or protected action authority"
+        }
+      ]
+    },
+    {
+      "producer": "operations-bff",
+      "semantic_owner": "Yavuz G\u00fcm\u00fc\u015f",
+      "source_roots": [
+        "services/operations-bff/contracts/"
+      ],
+      "contracts": [
+        {
+          "family": "security.actor-context",
+          "contract_type": "ARTIFACT",
+          "authority_level": "Delegated human identity only; no approval or execution authority"
         }
       ]
     }

@@ -374,3 +374,71 @@ def _document_with_checkpoint(
         ),
         captured_at=datetime(2026, 12, 17, tzinfo=UTC),
     )
+
+
+def test_capture_core_facility_bindings_respects_explicit_exclude_lot_ids() -> None:
+    seen_params: list[tuple[Any, ...]] = []
+
+    class FilteredStore(_Store):
+        def execute(self, query: str, params: tuple[Any, ...] = ()) -> _Result:
+            seen_params.append(params)
+            if "WHERE NOT (l.id = ANY(%s))" in query:
+                assert "h.status='ACTIVE'" in query
+                assert params == (["SIM-HISTORY-LOT-001"],)
+                return _Result(
+                    [
+                        {
+                            "lot_id": "L1",
+                            "core_revision": "lot-r1",
+                            "order_id": "O1",
+                            "order_revision": "order-r1",
+                            "route_id": "R1",
+                            "active_hold_ids": [],
+                        }
+                    ]
+                )
+            if (
+                "AND NOT (l.id = ANY(%s))" in query
+                and "core.manufacturing_route" in query
+            ):
+                return _Result(
+                    [
+                        {
+                            "route_id": "R1",
+                            "route_revision": "R1-r1",
+                            "visit_id": "V1",
+                            "visit_revision": "visit-r1",
+                            "position": 0,
+                            "operation_class_id": "MILL",
+                            "equipment_id": "M1",
+                        }
+                    ]
+                )
+            if "AND NOT (l.id = ANY(%s))" in query and "core.equipment" in query:
+                return _Result(
+                    [{"equipment_id": "M1", "core_revision": "equipment-r1"}]
+                )
+            if "WHERE NOT (c.lot_id = ANY(%s))" in query:
+                return _Result([])
+            return super().execute(query, params)
+
+    bindings = capture_core_facility_bindings_v1(
+        FilteredStore(),
+        world_id="WORLD-1",
+        simulation_run_id="RUN-1",
+        branch_id="PRIMARY",
+        exclude_lot_ids=("SIM-HISTORY-LOT-001",),
+    )
+    assert [lot.lot_id for lot in bindings.lots] == ["L1"]
+    assert all(p == (["SIM-HISTORY-LOT-001"],) for p in seen_params)
+
+
+def test_capture_core_facility_bindings_rejects_blank_excluded_lot_id() -> None:
+    with pytest.raises(PhysicalStateStoreError, match="CORE_BINDING_FILTER_INVALID"):
+        capture_core_facility_bindings_v1(
+            _Store(),
+            world_id="WORLD-1",
+            simulation_run_id="RUN-1",
+            branch_id="PRIMARY",
+            exclude_lot_ids=(" ",),
+        )

@@ -1,0 +1,14 @@
+{
+  "schema_version": "approval-requests-page.v1",
+  "actor_id": "fixture-human",
+  "scope": {
+    "world_id": "synthetic-world",
+    "run_id": "synthetic-run",
+    "branch_id": "main"
+  },
+  "status_filter": "ALL",
+  "items": [],
+  "page": {"limit": 25, "next_cursor": null},
+  "generated_at": "2026-12-21T12:00:00Z",
+  "correlation_id": "synthetic-correlation"
+}

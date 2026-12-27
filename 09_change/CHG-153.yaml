@@ -1,0 +1,32 @@
+CHG-153:
+  title: Add Core-owned InspectionRequested outbox producer and relay routing for Vision inspection.requested.v1
+  trigger: Agent 3 reports that no runtime producer emits Vision Service inspection.requested.v1 inputs bound to canonical manufacturing identities.
+  reason: Provide CoreInspectionRequestProducer in manufacturing_core to validate canonical Lot, SerializedComponent, RouteVisit, hold state, and cap.artifact-ref/v1 non-Oracle artifact bindings and emit durable InspectionRequested events into core.outbox, plus opt-in relay subject routing and a canonical demo-runtime producer CLI.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 02
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-CORE-005
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by Project Lead External Dependency Resolution Phase II Section 4 dated 2026-12-23; development reviews remain advisory under CHG-018.
+  conditions:
+    - Emit InspectionRequested only from verified Core entities (Lot, SerializedComponent, RouteVisit, no active material hold) and non-Oracle cap.artifact-ref/v1 references bound to world, simulation_run_id, and branch_id.
+    - Keep idempotent delivery via deterministic UUID5 outbox identity and fail closed on conflicting inspection payloads.
+    - Route InspectionRequested in cap_demo_runtime.relay onto CAP_VISION_REQUESTS / inspection.requested.v1 only when CAP_ENABLE_INSPECTION_RELAY=1 so existing Compose NATS ACLs remain backward compatible until Agent 3 updates compose.yaml.
+  affected_requirements: [FR-VIS-001, FR-CORE-005, FR-EVT-003]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-EVT-OUTBOX, ARCH-VIS-INGEST]
+  affected_contracts:
+    - id: core.event-history.v1
+      compatibility: ADDITIVE_CORE_OUTBOX_EVENT_TYPE
+    - id: vision.inspection-observation.v1
+      compatibility: DOWNSTREAM_CONSUMER_INPUT_PRODUCER_ADDED
+  affected_work_packages: [WP-CORE-005, WP-VIS-001]
+  security_authority_impact: Validates canonical Core identity/revision/hold state and rejects ORACLE artifacts; adds no unauthenticated mutation or competing truth source.
+  required_verification:
+    - Unit tests confirming InspectionRequested outbox creation, idempotency, held-lot/Oracle/revision-mismatch refusal, Vision parse_request + decode_image compatibility, and relay routing.
+    - Strict Core pyright, ruff, and architecture-boundary checks pass.
+  limitations: Live NATS CAP_VISION_REQUESTS stream ACL wiring in infra/compose/compose.yaml remains handed off to Agent 3.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from cap_demo_runtime.service_auth import (
     CORE_AUDIENCE,
+    CORE_EVENT_HISTORY_READ_SCOPE,
     CORE_SCHEDULING_FACTS_READ_SCOPE,
     DISPATCH_LOT_CLIENT_ID,
     DISPATCH_LOT_SCOPE,
@@ -15,6 +16,7 @@ from cap_demo_runtime.service_auth import (
     SIMULATOR_HISTORY_CLIENT_ID,
     SIMULATOR_IDENTITY_READ_SCOPE,
     ServiceAuthConfigError,
+    TwinCoreEventHistoryCredentials,
     TwinCoreFacilityQueryCredentials,
     TwinCoreSchedulingFactsCredentials,
     authenticate_service,
@@ -22,6 +24,7 @@ from cap_demo_runtime.service_auth import (
     core_service_verifier,
     simulator_identity_core_credentials,
     twin_core_credentials,
+    twin_core_event_history_credentials,
     twin_core_scheduling_facts_credentials,
 )
 from cap_service_auth import ServiceAuthError
@@ -38,6 +41,10 @@ TWIN_ENV = {
     "CAP_CORE_CLIENT_ID": "cap-twin",
     "CAP_CORE_CLIENT_SCOPE": FACILITY_STATE_READ_SCOPE,
     "CAP_CORE_CLIENT_SECRET": "x",
+}
+TWIN_EVENT_HISTORY_ENV = {
+    **TWIN_ENV,
+    "CAP_CORE_EVENT_HISTORY_SCOPE": CORE_EVENT_HISTORY_READ_SCOPE,
 }
 AUTOMATION_ENV = {
     "CAP_AUTOMATION_CORE_TOKEN_URL": KEYCLOAK_TOKEN_URL,
@@ -56,6 +63,7 @@ SIMULATOR_IDENTITY_ENV = {
 def test_factories_build_from_the_stack_environment() -> None:
     assert core_service_verifier(CORE_ENV) is not None
     assert twin_core_credentials(TWIN_ENV) is not None
+    assert twin_core_event_history_credentials(TWIN_EVENT_HISTORY_ENV) is not None
     assert automation_dispatch_core_credentials(AUTOMATION_ENV) is not None
     assert simulator_identity_core_credentials(SIMULATOR_IDENTITY_ENV) is not None
 
@@ -112,6 +120,53 @@ def test_twin_scheduling_facts_credentials_request_only_the_separate_grant(
         ServiceAuthConfigError, match="SCHEDULING_FACTS_BINDING_REJECTED"
     ):
         adapter.access_token(audience=CORE_AUDIENCE, scope=FACILITY_STATE_READ_SCOPE)
+
+
+def test_twin_event_history_credentials_request_only_the_rebuild_grant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import cap_demo_runtime.service_auth as service_auth
+
+    captured = {}
+
+    class Provider:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def token(self):
+            return "event-history-token"
+
+    monkeypatch.setattr(service_auth, "ClientCredentialsProvider", Provider)
+    adapter = twin_core_event_history_credentials(TWIN_EVENT_HISTORY_ENV)
+    assert isinstance(adapter, TwinCoreEventHistoryCredentials)
+    assert captured["client_id"] == "cap-twin"
+    assert captured["token_url"] == KEYCLOAK_TOKEN_URL
+    assert captured["scopes"] == frozenset({CORE_EVENT_HISTORY_READ_SCOPE})
+    assert (
+        adapter.access_token(
+            audience=CORE_AUDIENCE, scope=CORE_EVENT_HISTORY_READ_SCOPE
+        )
+        == "event-history-token"
+    )
+    with pytest.raises(
+        ServiceAuthConfigError, match="CORE_EVENT_HISTORY_BINDING_REJECTED"
+    ):
+        adapter.access_token(
+            audience=CORE_AUDIENCE, scope=CORE_SCHEDULING_FACTS_READ_SCOPE
+        )
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("CAP_CORE_CLIENT_ID", "cap-ai-intelligence"),
+        ("CAP_CORE_EVENT_HISTORY_SCOPE", "core:lot:dispatch"),
+        ("CAP_CORE_TOKEN_URL", "http://attacker/token"),
+    ],
+)
+def test_twin_event_history_factory_fails_closed_on_broad_bindings(name, value):
+    with pytest.raises(ServiceAuthConfigError):
+        twin_core_event_history_credentials({**TWIN_EVENT_HISTORY_ENV, name: value})
 
 
 @pytest.mark.parametrize("name", sorted(CORE_ENV))

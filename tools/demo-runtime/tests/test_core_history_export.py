@@ -261,3 +261,55 @@ def test_component_history_fails_if_core_identity_revisions_change_between_queri
             branch_id="PRIMARY",
             source=CoreQuery(change_after_first=True),
         )
+
+
+def test_component_history_marks_runs_and_bundle_bound_when_all_events_match_core() -> (
+    None
+):
+    seed_set = SeedSet("operational-development", "1.0.0", (7, 19, 43, 101))
+    bundle = export_core_bound_component_history(
+        seed_set,
+        core_order_id="TEST-ORDER-1",
+        world_id="TEST-WORLD",
+        branch_id="PRIMARY",
+        source=CoreQuery(),
+    )
+
+    assert bundle["core_binding_status"] == "BOUND"
+    assert [run["seed"] for run in bundle["runs"]] == [7, 19, 43, 101]
+    assert all(run["canonical_binding_status"] == "BOUND" for run in bundle["runs"])
+    lot_level = [
+        record
+        for record in bundle["records"]
+        if record["event"]["kind"] != "PROCESS_COMPLETED"
+    ]
+    assert lot_level
+    assert all(
+        record["canonical_references"]["binding_status"] == "UNBOUND"
+        and record["canonical_references"]["lot"]["id"] == "TEST-LOT-1"
+        and record["canonical_references"]["product_family"]["id"] == "TEST-FAMILY-1"
+        and record["canonical_references"]["route"]["id"] == "TEST-ROUTE-1"
+        for record in lot_level
+    )
+
+
+def test_component_history_fails_closed_without_matching_snapshots() -> None:
+    from manufacturing_simulator.history_binding import export_operational_history_v3
+
+    query = CoreQuery()
+    seed_set = SeedSet("single-development", "1.0.0", (7,))
+    initial = query.query(
+        SimulatorIdentitySnapshotRequestV1(
+            contract_version="core.simulator-identity-snapshot.v1",
+            order_id="TEST-ORDER-1",
+            world_id="TEST-WORLD",
+            simulation_run_id="probe",
+            branch_id="PRIMARY",
+        )
+    )
+    scenario = component_history_scenario_from_core_snapshot(initial)
+    bundle = export_operational_history_v3(
+        scenario, seed_set, branch_id="PRIMARY", core_snapshots=[]
+    )
+    assert bundle["core_binding_status"] == "UNBOUND"
+    assert all(r["canonical_binding_status"] == "UNBOUND" for r in bundle["runs"])

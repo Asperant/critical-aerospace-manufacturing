@@ -1,0 +1,60 @@
+CHG-134:
+  title: Separate calibration and validation partitions in predictive ML v2
+  trigger: WP-ML-006, DEP-127, the research partition invariants, and the master specification distinguish CAL from VALIDATION, while current M1/M2/M3 code has only VALIDATION and fits calibration there.
+  reason: Define a disjoint CAL partition for new M1/M2/M3 split contracts while preserving validation for model selection and preserving the narrowly scoped CHG-090 M1 v1 recipe unchanged.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S9-S10
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: WP-ML-006
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-lead authorization in the Autonomous Implementation Campaign 02 continuation dated 2026-12-22 directs CAL versus VALIDATION reconciliation through canonical change control. The current master specification explicitly rejects Calibration = Validation, and CHG-090 is limited to the M1 v1 recipe.
+  conditions:
+    - New predictive SplitManifest v2 contracts MUST preserve separate TRAIN/DEVELOPMENT, VALIDATION, CAL, TEST and FINAL roles; VALIDATION and CAL group assignments are disjoint.
+    - VALIDATION is reserved for model selection and tuning. Calibrators are fit only on CAL. TEST is used for independent discrimination and calibration-quality evaluation. FINAL remains sealed until the approved protocol freeze.
+    - M1 CHG-090 v1 retains its exact TRAIN/VALIDATION/TEST behavior and its calibration fit on VALIDATION. It is legacy calibration behavior, not independent validation evidence, and must not be relabeled as CAL or used to claim independent validation.
+    - Existing DatasetVersion, SplitManifest, ModelPackage and evidence bytes are immutable. New v2 packages bind partition schema version, split manifest digest, CAL assignment digest/count, calibrator version and TEST evaluation provenance.
+    - Missing CAL data in a v2 split fails closed. No global or implicit CAL-to-VALIDATION alias is permitted.
+    - Any compatibility loader for existing v1 artifacts preserves their original partition labels and records the legacy recipe identity; it cannot certify v2 calibration or independent validation.
+  affected_requirements: [FR-ML-006, FR-ML-008, FR-EVAL-002]
+  affected_architecture: [ARCH-AI-ORCH, ARCH-DATA-LINEAGE]
+  affected_contracts:
+    - id: M1-SplitManifest-v2
+      compatibility: BREAKING
+      consumers_reviewed: [WP-ML-001, WP-ML-002, WP-ML-006]
+    - id: M2-SplitManifest-v2
+      compatibility: BREAKING
+      consumers_reviewed: [WP-ML-003, WP-ML-006]
+    - id: M3-SplitManifest-v2
+      compatibility: BREAKING
+      consumers_reviewed: [WP-ML-004, WP-ML-006]
+    - id: M1-M2-M3-ModelPackage-calibration-lineage-v2
+      compatibility: BEHAVIORAL_CHANGE
+      consumers_reviewed: [WP-ML-001, WP-ML-002, WP-ML-003, WP-ML-004, WP-ML-005, WP-ML-006]
+  affected_work_packages: [WP-ML-001, WP-ML-002, WP-ML-003, WP-ML-004, WP-ML-006]
+  affected_dependencies: [DEP-127, DEP-128]
+  affected_evidence:
+    - services/ai-intelligence/src/ai_intelligence/predictive/dataset.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/m1_history.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/m1.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/m2.py
+    - services/ai-intelligence/src/ai_intelligence/predictive/m3.py
+    - services/ai-intelligence/scripts/train_m1_history.py
+    - services/ai-intelligence/scripts/train_m2_history_v3.py
+    - services/ai-intelligence/tests/
+  evidence_staleness:
+    question_answered: true
+    stale: [Existing v1 runs that fit calibration on VALIDATION do not provide independent validation evidence and are not evidence for the v2 CAL contract.]
+    unaffected: [CHG-090 M1 v1 split and historical artifact bytes; all existing TEST/FINAL identities and FINAL sealing; model discrimination metrics already bound to immutable v1 artifacts.]
+    rerun_required: [M1/M2/M3 v2 disjoint split and entity-group leakage tests; calibrator fit restricted to CAL; validation independence negatives; TEST-only independent calibration/discrimination evaluation; model-package partition and digest round-trip tests; FINAL access-denial tests.]
+    limitation: This change defines and implements partition semantics. It does not create eligible M2/M3 data, assert model performance, satisfy DEP-074/DEP-075, promote a model or mark any WP DONE.
+  security_authority_impact: NONE
+  rollout: Add v2 split/package contracts and route new calibration runs through CAL; retain existing v1 artifacts and loaders as legacy without rewriting or backfilling them.
+  rollback: Disable v2 split/package production and continue loading immutable v1 artifacts under their original legacy partition semantics; do not rewrite historical manifests or calibration outputs.
+  required_rerun: [Versioned split contract validation; train/validation/CAL/test/final group-disjointness and leakage negatives; CAL-only calibrator fitting; TEST-only independent calibration and discrimination metrics; package lineage and digest validation; exact CHG-090 M1 v1 compatibility regression; FINAL sealing regression.]
+  documentation_updates: [09_change/CHG-134.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md, docs/04_Work_Breakdown_Structure.md, docs/06A_Asrin_Engineering_Roadmap.md, docs/08_Definition_of_Ready_and_Done.md]
+  freeze_context: PRE_M6

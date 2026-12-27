@@ -1,0 +1,32 @@
+{
+  "contract_id": "ai.application-error.v1",
+  "name": "Safe AI application error code",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": [
+    "Operations BFF"
+  ],
+  "purpose": "Return stable safe error codes without exposing credentials or implementation details.",
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/ai.application-error.v1.schema.json",
+    "sha256": "65c58f090db3324db629a0f70eec75cf7521cd128ecc86adbccdca8a88dbc849"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/ai.application-error.synthetic.json",
+      "sha256": "461a956458dd540202e3f591b787605a0c695daefea4adfe1100648f34f2384a"
+    }
+  ],
+  "authority_level": "Safe error codes only; no credentials, provider details, canonical mutation or protected-action execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal error category; excludes credentials and detailed provider/database errors",
+  "semantics": {
+    "disclosure": "Only stable machine-readable error code is returned; internal exceptions and secrets are not serialized."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

@@ -93,7 +93,7 @@ def test_worker_serves_a_real_stored_artifact_over_real_jetstream(
     writer, reader = ArtifactStore(writer_client), ArtifactStore(reader_client)
 
     database = _runtime_database(admin_dsn)
-    runtime_dsn = next(database)
+    runtime_dsn, _reader_dsn = next(database)
     suffix = uuid.uuid4().hex[:10]
     stream = "VISION_E2E_" + suffix
     input_subject = "vision.e2e." + suffix + ".input"

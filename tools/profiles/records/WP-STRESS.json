@@ -1,0 +1,15 @@
+{
+  "schema": "cap.workload-profile/v1",
+  "id": "WP-STRESS",
+  "status": "CANONICAL",
+  "kind": "OPERATIONAL",
+  "canonical_ref": "docs/01 Item 82 \u2014 Canonical Operational Workload Profiles",
+  "composition": {
+    "tools": 200,
+    "active_lots": 2000,
+    "approximate": true
+  },
+  "purpose": "Stress/capacity boundary profile.",
+  "run_verification": "Each BenchmarkRun records the actual tool and active-lot counts of the world it measured; a run whose counts are not recorded is not bound to this profile.",
+  "scope_note": "Research-scale operational load, not a claim about real manufacturing facility capacity."
+}

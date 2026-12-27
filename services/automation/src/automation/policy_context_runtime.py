@@ -250,7 +250,7 @@ def build_trusted_dispatch_policy_context(
             "CAP_AUTOMATION_POLICY_CORE_FACTS_URL",
             "core:dispatch-policy-facts:read",
             "manufacturing-core",
-            "core.dispatch-policy-facts.v1",
+            "core.dispatch-policy-facts.v2",
             CoreDispatchFacts,
         ),
         (

@@ -285,6 +285,8 @@ def test_hybrid_scopes_candidates_to_exact_corpus_and_security_filter() -> None:
     other_chunk = chunk("dv_c", "Titanium chatter is indexed in another corpus.")
     # Simulate a stale or misrouted foreign point. Query-time binding must still
     # exclude it even if another writer bypassed the scoped indexer.
+    lexical_vector = vocabulary.encode(other_chunk.content)
+    assert lexical_vector is not None
     client.upsert(
         collection_name=profile.collection_name,
         points=[
@@ -292,7 +294,7 @@ def test_hybrid_scopes_candidates_to_exact_corpus_and_security_filter() -> None:
                 id="00000000-0000-4000-8000-000000000099",
                 vector={
                     "dense": [1.0, 0.0, 0.0, 0.0],
-                    "lexical": vocabulary.encode(other_chunk.content),
+                    "lexical": lexical_vector,
                 },
                 payload={
                     "corpus_version_id": other.corpus_version_id,
@@ -364,3 +366,130 @@ def test_index_rejects_wrong_corpus_and_wrong_dense_model() -> None:
 def test_entry_metadata_cannot_replace_provenance() -> None:
     with pytest.raises(RetrievalError, match="cannot override"):
         RetrievalEntry(chunk("dv_a", "some text"), {"document_version_id": "dv_fake"})
+
+
+def test_retrieval_profile_and_vocabulary_artifact_round_trip() -> None:
+    from ai_intelligence.rag.retrieval import summarize_latencies_ms
+
+    chunks = (
+        chunk("dv_a", "chatter suppression in Ti-6Al-4V milling"),
+        chunk("dv_a", "work-order WO-9001 spindle speed"),
+    )
+    vocab = SparseVocabulary.from_chunks("cv_a", chunks)
+    restored_vocab = SparseVocabulary.from_json(vocab.to_json())
+    assert restored_vocab == vocab
+    assert restored_vocab.vocabulary_id == vocab.vocabulary_id
+
+    tampered_vocab = vocab.to_dict()
+    tampered_vocab["vocabulary_id"] = "sv_tampered"
+    with pytest.raises(RetrievalError, match="canonical hash"):
+        SparseVocabulary.from_dict(tampered_vocab)
+
+    encoder = FixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        "cv_a",
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    profile = RetrievalProfile(
+        corpus_version_id="cv_a",
+        collection_name=collection,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=5,
+        candidate_k=20,
+    )
+    restored_profile = RetrievalProfile.from_json(profile.to_json())
+    assert restored_profile == profile
+    assert restored_profile.profile_id == profile.profile_id
+
+    tampered_profile = profile.to_artifact_dict()
+    tampered_profile["profile_id"] = "rp_tampered"
+    with pytest.raises(RetrievalError, match="canonical hash"):
+        RetrievalProfile.from_dict(tampered_profile)
+
+    summary = summarize_latencies_ms([10.0, 20.0, 30.0, 40.0, 50.0])
+    assert summary["count"] == 5.0
+    assert summary["min_ms"] == 10.0
+    assert summary["p50_ms"] == 30.0
+    assert summary["p95_ms"] == 48.0
+    assert summary["max_ms"] == 50.0
+    with pytest.raises(RetrievalError, match="at least one"):
+        summarize_latencies_ms([])
+
+
+def test_weighted_rrf_profile_and_retrieval() -> None:
+    corpus_rec = corpus("dv_a")
+    chunks = (
+        chunk("dv_a", "chatter suppression in titanium machining", ordinal=0),
+        chunk("dv_a", "flank wear inspection fixture curve", ordinal=1),
+    )
+    vocab = SparseVocabulary.from_chunks(corpus_rec.corpus_version_id, chunks)
+    encoder = FixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        corpus_rec.corpus_version_id,
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    profile = RetrievalProfile(
+        corpus_version_id=corpus_rec.corpus_version_id,
+        collection_name=collection,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=2,
+        candidate_k=2,
+        fusion="WEIGHTED_RRF",
+        dense_weight=0.85,
+        sparse_weight=0.15,
+    )
+    restored = RetrievalProfile.from_json(profile.to_json())
+    assert restored == profile
+    assert restored.profile_id == profile.profile_id
+
+    with pytest.raises(RetrievalError, match="summing to 1.0"):
+        RetrievalProfile(
+            corpus_version_id=corpus_rec.corpus_version_id,
+            collection_name=collection,
+            mode=RetrievalMode.HYBRID,
+            sparse_vocabulary_id=vocab.vocabulary_id,
+            dense_model_id=encoder.model_id,
+            dense_model_version=encoder.model_version,
+            dense_dimensions=encoder.dimensions,
+            top_k=2,
+            candidate_k=2,
+            fusion="WEIGHTED_RRF",
+            dense_weight=0.5,
+            sparse_weight=0.1,
+        )
+
+    client = QdrantClient(":memory:")
+    try:
+        retriever = QdrantRetriever(client)
+        retriever.index_corpus(
+            profile=profile,
+            corpus=corpus_rec,
+            entries=tuple(RetrievalEntry(c, {}) for c in chunks),
+            vocabulary=vocab,
+            encoder=encoder,
+        )
+        res = retriever.retrieve(
+            query="titanium chatter",
+            profile=profile,
+            vocabulary=vocab,
+            encoder=encoder,
+        )
+        assert len(res.hits) == 2
+        assert res.elapsed_ms > 0.0
+        assert res.profile_id == profile.profile_id
+    finally:
+        client.close()

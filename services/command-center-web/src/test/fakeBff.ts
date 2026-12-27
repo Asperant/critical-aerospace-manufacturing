@@ -18,6 +18,7 @@ export interface RecordedCall {
   query: URLSearchParams;
   headers: Record<string, string>;
   credentials: RequestCredentials | undefined;
+  body?: string;
 }
 
 export function jsonResponse(status: number, body?: unknown): Response {
@@ -166,7 +167,10 @@ export class FakeBff {
     jsonResponse(200, contractFacilityState());
   showcase: (query: URLSearchParams) => Response = () => jsonResponse(404);
   approvals: (query: URLSearchParams) => Response = () => jsonResponse(503);
-  approvalDetail: (id: string) => Response = () => jsonResponse(503);
+  approvalDetail: (id: string) => Response | Promise<Response> = () =>
+    jsonResponse(503);
+  agentRun: (id: string, query: URLSearchParams) => Response = () =>
+    jsonResponse(503);
   approvalDecision: (id: string, body: unknown) => Response = () =>
     jsonResponse(503);
 
@@ -201,6 +205,7 @@ export class FakeBff {
       query: url.searchParams,
       headers: { ...(init?.headers as Record<string, string> | undefined) },
       credentials: init?.credentials,
+      ...(typeof init?.body === "string" ? { body: init.body } : {}),
     });
     const call = this.calls[this.calls.length - 1];
     const method = call?.method ?? "GET";
@@ -252,6 +257,18 @@ export class FakeBff {
           envelope("UNAUTHORIZED", "Authentication required"),
         );
       return this.showcase(url.searchParams);
+    }
+    const agentRun = url.pathname.match(/^\/v1\/ai\/agent-runs\/([^/]+)$/);
+    if (agentRun && method === "GET") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      return this.agentRun(
+        decodeURIComponent(agentRun[1] ?? ""),
+        url.searchParams,
+      );
     }
     if (url.pathname === "/v1/approvals" && method === "GET") {
       if (!this.session)

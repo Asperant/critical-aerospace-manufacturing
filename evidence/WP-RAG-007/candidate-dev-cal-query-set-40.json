@@ -1,0 +1,629 @@
+{
+  "schema": "retrieval-query-set-candidate/v2",
+  "status": "CANDIDATE_PENDING_INDEPENDENT_REVIEW",
+  "owner_protocol_decision": "CHG-158",
+  "corpus_version_id": "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3",
+  "document_version_id": "dv_33f85534369f44eb396dd118564f427a43e9df73b2d19a9c41ee7cb8e8aab254",
+  "source_id": "NASA-NTRS-19740010017",
+  "protocol_summary": {
+    "total_queries": 40,
+    "development_queries": 20,
+    "calibration_queries": 20,
+    "languages_per_partition": {
+      "en": 10,
+      "tr": 10
+    },
+    "cross_partition_page_overlap": 0,
+    "final_test_accessed": false
+  },
+  "queries": [
+    {
+      "query_id": "q-dev-en-01",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "How does the penetration coefficient influence machining stability in the Type A chatter model?",
+      "proposed_relevant_chunk_ids": [
+        "kc_dedee397701a5602a005f9467e6ca511c7ff265a26991e292beecb48ef93c6ff"
+      ],
+      "source_pages": [
+        "page:24"
+      ],
+      "relevance_rationale": "Defines Type A chatter stability criteria: maximize K* and A, minimize k1."
+    },
+    {
+      "query_id": "q-dev-en-02",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "How does increasing tool flank land width affect dynamic thrust pressure in the reported brass cutting experiments?",
+      "proposed_relevant_chunk_ids": [
+        "kc_58641b473ce7196a1e36f407e93e07bcd565d47668f139862fb476e519d9b403",
+        "kc_63afe661b79e88268238d4a983ed75aba0c77e9546db445d1f407c70851710ea",
+        "kc_65c19b0abc3f8fc42000488a288b437dd925d5535b599a3b5ad97b83c3ae606b",
+        "kc_a5ac0a14698bdd3a2b4e80c8d632d098fd6163e7b070f53024ad09b90d0654a1"
+      ],
+      "source_pages": [
+        "page:42",
+        "page:43",
+        "page:44",
+        "page:45"
+      ],
+      "relevance_rationale": "Brass flank-land tests (0.02, 0.125, 0.250 mm) showing higher dynamic thrust pressure and 90-deg phase shift."
+    },
+    {
+      "query_id": "q-dev-en-03",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "How does flank wear land evolve over cutting time and why is a fixed 0.125 mm tool-life threshold ambiguous?",
+      "proposed_relevant_chunk_ids": [
+        "kc_5143e033a31c7bbad59b79a54d5023a4309f66e73c95fd89e6d3854cbcaf4ef4"
+      ],
+      "source_pages": [
+        "page:55"
+      ],
+      "relevance_rationale": "Figure 22 shows initial rapid wear followed by steady wear rate; discusses 0.125 mm vs 0.5–1.0 mm criteria."
+    },
+    {
+      "query_id": "q-dev-en-04",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "Which machine-tool and cutting-process parameters govern chatter and tool wear in the NASA investigation scope?",
+      "proposed_relevant_chunk_ids": [
+        "kc_089bd1a5d6935776e7feff1d380d96b773eaea7558c6b1a85e2f18ce0633f64b",
+        "kc_629f5ab3ce33817c463c4847a3208b9c9c34c10a730cb14559b6eb6a5d32e53b",
+        "kc_f53125527d1caf621cdb164458a7569f8352ab697658c69e749a9e6aca31f7b6"
+      ],
+      "source_pages": [
+        "page:13",
+        "page:14",
+        "page:15"
+      ],
+      "relevance_rationale": "Lists machine-tool structural factors, machining variables, and static/dynamic/tool-wear study objectives."
+    },
+    {
+      "query_id": "q-dev-en-05",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "How are shear-plane forces and normal stress computed from measured cutting and thrust forces in Merchant's model?",
+      "proposed_relevant_chunk_ids": [
+        "kc_1a1cfc124a2ebd8749dec0b0985d3ad5705eb72ae6bb776387bd1a1e3dc95007",
+        "kc_78454161e387b141d8896bac0e104d459b5f98a1d56371ea79ea4b0957546be9",
+        "kc_cc5921f224efe1dd7030b0809ae0bf5bbeb574a977f1fd0f80ab8b5aacef529e"
+      ],
+      "source_pages": [
+        "page:17",
+        "page:19",
+        "page:20"
+      ],
+      "relevance_rationale": "Presents thin shear-plane approximation, force resolution equations (4)-(5), and stress equations (8)-(9)."
+    },
+    {
+      "query_id": "q-dev-en-06",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "At what oscillation amplitude relative to flank clearance angle does rigid tool-workpiece contact occur?",
+      "proposed_relevant_chunk_ids": [
+        "kc_7e51578591d976db575f7a7643692ab57129e5a63a2d89d74858edf8bda0e2b2",
+        "kc_f079fd96a50f8853d4e3ba748dc559526875452103b13124d5b0abe589421f88"
+      ],
+      "source_pages": [
+        "page:22",
+        "page:23"
+      ],
+      "relevance_rationale": "Defines oscillating flank force Pt and rigid contact threshold theta > gamma_m in equations (15)-(22)."
+    },
+    {
+      "query_id": "q-dev-en-07",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "How were static and dynamic stiffness supplied to the cutting tool during sinusoidal oscillation tests?",
+      "proposed_relevant_chunk_ids": [
+        "kc_2b87e30ecf289cbcbd4c9a8180e965bd4c88ed64deffbaa56c92f9f0985f72fa",
+        "kc_52bd78ef912774353512e6e235d6b6d40d796523d4f3d3b68ae4dc91d40dd98a",
+        "kc_d25aaa8679c347557952acf4d4ac623a691430e1a4f55b0def66920df0c0d6a7"
+      ],
+      "source_pages": [
+        "page:26",
+        "page:27",
+        "page:28"
+      ],
+      "relevance_rationale": "Describes AC/DC electromagnetic tool control system, dynamometer, and sinusoidal test procedure."
+    },
+    {
+      "query_id": "q-dev-en-08",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "What happens to static cutting and thrust forces in free-machining brass as undeformed chip thickness and rake angle change?",
+      "proposed_relevant_chunk_ids": [
+        "kc_2c72109613512df9823a1413687646cb47e251b926b46b473e670befed323590",
+        "kc_345676c414acfd1b247d42b1b3787ad12592f43549089938d38a2ab631f8c2c7"
+      ],
+      "source_pages": [
+        "page:29",
+        "page:30"
+      ],
+      "relevance_rationale": "Reports static brass tests across three rake angles showing linear force variation with chip thickness."
+    },
+    {
+      "query_id": "q-dev-en-09",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "How much does tool lapping reduce nose force per unit width across 0, 10, and 20 degree rake angles?",
+      "proposed_relevant_chunk_ids": [
+        "kc_c01b8ff29bec25b9f89dfe8dae9c7d2bf20874a72642a580db358951958a5a75"
+      ],
+      "source_pages": [
+        "page:58"
+      ],
+      "relevance_rationale": "Table 4 quantifies nose force/unit width drop from 7.8/5.9/4.7 (ground) to 2.0/2.6/2.9 (lapped)."
+    },
+    {
+      "query_id": "q-dev-en-10",
+      "partition": "DEVELOPMENT",
+      "language": "en",
+      "text": "Why do electrolytic spark-out grinding and lapping extend tool life in the initial wear regime?",
+      "proposed_relevant_chunk_ids": [
+        "kc_2aeea033673d61760f54c1a5402a9648ed26e98e25b4fede2ebef9780a14c5e2",
+        "kc_3990e122bdd3eba88542eb8364024f4ef67477b5db791e0f29622284b733a8f5"
+      ],
+      "source_pages": [
+        "page:54",
+        "page:65"
+      ],
+      "relevance_rationale": "Explains cool grind + zero-feed spark-out edge finish (p. 54) and 30% tool-life gain from reduced initial wear (p. 65)."
+    },
+    {
+      "query_id": "q-dev-tr-01",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Tip A tırlama (chatter) modelinde nüfuziyet katsayısı K* ve yapısal rijitlik işleme kararlılığını nasıl etkiler?",
+      "proposed_relevant_chunk_ids": [
+        "kc_dedee397701a5602a005f9467e6ca511c7ff265a26991e292beecb48ef93c6ff"
+      ],
+      "source_pages": [
+        "page:24"
+      ],
+      "relevance_rationale": "Cross-lingual causal query targeting Type A chatter stability criteria (maximize K* and A, minimize k1) on p. 24."
+    },
+    {
+      "query_id": "q-dev-tr-02",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Pirinç kesme deneylerinde yanak aşınma şeridi (flank land) genişliği arttıkça dinamik itme basıncı nasıl değişir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_58641b473ce7196a1e36f407e93e07bcd565d47668f139862fb476e519d9b403",
+        "kc_63afe661b79e88268238d4a983ed75aba0c77e9546db445d1f407c70851710ea",
+        "kc_65c19b0abc3f8fc42000488a288b437dd925d5535b599a3b5ad97b83c3ae606b",
+        "kc_a5ac0a14698bdd3a2b4e80c8d632d098fd6163e7b070f53024ad09b90d0654a1"
+      ],
+      "source_pages": [
+        "page:42",
+        "page:43",
+        "page:44",
+        "page:45"
+      ],
+      "relevance_rationale": "Cross-lingual query on brass dynamic thrust pressure across 0.02–0.250 mm flank lands (pp. 42–45)."
+    },
+    {
+      "query_id": "q-dev-tr-03",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Kesme süresine bağlı yanak aşınması eğrisinde başlangıç aşınma hızı neden sabitlenir ve 0.125 mm sınırı neden belirsizdir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_5143e033a31c7bbad59b79a54d5023a4309f66e73c95fd89e6d3854cbcaf4ef4"
+      ],
+      "source_pages": [
+        "page:55"
+      ],
+      "relevance_rationale": "Cross-lingual diagnostic query on Figure 22 wear-rate stabilization and 0.125 mm tool-life ambiguity (p. 55)."
+    },
+    {
+      "query_id": "q-dev-tr-04",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "NASA çalışmasında takım tezgahı titreşimleri ve kesme parametreleri açısından hangi değişkenler incelenmektedir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_089bd1a5d6935776e7feff1d380d96b773eaea7558c6b1a85e2f18ce0633f64b",
+        "kc_629f5ab3ce33817c463c4847a3208b9c9c34c10a730cb14559b6eb6a5d32e53b",
+        "kc_f53125527d1caf621cdb164458a7569f8352ab697658c69e749a9e6aca31f7b6"
+      ],
+      "source_pages": [
+        "page:13",
+        "page:14",
+        "page:15"
+      ],
+      "relevance_rationale": "Cross-lingual scope query covering machine-tool stiffness/damping and cutting-process variables (pp. 13–15)."
+    },
+    {
+      "query_id": "q-dev-tr-05",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Merchant kesme düzlemi modelinde kesme ve itme kuvvetlerinden kayma düzlemi gerilmeleri nasıl hesaplanır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_1a1cfc124a2ebd8749dec0b0985d3ad5705eb72ae6bb776387bd1a1e3dc95007",
+        "kc_78454161e387b141d8896bac0e104d459b5f98a1d56371ea79ea4b0957546be9",
+        "kc_cc5921f224efe1dd7030b0809ae0bf5bbeb574a977f1fd0f80ab8b5aacef529e"
+      ],
+      "source_pages": [
+        "page:17",
+        "page:19",
+        "page:20"
+      ],
+      "relevance_rationale": "Cross-lingual query on shear-plane force projection and stress equations (pp. 17, 19, 20)."
+    },
+    {
+      "query_id": "q-dev-tr-06",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Salınımlı kesmede takım ile iş parçası arasında rijit temas hangi açı koşulunda başlar?",
+      "proposed_relevant_chunk_ids": [
+        "kc_7e51578591d976db575f7a7643692ab57129e5a63a2d89d74858edf8bda0e2b2",
+        "kc_f079fd96a50f8853d4e3ba748dc559526875452103b13124d5b0abe589421f88"
+      ],
+      "source_pages": [
+        "page:22",
+        "page:23"
+      ],
+      "relevance_rationale": "Cross-lingual query on rigid tool/workpiece contact condition theta > gamma_m (pp. 22–23)."
+    },
+    {
+      "query_id": "q-dev-tr-07",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Sinüzoidal takım salınım testlerinde statik ve dinamik rijitlik elektromanyetik kontrol sistemiyle nasıl sağlanmıştır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_2b87e30ecf289cbcbd4c9a8180e965bd4c88ed64deffbaa56c92f9f0985f72fa",
+        "kc_52bd78ef912774353512e6e235d6b6d40d796523d4f3d3b68ae4dc91d40dd98a",
+        "kc_d25aaa8679c347557952acf4d4ac623a691430e1a4f55b0def66920df0c0d6a7"
+      ],
+      "source_pages": [
+        "page:26",
+        "page:27",
+        "page:28"
+      ],
+      "relevance_rationale": "Cross-lingual experimental setup query for AC/DC tool control and dynamometer instrumentation (pp. 26–28)."
+    },
+    {
+      "query_id": "q-dev-tr-08",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Serbest işlenen pirinçte talaş kalınlığı ve talaş açısı (rake angle) statik kesme kuvvetlerini nasıl değiştirir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_2c72109613512df9823a1413687646cb47e251b926b46b473e670befed323590",
+        "kc_345676c414acfd1b247d42b1b3787ad12592f43549089938d38a2ab631f8c2c7"
+      ],
+      "source_pages": [
+        "page:29",
+        "page:30"
+      ],
+      "relevance_rationale": "Cross-lingual query on static brass cutting/thrust force trends with chip thickness and rake angle (pp. 29–30)."
+    },
+    {
+      "query_id": "q-dev-tr-09",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Takım lepleme (lapping) işlemi 0, 10 ve 20 derece talaş açılarında burun kuvvetini (nose force) ne kadar azaltır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_c01b8ff29bec25b9f89dfe8dae9c7d2bf20874a72642a580db358951958a5a75"
+      ],
+      "source_pages": [
+        "page:58"
+      ],
+      "relevance_rationale": "Cross-lingual numerical comparison query targeting Table 4 nose force ratios (p. 58)."
+    },
+    {
+      "query_id": "q-dev-tr-10",
+      "partition": "DEVELOPMENT",
+      "language": "tr",
+      "text": "Elektrolitik taşlamada sıfır ilerlemeli kıvılcım bitirme (spark-out) takım ömrünü başlangıç aşınmasını azaltarak nasıl uzatır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_2aeea033673d61760f54c1a5402a9648ed26e98e25b4fede2ebef9780a14c5e2",
+        "kc_3990e122bdd3eba88542eb8364024f4ef67477b5db791e0f29622284b733a8f5"
+      ],
+      "source_pages": [
+        "page:54",
+        "page:65"
+      ],
+      "relevance_rationale": "Cross-lingual causal query on electrolytic spark-out grinding and 30% initial-wear tool-life improvement (pp. 54, 65)."
+    },
+    {
+      "query_id": "q-cal-en-01",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "How does the shear-plane shear stress of titanium compare with brass in the reported machining tests?",
+      "proposed_relevant_chunk_ids": [
+        "kc_1d182c409c7b80f1751349cf5a6ab653c8f190a916fc1e2dc46c13f7ccb546e7"
+      ],
+      "source_pages": [
+        "page:35"
+      ],
+      "relevance_rationale": "Table 2 shows titanium/brass shear stress ratio ~2 vs normal/nose stress ratio ~5–6."
+    },
+    {
+      "query_id": "q-cal-en-02",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "Why did the 1974 NASA study identify limitations of titanium-carbide tool coatings when machining titanium?",
+      "proposed_relevant_chunk_ids": [
+        "kc_65fe970500713abfb51800fff7f921cbe0f8bfd2b84ec615851d7df4df36c63d",
+        "kc_8b2cb07dae60e1508a8a1a0b50392e918afac41660cd15f807d7389cd080dd88",
+        "kc_958874e86b4c7d16b7f9ee3ca0dc3fdd2a47effbccb458bebc2375b25db26af1"
+      ],
+      "source_pages": [
+        "page:51",
+        "page:52",
+        "page:53"
+      ],
+      "relevance_rationale": "Explains high tip temperatures, low thermal conductivity, oxide/ceramic reactivity, and lack of non-reactive lubricating coating."
+    },
+    {
+      "query_id": "q-cal-en-03",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "How do cutting speed, flank clearance angle and flank land width influence the stabilizing force during machining?",
+      "proposed_relevant_chunk_ids": [
+        "kc_369c673a5531a283685d372958243783895b9b439da673f9f7b15dbcc2609198",
+        "kc_6a124023103456ffbdb82657306165724f1ad6853d7ff88b527f9903bd862a01"
+      ],
+      "source_pages": [
+        "page:25",
+        "page:69"
+      ],
+      "relevance_rationale": "Page 69 states inverse proportionality to speed and clearance angle and quadratic scaling with flank land; p. 25 gives quadrature force Pt."
+    },
+    {
+      "query_id": "q-cal-en-04",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "How do normal compressive stresses measured in machining tests compare with static compression tests for titanium and brass?",
+      "proposed_relevant_chunk_ids": [
+        "kc_6514722ff313dfacc5cb2dc268a3af96fa3ff721f34085a064d3a55899c2c644"
+      ],
+      "source_pages": [
+        "page:36"
+      ],
+      "relevance_rationale": "Table 3 directly compares machining normal compressive stress and nose force against static compression stress."
+    },
+    {
+      "query_id": "q-cal-en-05",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "How do static cutting forces and nose forces behave when machining titanium at 16 rpm across different rake angles?",
+      "proposed_relevant_chunk_ids": [
+        "kc_3258479248e72227fd17b441bf97d1601dfd4925c1d1c64dc2f5aaebbd1e8c2f",
+        "kc_87848761249d13bc5e59d49009a00f5f472bc30f859edf4a3a892015b7e6e839"
+      ],
+      "source_pages": [
+        "page:31",
+        "page:32"
+      ],
+      "relevance_rationale": "Reports static titanium force and nose-force measurements at w=1.88 mm, N=16 rpm across rake angles 0–30 deg."
+    },
+    {
+      "query_id": "q-cal-en-06",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "How do rake angle and flank land affect dynamic cutting pressure and tool/workpiece contact when machining titanium?",
+      "proposed_relevant_chunk_ids": [
+        "kc_235b3350b4c7e53888cb459af5cfa70c1671b7cc4b2527cf4edc0eb67a07a265",
+        "kc_3ff61dfb803bfc87781c84aa2985f20ed6a4d6b8f7bebaea44fd85f06a82e40b",
+        "kc_490b3ee4ced8b50a55aec71c9b5e6f0d6610621a6baaafce89d9a699e15f1c34",
+        "kc_83d714d3b46b0b60e56580a7faa0a36de265f1fd70b3ed47c109ab57f18a7f7e",
+        "kc_d57201c206dd2acb9a88fd92d40a6ce2d64ed047484f51967904887c0b41e7ad"
+      ],
+      "source_pages": [
+        "page:46",
+        "page:47",
+        "page:48",
+        "page:49",
+        "page:50"
+      ],
+      "relevance_rationale": "Reports titanium dynamic thrust pressure, phase theta_t, contact points, and theoretical kq=98e6 N/m^2 fits."
+    },
+    {
+      "query_id": "q-cal-en-07",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "How do TiC-coated tool nose forces compare with conventionally ground and lapped tools on titanium versus brass?",
+      "proposed_relevant_chunk_ids": [
+        "kc_08bf3e6514bf7ee36709071becee4d7d1b0aad293bfe3e03a6f5207d47d7da06"
+      ],
+      "source_pages": [
+        "page:60"
+      ],
+      "relevance_rationale": "Table 5 lists thrust and cutting nose forces for TiC-coated, conventionally ground, and lapped tools."
+    },
+    {
+      "query_id": "q-cal-en-08",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "Which coolant delivery method best reduces tool temperature and delays C2 carbide tool breakdown when machining titanium?",
+      "proposed_relevant_chunk_ids": [
+        "kc_106ed677e79740a688356914234abd4b7ffad67b736be2d53f79bc6e3a3d4416",
+        "kc_367ec9cdae68320ee2e6b498b3165ae52d14dceb370bc2b4ffb3c7d3cc675ecd"
+      ],
+      "source_pages": [
+        "page:67",
+        "page:68"
+      ],
+      "relevance_rationale": "Compares spray mist (30/100 psi), flood coolant, through-the-tool coolant, air-only, and no coolant on C2 carbide."
+    },
+    {
+      "query_id": "q-cal-en-09",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "What HSS tool geometry angles were specified for the coolant effectiveness comparison tests?",
+      "proposed_relevant_chunk_ids": [
+        "kc_b20650cad72de3ece4e12c422a6cab2c360aa7267a688f93b5ae25b19c211713"
+      ],
+      "source_pages": [
+        "page:66"
+      ],
+      "relevance_rationale": "Lists exact HSS side/back rake (10 deg), end/side relief (3 deg), clearance (8 deg), and cutting edge angles."
+    },
+    {
+      "query_id": "q-cal-en-10",
+      "partition": "CALIBRATION",
+      "language": "en",
+      "text": "Why has titanium usage grown in aerospace airframes compared with earlier aircraft such as the Boeing 707?",
+      "proposed_relevant_chunk_ids": [
+        "kc_9c43a34bd5c87ec83cfacce4c217c6de06db976197661c4aceebd5cfc00a7a17",
+        "kc_b8983f39395d0ef58925ec234a965abce737cd2b64e8bb988b16ee1f2eb7cc6a"
+      ],
+      "source_pages": [
+        "page:70",
+        "page:71"
+      ],
+      "relevance_rationale": "Appendix explains titanium's density/strength/corrosion properties and 500 lb (707) vs 18,000 lb airframe usage."
+    },
+    {
+      "query_id": "q-cal-tr-01",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "İşleme testlerinde titanyumun kayma düzlemi kayma gerilmesi pirinç ile karşılaştırıldığında oran kaçtır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_1d182c409c7b80f1751349cf5a6ab653c8f190a916fc1e2dc46c13f7ccb546e7"
+      ],
+      "source_pages": [
+        "page:35"
+      ],
+      "relevance_rationale": "Cross-lingual numerical comparison targeting Table 2 shear stress (~2x) vs normal stress (~5–6x) ratios (p. 35)."
+    },
+    {
+      "query_id": "q-cal-tr-02",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "1974 NASA çalışması titanyum işlerken titanyum-karbür ve oksit takım kaplamalarının neden yetersiz kaldığını belirtmektedir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_65fe970500713abfb51800fff7f921cbe0f8bfd2b84ec615851d7df4df36c63d",
+        "kc_8b2cb07dae60e1508a8a1a0b50392e918afac41660cd15f807d7389cd080dd88",
+        "kc_958874e86b4c7d16b7f9ee3ca0dc3fdd2a47effbccb458bebc2375b25db26af1"
+      ],
+      "source_pages": [
+        "page:51",
+        "page:52",
+        "page:53"
+      ],
+      "relevance_rationale": "Cross-lingual causal query on high cutting temperatures, chemical reactivity, and coating limits (pp. 51–53)."
+    },
+    {
+      "query_id": "q-cal-tr-03",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Kesme hızı, yanak boşluk açısı ve yanak şeridi genişliği işleme sırasındaki dengeleyici kuvveti nasıl etkiler?",
+      "proposed_relevant_chunk_ids": [
+        "kc_369c673a5531a283685d372958243783895b9b439da673f9f7b15dbcc2609198",
+        "kc_6a124023103456ffbdb82657306165724f1ad6853d7ff88b527f9903bd862a01"
+      ],
+      "source_pages": [
+        "page:25",
+        "page:69"
+      ],
+      "relevance_rationale": "Cross-lingual causal query on quadrature stabilizing force scaling with speed, clearance angle, and flank land (pp. 25, 69)."
+    },
+    {
+      "query_id": "q-cal-tr-04",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Titanyum ve pirinç için talaşlı imalat testlerindeki normal basma gerilmeleri statik basma testleriyle nasıl karşılaştırılır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_6514722ff313dfacc5cb2dc268a3af96fa3ff721f34085a064d3a55899c2c644"
+      ],
+      "source_pages": [
+        "page:36"
+      ],
+      "relevance_rationale": "Cross-lingual comparison query targeting Table 3 machining vs static compression stresses (p. 36)."
+    },
+    {
+      "query_id": "q-cal-tr-05",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "16 rpm'de titanyum işlenirken statik kesme kuvvetleri ve burun kuvveti talaş açısına göre nasıl değişir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_3258479248e72227fd17b441bf97d1601dfd4925c1d1c64dc2f5aaebbd1e8c2f",
+        "kc_87848761249d13bc5e59d49009a00f5f472bc30f859edf4a3a892015b7e6e839"
+      ],
+      "source_pages": [
+        "page:31",
+        "page:32"
+      ],
+      "relevance_rationale": "Cross-lingual query on static titanium forces and nose force across 0–30 deg rake angles (pp. 31–32)."
+    },
+    {
+      "query_id": "q-cal-tr-06",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Titanyumda dinamik kesme basıncı ve takım-iş parçası teması talaş açısı ile yanak şeridine göre nasıl değişir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_235b3350b4c7e53888cb459af5cfa70c1671b7cc4b2527cf4edc0eb67a07a265",
+        "kc_3ff61dfb803bfc87781c84aa2985f20ed6a4d6b8f7bebaea44fd85f06a82e40b",
+        "kc_490b3ee4ced8b50a55aec71c9b5e6f0d6610621a6baaafce89d9a699e15f1c34",
+        "kc_83d714d3b46b0b60e56580a7faa0a36de265f1fd70b3ed47c109ab57f18a7f7e",
+        "kc_d57201c206dd2acb9a88fd92d40a6ce2d64ed047484f51967904887c0b41e7ad"
+      ],
+      "source_pages": [
+        "page:46",
+        "page:47",
+        "page:48",
+        "page:49",
+        "page:50"
+      ],
+      "relevance_rationale": "Cross-lingual query on titanium dynamic thrust pressure and contact behavior (pp. 46–50)."
+    },
+    {
+      "query_id": "q-cal-tr-07",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Titanyum ve pirinç işlemede TiC kaplı takım burun kuvvetleri geleneksel taşlanmış ve leplenmiş takımlarla nasıl kıyaslanır?",
+      "proposed_relevant_chunk_ids": [
+        "kc_08bf3e6514bf7ee36709071becee4d7d1b0aad293bfe3e03a6f5207d47d7da06"
+      ],
+      "source_pages": [
+        "page:60"
+      ],
+      "relevance_rationale": "Cross-lingual query targeting Table 5 nose force comparison for TiC-coated vs ground/lapped tools (p. 60)."
+    },
+    {
+      "query_id": "q-cal-tr-08",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Titanyum işlerken takım sıcaklığını düşürmede ve C2 karbür takım kırılmasını geciktirmede hangi soğutma yöntemi en etkilidir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_106ed677e79740a688356914234abd4b7ffad67b736be2d53f79bc6e3a3d4416",
+        "kc_367ec9cdae68320ee2e6b498b3165ae52d14dceb370bc2b4ffb3c7d3cc675ecd"
+      ],
+      "source_pages": [
+        "page:67",
+        "page:68"
+      ],
+      "relevance_rationale": "Cross-lingual diagnostic query on spray mist, flood, through-the-tool, and air coolant performance (pp. 67–68)."
+    },
+    {
+      "query_id": "q-cal-tr-09",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Soğutma sıvısı karşılaştırma testlerinde kullanılan HSS takım geometrisi açıları nelerdir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_b20650cad72de3ece4e12c422a6cab2c360aa7267a688f93b5ae25b19c211713"
+      ],
+      "source_pages": [
+        "page:66"
+      ],
+      "relevance_rationale": "Cross-lingual factual query on HSS rake, relief, clearance, and cutting edge angles (p. 66)."
+    },
+    {
+      "query_id": "q-cal-tr-10",
+      "partition": "CALIBRATION",
+      "language": "tr",
+      "text": "Havacılık gövdelerinde titanyum kullanımının Boeing 707 dönemine kıyasla artmasının temel malzeme nedenleri nelerdir?",
+      "proposed_relevant_chunk_ids": [
+        "kc_9c43a34bd5c87ec83cfacce4c217c6de06db976197661c4aceebd5cfc00a7a17",
+        "kc_b8983f39395d0ef58925ec234a965abce737cd2b64e8bb988b16ee1f2eb7cc6a"
+      ],
+      "source_pages": [
+        "page:70",
+        "page:71"
+      ],
+      "relevance_rationale": "Cross-lingual query on titanium density/strength/corrosion advantages and aerospace airframe growth (pp. 70–71)."
+    }
+  ]
+}

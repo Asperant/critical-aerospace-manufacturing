@@ -8,6 +8,7 @@ service, a bounded memory budget, and credentials only from the environment.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -76,7 +77,12 @@ def test_profiles_are_canonical(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_images_are_pinned_to_exact_releases(name: str) -> None:
     image = SERVICES[name]["image"]
-    repository, _, tag = image.rpartition(":")
+    reference, _, digest = image.partition("@")
+    if (
+        digest
+    ):  # WP-PLAT-005 / NFR-REP-007: an exact release, additionally digest-pinned
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"{image}: bad digest"
+    repository, _, tag = reference.rpartition(":")
     assert repository, image
     assert re.fullmatch(
         r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag
@@ -153,6 +159,18 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
     )
     assert "CAP_CORE_IDENTITY_CLIENT_SECRET=%s" in simulator_env_definition
     assert "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET" in simulator_env_definition
+    assert (
+        "CAP_CORE_HISTORY_FACTS_CLIENT_ID=cap-simulator-history-core-lifecycle-reader"
+        in script
+    )
+    assert (
+        "CAP_CORE_HISTORY_FACTS_SCOPE=core:simulator-history-lifecycle:read" in script
+    )
+    assert "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET=%s" in simulator_env_definition
+    assert (
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+        in simulator_env_definition
+    )
     seed_env_definition = script[
         script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") : script.index(
             '> "${STATE_DIR}/demo-seed.env"'
@@ -165,6 +183,131 @@ def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> No
         )
     ]
     assert "CAP_SIMULATOR_DSN" not in core_env_definition
+    assert (
+        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader,cap-ai-core-reader"
+        in script
+    )
+    assert "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET" not in core_env_definition
+
+
+def test_schedule_activation_facts_reader_secret_is_core_only() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    secret_name = "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+    assert secret_name in secret_vars
+    core_end = script.index('> "${STATE_DIR}/demo-core.env"')
+    core_start = script.rfind("printf '", 0, core_end)
+    core_definition = script[core_start:core_end]
+    assert secret_name in core_definition
+    assert (
+        "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID=cap-core-schedule-activation-facts-reader"
+        in core_definition
+    )
+    twin_start = script.rfind('"${STATE_DIR}/demo-twin.env"', 0, core_end)
+    assert secret_name not in script[twin_start:core_end]
+
+
+def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    migration = SERVICES["vision-migrate"]
+    query = SERVICES["vision-observation-query"]
+    assert set(query["profiles"]) == {"vision", "ai", "platform", "full", "e2e"}
+    assert query["depends_on"]["vision-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert "cap_vision_reader" in script
+    assert "CAP_VISION_READ_AUDIENCE=vision-service" in script
+    assert "CAP_VISION_READ_CLIENT_ID=cap-simulator-history-vision-reader" in script
+    assert (
+        "CAP_VISION_READ_ALLOWED_CLIENTS=cap-simulator-history-vision-reader,cap-ai-vision-reader"
+        in script
+    )
+    assert (
+        "cap_vision_runtime" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert (
+        "cap_vision_reader" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert migration["command"] == ["python", "-m", "cap_demo_runtime.vision_migrate"]
+    assert migration["env_file"][0]["path"].endswith("vision-migrate.env")
+    migration_env_end = script.index('> "${STATE_DIR}/vision-migrate.env"')
+    migration_env_start = script.rfind("printf '", 0, migration_env_end)
+    migration_env = script[migration_env_start:migration_env_end]
+    assert "CAP_MIGRATION_PASSWORD" in migration_env
+    assert "CAP_VISION_RUNTIME_PASSWORD" not in migration_env
+    query_env_start = script.index("CAP_VISION_DATABASE_URL=")
+    query_env_end = script.index('> "${STATE_DIR}/vision-query.env"', query_env_start)
+    query_env = script[query_env_start:query_env_end]
+    assert "cap_vision_reader" in query_env
+    assert "cap_vision_runtime" not in query_env
+    assert "CAP_MIGRATION_PASSWORD" not in query_env
+
+
+def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    api = SERVICES["automation-history-api"]
+    worker = SERVICES["automation-history-worker"]
+    assert set(api["profiles"]) == {"ai", "planning", "platform", "full", "e2e"}
+    assert set(worker["profiles"]) == {"planning", "platform", "full", "e2e"}
+    assert api["command"] == ["python", "-m", "automation.history_api"]
+    assert worker["command"] == ["python", "-m", "automation.history_worker"]
+    assert api["depends_on"]["demo-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert worker["depends_on"]["temporal"]["condition"] == "service_healthy"
+    assert worker["depends_on"]["temporal-namespace"]["condition"] == "service_healthy"
+    clients = json.loads((HERE / "service_clients.json").read_text("utf-8"))
+    scope_names = {scope["name"] for scope in clients["scopes"]}
+    assert "automation:workflow-history:read" in scope_names
+    assert "cap_automation_history_reader" in script
+    assert "cap_automation_runtime" in script
+    api_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=")
+    api_env_end = script.index('> "${STATE_DIR}/automation-history-api.env"')
+    api_env = script[api_env_start:api_env_end]
+    assert "cap_automation_history_reader" in api_env
+    assert "cap_automation_runtime" not in api_env
+    worker_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=", api_env_end)
+    worker_env_end = script.index('> "${STATE_DIR}/automation-history-worker.env"')
+    worker_env = script[worker_env_start:worker_env_end]
+    assert "cap_automation_runtime" in worker_env
+    assert "cap_automation_history_reader" not in worker_env
+    assert "CAP_APPROVAL_AUDIT_DSN" not in worker_env
+
+
+def test_rag_registry_has_distinct_restricted_migration_and_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    sql = COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    for role in ("cap_rag_migrator", "cap_rag_runtime"):
+        assert f"'{role}'" in sql.split("\\gexec")[0]
+    assert "('cap_rag_migrator', :'rag_migration_pw')" in sql
+    assert "('cap_rag_runtime', :'rag_runtime_pw')" in sql
+    assert "ALTER ROLE cap_rag_runtime NOINHERIT;" in sql
+    assert "GRANT CREATE ON DATABASE cap TO cap_rag_migrator;" in sql
+    assert "cap_rag_runtime TO" not in sql and "GRANT cap_rag_migrator" not in sql
+    for var in ("CAP_RAG_MIGRATION_PASSWORD", "CAP_RAG_RUNTIME_PASSWORD"):
+        assert (
+            f"\\getenv {var.replace('CAP_RAG_', 'rag_').replace('_PASSWORD', '_pw').lower()} {var}"
+            in sql
+        )
+        secret_vars = script[
+            script.index("SECRET_VARS=(") : script.index(
+                ")", script.index("SECRET_VARS=(")
+            )
+        ]
+        assert var in secret_vars
+    identities_start = script.index("printf 'PGPASSWORD=")
+    identities = script[
+        identities_start : script.index("postgres-identities.env", identities_start)
+    ]
+    assert "CAP_RAG_MIGRATION_PASSWORD" in identities
+    assert "CAP_RAG_RUNTIME_PASSWORD" in identities
+    env = script[script.index("  env)") : script.index("  status)")]
+    assert "CAP_RAG_MIGRATION_DSN=postgresql://cap_rag_migrator:" in env
+    assert "CAP_RAG_RUNTIME_DSN=postgresql://cap_rag_runtime:" in env
+    assert "CAP_RAG_RUNTIME_ROLE=cap_rag_runtime" in env
+    # No long-running service receives either RAG registry credential.
+    for name, service in SERVICES.items():
+        assert "CAP_RAG_" not in json.dumps(service.get("environment", {})), name
 
 
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
@@ -288,12 +431,18 @@ STARTUP_LAYERS = {
     "mlflow": 1,
     "nats": 2,
     "demo-migrate": 3,
+    "vision-migrate": 3,
+    "automation-history-api": 4,
+    "automation-history-worker": 4,
     "demo-seed": 3,
     "demo-relay": 3,
     "demo-simulator-producer": 4,
+    "demo-simulator-api": 4,
     "demo-core": 4,
+    "vision-observation-query": 4,
     "demo-twin": 4,
     "demo-twin-api": 4,
+    "ai-intelligence": 4,
     "demo-bff": 4,
     "demo-ui": 4,
     "ingress": 5,
@@ -585,3 +734,33 @@ def test_bff_accepts_the_ingress_callback_paired_with_its_issuer() -> None:
     (browser,) = (c for c in realm["clients"] if c["clientId"] == "command-center-web")
     assert f"{origin}/v1/session/callback" in browser["redirectUris"]
     assert origin in browser["webOrigins"]
+
+
+def test_mlflow_lock_has_the_driver_sqlalchemy_picks_for_postgresql_urls() -> None:
+    """MLFLOW_BACKEND_STORE_URI is ``postgresql://`` (stack.sh). SQLAlchemy 2.1 maps
+    that scheme to the psycopg (3) dialect, 2.0 to psycopg2; the locked image must
+    carry the driver the locked SQLAlchemy will import, or the server cannot start."""
+    lock = (HERE / "mlflow" / "requirements.lock").read_text(encoding="utf-8")
+    pins = dict(re.findall(r"^([a-z0-9][a-z0-9._-]*)==(\S+)", lock, re.MULTILINE))
+    major, minor = (int(part) for part in pins["sqlalchemy"].split(".")[:2])
+    driver = "psycopg" if (major, minor) >= (2, 1) else "psycopg2-binary"
+    assert (
+        driver in pins
+    ), f"sqlalchemy {pins['sqlalchemy']} needs {driver} in the MLflow lock"
+
+
+def test_long_running_services_are_never_awaited_for_completion() -> None:
+    """A dependency on ``service_completed_successfully`` must name a one-shot job.
+    A service with ``restart`` other than "no" (or a long-lived probe such as
+    temporal-namespace, which ends in ``exec sleep infinity``) never completes, so
+    the dependant would stay Created until the startup timeout."""
+    offenders = []
+    for name, service in SERVICES.items():
+        for dependency, spec in (service.get("depends_on") or {}).items():
+            if spec.get("condition") != "service_completed_successfully":
+                continue
+            target = SERVICES[dependency]
+            command = " ".join(target.get("command") or [])
+            if target.get("restart", "no") != "no" or "sleep infinity" in command:
+                offenders.append(f"{name} -> {dependency}")
+    assert offenders == []

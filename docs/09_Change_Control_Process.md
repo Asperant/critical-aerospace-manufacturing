@@ -1628,6 +1628,26 @@ role, or enable activation. Automation-owned durable workflow storage and
 authenticated request/decision adapters remain required before a real pending
 approval can be surfaced to a human.
 
+## CHG-109 — keep operation identity outside Core dispatch policy facts
+
+CHG-109 adds `core.dispatch-policy-facts.v2` for the trusted DispatchLot policy
+reader. Core reports its authoritative lot revision, lifecycle state and execution state
+separately, hold, route identity and revision, and active-schedule binding. Routine
+dispatch context requires RELEASED or IN_PRODUCTION lifecycle and QUEUED execution. It reports no current source revision or
+operation: the canonical Core model has no current-operation pointer, so deriving one
+from route order or another producer would manufacture authority.
+
+Scheduler and Simulator retain their independent operation identity and revision
+facts. Automation checks Scheduler and Simulator operation identity/revision equality,
+checks the Validator's operation revision against Scheduler evidence, and checks
+Core's route identity/revision across all producer bindings. Core-to-Simulator lot
+revision correspondence remains an explicit reference and does not equate their
+independent revisions. The existing v1 contract remains unchanged. Scheduler and Validator source revisions
+are checked against Core's activated source binding; Core does not claim an external
+current-source revision. Authenticated runtime acceptance remains denied until the
+Core v2 producer and every consumer pass exact binding, freshness and negative-path
+verification.
+
 ## CHG-104 — assign serving of promoted Vision ModelPackages to WP-VIS-007
 
 CHG-104 makes WP-VIS-007 the work package that produces DEP-060's unblock
@@ -1666,3 +1686,326 @@ Selection rules:
 - Every run, including failed runs, is tracked in MLflow.
 
 CHG-105 also adds WP-VIS-007 AC-9: the worker serves through per-task runtime adapters, so serving is not tied to one model family. No WP, node or dependency is added.
+
+## CHG-108 — exact Scheduler read access to the Twin scheduling snapshot
+
+CHG-108 records the project-owner-approved read-only service binding for
+WP-SCH-002. The dedicated `cap-scheduler-candidate-reader` identity may request
+only `twin:scheduling-snapshot:read` for the `digital-twin-service` audience and
+may call only the existing world-scoped `TwinQueryAPI.get_scheduling_snapshot_v1`
+route. Twin continues to validate the exact issuer, client, audience, scope,
+expiry, world, freshness and provenance. The existing AI grant is unchanged.
+
+This grant supplies a snapshot read only. It creates no Scheduler activation,
+Validator, Core, dispatch, approval, Oracle or mutation authority. The Scheduler
+must preserve the snapshot revision and freshness; run and branch correspondence
+must come from independent canonical facts. Missing or stale facts remain
+unavailable. Client registration, Twin allowlist integration and the Scheduler
+consumer are delivered in scoped PRs and require live authenticated acceptance;
+this record does not claim dependency readiness or WP DONE.
+## CHG-107 — authenticated AI invocation and durable approval application boundaries
+
+CHG-107 authorizes versioned inbound application contracts and implementations
+for the existing AI and HITL components. AI callers must be authenticated by the
+existing Keycloak issuer. Human ActorContext is derived only from a verified
+human principal or a separately verified, audience-bound delegation assertion;
+request-body identities, roles, permissions and approval claims are never trusted.
+AI remains READ, SIMULATE and PROPOSE only.
+
+The HITL service exposes immutable approval requests, human decisions and
+Core-scoped verification/consumption interfaces. Automation is the only request
+producer. Human identity and roles are verified at the BFF/HITL boundary; the BFF
+is not the request producer. Requests bind exact proposal/action/target revisions,
+WorldID, run, branch, policy, required authority/quorum, expiry and idempotency.
+Decisions are append-only and replay protected. Verification, consumption, Core
+execution and effect verification remain separate facts.
+
+Browser requests enter through Operations BFF. It signs a short-lived
+Ed25519 `cap.actor-context.v1` assertion only from a current server-side
+Keycloak-authenticated session. The signed assertion binds subject, verified
+roles, service audience, WorldID, run, branch, correlation ID, issue/expiry and
+one-time jti; AI and HITL verify the BFF public key and their exact audience.
+Raw Keycloak tokens and request-body identity claims are not forwarded.
+
+Exact grants are: Operations BFF → AI Intelligence (`ai:agent-run:create`);
+Operations BFF → HITL (`hitl:approval:read`, `hitl:approval:decide`);
+Automation → HITL (`hitl:approval:create`); Core → HITL
+(`hitl:approval:verify`, `hitl:approval:consume`). Existing
+`cap-ai-intelligence` receives no HITL grant. These exact client, audience and
+scope bindings must pass live identity-provider readback before acceptance.
+CHG-106's Core reader boundary remains intact. The change enables independent
+consumer implementation but does not declare any dependency or WP accepted.
+
+## CHG-114 — bind authenticated Operations BFF Order Query and HTTP context propagation
+
+CHG-114 authorizes one dedicated `cap-operations-bff` client-credentials
+capability at the existing `cap-platform` issuer, audience `manufacturing-core`,
+and exact `core:order-query:read` scope. Its only permitted operation is the
+existing read-only `core.order-query` v1 query. It does not reuse or broaden the
+AI, Twin, or Automation identities and grants no mutation, approval, dispatch,
+schedule-activation, or protected-execution permission.
+
+The BFF must validate and authorize its authenticated user session before using
+this service identity. The browser never receives or forwards the service
+credential. This query has no per-user Core row policy; the BFF admits only the
+documented manufacturing business/read-only personas, binds the exact world,
+and rejects anonymous, roleless, infrastructure-only, or spoofed actor input.
+No actor or role header is treated as Core authorization evidence.
+
+The additive internal `bff.core-order-query-context.v1` HTTP binding carries the
+exact world route, BFF-generated correlation ID, optional trusted causation ID,
+W3C `traceparent`, and a BFF-generated UTC source timestamp. Trace identity
+remains distinct from correlation identity. Core derives the calling service
+identity only from verified token claims and creates its own processing time;
+source and processing timestamps are not substituted for each other. Missing,
+malformed, unauthorized, or cross-world bindings fail closed.
+
+The change is limited to WP-UI-001's BFF adapter, the existing Core Order Query
+HTTP adapter, exact service-client catalog/runtime wiring, and associated tests.
+Live authenticated acceptance still requires exact Keycloak readback and the
+supported BFF/Core runtime. No acceptance or lifecycle completion is implied by
+this approval alone.
+
+## CHG-115 — grant cap-ai-intelligence exact read-only Core Order Query access
+
+CHG-115 adds the existing `core:order-query:read` capability to the distinct
+`cap-ai-intelligence` client at audience `manufacturing-core`. Its only permitted
+operation is the existing read-only `core.order-query` v1 query. The grant adds no
+route or query fields and conveys no mutation, approval, dispatch, protected
+execution or wildcard authority. The BFF and AI service identities remain separate.
+
+The grant uses the existing `cap-platform` issuer and server-side client
+credentials. Exact Keycloak claims and live positive/negative requests remain
+required for runtime acceptance; catalog registration alone does not establish
+DEP-067 integration readiness or WP acceptance.
+
+## CHG-118 — register a dedicated AI Core Order Query reader identity
+
+CHG-118 authorizes the separate `cap-ai-core-reader` client-credentials
+identity at the existing `cap-platform` Keycloak issuer, audience
+`manufacturing-core`, and exact `core:order-query:read` scope. Its only
+permitted operation is the existing read-only `core.order-query` v1 query.
+The project owner explicitly selected this identity so the existing
+`cap-ai-intelligence` service identity does not receive or gain an unrelated
+Core permission. The AI-to-Twin grant remains governed separately by CHG-100.
+This owner direction supersedes CHG-115's `cap-ai-intelligence` client binding
+for this grant; the CHG-115 scope must be removed from that client's canonical
+catalog entry and registered only for `cap-ai-core-reader`.
+
+Core derives the calling service and authority only from verified issuer,
+audience, authorized client and exact scope claims. Expired, malformed, wrong
+issuer/audience/client/scope, unauthorized-world or otherwise invalid requests
+fail closed. This grant cannot authorize Core mutations, protected execution,
+approval, dispatch, schedule activation or other Core operations.
+
+Catalog changes and client-credential provisioning require coordination with
+WP-SEC-001/WP-SEC-002. Exact live Keycloak readback and authenticated AI-to-Core
+runtime acceptance remain required before integration acceptance; this change
+does not assert that either has occurred.
+
+## CHG-125 — operational governance hardening and policy-sync path repair
+
+CHG-125 hardens `cap-policy-sync.service` (`ReadWritePaths`), adds world-readable
+canonical `cap-projectctl` source synchronization, passes configurable
+multi-active slot limits in `cap-plane-health` and `lease.py`, allows signed
+`lease_id`/`lease_generation` metadata in `transition.py` and `reconcile.py`
+stdin envelopes under `sudo NOSETENV`, and distinguishes global traceability-hash
+drift (`V1_DRIFT_RESOLVED_BY_V2`) in `check-done --` `shadow_v2` evaluation.
+
+## CHG-126 — Core simulator-history lifecycle and committed dispatch read
+
+CHG-126 resolves the identifier collision with merged CHG-124 (PR #613,
+`a60076cc`) and approves a versioned, authenticated, read-only Core query for
+Simulator history. Its new contract, `core.simulator-history-facts.v1`, returns
+one exact Core order/lot/route revision cut, current lot lifecycle/execution/
+hold facts, and the one matching committed `DispatchLot` event. It does not
+return Simulator operation identity or Simulator-local revisions.
+
+The proposed caller is the dedicated `cap-simulator-history-core-lifecycle-reader`
+identity at the canonical Keycloak issuer, audience `manufacturing-core`, and
+exact `core:simulator-history-lifecycle:read` scope. The existing
+`cap-simulator-history` identity remains restricted to
+`core.simulator-identity-snapshot.v1`. Core rejects a wrong client, extra or
+missing scope, wrong world, malformed contract, stale revision, or missing,
+duplicate, or contradictory dispatch fact. Run and branch are request context
+only; Simulator remains the authority for physical run and branch correspondence.
+
+This approved change covers the contract and producer implementation. Keycloak
+registration, credential provisioning, exact grant readback, authenticated
+runtime acceptance, and integration readiness remain pending under the
+conditions above. CHG approval does not assert WP acceptance.
+
+## CHG-127 — fail-closed lease canonical ownership path and telemetry wrapper
+
+`CHG-127` updates `tools/host/plane-transition/lease.py` (`DEFAULT_POLICY_PATH`)
+to point to the installed `/etc/cap-plane-queue/transition-policy.json` and fail
+closed (`POLICY_UNAVAILABLE`) when the policy file is absent, exports
+`emit_telemetry(...)` in `tools/host/plane-transition/telemetry.py` for
+`LEASE_CONFLICT` and `VERIFIED` outcomes, guards `LEASE_CONFLICT` telemetry
+calls in `transition.py` and `reconcile.py`, and includes `lease.py`,
+`locks.py`, and `telemetry.py` in `install_auto_next.py` deployment mapping.
+
+## CHG-128 — remove redundant wp/** and control/** push triggers in ci.yml
+
+`CHG-128` limits `.github/workflows/ci.yml` `on.push.branches` to `[main]` so commits pushed to open `wp/**` or `control/**` PR branches trigger a single `pull_request` pipeline rather than running `ci.yml` twice.
+
+## CHG-129 — scheduled Plane backup and isolated restore verification
+
+`CHG-129` adds `tools/operations/plane_backup_schedule.py`, `cap-plane-backup.service`, and `cap-plane-backup.timer` to run `plane_backup.backup()` and `plane_backup.verify_restore()` daily under `cap-heavy-run` with bounded `plane-*` retention (`keep=7`), removing only ephemeral `plane-restore-verify-*` containers created during the run.
+
+## CHG-130 — safe worktree GC and developer environment DX hardening
+
+`CHG-130` adds `tools/operations/worktree_gc.py` (fail-closed read-only default, verifying ownership, clean status, no active process/lease/lock, and `origin/main` ancestry before non-forced removal), updates `mfgctl` venv remediation (`recommended_personal_env`) and `doctor` (`check_local_env_perms`), and updates stale `tools/projectctl/README.md` counts.
+
+## CHG-131 — WP-OBS-001 telemetry adoption in manufacturing-simulator and scheduler-service
+
+`CHG-131` integrates `cap_observability` structured `cap.log/v1` logging, `cap.health/v1` health reports, OpenTelemetry tracing/metrics, and secret redaction into `services/manufacturing-simulator` and `services/scheduler-service` and promotes both entries in `infra/observability/coverage.json` from expired `PENDING` exemptions to `ADOPTED`.
+
+## CHG-132 — isolated-mode sibling import in scheduled Plane backup runner
+
+`CHG-132` updates `tools/operations/plane_backup_schedule.py` to load its sibling `plane_backup.py` via `importlib.util.spec_from_file_location` when executed under `python3 -I` (systemd `cap-plane-backup.service`) without relying on `PYTHONPATH` or mutating `sys.path`.
+
+## CHG-134 — separate calibration and validation partitions in predictive ML v2
+
+`CHG-134` records the project-lead-authorized partition reconciliation for
+WP-ML-006. The canonical research specification rejects “Calibration =
+Validation”; new M1/M2/M3 SplitManifest v2 contracts therefore keep VALIDATION
+for model selection/tuning and CAL for fitting calibration artifacts. TEST is
+used for independent discrimination and calibration-quality evaluation, and
+FINAL remains sealed until protocol freeze. Group identities must remain
+disjoint across these roles.
+
+The approved CHG-090 M1 v1 recipe remains unchanged: it fits calibration on its
+VALIDATION partition and evaluates on TEST. That behavior is legacy and does not
+provide independent validation evidence. Existing v1 manifests, packages and
+evidence remain byte-for-byte unchanged; there is no implicit CAL-to-VALIDATION
+alias and no retroactive relabeling. New v2 ModelPackages bind the partition
+schema version, split digest, CAL assignment digest/count, calibration version
+and TEST evaluation provenance. Missing CAL assignments fail closed. This
+change defines partition semantics only; it does not create eligible M2/M3 data,
+claim performance, satisfy DEP-074/075, promote models, or mark a WP DONE.
+
+## CHG-135 — approved versioned documentary EvidenceRefs in RCA output
+
+`CHG-135` was approved by the authorized project owner on 2026-12-23 after
+WP-TEST-002 added bounded compatibility-gate support for conditional `allOf`
+and the existing `date-time`/`uuid` formats. Contract CI then classified adding
+properties to the strict `ai.root-cause-assessment.v1` schema as
+`BREAKING_CHANGE_REQUIRES_MAJOR`. The owner amended CHG-135 on 2026-12-23 to
+class C2 and authorized `ai.root-cause-assessment.v2`; v1 remains unchanged and
+both majors remain explicitly supported.
+
+WP-RAG-003 adds an optional `documentary_evidence` collection and its separate
+digest only in v2. The operational evidence collection and its existing digest
+semantics remain unchanged. Documentary values must first resolve against the
+exact CorpusVersion, complete canonical DocumentVersion membership, chunk span,
+content digest, and explicitly selected RetrievalProfile identities. They
+remain distinct from operational observations, with `RELEVANCE_ONLY` scoring
+and no manufacturing, quality-disposition, or execution authority. Persisted
+AI/BFF reads validate both RCA versions and their world binding; the Command
+Center may render documentary records separately from operational evidence.
+Candidate source rights/relevance acceptance remains external; no pending
+candidate is approved or ingested by this change.
+
+## CHG-136 — run-level canonical binding status and synthetic history seed isolation
+
+`CHG-136` updates `services/manufacturing-simulator/src/manufacturing_simulator/history_binding.py` so `canonical_binding_status` (and bundle `core_binding_status`) reports `BOUND` only when every lot-level event carries verified Core snapshot, family, lot, route, operation, and resource bindings AND every `PROCESS_COMPLETED` event is `BOUND` with its serialized component. It also adds explicit `exclude_lot_ids` filtering in `capture_core_facility_bindings_v1` and `publish_physical_state_v1` so `seed.py` and `demo_lab.py` exclude `HISTORY_LOT_ID` consistently without weakening `CORE_BINDING_IDENTITIES_MISMATCH`.
+
+## CHG-137 — WP-RES-001 experiment runner and RunManifest binding
+
+`CHG-137` adds `tools/research_governance/experiment_runner.py` and versioned JSON schemas (`cap.experiment-definition/v1`, `cap.hardware-profile/v1`, `cap.run-manifest/v1`) binding `WP-RES-002` protocol-freeze/split/seed governance to `ReleaseManifest`, `EnvironmentManifest`, `HardwareProfile`, and immutable `RunManifest` emission with non-owner CLI invocation and `FINAL_TEST` isolation.
+## CHG-138 — isolated Core, Twin, Vision, and schedule-activation read identities (WP-SEC-002)
+
+`CHG-138` recovers the verified `WP-SEC-002` identity declarations (`cap-ai-core-reader`, `cap-simulator-history-vision-reader`, `cap-core-schedule-activation-facts-reader`, and `cap-ai-intelligence` `twin:scheduling-snapshot:read`) with ordered scope-removal barrier cleanly under canonical `CHG-138`.
+## CHG-139 — authenticated Vision InspectionObservation read boundary (WP-VIS-001)
+
+`CHG-139` deploys `services/vision-service/src/vision_service/observation_query.py`, contract `vision.inspection-observation-query.v1` with schema fixtures, `/healthz` readiness endpoint, and unit tests while preserving non-mutation read-only guarantees and oracle exclusion.
+
+## CHG-140 — Simulator world snapshot/fork isolation and Scheduler counterfactual evaluation
+
+`CHG-140` implements `WP-SIM-004` (`services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py`) providing digest-verified `WorldSnapshotV1`, bit-identical `restore_world_snapshot`, `fork_isolated_world` with Common Random Numbers (`common_random_numbers=True`) or `seed_override`, strict `WorldScopeMismatchError` guards, and Oracle-field rejection; and `WP-SCH-006` (`services/scheduler-service/src/manufacturing_scheduler/counterfactual.py`) evaluating candidate `RecoveryPlan` schedules in isolated forked worlds and binding `CounterfactualStatus.AVAILABLE` metrics onto `Candidate.counterfactual`.
+## CHG-142 — Keycloak scope-removal prerequisite capability read-back
+
+`CHG-142` updates `infra/compose/keycloak_service_clients.py` so the `remove_optional_scopes_after_verified` prerequisite read-back verifies `expected_scopes <= assigned_optional` and `(assigned_optional & capability) == expected_scopes`, preventing real Keycloak built-in OIDC optional scopes (`address`, `offline_access`, `phone`, `organization`, `microprofile-jwt`) from failing `t1-integration`.
+
+## CHG-141 — Automation workflow history and audit surface
+
+`CHG-141` implements `WP-AUTO-006` (`services/automation/src/automation/workflow_history.py`, contract `automation.workflow-history.v1`) projecting protected-action workflow state alongside verified `ActionBinding`, `ApprovalAuditLink`, and `CommandOutcome` records with content-digest integrity and authenticated FastAPI read endpoints (`/internal/v1/workflows/history`, `/internal/v1/workflows/{workflow_id}/runs/{run_id}/history`, `/healthz`).
+
+## CHG-143 — quote ACTIVE status literal in excluded-lot binding query
+
+`CHG-143` fixes a PostgreSQL SQL literal quoting bug (`h.status='ACTIVE'`) in `capture_core_facility_bindings_v1` in `services/manufacturing-simulator/src/manufacturing_simulator/operations/physical_state_store.py` so `demo-simulator-producer` startup succeeds against live PostgreSQL.
+
+## CHG-144 — WP-RES-001 DEV/CAL BaselineRun evidence and DEP-124 readiness
+
+`CHG-144` adds `tools/research_governance/schemas/baseline-run.v1.schema.json` (`cap.baseline-run/v1`), `tools/research_governance/baseline_runner.py`, process resource accounting in `experiment_runner.py`, executes six non-FINAL DEV/CAL `BaselineRun` runs under `evidence/WP-RES-001/dev-cal-baselines-2026-12-22/`, and binds `DEP-124` `READY` (`evidence/WP-RES-001/DEP-124-EVALUATION-READY-2026-12-22.md`) unblocking `WP-RES-006` START.
+
+## CHG-145 — durable workflow history persistence, Temporal producer, and v2 branch isolation
+
+`CHG-145` completes the producer-side `WP-AUTO-006` persistence and runtime integration for `services/automation` while preserving Batuhan Kaya as canonical WP owner and keeping `automation.workflow-history.v1` intact for existing Operations BFF (`WP-UI-010`) consumers. It adds the `automation.workflow_history_projection` PostgreSQL migration (`automation.migrate`), `PostgresWorkflowHistoryStore` (`cap_automation_runtime` writer / `cap_automation_history_reader` SELECT-only reader), `TemporalWorkflowHistoryProducer` with deterministic `workflow.now()` transitions and `cap_approval_audit` linkage, runtime entrypoints (`automation.history_api`, `automation.history_worker`), and versioned `automation.branch-workflow-history.v1` fail-closed branch-isolated query endpoints.
+
+## CHG-146 — actor-bound read-only lookup for persisted AI AgentRuns
+
+`CHG-146` adds a separate exact `ai:agent-run:read` service capability for
+Operations BFF → AI Intelligence and a read-only lookup by AgentRunID. The
+browser-facing BFF route is `GET /v1/ai/agent-runs/{agent_run_id}` with exact
+`run_id` and `branch_id` query bindings; the internal AI route is
+`GET /v1/agent-runs/{agent_run_id}`. World is taken from BFF configuration.
+The BFF derives subject and roles only from the verified session and signs a
+short-lived assertion for the exact world/run/branch and current read
+correlation. AI compares asserted subject, world, run and branch against the
+durable AgentRun row before returning it; a missing or mismatched row is
+reported generically without revealing foreign-run existence.
+
+The route reuses the existing `ai.application-run.v1` response and preserves
+generic persisted output. If a stored output identifies itself as
+`ai.root-cause-assessment.v1`, the read path validates that contract and requires
+its world to match the authenticated query binding before returning it. This route
+does not produce RCA assessments. Structured `INSUFFICIENT_EVIDENCE`, gaps and
+conflicts remain output, never negative evidence. This capability does not create
+runs or permit Core mutation, approval, dispatch or protected execution.
+The BFF service-client catalog reconciles the exact existing CHG-107 AI-create
+and HITL read/decide grants and the existing CHG-114 Core order-query grant,
+plus this new AI read grant. Separately, the catalog assigns the CHG-118 Core
+order-query grant only to `cap-ai-core-reader` and removes it from
+`cap-ai-intelligence`; the canonical `cap-twin` CHG-100 grants remain intact.
+The dedicated reader secret is plumbed through stack secret generation and the
+identity inventory and is not exposed to the browser or BFF. No wildcard or
+protected-execution scope is added. Exact live Keycloak readback remains
+required before runtime integration acceptance.
+
+## CHG-150 — offline synthetic M3 defect taxonomy and traceable labeling pipeline
+
+`CHG-150` adds `ai_intelligence.predictive.m3_synthetic_labels` implementing Project Lead Decision D: a frozen SHA-256-verified defect taxonomy (`FROZEN_M3_DEFECT_TAXONOMY_V1`) and offline synthetic `M3Dataset` builder (`build_synthetic_m3_dataset`) that preserves exact component, route visit, operation, revision, world, run, and branch provenance, rejects Oracle/prediction/Vision-conflated leaks and `FINAL` partition access, and marks every bundle explicitly as synthetic without authorization for `FINAL` evaluation, model promotion, or real-world accuracy claims.
+
+## CHG-149 — dedicated cap-ai-vision-reader service identity and Vision observation allowlist
+
+`CHG-149` adds the dedicated `cap-ai-vision-reader` Keycloak confidential client (`CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET`) with only the optional `vision:inspection-observation:read` scope at audience `vision-service`, separates it cleanly from `cap-simulator-history-vision-reader`, `cap-ai-core-reader`, and `cap-ai-intelligence`, and updates `vision_service.observation_query` to verify an explicit bounded allowlist via `CAP_VISION_READ_ALLOWED_CLIENTS` while failing closed on any unauthorized client, audience, or scope.
+
+## CHG-151 — independent canonical Core cohort seed and disjoint M2 history exporter
+
+`CHG-151` extends `cap_demo_runtime.history_seed` with an explicit opt-in 10-cohort independent Core entity seed (`CAP_ENABLE_INDEPENDENT_HISTORY_COHORT_SEED=1`) and adds `cap_demo_runtime.m2_cohort_export` to generate immutable Core-bound `simulator.operational-history-export.v3` bundles across 10 disjoint `(product_family, equipment, route, order, lot, serialized_component)` lineages with fail-closed cross-export overlap verification and no-overwrite protection.
+
+## CHG-152 — Scheduler candidate-generation HTTP runtime service and dispatch-facts producer
+
+`CHG-152` adds `manufacturing_scheduler.migrate`, `manufacturing_scheduler.store`, `manufacturing_scheduler.api`, and `manufacturing_scheduler.__main__` (`serve` / `migrate`), persisting immutable `CANDIDATE_ONLY` `RecoveryPlan` proposals (`ValidationStatus.NOT_RUN`) and bound `DispatchFactRecord` rows in a least-privilege PostgreSQL 18 `scheduler` schema while serving authenticated `GET /internal/v1/dispatch-facts` (`scheduler.dispatch-facts-query.v1`) and `POST /internal/v1/recovery-plans`.
+
+## CHG-153 — Core InspectionRequested outbox producer and Vision relay routing
+
+`CHG-153` adds `manufacturing_core.events_inspection_v1` and `manufacturing_core.inspection_request.CoreInspectionRequestProducer` to emit idempotent `InspectionRequested` events into `core.outbox` after verifying canonical `Lot`, `SerializedComponent`, `RouteVisit`, active holds, and non-Oracle `cap.artifact-ref/v1` bindings, along with opt-in `CAP_ENABLE_INSPECTION_RELAY=1` subject routing to `inspection.requested.v1` in `cap_demo_runtime.relay` and the `cap_demo_runtime.vision_inspection_producer` CLI.
+
+## CHG-154 — approval-audit read-only grant helper and DEV/CAL RCA-B1 / VIS-F2 scoring interfaces
+
+`CHG-154` adds `cap_approval_audit.postgres.grant_approval_audit_reader` (`SELECT`-only on `audit.approval_records`, `audit.approval_consumptions`, `audit.approval_requests` for restricted roles) and adds frozen `DEVELOPMENT`/`CALIBRATION` baseline scoring contracts (`cap.rca-case-set/v1`, `cap.rca-baseline-score/v1`, `cap.vision-baseline-eval/v1`) and deterministic `RCA-B1` / `VIS-F2` evaluators in `research_governance.rca_vision_baselines`.
+
+## CHG-155 — authenticated protected-action initiation producer handoffs
+
+`CHG-155` records the approved design for authenticated BFF-to-Automation admission of the existing approval-gated workflow. Yavuz owns the BFF producer contract, least-privilege Keycloak capability mapping, and signed session-derived ActorContext. Batu owns the Automation receiver contract, exact proposal/world/revision/context validation, and existing Temporal workflow admission. Asrın's WP-EVT-002 consumer adapter is sequenced after both owner-published contracts. `202` means admission only; approval, execution authorization, canonical effect, and effect verification remain separate. The exact producer handoff requirements are in `09_change/CHG-155.yaml` and `09_change/CHG-155_Handoff.md`.
+
+## CHG-156 — versioned authenticated RCA application invocation
+
+`CHG-156` adds strict `ai.rca-invocation.v2` request and registry contracts for authenticated `ROOT_CAUSE_ASSESSMENT`, bound to the durable run, world, run/branch, correlation, incident and base revision. V2 carries retrieval intent only; operational evidence and documentary citations remain server-resolved through trusted adapters and current rights-bound retrieval. Existing `ai.application-invocation.v1` remains byte-for-byte unchanged and continues to mean deterministic `SIGNAL_TRIAGE`. The application-run response envelope remains on its existing generic v1 schema, while RCA result records use `ai.root-cause-assessment.v2`. The AI application now has a `/v2/agent-runs` application binding component for strict schema validation, signed actor/service authentication, durable idempotency, and incident/revision/world-bound v2 output. The route is registered only when a trusted server-side handler is supplied; the current environment factory does not supply one. Focused application tests and the rights-filtered caller component are recorded separately. Production provider/task-policy/run-grant composition, live Qdrant retrieval, BFF v2 consumer integration, and integrated RAG acceptance remain pending; this does not establish full WP-AI-003 or WP-RAG-004 acceptance.
+
+The Operations BFF v2 consumer handoff, including exact route, client scope, signed actor and trace bindings, request fields, idempotency behavior, and pending integration checks, is recorded in `docs/09_Change_Control_Process_CHG-156_BFF_Handoff.md`. It preserves Yavuz's ownership of the BFF consumer and identity grant.
+
+`CHG-157` is approved with conditions as a C3 change. WP-CORE-001 owns an append-only canonical `QualityExcursion` record and its authenticated idempotent producer write boundary; Core persists confirmed quality decisions and does not detect excursions. WP-CORE-004 owns the additive `core.rca-operational-context.v1` query bound to incident, world, run, branch and exact Core base revision. Batuhan confirmed Simulator ownership of immutable world identity/classification at world creation and the `simulator.world-context.v1` producer direction (`PRIMARY`, `WHAT_IF`, `REPLAY`, `EVALUATION`; exact world/run/branch binding and optional parent). The project lead accepted that direction in principle. Reconciliation of contradictory legacy world-kind language and AI policy enums remains a governance condition; consumer values fail closed, and REPLAY never inherits PRIMARY execution authority. The Core scope is traced under the existing FR-CORE-001, FR-CORE-004, FR-CORE-005, FR-CORE-013 and FR-CORE-016 requirements; no extra requirement IDs are introduced. The RCA production route, BFF enablement and integrated acceptance remain gated on the published Simulator contract, an accountable rights decision and eligible active CorpusVersion/RetrievalProfile, an approved and evaluated provider/AIBehaviorBundle, and Yavuz-owned deployment and least-privilege identities. No caller-supplied targets, quality detection by Core, event-history scan, manufacturing mutation, protected-action authority or inference from incident text is introduced. See `09_change/CHG-157.yaml` and `09_change/CHG-157_Handoff.md` for the exact scope and evidence boundary.

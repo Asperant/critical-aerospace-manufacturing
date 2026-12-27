@@ -1,0 +1,40 @@
+{
+  "contract_id": "hitl.approval-decision-command.v1",
+  "name": "Authenticated exact-bound human approval command",
+  "contract_type": "COMMAND",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "hitl-approval-service",
+  "declared_consumers": [
+    "Approval Center BFF",
+    "HITL service"
+  ],
+  "purpose": "Submit one authenticated human decision bound to immutable approval request, policy snapshot and exact binding digest.",
+  "input_schema": {
+    "path": "packages/approval-audit/contracts/v1/approval-decision-command.v1.schema.json",
+    "sha256": "97ab9e35ca92e10d832fd543ef1d98371fbf77da9e51becb82854da26e6a6be8"
+  },
+  "output_schema": {
+    "path": "packages/approval-audit/contracts/v1/approval-decision.v1.schema.json",
+    "sha256": "d278e822712c3b3ff75fc45c35a880b47c81eab381ffc9de6d4fa13e46a0e611"
+  },
+  "fixtures": [
+    {
+      "path": "packages/approval-audit/contracts/v1/approval-decision.synthetic.json",
+      "sha256": "64a6f0c74c229cf8e4db37bafd632f9a5f4aa6e3195620c006c82491312b89cb"
+    }
+  ],
+  "authority_level": "Authenticated human approval input; no command execution or manufacturing mutation authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal approval identity and binding metadata; no credentials or Oracle state",
+  "semantics": {
+    "identity": "Approver identity and role are derived from verified human principal and signed ActorContext; input cannot choose either.",
+    "binding": "Request revision, canonical binding digest, policy snapshot version and decision must match the immutable request.",
+    "separation": "Requester cannot approve their own request; required roles and distinct-person quorum come from immutable policy binding.",
+    "replay": "Idempotency key is unique per approver/request; conflicting or replayed content is rejected."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

@@ -152,8 +152,8 @@ locked CI toolchain (`ortools==9.15.6755`).
 
 ## Rolling-horizon and event-triggered rescheduling — WP-SCH-004 (FR-SCH-002, FR-SCH-003)
 
-`replanning.replan(observation, baseline, triggers, policy)` answers `NO_ACTION`, `LOCAL_REPAIR`
-or `FULL_RESCHEDULE` and returns a candidate with the reasons, the released and running
+`replanning.replan(observation, baseline, triggers, policy)` answers `NO_ACTION`, `LOCAL_REPAIR`,
+`FULL_RESCHEDULE` or `HEURISTIC_FALLBACK` and returns a candidate with the reasons, the released and running
 commitments and the change against the baseline. `run_rolling_horizon` repeats it; only a
 candidate the caller's activation owner adopts becomes the next baseline.
 
@@ -169,8 +169,15 @@ candidate the caller's activation owner adopts becomes the next baseline.
   eligibility, duration, window, capacity, precedence, hold) is released whether or not an event
   arrived. A current failure or hold event that the problem does not reflect is refused.
 - **Repair, then fall back.** Local repair keeps feasible commitments fixed. If that has no
-  solution it solves once more with only running work fixed; if that fails too, the result is not
-  feasible and cannot become a baseline. At most two solves of the policy's budget each.
+  solution it solves once more with only running work fixed. A result without a candidate is not
+  feasible and cannot become a baseline.
+- **One decision budget (WP-SCH-005).** The policy's solver limit, capped at 30 s for an
+  `OPERATIONAL` profile, covers both solves; each searches only until 90% of it has passed. When
+  CP-SAT returns no solution (not when it proves infeasibility), `fallback.heuristic_schedule`
+  places lots FIFO at their earliest feasible slot, keeping running work only, or reports why it
+  cannot. Either answer has action `HEURISTIC_FALLBACK` (in-process only, no contract change) and
+  `fallback` set; a candidate is in `placements`, and is not validated or execution-eligible.
+  Model building, solver shutdown and the heuristic are not preemptible.
 - **Stability shapes the choice.** Moving a commitment costs `shift_weight` per tick and
   `machine_change_weight` per machine, more inside the freeze window (soft, never a hard rule);
   both weights must be at least 1. Hard constraints are never traded.
@@ -188,3 +195,14 @@ Not provided, and not claimed:
   published contract supplies them to the Scheduler. Priority has no weight in the objective (the problem has no priority).
 - No activation, execution eligibility, independent validation or RecoveryPlan output.
 - Component tests only: not AV-SCEN-02, BENCH-SCH-001, BENCH-RQ2-001 or DEP-079/080/081/086/088.
+
+## Measurement harness — WP-SCH-005 (NFR-CAP-006, NFR-CAP-007)
+
+`measurement.measure(instances, policy, scale=..., repeats=..., environment=...)` is opt-in. It runs
+each caller-stated `Instance` as an initial scheduling decision and returns a JSON-ready record of
+inputs, commit and package source digest, versions, wall time, outcome, candidate and
+fallback/no-plan counts. It rejects more
+than the `SP-NORMAL` (100 eligible lots, 50 relevant tools) or `SP-STRESS` (250, 100) ceilings;
+the problem type also stops at 1,000 operations. The record is `RAW_UNACCEPTED`: the stress mix,
+measurement profile and hardware acceptance are open, it does not run the ScheduleValidator, and
+it is not BENCH-PERF-SCH evidence.

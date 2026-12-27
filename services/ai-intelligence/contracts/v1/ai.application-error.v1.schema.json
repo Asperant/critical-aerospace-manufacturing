@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:application-error:v1",
+  "title": "Safe AI application error",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "code"],
+  "properties": {
+    "schema_version": { "const": "ai.application-error.v1" },
+    "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$" }
+  }
+}

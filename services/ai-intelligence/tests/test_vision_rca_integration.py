@@ -15,7 +15,11 @@ from uuid import uuid4
 
 import numpy as np
 import pytest
-from ai_intelligence.root_cause_assessment import map_inspection_observation
+from ai_intelligence.root_cause_assessment import (
+    build_assessment_v2,
+    map_inspection_observation,
+    validate_persisted_assessment_binding,
+)
 from cap_artifacts import ArtifactStore, S3Client, StoreConfig
 from PIL import Image
 from vision_service import inspect, parse_request
@@ -111,6 +115,28 @@ def test_live_vision_observation_is_bound_as_rca_evidence() -> None:
         assert evidence["source_revision"] == observation["inspection_run_id"]
         assert evidence["world_id"] == world_id
         assert "not a quality disposition or cause" in evidence["summary"]
+
+        assessment = build_assessment_v2(
+            incident_id=request.inspection_request_id,
+            world_id=world_id,
+            base_revision=observation["inspection_run_id"],
+            evidence=(evidence,),
+            hypotheses=(),
+            evidence_gaps=(
+                {
+                    "source_type": "CORE_FACT",
+                    "status": "UNAVAILABLE",
+                    "reason": "No corroborating process or genealogy evidence was supplied.",
+                },
+            ),
+            created_at=start + timedelta(milliseconds=25),
+        )
+        validate_persisted_assessment_binding(assessment, expected_world_id=world_id)
+        assert assessment["contract_version"] == "ai.root-cause-assessment.v2"
+        assert assessment["status"] == "INSUFFICIENT_EVIDENCE"
+        assert assessment["evidence"][0]["evidence_id"] == observation["observation_id"]
+        assert assessment["hypotheses"] == []
+        assert assessment["evidence_gaps"][0]["status"] == "UNAVAILABLE"
     finally:
         writer_client.close()
         reader_client.close()

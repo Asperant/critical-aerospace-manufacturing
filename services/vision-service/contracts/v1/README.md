@@ -30,6 +30,22 @@ human review is a new observation with a new `observation_id`, never an edit.
 | `subject.lot_id`, `subject.lot_revision` | `core.order-query.v1` | `Lot.id`, `Lot.revision` |
 | `subject.serialized_component_id`, `subject.serialized_component_revision` | `core.order-query.v1` | `SerializedComponent.id`, `SerializedComponent.revision` (its `lot_id` equals `subject.lot_id`) |
 | `subject.route_visit_id` | `core.order-query.v1` | `RouteVisit.id` |
+
+## Authenticated immutable observation reads (CHG-120)
+
+`vision.inspection-observation-query.v1` exposes one already persisted immutable
+observation through the Vision read boundary. The service requires the dedicated
+`cap-simulator-history-vision-reader` identity, `vision-service` audience and the
+sole `vision:inspection-observation:read` scope. Each read pins observation ID and
+contract revision, component ID/revision, route visit, world, simulation run and
+branch, and returns the Vision pipeline identity with inference start/completion
+times. Image bytes, Oracle state, inspection disposition and labels are excluded.
+
+The v1 observation itself has no operation identity field. M3 therefore obtains the
+operation ID and revision independently from the canonical Core/Simulator
+route-visit history and accepts a join only when the exact route visit and revision
+correspond. Vision does not infer an operation from route ordering, and a missing
+operation binding fails the M3 join.
 | `source_artifact`, `defects[].mask_artifact` | `cap.artifact-ref/v1` | `artifact_id`, `version`, `artifact_type`, `checksum` |
 | `context` | `cap.artifact-ref/v1` | `context.world_id`, `context.simulation_run_id`, `context.branch_id` (`world_id` required) |
 

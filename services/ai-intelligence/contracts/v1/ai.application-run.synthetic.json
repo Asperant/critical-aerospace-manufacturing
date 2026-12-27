@@ -1,0 +1,19 @@
+{
+  "schema_version": "ai.application-run.v1",
+  "agent_run_id": "98975e55-7d89-4aab-950e-35bd5b7d8e52",
+  "state": "COMPLETED",
+  "state_history": ["CREATED", "AUTHENTICATED", "CONTEXT_BOUND", "ACCEPTED", "COMPLETED"],
+  "policy_version": "signal-triage-v1",
+  "toolset_version": "ai.tool-interface.v1",
+  "request_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "output": {
+    "case_id": "CASE-SYNTHETIC-1",
+    "status": "REVIEW_REQUIRED",
+    "reason_code": "ANOMALOUS_SIGNAL_REQUIRES_REVIEW",
+    "evidence_ids": ["OBS-SYNTHETIC-1"],
+    "behavior_mode": "DETERMINISTIC_NON_LLM",
+    "behavior_version": "deterministic-triage-v1"
+  },
+  "failure_code": null,
+  "idempotent_replay": false
+}

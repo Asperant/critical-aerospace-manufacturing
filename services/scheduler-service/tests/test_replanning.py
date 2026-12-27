@@ -642,9 +642,15 @@ def test_an_exhausted_solve_budget_is_explicit(
     monkeypatch.setattr(module, "solve", budget)
     observation = observe((job("A"), job("B")))
     result = replan(observation, baseline(at("A", "M1", 20)), (), policy())
-    assert result.action is A.FULL_RESCHEDULE and len(calls) == 2
+    assert len(calls) == 2
+    assert result.action is (
+        A.FULL_RESCHEDULE if failures == 1 else A.HEURISTIC_FALLBACK
+    )
     assert R.LOCAL_REPAIR_NO_SOLUTION in result.reasons
-    assert result.feasible is (failures == 1)
+    # With both attempts empty the heuristic fallback answers (WP-SCH-005); its
+    # explicit no-plan path is in test_fallback.py.
+    assert result.feasible
+    assert (R.HEURISTIC_FALLBACK in result.reasons) is (failures == 2)
 
 
 # ---- stability

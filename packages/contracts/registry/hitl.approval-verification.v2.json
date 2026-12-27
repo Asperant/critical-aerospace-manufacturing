@@ -1,0 +1,38 @@
+{
+  "contract_id": "hitl.approval-verification.v2",
+  "name": "Exact Core approval verification v2",
+  "contract_type": "QUERY",
+  "version": 2,
+  "semantic_owner": "Asr\u0131n D\u00fcndar",
+  "canonical_producer": "hitl-approval-service",
+  "declared_consumers": [
+    "Manufacturing Core"
+  ],
+  "purpose": "Exact Core approval verification v2",
+  "input_schema": {
+    "path": "packages/approval-audit/contracts/v2/approval-verification-request.v2.schema.json",
+    "sha256": "4fa8bf9767bb45cc60ef06607cfd7a5a8048eba4313eef68e175e158ac5f9cff"
+  },
+  "output_schema": {
+    "path": "packages/approval-audit/contracts/v2/approval-verification-result.v2.schema.json",
+    "sha256": "b6595a5002df628cc8ec776d095290d02f44e40b87248d67d217e75eadf576e3"
+  },
+  "fixtures": [
+    {
+      "path": "packages/approval-audit/contracts/v2/approval-verification-result.synthetic.json",
+      "sha256": "9dc21ea0b4f48d43a60b69a79501f78c82ad99a3fc7029db9a6e13a50d245efe"
+    }
+  ],
+  "authority_level": "Read-only verified human quorum; not consumption or command execution",
+  "sync_semantics": "SYNC",
+  "security_classification": "Protected approval binding and actor IDs; no credentials or Oracle state",
+  "semantics": {
+    "identity": "authenticated_consumer_id is derived from verified Core service authentication; requester_id and each HUMAN approver principal/role are returned from immutable records and quorum verification.",
+    "binding": "Exact action, proposal, target, revision, WorldID, run, branch, policy, expiry and idempotency binding.",
+    "semantics": "Verification is read-only. The separate consumption receipt proves only HITL consumption; Core owns command idempotency and effect verification."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

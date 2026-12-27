@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """WP-PLAT-005: accepted HardwareProfile and measurement-profile records.
 
+WP-PERF-001 adds the canonical WorkloadProfiles (WP-SMALL/NORMAL/STRESS,
+SP-NORMAL/STRESS) and the shared measurement protocol MPROT-CAP-01; a
+BenchmarkDefinition must name a canonical WorkloadProfile record.
+``measurement_context.py`` checks every quantitative NFR's context.
+
 Every quantitative result is bound to its HardwareProfile, resource envelope and
 workload (01 Item 82; Item 51 §134-139). The records live in ``records/`` and are
 validated against ``schemas/``.
@@ -11,6 +16,11 @@ validated against ``schemas/``.
     profiles.py envelope HP-ID         the envelope slice exists with memory.max equal to
                                        the record's memory_max_bytes (exit 1 otherwise)
     profiles.py override HP-ID SVC...  a Compose override putting the services in the slice
+    profiles.py preflight HP-ID [PATH...]
+                                       benchmark preflight: host MATCH, envelope active and
+                                       persistent-filesystem headroom (WP-OBJ-002,
+                                       NFR-RES-004) for the Docker data root and PATHs;
+                                       exit 1 if any fails, 2 if headroom is unreadable
 
 One-time host setup of the envelope (root; the user runs it):
 
@@ -39,6 +49,9 @@ SCHEMAS = {
     "cap.hardware-profile/v1": HERE / "schemas/hardware-profile.v1.schema.json",
     "cap.measurement-profile/v1": HERE / "schemas/measurement-profile.v1.schema.json",
     "cap.benchmark-definition/v1": HERE / "schemas/benchmark-definition.v1.schema.json",
+    "cap.workload-profile/v1": HERE / "schemas/workload-profile.v1.schema.json",
+    "cap.measurement-protocol/v1": HERE / "schemas/measurement-protocol.v1.schema.json",
+    "cap.resource-profile/v1": HERE / "schemas/resource-profile.v1.schema.json",
 }
 HARDWARE_FIELDS = (
     "cpu_model",
@@ -93,6 +106,22 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
                 f"{name}: accepted profile binds non-accepted {hardware.get('id')}"
             )
     for name, record in records.items():
+        if record.get("schema") != "cap.resource-profile/v1":
+            continue
+        hardware = records.get(str(record.get("hardware_profile")))
+        if hardware is None or hardware.get("schema") != "cap.hardware-profile/v1":
+            problems.append(
+                f"{name}: hardware profile {record.get('hardware_profile')!r} is not a record"
+            )
+        bounds = cast(dict[str, int], record.get("bounds") or {})
+        if bounds.get("steady_p95_memory_bytes", 0) > bounds.get(
+            "peak_memory_bytes", 0
+        ):
+            problems.append(f"{name}: steady bound exceeds the peak bound")
+        envelope = cast(dict[str, Any], (hardware or {}).get("resource_envelope") or {})
+        if bounds.get("peak_memory_bytes", 0) > envelope.get("memory_max_bytes", 0):
+            problems.append(f"{name}: peak bound exceeds the hardware envelope")
+    for name, record in records.items():
         if record.get("schema") != "cap.benchmark-definition/v1":
             continue
         measurement = records.get(str(record.get("measurement_profile")))
@@ -117,6 +146,13 @@ def check(records: Mapping[str, Mapping[str, Any]]) -> list[str]:
             problems.append(
                 f"{name}: active benchmark requires an accepted hardware profile"
             )
+        workload = records.get(str(record.get("workload_profile")))
+        if workload is None or workload.get("schema") != "cap.workload-profile/v1":
+            problems.append(
+                f"{name}: workload profile {record.get('workload_profile')!r} is not a record"
+            )
+        elif record.get("status") == "ACTIVE" and workload.get("status") != "CANONICAL":
+            problems.append(f"{name}: active benchmark requires a canonical workload")
         if record.get("status") == "ACTIVE" and measurement.get("status") != "ACCEPTED":
             problems.append(
                 f"{name}: active benchmark requires an accepted measurement profile"
@@ -192,11 +228,21 @@ def compare_host(
     return mismatches, drift
 
 
+def slice_cgroup(name: str) -> Path:
+    """Where systemd puts a slice: every dash opens a parent slice.
+
+    ``cap-eval-16g.slice`` lives at ``cap.slice/cap-eval.slice/cap-eval-16g.slice``.
+    """
+    stem = name.removesuffix(".slice")
+    parts = stem.split("-")
+    return Path(*("-".join(parts[: i + 1]) + ".slice" for i in range(len(parts))))
+
+
 def envelope_problems(
     record: Mapping[str, Any], cgroup_root: Path = Path("/sys/fs/cgroup")
 ) -> list[str]:
     envelope = cast(Mapping[str, Any], record["resource_envelope"])
-    path = cgroup_root / str(envelope["slice"]) / "memory.max"
+    path = cgroup_root / slice_cgroup(str(envelope["slice"])) / "memory.max"
     try:
         value = path.read_text(encoding="utf-8").strip()
     except OSError:
@@ -229,6 +275,40 @@ def _hardware(
     return record
 
 
+def preflight(
+    record: Mapping[str, Any],
+    paths: Sequence[Path],
+    *,
+    observed: Mapping[str, Any] | None = None,
+    envelope: Callable[[Mapping[str, Any]], list[str]] = envelope_problems,
+    storage: Callable[[Sequence[Path]], tuple[dict[str, float], list[str]]]
+    | None = None,
+) -> tuple[list[str], list[str]]:
+    """(problems, report lines) of the benchmark preflight."""
+    mismatches, drift = compare_host(
+        record, observed if observed is not None else observe_host()
+    )
+    problems = [f"host: {line}" for line in mismatches] + [
+        f"envelope: {line}" for line in envelope(record)
+    ]
+    ratios, low = (storage or _storage_headroom)(paths)
+    problems += [f"storage: {line}" for line in low]
+    lines = [f"DRIFT {line}" for line in drift] + [
+        f"storage {point}: {ratio:.1%} free" for point, ratio in sorted(ratios.items())
+    ]
+    return problems, lines
+
+
+def _storage_headroom(paths: Sequence[Path]) -> tuple[dict[str, float], list[str]]:
+    sys.path.insert(0, str(HERE.parent / "retention"))
+    import retention
+
+    policy = retention.load_policy(retention.ROOT)
+    mounts = Path("/proc/self/mounts").read_text(encoding="utf-8")
+    minimum = float(policy["headroom"]["min_free_ratio"])
+    return retention.headroom([retention.docker_root(), *paths], minimum, mounts)
+
+
 def main(argv: Sequence[str]) -> int:
     if not argv:
         print(__doc__)
@@ -241,8 +321,20 @@ def main(argv: Sequence[str]) -> int:
             print(problem)
         print(f"profiles: {len(records)} record(s), {len(problems)} problem(s)")
         return 1 if problems else 0
-    if command in {"host", "envelope", "override"} and args:
+    if command in {"host", "envelope", "override", "preflight"} and args:
         record = _hardware(records, args[0])
+        if command == "preflight":
+            try:
+                problems, lines = preflight(record, [Path(a) for a in args[1:]])
+            except (
+                Exception
+            ) as error:  # retention.Unavailable or an unreadable mount table
+                print(f"UNAVAILABLE storage headroom: {error}")
+                return 2
+            for line in lines + [f"FAIL {problem}" for problem in problems]:
+                print(line)
+            print(f"{args[0]} preflight: {'PASS' if not problems else 'FAIL'}")
+            return 1 if problems else 0
         if command == "host":
             mismatches, drift = compare_host(record, observe_host())
             for line in mismatches:

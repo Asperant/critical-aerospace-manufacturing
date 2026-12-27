@@ -1,0 +1,42 @@
+{
+  "contract_id": "core.simulator-history-facts.v1",
+  "name": "Core lifecycle and committed dispatch facts for Simulator history",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "Simulator",
+    "ML"
+  ],
+  "purpose": "Return one exact Core order/lot/route revision cut, current lot lifecycle/execution/hold facts and its committed DispatchLot event for authenticated Simulator history binding.",
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/simulator-history-facts-request.v1.schema.json",
+    "sha256": "b1f8e26a447b3f93e62e2cab2cdb3ba360b15708b6475d4e647ea6481280f3b0"
+  },
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/simulator-history-facts.v1.schema.json",
+    "sha256": "a26b07fa1f0cb74a4113062c3df056d4de53a591c6aacde9aecf7c9bff9a3622"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/simulator-history-facts.contract-test.json",
+      "sha256": "8d512b0ee82b11b2befcd8492924d3d3aeb019b697eccf4481c1bf6f5f17689e"
+    }
+  ],
+  "authority_level": "Read-only Core lifecycle and committed DispatchLot correspondence; Simulator run/branch context is echoed only, with no Core mutation, approval, Oracle, operation identity or Simulator-local revision authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal manufacturing identities, revisions, lifecycle and dispatch provenance; no credentials or Oracle labels",
+  "semantics": {
+    "authorization": "Only cap-simulator-history-core-lifecycle-reader at manufacturing-core with the exact core:simulator-history-lifecycle:read scope may call this operation; the identity-snapshot reader is separate and unchanged.",
+    "revision": "Current order, lot and route revisions must equal the exact request. The committed DispatchLot event must match the same exact world, lot revision and dispatch ID; a later revision invalidates the query.",
+    "context": "World is enforced by Core. Simulation run and branch are echoed as query context only and do not establish cross-service correspondence.",
+    "authority": "Operation identity and Simulator-local revisions remain owned by Scheduler/Simulator and are not returned or inferred by Core.",
+    "failure": "Missing, duplicate, stale or inconsistent facts fail closed. No fallback to fixtures or inferred identity is permitted.",
+    "fixture": "The registered contract test is schema-only development material, not runtime acceptance evidence."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

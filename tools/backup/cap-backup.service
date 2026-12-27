@@ -1,0 +1,15 @@
+# WP-DR-001: daily BackupSet of the platform operator (systemd user unit).
+# %h/.config/cap-platform/backup.env sets CAP_PROJECT_ROOT to an up-to-date main
+# checkout of the running stack and, once chosen, CAP_BACKUP_OFFHOST (a path on
+# another device or host:path over SSH). Credentials come from stack.sh env.
+[Unit]
+Description=CAP platform backup: RC-A databases and RC-B objects, verify, off-host copy (WP-DR-001)
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+UMask=0077
+EnvironmentFile=%h/.config/cap-platform/backup.env
+ExecStart=/bin/sh -c 'cd "$CAP_PROJECT_ROOT" && PYTHONPATH=packages/artifacts/src exec uv run --no-python-downloads --project ci --locked python tools/backup/cap_backup.py scheduled --project "$CAP_PROJECT_ROOT"'

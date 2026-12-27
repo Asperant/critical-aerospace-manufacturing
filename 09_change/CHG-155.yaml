@@ -1,0 +1,43 @@
+CHG-155:
+  title: Define authenticated protected-action initiation handoffs across BFF and Automation
+  trigger: WP-EVT-002 needs an authenticated initiation transport that carries session-derived actor context and exact proposal binding into the existing approval-gated Automation workflow.
+  reason: The existing BFF and Automation surfaces do not publish the cross-service start contract needed to initiate the workflow without weakening actor binding, proposal freshness, approval, or execution boundaries.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S8
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED_WITH_CONDITIONS
+  status: APPROVED_WITH_CONDITIONS
+  decision_basis: The user explicitly approved the CHG-155 design on 2026-12-23. Development approvals remain zero under CHG-018; this decision does not transfer producer contract ownership from Yavuz or Batu.
+  conditions:
+    - Yavuz owns and publishes the Operations BFF producer contract, exact Keycloak capability mapping, and session-derived signed ActorContext handoff.
+    - Batu owns and publishes the Automation receiver contract, capability/audience and ActorContext validation, exact proposal/world/revision/context binding, and invocation of the existing approval-gated workflow.
+    - Asrın may implement only the consumer adapter and evidence after both canonical producer contracts are published and their exact fields are unambiguous.
+    - Initiation may admit the existing workflow only; HTTP 202 means admitted and never means approved, executed, or canonically applied.
+    - Preserve the existing human approval, no-self-approval, freshness, authority, policy and effect-verification gates.
+  affected_requirements: [FR-EVT-002, FR-AUTO-001, FR-AUTO-003, FR-AUTO-004, FR-SEC-002]
+  affected_architecture: [ARCH-EDGE-BFF, ARCH-EDGE-AUTH, ARCH-AUTO-WORKFLOW, ARCH-AUTO-VERIFY, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: Operations BFF protected-action initiation request
+      compatibility: BREAKING
+      consumers_reviewed: [Automation service - Batu owns receiver contract]
+    - id: Automation protected-action initiation receiver
+      compatibility: BREAKING
+      consumers_reviewed: [Operations BFF - Yavuz owns producer contract]
+  affected_work_packages: [WP-EVT-002, WP-AUTO-001, WP-AUTO-003, WP-UI-004]
+  affected_dependencies: []
+  affected_evidence: [Authenticated initiation transport, exact proposal binding, actor assertion validation, approval-gated workflow admission, negative authorization tests]
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing approved-proposal binding, Automation revalidation and execution-effect verification evidence]
+    rerun_required: [New producer/receiver contract compatibility and end-to-end authenticated initiation tests after both owner contracts are published]
+  security_authority_impact: Introduces a cross-service protected-action initiation boundary. BFF authenticates the session and signs delegated actor context; Automation remains the receiver and authority/policy enforcement point. No approval, direct execution, or canonical mutation authority is added to the BFF.
+  rollout: Yavuz publishes the BFF producer contract and capability mapping; Batu publishes the Automation receiver contract and workflow admission semantics; Asrın then implements the WP-EVT-002 consumer adapter against those exact versioned contracts. New ReleaseManifest and integrated negative-path evidence are required before C3 validation.
+  rollback: Disable the new initiation route and capability while retaining the existing approval-gated workflow and all current execution authorization checks.
+  required_rerun: [Contract tests for both owner-produced contracts; authenticated integration tests for capability, actor context, exact proposal/world/revision/context and idempotency binding; negative authorization and replay cases; existing Automation freshness and effect-verification suites]
+  documentation_updates: [docs/09_Change_Control_Process.md, WP-EVT-002 consumer integration trace after producer contracts are published]
+  freeze_context: PRE_M6

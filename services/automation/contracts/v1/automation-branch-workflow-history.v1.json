@@ -1,0 +1,104 @@
+{
+  "contract_version": "automation.branch-workflow-history.v1",
+  "projection_authority": "READ_ONLY_AUDIT_PROJECTION",
+  "workflow_id": "wf-act-hist-1",
+  "run_id": "run-001",
+  "recorded_at": "2026-12-22T12:00:05Z",
+  "world_id": "DEMO-WORLD",
+  "branch_id": "branch-primary-1",
+  "branch_binding_source": "WORKFLOW_CONTEXT",
+  "environment_id": "DEMO",
+  "action_id": "act-hist-1",
+  "correlation_id": "corr-inc-1",
+  "simulation_run_id": "simrun-1",
+  "definition_id": "SINGLE_PROTECTED_ACTION",
+  "definition_version": 1,
+  "proposal_id": "prop-1",
+  "proposal_revision": "prop-r1",
+  "plan_id": "plan-1",
+  "plan_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "plan_producer_id": "scheduler-service",
+  "command_type": "PlaceHold",
+  "command_version": 1,
+  "target_type": "Lot",
+  "target_id": "LOT-1",
+  "command_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "state_basis": [
+    {
+      "entity_type": "Lot",
+      "entity_id": "LOT-1",
+      "revision": "lot-r1"
+    }
+  ],
+  "workflow_state": "COMPLETED",
+  "wait_reason": null,
+  "engine_status": "COMPLETED",
+  "observation": "TERMINAL",
+  "end_reason": null,
+  "approval_link": {
+    "approval_request_id": "apr-001",
+    "approval_revision": 2,
+    "decision": "APPROVED",
+    "decided_by": "operator-1",
+    "decided_at": "2026-12-22T12:00:02Z",
+    "binding_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "approval_record_ref": "urn:cap:hitl:approval:apr-001:r2",
+    "world_id": "DEMO-WORLD",
+    "action_id": "act-hist-1"
+  },
+  "outcome": {
+    "contract_version": "automation.outcome.v1",
+    "state": "VERIFIED_SUCCESS",
+    "terminal": true,
+    "effect_verified": true,
+    "reasons": [],
+    "action_id": "act-hist-1",
+    "world_id": "DEMO-WORLD",
+    "command_id": "cmd-1",
+    "idempotency_key": "idem-1",
+    "command_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "core_outcome": "ACCEPTED",
+    "core_event_id": "evt-0001",
+    "twin_status": "VERIFIED",
+    "attempts": 1
+  },
+  "timeline": [
+    {
+      "sequence": 1,
+      "recorded_at": "2026-12-22T12:00:00Z",
+      "state": "CREATED",
+      "wait_reason": null,
+      "actor_kind": "SYSTEM",
+      "summary": "Workflow instance initialized",
+      "evidence_ref": null
+    },
+    {
+      "sequence": 2,
+      "recorded_at": "2026-12-22T12:00:01Z",
+      "state": "WAITING",
+      "wait_reason": "WAITING_FOR_APPROVAL",
+      "actor_kind": "HITL",
+      "summary": "Waiting for exact-bound operator approval",
+      "evidence_ref": "urn:cap:hitl:approval:apr-001:r1"
+    },
+    {
+      "sequence": 3,
+      "recorded_at": "2026-12-22T12:00:02Z",
+      "state": "RUNNING",
+      "wait_reason": null,
+      "actor_kind": "HITL",
+      "summary": "Approval decision recorded",
+      "evidence_ref": "urn:cap:hitl:approval:apr-001:r2"
+    },
+    {
+      "sequence": 4,
+      "recorded_at": "2026-12-22T12:00:05Z",
+      "state": "COMPLETED",
+      "wait_reason": null,
+      "actor_kind": "CORE",
+      "summary": "Command effect verified on Core and Twin",
+      "evidence_ref": "evt-0001"
+    }
+  ],
+  "content_digest": "sha256:0c4ef98fac7904fa43392769a3244c0fbf7a63a80a625fb2b74c4c8c3c8ba393"
+}

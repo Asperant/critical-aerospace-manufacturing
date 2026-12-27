@@ -133,3 +133,48 @@ The command creates the export inside that container's temporary filesystem. Cop
 an artifact to an approved evidence destination only after verifying its manifest,
 contract, exact canonical references and dataset eligibility; do not commit generated
 datasets to Git.
+
+### M2 tardiness cohort profile
+
+`python -m cap_demo_runtime.m2_cohort_export --profile m2-tardiness-cohort` exports
+`core-bound-m2-tardiness-cohort@1.0.0`. The default `component-history` profile is
+unchanged.
+
+- Every selected Core order needs at least three canonical lots, each with serialized
+  components, on the order's route. Otherwise the export fails and writes nothing.
+  The current CHG-151 seed has one lot per order, so it cannot use this profile.
+- All lots release at tick 0 and share the route's equipment. The first two lot IDs in
+  sorted order get the minimum route processing time as deadline; the rest get the
+  worst-case time to process every lot serially.
+- `LOT_RELEASED` events carry `due_at` (integer simulation tick) and
+  `due_at_source=SIMULATOR_SCENARIO_CONFIG`. These are synthetic scenario inputs,
+  not Core or factory due dates.
+- No label is exported. Tardiness comes from comparing `due_at` with the tick of the
+  lot's `LOT_COMPLETED` event. Parsing and evaluating it belongs to the downstream
+  M2 consumer (WP-ML-006).
+
+## Model observation context (WP-SIM-006, CHG-147)
+
+A facility constructed with an `ObservationScope` numbers what it exposes. Without one
+it behaves as before and `observe` is refused.
+
+```python
+scope = ObservationScope(run_id, PRIMARY_BRANCH)  # both explicit, no default
+facility = OperationalFacility(config, provider=fifo(), observation=scope)
+...
+observation = facility.observe(kernel.status().now, TimeUnit.MICROSECOND)
+observation.observation_sequence, observation.equipment[0].local_revision
+```
+
+- `observation_sequence` orders observations of one world, run and branch, once per
+  applied event that changes what is shown. Reading and hidden health do not advance it.
+- A machine's `local_revision` is compared for equality only.
+- `planned_window_waiting` is a maintenance window that opened while the machine was busy.
+- Observe between events; a call from inside an event is refused.
+- Only `PRIMARY` is accepted. The model keeps no run registry, so the launcher must not
+  reuse a run id. Neither value authenticates or authorizes anything.
+- The Demo Lab (`_simulator_run`, `_quality_simulator`) and `scripts/demo_flow.py`
+  (`_run_simulator`) pass the fresh run id and `PRIMARY` they already create, and already
+  give to `physical_view`, as the scope. `physical_view` itself is unchanged.
+- The observation is a local value, not a registered or event contract. It has no Core
+  identity, revision, `maintenance_state` or timestamp.

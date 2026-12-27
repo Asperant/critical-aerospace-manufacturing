@@ -558,6 +558,8 @@ def create_app():
         session=SessionConfig(),
         login=LoginConfig(),
         post_login_path="/",
+        core_url=settings.core_url,
+        core_world_id=settings.world_id,
     )
     reader = TwinReader(settings)
     app = build_app(

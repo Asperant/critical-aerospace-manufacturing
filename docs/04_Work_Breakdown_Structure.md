@@ -253,7 +253,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-PLAT-REPO |
 | Size band (indicative, no hour estimates) | L (≈7–12 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `services/manufacturing-core/src/manufacturing_core/rca_operational_context.py`; `services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json`; `services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json`; `packages/contracts/registry/core.rca-operational-context.v1.json` |
 
 **Purpose.** Implement the Item 83 trace graph (nodes, controlled relations, applicability) and the CI validation that keeps 03 honest as code lands.
 
@@ -412,6 +412,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - domain model modules in manufacturing-core
 - `core` schema migrations
 - versioned Core query contract (v1) + fixtures
+- authenticated idempotent producer command and persisted canonical `QualityExcursion` source, with exact source and Core context revisions
 - contract test suite
 
 **Major tasks.**
@@ -419,6 +420,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - design reentrant route/visit representation (operation-class revisit)
 - author migrations and per-service DB roles/grants
 - publish query contract + example fixtures for Simulator/Twin/Scheduler consumers
+- persist confirmed quality-excursion records from authenticated quality-decision producers without performing excursion detection; derive typed Core associations from canonical state
 - component tests for identity, revision and route traversal
 
 **Verification work (03 planned families).** AV-SCEN-01, AV-SCEN-02, BENCH-E2E-001, E2E-01, TEST-ARCH-BOUNDARY, TEST-AUTH-NEG, TEST-CORE-DOMAIN, TEST-CORE-GENEALOGY, TEST-SEC-SVCID
@@ -591,11 +593,14 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - append-only route-visit history
 - split/merge relation model
 - genealogy/exposure query API (relational, per backfill ADR 12)
+- versioned exact-context RCA operational-association query with explicit not-found, ambiguous, stale and mismatch outcomes
+- registered `core.rca-operational-context.v1` request/result schemas and Core read adapter over persisted QualityExcursion associations
 
 **Major tasks.**
 - implement ReworkDirective execution without overwriting history
 - model split/merge lineage relations
 - implement exposure queries used by AI tools
+- resolve persisted QualityExcursion associations through Core state and genealogy, without text matching or event-history scans
 - performance-sanity checks on lineage queries at WP-NORMAL scale
 
 **Verification work (03 planned families).** AV-SCEN-01, BENCH-E2E-001, BENCH-RQ1-001, TEST-CORE-GENEALOGY, TEST-CORE-STATEMACHINE
@@ -2732,9 +2737,9 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 - uncertainty fields in contract
 
 **Major tasks.**
-- implement calibration on CAL partition
+- implement calibration on the disjoint CAL partition; keep VALIDATION for model selection/tuning and preserve CHG-090 M1 v1 as legacy
 - evaluate calibration quality separately from discrimination
-- bind calibration artifact to ModelPackage
+- evaluate discrimination and calibration quality on TEST; bind CAL and TEST lineage to ModelPackage v2
 
 **Verification work (03 planned families).** BENCH-ML-M1-001, BENCH-ML-M2-001, BENCH-ML-M3-001
 
@@ -3849,7 +3854,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 **Inputs / required contracts.** gated by DEP-094 (DN-AUTO-DESIGN → DN-AUTO-DURABLE, HARD/START@COMPONENT_READY, need-by S3), DEP-095 (DN-RT-TEMPORAL → DN-AUTO-DURABLE, HARD/INTEGRATION@INTEGRATION_READY, need-by E2E-01 formal run (end S5))
 
 **Deliverables.**
-- CHG-035 / BIND-EVT002-TEMPORAL future binding obligation: workflow context at `services/automation/src/automation/workflow_context.py` and activity restoration at `services/automation/src/automation/activity_context.py`, supplying the boundary for WP-EVT-002 shared-context integration. FUTURE_NOT_IMPLEMENTED; actual workflow/activity/worker contracts, replay-safe context and real propagation remain required.
+- CHG-035 / BIND-EVT002-TEMPORAL implementation is present. `services/automation/src/automation/workflow_context.py` defines the replay-deterministic `WorkflowContext` (world, correlation, causation, trace, optional branch, and exactly one of UTC time or simulation seconds with a run). It is part of the `ProtectedActionInput` start argument and of every activity input in `services/automation/src/automation/temporal_workflow.py`, and the workflow refuses a context whose world, correlation or branch does not match the action and command before any activity runs. `services/automation/src/automation/activity_context.py` restores it inside each activity wrapper in `temporal_activities.py`, keeping the engine's workflow, run and activity identity and the worker identity that `worker.py` `build_worker` takes from the client. Automation Temporal component tests verify the engine-converter round trip, refusal of malformed or mismatched context, restored world/action/correlation/causation/trace/workflow identity and worker identity per activity, that neither workflow, server nor simulation time acts as the approval clock, and replay of finished and recorded histories with the `Replayer`. These tests run on the SDK time-skipping test server with a restart-by-new-worker profile (`max_cached_workflows=0`). The restored time value, branch and task-queue fields have no direct test assertion. This is not WP-EVT-002 acceptance: it adds no header or payload schema, does not authenticate or authorize anything, and shows nothing about the shared Temporal server (DEP-095), cached/sticky workers, production adapters or authenticated signalling. Shared-context integration and acceptance remain pending.
 - WorkflowBundle definitions
 - Temporal worker deployment
 - durable approval-wait signal handling
@@ -7130,7 +7135,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-RES-ANALYSIS |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/analysis-package/src/cap_analysis_package/`; `packages/analysis-package/tests/` |
 
 **Purpose.** Make every published number regenerable from frozen raw evidence by a versioned analysis package.
 

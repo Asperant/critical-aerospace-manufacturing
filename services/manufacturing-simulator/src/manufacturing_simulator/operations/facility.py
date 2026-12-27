@@ -13,12 +13,18 @@ for causal structure, not claims about real machining physics.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
+from typing import Any
 
 from manufacturing_simulator.clock import TimeUnit
 from manufacturing_simulator.decision import DispatchIntake
 from manufacturing_simulator.dispatch import DispatchGate
-from manufacturing_simulator.errors import InvalidTimeError
+from manufacturing_simulator.errors import (
+    InvalidConfigurationError,
+    InvalidTimeError,
+    SimulatorError,
+)
 from manufacturing_simulator.events import EventSpec, ScheduledEvent, make_payload
 from manufacturing_simulator.exposure import make_event
 from manufacturing_simulator.kernel import EventHandler, ExecutionContext
@@ -27,6 +33,12 @@ from manufacturing_simulator.operations.config import (
     ReworkDirectiveSpec,
     RouteSpec,
     VisitSpec,
+)
+from manufacturing_simulator.operations.observation import (
+    Exposed,
+    ModelObservation,
+    ObservationScope,
+    ObservationTracker,
 )
 from manufacturing_simulator.operations.physical import (
     MaintenanceActivity,
@@ -173,7 +185,10 @@ class OperationalFacility:
         *,
         provider: DecisionProvider | None = None,
         publisher: OperationalPublisher | None = None,
+        observation: ObservationScope | None = None,
     ) -> None:
+        if observation is not None and not isinstance(observation, ObservationScope):
+            raise InvalidConfigurationError("observation must be an ObservationScope")
         self._config = config
         self._provider = provider
         self._publisher = publisher
@@ -204,6 +219,12 @@ class OperationalFacility:
                 [(route.route_id, v) for v in route.visits],
             )
         self.gate = DispatchGate(config.world_id, self, publisher)
+        self._scope = observation
+        self._tracker = (
+            None
+            if observation is None
+            else ObservationTracker(observation, self._exposed)
+        )
 
     # ------------------------------------------------------------------ FacilityPort
 
@@ -246,6 +267,10 @@ class OperationalFacility:
 
     def start(self, intake: DispatchIntake, context: ExecutionContext) -> None:
         """QUEUED -> DISPATCHED -> PROCESSING on the chosen machine, inside a kernel event."""
+        with self._changing():
+            self._start(intake, context)
+
+    def _start(self, intake: DispatchIntake, context: ExecutionContext) -> None:
         lot = self._lots[intake.lot_id]
         equipment = self._equipment[intake.machine_id]
         visit = lot.plan[lot.index][1]
@@ -269,7 +294,7 @@ class OperationalFacility:
 
     def handlers(self) -> dict[str, EventHandler]:
         """Every event handler of the facility, including the dispatch gate's."""
-        return {
+        handlers: dict[str, EventHandler] = {
             "lot.release": self._on_release,
             "equipment.idle": self._on_idle,
             "equipment.arm": self._on_arm,
@@ -285,6 +310,48 @@ class OperationalFacility:
             "lot.scrap": self._on_scrap,
             **self.gate.handlers(),
         }
+        if self._tracker is None:
+            return handlers
+        return {kind: self._tracked(handler) for kind, handler in handlers.items()}
+
+    def _tracked(self, handler: EventHandler) -> EventHandler:
+        def apply(event: ScheduledEvent, context: ExecutionContext) -> None:
+            with self._changing():
+                handler(event, context)
+
+        return apply
+
+    def _changing(self) -> AbstractContextManager[None]:
+        return nullcontext() if self._tracker is None else self._tracker.change()
+
+    def observe(self, now: int, unit: TimeUnit) -> ModelObservation:
+        """The ordered observation at the caller's kernel time. Changes nothing.
+
+        Needs the ``observation`` scope given at construction.
+        """
+        if self._tracker is None:
+            raise SimulatorError("this facility has no observation scope")
+        if type(now) is not int or now < 0:
+            raise InvalidTimeError("now must be a non-negative int")
+        if not isinstance(unit, TimeUnit):
+            raise InvalidTimeError("unit must be a TimeUnit")
+        return self._tracker.observe(self._config.world_id, now, unit)
+
+    def _exposed(self) -> Exposed:
+        scope = self._scope
+        assert scope is not None  # only the tracker reads this, and it needs a scope
+        view = self.physical_view(
+            0,
+            simulation_run_id=scope.simulation_run_id,
+            branch_id=scope.branch_id,
+        )
+        return Exposed(
+            view.lots,
+            tuple(
+                (e, self._equipment[e.equipment_id].pending_maintenance > 0)
+                for e in view.equipment
+            ),
+        )
 
     def lot_reports(self) -> tuple[LotReport, ...]:
         reports: list[LotReport] = []
@@ -362,6 +429,121 @@ class OperationalFacility:
                 for name, e in sorted(self._equipment.items())
             ),
         )
+
+    def export_runtime_state(self) -> dict[str, Any]:
+        """Return JSON-safe mutable operational state for deterministic snapshot/fork."""
+        return {
+            "revision": self._revision,
+            "lots": {
+                lot_id: {
+                    "spec_id": lot.spec_id,
+                    "order_id": lot.order_id,
+                    "priority": lot.priority,
+                    "due_at": lot.due_at,
+                    "plan": [[rid, v.visit_id] for rid, v in lot.plan],
+                    "index": lot.index,
+                    "lifecycle": lot.lifecycle.value,
+                    "execution": lot.execution.value,
+                    "held": lot.held,
+                    "queued_at": lot.queued_at,
+                    "rev": lot.rev,
+                    "rework_count": lot.rework_count,
+                    "directives": list(lot.directives),
+                    "executions": [
+                        {
+                            "execution_id": ex.execution_id,
+                            "visit_id": ex.visit_id,
+                            "equipment_id": ex.equipment_id,
+                            "started_at": ex.started_at,
+                            "ended_at": ex.ended_at,
+                            "interruptions": ex.interruptions,
+                        }
+                        for ex in lot.executions
+                    ],
+                }
+                for lot_id, lot in sorted(self._lots.items())
+            },
+            "equipment": {
+                eq_id: {
+                    "state": eq.state.value,
+                    "health": eq.health.value,
+                    "usage": eq.usage,
+                    "token": eq.token,
+                    "arm_gen": eq.arm_gen,
+                    "svc": eq.svc,
+                    "lot_id": eq.lot_id,
+                    "ends_at": eq.ends_at,
+                    "remaining": eq.remaining,
+                    "pending_maintenance": eq.pending_maintenance,
+                }
+                for eq_id, eq in sorted(self._equipment.items())
+            },
+            "gate": self.gate.export_state(),
+        }
+
+    def restore_runtime_state(
+        self, state: Mapping[str, Any], *, target_world_id: str | None = None
+    ) -> None:
+        """Restore mutable operational state cleanly into this facility."""
+        with self._changing():
+            self._restore(state, target_world_id)
+
+    def _restore(self, state: Mapping[str, Any], target_world_id: str | None) -> None:
+        self._revision = int(state["revision"])
+        visits_by_route: dict[str, dict[str, VisitSpec]] = {
+            rid: {v.visit_id: v for v in route.visits}
+            for rid, route in self._routes.items()
+        }
+        restored_lots: dict[str, _Lot] = {}
+        raw_lots: Mapping[str, Any] = state["lots"]
+        for lot_id, item in raw_lots.items():
+            plan: list[tuple[str, VisitSpec]] = []
+            for pair in item["plan"]:
+                rid, vid = str(pair[0]), str(pair[1])
+                plan.append((rid, visits_by_route[rid][vid]))
+            restored_lots[str(lot_id)] = _Lot(
+                spec_id=str(item["spec_id"]),
+                order_id=str(item["order_id"]),
+                priority=int(item["priority"]),
+                due_at=int(item["due_at"]),
+                plan=plan,
+                index=int(item["index"]),
+                lifecycle=LotLifecycle(str(item["lifecycle"])),
+                execution=ExecutionState(str(item["execution"])),
+                held=bool(item["held"]),
+                queued_at=int(item["queued_at"]),
+                rev=int(item["rev"]),
+                rework_count=int(item["rework_count"]),
+                executions=[
+                    StepExecution(
+                        execution_id=str(ex["execution_id"]),
+                        visit_id=str(ex["visit_id"]),
+                        equipment_id=str(ex["equipment_id"]),
+                        started_at=int(ex["started_at"]),
+                        ended_at=None
+                        if ex["ended_at"] is None
+                        else int(ex["ended_at"]),
+                        interruptions=int(ex["interruptions"]),
+                    )
+                    for ex in item["executions"]
+                ],
+                directives=[str(d) for d in item["directives"]],
+            )
+        self._lots = restored_lots
+        raw_eq: Mapping[str, Any] = state["equipment"]
+        for eq_id, item in raw_eq.items():
+            eq = self._equipment[str(eq_id)]
+            eq.state = EquipmentState(str(item["state"]))
+            eq.health = Health(str(item["health"]))
+            eq.usage = int(item["usage"])
+            eq.token = int(item["token"])
+            eq.arm_gen = int(item["arm_gen"])
+            eq.svc = int(item["svc"])
+            eq.lot_id = None if item["lot_id"] is None else str(item["lot_id"])
+            eq.ends_at = int(item["ends_at"])
+            eq.remaining = int(item["remaining"])
+            eq.pending_maintenance = int(item["pending_maintenance"])
+        self.gate.restore_state(state["gate"], target_world_id=target_world_id)
 
     def _route_position(self, lot: _Lot) -> RoutePosition | None:
         if lot.lifecycle is not LotLifecycle.IN_PRODUCTION:
@@ -582,6 +764,12 @@ class OperationalFacility:
         The Simulator never creates a directive: it only executes one that arrives the
         way Core would issue it. Scrapped or completed material is never reworked.
         """
+        with self._changing():
+            return self._rework(directive, context)
+
+    def _rework(
+        self, directive: ReworkDirectiveSpec, context: ExecutionContext
+    ) -> str | None:
         lot = self._lots[directive.lot_id]
         reason = self._rework_refusal(lot, directive)
         if reason is not None:

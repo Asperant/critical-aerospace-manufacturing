@@ -43,6 +43,29 @@ def test_nested_optional_addition_is_compatible() -> None:
     assert compare_schemas(old, new).compatible
 
 
+def test_root_cause_schema_supports_unchanged_conditionals_and_formats() -> None:
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json"
+    )
+    baseline = json.loads(path.read_text("utf-8"))
+    candidate = copy.deepcopy(baseline)
+    candidate["properties"]["optional_metadata"] = {"type": "string", "format": "uuid"}
+    assert compare_schemas(baseline, candidate).compatible
+
+    changed_condition = copy.deepcopy(candidate)
+    changed_condition["allOf"][0]["then"]["properties"]["hypotheses"]["maxItems"] = 1
+    result = compare_schemas(baseline, changed_condition)
+    assert result.breaking
+    assert not result.unverifiable
+
+    changed_format = copy.deepcopy(candidate)
+    changed_format["properties"]["assessment_id"]["format"] = "date-time"
+    result = compare_schemas(baseline, changed_format)
+    assert result.breaking
+    assert not result.unverifiable
+
+
 @pytest.mark.parametrize(
     "change", ["remove", "unrequire", "require", "type", "unit", "enum", "constraint"]
 )

@@ -1,0 +1,16 @@
+{
+  "dataset_version": "m1-history-v2",
+  "default_partition": "CALIBRATION",
+  "definition_sha256": "f0c6ff76635cb89d9b17d65f23e246b962d999dcc9c58f8079f103b38384ad58",
+  "environment_manifest_path": "environment-manifest.json",
+  "executor_id": "m1-history-baselines",
+  "id": "exp-dep124-m1_history-cal-v1",
+  "lane": "baseline-m1_history",
+  "protocol_freeze_path": "protocol-m1_history-cal.json",
+  "release_manifest_path": "release-manifest.json",
+  "scenario_version": "synthetic-rework@1.0.0",
+  "schema": "cap.experiment-definition/v1",
+  "seed_set_path": "seed-set-cal.json",
+  "split_manifest_path": "split-m1_history.json",
+  "version": "1.0.0"
+}

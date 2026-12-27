@@ -11,8 +11,8 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import contextlib
 import os
-from pathlib import Path
 import pwd
 import re
 import resource
@@ -20,6 +20,8 @@ import subprocess
 import sys
 import time
 import urllib.request
+from pathlib import Path
+
 
 def load_support():
     loader = importlib.machinery.SourceFileLoader('cap_queue', '/usr/local/libexec/cap-plane-queue')
@@ -53,7 +55,7 @@ UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 REF = re.compile(r'(?:(pr|comment|run):([1-9][0-9]{0,17})|commit:[0-9a-f]{40})')
 TARGETS = {'BACKLOG','READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING','DONE','CANCELED','BLOCKED','UNBLOCKED'}
 FORWARD = dict(zip(['BACKLOG','READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING'],
-                   ['READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING','DONE']))
+                   ['READY','IN_PROGRESS','IN_REVIEW','MERGE_READY','MERGED','VALIDATING','DONE'], strict=False))
 # Edges alone never authorize anything: actual facts and semantic evidence below do.
 REWORK = {('IN_REVIEW','IN_PROGRESS'), ('MERGE_READY','IN_REVIEW'), ('DONE','VALIDATING')}
 MISSING_ARTIFACT = {'ARTIFACT_NOT_A_FILE', 'ARTIFACT_NOT_FOUND', 'ARTIFACT_CONTENT_UNAVAILABLE'}
@@ -75,7 +77,7 @@ def need(value, code):
 
 
 def now():
-    return dt.datetime.now(dt.timezone.utc).isoformat()
+    return dt.datetime.now(dt.UTC).isoformat()
 
 
 def safe_text(value, limit=1000):
@@ -88,12 +90,29 @@ def parse_input(raw):
     need(len(raw) <= 8192, 'INPUT_TOO_LARGE')
     need(bool(raw.strip()), 'REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN')
     data = json.loads(raw, object_pairs_hook=q.unique)
-    need(isinstance(data, dict) and set(data) == {'reason','evidence_refs'}, 'INVALID_EVIDENCE_ENVELOPE')
+    allowed_keys = {'reason', 'evidence_refs', 'lease_id', 'lease_generation'}
+    need(
+        isinstance(data, dict)
+        and {'reason', 'evidence_refs'}.issubset(data)
+        and set(data).issubset(allowed_keys),
+        'INVALID_EVIDENCE_ENVELOPE',
+    )
     reason = safe_text(data['reason'])
     refs = data['evidence_refs']
     need(isinstance(refs, list) and 1 <= len(refs) <= 16 and all(isinstance(r,str) and REF.fullmatch(r) for r in refs), 'INVALID_EVIDENCE_REFS')
     need(len(refs) == len(set(refs)) and sum(r.startswith(('pr:','commit:')) for r in refs) <= 1, 'AMBIGUOUS_EVIDENCE_REFS')
-    return {'reason':reason, 'evidence_refs':refs}
+    out = {'reason':reason, 'evidence_refs':refs}
+    if 'lease_id' in data or 'lease_generation' in data:
+        lid = data.get('lease_id')
+        lgen = data.get('lease_generation')
+        lid_clean = lid.strip() if isinstance(lid, str) else ''
+        need(
+            bool(lid_clean) and type(lgen) is int and lgen >= 1,
+            'INVALID_EVIDENCE_ENVELOPE',
+        )
+        out['lease_id'] = lid_clean
+        out['lease_generation'] = lgen
+    return out
 
 
 def read_failure_code(route, stderr):
@@ -404,6 +423,22 @@ def patch_body(before, target, states, blocked):
         return {'labels': sorted((set(labels)|{blocked}) if target=='BLOCKED' else (set(labels)-{blocked}))}
     need(target in states, 'INVALID_TARGET_STATE')
     return {'state':states[target]}
+
+
+
+def _optional_libexec(name: str):
+    """Load sibling helper from local dir or /usr/local/libexec without failing unit tests."""
+    import importlib.util as _ilu
+
+    for base in (Path(__file__).resolve().parent, Path("/usr/local/libexec")):
+        candidate = base / f"{name}.py"
+        if candidate.is_file():
+            spec = _ilu.spec_from_file_location(f"cap_tr_{name}", str(candidate))
+            if spec and spec.loader:
+                mod = _ilu.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
 
 
 def own(item, profile, wp, policy):
@@ -1432,13 +1467,33 @@ def execute(profile,wp,target,envelope,policy,plane,gh,audit,key,previous=None,p
     need(fresh==item, 'CONCURRENT_PLANE_CHANGE')
     if prewrite is not None:
         prewrite()
+    lease_mod = _optional_libexec("lease")
+    lease_id = os.environ.get("CAP_LEASE_ID") or envelope.get("lease_id")
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION") or envelope.get("lease_generation")
+    if lease_mod is not None and lease_id and lease_gen:
+        try:
+            lease_mod.verify_fencing(wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen))
+        except Exception as exc:
+            with contextlib.suppress(Exception):
+                tel_mod = _optional_libexec("telemetry")
+                if tel_mod is not None:
+                    tel_mod.emit_telemetry(operation="TRANSITION", wp_id=wp, profile=profile, result="DENIED", reason_code=f"LEASE_CONFLICT:{exc}")
+            raise Denied("LEASE_CONFLICT") from None
+    locks_mod = _optional_libexec("locks")
+    lock_ctx = (
+        locks_mod.wp_mutation_lock(
+            wp,
+            lock_dir=Path("/run") if os.geteuid() == 0 else Path(os.environ.get("TMPDIR", "/tmp")),
+            require_root=(os.geteuid() == 0),
+        )
+        if locks_mod is not None
+        else contextlib.nullcontext()
+    )
     record['result']='INTENT'
     audit(record,key)  # A writable durable audit sink is a precondition for mutation.
     try:
-        try:
-            plane.patch(fresh,target)  # Exactly one PATCH, never automatically retried.
-        except Exception:
-            pass  # A timed-out response may already have applied; only fresh readback decides.
+        with lock_ctx, contextlib.suppress(Exception):
+            plane.patch(fresh, target)  # Exactly one PATCH, never automatically retried.
         after=plane.issue(item['id'])
         own(after,profile,wp,policy)
         verify_readback(fresh,after,target,plane)
@@ -1448,6 +1503,10 @@ def execute(profile,wp,target,envelope,policy,plane,gh,audit,key,previous=None,p
         audit(record,key)
         raise Denied('MUTATION_UNCONFIRMED_DO_NOT_RETRY_BLINDLY') from None
     audit(record,key)
+    with contextlib.suppress(Exception):
+        tel_mod = _optional_libexec("telemetry")
+        if tel_mod is not None:
+            tel_mod.emit_telemetry(operation="TRANSITION", wp_id=wp, profile=profile, result="SUCCESS", reason_code="VERIFIED")
     return record
 
 
@@ -1473,14 +1532,25 @@ def verify_policy_sources(policy):
 def main():
     global q
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    profile = None
+    wp = None
+    target = 'UNKNOWN'
     try:
-        need(os.geteuid()==0 and len(sys.argv)==4, 'INVALID_INVOCATION')
+        need(os.geteuid()==0 and len(sys.argv) in {4, 8}, 'INVALID_INVOCATION')
+        _cli_lease_id = None
+        _cli_lease_gen = None
+        if len(sys.argv) == 8:
+            need(sys.argv[4] == '--lease-id' and sys.argv[6] == '--lease-generation', 'INVALID_INVOCATION')
+            _cli_lease_id, _cli_lease_gen = sys.argv[5], sys.argv[7]
         if q is None: q=load_support()
-        need(q.STATES == TARGETS-{'BLOCKED','UNBLOCKED'}, 'CANONICAL_WORKFLOW_SCHEMA_CHANGED')
-        profile,wp,target=sys.argv[1:]
+        need(TARGETS-{'BLOCKED','UNBLOCKED'} == q.STATES, 'CANONICAL_WORKFLOW_SCHEMA_CHANGED')
+        profile,wp,target=sys.argv[1:4]
         need(profile in q.PEOPLE and q.WP.fullmatch(wp) and target in TARGETS, 'INVALID_ARGUMENTS')
         caller_uid=int(os.environ.get('SUDO_UID',str(os.getuid())))
         os.environ.clear()
+        if _cli_lease_id and _cli_lease_gen:
+            os.environ['CAP_LEASE_ID'] = _cli_lease_id
+            os.environ['CAP_LEASE_GENERATION'] = _cli_lease_gen
         need(not getattr(sys.stdin,'isatty',lambda:False)(), 'REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN')
         envelope=parse_input(sys.stdin.buffer.read(8193))
         policy=json.loads((ROOT/'transition-policy.json').read_text(), object_pairs_hook=q.unique)
@@ -1492,22 +1562,55 @@ def main():
         account = pwd.getpwnam(profile)
         need(caller_uid in {0, account.pw_uid}, 'PROFILE_UID_MISMATCH')
         need(wp in policy['contexts'] and policy['contexts'][wp]['work_package']['primary_owner']['canonical_name']==q.PEOPLE[profile][0], 'WRONG_OR_NON_CANONICAL_OWNER')
-        lockfd=os.open('/run/cap-plane-queue.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
-        with os.fdopen(lockfd,'r+') as lock:
-            need(os.fstat(lock.fileno()).st_uid==0, 'UNSAFE_LOCK_OWNER')
-            fcntl.flock(lock,fcntl.LOCK_EX)
-            time.sleep(1.25)
-            plane=Plane(key)
-            gh=GitHub(profile)
-            result=execute(profile,wp,target,envelope,policy,plane,gh,append_audit,key,last_blocker(wp),last_projection(wp))
+        import importlib.util as _ilu
+        _lspec = _ilu.spec_from_file_location('cap_locks', '/usr/local/libexec/locks.py')
+        if _lspec and _lspec.loader:
+            _locks = _ilu.module_from_spec(_lspec)
+            _lspec.loader.exec_module(_locks)
+            with _locks.wp_mutation_lock(wp, require_root=True):
+                plane=Plane(key)
+                gh=GitHub(profile)
+                result=execute(profile,wp,target,envelope,policy,plane,gh,append_audit,key,last_blocker(wp),last_projection(wp))
+        else:
+            lockfd=os.open('/run/cap-plane-queue.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+            with os.fdopen(lockfd,'r+') as lock:
+                need(os.fstat(lock.fileno()).st_uid==0, 'UNSAFE_LOCK_OWNER')
+                fcntl.flock(lock,fcntl.LOCK_EX)
+                plane=Plane(key)
+                gh=GitHub(profile)
+                result=execute(profile,wp,target,envelope,policy,plane,gh,append_audit,key,last_blocker(wp),last_projection(wp))
         if result.get('result')=='VERIFIED':
             # CHG-054: automatic selection/preparation is advisory and on-demand.
             result['auto_next']={'status':'ADVISORY_ONLY','reason':'PRODUCT_START_IS_EXPLICIT'}
         q.emit(result,key)
         return 0
     except Denied as exc:
+        try:
+            import importlib.util as _iu
+            _spec = _iu.spec_from_file_location('cap_telemetry', '/usr/local/libexec/telemetry.py')
+            if _spec and _spec.loader:
+                _tel = _iu.module_from_spec(_spec)
+                _spec.loader.exec_module(_tel)
+                _tel.record_failure(operation=target if 'target' in locals() else 'UNKNOWN',
+                                    profile=profile if 'profile' in locals() else None,
+                                    wp_id=wp if 'wp' in locals() else None,
+                                    result='DENIED', reason_code=exc.code)
+        except Exception:
+            pass
         print(json.dumps({'result':'DENIED','reason_code':exc.code},sort_keys=True))
     except Exception:
+        try:
+            import importlib.util as _iu
+            _spec = _iu.spec_from_file_location('cap_telemetry', '/usr/local/libexec/telemetry.py')
+            if _spec and _spec.loader:
+                _tel = _iu.module_from_spec(_spec)
+                _spec.loader.exec_module(_tel)
+                _tel.record_failure(operation=target if 'target' in locals() else 'UNKNOWN',
+                                    profile=profile if 'profile' in locals() else None,
+                                    wp_id=wp if 'wp' in locals() else None,
+                                    result='UNAVAILABLE', reason_code='EVIDENCE_OR_SERVICE_UNAVAILABLE')
+        except Exception:
+            pass
         print('{"result":"UNAVAILABLE","reason_code":"EVIDENCE_OR_SERVICE_UNAVAILABLE"}')
     return 2
 

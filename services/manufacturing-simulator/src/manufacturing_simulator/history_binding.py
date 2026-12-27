@@ -22,6 +22,10 @@ from manufacturing_simulator.scenario_library import (
 )
 from manufacturing_simulator.serialization import canonical_bytes
 
+# Only this scenario family publishes its configured lot deadlines in v3 history.
+M2_TARDINESS_COHORT_FAMILY = "core-bound-m2-tardiness-cohort"
+M2_TARDINESS_DUE_AT_SOURCE = "SIMULATOR_SCENARIO_CONFIG"
+
 
 class CoreSnapshot(TypedDict):
     """JSON-decoded core.simulator-identity-snapshot.v1 response."""
@@ -42,6 +46,11 @@ class CoreSnapshot(TypedDict):
 class CoreRef(TypedDict):
     id: str
     revision: str
+
+
+def _wire_revision_sha256(digest: str) -> str:
+    """Return the schema's prefixed SHA-256 form without double-prefixing."""
+    return digest if digest.startswith("sha256:") else f"sha256:{digest}"
 
 
 def simulation_run_id_for(
@@ -131,6 +140,84 @@ def _ref(value: Mapping[str, Any]) -> CoreRef:
     return {"id": identity, "revision": revision}
 
 
+def _valid_ref(value: object, *, expected_id: str | None = None) -> bool:
+    if not isinstance(value, Mapping):
+        return False
+    ref_id = value.get("id")
+    revision = value.get("revision")
+    if (
+        not isinstance(ref_id, str)
+        or not ref_id
+        or not isinstance(revision, str)
+        or not revision
+    ):
+        return False
+    return not (expected_id is not None and ref_id != expected_id)
+
+
+def _lot_record_canonically_bound(record: Mapping[str, Any]) -> bool:
+    refs = record.get("canonical_references")
+    event = record.get("event")
+    if not isinstance(refs, Mapping) or not isinstance(event, Mapping):
+        return False
+    attrs = event.get("attributes")
+    if not isinstance(attrs, Mapping):
+        return False
+    lot_id = attrs.get("lot_id")
+    if not isinstance(lot_id, str) or not lot_id:
+        return False
+    snapshot_digest = record.get("core_snapshot_digest")
+    if (
+        not isinstance(snapshot_digest, str)
+        or not snapshot_digest
+        or refs.get("core_snapshot_digest") != snapshot_digest
+    ):
+        return False
+    if not (
+        _valid_ref(refs.get("product_family"))
+        and _valid_ref(refs.get("lot"), expected_id=lot_id)
+        and _valid_ref(refs.get("route"))
+    ):
+        return False
+    route_step = attrs.get("route_step")
+    if isinstance(route_step, str) and not _valid_ref(
+        refs.get("operation"), expected_id=route_step
+    ):
+        return False
+    machine_id = attrs.get("machine_id")
+    if isinstance(machine_id, str) and not _valid_ref(
+        refs.get("resource"), expected_id=machine_id
+    ):
+        return False
+    if event.get("kind") == "PROCESS_COMPLETED" or isinstance(
+        attrs.get("serialized_component_id"), str
+    ):
+        return refs.get("binding_status") == "BOUND"
+    return True
+
+
+def _run_canonically_bound(run_records: list[dict[str, Any]]) -> bool:
+    lot_records = [
+        record
+        for record in run_records
+        if cast(
+            dict[str, str], cast(dict[str, Any], record["event"]).get("attributes", {})
+        ).get("lot_id")
+    ]
+    if not lot_records or not all(
+        _lot_record_canonically_bound(r) for r in lot_records
+    ):
+        return False
+    component_ops = [
+        record
+        for record in lot_records
+        if record["event"].get("kind") == "PROCESS_COMPLETED"
+    ]
+    return bool(component_ops) and all(
+        r["canonical_references"]["binding_status"] == "BOUND" for r in component_ops
+    )
+
+
 def export_operational_history_v3(
     scenario: ScenarioVersion,
     seed_set: SeedSet,
@@ -149,6 +236,11 @@ def export_operational_history_v3(
     if not isinstance(branch_id, str) or not branch_id.strip():
         raise ScenarioLibraryError("branch_id is required")
     source = export_operational_history(scenario, seed_set, max_events=max_events)
+    wire_revision = _wire_revision_sha256(scenario.config_sha256)
+    wire_scenario = {
+        **cast(dict[str, Any], source["scenario"]),
+        "config_sha256": wire_revision,
+    }
     if scenario.component_bindings:
         components_by_lot = dict(scenario.component_bindings)
         expanded_records: list[HistoryRecord] = []
@@ -184,6 +276,11 @@ def export_operational_history_v3(
         )
         snapshots_by_context.setdefault(context, []).append(snapshot)
 
+    configured_due_at = (
+        {lot.lot_id: lot.due_at for lot in scenario.facility.lots}
+        if scenario.family == M2_TARDINESS_COHORT_FAMILY
+        else {}
+    )
     source_runs = {int(run["seed"]): run for run in source["runs"]}
     runs: list[dict[str, Any]] = []
     records: list[dict[str, Any]] = []
@@ -198,7 +295,7 @@ def export_operational_history_v3(
             "world_id": scenario.facility.world_id,
             "branch_id": branch_id,
             "simulator_version": scenario.simulator_version,
-            "scenario_revision_sha256": scenario.config_sha256,
+            "scenario_revision_sha256": wire_revision,
         }
         run_id = simulation_run_id_for(
             scenario, seed_set, seed=seed, branch_id=branch_id
@@ -229,6 +326,16 @@ def export_operational_history_v3(
                 "serialized_component": None,
             }
             lot_id = attributes.get("lot_id")
+            exported_event = event
+            if event.get("kind") == "LOT_RELEASED" and lot_id in configured_due_at:
+                exported_event = {
+                    **event,
+                    "attributes": {
+                        **attributes,
+                        "due_at": configured_due_at[lot_id],
+                        "due_at_source": M2_TARDINESS_DUE_AT_SOURCE,
+                    },
+                }
             matches = [
                 (candidate, lot)
                 for candidate in run_snapshots
@@ -289,10 +396,12 @@ def export_operational_history_v3(
             run_records.append(
                 {
                     **source_record,
+                    "event": exported_event,
+                    "scenario_config_sha256": wire_revision,
                     "world_id": scenario.facility.world_id,
                     "branch_id": branch_id,
                     "simulation_run_id": run_id,
-                    "scenario_revision_sha256": scenario.config_sha256,
+                    "scenario_revision_sha256": wire_revision,
                     "event_index": event_index,
                     "simulation_time": {
                         "tick": int(event["time"]),
@@ -304,14 +413,6 @@ def export_operational_history_v3(
             )
         run_bytes = b"".join(canonical_bytes(record) + b"\n" for record in run_records)
         records.extend(run_records)
-        lot_records = [
-            record
-            for record in run_records
-            if cast(
-                dict[str, str],
-                cast(dict[str, Any], record["event"]).get("attributes", {}),
-            ).get("lot_id")
-        ]
         runs.append(
             {
                 **identity,
@@ -333,13 +434,7 @@ def export_operational_history_v3(
                     }
                 ),
                 "canonical_binding_status": (
-                    "BOUND"
-                    if lot_records
-                    and all(
-                        r["canonical_references"]["binding_status"] == "BOUND"
-                        for r in lot_records
-                    )
-                    else "UNBOUND"
+                    "BOUND" if _run_canonically_bound(run_records) else "UNBOUND"
                 ),
             }
         )
@@ -348,7 +443,7 @@ def export_operational_history_v3(
         "schema_version": "simulator.operational-history-export.v3",
         "provenance_class": "SYNTHETIC",
         "oracle_data_included": False,
-        "scenario": source["scenario"],
+        "scenario": wire_scenario,
         "seed_set": source["seed_set"],
         "event_history_sha256": hashlib.sha256(event_bytes).hexdigest(),
         "core_binding_status": "BOUND"

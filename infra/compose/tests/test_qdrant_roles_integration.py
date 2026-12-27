@@ -46,58 +46,116 @@ def call(method: str, path: str, key: str | None, body: Any = None) -> int:
         return error.code
 
 
+def assert_status(
+    method: str,
+    path: str,
+    key: str | None,
+    body: Any,
+    expected: int,
+    operation: str,
+) -> None:
+    """Check an HTTP result without repr-printing the credential-bearing call."""
+    actual = call(method, path, key, body)
+    if actual != expected:
+        pytest.fail(f"{operation}: expected HTTP {expected}, received {actual}")
+
+
+def test_failure_message_does_not_disclose_api_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret = "qdrant-secret-sentinel"
+    monkeypatch.setitem(globals(), "call", lambda *_args, **_kwargs: 401)
+    with pytest.raises(pytest.fail.Exception) as error:
+        assert_status("PUT", "/collections/example", secret, None, 200, "create")
+    assert secret not in str(error.value)
+
+
 @pytest.fixture
 def collection() -> Iterator[str]:
     name = f"cap-sec002-{uuid.uuid4().hex[:12]}"
     writer = required("CAP_QDRANT_API_KEY")
-    assert (
-        call(
-            "PUT",
-            f"/collections/{name}",
-            writer,
-            {"vectors": {"size": 2, "distance": "Cosine"}},
-        )
-        == 200
+    assert_status(
+        "PUT",
+        f"/collections/{name}",
+        writer,
+        {"vectors": {"size": 2, "distance": "Cosine"}},
+        200,
+        "Qdrant writer collection creation",
     )
     body = {"points": [{"id": 1, "vector": [0.1, 0.2], "payload": {"chunk": "c1"}}]}
-    assert call("PUT", f"/collections/{name}/points?wait=true", writer, body) == 200
+    assert_status(
+        "PUT",
+        f"/collections/{name}/points?wait=true",
+        writer,
+        body,
+        200,
+        "Qdrant writer point insertion",
+    )
     yield name
-    assert call("DELETE", f"/collections/{name}", writer) == 200
+    assert_status(
+        "DELETE",
+        f"/collections/{name}",
+        writer,
+        None,
+        200,
+        "Qdrant writer collection cleanup",
+    )
 
 
 def test_keys_are_distinct() -> None:
-    assert required("CAP_QDRANT_READ_API_KEY") != required("CAP_QDRANT_API_KEY")
+    reader = required("CAP_QDRANT_READ_API_KEY")
+    writer = required("CAP_QDRANT_API_KEY")
+    if reader == writer:
+        pytest.fail("Qdrant read-only and writer credentials must be distinct")
 
 
 def test_no_key_gets_nothing(collection: str) -> None:
-    assert call("GET", "/collections", None) == 401
-    assert (
-        call(
-            "POST",
-            f"/collections/{collection}/points/query",
-            None,
-            {"query": [0.1, 0.2]},
-        )
-        == 401
+    assert_status(
+        "GET",
+        "/collections",
+        None,
+        None,
+        401,
+        "Unauthenticated Qdrant collection listing",
+    )
+    assert_status(
+        "POST",
+        f"/collections/{collection}/points/query",
+        None,
+        {"query": [0.1, 0.2]},
+        401,
+        "Unauthenticated Qdrant point query",
     )
 
 
 def test_read_only_key_reads_and_searches(collection: str) -> None:
     reader = required("CAP_QDRANT_READ_API_KEY")
-    assert call("GET", "/collections", reader) == 200
-    assert call("GET", f"/collections/{collection}", reader) == 200
-    assert (
-        call(
-            "POST",
-            f"/collections/{collection}/points/query",
-            reader,
-            {"query": [0.1, 0.2], "limit": 1},
-        )
-        == 200
+    assert_status(
+        "GET", "/collections", reader, None, 200, "Qdrant read-only collection listing"
     )
-    assert (
-        call("POST", f"/collections/{collection}/points/scroll", reader, {"limit": 1})
-        == 200
+    assert_status(
+        "GET",
+        f"/collections/{collection}",
+        reader,
+        None,
+        200,
+        "Qdrant read-only collection lookup",
+    )
+    assert_status(
+        "POST",
+        f"/collections/{collection}/points/query",
+        reader,
+        {"query": [0.1, 0.2], "limit": 1},
+        200,
+        "Qdrant read-only point query",
+    )
+    assert_status(
+        "POST",
+        f"/collections/{collection}/points/scroll",
+        reader,
+        {"limit": 1},
+        200,
+        "Qdrant read-only point scroll",
     )
 
 
@@ -124,4 +182,11 @@ def test_read_only_key_cannot_change_the_projection(
         if suffix or method != "PUT"
         else f"/collections/{collection}-new"
     )
-    assert call(method, target, required("CAP_QDRANT_READ_API_KEY"), body) == 403
+    assert_status(
+        method,
+        target,
+        required("CAP_QDRANT_READ_API_KEY"),
+        body,
+        403,
+        f"Qdrant read-only {method} {suffix or '/collections'}",
+    )

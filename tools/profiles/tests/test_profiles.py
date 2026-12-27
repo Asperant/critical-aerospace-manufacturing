@@ -17,6 +17,7 @@ from profiles import (  # noqa: E402
     envelope_problems,
     load_records,
     override,
+    slice_cgroup,
 )
 
 RECORDS = load_records()
@@ -141,10 +142,17 @@ def test_software_drift_is_reported_not_failed() -> None:
 
 def _slice(tmp_path: Path, value: str | None) -> Path:
     if value is not None:
-        directory = tmp_path / HP["resource_envelope"]["slice"]
-        directory.mkdir()
+        directory = tmp_path / slice_cgroup(HP["resource_envelope"]["slice"])
+        directory.mkdir(parents=True)
         (directory / "memory.max").write_text(value + "\n", encoding="utf-8")
     return tmp_path
+
+
+def test_slice_path_follows_systemd_nesting() -> None:
+    assert slice_cgroup("cap-eval-16g.slice") == Path(
+        "cap.slice/cap-eval.slice/cap-eval-16g.slice"
+    )
+    assert slice_cgroup("plain.slice") == Path("plain.slice")
 
 
 def test_envelope_must_be_active_with_the_exact_limit(tmp_path: Path) -> None:
@@ -168,3 +176,48 @@ def test_override_puts_every_service_in_the_slice() -> None:
     }
     with pytest.raises(ValueError):
         override(HP, [])
+
+
+def _preflight(
+    storage_low: list[str], envelope: list[str], observed: dict[str, Any] | None = None
+) -> tuple[list[str], list[str]]:
+    from profiles import preflight
+
+    record = RECORDS["HP-AILAB-01"]
+    host = observed if observed is not None else dict(record["host"])
+    return preflight(
+        record,
+        [],
+        observed=host,
+        envelope=lambda r: envelope,
+        storage=lambda paths: ({"/": 0.85 if not storage_low else 0.1}, storage_low),
+    )
+
+
+def test_benchmark_preflight_passes_only_with_host_envelope_and_headroom() -> None:
+    problems, lines = _preflight([], [])
+    assert problems == [] and "storage /: 85.0% free" in lines
+
+
+def test_benchmark_preflight_fails_on_low_disk_headroom() -> None:
+    problems, _ = _preflight(
+        ["/: 10.0% free, below the required 20% (NFR-RES-004)"], []
+    )
+    assert problems == ["storage: /: 10.0% free, below the required 20% (NFR-RES-004)"]
+
+
+def test_benchmark_preflight_fails_without_envelope_or_on_other_hardware() -> None:
+    problems, _ = _preflight(
+        [],
+        ["slice not active"],
+        observed={**RECORDS["HP-AILAB-01"]["host"], "cpu_model": "other"},
+    )
+    assert any(p.startswith("host: cpu_model") for p in problems)
+    assert "envelope: slice not active" in problems
+
+
+def test_benchmark_preflight_reads_the_retention_policy_ratio() -> None:
+    from profiles import _storage_headroom
+
+    ratios, _ = _storage_headroom([])
+    assert ratios and all(0.0 <= r <= 1.0 for r in ratios.values())

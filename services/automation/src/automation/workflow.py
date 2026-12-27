@@ -391,7 +391,7 @@ class _Run:
         # Record a late cancel; the outcome is already decided by what was verified.
         with contextlib.suppress(Exception):
             await self._wait_until(self.runtime.now())
-        return self._finish(_STATE_FOR[outcome.state], outcome, None)
+        return self._finish(STATE_FOR[outcome.state], outcome, None)
 
     async def _verify(
         self, prior: AutomationOutcome, verification: VerificationPolicy
@@ -476,7 +476,7 @@ class _Run:
 
 # Only a verified canonical effect completes a workflow. An unknown effect is left
 # for a person; it is neither reversed nor resent.
-_STATE_FOR = {
+STATE_FOR = {
     OutcomeState.VERIFIED_SUCCESS: WorkflowState.COMPLETED,
     OutcomeState.UNKNOWN_VERIFY_REQUIRED: WorkflowState.MANUAL_INTERVENTION_REQUIRED,
     OutcomeState.REJECTED: WorkflowState.FAILED,

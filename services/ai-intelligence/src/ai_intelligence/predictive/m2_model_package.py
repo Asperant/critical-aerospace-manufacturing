@@ -93,7 +93,10 @@ def load_m2_model_package(
         or not hmac.compare_digest(actual_digest, expected_package_sha256)
     ):
         raise M2ModelPackageError("M2 ModelPackage digest mismatch")
-    if artifact.get("artifact_format_version") != "m2-model-package-v1":
+    if artifact.get("artifact_format_version") not in {
+        "m2-model-package-v1",
+        "m2-model-package-v2",
+    }:
         raise M2ModelPackageError("unsupported M2 ModelPackage format")
 
     try:
@@ -214,16 +217,25 @@ def _reconstruct_package(raw: Mapping[str, Any]) -> M2ModelPackage:
         algorithm_config=dict(algorithm_config),
     )
     calibration_raw = _mapping(raw["calibration"], "calibration")
+    calibration_fields = {
+        "calibration_version",
+        "coverage_level",
+        "lower_residual",
+        "upper_residual",
+        "residual_distribution",
+        "validation_sample_count",
+    }
+    format_version = raw["artifact_format_version"]
+    if format_version == "m2-model-package-v2":
+        calibration_fields |= {
+            "fit_partition",
+            "calibration_protocol_version",
+            "calibration_partition_sha256",
+            "calibration_group_count",
+        }
     _keys(
         calibration_raw,
-        {
-            "calibration_version",
-            "coverage_level",
-            "lower_residual",
-            "upper_residual",
-            "residual_distribution",
-            "validation_sample_count",
-        },
+        calibration_fields,
         "calibration",
     )
     calibration = M2IntervalCalibrator(
@@ -243,6 +255,25 @@ def _reconstruct_package(raw: Mapping[str, Any]) -> M2ModelPackage:
         dataset_version=estimator.dataset_version,
         split_manifest_sha256=estimator.split_manifest_sha256,
         simulation_time_unit=estimator.simulation_time_unit,
+        fit_partition=_string(
+            calibration_raw.get("fit_partition", "VALIDATION"), "fit_partition"
+        ),
+        calibration_protocol_version=_string(
+            calibration_raw.get(
+                "calibration_protocol_version", "legacy-validation-calibration-v1"
+            ),
+            "calibration_protocol_version",
+        ),
+        calibration_partition_sha256=_string(
+            calibration_raw.get("calibration_partition_sha256", "legacy-not-bound"),
+            "calibration_partition_sha256",
+        )
+        if format_version == "m2-model-package-v2"
+        else "",
+        calibration_group_count=_integer(
+            calibration_raw.get("calibration_group_count", 0),
+            "calibration_group_count",
+        ),
     )
     evaluation_raw = _mapping(raw["evaluation"], "evaluation")
     evaluation_fields = set(M2Evaluation.__dataclass_fields__)

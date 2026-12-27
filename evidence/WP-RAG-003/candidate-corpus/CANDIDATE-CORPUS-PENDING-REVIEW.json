@@ -80,33 +80,43 @@
     {
       "query_id": "candidate-dev-001",
       "partition": "DEV",
-      "query": "What machining conditions and observations are discussed for chatter and tool wear when cutting titanium?",
+      "query": "Titanyum işlemede ısıl iletkenlik ve talaş-temas alanı takım ucunda hangi sonucu doğurur; hız düşürme üretkenliği neden etkiler?",
+      "expected_answer": "Düşük ısıl iletkenlik ve küçük temas alanı yüksek takım ucu sıcaklığı ve hızlanmış takım aşınmasıyla ilişkilendirilir; sıcaklığı azaltmak için kesme hızını düşürmek üretkenliği azaltabilir.",
+      "supporting_passage": "Exact NTRS source passage is identified by PDF physical page and candidate chunk SHA-256; excerpt text is withheld pending per-document rights review.",
+      "candidate_chunk_ref": "candidate:ntrs:19740010017:pdf-page-2",
+      "candidate_chunk_sha256": "054c58742c83511b443cbc40bfd394a21e2302de1c7b3f6e57d0d4e2779acb5f",
+      "candidate_judgment": "INSUFFICIENT_EVIDENCE",
       "candidate_relevant_documents": [
         "ntrs:19740010017"
       ],
       "candidate_relevant_chunk_ids": [],
       "review_status": "PENDING_DOMAIN_REVIEW",
       "reviewed_by": null,
-      "relevance_source": "Document title and NTRS abstract only; exact chunk support has not been checked."
+      "relevance_source": "Question, expected answer and short source passage are prepared for independent domain review; no relevance judgment is accepted."
     },
     {
       "query_id": "candidate-cal-001",
       "partition": "CAL",
-      "query": "Which machining and grinding topics are covered for ultrahigh-strength steels and stainless steel alloys?",
+      "query": "Precision grinding’de yüksek alaşımlı çelikler için taş seçimi bakımından hangi davranış önerilir?",
+      "expected_answer": "Taş, grit yüzeyleri düzleştikçe kontrollü ve ilerleyici taneler arası kırılmaya izin vermelidir.",
+      "supporting_passage": "Exact NTRS source passage is identified by PDF physical page and candidate chunk SHA-256; excerpt text is withheld pending per-document rights review.",
+      "candidate_chunk_ref": "candidate:ntrs:19660016987:pdf-page-113",
+      "candidate_chunk_sha256": "6f8ee599f2e3789e0d050693ddd0340f6457fd3d42b6c1f995e5e36d4b7c8496",
+      "candidate_judgment": "INSUFFICIENT_EVIDENCE",
       "candidate_relevant_documents": [
         "ntrs:19660016987"
       ],
       "candidate_relevant_chunk_ids": [],
       "review_status": "PENDING_DOMAIN_REVIEW",
       "reviewed_by": null,
-      "relevance_source": "Document title and NTRS abstract only; exact chunk support has not been checked."
+      "relevance_source": "Question, expected answer and short source passage are prepared for independent domain review; no relevance judgment is accepted."
     }
   ],
   "evaluation_status": "NOT_RUN",
   "limitations": [
     "No formal KnowledgeSource, DocumentVersion, KnowledgeChunk or CorpusVersion is created by this artifact.",
     "No candidate has passed accountable rights or domain review.",
-    "No parser/chunker output or chunk-level relevance judgment exists yet.",
+    "Page-based chunk hashes are preliminary review references only; no canonical chunk IDs or accepted relevance judgments exist.",
     "No retrieval scores, quality claims, or benchmark acceptance are reported."
   ],
   "created_date": "2026-12-19"

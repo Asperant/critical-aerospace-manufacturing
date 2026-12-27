@@ -12,15 +12,18 @@ import hashlib
 import json
 import os
 import platform
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from ai_intelligence.predictive.history_v3 import (
     HistoryV3Error,
     build_m2_dataset_from_history_v3,
+    build_m2_dataset_from_history_v3_exports,
     load_history_v3_export,
     m2_binding_gaps,
+    m2_split_manifest_id_for_export,
+    m2_split_manifest_id_for_exports,
 )
 from ai_intelligence.predictive.m2 import (
     M2IntervalCalibrator,
@@ -36,27 +39,80 @@ from ai_intelligence.predictive.m2_mlflow import M2MlflowTracker
 
 
 def _read_profile(
-    path: Path, export: Any
+    path: Path, exports: Sequence[Any]
 ) -> tuple[dict[tuple[str, str], float], dict[str, Any]]:
     try:
         profile = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_UNREADABLE") from error
-    if (
-        not isinstance(profile, dict)
-        or profile.get("schema_version") != "m2-nominal-work-profile.v1"
+    if not isinstance(profile, dict):
+        raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCHEMA_INVALID")
+    schema_version = profile.get("schema_version")
+    if schema_version not in (
+        "m2-nominal-work-profile.v1",
+        "m2-nominal-work-profile.v2",
     ):
         raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCHEMA_INVALID")
-    scenario = export.manifest.get("scenario")
-    if not isinstance(scenario, Mapping):
+    if not exports:
         raise HistoryV3Error("M2_SCENARIO_PROVENANCE_INVALID")
-    for profile_key, scenario_key in (
-        ("scenario_id", "scenario_id"),
-        ("scenario_version", "scenario_version"),
-        ("scenario_config_sha256", "config_sha256"),
-        ("time_unit", "simulation_time_unit"),
-    ):
-        if profile.get(profile_key) != scenario.get(scenario_key):
+    reference_scenario = exports[0].manifest.get("scenario")
+    if not isinstance(reference_scenario, Mapping):
+        raise HistoryV3Error("M2_SCENARIO_PROVENANCE_INVALID")
+
+    shared_fields = (
+        "scenario_id",
+        "scenario_version",
+        "scenario_family",
+        "simulator_version",
+        "simulation_time_unit",
+    )
+    for candidate in exports[1:]:
+        candidate_scenario = candidate.manifest.get("scenario")
+        if not isinstance(candidate_scenario, Mapping) or any(
+            candidate_scenario.get(field) != reference_scenario.get(field)
+            for field in shared_fields
+        ):
+            raise HistoryV3Error("M2_CROSS_EXPORT_SCENARIO_MISMATCH")
+
+    if schema_version == "m2-nominal-work-profile.v1":
+        for candidate in exports[1:]:
+            if candidate.manifest["scenario"].get(
+                "config_sha256"
+            ) != reference_scenario.get("config_sha256"):
+                raise HistoryV3Error("M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH")
+        for profile_key, scenario_key in (
+            ("scenario_id", "scenario_id"),
+            ("scenario_version", "scenario_version"),
+            ("scenario_config_sha256", "config_sha256"),
+            ("time_unit", "simulation_time_unit"),
+        ):
+            if profile.get(profile_key) != reference_scenario.get(scenario_key):
+                raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH")
+    else:
+        for profile_key, scenario_key in (
+            ("scenario_id", "scenario_id"),
+            ("scenario_version", "scenario_version"),
+            ("scenario_family", "scenario_family"),
+            ("simulator_version", "simulator_version"),
+            ("time_unit", "simulation_time_unit"),
+        ):
+            if profile.get(profile_key) != reference_scenario.get(scenario_key):
+                raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH")
+        allowed_configs = profile.get("allowed_scenario_config_sha256s")
+        if (
+            not isinstance(allowed_configs, list)
+            or not allowed_configs
+            or any(
+                not isinstance(item, str) or not item.startswith("sha256:")
+                for item in allowed_configs
+            )
+            or len(set(allowed_configs)) != len(allowed_configs)
+        ):
+            raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_ALLOWED_CONFIGS_INVALID")
+        export_configs = {
+            candidate.manifest["scenario"].get("config_sha256") for candidate in exports
+        }
+        if export_configs != set(allowed_configs):
             raise HistoryV3Error("M2_NOMINAL_WORK_PROFILE_SCENARIO_MISMATCH")
     if (
         not isinstance(profile.get("profile_id"), str)
@@ -105,10 +161,22 @@ def _evaluation_dict(evaluation: Any) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--export-dir", type=Path, required=True)
+    parser.add_argument(
+        "--export-dir",
+        type=Path,
+        action="append",
+        required=True,
+        help="Immutable Simulator export directory; repeat for cross-export v2 datasets.",
+    )
     parser.add_argument("--nominal-work-profile", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--source-revision", required=True)
+    parser.add_argument("--split-version", choices=("1", "2"), default="1")
+    parser.add_argument(
+        "--split-assignments",
+        type=Path,
+        help="JSON object mapping every computed v2 lineage group ID to TRAIN/VALIDATION/CAL/TEST.",
+    )
     parser.add_argument(
         "--mlflow-tracking-uri",
         default=os.environ.get("MLFLOW_TRACKING_URI"),
@@ -119,29 +187,87 @@ def main() -> int:
         default="cap-m2-history-v3",
         help="Existing MLflow experiment name for M2 lineage.",
     )
+    parser.add_argument(
+        "--mlflow-register-candidates",
+        action="store_true",
+        help="Opt in to MLflow candidate ModelVersion registration after validated training.",
+    )
+    parser.add_argument(
+        "--mlflow-registry-name-prefix",
+        help="Required model-name prefix when candidate registration is enabled.",
+    )
     args = parser.parse_args()
-
-    export = load_history_v3_export(args.export_dir)
-    if export.manifest.get("provenance_class") != "SYNTHETIC":
+    if args.mlflow_register_candidates and not args.mlflow_tracking_uri:
+        parser.error("candidate ModelVersion registration requires MLflow tracking")
+    if args.mlflow_register_candidates and not args.mlflow_registry_name_prefix:
         parser.error(
-            "this research run accepts only the declared synthetic export lane"
+            "candidate ModelVersion registration requires a registry name prefix"
         )
-    if export.manifest.get("oracle_data_included") is not False:
-        parser.error("Oracle-containing exports are denied")
-    gaps = m2_binding_gaps(export)
-    if gaps:
-        parser.error("M2 export binding gaps: " + ", ".join(gaps))
-    nominal_work, profile = _read_profile(args.nominal_work_profile, export)
+    if args.mlflow_registry_name_prefix and not args.mlflow_register_candidates:
+        parser.error("registry name prefix requires --mlflow-register-candidates")
+
+    exports = tuple(load_history_v3_export(path) for path in args.export_dir)
+    if args.split_version == "1" and (len(exports) != 1 or args.split_assignments):
+        parser.error("v1 requires one export and does not accept v2 split assignments")
+    if args.split_version == "2" and (len(exports) < 2 or not args.split_assignments):
+        parser.error(
+            "v2 requires at least two exports and an explicit split assignment file"
+        )
+    for export in exports:
+        if export.manifest.get("provenance_class") != "SYNTHETIC":
+            parser.error(
+                "this research run accepts only the declared synthetic export lane"
+            )
+        if export.manifest.get("oracle_data_included") is not False:
+            parser.error("Oracle-containing exports are denied")
+        gaps = m2_binding_gaps(export)
+        if gaps:
+            parser.error("M2 export binding gaps: " + ", ".join(gaps))
+    export = exports[0]
+    try:
+        nominal_work, profile = _read_profile(args.nominal_work_profile, exports)
+    except HistoryV3Error as error:
+        if str(error) == "M2_CROSS_EXPORT_SCENARIO_CONFIG_MISMATCH":
+            parser.error("cross-export M2 dataset scenarios must match exactly")
+        if str(error) == "M2_CROSS_EXPORT_SCENARIO_MISMATCH":
+            parser.error("cross-export M2 dataset scenarios must match")
+        raise
     profile_bytes = args.nominal_work_profile.read_bytes()
     profile_sha256 = hashlib.sha256(profile_bytes).hexdigest()
-    dataset = build_m2_dataset_from_history_v3(
-        export,
-        nominal_remaining_work_by_route=nominal_work,
-        nominal_work_profile_sha256=profile_sha256,
-        feature_set_version="m2-history-v3-features-v1",
-        label_definition_version="remaining-cycle-time-v1",
-        split_id="m2-history-20261219-001",
-    )
+    if args.split_version == "2":
+        try:
+            split_payload = json.loads(
+                args.split_assignments.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            parser.error(f"v2 split assignment file is unreadable: {error}")
+        if not isinstance(split_payload, dict):
+            parser.error("v2 split assignment file must be a JSON object")
+        try:
+            split_assignments = {
+                key: M2Partition(value) for key, value in split_payload.items()
+            }
+            dataset = build_m2_dataset_from_history_v3_exports(
+                exports,
+                nominal_remaining_work_by_route=nominal_work,
+                nominal_work_profile_sha256=profile_sha256,
+                feature_set_version="m2-history-v3-features-v2",
+                label_definition_version="remaining-cycle-time-v1",
+                split_id=m2_split_manifest_id_for_exports(exports),
+                split_assignments=split_assignments,
+            )
+        except (KeyError, TypeError, ValueError, HistoryV3Error) as error:
+            parser.error(f"v2 DatasetVersion construction failed: {error}")
+    else:
+        dataset = build_m2_dataset_from_history_v3(
+            export,
+            nominal_remaining_work_by_route=nominal_work,
+            nominal_work_profile_sha256=profile_sha256,
+            feature_set_version="m2-history-v3-features-v1",
+            label_definition_version="remaining-cycle-time-v1",
+            split_id=m2_split_manifest_id_for_export(export),
+            split_version=args.split_version,
+        )
 
     estimators = (
         fit_nominal_remaining_work(dataset),
@@ -161,10 +287,26 @@ def main() -> int:
     )
     comparison = compare_m2_baselines(predictors[0], predictors[1], dataset)
     evaluations = tuple(evaluate_m2(predictor, dataset) for predictor in predictors)
-    source_manifest_bytes = (args.export_dir / "manifest.json").read_bytes()
-    source_event_history_bytes = (args.export_dir / "events.jsonl").read_bytes()
-    source_manifest_sha256 = hashlib.sha256(source_manifest_bytes).hexdigest()
-    source_event_sha256 = str(export.manifest["event_history_sha256"])
+    if len(args.export_dir) == 1:
+        source_manifest_bytes = (args.export_dir[0] / "manifest.json").read_bytes()
+        source_event_history_bytes = (args.export_dir[0] / "events.jsonl").read_bytes()
+        source_manifest_sha256 = hashlib.sha256(source_manifest_bytes).hexdigest()
+        source_event_sha256 = hashlib.sha256(source_event_history_bytes).hexdigest()
+    else:
+        source_manifest_bytes = None
+        source_event_history_bytes = None
+        source_manifest_sha256 = hashlib.sha256(
+            json.dumps(
+                [item[0] for item in dataset.source_export_hashes],
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+        source_event_sha256 = hashlib.sha256(
+            json.dumps(
+                [item[1] for item in dataset.source_export_hashes],
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
     model_version = f"m2-baselines-{dataset.dataset_version[-16:]}"
     tracker = (
         M2MlflowTracker(args.mlflow_tracking_uri) if args.mlflow_tracking_uri else None
@@ -195,6 +337,11 @@ def main() -> int:
             predictor=predictor,
             label_definition_version=dataset.target.label_definition_version,
             evaluation=evaluation,
+            artifact_format_version=(
+                "m2-model-package-v2"
+                if args.split_version == "2"
+                else "m2-model-package-v1"
+            ),
         )
         for estimator, predictor, evaluation in zip(
             estimators, predictors, evaluations, strict=True
@@ -207,6 +354,7 @@ def main() -> int:
         "schema_version": "m2-split-manifest-evidence.v1",
         "split_id": dataset.split_manifest.split_id,
         "version": dataset.split_manifest.version,
+        "grouping_policy_version": dataset.split_manifest.grouping_policy_version,
         "frozen": dataset.split_manifest.frozen,
         "assignments": {
             key: value.value
@@ -219,6 +367,8 @@ def main() -> int:
         "dataset_version": dataset.dataset_version,
         "source_manifest_sha256": source_manifest_sha256,
         "source_event_history_sha256": source_event_sha256,
+        "source_export_hashes": [list(pair) for pair in dataset.source_export_hashes],
+        "grouping_policy_version": dataset.grouping_policy_version,
         "nominal_work_profile_id": profile["profile_id"],
         "nominal_work_profile_sha256": profile_sha256,
         "feature_set_version": dataset.feature_set_version,
@@ -257,10 +407,11 @@ def main() -> int:
             for partition in (
                 M2Partition.TRAIN,
                 M2Partition.VALIDATION,
+                M2Partition.CAL,
                 M2Partition.TEST,
             )
         },
-        "calibration_partition": "VALIDATION",
+        "calibration_partition": "CAL" if args.split_version == "2" else "VALIDATION",
         "calibration_sample_counts": [
             predictor.interval_calibrator.validation_sample_count
             for predictor in predictors
@@ -282,11 +433,17 @@ def main() -> int:
         ],
         "source_export": {
             "manifest_sha256": dataset_payload["source_manifest_sha256"],
-            "event_history_sha256": export.manifest["event_history_sha256"],
+            "event_history_sha256": dataset_payload["source_event_history_sha256"],
+            "exports": [list(pair) for pair in dataset.source_export_hashes],
             "profile_sha256": profile_sha256,
             "source_revision": args.source_revision,
         },
+        "m2_binding_ready": True,
+        "m2_binding_gaps": [],
+        "nominal_work_profile_id": profile["profile_id"],
+        "nominal_work_profile_sha256": profile_sha256,
         "mlflow_recording": "PENDING" if tracker is not None else "NOT_CONFIGURED",
+        "registry_registration": "NOT_REQUESTED",
         "provenance_class": "SYNTHETIC",
         "oracle_data_included": False,
         "final_partition_accessed": False,
@@ -328,6 +485,30 @@ def main() -> int:
             model_version=model_version,
         )
         report["mlflow_recording"] = "RECORDED"
+        if args.mlflow_register_candidates:
+            try:
+                registrations = tracker.register_m2_candidates(
+                    packages=packages,
+                    report=report,
+                    experiment_id=experiment_id,
+                    run_id=training_run_id,
+                    registry_name_prefix=args.mlflow_registry_name_prefix,
+                    source_manifest_sha256=source_manifest_sha256,
+                    source_event_sha256=source_event_sha256,
+                    nominal_work_profile_sha256=profile_sha256,
+                )
+                tracker.record_m2_registry_registration(
+                    experiment_id=experiment_id,
+                    run_id=training_run_id,
+                    registrations=registrations,
+                )
+            except Exception as error:
+                report["registry_registration"] = "FAILED_OR_PARTIAL"
+                report["registry_registration_error"] = type(error).__name__
+                write_json("training-report.json", report)
+                raise
+            report["registry_registration"] = "CANDIDATE_VERSIONS_REGISTERED"
+            report["registered_model_versions"] = list(registrations)
         write_json("training-report.json", report)
     (output_dir / "README.md").write_text(
         "# M2 v3 history preparation and baseline run\n\n"
@@ -340,6 +521,11 @@ def main() -> int:
             if tracker is not None
             else "MLflow recording was not configured. "
         )
+        + (
+            "Candidate ModelVersions were registered without stage, alias, promotion, or deployment. "
+            if report["registry_registration"] == "CANDIDATE_VERSIONS_REGISTERED"
+            else "No ModelVersion registration was requested. "
+        )
         + "FINAL and Oracle data were not accessed.\n",
         encoding="utf-8",
     )
@@ -351,5 +537,22 @@ def main() -> int:
     return 0
 
 
+def _with_heavy_admission(fn):
+    import importlib.util as _ilu
+    from pathlib import Path
+
+    pf = Path("/usr/local/libexec/resource_preflight.py")
+    if pf.is_file():
+        spec = _ilu.spec_from_file_location("cap_resource_preflight", str(pf))
+        if spec and spec.loader:
+            mod = _ilu.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            with mod.heavy_workload_admission(
+                label=Path(__file__).stem, timeout_seconds=60.0
+            ):
+                return fn()
+    return fn()
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_with_heavy_admission(main))

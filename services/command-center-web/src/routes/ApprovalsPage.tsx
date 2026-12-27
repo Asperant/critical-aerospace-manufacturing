@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useSession, useSessionActions } from "../session/SessionProvider";
 import {
@@ -12,21 +12,24 @@ import {
 } from "../approvals/approvalsClient";
 
 export function ApprovalsPage() {
+  const [searchParams] = useSearchParams();
+  const requestedApprovalId = searchParams.get("approval_request_id")?.trim();
   const session = useSession();
   const { expire } = useSessionActions();
   const [filter, setFilter] = useState<"PENDING" | "COMPLETED">("PENDING");
   const [items, setItems] = useState<ApprovalSummary[]>([]);
   const [detail, setDetail] = useState<ApprovalDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const detailRequestId = useRef(0);
   const actorId =
     session.status === "authenticated" ? session.session.actor.actor_id : null;
-  const selfApproval =
-    detail !== null && actorId === detail.item.requester_actor_id;
+  const selfApproval = detail !== null && actorId === detail.item.requester_id;
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState("");
+  const [decisionReason, setDecisionReason] = useState("");
   const [receipt, setReceipt] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
 
@@ -35,9 +38,12 @@ export function ApprovalsPage() {
   useEffect(() => {
     const controller = new AbortController();
     const loadData = async () => {
+      detailRequestId.current += 1;
+      setDetail(null);
+      setDetailLoading(false);
       setStatus("loading");
       setError(null);
-      setDetail(null);
+      if (!requestedApprovalId) setDetail(null);
       try {
         const page = await listApprovals(filter, controller.signal);
         if (controller.signal.aborted) return;
@@ -58,25 +64,58 @@ export function ApprovalsPage() {
     };
     void loadData();
     return () => controller.abort();
-  }, [filter, reloads, expire]);
+  }, [filter, reloads, expire, requestedApprovalId]);
+
+  useEffect(() => {
+    if (!requestedApprovalId) return;
+    const controller = new AbortController();
+    void getApproval(requestedApprovalId, controller.signal)
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        setDetail(value);
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted) return;
+        if (caught instanceof ApprovalClientError && caught.status === 401)
+          expire();
+        setDetail(null);
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Approval detail is unavailable.",
+        );
+      });
+    return () => controller.abort();
+  }, [requestedApprovalId, expire]);
 
   async function open(item: ApprovalSummary) {
+    const requestId = detailRequestId.current + 1;
+    detailRequestId.current = requestId;
     setError(null);
     setReceipt(null);
+    setDetail(null);
+    setDetailLoading(true);
     try {
-      setDetail(
-        await getApproval(
-          item.approval_request_id,
-          new AbortController().signal,
-        ),
+      const result = await getApproval(
+        item.approval_request_id,
+        new AbortController().signal,
       );
+      if (detailRequestId.current === requestId) {
+        setDetail(result);
+      }
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Approval detail is unavailable.",
-      );
-      setDetail(null);
+      if (detailRequestId.current === requestId) {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Approval detail is unavailable.",
+        );
+      }
+    } finally {
+      if (detailRequestId.current === requestId) {
+        setDetailLoading(false);
+      }
     }
   }
 
@@ -84,17 +123,16 @@ export function ApprovalsPage() {
     if (session.status !== "authenticated" || !detail) return;
     if (
       detail.item.status !== "PENDING" ||
-      detail.item.freshness !== "CURRENT" ||
       Date.parse(detail.item.expires_at) <= Date.now()
     ) {
       setError(
-        "This approval is stale, expired, or no longer pending. Reload before deciding.",
+        "This approval is expired or no longer pending. Reload before deciding.",
       );
       return;
     }
-    const reason = rejectionReason.trim();
-    if (decision === "REJECT" && !reason) {
-      setError("Enter a reason to reject this approval.");
+    const reason = decisionReason.trim();
+    if (!reason) {
+      setError("Enter a reason for this decision.");
       return;
     }
     setBusy(true);
@@ -104,10 +142,12 @@ export function ApprovalsPage() {
         detail.item.approval_request_id,
         {
           decision,
-          expected_revision: detail.item.revision,
+          request_revision: detail.item.request_revision,
+          binding_sha256: detail.item.binding_sha256,
+          expected_revision: detail.item.binding.expected_revision,
           policy_version: detail.item.binding.authority.policy_version,
           idempotency_key: crypto.randomUUID(),
-          rejection_reason: decision === "REJECT" ? reason : null,
+          reason,
         },
         session.session.csrf_token,
         new AbortController().signal,
@@ -134,8 +174,8 @@ export function ApprovalsPage() {
           <p className="eyebrow">Human authority</p>
           <h1 id="approvals-heading">Approval Center</h1>
           <p className="page-subtitle">
-            Inspect exact proposal and plan bindings, risk, policy, freshness,
-            expiry, consequences and decision history.
+            Inspect exact proposal and plan bindings, risk, policy, expiry,
+            presentation and decision history.
           </p>
         </div>
       </div>
@@ -166,6 +206,7 @@ export function ApprovalsPage() {
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       {status === "loading" ? <p role="status">Loading approvals…</p> : null}
+      {detailLoading ? <p role="status">Loading selected approval…</p> : null}
       {status === "error" ? (
         <button type="button" onClick={load}>
           Retry approvals
@@ -193,17 +234,18 @@ export function ApprovalsPage() {
               ; candidate {item.binding.schedule_candidate_id ?? "Not bound"}
             </p>
             <p>
-              Target {item.binding.target} · world {item.binding.world_id} ·
-              expected revision {item.binding.base_revision}
+              Target {item.binding.target} revision{" "}
+              {item.binding.target_revision} · world {item.binding.world_id} ·
+              expected revision {item.binding.expected_revision}
             </p>
             <p>
               Risk {item.binding.authority.risk_class} · policy{" "}
               {item.binding.authority.policy_id} v
-              {item.binding.authority.policy_version} · freshness{" "}
-              {item.freshness} · expires {item.expires_at}
+              {item.binding.authority.policy_version} · expires{" "}
+              {item.expires_at}
             </p>
             <p>
-              Requester {item.requester_actor_id} · quorum{" "}
+              Requester {item.requester_id} · quorum{" "}
               {item.binding.authority.required_approval_count} (
               {item.binding.authority.required_approver_roles.join(", ")})
             </p>
@@ -224,7 +266,16 @@ export function ApprovalsPage() {
             {detail.item.binding.authority.policy_version}, reason{" "}
             {detail.item.binding.authority.reason_code}.
           </p>
-          <p>Consequence: {detail.consequence_summary}</p>
+          <h3>{detail.presentation.summary}</h3>
+          <p>{detail.presentation.reason}</p>
+          <p>Risk: {detail.presentation.risk_summary}</p>
+          <p>Reversibility: {detail.presentation.reversibility}</p>
+          {detail.presentation.unknowns.length ? (
+            <p>Unknowns: {detail.presentation.unknowns.join("; ")}</p>
+          ) : null}
+          {detail.presentation.evidence_refs.length ? (
+            <p>Evidence: {detail.presentation.evidence_refs.join(", ")}</p>
+          ) : null}
           <h3>Audit history</h3>
           <ol>
             {detail.audit_records.map((record) => (
@@ -232,35 +283,29 @@ export function ApprovalsPage() {
                 {record.decision} · {record.actor_type} {record.actor_id} (
                 {record.role}) · {record.recorded_at} · binding{" "}
                 {record.binding_sha256}
-                {record.rejection_reason
-                  ? ` · reason: ${record.rejection_reason}`
-                  : ""}
+                {record.reason ? ` · reason: ${record.reason}` : ""}
               </li>
             ))}
           </ol>
           {detail.item.status === "PENDING" ? (
             <div>
               <label>
-                Rejection reason{" "}
+                Decision reason{" "}
                 <textarea
-                  value={rejectionReason}
-                  onChange={(event) => setRejectionReason(event.target.value)}
+                  value={decisionReason}
+                  onChange={(event) => setDecisionReason(event.target.value)}
                 />
               </label>
               <button
                 type="button"
-                disabled={
-                  busy || detail.item.freshness !== "CURRENT" || selfApproval
-                }
+                disabled={busy || selfApproval}
                 onClick={() => void submit("APPROVE")}
               >
                 Approve bound proposal
               </button>{" "}
               <button
                 type="button"
-                disabled={
-                  busy || detail.item.freshness !== "CURRENT" || selfApproval
-                }
+                disabled={busy || selfApproval}
                 onClick={() => void submit("REJECT")}
               >
                 Reject with reason

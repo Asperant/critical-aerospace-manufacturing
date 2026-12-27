@@ -89,6 +89,44 @@ tooling records it). After applying, the ledger must equal the release's scripts
 No message contains a connection string or a password; only the tooling's own fixed
 contract messages and exception class names are surfaced.
 
+## Rolling back to a known-good release (WP-CICD-005, NFR-REC-005)
+
+```sh
+git worktree add --detach ../deploy-<commit> <target-release-commit>   # a clean checkout of the target
+PYTHONPATH=tools/release/src uv run --project ci --locked python -m cap_release rollback --plan --checkout ../deploy-<commit>
+PYTHONPATH=tools/release/src uv run --project ci --locked python -m cap_release rollback --checkout ../deploy-<commit>
+```
+
+- The target is the newest release whose latest record in this environment is SUCCEEDED and that
+  was not rolled back from since; `--to REL-…` picks another known-good one. `--plan` checks and
+  changes nothing.
+- The tool may be newer than the target: `--checkout` is the host checkout at the target commit
+  (Compose files, migrations, `stack.sh`). Preflight is the deploy's own plus a schema check, with
+  `CAP_MIGRATION_DSN` and `CAP_RUNTIME_ROLE` as for a deploy.
+- The schema is never reverted. Allowed: `SAME_SCHEMA`, or newer migrations that the replaced
+  release declares expand-only in `release/migration_compatibility.json`. Anything else (`UNSAFE`,
+  `UNKNOWN`) is refused before any rollout: that environment needs a restore (WP-DR).
+- For a measured run (NFR-REC-005) add `--cgroup-parent cap-eval-16g.slice`: every service of the
+  composition then runs inside HP-AILAB-01's 16 GiB envelope (check it first with
+  `python3 tools/profiles/profiles.py envelope HP-AILAB-01`).
+- The record has `operation: ROLLBACK` and `duration_seconds` from the decision (command start) to
+  the last stage. Roll forward again with an ordinary `deploy` of the newer manifest.
+
+## EnvironmentManifest (WP-PLAT-005, ADR-0016)
+
+A SUCCEEDED deployment, a deploy's own rollback or a SUCCEEDED `rollback` writes
+`$CAP_RELEASE_STATE_DIR/environments/<environment>.json`
+(`cap.environment-manifest/v1`): the desired release, the image each running
+Compose service is configured with, drift, health and the release's version
+identities. `python -m cap_release environment [--environment evaluation
+--environment-class EVALUATION --hardware-profile HP-AILAB-01] [--save]`
+rebuilds it from the live host and exits 1 when the host drifts from the last
+SUCCEEDED release. Pass `--environment-class` and `--hardware-profile` to
+`deploy` and `rollback` for an EVALUATION or DEMO environment. Formal experiment runs refuse an
+EnvironmentManifest that drifts, is not HEALTHY, is not EVALUATION/DEMO, runs
+another HardwareProfile, or names a release whose commit is not the clean code
+being run.
+
 ## Operating notes
 
 - The preflight asks GitHub for `ci-gate` through `gh`, which needs a writable cache directory.

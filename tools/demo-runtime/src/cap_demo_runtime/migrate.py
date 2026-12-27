@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import LiteralString, cast
 
 import psycopg
+from automation.migrate import migrate as migrate_automation
 from cap_event_consumer.migrate import migrate as migrate_consumer
 from manufacturing_core.migrate import migrate as migrate_core
 from psycopg import sql
@@ -67,17 +68,16 @@ def _twin_sql() -> str:
 
 
 def _simulator_sql() -> str:
-    candidates = (
-        Path(
-            "/app/services/manufacturing-simulator/migrations/0001_physical_state.sql"
-        ),
+    roots = (
+        Path("/app/services/manufacturing-simulator/migrations"),
         Path(__file__).resolve().parents[4]
-        / "services/manufacturing-simulator/migrations/0001_physical_state.sql",
+        / "services/manufacturing-simulator/migrations",
     )
-    for path in candidates:
-        if path.is_file():
-            return path.read_text()
-    raise FileNotFoundError("Simulator physical-state migration SQL is not packaged")
+    for root in roots:
+        migrations = sorted(root.glob("*.sql")) if root.is_dir() else []
+        if migrations:
+            return "\n".join(path.read_text(encoding="utf-8") for path in migrations)
+    raise FileNotFoundError("Simulator migration SQL is not packaged")
 
 
 def _dsn(prefix: str, *, host: str, database: str, password: str) -> str:
@@ -108,13 +108,18 @@ def migrate_twin_state(
         "facility_snapshot",
     ):
         connection.execute(
-            sql.SQL("GRANT SELECT, INSERT, UPDATE ON TABLE twin.{} TO {}").format(
-                sql.Identifier(table), sql.Identifier(runtime_role)
-            )
+            sql.SQL(
+                "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE twin.{} TO {}"
+            ).format(sql.Identifier(table), sql.Identifier(runtime_role))
         )
     connection.execute(
         sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE twin.{} TO {}").format(
             sql.Identifier("projection_gap"), sql.Identifier(runtime_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE twin.{} TO {}").format(
+            sql.Identifier("rebuild_state"), sql.Identifier(runtime_role)
         )
     )
     connection.execute(
@@ -176,6 +181,12 @@ def migrate_simulator_state(
             "GRANT SELECT, INSERT ON TABLE simulator.physical_state_snapshot TO {}"
         ).format(sql.Identifier(simulator_runtime_role))
     )
+    connection.execute("REVOKE ALL ON TABLE simulator.world_context FROM PUBLIC")
+    connection.execute(
+        sql.SQL(
+            "GRANT SELECT, INSERT, UPDATE ON TABLE simulator.world_context TO {}"
+        ).format(sql.Identifier(simulator_runtime_role))
+    )
     connection.execute(
         sql.SQL("GRANT SELECT ON TABLE simulator.physical_state_snapshot TO {}").format(
             sql.Identifier(core_runtime_role)
@@ -202,6 +213,29 @@ def migrate_simulator_state(
         )
 
 
+def migrate_automation_state(
+    connection: psycopg.Connection[DictRow],
+    migration_role: str,
+    runtime_role: str,
+    *,
+    reader_role: str | None = None,
+) -> None:
+    """Create private Automation schema owned by migration_role and apply grants."""
+    if not migration_role.strip() or not runtime_role.strip():
+        raise ValueError("explicit Automation migration and runtime roles are required")
+    connection.execute(
+        sql.SQL("CREATE SCHEMA IF NOT EXISTS {} AUTHORIZATION {}").format(
+            sql.Identifier("automation"), sql.Identifier(migration_role)
+        )
+    )
+    connection.execute("REVOKE ALL ON SCHEMA automation FROM PUBLIC")
+    migrate_automation(
+        connection,
+        runtime_role,
+        reader_role=reader_role,
+    )
+
+
 def _run_once() -> None:
     host = os.environ.get("CAP_PG_HOST", "postgres")
     database = os.environ.get("CAP_PG_DATABASE", "cap")
@@ -212,10 +246,18 @@ def _run_once() -> None:
     simulator_runtime = os.environ.get(
         "CAP_SIMULATOR_RUNTIME_ROLE", "cap_simulator_runtime"
     )
+    automation_runtime = os.environ.get(
+        "CAP_AUTOMATION_RUNTIME_ROLE", "cap_automation_runtime"
+    )
+    automation_history_reader = os.environ.get(
+        "CAP_AUTOMATION_HISTORY_READER_ROLE", "cap_automation_history_reader"
+    )
     migrator_password = os.environ["CAP_MIGRATION_PASSWORD"]
     core_password = os.environ["CAP_CORE_RUNTIME_PASSWORD"]
     twin_password = os.environ["CAP_TWIN_RUNTIME_PASSWORD"]
     simulator_password = os.environ["CAP_SIMULATOR_RUNTIME_PASSWORD"]
+    automation_password = os.environ["CAP_AUTOMATION_RUNTIME_PASSWORD"]
+    automation_reader_password = os.environ["CAP_AUTOMATION_HISTORY_READER_PASSWORD"]
     twin_sql = _twin_sql()
     simulator_sql = _simulator_sql()
 
@@ -225,6 +267,8 @@ def _run_once() -> None:
             (core_runtime, core_password),
             (twin_runtime, twin_password),
             (simulator_runtime, simulator_password),
+            (automation_runtime, automation_password),
+            (automation_history_reader, automation_reader_password),
         ):
             exists = connection.execute(
                 "SELECT 1 FROM pg_catalog.pg_roles WHERE rolname=%s", (role,)
@@ -261,6 +305,12 @@ def _run_once() -> None:
             connection, simulator_sql, simulator_runtime, core_runtime, twin_runtime
         )
         migrate_twin_state(connection, twin_sql, migrator, twin_runtime)
+        migrate_automation_state(
+            connection,
+            migrator,
+            automation_runtime,
+            reader_role=automation_history_reader,
+        )
     Path("/tmp/cap-demo-migrate.done").touch()
     print("demo runtime migrations verified")
 

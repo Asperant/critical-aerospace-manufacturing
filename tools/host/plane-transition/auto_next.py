@@ -1,6 +1,7 @@
 """CTRL-HOST-004: root-owned AUTO_NEXT orchestration; existing transition guards."""
 
 import base64
+import contextlib
 import datetime as dt
 import hashlib
 import importlib.machinery
@@ -16,6 +17,20 @@ from typing import Any, cast
 
 resolver: Any = None
 reconcile: Any = None
+
+
+def load_lease():
+    for base in (Path(__file__).resolve().parent, Path("/usr/local/libexec")):
+        candidate = base / "lease.py"
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location(
+                "cap_lease_for_autonext", str(candidate)
+            )
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
 
 
 def load_resolver():
@@ -1514,6 +1529,32 @@ def owner_health(t, profile, policy, plane, gh_factory):
         profile,
         gh_factory(profile) if policy.get("deferred_acceptance_schema") else None,
     )
+    lease_mod = load_lease()
+    active_leases: dict = {}
+    max_slots = 16
+    if lease_mod is not None:
+        with contextlib.suppress(Exception):
+            active_leases = lease_mod.active_leases(canonical_owner=profile)
+            if hasattr(lease_mod, "configured_max_concurrent"):
+                max_slots = lease_mod.configured_max_concurrent()
+            else:
+                max_slots = int(
+                    os.environ.get(
+                        "CAP_MAX_CONCURRENT_PER_OWNER",
+                        str(lease_mod.DEFAULT_MAX_CONCURRENT_PER_OWNER),
+                    )
+                )
+    active_count = sum(
+        1
+        for wp_id, item in live.get("items", {}).items()
+        if resolver.OWNERS.get(
+            resolver.project_view(policy["execution_project"])["cards"][wp_id]["owner"],
+            resolver.project_view(policy["execution_project"])["cards"][wp_id]["owner"],
+        )
+        == resolver.OWNERS.get(profile, profile)
+        and resolver.occupies_implementation_slot(wp_id, item)
+    )
+    effective_slots = max(max_slots, len(active_leases), active_count + 1)
     evidence = {
         "complete": True,
         "source_manifest": policy["source_manifest"],
@@ -1531,6 +1572,8 @@ def owner_health(t, profile, policy, plane, gh_factory):
             evidence,
             profile,
             policy["execution_preferences"],
+            active_leases=active_leases,
+            max_concurrent_slots=effective_slots,
         )
         result.update(
             health="UNAVAILABLE",
@@ -1579,6 +1622,8 @@ def owner_health(t, profile, policy, plane, gh_factory):
         profile,
         policy["execution_preferences"],
         actionable,
+        active_leases=active_leases,
+        max_concurrent_slots=effective_slots,
     )
     for candidate in result["candidates"]:
         candidate["deficits"] = (
@@ -1708,7 +1753,14 @@ def advance_owner(
     )
     if denials:
         result = {**result, "deferred_recovery_denials": denials}
+    lease_mod = load_lease()
     if preview or result["status"] != "PROPOSED_NEXT":
+        if lease_mod is not None and result.get("status") == "CURRENT":
+            with contextlib.suppress(Exception):
+                result = {
+                    **result,
+                    "active_leases": lease_mod.active_leases(canonical_owner=profile),
+                }
         return result
     wp = result["wp_id"]
     # External writer may change ANY owned active work, not just selected issue.
@@ -1721,6 +1773,25 @@ def advance_owner(
             "status": "UNAVAILABLE",
             "reasons": ["CONCURRENT_CHANGE_RECOMPUTE_REQUIRED"],
         }
+    if lease_mod is not None and os.geteuid() == 0:
+        try:
+            max_conc = int(
+                os.environ.get(
+                    "CAP_MAX_CONCURRENT_PER_OWNER",
+                    str(lease_mod.DEFAULT_MAX_CONCURRENT_PER_OWNER),
+                )
+            )
+            lease_rec = lease_mod.acquire_lease(
+                wp_id=wp,
+                canonical_owner=profile,
+                session_id=os.environ.get("CAP_SESSION_ID", f"auto-next-{os.getpid()}"),
+                agent_id=os.environ.get("CAP_AGENT_ID", "cap-auto-next"),
+                worktree_id=os.environ.get("CAP_WORKTREE", "/"),
+                max_concurrent=max_conc,
+            )
+            result = {**result, "lease": lease_rec}
+        except lease_mod.LeaseError as exc:
+            return {**result, "status": "UNAVAILABLE", "reasons": [exc.code]}
     # Re-read attribution/artifacts and all existing transition gates; no stale PASS.
     gh.cache.clear()
     t.verify_policy_sources(policy)

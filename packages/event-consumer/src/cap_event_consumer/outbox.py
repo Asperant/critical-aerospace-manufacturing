@@ -28,6 +28,26 @@ class EventOutbox:
     schema: str
     table_name: str
 
+    def read_event(
+        self,
+        connect: Callable[[], Connection[DictRow]],
+        *,
+        event_id: str,
+    ) -> Mapping[str, object] | None:
+        """Read one persisted outbox event without claiming or changing it."""
+        if not event_id.strip():
+            raise ValueError("outbox event ID is required")
+        table = sql.Identifier(self.schema, self.table_name)
+        with connect() as connection, connection.transaction():
+            connection.execute("SET TRANSACTION READ ONLY")
+            row = connection.execute(
+                sql.SQL(
+                    "SELECT event_id, subject, payload FROM {} WHERE event_id = %s"
+                ).format(table),
+                (event_id,),
+            ).fetchone()
+        return None if row is None else dict(row)
+
     def enqueue(
         self,
         connection: Connection[DictRow],

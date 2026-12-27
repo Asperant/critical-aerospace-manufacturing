@@ -4,6 +4,8 @@
 # WP-EVT-002 consumer projection refreshed from its canonical RTM evidence rows; the reviewed binding requirement and producer/consumer identities are unchanged.
 # WP-AUTO-001 producer projection refreshed for new RTM implementation references (REALIZED_BY of
 # FR-AUTO-001/002/003) only; requirement, identities, provenance and binding paths are unchanged.
+# WP-AUTO-001 producer projection refreshed again for the IC-AUTO-001 reader reference (REALIZED_BY of
+# FR-AUTO-001); requirement, identities, provenance and binding paths are unchanged.
 # This refresh claims no readiness, acceptance or owner decision.
 schema: cap-merged-external-bindings-v1
 bindings:
@@ -23,14 +25,14 @@ bindings:
 - id: BIND-EVT002-TEMPORAL
   producer_wp: WP-AUTO-001
   producer_owner: batuhan
-  producer_scope: 23ccbc7a898ab1e3cb3cb6db33abc02fb68bb96424a7b595ce1fa54b4965ad41
+  producer_scope: 72aea6ec28a02fe3e3be35bcadb2368e5d6b3a6dbdc16c089cfe3331f15cb17b
   consumer_wp: WP-EVT-002
   consumer_owner: asrin
   consumer_scope: 49fe84a278639d83013048011b417ba0c2857e4566a91b226a93d930fd6855b7
   requirement: Provide replay-deterministic workflow context carriage and activity-side restoration with exact workflow/activity/worker
     binding and preserved world, causal/trace and UTC versus simulation-time semantics.
   provenance:
-    docs/04_Work_Breakdown_Structure.md: 16a2b3a2c3d0db91b77df98522221e8470221e00dc1f07f48b6bbaa3faed1084
+    docs/04_Work_Breakdown_Structure.md: 4710376b4375f50ea554950c4f3fbde953473e9b4bd605c40f3fb69423030c93
   binding_paths:
   - services/automation/src/automation/workflow_context.py
   - services/automation/src/automation/activity_context.py

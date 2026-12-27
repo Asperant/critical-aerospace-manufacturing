@@ -1,0 +1,65 @@
+{
+  "schema": "cap.resource-profile/v1",
+  "id": "RP-FULL-16G",
+  "status": "ACTIVE",
+  "compose_profile": "full",
+  "hardware_profile": "HP-AILAB-01",
+  "bounds": {
+    "steady_p95_memory_bytes": 12884901888,
+    "peak_memory_bytes": 15032385536,
+    "steady_window_seconds": 1800,
+    "soak_window_seconds": 28800
+  },
+  "service_classes": {
+    "data-store": [
+      "postgres",
+      "valkey",
+      "seaweedfs",
+      "qdrant"
+    ],
+    "broker": [
+      "nats"
+    ],
+    "identity": [
+      "keycloak"
+    ],
+    "workflow": [
+      "temporal",
+      "temporal-namespace"
+    ],
+    "ml-registry": [
+      "mlflow"
+    ],
+    "ai": [
+      "ai-intelligence"
+    ],
+    "application": [
+      "automation-history-api",
+      "automation-history-worker",
+      "vision-observation-query",
+      "demo-simulator-producer",
+      "demo-simulator-api",
+      "demo-core",
+      "demo-relay",
+      "demo-twin",
+      "demo-twin-api",
+      "demo-bff",
+      "demo-ui",
+      "ingress"
+    ],
+    "one-shot": [
+      "postgres-identities",
+      "temporal-schema",
+      "mlflow-init",
+      "demo-migrate",
+      "vision-migrate",
+      "demo-seed"
+    ]
+  },
+  "rules": [
+    "Every service of the Compose profile has a memory limit (compose.yaml deploy.resources.limits.memory) and belongs to exactly one service class.",
+    "The sum of all memory limits of the profile (long-running and one-shot) stays within peak_memory_bytes, so combined usage cannot exceed the NFR-RES-002 peak bound while limits are enforced.",
+    "The long-running limit sum may exceed steady_p95_memory_bytes; NFR-RES-001 is then decided only by a measured p95 over steady_window_seconds (footprint.py), never by raising a limit silently.",
+    "Measured runs place the profile in the HardwareProfile's resource envelope slice (profiles.py override) and report OOM kills per container."
+  ]
+}

@@ -51,6 +51,13 @@ def problem(path: Path) -> str | None:
     return None
 
 
+def recommended_personal_env(current_user: str) -> str:
+    nvme_ws = Path("/srv/ailab/workspaces") / current_user
+    if nvme_ws.is_dir():
+        return str(nvme_ws / ".venvs" / "cap-ci")
+    return PERSONAL_ENV
+
+
 def remediation(path: Path, current_user: str) -> str:
     holder = owner(path)
     if holder is None or holder == current_user:
@@ -58,8 +65,9 @@ def remediation(path: Path, current_user: str) -> str:
             f"Remove the derived environment and recreate it: rm -rf {path} "
             "&& mfgctl bootstrap"
         )
+    target = recommended_personal_env(current_user)
     return (
         f"The environment belongs to {holder}; use a personal one instead: "
-        f'export {ENV_VAR}="{PERSONAL_ENV}" (add it to ~/.bashrc), '
+        f'export {ENV_VAR}="{target}" (add it to ~/.bashrc), '
         "then mfgctl bootstrap"
     )

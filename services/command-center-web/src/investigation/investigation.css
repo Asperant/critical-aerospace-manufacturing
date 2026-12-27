@@ -2,6 +2,147 @@
   gap: 22px;
 }
 
+.incident-timeline {
+  display: grid;
+  gap: 16px;
+}
+
+.incident-timeline-heading,
+.incident-timeline-query {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.incident-timeline-heading h2 {
+  margin: 0;
+}
+
+.incident-timeline-query label {
+  color: #8ea4bb;
+  display: grid;
+  flex: 1 1 240px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.incident-timeline-query input {
+  background: #091827;
+  border: 1px solid #294864;
+  border-radius: 6px;
+  color: #dce8f5;
+  min-height: 38px;
+  padding: 7px 10px;
+}
+
+.timeline-provenance,
+.timeline-source-limit {
+  color: #8ea4bb;
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.timeline-error {
+  color: #ffaaa7;
+  margin: 0;
+}
+
+.timeline-cross-records {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.timeline-record {
+  background: #091827;
+  border: 1px solid #294864;
+  border-radius: 8px;
+  min-width: 0;
+  padding: 14px;
+}
+
+.timeline-record h3 {
+  margin: 0 0 10px;
+}
+
+.timeline-record dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.timeline-record dl > div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+
+.timeline-record dt {
+  color: #718aa4;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.timeline-record dd,
+.timeline-record a {
+  color: #c9d9e7;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.incident-timeline-events {
+  border-left: 1px solid #345774;
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0 0 0 6px;
+  padding: 0;
+}
+
+.incident-timeline-events li {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  padding: 0 0 18px 20px;
+  position: relative;
+}
+
+.incident-timeline-events li::before {
+  background: #66e0ff;
+  border: 3px solid #0d1d2f;
+  border-radius: 50%;
+  content: "";
+  height: 9px;
+  left: -7px;
+  position: absolute;
+  top: 3px;
+  width: 9px;
+}
+
+.incident-timeline-events time,
+.incident-timeline-events small,
+.incident-timeline-events code {
+  color: #8ea4bb;
+  font-size: 0.75rem;
+}
+
+.incident-timeline-events li > div {
+  display: grid;
+  gap: 5px;
+}
+
+.incident-timeline-events li > div > span {
+  color: #c9d9e7;
+}
+
+.incident-timeline-events code {
+  overflow-wrap: anywhere;
+}
+
 .investigation-page .page-heading {
   align-items: center;
 }
@@ -314,6 +455,11 @@
 
   .rca-two-column {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .incident-timeline-events li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
 }
 

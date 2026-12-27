@@ -3,6 +3,7 @@
   "extraPaths": [
     "src",
     "../../packages/contracts/src",
+    "../../packages/scheduler-store/src",
     "../../ci/scripts",
     "../operational-twin/src",
     "../manufacturing-simulator/src"

@@ -1,0 +1,19 @@
+CHG-142:
+  title: Check capability-scope equality in Keycloak prerequisite read-back (WP-SEC-002)
+  trigger: Post-merge main t1-integration (run 51094847160) failed because live Keycloak attaches built-in optional OIDC scopes (address, offline_access, phone, etc.) to new clients, breaking strict != equality on cap-ai-core-reader scope read-back.
+  reason: Verify both expected_scopes <= assigned_optional and (assigned_optional & capability) == expected_scopes in keycloak_service_clients.py so built-in non-capability OIDC optional scopes do not block platform startup while unauthorized capability scopes remain rejected.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-075
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Immediate CI/integration blocker fix for WP-SEC-002 PR #635 within Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-SEC-002 Yavuzhan) and least-privilege capability boundaries remain unchanged.
+  affected_requirements: [FR-SEC-002, FR-SEC-005]
+  affected_architecture: [NONE]

@@ -8,6 +8,7 @@ Queries and commands are not wired.
 from __future__ import annotations
 
 import os
+import re
 import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -25,9 +26,11 @@ from .actor import (
     reject_browser_authority,
 )
 from .approval_center import ApprovalCenterService, ApprovalDecision, ApprovalQuery
+from .bounded_auth import MARKER_HEADER, BoundedTestAuth
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
-from .errors import BadRequest, BffError
+from .errors import BadRequest, BffError, Unavailable
 from .facility_state import FacilityStateQuery, FacilityStateService
+from .incident_timeline import IncidentTimelineQuery, IncidentTimelineService
 from .login import LoginService
 from .observability import (
     CORRELATION_HEADER,
@@ -127,7 +130,9 @@ def create_app(
     overview: OverviewService | None = None,
     facility_state: FacilityStateService | None = None,
     approval_center: ApprovalCenterService | None = None,
+    incident_timeline: IncidentTimelineService | None = None,
     health_environment_id: str | None = None,
+    test_auth: BoundedTestAuth | None = None,
 ) -> FastAPI:
     if not post_login_redirect.startswith("/") or post_login_redirect.startswith("//"):
         raise ValueError("post_login_redirect must be a same-origin absolute path")
@@ -150,6 +155,8 @@ def create_app(
             response = await call_next(request)
             status = response.status_code
             response.headers[CORRELATION_HEADER] = correlation_id
+            if test_auth is not None:  # never invisible (01 Item 52 #88, #90)
+                response.headers[MARKER_HEADER] = "ENABLED"
             return response
         finally:
             route = request.scope.get("route")
@@ -186,7 +193,9 @@ def create_app(
                 overview=overview is not None,
                 facility_state=facility_state is not None,
                 approval_center=approval_center is not None,
+                incident_timeline=incident_timeline is not None,
                 correlation_id=correlation_id_of(request),
+                test_auth=test_auth,
             ),
             headers={"Cache-Control": "no-store"},
         )
@@ -223,7 +232,45 @@ def create_app(
         _add_facility_state_route(app, facility_state, clock)
     if approval_center is not None:
         _add_approval_center_routes(app, approval_center, clock)
+    _add_incident_timeline_route(app, manager, incident_timeline, clock)
     return app
+
+
+def _add_incident_timeline_route(
+    app: FastAPI,
+    sessions: SessionManager,
+    service: IncidentTimelineService | None,
+    clock: Callable[[], datetime],
+) -> None:
+    @app.get("/v1/incidents/timeline", operation_id="getIncidentTimeline")
+    def get_incident_timeline(
+        request: Request,
+        world_id: Annotated[str, Query(min_length=1, max_length=128, pattern=r"\S")],
+        correlation_id: Annotated[
+            str, Query(min_length=1, max_length=256, pattern=r"\S")
+        ],
+    ) -> JSONResponse:
+        authenticate_request(
+            sessions,
+            method="GET",
+            cookies=request.cookies,
+            headers=request.headers,
+            now=clock(),
+        )
+        request_correlation_id = getattr(request.state, "correlation_id", None)
+        if not isinstance(request_correlation_id, str) or not request_correlation_id:
+            raise Unavailable("BFF correlation context is unavailable")
+        if service is None:
+            raise Unavailable("Automation history integration is unavailable")
+        result = service.get(
+            IncidentTimelineQuery(
+                world_id=world_id,
+                correlation_id=correlation_id,
+                request_correlation_id=request_correlation_id,
+            ),
+            generated_at=clock(),
+        )
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 def _add_approval_center_routes(
@@ -242,6 +289,7 @@ def _add_approval_center_routes(
             limit=limit,
             cursor=cursor,
             actor=derive_actor_context(auth.session, None),
+            authenticated=auth,
             correlation_id=correlation_id_of(request),
         )
         return JSONResponse(
@@ -259,6 +307,7 @@ def _add_approval_center_routes(
             limit=1,
             cursor=None,
             actor=derive_actor_context(auth.session, None),
+            authenticated=auth,
             correlation_id=correlation_id_of(request),
         )
         return JSONResponse(
@@ -284,14 +333,24 @@ def _add_approval_center_routes(
         if set(payload) != {
             "contract_version",
             "decision",
+            "request_revision",
+            "binding_sha256",
             "expected_revision",
             "policy_version",
             "idempotency_key",
-            "rejection_reason",
+            "reason",
         }:
             raise BadRequest("Decision request fields are missing or unknown")
         if payload["contract_version"] != "bff.approval-decision.v1":
             raise BadRequest("Unsupported decision contract version")
+        if (
+            not isinstance(payload["request_revision"], int)
+            or isinstance(payload["request_revision"], bool)
+            or payload["request_revision"] != 1
+            or not isinstance(payload["binding_sha256"], str)
+            or re.fullmatch(r"[0-9a-f]{64}", payload["binding_sha256"]) is None
+        ):
+            raise BadRequest("Request revision or binding digest is invalid")
         if not all(
             isinstance(payload[k], str) and payload[k].strip()
             for k in (
@@ -299,24 +358,25 @@ def _add_approval_center_routes(
                 "expected_revision",
                 "policy_version",
                 "idempotency_key",
+                "reason",
             )
         ):
             raise BadRequest(
-                "Decision, expected_revision, policy_version and idempotency_key are required"
+                "Exact decision binding and a decision reason are required"
             )
         if payload["decision"] not in {"APPROVE", "REJECT"}:
             raise BadRequest("decision must be APPROVE or REJECT")
-        reason = payload["rejection_reason"]
-        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
-            raise BadRequest("rejection_reason must be null or nonblank text")
         decision = ApprovalDecision(
             approval_request_id=approval_request_id,
             decision=payload["decision"],
+            request_revision=payload["request_revision"],
+            binding_sha256=payload["binding_sha256"],
             expected_revision=payload["expected_revision"],
             policy_version=payload["policy_version"],
             idempotency_key=payload["idempotency_key"],
-            rejection_reason=reason,
+            reason=payload["reason"],
             actor=derive_actor_context(auth.session, None),
+            authenticated=auth,
             correlation_id=correlation_id_of(request),
             decided_at=clock(),
         )

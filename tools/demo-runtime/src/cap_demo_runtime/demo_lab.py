@@ -43,6 +43,7 @@ from manufacturing_simulator.operations import (
     FacilityConfig,
     HoldSpec,
     LotSpec,
+    ObservationScope,
     OperationalFacility,
     ReplayCheckpointV1,
     RouteSpec,
@@ -62,6 +63,7 @@ from vision_service.pipeline import inspect as inspect_image
 from vision_service.request import parse_request
 
 from .config import Settings
+from .history_seed import HISTORY_LOT_ID
 
 router = APIRouter(prefix="/v1/demo-lab")
 
@@ -322,7 +324,12 @@ def _simulator_run(
     simulation_run_id = str(uuid.uuid4())
     branch_id = BRANCH_ID
     publisher = ListPublisher()
-    facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
+    facility = OperationalFacility(
+        config,
+        provider=fifo(),
+        publisher=publisher,
+        observation=ObservationScope(simulation_run_id, branch_id),
+    )
     scenario = scenario_config(
         config,
         seed=seed,
@@ -516,7 +523,12 @@ def _quality_simulator(
         holds=(HoldSpec(lot_id, placed_at=0),) if held else (),
     )
     publisher = ListPublisher()
-    facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
+    facility = OperationalFacility(
+        config,
+        provider=fifo(),
+        publisher=publisher,
+        observation=ObservationScope(simulation_run_id, branch_id),
+    )
     scenario = scenario_config(
         config,
         seed=seed,
@@ -588,6 +600,7 @@ def _persist_quality_physical_state(simulator: dict[str, Any]) -> str:
                     event_sequence_digest=simulator["event_sequence_digest"],
                     final_state_digest=simulator["final_state_digest"],
                 ),
+                exclude_lot_ids=(HISTORY_LOT_ID,),
             )
     except Exception as exc:
         raise HTTPException(

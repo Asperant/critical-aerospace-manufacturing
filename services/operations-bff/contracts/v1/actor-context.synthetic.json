@@ -1,0 +1,19 @@
+{
+  "iss": "operations-bff",
+  "idp_iss": "https://identity.example/realms/cap",
+  "sub": "synthetic-user",
+  "actor_type": "HUMAN",
+  "roles": [
+    "quality-engineer"
+  ],
+  "aud": "ai-intelligence",
+  "world_id": "synthetic-world",
+  "run_id": "synthetic-run",
+  "branch_id": "main",
+  "correlation_id": "synthetic-correlation",
+  "jti": "00000000-0000-4000-8000-000000000001",
+  "authenticated_at": 1797854340,
+  "iat": 1797854400,
+  "nbf": 1797854400,
+  "exp": 1797854700
+}

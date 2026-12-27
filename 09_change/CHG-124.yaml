@@ -1,0 +1,20 @@
+CHG-124:
+  title: Add unforgeable nested heavy-workload admission deadlock protection and bounded profile cache pruning
+  trigger: Phase 2 operational stabilization audit identified nested cap-heavy-run subprocesses could deadlock against an ancestor holding admission.lock.
+  reason: Inspect in-process lock set and /proc/locks ancestor PIDs to allow safe nested reentrancy without env-var bypasses, and add bounded profile cache pruning.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-061
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Permanent Operational Stability Campaign (2026-12-21).
+  conditions:
+    - Unrelated sibling/concurrent processes remain strictly serialized; only true ancestor-held locks are reentrant.
+    - Cache pruning only targets uv-cache/pip-cache/pytest-of-* inside profile tmp dirs, never Git worktrees.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

@@ -22,10 +22,11 @@ def main() -> int:
     parser.add_argument("--tracking-uri", required=True)
     parser.add_argument("--experiment-name", required=True)
     parser.add_argument("--code-revision", required=True)
+    parser.add_argument("--split-version", choices=("1", "2"), default="1")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
 
-    dataset = build_m1_dataset(args.export_dir)
+    dataset = build_m1_dataset(args.export_dir, split_version=args.split_version)
     model_version = "m1-sim-" + dataset.dataset_version.removeprefix("m1-sim:")[:16]
     tracker = M1MlflowTracker(args.tracking_uri)
     experiment_id, run_id = tracker.prepare_run(
@@ -35,7 +36,7 @@ def main() -> int:
         code_revision=args.code_revision,
     )
     artifact_ref = (
-        f"mlflow-artifacts:/{experiment_id}/{run_id}/artifacts/" "m1-model-artifact.bin"
+        f"mlflow-artifacts:/{experiment_id}/{run_id}/artifacts/m1-model-artifact.bin"
     )
     try:
         training = train_m1_from_history(
@@ -44,6 +45,7 @@ def main() -> int:
             training_run_id=run_id,
             model_version=model_version,
             artifact_ref=artifact_ref,
+            split_version=args.split_version,
         )
     except Exception:
         tracker.fail_run(run_id)

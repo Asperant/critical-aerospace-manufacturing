@@ -348,3 +348,102 @@ class DispatchGate:
         self._publisher.publish(
             make_event(kind, now, self._world_id, correlation_id, attributes)
         )
+
+    def export_state(self) -> dict[str, Any]:
+        """Return JSON-safe gate state for deterministic snapshot/fork recovery."""
+        return {
+            "seen": {
+                did: {
+                    "intake": {
+                        "dispatch_id": intake.dispatch_id,
+                        "world_id": intake.world_id,
+                        "request_id": intake.request_id,
+                        "lot_id": intake.lot_id,
+                        "lot_revision": intake.lot_revision,
+                        "route_step": intake.route_step,
+                        "machine_id": intake.machine_id,
+                        "decision_time": intake.decision_time,
+                        "rule_id": intake.rule_id,
+                        "rule_version": intake.rule_version,
+                        "schedule_version": intake.schedule_version,
+                        "base_state_revision": intake.base_state_revision,
+                        "source": intake.source.value,
+                        "reason": intake.reason,
+                    },
+                    "outcome": {
+                        "dispatch_id": outcome.dispatch_id,
+                        "world_id": outcome.world_id,
+                        "status": outcome.status.value,
+                        "reason_code": None
+                        if outcome.reason_code is None
+                        else outcome.reason_code.value,
+                        "simulation_time": outcome.simulation_time,
+                        "state_revision": outcome.state_revision,
+                    },
+                }
+                for did, (intake, outcome) in sorted(self._seen.items())
+            },
+            "pending_lots": sorted(self._pending_lots),
+            "pending_machines": sorted(self._pending_machines),
+            "authorized": {
+                did: list(entry) for did, entry in sorted(self._authorized.items())
+            },
+            "executions": [
+                [did, None if reason is None else reason.value]
+                for did, reason in self._executions
+            ],
+        }
+
+    def restore_state(
+        self, state: Mapping[str, Any], *, target_world_id: str | None = None
+    ) -> None:
+        """Restore gate ledger state into this facility's isolated gate."""
+        effective_world = self._world_id if target_world_id is None else target_world_id
+        self._world_id = effective_world
+        self._seen = {}
+        seen_raw: Mapping[str, Any] = state["seen"]
+        for did, entry in seen_raw.items():
+            raw_in = entry["intake"]
+            raw_out = entry["outcome"]
+            intake = DispatchIntake(
+                dispatch_id=str(raw_in["dispatch_id"]),
+                world_id=effective_world,
+                request_id=str(raw_in["request_id"]),
+                lot_id=str(raw_in["lot_id"]),
+                lot_revision=str(raw_in["lot_revision"]),
+                route_step=str(raw_in["route_step"]),
+                machine_id=str(raw_in["machine_id"]),
+                decision_time=int(raw_in["decision_time"]),
+                rule_id=str(raw_in["rule_id"]),
+                rule_version=str(raw_in["rule_version"]),
+                schedule_version=None
+                if raw_in["schedule_version"] is None
+                else str(raw_in["schedule_version"]),
+                base_state_revision=str(raw_in["base_state_revision"]),
+                source=IntakeSource(str(raw_in["source"])),
+                reason=str(raw_in["reason"]),
+            )
+            reason_raw = raw_out["reason_code"]
+            outcome = DispatchOutcome(
+                dispatch_id=None
+                if raw_out["dispatch_id"] is None
+                else str(raw_out["dispatch_id"]),
+                world_id=effective_world,
+                status=OutcomeStatus(str(raw_out["status"])),
+                reason_code=None
+                if reason_raw is None
+                else RejectReason(str(reason_raw)),
+                simulation_time=int(raw_out["simulation_time"]),
+                state_revision=str(raw_out["state_revision"]),
+            )
+            self._seen[str(did)] = (intake, outcome)
+        self._pending_lots = {str(x) for x in state["pending_lots"]}
+        self._pending_machines = {str(x) for x in state["pending_machines"]}
+        self._authorized = {
+            str(did): (str(vals[0]), str(vals[1]), str(vals[2]))
+            for did, vals in state["authorized"].items()
+        }
+        self._executions = [
+            (str(pair[0]), None if pair[1] is None else RejectReason(str(pair[1])))
+            for pair in state["executions"]
+        ]

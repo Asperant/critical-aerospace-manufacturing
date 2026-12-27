@@ -97,6 +97,8 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "lineage_lot",
             "lineage_membership",
             "lineage_parent",
+            "quality_excursion",
+            "quality_excursion_component",
             "active_schedule_current",
             "schedule_activation_history",
         }

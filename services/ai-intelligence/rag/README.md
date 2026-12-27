@@ -28,5 +28,16 @@ state, actor, and evidence reference.
 
 Documentary text remains untrusted reference material. It cannot change
 manufacturing state, override executable policy, or establish a present
-operational fact. Retrieval, access filtering, citation validation, and
-experiment `RetrievalProfile` binding are separate RAG work-package slices.
+operational fact. `CitationResolver` can bind a retrieval hit to the exact
+CorpusVersion, its complete canonical DocumentVersion set, chunk spans and
+explicit RetrievalProfile identities. The standalone
+`validate_documentary_evidence_set` tooling validates records against the
+existing `ai.evidence.v1` contract and returns typed, digest-bound evidence for
+retrieval and evaluation. WP-RAG-003 binds the resolved values into the optional documentary evidence
+collection of RootCauseAssessment v1 under approved CHG-135, with an independent
+content digest. Operational evidence remains unchanged.
+Retrieval relevance remains separate from truth confidence.
+
+This tooling does not approve sources or create a production CorpusVersion.
+Rights and relevance acceptance for candidate documents remains external and
+is required before the ingestion boundary can read candidate bytes.

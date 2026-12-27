@@ -37,7 +37,10 @@ _ACTION_FIELDS = frozenset(
         "directive_id",
         "directive_revision",
         "target_scope",
+        "target_revision",
         "expected_revision",
+        "run_id",
+        "branch_id",
         "policy_version",
         "expires_at",
         "idempotency_key",
@@ -155,10 +158,15 @@ class VerifiedApproval:
     approval_record_ids: tuple[str, ...]
     binding_sha256: str
     authenticated_consumer_id: str
+    requester_id: str
     approver_ids: tuple[str, ...]
+    approver_roles: tuple[str, ...]
     policy_version: str
     expires_at: datetime
     verified_at: datetime
+    world_id: str
+    run_id: str
+    branch_id: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,10 +375,15 @@ class PostgresApprovalVerifier:
             tuple(row[0] for row in selected),
             expected.sha256,
             request.authenticated_consumer_id,
+            cast(str, request.binding["requested_by"]),
             tuple(row[1] for row in selected),
+            tuple(row[2] for row in selected),
             authority.policy_version,
             expires,
             instant,
+            cast(str, request.binding["world_id"]),
+            cast(str, request.binding["run_id"]),
+            cast(str, request.binding["branch_id"]),
         )
 
     async def consume(

@@ -29,9 +29,15 @@ def binding() -> dict[str, Any]:
         "recovery_plan_content_digest": "sha256-2",
         "schedule_candidate_id": None,
         "target": "lot-9",
+        "target_revision": "core-rev-16",
+        "target_scope": {"target_id": "lot-9", "lot_id": "lot-9"},
         "world_id": "world-1",
+        "run_id": "run-1",
+        "branch_id": "branch-1",
         "base_revision": "core-rev-16",
+        "expected_revision": "core-rev-16",
         "decision_context_version": "context-3",
+        "policy_version": "policy-v5",
         "authority": {
             "risk_class": "L3",
             "policy_id": "policy-1",
@@ -53,12 +59,12 @@ def binding() -> dict[str, Any]:
 def summary() -> dict[str, Any]:
     return {
         "approval_request_id": "approval-1",
-        "revision": "approval-rev-2",
+        "request_revision": 1,
+        "binding_sha256": "a" * 64,
         "status": "PENDING",
-        "requester_actor_id": "requester-3",
+        "requester_id": "requester-3",
         "created_at": "2026-12-11T08:00:00Z",
         "expires_at": "2026-12-11T10:00:00Z",
-        "freshness": "CURRENT",
         "binding": binding(),
     }
 
@@ -88,16 +94,26 @@ class Reader:
             return None
         return {
             **summary(),
-            "consequence_summary": "The governed authority may place the lot on hold.",
+            "presentation": {
+                "summary": "Place the lot on hold",
+                "reason": "Quality excursion requires review",
+                "evidence_refs": ["quality-event-1"],
+                "counter_evidence_refs": [],
+                "alternatives": [],
+                "unknowns": [],
+                "risk_summary": "L3 quality action",
+                "reversibility": "COMPENSATABLE",
+            },
             "audit_records": [
                 {
                     "record_id": "audit-1",
-                    "decision": "PENDING",
+                    "decision": "APPROVED",
                     "actor_id": "requester-3",
                     "actor_type": "HUMAN",
                     "role": "quality-approver",
                     "recorded_at": "2026-12-11T08:00:00Z",
                     "binding_sha256": "a" * 64,
+                    "reason": "Reviewed the bound context",
                 }
             ],
         }
@@ -110,7 +126,12 @@ class Reader:
             "contract_version": "bff.approval-decision-receipt.v1",
             "approval_request_id": decision.approval_request_id,
             "outcome": "RECORDED",
-            "revision": "approval-rev-3",
+            "request_revision": decision.request_revision,
+            "binding_sha256": decision.binding_sha256,
+            "decision_id": "decision-1",
+            "decision": "APPROVED" if decision.decision == "APPROVE" else "REJECTED",
+            "reason": decision.reason,
+            "idempotency_key": decision.idempotency_key,
             "acted_as": {
                 "actor_id": decision.actor.actor_id,
                 "derived_from": "SESSION",
@@ -157,10 +178,12 @@ def test_decision_uses_session_actor_and_exact_expected_revision_with_csrf() -> 
     body = {
         "contract_version": "bff.approval-decision.v1",
         "decision": "APPROVE",
-        "expected_revision": "approval-rev-2",
+        "request_revision": 1,
+        "binding_sha256": "a" * 64,
+        "expected_revision": "core-rev-16",
         "policy_version": "policy-v5",
         "idempotency_key": "request-key-1",
-        "rejection_reason": None,
+        "reason": "Reviewed the bound evidence",
     }
     response = rig.client.post(
         "/v1/approvals/approval-1/decision",
@@ -170,7 +193,9 @@ def test_decision_uses_session_actor_and_exact_expected_revision_with_csrf() -> 
     assert response.status_code == 200
     assert rig.reader.decision is not None
     assert rig.reader.decision.actor.actor_id == IDENTITY.subject
-    assert rig.reader.decision.expected_revision == "approval-rev-2"
+    assert rig.reader.decision.expected_revision == "core-rev-16"
+    assert rig.reader.decision.request_revision == 1
+    assert rig.reader.decision.binding_sha256 == "a" * 64
     assert rig.reader.decision.policy_version == "policy-v5"
     assert rig.reader.decision.idempotency_key == "request-key-1"
     assert response.json()["outcome"] == "RECORDED"
@@ -181,10 +206,12 @@ def test_reject_requires_reason_and_client_cannot_supply_identity() -> None:
     body = {
         "contract_version": "bff.approval-decision.v1",
         "decision": "REJECT",
-        "expected_revision": "approval-rev-2",
+        "request_revision": 1,
+        "binding_sha256": "a" * 64,
+        "expected_revision": "core-rev-16",
         "policy_version": "policy-v5",
         "idempotency_key": "request-key-2",
-        "rejection_reason": None,
+        "reason": "",
     }
     assert (
         rig.client.post(
@@ -194,7 +221,7 @@ def test_reject_requires_reason_and_client_cannot_supply_identity() -> None:
         ).status_code
         == 400
     )
-    body["rejection_reason"] = "Insufficient evidence"
+    body["reason"] = "Insufficient evidence"
     body["actor_id"] = "spoofed"
     assert (
         rig.client.post(

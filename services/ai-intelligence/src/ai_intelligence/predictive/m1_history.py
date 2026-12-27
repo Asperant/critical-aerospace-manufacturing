@@ -33,6 +33,7 @@ from .m1 import (
     M1BaselineComparison,
     M1Estimator,
     M1Evaluation,
+    calibrate_on_cal,
     calibrate_on_validation,
     compare_baselines,
     evaluate_on_partition,
@@ -119,6 +120,7 @@ def build_m1_dataset(
     *,
     split_id: str = "m1-simulator-seed-split-v1",
     seed_partitions: dict[int, Partition] | None = None,
+    split_version: str = "1",
 ) -> M1Dataset:
     """Verify an immutable v2 export and map its observed event stream to M1 rows.
 
@@ -200,14 +202,17 @@ def build_m1_dataset(
         raise M1DataError("run seed identity is malformed")
     if seed_partitions is None:
         ordered = sorted(all_seeds)
-        if len(ordered) < 4:
+        minimum_seeds = 5 if split_version == "2" else 4
+        if len(ordered) < minimum_seeds:
             raise M1DataError("M1 development split requires four independent seeds")
         seed_partitions = {
             seed: (
                 Partition.TRAIN
-                if index < len(ordered) - 2
+                if index < len(ordered) - (3 if split_version == "2" else 2)
                 else Partition.VALIDATION
-                if index == len(ordered) - 2
+                if index == len(ordered) - (3 if split_version == "2" else 2)
+                else Partition.CAL
+                if split_version == "2" and index == len(ordered) - 2
                 else Partition.TEST
             )
             for index, seed in enumerate(ordered)
@@ -217,7 +222,12 @@ def build_m1_dataset(
         for partition in seed_partitions.values()
     ):
         raise M1DataError("seed split must cover every run and keep FINAL sealed")
-    if not {Partition.TRAIN, Partition.VALIDATION, Partition.TEST}.issubset(
+    required_partitions = {Partition.TRAIN, Partition.VALIDATION, Partition.TEST}
+    if split_version == "2":
+        required_partitions.add(Partition.CAL)
+    if split_version not in {"1", "2"}:
+        raise M1DataError("unsupported M1 SplitManifest version")
+    if not required_partitions.issubset(
         {Partition(partition) for partition in seed_partitions.values()}
     ):
         raise M1DataError("M1 development split requires TRAIN, VALIDATION and TEST")
@@ -229,7 +239,7 @@ def build_m1_dataset(
         prior = assignments.setdefault(group_id, partition)
         if prior is not partition:
             raise M1DataError("a seed group cannot cross dataset partitions")
-    split = SplitManifest.build(split_id, "1", assignments)
+    split = SplitManifest.build(split_id, split_version, assignments)
     targets = tuple(
         M1Target(
             M1TargetKind.FAILURE_WITHIN_HORIZON,
@@ -404,18 +414,23 @@ def train_m1_from_history(
     training_run_id: str,
     model_version: str,
     artifact_ref: str,
+    split_version: str = "1",
 ) -> M1HistoryTraining:
     """Repeatably fit the prior baseline and logistic candidate per M1 horizon."""
-    dataset = build_m1_dataset(export_dir)
+    dataset = build_m1_dataset(export_dir, split_version=split_version)
+    calibrate = calibrate_on_cal if split_version == "2" else calibrate_on_validation
+    calibration_partition = (
+        Partition.CAL if split_version == "2" else Partition.VALIDATION
+    )
     baselines: list[M1Estimator] = []
     candidates: list[M1Estimator] = []
     comparisons: list[M1BaselineComparison] = []
     calibration_evaluations: list[M1Evaluation] = []
     for target in dataset.targets:
-        baseline = calibrate_on_validation(
+        baseline = calibrate(
             fit_historical_prior(dataset, target), dataset, "m1-sim-isotonic-1"
         )
-        candidate = calibrate_on_validation(
+        candidate = calibrate(
             fit_logistic_baseline(dataset, target, dataset.feature_names()),
             dataset,
             "m1-sim-isotonic-1",
@@ -431,13 +446,13 @@ def train_m1_from_history(
                 max_false_alarms_per_exposure_unit=0.2,
             )
         )
-        # These are calibration-set diagnostics, not an unbiased estimate: the
-        # isotonic maps above were fit on this same VALIDATION partition.
+        # Calibration-set diagnostics are not an independent performance estimate.
+        # The v1 exception fits VALIDATION; v2 fits the disjoint CAL partition.
         calibration_evaluations.extend(
             evaluate_on_partition(
                 estimator,
                 dataset,
-                partition=Partition.VALIDATION,
+                partition=calibration_partition,
                 decision_threshold=0.5,
                 max_false_alarms_per_exposure_unit=0.2,
             )

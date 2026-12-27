@@ -16,6 +16,7 @@ from .dataset import (
     M1TargetKind,
     Partition,
 )
+from .partition_protocol import calibration_binding
 
 
 class M1TrainingError(ValueError):
@@ -67,6 +68,10 @@ class IsotonicCalibrator:
     version: str
     dataset_version: str
     split_manifest_sha256: str
+    fit_partition: str = "VALIDATION"
+    calibration_protocol_version: str = "legacy-validation-calibration-v1"
+    calibration_partition_sha256: str = ""
+    calibration_group_count: int = 0
 
     @classmethod
     def fit(
@@ -77,6 +82,10 @@ class IsotonicCalibrator:
         *,
         dataset_version: str,
         split_manifest_sha256: str,
+        fit_partition: str = "VALIDATION",
+        calibration_protocol_version: str = "legacy-validation-calibration-v1",
+        calibration_partition_sha256: str = "",
+        calibration_group_count: int = 0,
     ) -> IsotonicCalibrator:
         if not version.strip():
             raise M1TrainingError("calibration version must be non-empty")
@@ -119,7 +128,17 @@ class IsotonicCalibrator:
             CalibrationBin(lower, upper, positives / count)
             for lower, upper, positives, count in blocks
         )
-        return cls(bins, len(scores), version, dataset_version, split_manifest_sha256)
+        return cls(
+            bins,
+            len(scores),
+            version,
+            dataset_version,
+            split_manifest_sha256,
+            fit_partition,
+            calibration_protocol_version,
+            calibration_partition_sha256,
+            calibration_group_count,
+        )
 
     def apply(self, score: float) -> float:
         score = _probability(score)
@@ -462,7 +481,15 @@ def calibrate_on_validation(
     estimator: M1Estimator, dataset: M1Dataset, calibration_version: str
 ) -> M1Estimator:
     _validate_estimator_dataset(estimator, dataset)
-    rows = dataset.labeled_rows(estimator.target, Partition.VALIDATION)
+    try:
+        binding = calibration_binding(
+            dataset.split_manifest.version, dataset.split_manifest.assignments
+        )
+    except ValueError as exc:
+        raise M1TrainingError(str(exc)) from exc
+    if binding.partition != "VALIDATION":
+        raise M1TrainingError("SplitManifest v2 requires calibrate_on_cal")
+    rows = dataset.labeled_rows(estimator.target, Partition(binding.partition))
     if not rows:
         raise M1TrainingError("calibration requires labeled VALIDATION rows")
     scores = [estimator.raw_score(_feature_vector(row)) for row, _ in rows]
@@ -475,6 +502,42 @@ def calibrate_on_validation(
             calibration_version,
             dataset_version=dataset.dataset_version,
             split_manifest_sha256=dataset.split_manifest.manifest_sha256,
+            fit_partition=binding.partition,
+            calibration_protocol_version=binding.protocol_version,
+            calibration_partition_sha256=binding.assignment_sha256,
+            calibration_group_count=binding.group_count,
+        ),
+    )
+
+
+def calibrate_on_cal(
+    estimator: M1Estimator, dataset: M1Dataset, calibration_version: str
+) -> M1Estimator:
+    """Fit M1 calibration on CAL under the disjoint SplitManifest v2 contract."""
+    _validate_estimator_dataset(estimator, dataset)
+    try:
+        binding = calibration_binding(
+            dataset.split_manifest.version, dataset.split_manifest.assignments
+        )
+    except ValueError as exc:
+        raise M1TrainingError(str(exc)) from exc
+    if binding.partition != "CAL":
+        raise M1TrainingError("calibrate_on_cal requires SplitManifest v2")
+    rows = dataset.labeled_rows(estimator.target, Partition.CAL)
+    if not rows:
+        raise M1TrainingError("calibration requires labeled CAL rows")
+    return replace(
+        estimator,
+        calibrator=IsotonicCalibrator.fit(
+            [estimator.raw_score(_feature_vector(row)) for row, _ in rows],
+            [label for _, label in rows],
+            calibration_version,
+            dataset_version=dataset.dataset_version,
+            split_manifest_sha256=dataset.split_manifest.manifest_sha256,
+            fit_partition=binding.partition,
+            calibration_protocol_version=binding.protocol_version,
+            calibration_partition_sha256=binding.assignment_sha256,
+            calibration_group_count=binding.group_count,
         ),
     )
 

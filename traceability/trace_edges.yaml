@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 6f11854ceeaa13f73366387ccc4abea0b72c8baeb518346b9b922055d94cafd1
+  sha256: 5d972d77c467a6019893a2205be264543c46cde17e737b0d9fdfd79447a5205c
 requirements:
   FR-GOV-001:
     meta:
@@ -110,13 +110,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: EVIDENCED_BY edge rule bound to immutable EvidenceIDs
       deployable: trace registry + evidence store
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py
   FR-GOV-007:
     meta:
       class: F1
@@ -182,13 +182,13 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: VERIFIED-state derivation only from applicable CURRENT evidence
       deployable: trace registry tooling
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/trace/src/cap_trace/acceptance.py; tools/trace/src/cap_trace/__main__.py
   FR-CORE-001:
     meta:
       class: F0
@@ -205,9 +205,9 @@ requirements:
       evidence: EVIDENCE_PENDING
     note: Core boundary/contract tests and real PostgreSQL normal-order read-only query acceptance passed at source main e8ce42972ba54dfa7731f81b25b55adf396ef9da in RUN-CORE-001-CURRENT-MAIN-E8CE429-20261208. Core source/tests are byte-identical through current main 939c6e8ac9c59dfa7bfc84bce481436ab8e7365a, whose required CI, projectctl regression and release passed (47950401648, 47950401524, 47950401925). The F0 no-fixture integrated path in E2E-01 or AV-SCEN-01 and EV-L5 acceptance remain pending; no BFF-to-Core exchange is claimed.
     realization:
-      surface: canonical production/material/route/equipment model, core migration, versioned order query and internal HTTP context binder
+      surface: canonical production/material/route/equipment and confirmed QualityExcursion model, Core migrations, versioned order query and internal HTTP context binder
       deployable: manufacturing-core
-      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py
+      ref: services/manufacturing-core/src/manufacturing_core/domain.py; services/manufacturing-core/src/manufacturing_core/quality_excursions.py; services/manufacturing-core/src/manufacturing_core/repository.py; services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql; services/manufacturing-core/src/manufacturing_core/query_v1.py; services/manufacturing-core/src/manufacturing_core/http_context.py; services/manufacturing-core/contracts/v1/order-query.schema.json; services/manufacturing-core/contracts/v1/order-query-request.schema.json; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/seed.py
   FR-CORE-002:
     meta:
       class: F0
@@ -488,9 +488,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: versioned typed command contract surface
+      surface: versioned typed command and authorized query contract surface, including confirmed quality writes and exact-context RCA operational association lookup
       deployable: manufacturing-core
-      ref: packages/contracts/registry/core.operational-command.v1.json
+      ref: services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json; services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json; packages/contracts/registry/core.operational-command.v1.json
   FR-SIM-001:
     meta:
       class: F0
@@ -748,11 +748,11 @@ requirements:
       coverage: EVIDENCE_PENDING
       planning: EVIDENCE_PENDING
       evidence: EVIDENCE_PENDING
-    note: Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits.
+    note: Local allow-list exposure of operational state and events with evaluator-field rejection (TEST-SIM-DECISIONIF, TEST-SIM-ISOLATION); not publication on the event spine, no Oracle plane exists yet (WP-SIM-005). evidence/WP-SIM-006/README.md records the limits. CHG-147 adds a model-local, unpublished run-scoped observation (operations/observation.py, wired by the three Demo Runtime callers); unit tests only, no F0 scenario evidence.
     realization:
       surface: operational event/telemetry publication without Oracle fields
       deployable: manufacturing-simulator
-      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; services/manufacturing-simulator/contracts/; services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py; services/manufacturing-simulator/tests/test_ops_observation.py; tools/demo-runtime/src/cap_demo_runtime/demo_lab.py; tools/demo-runtime/scripts/demo_flow.py; tools/demo-runtime/tests/test_demo_lab_simulation_binding.py
   FR-TWIN-001:
     meta:
       class: F0
@@ -786,7 +786,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: CURRENT
-    note: Exact-main CI at 9a01b89 verifies event-derived projection and the no-mutation boundary; real PostgreSQL 18 + JetStream Core-to-Twin integration passed at exact main 9a01b89.
+    note: Exact-main CI at 9a01b89 and 9d387021 verifies event-derived projection and the no-mutation boundary; real PostgreSQL 18 + JetStream Core-to-Twin integration passed at exact main 9d387021.
     realization:
       surface: event-consumer projection handlers (no mutation endpoint)
       deployable: digital-twin-service
@@ -913,7 +913,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: CURRENT
-    note: Exact-main Twin local projection tests and real PostgreSQL projection/source-revision integration passed at 9a01b89. The broader F0 scenario remains pending under FR-TWIN-001.
+    note: Exact-main Twin local projection tests and real PostgreSQL projection/source-revision integration passed at 9a01b89 and 9d387021. The broader F0 scenario remains pending under FR-TWIN-001.
     realization:
       surface: projection revision ↔ source EventID/revision ledger
       deployable: digital-twin-service
@@ -1100,13 +1100,13 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: replay procedure with World/revision/idempotency guards
       deployable: NATS JetStream runtime + consumers
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/event-consumer/src/cap_event_consumer/replay.py; packages/event-consumer/src/cap_event_consumer/consumer.py; docs/runbooks/event-replay-dlq.md
   FR-EVT-010:
     meta:
       class: F1
@@ -1118,13 +1118,13 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: poison-message quarantine/DLQ path + alert (policy choice OD-FAIL-01)
       deployable: NATS JetStream runtime + consumers
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/event-consumer/src/cap_event_consumer/dead_letter.py; packages/event-consumer/src/cap_event_consumer/consumer.py; tools/demo-runtime/src/cap_demo_runtime/twin_dead_letters.py; docs/runbooks/event-replay-dlq.md
   FR-VIS-001:
     meta:
       class: F0
@@ -2218,13 +2218,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Local partial implementation only (WP-SCH-005): one decision budget over replanning (not a hard real-time guarantee), a deterministic FIFO earliest-feasible fallback candidate when CP-SAT returns no solution and an explicit no-plan result, tested on synthetic problems. A fallback candidate is not independently validator-certified and not execution-eligible. Formal SP-NORMAL and SP-STRESS measurement has not been run: harness output is raw and unaccepted, and the observed value of NFR-PERF-008 stays null. Realization is not verification.'
     realization:
       surface: bounded fallback policy + explicit failure state
       deployable: scheduler-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/fallback.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/src/manufacturing_scheduler/cpsat.py; services/scheduler-service/src/manufacturing_scheduler/measurement.py; services/scheduler-service/tests/test_fallback.py; services/scheduler-service/tests/test_replanning.py; services/scheduler-service/tests/test_measurement.py
   FR-SCH-013:
     meta:
       class: F1
@@ -2298,7 +2299,7 @@ requirements:
     realization:
       surface: durable recovery WorkflowDefinitions (WorkflowBundle)
       deployable: automation-service
-      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py
   FR-AUTO-002:
     meta:
       class: F1
@@ -2496,7 +2497,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Local implementation only (WP-AUTO-004): a closed catalog of the three actions that have both a HITL-AUTHORITY classification and a Core v1 command, and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot has no policy classification and five policy actions have no Core v1 command, so they stay unsupported; permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification.'
+    note: 'Local implementation only (WP-AUTO-004): a closed catalog of four actions that each have a HITL-AUTHORITY classification and a core.operational-command.v1 command (PlaceLotOnHold, ReleaseMaterialHold, CreateMaintenanceWorkOrder, DispatchLot), and a gate that asks the policy. Development test doubles; no run evidence is recorded and no EvidenceID exists. DispatchLot is classified by the approved CHG-086 and stays denied by default. The other five policy actions are not catalogued and stay unsupported: none is in the core.operational-command.v1 set, although Core publishes separate v1 contracts for ActivateSchedule (request) and ExecuteApprovedReworkDirective (command); permission, timeout, retry, compensation and expected-event metadata are unspecified. Realization is not authorization approval and not verification.'
     realization:
       surface: ActionCatalog registry (risk level, preconditions, idempotency, valid world types)
       deployable: automation-service
@@ -2515,11 +2516,11 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. No context provider, dual-approval persistence or real approval integration exists. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification.'
+    note: 'Local implementation only (WP-AUTO-004): the gate reports APPROVAL_REQUIRED and never grants an approval; the guard still needs a real human, non-self approval fact. Source has a DispatchLot policy-context join (trusted_policy_context.py), authenticated readers and activity composition, but the Scheduler dispatch-facts, Validator evidence and Simulator physical-state reads are unserved, so no context can be assembled. HITL records decisions and evaluates the dual-approval quorum, while this gate still denies dual approval; no approval adapter is wired into Automation. REAL acceptance (AV-SCEN-04) and EV-L3 evidence remain pending. Realization is not authorization approval and not verification.'
     realization:
       surface: external-approval gate (no self-authorization)
       deployable: automation-service
-      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; the policy-context provider, dual-approval persistence and real approval integration remain TBD_BY_IMPLEMENTATION
+      ref: services/automation/src/automation/catalog.py; services/automation/src/automation/gate.py; served policy-context producers and real approval integration remain TBD_BY_IMPLEMENTATION
   FR-AUTO-014:
     meta:
       class: F0
@@ -2732,15 +2733,15 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - RUNTIME-BOUNDARY-NOTE
     realization:
       surface: break-glass path flag + high-risk audit record
       deployable: security/identity + automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/approval-audit/src/cap_approval_audit/break_glass.py; packages/approval-audit/src/cap_approval_audit/migrations/0004_break_glass.sql
   FR-UI-001:
     meta:
       class: F0
@@ -2844,13 +2845,14 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'Authenticated BFF composition and Approval Center consume the participant-scoped HITL interfaces with exact actor/world/run/branch context, request revision and binding checks. Local BFF/frontend validation is recorded in PR #611; live Keycloak-to-HITL runtime, browser acceptance and AV-SCEN-04 remain pending.'
     realization:
-      surface: pending/completed approvals with bound context
-      deployable: command-center-web (Approval Center)
-      ref: TBD_BY_IMPLEMENTATION
+      surface: pending/completed approvals with exact HITL-bound context
+      deployable: operations-bff + command-center-web (Approval Center)
+      ref: services/operations-bff/src/operations_bff/hitl_http.py; services/command-center-web/src/routes/ApprovalsPage.tsx
   FR-UI-007:
     meta:
       class: F1
@@ -3016,7 +3018,7 @@ requirements:
     realization:
       surface: ReleaseManifest/DeploymentRecord emission (format OD-CICD-01)
       deployable: release workflow and deploy command
-      ref: tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md
+      ref: tools/release/src/cap_release/manifest.py; tools/release/src/cap_release/environment.py; tools/release/src/cap_release/record.py; tools/release/src/cap_release/schemas/; release/README.md
   FR-PLAT-006:
     meta:
       class: F1
@@ -3065,13 +3067,13 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: BackupSet jobs (PostgreSQL logical/physical, critical objects) + off-host copy
       deployable: backup/restore automation
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/backup/cap_backup.py; tools/backup/cap-backup.timer; tools/backup/restore-drill.schema.json
   FR-PLAT-009:
     meta:
       class: F1
@@ -3083,13 +3085,13 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: RecoveryDependencyGraph-driven rebuild runbooks
       deployable: backup/restore automation + derived-state owners
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/recovery/recovery_graph.json; tools/recovery/check_recovery_graph.py; tools/recovery/twin_drill.py; tools/recovery/index_drill.py
   FR-PLAT-010:
     meta:
       class: F1
@@ -3101,13 +3103,13 @@ requirements:
       env: CI + EVALUATION + DEMO
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: EvaluationRunManifest/DemoManifest binding of Environment/Release/HardwareProfile
       deployable: experiment runner + demo tooling
-      ref: tools/profiles
+      ref: tools/profiles; tools/research_governance/experiment_runner.py; tools/release/src/cap_release/environment.py
   FR-SEC-001:
     meta:
       class: F1
@@ -3247,13 +3249,13 @@ requirements:
       env: INTEGRATION + EVALUATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: test-auth mode flag rejected by formal runtime profile
       deployable: formal environment configuration
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/operations-bff/src/operations_bff/bounded_auth.py; services/operations-bff/src/operations_bff/main.py; ci/scripts/check_test_auth.py
   FR-SEC-009:
     meta:
       class: F1
@@ -3301,14 +3303,14 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags: []
     realization:
       surface: ExperimentRun manifest binding + runner CLI
       deployable: experiment runner — GAP-RTM-002
-      ref: TBD_BY_IMPLEMENTATION
+      ref: tools/research_governance/experiment_runner.py; tools/research_governance/reproduction.py; tools/research_governance/schemas/run-manifest.v1.schema.json
   FR-EVAL-002:
     meta:
       class: R1
@@ -3562,9 +3564,9 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: quantitative NFRs lacking metric+measurement context
       threshold: '0'
@@ -3582,9 +3584,9 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: hardware-dependent final results without HardwareProfile
       threshold: '0'
@@ -3602,9 +3604,9 @@ requirements:
       env: CI + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: load-dependent final results without WorkloadProfile
       threshold: '0'
@@ -4139,6 +4141,10 @@ requirements:
       workload: workflow concurrency profile
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: concurrent durable protected-action workflow instances
+      deployable: automation-service
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_concurrency.py
   NFR-CAP-009:
     meta:
       class: S2
@@ -4150,9 +4156,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: concurrent authenticated interactive sessions without correctness degradation
       threshold: ≥ 8 sessions
@@ -4290,9 +4296,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: 5-min broker interruption → backlog drain; committed Core effect loss
       threshold: drain ≤ 15 min; loss = 0
@@ -4392,9 +4398,9 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
       flags:
       - 02-STALE-OD
     measurement:
@@ -4404,6 +4410,10 @@ requirements:
       hardware: N/A (not hardware-bound)
       observed: null
     note: 02 OD-REC-01 still describes this as deferred (GAP-RTM-015).
+    realization:
+      surface: daily BackupSet timer and recovery-point-age status
+      deployable: operator systemd user timer
+      ref: tools/backup/cap-backup.timer; tools/backup/cap_backup.py
   NFR-REC-002:
     meta:
       class: H0
@@ -4475,15 +4485,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: rollback decision → known-good compatible release verified
       threshold: ≤ 20 min where technically safe
       workload: rollback-safe migration state
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
-      observed: null
+      observed: 747.9 s (RUN-CICD-005-INT-002, INTEGRATION, inside the HP-AILAB-01 16 GiB envelope)
+    realization:
+      surface: operator rollback to a known-good release with rollback-safe migration policy
+      deployable: release tooling (cap_release rollback)
+      ref: tools/release/src/cap_release/rollback.py; release/migration_compatibility.json
   NFR-REC-006:
     meta:
       class: H0
@@ -4495,15 +4509,19 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: acceptance/DR-critical backup artifacts failing checksum/integrity verification
       threshold: = 0 (100% verified)
       workload: final/DR BackupSets
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: BackupSet SHA256SUMS and pg_restore archive verification
+      deployable: backup/restore automation
+      ref: tools/backup/cap_backup.py
   NFR-REC-007:
     meta:
       class: H0
@@ -4535,15 +4553,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: mandatory Twin projection rebuild duration
       threshold: ≤ 60 min
       workload: final benchmark-scale retained canonical data
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: Twin rebuild drill (full + partial replay, fingerprint comparison, measured duration)
+      deployable: operator tool against the Twin runtime
+      ref: tools/recovery/twin_drill.py
   NFR-REC-009:
     meta:
       class: S2
@@ -4555,15 +4577,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: Qdrant/RAG index rebuild from canonical artifacts, no manual reconstruction
       threshold: ≤ 60 min
       workload: final corpus
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: registry-driven Qdrant rebuild and index rebuild drill
+      deployable: operator tool against the RAG corpus registry and Qdrant
+      ref: services/ai-intelligence/src/ai_intelligence/rag/rebuild.py; tools/recovery/index_drill.py
   NFR-REC-010:
     meta:
       class: H0
@@ -4575,15 +4601,19 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: formal restore drills missing backup source/target release/EnvironmentID/timestamps/result
       threshold: = 0
       workload: every formal drill
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: cap.restore-drill/v1 record format and validator
+      deployable: backup/restore automation
+      ref: tools/backup/restore-drill.schema.json; tools/backup/cap_backup.py
   NFR-SEC-001:
     meta:
       class: H0
@@ -4615,15 +4645,19 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known unmitigated Critical vulnerabilities in mandatory deployed components
       threshold: = 0 (High → documented disposition)
       workload: final accepted release
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: lock and image SBOM vulnerability scan with disposition policy
+      deployable: CI (t1-static, release)
+      ref: ci/scripts/check_vulnerabilities.py; ci/vulnerability_dispositions.json; ci/scripts/check_sbom.py; .github/workflows/release.yml
   NFR-SEC-003:
     meta:
       class: A1
@@ -4659,15 +4693,19 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: rejection rate of unauthorized protected-action attempts
       threshold: 100%
       workload: final negative authority suite
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: 'consolidated security negative suite: authority, identity, injection, replay, egress and audit cases from Core/HITL/AI/RAG/automation, each an attempt that must be refused; PASS report required before each formal campaign'
+      deployable: CI unit tier + experiment runner formal gate
+      ref: ci/security/negative_suite.json; ci/scripts/security_negative_suite.py; tools/research_governance/experiment_runner.py
   NFR-SEC-005:
     meta:
       class: H0
@@ -4699,9 +4737,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: uses of bounded test-auth bypass in accepted formal runs
       threshold: = 0
@@ -4791,9 +4829,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: audit coverage of proposal/plan binding, actor, approval, command, effect verification
       threshold: 100%
@@ -4801,9 +4839,9 @@ requirements:
       hardware: N/A (not hardware-bound)
       observed: null
     realization:
-      surface: Append-only ApprovalRecord storage primitive; does not establish formal protected-action audit coverage
-      deployable: approval audit component; application integration pending
-      ref: packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql
+      surface: 'Append-only ApprovalRecord storage plus the WP-SEC-008 audit coverage verifier: every protected action in the automation workflow history audit projection is checked for proposal/plan binding (recomputed content digest), actor, approval/rejection, command outcome and effect verification; undeclared missing approval and unverified effects are gaps'
+      deployable: approval audit component; ci/scripts audit coverage tool over automation.workflow-history.v1 / branch-workflow-history.v1
+      ref: packages/approval-audit/src/cap_approval_audit/store.py; ci/scripts/protected_action_audit_coverage.py
   NFR-SEC-011:
     meta:
       class: H0
@@ -4815,15 +4853,19 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: privileged credentials / sensitive runners available to untrusted fork/PR jobs
       threshold: = 0
       workload: CI configuration
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: workflow permission model and untrusted-job isolation check
+      deployable: CI (t1-static)
+      ref: ci/scripts/check_ci_isolation.py; .github/workflows/release-build.yml
   NFR-SEC-012:
     meta:
       class: H0
@@ -4835,9 +4877,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: break-glass invocations generating explicit high-risk audit records
       threshold: 100% (if enabled)
@@ -4963,9 +5005,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known plaintext secrets in final logs/evidence
       threshold: = 0
@@ -5023,15 +5065,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: retained useful Integration logs/metrics/traces under quota
       threshold: ≥ 7 days
       workload: Integration storage quota
       hardware: 'HP: accepted 16 GiB shared Linux host (EVALUATION HardwareProfile)'
       observed: null
+    realization:
+      surface: OpenObserve telemetry retention (8 days) under the telemetry volume quota
+      deployable: cap-observability
+      ref: infra/observability/compose.yaml; infra/retention/policy.json; tools/retention/retention.py
   NFR-REP-001:
     meta:
       class: H0
@@ -5124,15 +5170,19 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: known stale generated runtime-required clients/contracts in formal release
       threshold: = 0
       workload: formal release
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: generated client/contract registry and drift check
+      deployable: CI (t1-static, release plan)
+      ref: ci/scripts/check_generated.py; ci/generated_artifacts.json
   NFR-REP-006:
     meta:
       class: H0
@@ -5144,15 +5194,19 @@ requirements:
       env: CI
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: unlocked/unpinned mandatory dependencies; unbounded latest in formal identity
       threshold: = 0
       workload: formal runtime identity
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: dependency lock, image digest and action SHA pinning check
+      deployable: CI (t1-static)
+      ref: ci/scripts/check_supply_chain.py
   NFR-REP-007:
     meta:
       class: H0
@@ -5164,9 +5218,9 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: formal deployments referencing mutable artifact/image identities
       threshold: = 0
@@ -5224,9 +5278,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: p95 cgroup-accounted combined mandatory container memory over 30-min steady window
       threshold: ≤ 12 GiB
@@ -5244,9 +5298,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: combined mandatory container memory during accepted short peaks; OOM kills
       threshold: ≤ 14 GiB; OOM = 0
@@ -5264,9 +5318,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: OOM kills during final 8-hour normal soak
       threshold: = 0
@@ -5324,15 +5378,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: storage classes without explicit retention/quota limit
       threshold: = 0
       workload: Integration runtime
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: retention/quota policy per storage class, enforcement check, RC-D artifact expiry, storage usage gauges
+      deployable: platform runtime definition + cap-artifacts
+      ref: infra/retention/policy.json; tools/retention/retention.py; tools/retention/scheduled.py; tools/retention/cap-retention.timer; packages/artifacts/src/cap_artifacts/retention.py; infra/compose/compose.yaml; infra/observability/compose.yaml
   NFR-RES-007:
     meta:
       class: A1
@@ -5364,9 +5422,9 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: mean CPU, p95 CPU, saturation behavior
       threshold: C3 — characterize
@@ -5677,9 +5735,9 @@ requirements:
       env: DEV + EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: diagnostic-bundle generation duration; unredacted secrets
       threshold: ≤ 2 min; secrets = 0
@@ -5918,9 +5976,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: protected approvals without inspectable proposal/plan/revision/risk context
       threshold: = 0
@@ -6047,7 +6105,8 @@ edges:
 - {"from": "FR-GOV-006", "relation": "DERIVED_FROM", "to": "RTM-INV-68", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
-- {"from": "FR-GOV-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-GOV-006", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/acceptance.py", "applicability": "RECORDED"}
+- {"from": "FR-GOV-006", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/__main__.py", "applicability": "RECORDED"}
 - {"from": "FR-GOV-006", "relation": "USES_DATA", "to": "EvidenceBundle", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "VERIFIED_BY", "to": "TEST-GOV-TRACELINT", "applicability": "PLANNED"}
 - {"from": "FR-GOV-006", "relation": "VERIFIED_BY", "to": "INSP-GOV-ACCEPT", "applicability": "PLANNED"}
@@ -6094,7 +6153,8 @@ edges:
 - {"from": "FR-GOV-010", "relation": "DERIVED_FROM", "to": "FRC-INV-09", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "DERIVED_FROM", "to": "RTM-INV-46", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
-- {"from": "FR-GOV-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-GOV-010", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/acceptance.py", "applicability": "RECORDED"}
+- {"from": "FR-GOV-010", "relation": "REALIZED_BY", "to": "repo:tools/trace/src/cap_trace/__main__.py", "applicability": "RECORDED"}
 - {"from": "FR-GOV-010", "relation": "USES_DATA", "to": "EvidenceApplicability", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "VERIFIED_BY", "to": "TEST-GOV-TRACELINT", "applicability": "PLANNED"}
 - {"from": "FR-GOV-010", "relation": "VERIFIED_BY", "to": "INSP-GOV-ACCEPT", "applicability": "PLANNED"}
@@ -6107,6 +6167,7 @@ edges:
 - {"from": "FR-CORE-001", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-DB", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "EXPOSED_BY", "to": "Core Query API (versioned)", "applicability": "PLANNED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/domain.py", "applicability": "RECORDED"}
+- {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/quality_excursions.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/repository.py", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/migrations/0001_domain.sql", "applicability": "RECORDED"}
 - {"from": "FR-CORE-001", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/query_v1.py", "applicability": "RECORDED"}
@@ -6318,6 +6379,9 @@ edges:
 - {"from": "FR-CORE-016", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-VERSIONING", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "EXPOSED_BY", "to": "Core Query API", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "EXPOSED_BY", "to": "Core Command Acceptance API", "applicability": "PLANNED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/quality-excursion.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/rca-operational-context-request.v1.schema.json", "applicability": "RECORDED"}
+- {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/contracts/v1/rca-operational-context-result.v1.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-016", "relation": "REALIZED_BY", "to": "repo:packages/contracts/registry/core.operational-command.v1.json", "applicability": "RECORDED"}
 - {"from": "FR-CORE-016", "relation": "VERIFIED_BY", "to": "TEST-CORE-CONTRACT", "applicability": "PLANNED"}
 - {"from": "FR-CORE-016", "relation": "VERIFIED_BY", "to": "TEST-EVT-SCHEMA", "applicability": "PLANNED"}
@@ -6486,6 +6550,11 @@ edges:
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/contracts/", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/operations/observation.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/test_ops_observation.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/demo_lab.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/scripts/demo_flow.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-014", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/tests/test_demo_lab_simulation_binding.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-SIM-014", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "FR-SIM-014", "relation": "VERIFIED_BY", "to": "TEST-SIM-DECISIONIF", "applicability": "PLANNED"}
@@ -6517,7 +6586,9 @@ edges:
 - {"from": "FR-TWIN-002", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "VERIFIED_BY", "to": "TEST-TWIN-READONLY", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-002", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-9D387021-20261219", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-002", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-9D387021-20261219", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-002", "relation": "MITIGATES", "to": "ARCH-R06", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "DERIVED_FROM", "to": "ITEM-11", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-003", "relation": "DERIVED_FROM", "to": "DT-INV-03", "applicability": "PLANNED"}
@@ -6608,7 +6679,9 @@ edges:
 - {"from": "FR-TWIN-009", "relation": "REALIZED_BY", "to": "repo:services/operational-twin/migrations/0001_twin.sql", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-009", "relation": "VERIFIED_BY", "to": "TEST-TWIN-PROJECTION", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-009", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-009", "relation": "EXECUTED_AS", "to": "RUN-TWIN-001-CURRENT-MAIN-9D387021-20261219", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219", "applicability": "RECORDED"}
+- {"from": "FR-TWIN-009", "relation": "EVIDENCED_BY", "to": "EVID-WP-TWIN-001-CURRENT-MAIN-9D387021-20261219", "applicability": "RECORDED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-07", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "FR-TWIN-010", "relation": "DERIVED_FROM", "to": "ITEM-84", "applicability": "PLANNED"}
@@ -6777,7 +6850,9 @@ edges:
 - {"from": "FR-EVT-009", "relation": "DERIVED_FROM", "to": "AUTO-INV-07", "applicability": "PLANNED"}
 - {"from": "FR-EVT-009", "relation": "ALLOCATED_TO", "to": "ARCH-EVT-REPLAY", "applicability": "PLANNED"}
 - {"from": "FR-EVT-009", "relation": "ALLOCATED_TO", "to": "ARCH-EVT-CONSUMER", "applicability": "PLANNED"}
-- {"from": "FR-EVT-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-EVT-009", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/replay.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-009", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/consumer.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-009", "relation": "REALIZED_BY", "to": "repo:docs/runbooks/event-replay-dlq.md", "applicability": "RECORDED"}
 - {"from": "FR-EVT-009", "relation": "GOVERNED_BY", "to": "replay runbook", "applicability": "PLANNED"}
 - {"from": "FR-EVT-009", "relation": "VERIFIED_BY", "to": "TEST-EVT-REPLAY-DLQ", "applicability": "PLANNED"}
 - {"from": "FR-EVT-009", "relation": "VERIFIED_BY", "to": "RES-BROKER-001", "applicability": "PLANNED"}
@@ -6789,7 +6864,10 @@ edges:
 - {"from": "FR-EVT-010", "relation": "DERIVED_FROM", "to": "RES-INV-05", "applicability": "PLANNED"}
 - {"from": "FR-EVT-010", "relation": "ALLOCATED_TO", "to": "ARCH-EVT-REPLAY", "applicability": "PLANNED"}
 - {"from": "FR-EVT-010", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-HEALTH", "applicability": "PLANNED"}
-- {"from": "FR-EVT-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-EVT-010", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/dead_letter.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-010", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/consumer.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-010", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/twin_dead_letters.py", "applicability": "RECORDED"}
+- {"from": "FR-EVT-010", "relation": "REALIZED_BY", "to": "repo:docs/runbooks/event-replay-dlq.md", "applicability": "RECORDED"}
 - {"from": "FR-EVT-010", "relation": "GOVERNED_BY", "to": "poison-message disposition (OD-FAIL-01)", "applicability": "PLANNED"}
 - {"from": "FR-EVT-010", "relation": "VERIFIED_BY", "to": "TEST-EVT-REPLAY-DLQ", "applicability": "PLANNED"}
 - {"from": "FR-EVT-010", "relation": "VERIFIED_BY", "to": "RES-DEPFAIL-001", "applicability": "PLANNED"}
@@ -7557,7 +7635,13 @@ edges:
 - {"from": "FR-SCH-012", "relation": "DERIVED_FROM", "to": "RES-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-HEURISTIC", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
-- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/fallback.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/cpsat.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/measurement.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_fallback.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-012", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_measurement.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-012", "relation": "GOVERNED_BY", "to": "SchedulerPolicy (fallback)", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "VERIFIED_BY", "to": "TEST-SCH-FALLBACK", "applicability": "PLANNED"}
 - {"from": "FR-SCH-012", "relation": "VERIFIED_BY", "to": "BENCH-PERF-SCH", "applicability": "PLANNED"}
@@ -7611,6 +7695,8 @@ edges:
 - {"from": "FR-AUTO-001", "relation": "EXPOSED_BY", "to": "IC-AUTO-001 WorkflowState", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/temporal_workflow.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow_state.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_workflow_state.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "GOVERNED_BY", "to": "WorkflowBundle", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -7891,7 +7977,8 @@ edges:
 - {"from": "FR-HITL-010", "relation": "DERIVED_FROM", "to": "HITL-INV-13", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-BREAKGLASS", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
-- {"from": "FR-HITL-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-HITL-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/break_glass.py", "applicability": "RECORDED"}
+- {"from": "FR-HITL-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0004_break_glass.sql", "applicability": "RECORDED"}
 - {"from": "FR-HITL-010", "relation": "GOVERNED_BY", "to": "break-glass policy", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-BREAKGLASS", "applicability": "PLANNED"}
 - {"from": "FR-HITL-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
@@ -7962,7 +8049,8 @@ edges:
 - {"from": "FR-UI-006", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-UI", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/hitl_http.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-006", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/ApprovalsPage.tsx", "applicability": "RECORDED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "FR-UI-006", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
@@ -8075,6 +8163,7 @@ edges:
 - {"from": "FR-PLAT-005", "relation": "DERIVED_FROM", "to": "PLAT-INV-10", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/manifest.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/environment.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/record.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/schemas/", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-005", "relation": "REALIZED_BY", "to": "repo:release/README.md", "applicability": "RECORDED"}
@@ -8116,7 +8205,9 @@ edges:
 - {"from": "FR-PLAT-008", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-BACKUP", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-008", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-PG", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-008", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-008", "relation": "REALIZED_BY", "to": "repo:tools/backup/cap_backup.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-008", "relation": "REALIZED_BY", "to": "repo:tools/backup/cap-backup.timer", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-008", "relation": "REALIZED_BY", "to": "repo:tools/backup/restore-drill.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-008", "relation": "GOVERNED_BY", "to": "BackupPolicy (RC-A/RC-B)", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-008", "relation": "VERIFIED_BY", "to": "RESTORE-PG-001", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-008", "relation": "VERIFIED_BY", "to": "RESTORE-HOST-001", "applicability": "PLANNED"}
@@ -8127,7 +8218,10 @@ edges:
 - {"from": "FR-PLAT-009", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-BACKUP", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-REBUILD", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:infra/recovery/recovery_graph.json", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/check_recovery_graph.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/twin_drill.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/index_drill.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "GOVERNED_BY", "to": "RecoveryDependencyGraph", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
@@ -8139,6 +8233,8 @@ edges:
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "PERF-INV-01", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/profiles", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-010", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/environment.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "EnvironmentManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "ReleaseManifest", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "USES_DATA", "to": "HardwareProfile", "applicability": "PLANNED"}
@@ -8261,7 +8357,9 @@ edges:
 - {"from": "FR-SEC-008", "relation": "DERIVED_FROM", "to": "TEST-INV-21", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-IDP", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
-- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/bounded_auth.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/main.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-008", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_test_auth.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-008", "relation": "GOVERNED_BY", "to": "EnvironmentManifest (auth mode)", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
@@ -8300,7 +8398,9 @@ edges:
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CLI", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-EXPERIMENT", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-EVIDENCE", "applicability": "PLANNED"}
-- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
+- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/reproduction.py", "applicability": "RECORDED"}
+- {"from": "FR-EVAL-001", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/schemas/run-manifest.v1.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "ExperimentDefinition", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "SeedSet", "applicability": "PLANNED"}
 - {"from": "FR-EVAL-001", "relation": "USES_DATA", "to": "HardwareProfile", "applicability": "PLANNED"}
@@ -8638,6 +8738,8 @@ edges:
 - {"from": "NFR-CAP-008", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "NFR-CAP-008", "relation": "DERIVED_FROM", "to": "ITEM-51", "applicability": "PLANNED"}
 - {"from": "NFR-CAP-008", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-WORKFLOW", "applicability": "PLANNED"}
+- {"from": "NFR-CAP-008", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/temporal_workflow.py", "applicability": "RECORDED"}
+- {"from": "NFR-CAP-008", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_concurrency.py", "applicability": "RECORDED"}
 - {"from": "NFR-CAP-008", "relation": "VERIFIED_BY", "to": "BENCH-PERF-WF", "applicability": "PLANNED"}
 - {"from": "NFR-CAP-008", "relation": "VERIFIED_BY", "to": "RES-DUP-001", "applicability": "PLANNED"}
 - {"from": "NFR-CAP-009", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
@@ -8736,6 +8838,8 @@ edges:
 - {"from": "NFR-REC-001", "relation": "DERIVED_FROM", "to": "DR-INV-03", "applicability": "PLANNED"}
 - {"from": "NFR-REC-001", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-BACKUP", "applicability": "PLANNED"}
 - {"from": "NFR-REC-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-PG", "applicability": "PLANNED"}
+- {"from": "NFR-REC-001", "relation": "REALIZED_BY", "to": "repo:tools/backup/cap-backup.timer", "applicability": "RECORDED"}
+- {"from": "NFR-REC-001", "relation": "REALIZED_BY", "to": "repo:tools/backup/cap_backup.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-001", "relation": "VERIFIED_BY", "to": "INSP-REC-BACKUP", "applicability": "PLANNED"}
 - {"from": "NFR-REC-001", "relation": "VERIFIED_BY", "to": "RESTORE-PG-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-002", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
@@ -8768,11 +8872,16 @@ edges:
 - {"from": "NFR-REC-005", "relation": "DERIVED_FROM", "to": "CD-INV-16", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "NFR-REC-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
+- {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:tools/release/src/cap_release/rollback.py", "applicability": "RECORDED"}
+- {"from": "NFR-REC-005", "relation": "REALIZED_BY", "to": "repo:release/migration_compatibility.json", "applicability": "RECORDED"}
 - {"from": "NFR-REC-005", "relation": "VERIFIED_BY", "to": "RESTORE-ROLLBACK-001", "applicability": "PLANNED"}
+- {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-001", "applicability": "RECORDED"}
+- {"from": "NFR-REC-005", "relation": "EXECUTED_AS", "to": "RUN-CICD-005-INT-002", "applicability": "RECORDED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-10", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "DERIVED_FROM", "to": "DR-INV-30", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-BACKUP", "applicability": "PLANNED"}
+- {"from": "NFR-REC-006", "relation": "REALIZED_BY", "to": "repo:tools/backup/cap_backup.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-006", "relation": "VERIFIED_BY", "to": "INSP-REC-BACKUP", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "VERIFIED_BY", "to": "TEST-DATA-CHECKSUM", "applicability": "PLANNED"}
 - {"from": "NFR-REC-006", "relation": "MITIGATES", "to": "DR-R01", "applicability": "PLANNED"}
@@ -8787,6 +8896,7 @@ edges:
 - {"from": "NFR-REC-008", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "DERIVED_FROM", "to": "DR-INV-08", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "ALLOCATED_TO", "to": "ARCH-TWIN-REBUILD", "applicability": "PLANNED"}
+- {"from": "NFR-REC-008", "relation": "REALIZED_BY", "to": "repo:tools/recovery/twin_drill.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-008", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-008", "relation": "MITIGATES", "to": "DR-R06", "applicability": "PLANNED"}
@@ -8795,11 +8905,15 @@ edges:
 - {"from": "NFR-REC-009", "relation": "DERIVED_FROM", "to": "TECH-INV-07", "applicability": "PLANNED"}
 - {"from": "NFR-REC-009", "relation": "ALLOCATED_TO", "to": "ARCH-AI-RAG", "applicability": "PLANNED"}
 - {"from": "NFR-REC-009", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-VECTOR", "applicability": "PLANNED"}
+- {"from": "NFR-REC-009", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/rag/rebuild.py", "applicability": "RECORDED"}
+- {"from": "NFR-REC-009", "relation": "REALIZED_BY", "to": "repo:tools/recovery/index_drill.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-009", "relation": "VERIFIED_BY", "to": "RES-IDXREBUILD-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-009", "relation": "MITIGATES", "to": "PLAT-R03", "applicability": "PLANNED"}
 - {"from": "NFR-REC-010", "relation": "DERIVED_FROM", "to": "ITEM-53", "applicability": "PLANNED"}
 - {"from": "NFR-REC-010", "relation": "DERIVED_FROM", "to": "DR-INV-16", "applicability": "PLANNED"}
 - {"from": "NFR-REC-010", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-BACKUP", "applicability": "PLANNED"}
+- {"from": "NFR-REC-010", "relation": "REALIZED_BY", "to": "repo:tools/backup/restore-drill.schema.json", "applicability": "RECORDED"}
+- {"from": "NFR-REC-010", "relation": "REALIZED_BY", "to": "repo:tools/backup/cap_backup.py", "applicability": "RECORDED"}
 - {"from": "NFR-REC-010", "relation": "VERIFIED_BY", "to": "INSP-REC-BACKUP", "applicability": "PLANNED"}
 - {"from": "NFR-REC-010", "relation": "VERIFIED_BY", "to": "RESTORE-PG-001", "applicability": "PLANNED"}
 - {"from": "NFR-REC-010", "relation": "VERIFIED_BY", "to": "RESTORE-HOST-001", "applicability": "PLANNED"}
@@ -8815,6 +8929,10 @@ edges:
 - {"from": "NFR-SEC-002", "relation": "DERIVED_FROM", "to": "NFR-INV-28", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-002", "relation": "DERIVED_FROM", "to": "SC-INV-13", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-002", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-002", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_vulnerabilities.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-002", "relation": "REALIZED_BY", "to": "repo:ci/vulnerability_dispositions.json", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-002", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_sbom.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-002", "relation": "REALIZED_BY", "to": "repo:.github/workflows/release.yml", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-002", "relation": "VERIFIED_BY", "to": "TEST-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-002", "relation": "MITIGATES", "to": "SEC-R06", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-003", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
@@ -8830,6 +8948,9 @@ edges:
 - {"from": "NFR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-POLICY", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "ALLOCATED_TO", "to": "ARCH-CORE-CMD", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/security/negative_suite.json", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-004", "relation": "REALIZED_BY", "to": "repo:ci/scripts/security_negative_suite.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-004", "relation": "REALIZED_BY", "to": "repo:tools/research_governance/experiment_runner.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-004", "relation": "EXERCISED_IN", "to": "AV-SCEN-04", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-AUTH-NEG", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-004", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUTHZ-NEG", "applicability": "PLANNED"}
@@ -8882,7 +9003,7 @@ edges:
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-HITL-APPROVAL", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-VERIFY", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/store.py", "applicability": "RECORDED"}
-- {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-010", "relation": "REALIZED_BY", "to": "repo:ci/scripts/protected_action_audit_coverage.py", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "DERIVED_FROM", "to": "ITEM-41", "applicability": "PLANNED"}
@@ -8891,6 +9012,8 @@ edges:
 - {"from": "NFR-SEC-011", "relation": "DERIVED_FROM", "to": "CI-INV-14", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
+- {"from": "NFR-SEC-011", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_ci_isolation.py", "applicability": "RECORDED"}
+- {"from": "NFR-SEC-011", "relation": "REALIZED_BY", "to": "repo:.github/workflows/release-build.yml", "applicability": "RECORDED"}
 - {"from": "NFR-SEC-011", "relation": "VERIFIED_BY", "to": "TEST-SEC-CIISOLATION", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-011", "relation": "MITIGATES", "to": "PLAT-R07", "applicability": "PLANNED"}
 - {"from": "NFR-SEC-012", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
@@ -8962,6 +9085,9 @@ edges:
 - {"from": "NFR-OBS-009", "relation": "DERIVED_FROM", "to": "ITEM-47", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "DERIVED_FROM", "to": "COST-INV-18", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-009", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
 - {"from": "NFR-OBS-009", "relation": "VERIFIED_BY", "to": "INSP-OBS-RETENTION", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-009", "relation": "MITIGATES", "to": "PLAT-R02", "applicability": "PLANNED"}
 - {"from": "NFR-REP-001", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
@@ -8999,12 +9125,15 @@ edges:
 - {"from": "NFR-REP-005", "relation": "DERIVED_FROM", "to": "DX-INV-20", "applicability": "PLANNED"}
 - {"from": "NFR-REP-005", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-VERSIONING", "applicability": "PLANNED"}
 - {"from": "NFR-REP-005", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
+- {"from": "NFR-REP-005", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_generated.py", "applicability": "RECORDED"}
+- {"from": "NFR-REP-005", "relation": "REALIZED_BY", "to": "repo:ci/generated_artifacts.json", "applicability": "RECORDED"}
 - {"from": "NFR-REP-005", "relation": "VERIFIED_BY", "to": "TEST-REP-CODEGEN", "applicability": "PLANNED"}
 - {"from": "NFR-REP-006", "relation": "DERIVED_FROM", "to": "ITEM-49", "applicability": "PLANNED"}
 - {"from": "NFR-REP-006", "relation": "DERIVED_FROM", "to": "SC-INV-03", "applicability": "PLANNED"}
 - {"from": "NFR-REP-006", "relation": "DERIVED_FROM", "to": "DX-INV-12", "applicability": "PLANNED"}
 - {"from": "NFR-REP-006", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-SUPPLYCHAIN", "applicability": "PLANNED"}
 - {"from": "NFR-REP-006", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-CICD", "applicability": "PLANNED"}
+- {"from": "NFR-REP-006", "relation": "REALIZED_BY", "to": "repo:ci/scripts/check_supply_chain.py", "applicability": "RECORDED"}
 - {"from": "NFR-REP-006", "relation": "VERIFIED_BY", "to": "TEST-REP-LOCKS", "applicability": "PLANNED"}
 - {"from": "NFR-REP-007", "relation": "DERIVED_FROM", "to": "ITEM-42", "applicability": "PLANNED"}
 - {"from": "NFR-REP-007", "relation": "DERIVED_FROM", "to": "SC-INV-09", "applicability": "PLANNED"}
@@ -9065,6 +9194,13 @@ edges:
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-CACHE", "applicability": "PLANNED"}
 - {"from": "NFR-RES-006", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/scheduled.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:tools/retention/cap-retention.timer", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:packages/artifacts/src/cap_artifacts/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "NFR-RES-006", "relation": "REALIZED_BY", "to": "repo:infra/observability/compose.yaml", "applicability": "RECORDED"}
 - {"from": "NFR-RES-006", "relation": "VERIFIED_BY", "to": "INSP-RES-RETENTION", "applicability": "PLANNED"}
 - {"from": "NFR-RES-007", "relation": "DERIVED_FROM", "to": "ITEM-74", "applicability": "PLANNED"}
 - {"from": "NFR-RES-007", "relation": "DERIVED_FROM", "to": "NFR-INV-43", "applicability": "PLANNED"}

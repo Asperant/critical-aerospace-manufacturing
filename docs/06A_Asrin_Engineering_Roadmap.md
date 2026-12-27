@@ -2056,9 +2056,9 @@ Each package below is owned by this role. Deliverables and tasks are the 04 defi
 - uncertainty fields in contract
 
 **Major tasks.**
-- implement calibration on CAL partition
+- implement calibration on the disjoint CAL partition; keep VALIDATION for model selection/tuning and preserve CHG-090 M1 v1 as legacy
 - evaluate calibration quality separately from discrimination
-- bind calibration artifact to ModelPackage
+- evaluate discrimination and calibration quality on TEST; bind CAL and TEST lineage to ModelPackage v2
 
 **Cut/fallback.** No cut (Item 68 #69).
 

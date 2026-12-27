@@ -1,0 +1,20 @@
+CHG-125:
+  title: Operational governance hardening for multi-active health, lease envelope forwarding, policy-sync systemd paths, canonical cap-projectctl, and scoped shadow_v2
+  trigger: Final operational stabilization audit identified cap-policy-sync ProtectSystem failure, false MULTIPLE_ACTIVE_WORK in cap-plane-health, parse_input rejecting lease tokens under NOSETENV, stale editable projectctl on feature branches, and v2 shadow classification on unrelated trace drift.
+  reason: Harden deployed governance helpers, remove hardcoded 3-slot limits in favor of configurable capacity, keep canonical projectctl isolated from feature worktree branch checkouts, and reflect scoped v2 behavior cleanly.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-062
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Autonomous Final Completion Campaign (2026-12-21).
+  conditions:
+    - Mandatory DoD, CI, merge ancestry, and WP ownership checks remain fail-closed.
+    - Evidence v2 remains in shadow evaluation mode and never authorizes unconditional writes.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

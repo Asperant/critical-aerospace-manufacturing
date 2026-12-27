@@ -7,6 +7,7 @@ import pytest
 from cap_demo_runtime.migrate import (
     _retry_database_startup,
     _simulator_sql,
+    migrate_automation_state,
     migrate_simulator_state,
 )
 from psycopg import sql
@@ -103,3 +104,44 @@ def test_simulator_migration_limits_snapshot_and_core_table_grants() -> None:
         "DELETE ON TABLE simulator.physical_state_snapshot" in s
         for s in connection.statements
     )
+
+
+def test_automation_migration_creates_private_schema_before_delegating(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Connection:
+        def __init__(self) -> None:
+            self.statements: list[str] = []
+
+        def execute(self, statement: str | sql.Composable) -> None:
+            rendered = (
+                statement.as_string(None)
+                if isinstance(statement, sql.Composable)
+                else statement
+            )
+            self.statements.append(rendered)
+
+    delegated: list[tuple[str, str | None]] = []
+
+    def _fake_migrate_automation(
+        _connection: object, writer_role: str, *, reader_role: str | None = None
+    ) -> bool:
+        delegated.append((writer_role, reader_role))
+        return True
+
+    monkeypatch.setattr(
+        "cap_demo_runtime.migrate.migrate_automation", _fake_migrate_automation
+    )
+    connection = Connection()
+    migrate_automation_state(
+        cast(psycopg.Connection[DictRow], connection),
+        "cap_migrator",
+        "cap_automation_runtime",
+        reader_role="cap_automation_history_reader",
+    )
+
+    assert connection.statements == [
+        'CREATE SCHEMA IF NOT EXISTS "automation" AUTHORIZATION "cap_migrator"',
+        "REVOKE ALL ON SCHEMA automation FROM PUBLIC",
+    ]
+    assert delegated == [("cap_automation_runtime", "cap_automation_history_reader")]

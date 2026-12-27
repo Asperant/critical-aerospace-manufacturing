@@ -1,0 +1,11 @@
+# WP-OBJ-002 / ADR-0015: run cap-retention.service once a day (catches up after downtime).
+[Unit]
+Description=Daily CAP platform retention run (ADR-0015)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

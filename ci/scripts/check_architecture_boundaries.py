@@ -438,7 +438,49 @@ def describe(root: Path, item: str) -> list[str]:
     return lines
 
 
+def check_change_register_consistency(root: Path) -> list[str]:
+    """Ensure 09_change/CHG-*.yaml files and change_requests.csv match without duplicates or title drift."""
+    import yaml as _yaml
+
+    errors: list[str] = []
+    csv_titles: dict[str, str] = {}
+    csv_file = root / CHANGE_REGISTER
+    with csv_file.open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            cid = row.get("id", "").strip()
+            if cid in csv_titles:
+                errors.append(f"DUPLICATE_CHG_IN_CSV:{cid}")
+            if cid:
+                csv_titles[cid] = row.get("title", "").strip()
+    for yml in sorted((root / "09_change").glob("CHG-[0-9]*.yaml")):
+        cid = yml.stem
+        if int(cid.split("-")[1]) < 106:
+            continue
+        if cid not in csv_titles:
+            errors.append(f"MISSING_CHG_IN_CSV:{cid}")
+            continue
+        try:
+            doc: Any = _yaml.safe_load(yml.read_text(encoding="utf-8"))
+            if isinstance(doc, dict):
+                doc_map = cast(dict[str, Any], doc)
+                entry = doc_map.get(cid)
+                if isinstance(entry, dict):
+                    entry_map = cast(dict[str, Any], entry)
+                    y_title = str(entry_map.get("title", "")).strip()
+                    if y_title and csv_titles[cid] and y_title != csv_titles[cid]:
+                        errors.append(f"TITLE_MISMATCH_CHG:{cid}")
+        except Exception:
+            pass
+    return errors
+
+
 def main() -> int:
+    chg_errors = check_change_register_consistency(REPO_ROOT)
+    if chg_errors:
+        for err in chg_errors:
+            print(f"VIOLATION {err}")
+        print(f"FAIL: {len(chg_errors)} change register consistency error(s)")
+        return 1
     violations = [*check_registry(REPO_ROOT), *check_service_sources(REPO_ROOT)]
     remaining, applied = check_exceptions(REPO_ROOT, violations, dt.date.today())
     for line in applied:

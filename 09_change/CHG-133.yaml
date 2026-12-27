@@ -1,0 +1,65 @@
+CHG-133:
+  title: Add authenticated paginated Core event history for Twin rebuild
+  trigger: WP-TWIN-004 requires deterministic reconstruction from retained canonical events, but Core exposes no authenticated history query with stable pagination and a fixed replay boundary.
+  reason: Let the rebuildable Twin retrieve retained canonical event envelopes through a versioned read-only Core interface while preserving Core authority, event identity, explicit world/run/branch binding, provenance, ordering facts and replay isolation.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S9
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: WP-TWIN-004
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-lead authorization in the Campaign 01 continuation dated 2026-12-22 to implement a versioned authenticated read-only Core event-history query where canonical Twin replay and historical reconstruction require it. Development approval count remains zero under CHG-018.
+  conditions:
+    - The only caller is the existing cap-twin service identity using client_credentials at the existing cap-platform Keycloak issuer; audience is exactly manufacturing-core and the only new scope is core:event-history:read.
+    - The only permitted operation is the versioned read-only Core event-history query. No Core database credentials, broad query role, mutation operation, approval, dispatch, schedule activation or protected execution permission is granted.
+    - Core derives caller identity and scopes only from verified issuer, audience, client, token expiry and exact scope claims; request headers and body identity fields are not authorization evidence.
+    - Every query and continuation cursor is bound to the exact trusted world, simulation-run and branch tuple. Core returns only events from the requested world; event-carried run and branch values must match exactly. Events with no event-carried run/branch remain unchanged and explicitly world-scoped; the API must not fabricate source scope.
+    - Event envelopes and identities are returned without rewriting. Pagination uses deterministic `(created_at, outbox_id)` keyset order, retains each event's original per-aggregate version and provenance, and captures a fixed upper replay boundary on the first page for all continuations.
+    - Cursor mismatch, malformed/expired credentials, missing scope, cross-world query, unsupported event shape or unavailable retained source fails closed without partial success presented as complete.
+    - Replay is projection-only and cannot invoke Automation or any live side-effect consumer. Twin remains rebuildable and never becomes historical source-of-record.
+    - This authorization establishes no live Keycloak readback, deployment, AV-SCEN-08 acceptance, recovery-duration measurement or WP-TWIN-004 completion.
+  scope:
+    - Register the versioned `core.event-history.v1` read contract and exact input/page schemas.
+    - Add the Core-owned read-only page query over retained Core outbox history, with world/run/branch trusted-context binding, deterministic keyset pagination and a stable replay high-water boundary.
+    - Add only `core:event-history:read` for cap-twin under the manufacturing-core audience; leave every other capability and service identity unchanged.
+    - Add Twin client/composition for full and bounded partial replay into the existing projection, preserving idempotency, per-aggregate ordering and replay-versus-live behavior.
+    - Permit a partial catch-up to start exclusively after one retained Core event_id checkpoint while capturing the same fixed replay upper boundary; reject an absent or out-of-scope checkpoint.
+    - Add negative authorization, cross-scope, cursor, boundary, duplicate, stale-order and gap tests; add an operator rebuild drill that exercises the authenticated query and leaves non-Twin consumers untouched.
+  invariants_preserved:
+    - Manufacturing Core remains the only authoritative source for manufacturing and business state.
+    - Twin is a rebuildable read projection with no command or mutation authority.
+    - Core database access remains private to Core; Twin receives only the exact authenticated query result.
+    - Original event identity, event-time/provenance fields and aggregate versions remain intact; cross-aggregate pagination order is deterministic but is not represented as causal order.
+    - World/run/branch isolation is bound to verified service context and every continuation; Oracle state is never read or projected.
+    - Replay cannot trigger Automation, physical execution, notifications or canonical state transitions.
+  affected_requirements: [FR-TWIN-006, NFR-REC-008, FR-SEC-002]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-TWIN-REBUILD, ARCH-SEC-IDP, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: core.event-history.v1
+      compatibility: ADDITIVE_INTERNAL_READ_ONLY_QUERY
+      consumers_reviewed: [WP-TWIN-004]
+  affected_work_packages: [WP-TWIN-004, WP-SEC-001, WP-SEC-002]
+  affected_dependencies: []
+  affected_evidence:
+    - services/manufacturing-core/src/manufacturing_core/event_history_v1.py
+    - services/manufacturing-core/contracts/v1/event-history-query-request.v1.schema.json
+    - services/manufacturing-core/contracts/v1/event-history-page.v1.schema.json
+    - services/operational-twin/src/operational_twin/rebuild.py
+    - infra/compose/service_clients.json
+    - infra/compose/tests/test_keycloak_service_clients.py
+  evidence_staleness:
+    question_answered: true
+    stale: [Existing local delivery and snapshot tests do not establish retained authenticated Core history retrieval, page-boundary stability, service-grant least privilege or deterministic full/partial Twin rebuild.]
+    unaffected: [Core event production, event identities and mutation rules; existing Core query contracts and grants; current Twin live delivery semantics; Automation and protected-action authority.]
+    rerun_required: [Contract registry/schema verification; exact service-client grant and wrong issuer/audience/client/scope/expiry denials; cross-world/run/branch and cursor mismatch denial; first-page high-water and multi-page replay boundary tests; duplicate, stale-order and gap projection tests; current-head CI; live authenticated runtime and AV-SCEN-08 recovery drill.]
+    limitation: Component and CI evidence do not establish live Keycloak acceptance, final benchmark-scale recovery duration, AV-SCEN-08 or WP completion.
+  security_authority_impact: Adds only core:event-history:read for cap-twin at audience manufacturing-core and only for core.event-history.v1 READ_ONLY. No direct database access or mutation/execution authority is added.
+  rollout: Add and verify the exact catalog grant through the existing service-client workflow; keep Twin rebuild unavailable until every page has been validated and the bounded replay reaches its captured upper boundary with no ordering gaps.
+  rollback: Remove the exact scope from cap-twin and disable the history route; keep the existing live event stream, Core outbox and all unrelated queries/grants unchanged.
+  required_rerun: [Contract registry and generated-client checks; positive cap-twin authenticated page query; all service-claim and world/run/branch negative cases; stable multi-page upper-bound replay; full and partial Twin rebuild with gap recovery; current-head required CI; live authenticated AV-SCEN-08 runtime and recovery measurement.]
+  documentation_updates: [09_change/CHG-133.yaml, 09_change/change_requests.csv, docs/02_System_Architecture_Specification.md]
+  freeze_context: PRE_M6

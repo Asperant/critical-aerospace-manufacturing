@@ -11,6 +11,9 @@ from operations_bff.backend_context import (
     bind_core_order_query_v1,
 )
 
+TRACE_ID = "0123456789abcdef0123456789abcdef"
+TRACEPARENT = f"00-{TRACE_ID}-0123456789abcdef-01"
+
 
 @dataclass(frozen=True)
 class CoreRequest:
@@ -35,8 +38,9 @@ def context(
         world_id=world_id,
         correlation_id="CORR-1",
         causation_id=None,
-        trace_id="TRACE-1",
+        trace_id=TRACE_ID,
         time_context=time_context or datetime(2026, 12, 7, tzinfo=UTC),  # type: ignore[arg-type]
+        traceparent=TRACEPARENT,
     )
     return TrustedBackendContextV1(actor=actor, metadata=metadata)
 

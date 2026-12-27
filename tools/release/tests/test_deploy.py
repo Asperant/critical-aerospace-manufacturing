@@ -36,6 +36,8 @@ class FakeHost:
         self.rollouts: list[str] = []
         self.migrations: list[str] = []
         self.saved: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        self.observed: dict[str, str] | None = None
+        self.environments: list[dict[str, Any]] = []
         self.clock = dt.datetime(2026, 10, 28, 12, 0, tzinfo=dt.UTC)
         for key, value in overrides.items():
             setattr(self, key, value)
@@ -85,6 +87,12 @@ class FakeHost:
 
     def save(self, manifest: Any, record: Any) -> None:
         self.saved.append((dict(manifest), dict(record)))
+
+    def observed_services(self) -> dict[str, str] | None:
+        return self.observed
+
+    def save_environment(self, environment: Any) -> None:
+        self.environments.append(dict(environment))
 
 
 def make_manifest(

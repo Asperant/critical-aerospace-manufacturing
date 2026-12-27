@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.split-manifest/v1",
+  "title": "Versioned research partition manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "version", "dataset_version", "state", "members", "content_sha256"],
+  "properties": {
+    "schema": {"const": "cap.split-manifest/v1"},
+    "id": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+\\.[0-9]+$"},
+    "dataset_version": {"type": "string", "minLength": 1},
+    "state": {"enum": ["DRAFT", "SEALED"]},
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entity_id", "partition", "group_ids"],
+        "properties": {
+          "entity_id": {"type": "string", "minLength": 1},
+          "partition": {"enum": ["DEVELOPMENT", "CALIBRATION", "FINAL_TEST"]},
+          "group_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "content_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}
