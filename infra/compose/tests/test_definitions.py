@@ -386,6 +386,16 @@ def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     assert SERVICES["temporal-namespace"]["healthcheck"]["timeout"] == "10s"
 
 
+def test_temporal_namespace_registration_retries_are_bounded() -> None:
+    command = " ".join(SERVICES["temporal-namespace"]["command"])
+    assert '"$$attempt" -lt 30' in command
+    assert "temporal operator namespace describe" in command
+    assert "temporal operator namespace create" in command
+    assert "temporal operator namespace update" in command
+    assert "sleep 2" in command
+    assert "failed after 30 attempts" in command
+
+
 # --------------------------------------------- mfgctl registry (DEP-003) ---
 
 REPO = HERE.parents[1]
