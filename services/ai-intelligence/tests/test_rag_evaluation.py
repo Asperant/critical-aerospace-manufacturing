@@ -231,6 +231,7 @@ def test_ablation_rejects_profiles_outside_plan_corpus() -> None:
             retriever=PolicyBoundRetriever(QdrantRetriever(QdrantClient(":memory:"))),
             eligibility=RetrievalEligibilityPolicy(NOW),
             source_revision="a" * 40,
+            include_latency=True,
         )
 
 
@@ -308,4 +309,135 @@ def test_live_qdrant_index_and_policy_bound_retrieval() -> None:
     finally:
         if indexed and client.collection_exists(profile.collection_name):
             client.delete_collection(profile.collection_name)
+
+
+def test_ablation_reports_language_slices_and_latency_summary() -> None:
+    members = ("dv_lang",)
+    corpus_digest = hashlib.sha256(
+        json.dumps(members, separators=(",", ":")).encode()
+    ).hexdigest()
+    corpus = CorpusVersionRecord(
+        corpus_version_id=f"cv_{corpus_digest}",
+        document_version_ids=members,
+        content_sha256=corpus_digest,
+        created_at=NOW,
+    )
+    chunk_a = _chunk(members[0], 0, "titanium chatter suppression")
+    chunk_b = _chunk(members[0], 1, "flank wear land tool life")
+    vocabulary = SparseVocabulary.from_chunks(
+        corpus.corpus_version_id, (chunk_a, chunk_b)
+    )
+    encoder = _FixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        corpus.corpus_version_id,
+        vocabulary.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    client = QdrantClient(":memory:")
+    try:
+        retriever = QdrantRetriever(client)
+        sparse_profile = RetrievalProfile(
+            corpus_version_id=corpus.corpus_version_id,
+            collection_name=collection,
+            mode=RetrievalMode.SPARSE,
+            sparse_vocabulary_id=vocabulary.vocabulary_id,
+            dense_model_id=encoder.model_id,
+            dense_model_version=encoder.model_version,
+            dense_dimensions=encoder.dimensions,
+            top_k=2,
+            candidate_k=2,
+        )
+        retriever.index_corpus(
+            profile=sparse_profile,
+            corpus=corpus,
+            entries=(
+                RetrievalEntry(
+                    chunk_a,
+                    {
+                        "rights_status": "APPROVED",
+                        "document_lifecycle": "ACTIVE",
+                        "effective_from_epoch_ms": int(
+                            (NOW - timedelta(days=1)).timestamp() * 1000
+                        ),
+                        "effective_to_epoch_ms": None,
+                    },
+                ),
+                RetrievalEntry(
+                    chunk_b,
+                    {
+                        "rights_status": "APPROVED",
+                        "document_lifecycle": "ACTIVE",
+                        "effective_from_epoch_ms": int(
+                            (NOW - timedelta(days=1)).timestamp() * 1000
+                        ),
+                        "effective_to_epoch_ms": None,
+                    },
+                ),
+            ),
+            vocabulary=vocabulary,
+            encoder=encoder,
+        )
+        query_set = RetrievalQuerySet(
+            corpus_version_id=corpus.corpus_version_id,
+            queries=(
+                RetrievalQuery(
+                    "q-en", "titanium chatter", (chunk_a.chunk_id,), language="en"
+                ),
+                RetrievalQuery(
+                    "q-tr", "flank wear tool", (chunk_b.chunk_id,), language="tr"
+                ),
+            ),
+        )
+        plan = RetrievalAblationPlan(
+            corpus_version_id=corpus.corpus_version_id,
+            top_k=2,
+            arms=(
+                AblationArm(
+                    AblationArmId.NO_RETRIEVAL, None, ArmAvailability.AVAILABLE
+                ),
+                AblationArm(
+                    AblationArmId.SPARSE,
+                    RetrievalMode.SPARSE,
+                    ArmAvailability.AVAILABLE,
+                ),
+                AblationArm(
+                    AblationArmId.DENSE,
+                    RetrievalMode.DENSE,
+                    ArmAvailability.WAITING_DECISION,
+                    ("test",),
+                ),
+                AblationArm(
+                    AblationArmId.HYBRID,
+                    RetrievalMode.HYBRID,
+                    ArmAvailability.WAITING_DECISION,
+                    ("test",),
+                ),
+                AblationArm(
+                    AblationArmId.PROPOSED,
+                    RetrievalMode.HYBRID,
+                    ArmAvailability.WAITING_DECISION,
+                    ("test",),
+                ),
+            ),
+        )
+        report = run_retrieval_ablation(
+            plan=plan,
+            query_set=query_set,
+            bindings={
+                AblationArmId.SPARSE: RetrievalBinding(sparse_profile, vocabulary, None)
+            },
+            retriever=PolicyBoundRetriever(retriever),
+            eligibility=RetrievalEligibilityPolicy(NOW),
+            source_revision="a" * 40,
+            include_latency=True,
+        )
+        sparse_arm = report["arms"]["RAG-B1"]
+        assert "latency_ms" in sparse_arm
+        assert sparse_arm["latency_ms"]["p95_ms"] >= 0.0
+        assert set(sparse_arm["by_language"]) == {"en", "tr"}
+        assert sparse_arm["by_language"]["en"]["recall_at_k"] == 1.0
+    finally:
+        client.close()
         client.close()
