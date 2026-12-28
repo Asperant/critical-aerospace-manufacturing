@@ -334,7 +334,7 @@ jobs:
       - name: Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)
         run: |
           uv run --project ci --locked python tools/retention/retention.py check
-          uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest tools/retention/tests -m 'not integration' -q -p pytest_quarantine
       - name: Backup automation and integrity tests (WP-DR-001)
         run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m 'not integration' -q -p pytest_quarantine
       - name: Recovery dependency graph and rebuild drill tests (WP-DR-003)
@@ -525,6 +525,10 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence -m integration -q -p pytest_quarantine
       - name: Approval audit PostgreSQL store tests (WP-HITL-005)
         run: CAP_WP_HITL005_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_hitl005" uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_postgres_store_integration.py -m integration -q -p pytest_quarantine
+      - name: Audit records survive telemetry rotation over REAL PostgreSQL (WP-OBS-004)
+        run: |
+          uv run --project ci --locked python -c 'import os, psycopg; conn = psycopg.connect(os.environ["CI_PG_DSN"], autocommit=True); conn.execute("CREATE DATABASE cap_wp_obs004"); conn.close()'
+          CAP_WP_OBS004_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_obs004" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/retention/tests/test_audit_separation_integration.py -m integration -q -p pytest_quarantine
       - name: Core outbox to durable Twin projection (real PostgreSQL and JetStream)
         run: uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py ci/integration/test_twin_dead_letter.py -m integration -q -p pytest_quarantine
       - name: Core-authorized dispatch through Simulator and Twin (WP-CORE-008)
