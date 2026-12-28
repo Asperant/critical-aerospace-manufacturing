@@ -32,6 +32,7 @@ SCHEMA_FILES = (
     "approval-decision-receipt.schema.json",
     "core-order-query-response.v1.schema.json",
     "ai-agent-run-query.schema.json",
+    "diagnostics.schema.json",
 )
 FRESHNESS_ORDER = {"FRESH": 0, "DEGRADED": 1, "STALE": 2}
 FORBIDDEN_NAME_PARTS = {
@@ -178,6 +179,7 @@ def test_openapi_structure() -> None:
         "/v1/approvals",
         "/v1/approvals/{approval_request_id}",
         "/v1/approvals/{approval_request_id}/decision",
+        "/v1/diagnostics",
         "/v1/commands",
         "/v1/session",
         "/v1/session/login",
@@ -194,6 +196,7 @@ def test_openapi_structure() -> None:
         "listApprovals",
         "getApproval",
         "decideApproval",
+        "getDiagnostics",
         "submitCommand",
         "getSession",
         "startLogin",
@@ -555,3 +558,21 @@ def test_command_receipt_echoes_session_actor() -> None:
     del receipt["acted_as"]
     with pytest.raises(ValidationError):
         validator.validate(receipt)
+
+
+def test_diagnostics_fixture_validates_and_never_infers() -> None:
+    fixture = load_json("diagnostics.normal.json")
+    validator_for("diagnostics.schema.json").validate(fixture)
+    ok = operations()["getDiagnostics"][2]
+    assert ok["x-bff-class"] == "QUERY" and ok["security"] == [{"browserSession": []}]
+    for mutate in (
+        lambda d: d["release"].update(status="GUESSED"),
+        lambda d: d["capabilities"][0].update(status="OK"),
+        lambda d: d["environment"].update(environment_class="PROD"),
+        lambda d: d.update(world_id="W-1"),
+        lambda d: d["capabilities"][0].update(detail="x" * 257),
+    ):
+        broken = copy.deepcopy(fixture)
+        mutate(broken)
+        with pytest.raises(ValidationError):
+            validator_for("diagnostics.schema.json").validate(broken)

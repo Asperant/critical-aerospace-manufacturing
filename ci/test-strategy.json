@@ -972,6 +972,24 @@
       ]
     },
     {
+      "path": "tools/retention/tests/test_audit_separation_integration.py",
+      "owner": "Yavuz",
+      "work_package": "WP-OBS-004",
+      "families": [
+        "TEST-OBS-AUDITSEP"
+      ],
+      "test_ids": [
+        "TEST-OBS-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Audit records survive telemetry rotation over REAL PostgreSQL (WP-OBS-004)"
+        }
+      ]
+    },
+    {
       "path": "tools/recovery/tests",
       "owner": "Yavuz",
       "work_package": "WP-DR-003",
@@ -2877,6 +2895,21 @@
       ]
     },
     {
+      "path": "services/scheduler-service/tests/test_stability.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-007",
+      "families": [],
+      "family_note": "auxiliary: component tests of the Scheduler adapter to the AnalysisPackage schedule-stability comparison on synthetic placements; neither BENCH-SCH-001 nor BENCH-RQ2-001, which are not run",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
       "path": "services/scheduler-service/tests/test_fallback.py",
       "owner": "Batu",
       "work_package": "WP-SCH-005",
@@ -2953,6 +2986,42 @@
           "tier": "contract",
           "boundary_mode": "FIXTURE_ALLOWED",
           "ci_step": "Operations BFF v1 contract tests and typing (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/operations-bff/tests/test_diagnostics.py",
+      "owner": "Yavuz",
+      "work_package": "WP-UI-009",
+      "families": [
+        "TEST-UI-DIAG"
+      ],
+      "test_ids": [
+        "TEST-UI-009-001"
+      ],
+      "runs": [
+        {
+          "tier": "contract",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Operations BFF v1 contract tests and typing (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/src/routes/DiagnosticsPage.test.tsx",
+      "owner": "Yavuz",
+      "work_package": "WP-UI-009",
+      "families": [
+        "TEST-UI-DIAG"
+      ],
+      "test_ids": [
+        "TEST-UI-009-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Frontend component tests (WP-UI-001)"
         }
       ]
     },

@@ -10,6 +10,7 @@ from urllib.request import urlopen
 
 import nats
 import psycopg
+from cap_observability.system_health import Target
 from fastapi import Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
@@ -533,6 +534,34 @@ class OverviewReader:
         return self.reader.read_overview(query)
 
 
+def demo_health_targets(settings: Settings) -> list[Target]:
+    """WP-UI-009: what the demo BFF can observe from inside the Compose network.
+
+    Workers without an HTTP health surface are listed with their container
+    probe, which the BFF never performs: they stay NO_DATA there, while the
+    host-side SystemHealth aggregator (WP-OBS-003) observes them directly.
+    """
+    core = settings.core_url.rstrip("/")
+    return [
+        Target("manufacturing-core", "REQUIRED", "http", url=f"{core}/healthz"),
+        Target(
+            "manufacturing-core-outbox-relay",
+            "REQUIRED",
+            "docker",
+            container="demo-relay",
+        ),
+        Target("digital-twin-service", "REQUIRED", "docker", container="demo-twin"),
+        Target(
+            "command-center-web", "REQUIRED", "http", url="http://demo-ui:8080/healthz"
+        ),
+        Target("manufacturing-simulator", "DEGRADABLE", "none"),
+        Target("vision-service", "DEGRADABLE", "none"),
+        Target("ai-intelligence-service", "DEGRADABLE", "none"),
+        Target("scheduler-service", "DEGRADABLE", "none"),
+        Target("automation-service", "DEGRADABLE", "none"),
+    ]
+
+
 def create_app():
     settings = Settings.from_env()
     environment = "demo"
@@ -552,6 +581,10 @@ def create_app():
             os.environ.get("OPERATIONS_BFF_OIDC_BROWSER_ISSUERS", "").split()
         ),
     )
+    ai_url = os.environ.get("OPERATIONS_BFF_AI_URL", "").strip() or None
+    ai_world_id = os.environ.get("OPERATIONS_BFF_AI_WORLD_ID", "").strip() or (
+        settings.world_id if ai_url else None
+    )
     runtime = RuntimeSettings(
         oidc=oidc,
         cookie=CookieSettings(same_site="lax"),
@@ -560,12 +593,15 @@ def create_app():
         post_login_path="/",
         core_url=settings.core_url,
         core_world_id=settings.world_id,
+        ai_url=ai_url,
+        ai_world_id=ai_world_id,
     )
     reader = TwinReader(settings)
     app = build_app(
         runtime,
         overview=OverviewService(OverviewReader(reader)),
         facility_state=FacilityStateService(reader),
+        health_targets=demo_health_targets(settings),
     )
     mount_demo_lab(app, settings)
 

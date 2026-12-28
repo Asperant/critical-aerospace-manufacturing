@@ -1510,7 +1510,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-SCH-008 | RecoveryPlan schema (Item 83 example: CONTRACT-RecoveryPlan-v1) | CONTRACT:IC-SCH-004 RecoveryPlan | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-009 | OR-Tools CP-SAT candidate strategy (backfill ADR 8) | ADR-0008 · POLICY:SchedulerPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-010 | FIFO/EDD/CR/SPT/SRPT baseline implementations (BaselineDefinition) | DATA:BaselineDefinition | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-SCH-011 | churn/stability metric calculators separate from objective | DATA:MetricDefinitions | `packages/analysis-package/src/cap_analysis_package/metrics.py` | M4 (F0/F1) |
+| FR-SCH-011 | churn/stability metric calculators separate from objective | DATA:MetricDefinitions | `packages/analysis-package/src/cap_analysis_package/metrics.py`; `services/scheduler-service/src/manufacturing_scheduler/replanning.py`; `services/scheduler-service/tests/test_stability.py` | M4 (F0/F1) |
 | FR-SCH-012 | bounded fallback policy + explicit failure state | POLICY:SchedulerPolicy (fallback) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-013 | counterfactual candidate evaluation per fork WorldID | POLICY:World-Scope Model | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SCH-014 | AI-originated plan requests routed through validator (no bypass path) | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -5110,14 +5110,14 @@ FR-SCH-011:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-011 L170012"}
   DERIVED_FROM: [ITEM-31, SCH-INV-12]
   ALLOCATED_TO: [ARCH-SCH-ENGINE, ARCH-SCH-EVAL]
-  REALIZED_BY: {surface: "churn/stability metric calculators separate from objective", deployable: "scheduling evaluation harness — GAP-RTM-002", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "churn/stability metric calculators separate from objective", deployable: "scheduling evaluation harness — GAP-RTM-002", ref: "packages/analysis-package/src/cap_analysis_package/metrics.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_stability.py"}
   USES_DATA: ["MetricDefinitions"]
   VERIFIED_BY: [BENCH-SCH-001, BENCH-RQ2-001]
   MITIGATES: [SCH-R04]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
 FR-SCH-012:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-012 L170013"}
   DERIVED_FROM: [ITEM-19, ITEM-51, PERF-INV-10, RES-INV-11]
@@ -5592,7 +5592,7 @@ FR-UI-009:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-UI-009 L170070"}
   DERIVED_FROM: [ITEM-33, ITEM-47, DX-INV-29]
   ALLOCATED_TO: [ARCH-EDGE-WEB, ARCH-PLAT-RELEASE, ARCH-OBS-HEALTH]
-  REALIZED_BY: {surface: "environment/release/world diagnostic panel", deployable: "command-center-web (System Health)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "environment/release/world diagnostic panel", deployable: "command-center-web (System Health)", ref: "services/command-center-web/src/routes/DiagnosticsPage.tsx; services/operations-bff/src/operations_bff/diagnostics.py; services/operations-bff/contracts/v1/diagnostics.schema.json"}
   EXPOSED_BY: ["ReleaseManifest/EnvironmentManifest via BFF"]
   VERIFIED_BY: [TEST-UI-DIAG]
   EXERCISED_IN: [DEMO-GS01-001]
@@ -5600,7 +5600,7 @@ FR-UI-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # /diagnostics view over BFF getDiagnostics (bff.diagnostics.v1): environment, release (UNKNOWN when undeclared), explicit world, per-deployable health via the WP-OBS-003 SystemHealth aggregation; ReleaseManifest binding, diagnostic-bundle link and DEMO-GS01-001 run pending
 FR-UI-010:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-010 L170071"}
   DERIVED_FROM: [ITEM-33, ITEM-47, UI-INV-14]
@@ -5697,7 +5697,7 @@ FR-PLAT-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-007 L170085"}
   DERIVED_FROM: [ITEM-47, OBS-INV-05, OBS-INV-06, E2E-INV-23]
   ALLOCATED_TO: [ARCH-OBS-TRACE, ARCH-OBS-TELEMETRY]
-  REALIZED_BY: {surface: "trace-context propagation adapters", deployable: "OTel propagation across HTTP/NATS/Temporal", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "trace-context propagation adapters: W3C traceparent for HTTP and NATS headers, event trace_id from the active trace, relay rejoin by trace_id", deployable: "OTel propagation across HTTP/NATS/Temporal", ref: "packages/observability/src/cap_observability/propagation.py; services/manufacturing-core/src/manufacturing_core/outbox_publisher.py; packages/event-consumer/src/cap_event_consumer/jetstream.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/core_api.py"}  # wired BFF (new root per browser request) -> Core HTTP -> event -> outbox publish -> JetStream consumer; Temporal not yet: coverage stays ALLOCATED
   EXPOSED_BY: ["event envelope (trace context)"]
   VERIFIED_BY: [TEST-OBS-TRACEPROP, BENCH-E2E-001]
   EXERCISED_IN: [AV-SCEN-01]
@@ -5725,7 +5725,7 @@ FR-PLAT-009:
   VERIFIED_BY: [RES-TWINREBUILD-001, RES-IDXREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
   MITIGATES: [DR-R06]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-DR-003-DEMO-001]  # RES-TWINREBUILD-001 on the shared DEMO-class stack (3 events, PASS); not the INTEGRATION acceptance run on populated data
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # recovery_graph.json classifies every compose volume, database and bucket RC-A/B/C/D; check_recovery_graph.py fails on an unclassified store or an RC-C store rebuilt from a non-RC-A/B source; twin_drill.py runs the RES-TWINREBUILD-001 full+partial rebuild and compares projection fingerprints (cap.rebuild-drill/v1); index_drill.py runs RES-IDXREBUILD-001: loads the CorpusVersion from the RAG corpus registry, derives vocabulary and profile as the AI runtime does, rebuilds into a Qdrant without the collection and compares point/payload fingerprints with the live index; CI t1-integration exercises it over real PostgreSQL and Qdrant with a fixture encoder; INTEGRATION drills on populated canonical data pending
@@ -5825,13 +5825,13 @@ FR-SEC-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-007 L170102"}
   DERIVED_FROM: [ITEM-48, ITEM-47, SRE-INV-03, OBS-INV-02]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "protected-action audit record with authn/authz identity", deployable: "audit log (separate from OpenObserve)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "protected-action audit record with authn/authz identity", deployable: "audit log (separate from OpenObserve)", ref: "packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql; infra/retention/policy.json"}
   EXPOSED_BY: ["AuditRecord"]
   VERIFIED_BY: [TEST-SEC-AUDIT, TEST-OBS-AUDITSEP]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # approval decisions are append-only rows with actor, authority and policy result in PostgreSQL schema audit (WP-HITL-005 store), retention class audit-records RETAINED outside telemetry; TEST-OBS-AUDITSEP REAL in CI; TEST-SEC-AUDIT coverage of every protected action pending
 FR-SEC-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-008 L170103"}
   DERIVED_FROM: [ITEM-48, ITEM-74, DX-INV-15, SEC-INV-21, TEST-INV-21]
@@ -5860,7 +5860,7 @@ FR-SEC-010:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-010 L170105"}
   DERIVED_FROM: [ITEM-48, ITEM-84, SEC-INV-18, TEST-INV-12]
   ALLOCATED_TO: [ARCH-WORLD-EVALZONE, ARCH-SIM-ORACLE, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "EVALUATOR_ONLY credential/network separation (mechanism OD-AI-03)", deployable: "runtime identity + network configuration", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "EVALUATOR_ONLY credential/network separation (mechanism OD-AI-03)", deployable: "runtime identity + network configuration", ref: "infra/compose/compose.yaml; infra/compose/stack.sh; infra/compose/service_identities.json; infra/compose/tests/test_oracle_isolation.py"}
   GOVERNED_BY: ["service identity/credential matrix"]
   VERIFIED_BY: [TEST-SEC-ORACLE-NEG, BENCH-RQ3-001]
   EXERCISED_IN: [AV-SCEN-11]
@@ -5868,7 +5868,7 @@ FR-SEC-010:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # identity separation (oracle DB/cap_oracle, cap-oracle-eval bucket, cap.oracle.> NATS) with REAL denial tests; formal-run evidence (BENCH-RQ3-001) pending
 ```
 
 ### 17.FP FR-EVAL
@@ -6462,7 +6462,7 @@ NFR-REL-009:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # SystemHealth aggregator (packages/observability system_health.py, infra/observability/health_targets.json) + dependency-loss injection harness (infra/observability/measure_detection.py); formal RES-DEPFAIL-001 run on the EVALUATION HardwareProfile pending
 NFR-REL-010:
   meta: {class: H0, owner: Asrın, anchor: "01 Item82 NFR-REL-010 L171613"}
   DERIVED_FROM: [ITEM-11, ITEM-84, DR-INV-19]
@@ -6784,7 +6784,7 @@ NFR-OBS-004:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # SystemHealth aggregator (packages/observability system_health.py, infra/observability/health_targets.json) + hard-failure injection harness (infra/observability/measure_detection.py); formal TEST-OBS-HEALTH/RES-PROCESS-001 runs pending
 NFR-OBS-005:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-OBS-005 L171963"}
   DERIVED_FROM: [ITEM-47, OBS-INV-04, DX-INV-29]
@@ -6809,13 +6809,14 @@ NFR-OBS-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-OBS-007 L171988"}
   DERIVED_FROM: [ITEM-47, SRE-INV-03, NFR-INV-32, RES-INV-20]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-OBS-STORE]
+  REALIZED_BY: {surface: "audit records in the append-only PostgreSQL audit schema; telemetry in OpenObserve with its own expiry", deployable: "postgres (schema audit) + cap-observability", ref: "infra/retention/policy.json; tools/retention/retention.py; tools/retention/tests/test_audit_separation_integration.py"}
   MEASUREMENT: {metric: "protected-action audit records lost after telemetry loss/rotation", threshold: "= 0; distinct stores/lifecycles", workload: "telemetry rotation test", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-OBS-AUDITSEP]
   MITIGATES: [PLAT-R11]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # retention.py refuses a policy whose audit-records class is not RETAINED outside the telemetry store; TEST-OBS-AUDITSEP rotates and deletes all telemetry and loses 0 of 40 audit records (REAL PostgreSQL in CI); INTEGRATION run record pending
 NFR-OBS-008:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-OBS-008 L171999"}
   DERIVED_FROM: [ITEM-47, ITEM-51, NFR-INV-34, OBS-INV-19]
