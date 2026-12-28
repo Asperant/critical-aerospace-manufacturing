@@ -158,7 +158,8 @@ unchanged.
 
 - Every selected Core order needs at least three canonical lots, each with serialized
   components, on the order's route. Otherwise the export fails and writes nothing.
-  The current CHG-151 seed has one lot per order, so it cannot use this profile.
+  The CHG-151 independent-cohort seed has one lot per order, so it cannot use this
+  profile; the dedicated opt-in M2 seed below supplies three-lot orders.
 - All lots release at tick 0 and share the route's equipment. The first two lot IDs in
   sorted order get the minimum route processing time as deadline; the rest get the
   worst-case time to process every lot serially.
@@ -168,6 +169,56 @@ unchanged.
 - No label is exported. Tardiness comes from comparing `due_at` with the tick of the
   lot's `LOT_COMPLETED` event. Parsing and evaluating it belongs to the downstream
   M2 consumer (WP-ML-006).
+
+#### Multi-lot Core seed (opt-in)
+
+The dedicated M2 seed (`cap_demo_runtime.history_seed`, WP-ML-006) creates ten
+disjoint three-lot orders for this profile. It is off by default and is enabled only by
+`CAP_ENABLE_M2_TARDINESS_COHORT_SEED`, which `python -m cap_demo_runtime.seed` (the
+`demo-seed` service command) reads. The value must be exactly `0` or `1`; anything
+else fails the seed before any insert.
+
+- Each order `SIM-TARDINESS-COHORT-NN-ORDER` (`NN` = 01..10) has its own product
+  family, one CNC and a route with two visits on that CNC, shared by its three lots
+  `SIM-TARDINESS-COHORT-NN-LOT-01..03`. Every lot has one serialized component,
+  `<lot id>-COMP-01`: 10 orders, 30 lots and 30 components. These identities are
+  separate from the CHG-151 cohorts, so `CAP_ENABLE_INDEPENDENT_HISTORY_COHORT_SEED`
+  is neither needed nor implied.
+- The seed only inserts absent rows, in the existing seed transaction, and never
+  updates one. Core rows with the same identity but different facts raise
+  `HistoryIdentityConflict`. Re-running with `1` is a no-op.
+- Rows are not removed when the flag is later set to `0` or unset. The seeded rows
+  stay in Core and the three-lot profile keeps working on them; removing them is a
+  Core data change outside this producer.
+- `infra/compose/compose.yaml` forwards only `CAP_ENABLE_SYNTHETIC_HISTORY_SEED` to
+  `demo-seed` and `stack.sh up` rewrites its `demo-seed.env`, so supply the variable
+  on the one-shot run itself. Against a stack that is already up and migrated, from
+  the repository root (use `-p <name>` if the stack runs under
+  `CAP_COMPOSE_PROJECT_NAME`):
+
+  ```bash
+  docker compose -f infra/compose/compose.yaml --profile core run --rm --no-deps \
+    -e CAP_ENABLE_M2_TARDINESS_COHORT_SEED=1 demo-seed
+  ```
+
+  `--no-deps` starts nothing else, and the rows are written to that stack's Core
+  database; run it only against a database where persistent synthetic rows are wanted.
+  The `core` profile is one of the profiles that define `demo-seed`; `platform`,
+  `full`, `e2e` and `ai` work as well.
+- The `m2_cohort_export` command-line entry point selects the dedicated
+  `DEFAULT_M2_TARDINESS_COHORTS` when `--profile m2-tardiness-cohort` is selected;
+  the default `component-history` profile continues to use the CHG-151 cohorts.
+  `--cohort-count` selects the first 5..10 disjoint orders from the selected family.
+  `ci/integration/test_m2_tardiness_cohort_core.py` checks this producer against a
+  disposable PostgreSQL Core: it applies the seed, reads the identity snapshot with
+  the real Core query and checks identities, lots, components, shared route and
+  equipment, BOUND/SYNTHETIC/non-Oracle export, late and on-time outcomes from actual
+  `LOT_COMPLETED` ticks, idempotent re-seeding, disjoint cohorts and identical repeat
+  exports. It runs in the `t1-integration` job, which pull-request CI skips and a
+  `workflow_dispatch` with `run_integration=true` runs.
+- This is synthetic producer support. The identities, due dates and outcomes are
+  simulation inputs and outputs, and nothing here is a WP-ML-006 consumer, model
+  evaluation or accepted-dataset result.
 
 ## Model observation context (WP-SIM-006, CHG-147)
 

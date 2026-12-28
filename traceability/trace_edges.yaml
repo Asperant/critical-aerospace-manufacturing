@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: edb672f0f9c4f7fc55b0975c628a259844ccbc329824e527944da50b0dd3865d
+  sha256: d75f988504e14530711e5bbe5e293ba5bfb2280bcdaf358d26ad9d28839919fe
 requirements:
   FR-GOV-001:
     meta:
@@ -2199,14 +2199,14 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
       surface: churn/stability metric calculators separate from objective
       deployable: scheduling evaluation harness — GAP-RTM-002
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/analysis-package/src/cap_analysis_package/metrics.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_stability.py
   FR-SCH-012:
     meta:
       class: F1
@@ -2237,13 +2237,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'Source implementation is present in merged PR #638: the scheduler evaluates candidates in isolated Simulator fork WorldIDs and the focused counterfactual/snapshot tests exist. This trace correction is a follow-up because PR #638 did not update its trace in the same PR; it does not erase that historical DOD-WP-02 gap. Full AV-SCEN-09 integration and BENCH-RQ2-001 EV-L5 evaluation have not been executed or accepted; evidence remains pending and the requirement is not VERIFIED.'
     realization:
       surface: counterfactual candidate evaluation per fork WorldID
       deployable: scheduler-service + manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/counterfactual.py; services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/scheduler-service/tests/test_counterfactual_evaluation.py; services/manufacturing-simulator/tests/test_snapshot_fork.py
   FR-SCH-014:
     meta:
       class: F1
@@ -2900,13 +2901,13 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: environment/release/world diagnostic panel
       deployable: command-center-web (System Health)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/routes/DiagnosticsPage.tsx; services/operations-bff/src/operations_bff/diagnostics.py; services/operations-bff/contracts/v1/diagnostics.schema.json
   FR-UI-010:
     meta:
       class: F1
@@ -3053,9 +3054,9 @@ requirements:
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     realization:
-      surface: trace-context propagation adapters
+      surface: 'trace-context propagation adapters: W3C traceparent for HTTP and NATS headers, event trace_id from the active trace, relay rejoin by trace_id'
       deployable: OTel propagation across HTTP/NATS/Temporal
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/observability/src/cap_observability/propagation.py; services/manufacturing-core/src/manufacturing_core/outbox_publisher.py; packages/event-consumer/src/cap_event_consumer/jetstream.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/core_api.py
   FR-PLAT-008:
     meta:
       class: F1
@@ -3231,13 +3232,13 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: protected-action audit record with authn/authz identity
       deployable: audit log (separate from OpenObserve)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql; infra/retention/policy.json
   FR-SEC-008:
     meta:
       class: F1
@@ -3285,13 +3286,13 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: EVALUATOR_ONLY credential/network separation (mechanism OD-AI-03)
       deployable: runtime identity + network configuration
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/compose/compose.yaml; infra/compose/stack.sh; infra/compose/service_identities.json; infra/compose/tests/test_oracle_isolation.py
   FR-EVAL-001:
     meta:
       class: R1
@@ -4357,9 +4358,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: dependency loss → DEGRADED/UNAVAILABLE/MANUAL_REQUIRED visibility time
       threshold: ≤ 60 s where observable
@@ -4965,9 +4966,9 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: hard failure → observable health/alert telemetry
       threshold: ≤ 60 s
@@ -5025,15 +5026,19 @@ requirements:
       env: INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     measurement:
       metric: protected-action audit records lost after telemetry loss/rotation
       threshold: = 0; distinct stores/lifecycles
       workload: telemetry rotation test
       hardware: N/A (not hardware-bound)
       observed: null
+    realization:
+      surface: audit records in the append-only PostgreSQL audit schema; telemetry in OpenObserve with its own expiry
+      deployable: postgres (schema audit) + cap-observability
+      ref: infra/retention/policy.json; tools/retention/retention.py; tools/retention/tests/test_audit_separation_integration.py
   NFR-OBS-008:
     meta:
       class: S2
@@ -7626,7 +7631,9 @@ edges:
 - {"from": "FR-SCH-011", "relation": "DERIVED_FROM", "to": "SCH-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:packages/analysis-package/src/cap_analysis_package/metrics.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_stability.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-011", "relation": "USES_DATA", "to": "MetricDefinitions", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "VERIFIED_BY", "to": "BENCH-SCH-001", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "VERIFIED_BY", "to": "BENCH-RQ2-001", "applicability": "PLANNED"}
@@ -7656,7 +7663,10 @@ edges:
 - {"from": "FR-SCH-013", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-FORK", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
-- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/counterfactual.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_counterfactual_evaluation.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/test_snapshot_fork.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-013", "relation": "GOVERNED_BY", "to": "World-Scope Model", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "VERIFIED_BY", "to": "TEST-SCH-COUNTERFACTUAL", "applicability": "PLANNED"}
@@ -8082,7 +8092,9 @@ edges:
 - {"from": "FR-UI-009", "relation": "ALLOCATED_TO", "to": "ARCH-PLAT-RELEASE", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-HEALTH", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "EXPOSED_BY", "to": "ReleaseManifest/EnvironmentManifest via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/routes/DiagnosticsPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/diagnostics.py", "applicability": "RECORDED"}
+- {"from": "FR-UI-009", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/contracts/v1/diagnostics.schema.json", "applicability": "RECORDED"}
 - {"from": "FR-UI-009", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "VERIFIED_BY", "to": "TEST-UI-DIAG", "applicability": "PLANNED"}
 - {"from": "FR-UI-009", "relation": "MITIGATES", "to": "DEMO-R07", "applicability": "PLANNED"}
@@ -8197,7 +8209,11 @@ edges:
 - {"from": "FR-PLAT-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-TRACE", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-TELEMETRY", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "EXPOSED_BY", "to": "event envelope (trace context)", "applicability": "PLANNED"}
-- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:packages/observability/src/cap_observability/propagation.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-core/src/manufacturing_core/outbox_publisher.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:packages/event-consumer/src/cap_event_consumer/jetstream.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:services/operations-bff/src/operations_bff/api.py", "applicability": "RECORDED"}
+- {"from": "FR-PLAT-007", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/core_api.py", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "VERIFIED_BY", "to": "TEST-OBS-TRACEPROP", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-007", "relation": "VERIFIED_BY", "to": "BENCH-E2E-001", "applicability": "PLANNED"}
@@ -8228,6 +8244,7 @@ edges:
 - {"from": "FR-PLAT-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-IDXREBUILD-001", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-009", "relation": "EXECUTED_AS", "to": "RUN-DR-003-DEMO-001", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "MITIGATES", "to": "DR-R06", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "ITEM-43", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "ITEM-79", "applicability": "PLANNED"}
@@ -8349,7 +8366,9 @@ edges:
 - {"from": "FR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-SEC-007", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
 - {"from": "FR-SEC-007", "relation": "EXPOSED_BY", "to": "AuditRecord", "applicability": "PLANNED"}
-- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/store.py", "applicability": "RECORDED"}
+- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "repo:packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql", "applicability": "RECORDED"}
+- {"from": "FR-SEC-007", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
 - {"from": "FR-SEC-007", "relation": "VERIFIED_BY", "to": "TEST-SEC-AUDIT", "applicability": "PLANNED"}
 - {"from": "FR-SEC-007", "relation": "VERIFIED_BY", "to": "TEST-OBS-AUDITSEP", "applicability": "PLANNED"}
 - {"from": "FR-SEC-008", "relation": "DERIVED_FROM", "to": "ITEM-48", "applicability": "PLANNED"}
@@ -8384,7 +8403,10 @@ edges:
 - {"from": "FR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-EVALZONE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-ORACLE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
-- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/service_identities.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/tests/test_oracle_isolation.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-010", "relation": "GOVERNED_BY", "to": "service identity/credential matrix", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-ORACLE-NEG", "applicability": "PLANNED"}
@@ -9075,6 +9097,9 @@ edges:
 - {"from": "NFR-OBS-007", "relation": "DERIVED_FROM", "to": "RES-INV-20", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-AUDIT", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-007", "relation": "ALLOCATED_TO", "to": "ARCH-OBS-STORE", "applicability": "PLANNED"}
+- {"from": "NFR-OBS-007", "relation": "REALIZED_BY", "to": "repo:infra/retention/policy.json", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-007", "relation": "REALIZED_BY", "to": "repo:tools/retention/retention.py", "applicability": "RECORDED"}
+- {"from": "NFR-OBS-007", "relation": "REALIZED_BY", "to": "repo:tools/retention/tests/test_audit_separation_integration.py", "applicability": "RECORDED"}
 - {"from": "NFR-OBS-007", "relation": "VERIFIED_BY", "to": "TEST-OBS-AUDITSEP", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-007", "relation": "MITIGATES", "to": "PLAT-R11", "applicability": "PLANNED"}
 - {"from": "NFR-OBS-008", "relation": "DERIVED_FROM", "to": "ITEM-47", "applicability": "PLANNED"}

@@ -170,6 +170,22 @@ def test_an_unreadable_archive_fails_verification(tmp_path: Path) -> None:
     assert record["result"] == "FAIL"
 
 
+class CorruptArchivePostgres(FakePostgres):
+    def list_dump(self, dump: Path) -> int:
+        raise cb.BackupFailed(f"{dump.name}: pg_restore cannot read the archive")
+
+
+def test_an_archive_pg_restore_cannot_read_fails_verification(tmp_path: Path) -> None:
+    """A corrupted dump that pg_restore rejects outright is a FAIL record (NFR-REC-006)."""
+    result = make_set(tmp_path)
+    record = cb.verify_backup_set(
+        result.path, CorruptArchivePostgres(), clock=lambda: T0
+    )
+    assert record["result"] == "FAIL"
+    assert any("pg_restore cannot read" in p for p in record["problems"])
+    assert record["pg_restore_toc_entries"] == {}
+
+
 @pytest.mark.parametrize(
     "recorded", [None, sha(b"other-bytes")], ids=["unrecorded", "mismatch"]
 )
