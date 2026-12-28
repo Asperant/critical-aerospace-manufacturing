@@ -5,6 +5,7 @@ import math
 from contextlib import suppress
 from dataclasses import dataclass, field
 
+from cap_observability.propagation import consumer_span
 from nats.aio.msg import Msg
 from nats.js.api import AckPolicy, ConsumerConfig, DeliverPolicy
 from nats.js.client import JetStreamContext
@@ -139,10 +140,20 @@ class JetStreamConsumer:
                 with suppress(Exception):
                     await fetch
                 raise
-            return await self.consumer.handle(
-                JetStreamDelivery(messages[0], self.ack_timeout, self.max_deliver),
-                self.context,
-            )
+            message = messages[0]
+            # WP-OBS-002: process inside the publisher's trace (W3C traceparent).
+            with consumer_span(
+                f"{message.subject} process",
+                message.headers,
+                **{
+                    "messaging.system": "nats",
+                    "messaging.destination.name": message.subject,
+                },
+            ):
+                return await self.consumer.handle(
+                    JetStreamDelivery(message, self.ack_timeout, self.max_deliver),
+                    self.context,
+                )
         finally:
             self._active.discard(task)
 
