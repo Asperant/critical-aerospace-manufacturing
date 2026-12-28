@@ -560,9 +560,13 @@ services:
       CAP_AUTOMATION_RUNTIME_ROLE: cap_automation_runtime
       CAP_AUTOMATION_HISTORY_READER_ROLE: cap_automation_history_reader
     command: ["python", "-m", "cap_demo_runtime.migrate"]
+    # WP-SEC-002: both one-shots ALTER cap_migrator and the automation roles;
+    # running them concurrently fails one with "tuple concurrently updated".
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/cap-demo-migrate.done"]
       interval: 2s

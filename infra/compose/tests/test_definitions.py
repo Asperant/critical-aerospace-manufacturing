@@ -928,3 +928,14 @@ def test_long_running_services_are_never_awaited_for_completion() -> None:
             if target.get("restart", "no") != "no" or "sleep infinity" in command:
                 offenders.append(f"{name} -> {dependency}")
     assert offenders == []
+
+
+def test_demo_role_provisioning_waits_for_the_identity_one_shot() -> None:
+    """WP-SEC-002: demo-migrate and postgres-identities both ALTER cap_migrator and
+    the automation roles; concurrent runs fail with "tuple concurrently updated"."""
+    migrate = SERVICES["demo-migrate"]
+    identities = SERVICES["postgres-identities"]
+    assert migrate["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert set(migrate["profiles"]) <= set(identities["profiles"])
