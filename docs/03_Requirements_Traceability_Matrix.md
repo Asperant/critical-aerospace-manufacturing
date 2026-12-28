@@ -5135,7 +5135,7 @@ FR-SCH-013:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-013 L170014"}
   DERIVED_FROM: [ITEM-19, ITEM-10, SCH-INV-10, AUTO-INV-08]
   ALLOCATED_TO: [ARCH-SCH-ENGINE, ARCH-WORLD-FORK, ARCH-SIM-SNAPSHOT]
-  REALIZED_BY: {surface: "counterfactual candidate evaluation per fork WorldID", deployable: "scheduler-service + manufacturing-simulator", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "counterfactual candidate evaluation per fork WorldID", deployable: "scheduler-service + manufacturing-simulator", ref: "services/scheduler-service/src/manufacturing_scheduler/counterfactual.py; services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/scheduler-service/tests/test_counterfactual_evaluation.py; services/manufacturing-simulator/tests/test_snapshot_fork.py"}
   GOVERNED_BY: ["World-Scope Model"]
   VERIFIED_BY: [TEST-SCH-COUNTERFACTUAL, BENCH-RQ2-001]
   EXERCISED_IN: [AV-SCEN-09]
@@ -5143,7 +5143,8 @@ FR-SCH-013:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Source implementation is present in merged PR #638: the scheduler evaluates candidates in isolated Simulator fork WorldIDs and the focused counterfactual/snapshot tests exist. This trace correction is a follow-up because PR #638 did not update its trace in the same PR; it does not erase that historical DOD-WP-02 gap. Full AV-SCEN-09 integration and BENCH-RQ2-001 EV-L5 evaluation have not been executed or accepted; evidence remains pending and the requirement is not VERIFIED."
 FR-SCH-014:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SCH-014 L170015"}
   DERIVED_FROM: [ITEM-23, AUTH-INV-04, INT-INV-11]
