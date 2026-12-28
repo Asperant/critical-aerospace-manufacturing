@@ -74,7 +74,8 @@ def test_round_trip_of_one_mebibyte(store: ArtifactStore) -> None:
 
 
 def test_tampered_bytes_are_refused(store: ArtifactStore) -> None:
-    ref = put(store, b"original evidence")
+    original = b"original evidence"
+    ref = put(store, original)
     storage = ref.data["storage"]
     store.client.put_object(
         storage["bucket"],
@@ -83,8 +84,21 @@ def test_tampered_bytes_are_refused(store: ArtifactStore) -> None:
         "application/octet-stream",
         "0" * 64,
     )
-    with pytest.raises(IntegrityError):
-        store.read(ref)
+    try:
+        with pytest.raises(IntegrityError):
+            store.read(ref)
+    finally:
+        # This real RC-B bucket is shared with later integration checks, including
+        # the backup drill. Restore the registered bytes and checksum after proving
+        # the tampered value is refused.
+        store.client.put_object(
+            storage["bucket"],
+            storage["key"],
+            original,
+            "application/octet-stream",
+            ref.data["checksum"]["value"],
+        )
+    assert store.read(ref) == original
 
 
 def test_missing_bytes_are_detected_not_silent(store: ArtifactStore) -> None:

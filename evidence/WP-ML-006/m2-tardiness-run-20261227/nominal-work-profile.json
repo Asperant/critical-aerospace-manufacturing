@@ -1,0 +1,75 @@
+{
+  "schema_version": "m2-nominal-work-profile.v2",
+  "profile_id": "core-bound-m2-tardiness-cohorts-nominal-work-v1",
+  "scenario_id": "core-bound-m2-tardiness-cohort",
+  "scenario_version": "1.0.0",
+  "scenario_family": "core-bound-m2-tardiness-cohort",
+  "simulator_version": "opsem-1",
+  "time_unit": "us",
+  "source": "tools/demo-runtime/src/cap_demo_runtime/core_history_scenario.py:CORE_BOUND_HISTORY_OPERATION_TICKS",
+  "interpretation": "Synthetic deterministic scenario mean operation duration (8 ticks across 2 visits); not a measured factory duration.",
+  "allowed_scenario_config_sha256s": [
+    "sha256:1ba548608e4f4c265da8986d0c0a4b6e2e21e81c3fc602820867785699aeffe0",
+    "sha256:4ba0ccd21443072292e0046217576b53c232e0264a9997d62b2c9e881b5e7d04",
+    "sha256:4dafacafa97c2b7f390e04625c3ca0a9bb4aa7d660aa53c1619edd3ca8a0743b",
+    "sha256:5d48ca7f1273a3e112cd31047d99a069977eae2e413027b984d5d6061ef02df9",
+    "sha256:8304ea6d5bc077a5b4515a8b838d7a0950d14176d7006b0a01e5ca11d60a5c29",
+    "sha256:b71650d7a5e667814192f90532de2c820390c72f0c906a6a3c15cdf5876d824a",
+    "sha256:b9c9e19a863ebc60d68e24ae59cf0233d389ca33a5e3a94d29f3ed59da5d5261",
+    "sha256:d5037952233c36d5e57b13c358c8ad62cdf8c125c0f2f3cf267cf798878858b7",
+    "sha256:dbe8ef3729b816f95e36a32f98b1becb553d8cff99851f36df3b348fc806b7d6",
+    "sha256:e79823e5c83ff2d7a8bdcc7ba44b75ed16f00b7e9c6adbca891be0b2977ebe7e"
+  ],
+  "routes": [
+    {
+      "id": "SIM-HISTORY-COHORT-01-ROUTE",
+      "revision": "route-cohort-01-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-02-ROUTE",
+      "revision": "route-cohort-02-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-03-ROUTE",
+      "revision": "route-cohort-03-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-04-ROUTE",
+      "revision": "route-cohort-04-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-05-ROUTE",
+      "revision": "route-cohort-05-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-06-ROUTE",
+      "revision": "route-cohort-06-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-07-ROUTE",
+      "revision": "route-cohort-07-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-08-ROUTE",
+      "revision": "route-cohort-08-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-09-ROUTE",
+      "revision": "route-cohort-09-r1",
+      "nominal_remaining_work": 8.0
+    },
+    {
+      "id": "SIM-HISTORY-COHORT-10-ROUTE",
+      "revision": "route-cohort-10-r1",
+      "nominal_remaining_work": 8.0
+    }
+  ]
+}

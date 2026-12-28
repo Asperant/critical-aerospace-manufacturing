@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Awaitable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from cap_service_auth.actor_context import VerifiedActorContext
 
-from .orchestrator import AgentRunRequest, AgentRunResult
+from .orchestrator import AgentRunRequest, AgentRunResult, TerminalOutcome
+from .root_cause_assessment import seal_assessment_evidence_digests
 from .tool_authorization import RequestScopedRunGrantBroker
 from .tool_registry import ActorContext, ToolContext, WorldKind
 
@@ -114,10 +115,20 @@ class BoundRcaInvocationHandler:
             expires_at=datetime.now(UTC) + self.grant_ttl,
         )
         with self.grant_broker.bind(grant):
-            return await self.caller.execute(
+            result = await self.caller.execute(
                 request,
                 retrieval_query=retrieval_query,
             )
+        if (
+            result.outcome is TerminalOutcome.COMPLETED
+            and isinstance(result.output, Mapping)
+            and result.output.get("contract_version") == "ai.root-cause-assessment.v2"
+        ):
+            return replace(
+                result,
+                output=seal_assessment_evidence_digests(result.output),
+            )
+        return result
 
 
 __all__ = [

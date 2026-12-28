@@ -381,3 +381,32 @@ def test_cli_rejects_one_lot_orders_without_writing_output(
     assert exit_info.value.code == 2
     assert "Core order C1-ORDER has 1" in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_m2_tardiness_cohort_seed_enables_disjoint_export() -> None:
+    from cap_demo_runtime.history_seed import (
+        DEFAULT_M2_TARDINESS_COHORTS,
+        ensure_m2_tardiness_cohort_seed_if_enabled,
+    )
+
+    class _InsertRepo(_Repo):
+        def insert(self, entity: Entity) -> None:
+            self.entities[(type(entity), entity.id)] = entity
+
+    repo = _InsertRepo([])
+    assert not ensure_m2_tardiness_cohort_seed_if_enabled(repo, "0")
+    assert not repo.entities
+    assert ensure_m2_tardiness_cohort_seed_if_enabled(repo, "1")
+    assert ensure_m2_tardiness_cohort_seed_if_enabled(repo, "1")
+
+    report = m2_cohort_export.export_independent_m2_cohort_bundles(
+        ONE_SEED,
+        world_id="TEST-WORLD",
+        branch_id="PRIMARY",
+        source=_Source(repo),
+        cohorts=cast(Any, DEFAULT_M2_TARDINESS_COHORTS),
+        profile=m2_cohort_export.TARDINESS_COHORT_PROFILE,
+    )
+    assert report.cohort_count == 10
+    assert report.lineage_group_count == 10
+    assert not report.lineage_overlap_detected
