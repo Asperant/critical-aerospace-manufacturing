@@ -7,8 +7,8 @@
 | Semantic owner / producer | Asrın Dündar / operations-bff (contract and tested read-adapter slices) |
 | Intended consumers | Command Center web application, contract tests, UI fixtures |
 | OpenAPI | `operations-bff.openapi.yaml` |
-| Schemas | `common`, `overview-query`, `facility-state`, `incident-timeline`, `core-order-query-http-context.v1`, `core-order-query-response.v1`, `ai-agent-run-query`, `command`, `stream-message`, `session` (`*.schema.json`) |
-| Fixtures | `overview-query.normal.json`, `facility-state.normal.json`, `session.normal.json` (SYNTHETIC TEST) |
+| Schemas | `common`, `overview-query`, `facility-state`, `incident-timeline`, `core-order-query-http-context.v1`, `core-order-query-response.v1`, `ai-agent-run-query`, `command`, `stream-message`, `session`, `diagnostics` (`*.schema.json`) |
+| Fixtures | `overview-query.normal.json`, `facility-state.normal.json`, `session.normal.json`, `diagnostics.normal.json` (SYNTHETIC TEST) |
 | Authority | Presentation composition only; no MaterialHold, scheduling, approval or lifecycle authority |
 | Status / dependency | Initial v1 draft with tested overview and facility-state read surfaces; not a merged CONTRACT_READY declaration |
 | Security | No credentials, Oracle labels or private schemas; BFF-mediated session cookie plus CSRF token; no tokens reach the browser |
@@ -23,6 +23,7 @@
 | QUERY | `GET /v1/ai/agent-runs/{agent_run_id}` (`readAiAgentRun`) | Cookie-authenticated persisted run query bound to exact `run_id`/`branch_id`; server binds world; nested output is RCA only with the canonical discriminator and matching world |
 | QUERY | `GET /v1/incidents/timeline` (`getIncidentTimeline`) | Authenticated Automation history by exact `world_id` and `correlation_id`; read-only audit composition |
 | QUERY | `GET /v1/core/worlds/{world_id}/orders/{order_id}` (`getCoreOrderQuery`) | Authenticated session and business/read-only persona; exact Core Order Query v1 via dedicated cap-operations-bff service identity |
+| QUERY | `GET /v1/diagnostics` (`getDiagnostics`) | Environment, release and per-capability health (WP-UI-009); read only, UNKNOWN/NO_DATA never inferred; mounted only with health targets |
 | COMMAND | `POST /v1/commands` (`submitCommand`) | Intent only; receipt is `ACCEPTED`, `REJECTED`, `CONFLICT` or `STALE`, never completion |
 | SESSION | `GET /v1/session/login`, `GET /v1/session/callback`, `GET /v1/session`, `POST /v1/session/logout` | OIDC authorization-code flow run by the BFF; session query; real server-side logout |
 | STREAMING | `StreamMessage` (`x-bff-streaming`) | `DELTA` and `RESYNC_REQUIRED` after the snapshot query; no path |

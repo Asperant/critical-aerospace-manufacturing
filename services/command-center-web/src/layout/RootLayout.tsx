@@ -75,6 +75,7 @@ export function RootLayout() {
             <NavLink to="/demo-lab">Demo Lab</NavLink>
             <NavLink to="/system">SYSTEM VIEW</NavLink>
             <NavLink to="/investigation">INVESTIGATION</NavLink>
+            <NavLink to="/diagnostics">DIAGNOSTICS</NavLink>
           </nav>
           <div className="topbar-right">
             <span className="environment-badge">DEMO</span>
