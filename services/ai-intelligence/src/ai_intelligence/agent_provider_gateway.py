@@ -26,6 +26,7 @@ from .provider import (
     ProviderGateway,
     ProviderInvocation,
     ProviderQuotaError,
+    ProviderTransientError,
     ProviderUsage,
 )
 
@@ -117,12 +118,22 @@ class GatewayAgentProvider(AgentProvider):
                     self.llm_provider,
                 )
                 break
-            except ProviderQuotaError as error:
+            except (ProviderQuotaError, ProviderTransientError) as error:
                 retry_after = error.failure.retry_after_seconds
+                if (
+                    isinstance(error, ProviderTransientError)
+                    and retry_after is None
+                    and self.max_provider_retry_after_seconds > 0
+                ):
+                    retry_after = min(
+                        self.max_provider_retry_after_seconds,
+                        0.5 * (2**attempt),
+                    )
                 elapsed = time.monotonic() - retry_started
                 if (
                     attempt >= self.provider_retry_limit
                     or retry_after is None
+                    or retry_after < 0
                     or retry_after > self.max_provider_retry_after_seconds
                     or elapsed + retry_after >= timeout_seconds
                 ):
