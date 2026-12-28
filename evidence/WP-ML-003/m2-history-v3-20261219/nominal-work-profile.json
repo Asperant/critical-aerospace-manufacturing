@@ -1,0 +1,17 @@
+{
+  "schema_version": "m2-nominal-work-profile.v1",
+  "profile_id": "core-bound-history-nominal-work-v1",
+  "scenario_id": "core-bound-history",
+  "scenario_version": "1.0.0",
+  "scenario_config_sha256": "sha256:6600a3b840b147df72101a06ba1545c8300a5d212041382086a8844d4c54aa8d",
+  "time_unit": "us",
+  "source": "tools/demo-runtime/src/cap_demo_runtime/core_history_scenario.py:CORE_BOUND_HISTORY_OPERATION_TICKS",
+  "interpretation": "Synthetic deterministic scenario mean operation duration; not a measured factory duration.",
+  "routes": [
+    {
+      "id": "SIM-HISTORY-ROUTE-001",
+      "revision": "route-r1",
+      "nominal_remaining_work": 4
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:security:actor-context:v1",
+  "title": "BFF signed actor context claims v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "idp_iss",
+    "sub",
+    "actor_type",
+    "roles",
+    "aud",
+    "world_id",
+    "run_id",
+    "branch_id",
+    "correlation_id",
+    "jti",
+    "authenticated_at",
+    "iat",
+    "nbf",
+    "exp"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idp_iss": {
+      "type": "string",
+      "format": "uri"
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor_type": {
+      "const": "HUMAN"
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1
+    },
+    "world_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "branch_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jti": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "authenticated_at": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nbf": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

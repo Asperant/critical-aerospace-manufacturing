@@ -9,14 +9,26 @@
 # Images are pinned to exact releases; ports bind to localhost only.
 name: cap-observability
 
+# WP-OBJ-002 (NFR-RES-006, NFR-OBS-009): every container's log is bounded (json-file rotation,
+# at most 3 x 10 MB per container); infra/retention/policy.json is the policy.
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   openobserve:
+    logging: *bounded-logging
     image: public.ecr.aws/zinclabs/openobserve:v1.0.4
     environment:
       ZO_ROOT_USER_EMAIL: ${O2_ROOT_EMAIL:?run infra/observability/stack.sh up}
       ZO_ROOT_USER_PASSWORD: ${O2_ROOT_PASSWORD:?run infra/observability/stack.sh up}
       ZO_DATA_DIR: /data
       ZO_TELEMETRY: "false"
+      # WP-OBJ-002 (NFR-OBS-009 >= 7 days, NFR-RES-006 bounded): logs, metrics and
+      # traces older than 8 days are deleted by the compactor.
+      ZO_COMPACT_DATA_RETENTION_DAYS: "8"
     volumes:
       - openobserve-data:/data
     ports:
@@ -28,6 +40,7 @@ services:
     restart: unless-stopped
 
   otel-collector:
+    logging: *bounded-logging
     image: otel/opentelemetry-collector-contrib:0.162.0
     # Run as the invoking user so the bind-mounted config is readable even when
     # private workspaces are not world-readable (stack.sh sets both IDs).

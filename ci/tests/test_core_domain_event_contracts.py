@@ -29,6 +29,7 @@ EVENTS = (
     "core.lot-held.v1",
     "core.lot-held.v2",
     "core.lot-dispatch-authorized.v1",
+    "core.material-hold-released.v1",
 )
 
 
@@ -56,6 +57,9 @@ def test_core_event_declarations_are_registered_and_owned() -> None:
         "Digital Twin",
         "Simulator",
         "Automation verification",
+    )
+    assert REGISTRY.get("core.material-hold-released.v1").declared_consumers == (
+        "Digital Twin",
     )
 
 

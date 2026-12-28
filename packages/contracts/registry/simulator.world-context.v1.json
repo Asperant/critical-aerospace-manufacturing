@@ -1,0 +1,40 @@
+{
+  "contract_id": "simulator.world-context.v1",
+  "name": "Simulator authoritative world identity and classification",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "manufacturing-simulator",
+  "declared_consumers": [
+    "ai-intelligence"
+  ],
+  "purpose": "Return the immutable creation-time Simulator world classification (PRIMARY, WHAT_IF, REPLAY, EVALUATION) bound to exact world_id, simulation_run_id, branch_id, and nullable parent_world_id.",
+  "input_schema": {
+    "path": "services/manufacturing-simulator/contracts/v1/world-context-request.v1.schema.json",
+    "sha256": "6ddf54e064826505c0196cea97b1f9af234d857f534c402ab036af817446e31f"
+  },
+  "output_schema": {
+    "path": "services/manufacturing-simulator/contracts/v1/world-context.v1.schema.json",
+    "sha256": "367ec0c97bb186905b7f5a63fa37b810fb01918dad0c7b6cd2f5695f8a7ece2a"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-simulator/contracts/v1/world-context.contract-test.json",
+      "sha256": "a3f910c66037a9d7184c3933c20b666996d930d6904d601c3fc61f57fb196bcd"
+    }
+  ],
+  "authority_level": "Read-only Simulator creation-time world classification; never inferred from branch names or caller fields, and REPLAY never inherits PRIMARY authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal simulation world identities and classifications; no Oracle labels or credentials",
+  "semantics": {
+    "authorization": "Only an authenticated Simulator service principal with exact simulator:world-context:read permission may call this query.",
+    "context": "world_id, simulation_run_id, and branch_id must exactly match the immutable creation-time WorldContextRecord.",
+    "lineage": "PRIMARY worlds have parent_world_id=null; forked WHAT_IF/REPLAY/EVALUATION worlds carry their parent_world_id.",
+    "failure": "Missing worlds, mismatched run/branch bindings, conflicting registrations, or Oracle fields fail closed.",
+    "authority": "World kind determines consumer tool eligibility; it does not grant manufacturing-state mutation authority."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

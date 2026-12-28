@@ -1,0 +1,41 @@
+{
+  "$id": "urn:cap:core:simulator-identity-snapshot-request:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "branch_id": {
+      "pattern": "\\S",
+      "title": "Branch Id",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "core.simulator-identity-snapshot.v1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "order_id": {
+      "pattern": "\\S",
+      "title": "Order Id",
+      "type": "string"
+    },
+    "simulation_run_id": {
+      "pattern": "\\S",
+      "title": "Simulation Run Id",
+      "type": "string"
+    },
+    "world_id": {
+      "pattern": "\\S",
+      "title": "World Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract_version",
+    "order_id",
+    "world_id",
+    "simulation_run_id",
+    "branch_id"
+  ],
+  "title": "SimulatorIdentitySnapshotRequestV1",
+  "type": "object"
+}

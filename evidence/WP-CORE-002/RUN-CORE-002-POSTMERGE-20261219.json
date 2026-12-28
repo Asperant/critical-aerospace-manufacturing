@@ -1,0 +1,41 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-002-POSTMERGE-20261219",
+  "work_package": "WP-CORE-002",
+  "source_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
+  "technical_closure_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+  "boundary_mode": "REAL",
+  "environment": "isolated loopback PostgreSQL 18-alpine container (postgres@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5); disposable database and roles; isolated campaign CI service prefix",
+  "command": "PYTHONPATH=ci:ci/scripts:packages/contracts/src:packages/event-consumer/src:services/manufacturing-core/src:services/operational-twin/src:tools/demo-runtime/src CI_PG_DSN=postgresql://ci:ci@127.0.0.1:55439/ci CORE_TEST_DISPOSABLE=1 uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/test_transitions.py services/manufacturing-core/tests/persistence/test_transitions_persistence.py -q",
+  "result": "PASS: 45 passed in 36.17s; legal/illegal transition matrix, terminal rejection, hold/release/dispatch guards, authorization denial, idempotency, outbox rollback and retained history exercised",
+  "cleanup": "Per-test database and roles were removed by fixtures. The isolated PostgreSQL 18 and NATS containers were removed after the run.",
+  "accountable_acceptance": "CERTIFIED",
+  "accountable_certification": {
+    "owner": "Asrın Dündar",
+    "role": "accountable owner of WP-CORE-002",
+    "status": "CERTIFIED",
+    "certified_on": "2026-12-19",
+    "assertions": {
+      "selected_dod_satisfied": [
+        "DOD-WP-01",
+        "DOD-WP-02",
+        "DOD-WP-03",
+        "DOD-WP-04",
+        "DOD-WP-06",
+        "DOD-WP-07",
+        "DOD-WP-12"
+      ]
+    },
+    "scope_exclusions": [
+      "DEP-019, DEP-028, DEP-039 and DEP-082 downstream integration acceptance",
+      "AV-SCEN-01 and E2E-01 acceptance",
+      "INTEGRATION_READY and DONE lifecycle acceptance"
+    ],
+    "current_main_sha": "5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50",
+    "technical_closure_sha": "d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46",
+    "historical_runtime_evidence_sha": "496d0be64cf6a29c16be2258d86ed16c962f34bd",
+    "evidence_bundle": "EVID-WP-CORE-002-POSTMERGE-20261219",
+    "owner_statement": "I certify WP-CORE-002 local DoD PASS.",
+    "certification_channel": "Direct accountable-owner statement in the Campaign 01 continuation."
+  }
+}

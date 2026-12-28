@@ -118,9 +118,31 @@ OPERATIONAL_PG = {
     "cap_temporal": "CAP_TEMPORAL_DB_PASSWORD",
     "cap_mlflow": "CAP_MLFLOW_DB_PASSWORD",
     "cap_migrator": "CAP_MIGRATION_PASSWORD",
+    "cap_vision_runtime": "CAP_VISION_RUNTIME_PASSWORD",
+    "cap_vision_reader": "CAP_VISION_READER_PASSWORD",
+    "cap_automation_runtime": "CAP_AUTOMATION_RUNTIME_PASSWORD",
+    "cap_automation_history_reader": "CAP_AUTOMATION_HISTORY_READER_PASSWORD",
+    "cap_rag_migrator": "CAP_RAG_MIGRATION_PASSWORD",
+    "cap_rag_runtime": "CAP_RAG_RUNTIME_PASSWORD",
+    "cap_ai_migrator": "CAP_AI_MIGRATION_PASSWORD",
+    "cap_ai_runtime": "CAP_AI_RUNTIME_PASSWORD",
+    # Created by demo-migrate (tools/demo-runtime cap_demo_runtime.migrate).
     "cap_core_runtime": "CAP_CORE_RUNTIME_PASSWORD",
     "cap_twin_runtime": "CAP_TWIN_RUNTIME_PASSWORD",
+    "cap_simulator_runtime": "CAP_SIMULATOR_RUNTIME_PASSWORD",
 }
+
+
+def test_every_provisioned_database_role_is_probed() -> None:
+    """A role added to postgres-identities must join the denial probes above."""
+    import re
+
+    compose = (Path(__file__).resolve().parents[1] / "compose.yaml").read_text("utf-8")
+    created = re.search(r"unnest\(ARRAY\[([^\]]*)\]\) AS r", compose)
+    assert created is not None
+    roles = set(re.findall(r"'([a-z_]+)'", created.group(1)))
+    assert roles - {"cap_oracle"} <= set(OPERATIONAL_PG)
+    assert "cap_oracle" in roles and "cap_oracle" not in OPERATIONAL_PG
 
 
 @pytest.mark.integration

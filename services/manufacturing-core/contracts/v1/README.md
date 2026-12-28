@@ -100,5 +100,57 @@ One view describes one lot and carries three independent dimensions:
 
 Holds are ordered by placement time then identity; component histories by
 component identity; executions keep append order. Revisions are opaque. Route
-position stays in `core.scheduling-snapshot.v1`; rework execution, transition
-commands, world binding and persistence remain outside this contract.
+position stays in `core.scheduling-snapshot.v1`.
+
+## ExecuteApprovedReworkDirective.v1
+
+`execute-approved-rework-directive.v1.schema.json` defines the separately
+registered `core.execute-approved-rework-directive.v1` Core command envelope
+and preserves the exact approval binding fields. Its independent registry
+declaration leaves the existing `core.operational-command.v1` schema and hash
+unchanged. The matching HITL
+request, verification-result and consumption-receipt v1 structures are pinned
+to Campaign 02 PR #377 head
+`792264f388b5c6b7758337c9dbfecf13ae42278b`, published in its integration
+contract comment. Core uses a transport port for those schemas; no transport
+protocol or cross-service transaction is inferred from them. PR #377 must be
+available on main before this consumer can claim integrated acceptance.
+The registry fixture uses `SYNTHETIC-TEST` identifiers and is not an approval
+record, operational state, or executable test authorization.
+
+The handler checks the exact action permission, target and WorldID, component
+revision, directive revision, original-route return visit and operation, and
+current rework-route revision. It verifies and consumes through HITL, then
+records Core idempotency outcome and an append-only approval-command genealogy
+fact in one Core transaction. A verifier result or consumption receipt alone
+does not prove Core command execution. The genealogy fact is distinct from
+physical process execution; no process event, route-pointer change, or
+cross-service atomicity is inferred. First execution after expiry is rejected;
+an existing Core outcome may be replayed after expiry under the same
+idempotency binding.
+# `core.quality-excursion.v1`
+
+Authenticated Core write boundary for one already-confirmed quality excursion.
+The caller's producer identity and exact permission are server-derived, not
+wire fields. Core validates affected serialized components and their expected
+revisions, derives lot/order identities and revisions from canonical Core rows,
+and atomically persists the source plus those associations. Core does not
+detect excursions, accept Vision observations as confirmed quality decisions,
+infer targets from text, or use Simulator Oracle state.
+
+The stored world/run/branch/base-revision tuple is explicit producer context.
+Core does not determine Simulator `world_kind`; that authority stays with the
+Simulator owner. Identical producer/event/idempotency bindings replay the
+original append-only record. Reuse with different content is rejected.
+
+# `core.rca-operational-context.v1`
+
+Read-only authenticated Core query keyed by the exact incident, world,
+simulation run, branch, and Core base revision. It returns only the typed
+component/lot/order associations persisted with the accepted
+`QualityExcursion`, including captured and current revisions. It never scans
+event history or matches incident text. Results distinguish `FOUND`,
+`NOT_FOUND`, `AMBIGUOUS`, `STALE`, and `CONTEXT_MISMATCH`; only `FOUND` with
+unchanged revisions is suitable for RCA operational-context composition. The
+transport must derive the exact `core.rca-operational-context.read` permission
+from an authenticated service identity.

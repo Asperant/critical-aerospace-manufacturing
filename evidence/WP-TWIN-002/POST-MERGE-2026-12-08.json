@@ -1,33 +1,33 @@
 {
   "schema": "cap.post-merge-evidence/v1",
   "work_package": "WP-TWIN-002",
-  "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84",
+  "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
   "technical_closure_sha": "501b424605a37ddc20765484c54c9045e8a030b1",
-  "run_id": "RUN-TWIN-002-CURRENT-MAIN-A608D01-20261208",
-  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-A608D01-20261208",
+  "run_id": "RUN-TWIN-002-CURRENT-MAIN-9D387021-20261219",
+  "evidence_bundle": "EVID-WP-TWIN-002-CURRENT-MAIN-9D387021-20261219",
   "required_ci": [
     {
       "name": "ci",
-      "run_id": 48027573813,
+      "run_id": 50531366611,
       "conclusion": "success",
-      "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84"
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
     },
     {
       "name": "projectctl-full-regression",
-      "run_id": 48027573430,
+      "run_id": 50531366503,
       "conclusion": "success",
-      "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84"
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
     },
     {
       "name": "release",
-      "run_id": 48027573974,
+      "run_id": 50531366591,
       "conclusion": "success",
-      "main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84"
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
     }
   ],
   "dod": {
-    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-A608D01-2026-12-08.md",
-    "source_sha256": "d84cb7d5b999d2ffb2c620a806a536643ce5f4afd28cf6b7553097de8a34d6ce",
+    "source": "evidence/WP-TWIN-002/DOD-ASSESSMENT-9D387021-2026-12-19.md",
+    "source_sha256": "091e5a8d5551855fcb509c59b881506d851d4253b366128bcff15928ff7e872a",
     "assessments": {
       "DOD-WP-01": "PASS",
       "DOD-WP-02": "PASS",
@@ -40,8 +40,8 @@
   },
   "trace": {
     "result": "PASS",
-    "validated_main_sha": "a608d01f07c6c9aeb1497192a68467afb1769a84",
-    "validation_scope": "Trace registry validation and strict drift passed after updating only WP-TWIN-002 evidence bindings; no evidence state promotion.",
+    "validated_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+    "validation_scope": "Trace registry validation and strict drift passed; no evidence state promotion.",
     "registry": "traceability/trace_edges.yaml",
     "evidence_coverage": "traceability/generated/evidence_coverage.csv",
     "requirements": [
@@ -57,5 +57,13 @@
     "FR-TWIN-005": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open.",
     "NFR-UX-002": "EVIDENCE_PENDING where broader scenario, performance or integration acceptance remains open."
   },
-  "current_main_t1_integration": "t1-integration was skipped by the exact-main a608d01 path-scope gate; REAL Twin integration/browser acceptance passed at ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a. Twin implementation and scoped integration/browser test paths are byte-identical from ff736d0cb0a8b6ab32f78aaad3169d24c4954f4a through a608d01f07c6c9aeb1497192a68467afb1769a84; no a608d01 integration execution is claimed."
+  "current_main_t1_integration": "Exact-main ci run 50531366611 completed the real integration job successfully at 9d38702132edc2aaf277d6aff3f38f4290394c9a; Twin projection 8 passed, Core-to-Twin 2 passed, authenticated stale-state browser acceptance OVERALL PASS.",
+  "latest_main_context": {
+    "revision": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+    "ci_run": 50531366611,
+    "projectctl_full_regression_run": 50531366503,
+    "release_run": 50531366591,
+    "t1_integration_job": 155918463270,
+    "relevant_acceptance": "Twin projection 8 passed; Core-to-Twin 2 passed; stale-state browser OVERALL PASS."
+  }
 }

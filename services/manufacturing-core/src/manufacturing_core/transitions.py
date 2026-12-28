@@ -24,7 +24,11 @@ from manufacturing_core.commands import (
     PlaceLotOnHold,
     ReleaseMaterialHold,
 )
-from manufacturing_core.enforcement import authorize
+from manufacturing_core.enforcement import authorize, authorize_core_command
+from manufacturing_core.events_hold_release_v1 import (
+    MaterialHoldReleasedEventV1,
+    MaterialHoldReleasedPayloadV1,
+)
 from manufacturing_core.events_v1 import (
     EntityReference,
     LotDispatchAuthorizedEvent,
@@ -408,7 +412,7 @@ class TransitionRepository:
         *,
         expected_revision: str | None,
         now: datetime | None = None,
-    ) -> None:
+    ) -> OutboxRecord:
         if command.target.entity_type != "Lot":
             raise TransitionRejected("INVALID_TARGET", "release target must be a lot")
         revision = self.lot_revision(command.target.entity_id, for_update=True)
@@ -436,6 +440,41 @@ class TransitionRepository:
                 command.hold_id,
             ),
         )
+        event_version = self.next_lot_event_version(command.target.entity_id)
+        event = MaterialHoldReleasedEventV1(
+            event_id=new_event_id(),
+            producer="manufacturing-core",
+            world_id=command.world_id,
+            correlation_id=command.correlation_id,
+            causation_id=str(command.command_id),
+            trace_id=new_trace_id(),
+            occurred_at=UtcOccurrence(clock="UTC", value=timestamp),
+            observed_at=timestamp,
+            entity_refs=(
+                EntityReference(
+                    entity_type="Lot",
+                    id=command.target.entity_id,
+                    revision=revision,
+                ),
+            ),
+            event_type="production.material-hold-released",
+            schema_version=1,
+            payload=MaterialHoldReleasedPayloadV1(
+                event_type="production.material-hold-released",
+                schema_version=1,
+                aggregate_type="Lot",
+                aggregate_id=command.target.entity_id,
+                aggregate_version=event_version,
+                lot_id=command.target.entity_id,
+                lot_revision=revision,
+                hold_id=command.hold_id,
+                target_material_scope="LOT",
+                release_reason=command.release_reason,
+                released_by_command_id=str(command.command_id),
+                actor_id=None,
+            ),
+        )
+        return OutboxRecord.new(event, created_at=timestamp)
 
     def dispatch(
         self,
@@ -451,7 +490,12 @@ class TransitionRepository:
         state = self.lot_state(lot_id, for_update=True)
         if state is None:
             raise TransitionRejected("NOT_FOUND", "lot does not exist")
-        if expected_revision is not None and state.revision != expected_revision:
+        if expected_revision is None:
+            raise TransitionRejected(
+                "EXPECTED_REVISION_REQUIRED",
+                "dispatch requires the exact expected lot revision",
+            )
+        if state.revision != expected_revision:
             raise TransitionRejected("STALE", "lot revision changed")
         validate_dispatch(
             state.execution_state,
@@ -563,6 +607,7 @@ class CoreTransitionService:
                     expected_revision=command.expected.expected_revision,
                     now=now,
                 ),
+                emit=lambda record: record,
             ),
         )
 
@@ -575,6 +620,7 @@ class CoreTransitionService:
         now: datetime | None = None,
         expected_world_id: str | None = None,
     ):
+        authorize_core_command(permissions, "DispatchLot")
         return self._log_rejection(
             command,
             self.ledger.accept(

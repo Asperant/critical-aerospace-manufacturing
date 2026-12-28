@@ -273,6 +273,74 @@ def test_post_merge_adapter_accepts_current_trace_only_when_run_and_bundle_are_b
     assert result["result"] == "PASS"
 
 
+def test_post_merge_adapter_matches_exact_ids_in_aggregated_trace_coverage(
+    project, post_merge_fixture
+):
+    _, post = _json_record(
+        post_merge_fixture, "evidence/WP-CORE-008/POST-MERGE-2026-10-29.json"
+    )
+    requirement = post["trace"]["requirements"][0]
+    registry_path = post_merge_fixture / post["trace"]["registry"]
+    registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
+    registry["requirements"][requirement]["state"]["evidence"] = "CURRENT"
+    registry_path.write_text(
+        yaml.safe_dump(registry, sort_keys=False), encoding="utf-8"
+    )
+
+    coverage_path = post_merge_fixture / post["trace"]["evidence_coverage"]
+    with coverage_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        rows = list(reader)
+        fields = reader.fieldnames or []
+    row = next(item for item in rows if item["requirement_id"] == requirement)
+    row["evidence_state"] = "CURRENT"
+    row["executed_as"] = f"OTHER-RUN {post['run_id']}"
+    row["evidenced_by"] = f"OTHER-BUNDLE {post['evidence_bundle']}"
+    with coverage_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = _post_merge_result(project, post_merge_fixture)
+    assert result["result"] == "PASS"
+
+
+def test_post_merge_adapter_requires_exact_tokens_in_aggregated_trace_coverage(
+    project, post_merge_fixture
+):
+    _, post = _json_record(
+        post_merge_fixture, "evidence/WP-CORE-008/POST-MERGE-2026-10-29.json"
+    )
+    requirement = post["trace"]["requirements"][0]
+    registry_path = post_merge_fixture / post["trace"]["registry"]
+    registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
+    registry["requirements"][requirement]["state"]["evidence"] = "CURRENT"
+    registry_path.write_text(
+        yaml.safe_dump(registry, sort_keys=False), encoding="utf-8"
+    )
+
+    coverage_path = post_merge_fixture / post["trace"]["evidence_coverage"]
+    with coverage_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        rows = list(reader)
+        fields = reader.fieldnames or []
+    row = next(item for item in rows if item["requirement_id"] == requirement)
+    row["evidence_state"] = "CURRENT"
+    row["executed_as"] = f"OTHER {post['run_id']}-suffix"
+    row["evidenced_by"] = f"OTHER {post['evidence_bundle']}-suffix"
+    with coverage_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = _post_merge_result(project, post_merge_fixture)
+    assert result["result"] == "UNKNOWN"
+    assert (
+        f"current trace evidence is not bound to the post-merge run/bundle for {requirement}"
+        in result["missing_evidence"]
+    )
+
+
 def test_post_merge_adapter_keeps_stale_trace_evidence_open(
     project, post_merge_fixture
 ):

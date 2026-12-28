@@ -1,0 +1,20 @@
+CHG-123:
+  title: Implement narrowly authorized profile-bound cap-plane-lease interface and NOSETENV lease-token forwarding
+  trigger: P0-A operational defect — non-root Codex sessions hit PermissionError on /run/cap-plane-lease.lock and sudo NOSETENV stripped CAP_LEASE_ID/CAP_LEASE_GENERATION.
+  reason: Provide a root-isolated, sudoers-scoped cap-plane-lease CLI with caller-UID profile binding, canonical WP ownership enforcement, adopt support, and safe --lease-id/--lease-generation forwarding.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-060
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in P0-A remediation campaign (2026-12-21).
+  conditions:
+    - Protected lease storage (/run/cap-plane-leases.json) remains 0600 root:root; no global write access or unrestricted sudo.
+    - Unrelated GitHub/git operations remain decoupled from Plane lifecycle lease fencing.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

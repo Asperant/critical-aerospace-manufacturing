@@ -1,0 +1,40 @@
+{
+  "contract_id": "hitl.approval-requests.v1",
+  "name": "Authenticated approval request listing",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "hitl-approval-service",
+  "declared_consumers": [
+    "Operations BFF Approval Center"
+  ],
+  "purpose": "List bounded approval summaries visible to the authenticated requester or an eligible human approver.",
+  "input_schema": {
+    "path": "packages/approval-audit/contracts/v1/approval-requests-query.v1.schema.json",
+    "sha256": "44fe4a13f8e8a1df3f517c4fc808dc16a54fd8a88892275c4a940b1d632d3ac6"
+  },
+  "output_schema": {
+    "path": "packages/approval-audit/contracts/v1/approval-requests-page.v1.schema.json",
+    "sha256": "8d9f6446ae8e7bd5f93a1ca8e40756349aa9d20536031d205e6969e17b1a29f7"
+  },
+  "fixtures": [
+    {
+      "path": "packages/approval-audit/contracts/v1/approval-requests-page.synthetic.json",
+      "sha256": "96d4ba8a623d291655daf77dd754915e5037adafa5db2dfe581da676a0c02ecb"
+    }
+  ],
+  "authority_level": "Authenticated participant-scoped approval listing; no approval or execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal approval bindings, proposal references and policy metadata; no credentials or Oracle state",
+  "semantics": {
+    "identity": "Actor subject and roles come only from the verified signed ActorContext; query input cannot select an actor.",
+    "visibility": "The database query enforces exact world, run and branch scope and requester-or-required-approver-role visibility before pagination. Unauthorized request IDs are not disclosed. No tenant claim or tenant binding exists in the current canonical approval/actor contracts.",
+    "lifecycle": "Lifecycle status is computed from immutable decision records, the bound approval quorum, expiry and durable consumption; filtering uses those computed states.",
+    "pagination": "Limit is 1 through 100. The opaque keyset cursor is bound to the requested world/run/branch scope and is not an authorization token; every page reauthenticates and rechecks visibility.",
+    "limits": "A listing summary does not contain decision idempotency keys or presentation evidence. Detail remains a separately authorized read. Listing confers no approval, consumption or execution authority."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

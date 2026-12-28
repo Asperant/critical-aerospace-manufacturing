@@ -1,0 +1,87 @@
+.plan-review {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.plan-review > * {
+  min-width: 0;
+}
+.plan-review code,
+.plan-review p,
+.plan-review li,
+.plan-facts dd {
+  overflow-wrap: anywhere;
+}
+.plan-review h3 {
+  margin: 16px 0 4px;
+  font-size: 0.95rem;
+}
+.plan-candidate summary + p {
+  margin-top: 12px;
+}
+.plan-banner {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #967534;
+  border-radius: 8px;
+  color: #f4c76f;
+  background: #3b3017;
+}
+.plan-banner-critical {
+  border-color: #9b4e55;
+  color: #ff9b9b;
+  background: #3b1c24;
+}
+.plan-note {
+  color: #8ea4bb;
+}
+.plan-verdicts {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.plan-list {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
+.plan-table-scroll {
+  overflow-x: auto;
+}
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.plan-table th,
+.plan-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #203a54;
+  text-align: left;
+  vertical-align: top;
+}
+.plan-recommended {
+  display: block;
+  margin-top: 4px;
+  color: #8ea4bb;
+  font-weight: 400;
+}
+.plan-candidate summary {
+  min-height: 44px;
+  cursor: pointer;
+  display: list-item;
+  align-content: center;
+}
+.plan-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.plan-facts dt {
+  color: #8ea4bb;
+}
+.plan-facts dd {
+  margin: 4px 0 0;
+}

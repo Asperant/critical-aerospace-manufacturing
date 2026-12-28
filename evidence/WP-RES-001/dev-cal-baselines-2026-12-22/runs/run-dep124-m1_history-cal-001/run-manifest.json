@@ -1,0 +1,75 @@
+{
+  "code_revision": "2f6a7e5e336d9af51314514a071d98881239991a",
+  "completed_at": "2026-12-22T17:41:27.817094+00:00",
+  "dataset_version": "m1-history-v2",
+  "environment_manifest_id": "env-eval-host-linux-x86_64",
+  "environment_manifest_sha256": "6507056e482f459fec5bd9d35eb574d5985896a6e0167f7e4954868b20dd5be8",
+  "error": null,
+  "executor_id": "m1-history-baselines",
+  "experiment_definition_id": "exp-dep124-m1_history-cal-v1",
+  "experiment_definition_sha256": "f0c6ff76635cb89d9b17d65f23e246b962d999dcc9c58f8079f103b38384ad58",
+  "experiment_definition_version": "1.0.0",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513821184,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "cdb8beae8e1ec47e137fb58839b07462018cf4e7d23b3f1eb0b39e12d66492d3",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "lane": "baseline-m1_history",
+  "manifest_sha256": "700b5313d3507e652a2ee65076829cfa8e323bb496a73a4a840c0f8c46dc3d3f",
+  "outputs": {
+    "api_spend_usd": 0.0,
+    "artifact_files": [
+      "baseline-metrics.json"
+    ],
+    "baseline_category": "BASELINE",
+    "baseline_definition_id": "ML-M1-PRIOR-LOGISTIC-V1",
+    "baseline_definition_version": "1.0.0",
+    "comparator_class": "Historical Prior & Logistic Baseline",
+    "dry_run": false,
+    "evidence_refs": [
+      {
+        "bytes": 1798,
+        "path": "baseline-metrics.json",
+        "sha256": "cd496e78126c0e8c1f8756f78c97fcba6728a29c520954ff7dfb4b560274c0c9"
+      }
+    ],
+    "metric_results": {
+      "logistic_brier_h10": 0.032727,
+      "logistic_ece_h10": 0.0,
+      "prior_brier_h10": 0.0384,
+      "sample_count": 50
+    },
+    "metrics_sha256": "cd496e78126c0e8c1f8756f78c97fcba6728a29c520954ff7dfb4b560274c0c9",
+    "seeds_executed": [
+      7,
+      19,
+      43,
+      101
+    ],
+    "tokens_used": 0
+  },
+  "partition": "CALIBRATION",
+  "protocol_freeze_id": "protocol-dep124-m1_history-cal-v1",
+  "protocol_freeze_version": "1.0.0",
+  "protocol_sha256": "ea70345688c034863de45fc8171358f0454af3b7ba0e94b67c38f27cda0a8dfe",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "release_manifest_sha256": "06bbf5e35d74e92cbf541adae7f44ba9aa23380f26afe548c0a52d0e100658ac",
+  "run_id": "run-dep124-m1_history-cal-001",
+  "scenario_version": "synthetic-rework@1.0.0",
+  "schema": "cap.run-manifest/v1",
+  "seed_set_id": "dep124-cal-seeds-v1",
+  "seeds": [
+    101
+  ],
+  "split_manifest_id": "split-dep124-m1_history-v1",
+  "started_at": "2026-12-22T17:41:26.976388+00:00",
+  "status": "SUCCEEDED",
+  "working_tree_clean": false
+}

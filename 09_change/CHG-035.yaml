@@ -92,7 +92,9 @@ CHG-035:
     readiness_certified: false
     producer_owner: batuhan
     introduces_readiness_edge: false
-    artifact_status: FUTURE_NOT_IMPLEMENTED
+    artifact_status: IMPLEMENTATION_PRESENT
+    acceptance_status: PENDING
+    observed_evidence: "PR #526 merge ce33a125 (Temporal workflow, activity wrapper and worker that carry and restore WorkflowContext), later changes #528, #576, #601 and #652; exact-main required CI on 82b6c2a6fb7f505128b0e08c95772e7ad0febe2f (ci 51431461638, projectctl-full-regression 51431461738, release 51431461533, post-merge-evidence 51431461571). Automation component tests on the SDK test server with Replayer; no shared Temporal server (DEP-095), no EVT-002 acceptance."
   protocol_obligations:
     HTTP: The Core internal boundary now binds exact operation core.order-query v1 to an already server-derived
       context, checks exact WorldID equality and preserves causal/trace and UTC-versus-simulation meanings (PR #264).

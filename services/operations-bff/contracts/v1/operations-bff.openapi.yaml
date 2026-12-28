@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   summary: Browser-facing contract; the only normal path from browser to backend.
   description: |
-    WP-UI-001 (DN-UI-BFFCON). Contract surface only: no runtime and no routes
-    of the web application are defined.
+    WP-UI-001 (DN-UI-BFFCON). Versioned browser contract with server-side
+    authenticated backend adapters.
     The BFF composes backend facts for display and owns no domain authority
     (BFF-INV-1..7). The browser reaches only this API: never the event broker,
     a database or a private service API. Actor identity comes from the
@@ -157,6 +157,232 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/Error"
+  /v1/ai/agent-runs/{agent_run_id}:
+    get:
+      operationId: readAiAgentRun
+      summary: Read one persisted AI application run (Query)
+      description: >-
+        Session-authenticated read of one persisted run. The browser supplies
+        the exact simulation run and branch bindings; world_id is configured
+        and enforced server-side. The BFF forwards only its service identity
+        and a signed actor context to AI. A nested output is an RCA only when
+        its contract_version is ai.root-cause-assessment.v1 or v2, and the BFF
+        verifies the assessment world_id against the authenticated server-side
+        query binding. Other output remains opaque application data.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: agent_run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: run_id
+          in: query
+          required: true
+          description: Exact simulation run binding for the persisted record.
+          schema:
+            type: string
+            pattern: "\\S"
+        - name: branch_id
+          in: query
+          required: true
+          description: Exact branch binding for the persisted record.
+          schema:
+            type: string
+            pattern: "\\S"
+      responses:
+        "200":
+          description: Persisted AI application run; typed RCA output is schema validated.
+          content:
+            application/json:
+              schema:
+                $ref: "ai-agent-run-query.schema.json"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Persisted run was not found for the authenticated world binding.
+          content:
+            application/json:
+              schema:
+                $ref: "common.schema.json#/$defs/ErrorEnvelope"
+        "409":
+          description: Persisted run has not reached a terminal state.
+          content:
+            application/json:
+              schema:
+                $ref: "common.schema.json#/$defs/ErrorEnvelope"
+        "503":
+          $ref: "#/components/responses/Error"
+  /v1/incidents/timeline:
+    get:
+      operationId: getIncidentTimeline
+      summary: Correlated read-only incident and decision timeline
+      description: >-
+        Reads authenticated Automation workflow history for one explicit world
+        and correlation ID. The BFF preserves source event time, workflow and
+        run identity, exact action/plan/approval references, command digest,
+        outcome and source projection digest. This operation grants no approval,
+        retry, proposal or execution authority.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: world_id
+          in: query
+          required: true
+          description: Explicit canonical world binding.
+          schema:
+            type: string
+            minLength: 1
+        - name: correlation_id
+          in: query
+          required: true
+          description: Exact CorrelationID shared by the incident records.
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: Read-only correlated history view.
+          content:
+            application/json:
+              schema:
+                $ref: "incident-timeline.schema.json"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Error"
+  /v1/core/worlds/{world_id}/orders/{order_id}:
+    get:
+      operationId: getCoreOrderQuery
+      summary: Read the canonical Core order closure for one world
+      description: >-
+        Requires an authenticated session and a documented manufacturing
+        business/read-only persona. The BFF authorizes the user before using
+        its dedicated read-only service credential. Actor identity is never
+        sent as a caller-controlled Core header. Correlation, W3C trace context,
+        source time and Core processing time remain distinct.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: world_id
+          in: path
+          required: true
+          schema: {type: string, pattern: "\\S"}
+        - name: order_id
+          in: path
+          required: true
+          schema: {type: string, pattern: "\\S"}
+      responses:
+        "200":
+          description: Exact Core Order Query result with source and processing context.
+          content:
+            application/json:
+              schema:
+                $ref: "core-order-query-response.v1.schema.json"
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/approvals:
+    get:
+      operationId: listApprovals
+      summary: List pending or completed HITL approvals (Query)
+      description: >-
+        Read-only approval request records. The BFF forwards authenticated
+        session-derived signed actor context to the approval authority and
+        returns exact request revision, binding digest, policy and expiry facts.
+        Freshness is not synthesized when the authority does not publish it.
+        Missing or incomplete context fails closed.
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: {type: string, enum: [PENDING, COMPLETED, ALL], default: PENDING}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: cursor
+          in: query
+          required: false
+          schema: {type: string, pattern: "\\S"}
+      responses:
+        "200":
+          description: Bounded approval list with complete exact bindings.
+          content:
+            application/json:
+              schema: {$ref: "approvals-query.schema.json"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/approvals/{approval_request_id}:
+    get:
+      operationId: getApproval
+      summary: Read a full approval binding and audit history (Query)
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - name: approval_request_id
+          in: path
+          required: true
+          schema: {$ref: "common.schema.json#/$defs/OpaqueId"}
+      responses:
+        "200":
+          description: Exact proposal/plan binding, policy, expiry, presentation and audit facts.
+          content:
+            application/json:
+              schema: {$ref: "approval-detail.schema.json"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/approvals/{approval_request_id}/decision:
+    post:
+      operationId: decideApproval
+      summary: Record an authenticated human approval decision (Command)
+      description: >-
+        Records approval intent only. The owning authority rechecks exact
+        request revision, binding digest, expected target revision, policy version, expiry, role,
+        quorum and non-self-approval. It does not execute protected actions.
+      x-bff-class: COMMAND
+      security:
+        - browserSession: []
+          csrfToken: []
+      parameters:
+        - name: approval_request_id
+          in: path
+          required: true
+          schema: {$ref: "common.schema.json#/$defs/OpaqueId"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "approval-decision.schema.json"}
+      responses:
+        "200":
+          description: Approval record outcome; never protected action execution.
+          content:
+            application/json:
+              schema: {$ref: "approval-decision-receipt.schema.json"}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v1/commands:
     post:
       operationId: submitCommand

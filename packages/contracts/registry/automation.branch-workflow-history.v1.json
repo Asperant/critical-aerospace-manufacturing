@@ -1,0 +1,34 @@
+{
+  "contract_id": "automation.branch-workflow-history.v1",
+  "name": "Branch-isolated workflow history and audit projection (WP-AUTO-006)",
+  "contract_type": "SNAPSHOT",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "automation-service",
+  "declared_consumers": [
+    "Command Center",
+    "Operations BFF",
+    "AI Intelligence"
+  ],
+  "purpose": "Branch-isolated domain workflow history linking one protected action run to its authoritative branch_id, ActionBinding, ApprovalRecord reference, and CommandOutcome.",
+  "output_schema": {
+    "path": "services/automation/contracts/v1/automation-branch-workflow-history.v1.schema.json",
+    "sha256": "cadc985b50cc2d863bb8894f9c89b5bf2d3a3871a134ec2c16bab293dba8cb9e"
+  },
+  "fixtures": [
+    {
+      "path": "services/automation/contracts/v1/automation-branch-workflow-history.v1.json",
+      "sha256": "f1f0a521eca75ebfbf2602d570ceae711fbeedbf1a649963291484d31aee3fe5"
+    }
+  ],
+  "authority_level": "Automation workflow audit projection only; not Core canonical state, an approval, or authority to execute, approve or retry",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal workflow audit metadata: world/branch identifiers, state transitions, approval references, and outcome digests; no command payload or credentials",
+  "semantics": {
+    "linkage": "branch_id must originate from an immutable authoritative binding (WorkflowContext, ApprovalRequest binding, or TrustedPolicyContext), never defaulted or inferred from caller input; approval_link and outcome must match ActionBinding."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

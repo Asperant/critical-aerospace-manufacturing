@@ -1,0 +1,42 @@
+{
+  "schema_version": "simulator.operational-history-export.v3",
+  "provenance_class": "SYNTHETIC",
+  "oracle_data_included": false,
+  "scenario": {
+    "scenario_id": "TEST-SCENARIO",
+    "scenario_version": "0.0.0",
+    "scenario_family": "TEST",
+    "simulator_version": "TEST",
+    "simulation_time_unit": "test",
+    "config_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "seed_set": {
+    "seed_set_id": "TEST-SEEDS",
+    "seed_set_version": "0.0.0",
+    "seeds": [0]
+  },
+  "event_history_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "core_binding_status": "UNBOUND",
+  "runs": [
+    {
+      "scenario_id": "TEST-SCENARIO",
+      "scenario_version": "0.0.0",
+      "seed_set_id": "TEST-SEEDS",
+      "seed_set_version": "0.0.0",
+      "seed": 0,
+      "world_id": "TEST-WORLD",
+      "branch_id": "PRIMARY",
+      "simulator_version": "TEST",
+      "scenario_revision_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "simulation_run_id": "simrun-sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "simulation_time": {"start_tick": 0, "horizon_tick": 1, "unit": "test"},
+      "event_count": 0,
+      "event_history_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_sequence_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "final_state_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "core_snapshot_digests": [],
+      "canonical_binding_status": "UNBOUND"
+    }
+  ],
+  "records": []
+}

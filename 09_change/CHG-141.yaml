@@ -1,0 +1,20 @@
+CHG-141:
+  title: Add domain workflow history and audit projection query boundary (WP-AUTO-006)
+  trigger: S9/M5 workflow inspection and cross-domain audit trace (WP-UI-010, WP-CORE-008, WP-TEST-003) had only internal Temporal state snapshots without approval/outcome audit linkage or authenticated read endpoints.
+  reason: Implement automation.workflow-history.v1 schema, registry entry, producer authority, WorkflowHistoryProjection with verified ActionBinding/ApprovalAuditLink/CommandOutcome linkage, and authenticated FastAPI read endpoints under canonical CHG-141.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S9
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-074
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Cross-owner Automation producer dependency resolution explicitly authorized by project lead in Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-AUTO-006 Batuhan Kaya) remains unchanged.
+    - Requires automation:workflow-history:read scope and never grants execution or approval authority.
+  affected_requirements: [FR-AUTO-011]
+  affected_architecture: [NONE]

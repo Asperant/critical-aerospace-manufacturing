@@ -1,0 +1,20 @@
+CHG-129:
+  title: Add scheduled Plane backup with isolated restore verification and bounded retention
+  trigger: Platform audit FND-14 identified that plane_backup.py had no active systemd timer and no verified backups since October 2026 outside manual migration snapshots.
+  reason: Schedule daily cap-heavy-run protected Plane backups paired with isolated ephemeral PostgreSQL restore verification and bounded 7-backup retention.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-065
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Full Platform Recovery & Improvement Campaign (2026-12-22).
+  conditions:
+    - Restore verification must always use an ephemeral --network none tmpfs PostgreSQL container and never mutate live Plane data.
+    - Backup retention never deletes non-plane directories or runs when restore verification fails.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

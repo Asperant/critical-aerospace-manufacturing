@@ -1,6 +1,7 @@
 """TEST-CORE-DOMAIN; identity/history foundation of TEST-CORE-GENEALOGY."""
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 from manufacturing_core.domain import (
@@ -8,6 +9,7 @@ from manufacturing_core.domain import (
     Lot,
     ManufacturingRoute,
     ProductionOrder,
+    ProductionOrderWithSchedulingFacts,
     RouteVisit,
     SerializedComponent,
     validate_references,
@@ -139,4 +141,21 @@ def test_unknown_fields_do_not_introduce_simulator_truth() -> None:
     with pytest.raises(ValidationError):
         Equipment.model_validate(
             {"id": "E-1", "revision": "r1", "oracle_state": "failed"}
+        )
+
+
+@pytest.mark.parametrize(
+    ("priority", "due_at"),
+    [(-1, datetime(2027, 1, 1, tzinfo=UTC)), (1, datetime(2027, 1, 1))],
+)
+def test_scheduling_facts_require_nonnegative_priority_and_aware_due_date(
+    priority: int, due_at: datetime
+) -> None:
+    with pytest.raises(ValidationError):
+        ProductionOrderWithSchedulingFacts(
+            id="O-1",
+            revision="r1",
+            route_id="R-1",
+            priority=priority,
+            due_at=due_at,
         )

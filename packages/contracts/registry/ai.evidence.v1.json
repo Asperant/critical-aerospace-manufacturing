@@ -1,0 +1,42 @@
+{
+  "contract_id": "ai.evidence.v1",
+  "name": "AI RCA Evidence v1 (IC-AI-001)",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": [
+    "RootCauseAssessment evidence assembly",
+    "Incident investigation and RCA presentation"
+  ],
+  "purpose": "Represent documentary retrieval evidence and operational observations as distinct typed values in an RCA evidence set.",
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/evidence.v1.schema.json",
+    "sha256": "fa56fbedfdafa57bee30884398c2f2dad83004f8a717780d5448dbc777026669"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/evidence.documentary.json",
+      "sha256": "634e1348498c797299d5963841acf04b73c4f292ec4dd02c82c97aad158fe22a"
+    },
+    {
+      "path": "services/ai-intelligence/contracts/v1/evidence.operational.json",
+      "sha256": "1918ce90112a4e40d3641a05e9211ab44134b5165960db1b2828f5b1949ac18f"
+    }
+  ],
+  "authority_level": "AI RCA evidence representation only; documentary retrieval is not operational truth and no evidence grants canonical manufacturing mutation or protected-action execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal evidence metadata; no image bytes, raw source files, credentials, signed URLs or hidden Simulator Oracle state",
+  "semantics": {
+    "evidence_classes": "DOCUMENTARY retrieval evidence and OPERATIONAL observation evidence are disjoint schema alternatives; one class cannot be relabeled as the other",
+    "documentary_binding": "Documentary evidence binds exact CorpusVersion, DocumentVersion, Chunk, content digest, source location and RetrievalProfile identity; relevance_score has RELEVANCE_ONLY semantics and is never a truth probability",
+    "operational_binding": "Operational evidence retains source type, source reference, source revision, WorldID and observation time; it does not promote a Twin projection or perception observation into canonical Core state",
+    "assessment_binding": "Every RootCauseAssessment evidence reference resolves to one included record and the assessment binds the canonical evidence-set digest",
+    "failure_semantics": "Missing, failed, stale, or not-evaluated sources remain explicit gaps and are never converted to negative evidence",
+    "authority": "Informational RCA evidence only; no quality disposition, root-cause authority or protected-action execution"
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

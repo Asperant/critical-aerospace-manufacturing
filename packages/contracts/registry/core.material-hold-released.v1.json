@@ -1,0 +1,38 @@
+{
+  "contract_id": "core.material-hold-released.v1",
+  "name": "Core MaterialHoldReleased domain event",
+  "contract_type": "EVENT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "Digital Twin"
+  ],
+  "purpose": "Publish the committed release of one identified active lot-scoped material hold, preserving lot revision, world, applicable trusted actor context, command causality and event envelope provenance. actor_id is null when no trusted actor context is available.",
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/material-hold-released.v1.schema.json",
+    "sha256": "c54b1df22ec4bc9b567898aa66337fdbc99a4ca11dfb7466117b15e495b1885c"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/material-hold-released.v1.twin.json",
+      "sha256": "f847b55a543caba3b466da849a77563d2201f78179535e179a106b8fe5f8759d"
+    }
+  ],
+  "authority_level": "Core canonical hold-release fact; consumers are read-only or verification-only",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal manufacturing-domain metadata; no credentials or Oracle labels",
+  "semantics": {
+    "event_name": "MaterialHoldReleased.v1",
+    "namespace": "production",
+    "envelope": "cap event-envelope.v1 from WP-EVT-002",
+    "partition_key": "lot_id",
+    "ordering": "Monotonic Core per-lot event sequence; release of a nonmatching projected hold requires reconciliation.",
+    "replay": "Projection and verification consumers may replay; replay never executes a live action.",
+    "compatibility": "Additive event contract. It changes only the named hold dimension and never implies lifecycle or execution changes."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-CORE-009-CURRENT-MAIN-9D387021",
+  "work_package": "WP-CORE-009",
+  "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+  "technical_closure_sha": "84bebc4d925e0c0c093edeb980195d0b37de4721",
+  "boundary_mode": "REAL",
+  "environment": "Exact current-main GitHub Actions CI; disposable PostgreSQL 18 and NATS JetStream services in the isolated integration job.",
+  "commands": [
+    "GitHub ci run 50531366611, t1-unit and t1-integration at exact main 9d38702132edc2aaf277d6aff3f38f4290394c9a.",
+    "CI step Core initial migration and persistence: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence -m integration -q -p pytest_quarantine.",
+    "CI step Core outbox to durable Twin projection (real PostgreSQL and JetStream).",
+    "uv run --project ci --locked mfgctl trace validate --json.",
+    "uv run --project ci --locked mfgctl trace drift --strict.",
+    "Main projectctl-full-regression run 50531366503 and release run 50531366591."
+  ],
+  "result": "PASS: Core persistence integration ran 138 tests against disposable PostgreSQL 18; Core-to-durable-Twin outbox integration ran 2 tests against real PostgreSQL and JetStream. Exact-main ci, projectctl-full-regression and release all succeeded. Trace validation passed with no findings (125 artifact type entries, 96 descriptive interface entries, 2,923 resolved registry entries, 190 run/evidence entries); strict drift reported no drift.",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 50531366611,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50531366503,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "release",
+      "run_id": 50531366591,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    }
+  ],
+  "cleanup": "The current-main integration workflow provisions isolated services and reports a successful stop-services step. No shared Compose stack was changed by this local evidence work.",
+  "scope_boundary": "Confirms WP-CORE-009 lifecycle/state persistence and its current Core persistence integration only. DEP-019 remains NOT_READY at HARD/INTEGRATION; broader FR-CORE-003, AV-SCEN-01 and E2E-01 acceptance remains pending."
+}

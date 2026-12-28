@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:simulator:world-context-request:v1",
+  "title": "Simulator authoritative world-context query request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["world_id", "simulation_run_id", "branch_id"],
+  "properties": {
+    "world_id": {"$ref": "#/$defs/identity"},
+    "simulation_run_id": {"$ref": "#/$defs/identity"},
+    "branch_id": {"$ref": "#/$defs/identity"}
+  },
+  "$defs": {
+    "identity": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$"
+    }
+  }
+}

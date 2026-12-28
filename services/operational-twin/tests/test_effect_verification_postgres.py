@@ -39,12 +39,13 @@ def twin_effect_database_dsn() -> Iterator[str]:
     dsn = make_conninfo(admin_dsn, dbname=name)
     try:
         with psycopg.connect(dsn) as connection:
-            migration = (
-                Path(__file__).parents[1] / "migrations/0001_twin.sql"
-            ).read_text(encoding="utf-8")
-            for statement in migration.split(";\n"):
-                if statement.strip():
-                    connection.execute(sql.SQL(cast(LiteralString, statement)))
+            for migration_path in sorted(
+                (Path(__file__).parents[1] / "migrations").glob("*.sql")
+            ):
+                migration = migration_path.read_text(encoding="utf-8")
+                for statement in migration.split(";\n"):
+                    if statement.strip():
+                        connection.execute(sql.SQL(cast(LiteralString, statement)))
         yield dsn
     finally:
         with psycopg.connect(admin_dsn, autocommit=True) as admin:

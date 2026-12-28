@@ -1,0 +1,73 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-ML-005",
+  "main_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8",
+  "technical_closure_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 48126417214,
+      "conclusion": "success",
+      "main_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 48126416739,
+      "conclusion": "success",
+      "main_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8"
+    },
+    {
+      "name": "release",
+      "run_id": 48126416726,
+      "conclusion": "success",
+      "main_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-ML-005/DOD-ASSESSMENT-6FD5FBA-2026-12-08.md",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "This WP adds a contract and library-level publisher adapter, not a long-running model-serving process, health surface, or package-specific runtime metrics.",
+        "evidence_refs": [
+          "repo:services/ai-intelligence/src/ai_intelligence/prediction.py",
+          "repo:services/ai-intelligence/README.md"
+        ]
+      },
+      "DOD-WP-07": {
+        "result": "N/A",
+        "reason": "This WP introduces no operator action or operating procedure; the README documents the publication boundary and evidence limits.",
+        "evidence_refs": [
+          "repo:services/ai-intelligence/README.md"
+        ]
+      },
+      "DOD-WP-12": "PASS"
+    },
+    "source_sha256": "124244d32690bfdf8def1611de2e5b1eee031429b6971a230fdcdb6d3ec12e0a"
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "6fd5fba3980de856eeadb8fedadc8d248f1661c8",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-ML-004",
+      "FR-ML-005"
+    ]
+  },
+  "acceptance_boundary": {
+    "TEST-ML-CONTRACT": "PASS: contract and publisher-boundary tests; M1/M2/M3 examples are synthetic fixtures",
+    "TEST-EVT-SCHEMA": "PASS: schema, envelope, scope, and publication adapter checks",
+    "INSP-AI-BEHAVIOR": "NOT_EXECUTED: no real model inference or behavior evaluation",
+    "LIVE-NATS": "NOT_EXECUTED: no live publish or durable outbox verification",
+    "DEP-074": "NOT_READY: HARD MILESTONE_EXIT data dependency",
+    "DEP-075": "NOT_READY: HARD MILESTONE_EXIT runtime dependency",
+    "FR-ML-004": "NOT_YET_EXECUTED in canonical trace evidence state",
+    "FR-ML-005": "NOT_YET_EXECUTED in canonical trace evidence state",
+    "work_package_done": false
+  }
+}

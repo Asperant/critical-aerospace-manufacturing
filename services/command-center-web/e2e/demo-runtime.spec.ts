@@ -50,9 +50,39 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
 
   const session = await page.request.get("/v1/session");
   expect(session.status()).toBe(200);
-  const facility = await page.request.get(
-    `/v1/facility-state?world_id=${world}`,
-  );
+  const sessionBody = (await session.json()) as { csrf_token?: string };
+  if (stage !== "stale") {
+    expect(sessionBody.csrf_token).toBeTruthy();
+    const producerResponse = await page.request.post(
+      `/v1/demo-lab/physical-state?world_id=${world}&lot_id=${lot}`,
+      { headers: { "X-CSRF-Token": sessionBody.csrf_token ?? "" } },
+    );
+    expect(producerResponse.status()).toBe(200);
+    const producerBody = (await producerResponse.json()) as {
+      world_id?: string;
+      lot_id?: string;
+      branch_id?: string;
+      simulation_run_id?: string;
+      simulator_snapshot_sha256?: string;
+    };
+    expect(producerBody.world_id).toBe(world);
+    expect(producerBody.lot_id).toBe(lot);
+    expect(producerBody.branch_id).toBe("PRIMARY");
+    expect(producerBody.simulation_run_id).toBeTruthy();
+    expect(producerBody.simulator_snapshot_sha256).toMatch(/^[a-f0-9]{64}$/);
+  }
+  // Simulator persistence and Twin reconciliation are separate services. Give
+  // the authenticated projection a bounded window to consume the new durable
+  // run; a persistent 503 still fails acceptance below.
+  let facility = await page.request.get(`/v1/facility-state?world_id=${world}`);
+  for (
+    let attempt = 0;
+    facility.status() === 503 && attempt < 20;
+    attempt += 1
+  ) {
+    await page.waitForTimeout(500);
+    facility = await page.request.get(`/v1/facility-state?world_id=${world}`);
+  }
   expect(facility.status()).toBe(200);
   const facilityBody = (await facility.json()) as {
     meta?: { freshness?: string; sources?: Array<{ source?: string }> };
@@ -68,14 +98,21 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     ).toBeVisible();
     await expect(page.getByText("freshness STALE")).toBeVisible();
     await expect(page.getByText("freshness FRESH")).toHaveCount(0);
+    const directory =
+      process.env["CAP_DEMO_ARTIFACT_DIR"] ??
+      "../../evidence/demo-presentation";
+    const screenshot = join(directory, "browser-stale.png");
+    await page.screenshot({ path: screenshot, fullPage: true });
     record({
       status: "PASS",
       stage,
       world_id: world,
       lot_id: lot,
+      facility_state_http_status: facility.status(),
       freshness: facilityBody.meta?.freshness,
       stale_warning_visible: true,
       current_freshness_claim_visible: false,
+      screenshot,
     });
     return;
   }
@@ -84,8 +121,10 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
 
   const lots = page.getByRole("table", { name: "Production lots" });
   await expect(lots).toContainText(lot);
+  const lotRow = lots.getByRole("row").filter({ hasText: lot });
+  await expect(lotRow).toHaveCount(1);
   if (stage === "initial") {
-    await expect(lots).not.toContainText("HELD");
+    await expect(lotRow.getByRole("cell").nth(3)).not.toHaveText("HELD");
     await expect(
       page.getByText("Nothing needs attention in the reported sources."),
     ).toBeVisible();
@@ -100,6 +139,7 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
       url: page.url(),
       world_id: world,
       lot_id: lot,
+      facility_state_http_status: facility.status(),
       has_authenticated_actor: true,
       has_lot: true,
       has_healthy_state: true,
@@ -108,12 +148,13 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     });
     return;
   }
-  const heldLot = lots.getByRole("row").filter({ hasText: lot });
-  await expect(heldLot).toHaveCount(1);
+  const heldLot = lotRow;
   const lotCells = heldLot.getByRole("cell");
   await expect(lotCells.nth(0)).not.toHaveText("HELD");
   await expect(lotCells.nth(0)).not.toBeEmpty();
-  await expect(lotCells.nth(2)).toHaveText("ACTIVE");
+  await expect(lotCells.nth(1)).toHaveText("DISPATCHED");
+  await expect(lotCells.nth(2)).toContainText("MATERIAL_HOLD:");
+  await expect(lotCells.nth(3)).toContainText("DEMO-VISIT-1");
   const quality = page.getByRole("region", { name: "Quality excursion" });
   await expect(quality).toContainText("QUALITY_EXCURSION");
   await expect(
@@ -159,6 +200,7 @@ test("real Keycloak login and held lot are visible in the demo UI", async ({
     url: page.url(),
     world_id: world,
     lot_id: lot,
+    facility_state_http_status: facility.status(),
     has_authenticated_actor: true,
     has_lot: true,
     has_held_state: true,

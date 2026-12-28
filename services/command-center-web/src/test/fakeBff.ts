@@ -18,6 +18,7 @@ export interface RecordedCall {
   query: URLSearchParams;
   headers: Record<string, string>;
   credentials: RequestCredentials | undefined;
+  body?: string;
 }
 
 export function jsonResponse(status: number, body?: unknown): Response {
@@ -165,6 +166,13 @@ export class FakeBff {
   facilityState: (query: URLSearchParams) => Response = () =>
     jsonResponse(200, contractFacilityState());
   showcase: (query: URLSearchParams) => Response = () => jsonResponse(404);
+  approvals: (query: URLSearchParams) => Response = () => jsonResponse(503);
+  approvalDetail: (id: string) => Response | Promise<Response> = () =>
+    jsonResponse(503);
+  agentRun: (id: string, query: URLSearchParams) => Response = () =>
+    jsonResponse(503);
+  approvalDecision: (id: string, body: unknown) => Response = () =>
+    jsonResponse(503);
 
   install(): this {
     vi.stubGlobal("fetch", this.handle);
@@ -197,6 +205,7 @@ export class FakeBff {
       query: url.searchParams,
       headers: { ...(init?.headers as Record<string, string> | undefined) },
       credentials: init?.credentials,
+      ...(typeof init?.body === "string" ? { body: init.body } : {}),
     });
     const call = this.calls[this.calls.length - 1];
     const method = call?.method ?? "GET";
@@ -248,6 +257,54 @@ export class FakeBff {
           envelope("UNAUTHORIZED", "Authentication required"),
         );
       return this.showcase(url.searchParams);
+    }
+    const agentRun = url.pathname.match(/^\/v1\/ai\/agent-runs\/([^/]+)$/);
+    if (agentRun && method === "GET") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      return this.agentRun(
+        decodeURIComponent(agentRun[1] ?? ""),
+        url.searchParams,
+      );
+    }
+    if (url.pathname === "/v1/approvals" && method === "GET") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      return this.approvals(url.searchParams);
+    }
+    const approvalDetail = url.pathname.match(/^\/v1\/approvals\/([^/]+)$/);
+    if (approvalDetail && method === "GET") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      return this.approvalDetail(decodeURIComponent(approvalDetail[1] ?? ""));
+    }
+    const approvalDecision = url.pathname.match(
+      /^\/v1\/approvals\/([^/]+)\/decision$/,
+    );
+    if (approvalDecision && method === "POST") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      if (call?.headers["X-CSRF-Token"] !== this.session.csrf_token)
+        return jsonResponse(
+          403,
+          envelope("FORBIDDEN", "CSRF token missing or invalid"),
+        );
+      return this.approvalDecision(
+        decodeURIComponent(approvalDecision[1] ?? ""),
+        init?.body ? (JSON.parse(String(init.body)) as unknown) : null,
+      );
     }
     return jsonResponse(404);
   };

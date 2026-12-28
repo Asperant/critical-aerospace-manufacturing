@@ -1,0 +1,28 @@
+{
+  "schema": "vision.spatial-policy/v1",
+  "policy_id": "vision-sv-spatial",
+  "version": "1.0.0",
+  "analyzer_version": "vision-spatial-pattern/1",
+  "pattern": {
+    "min_candidate_confidence": 0.05,
+    "cluster_link_distance": 0.15,
+    "min_cluster_members": 3,
+    "max_isolated_in_pure": 0,
+    "linear_classes": ["scratch"],
+    "ring_classes": ["ring"]
+  },
+  "cluster": {
+    "min_similarity": 0.85,
+    "min_components": 2,
+    "time_window_seconds": 604800
+  },
+  "selection": {
+    "split": "vision-synthetic-sv-split@1",
+    "partition": "CALIBRATION",
+    "method": "pattern parameters: macro-F1 grid on CALIBRATION; min_similarity: pairwise recurrence F1 on CALIBRATION; time window and min_components fixed by design"
+  },
+  "evaluation": {
+    "path": "evidence/WP-VIS-006/eval/sv-spatial.json",
+    "sha256": "9e0eee76c720d3f251655b02dc082f56788113f01a413eb0a57269c6681fde9d"
+  }
+}

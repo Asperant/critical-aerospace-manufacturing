@@ -70,6 +70,206 @@ describe("routes and shell", () => {
       screen.getByRole("link", { name: "Go to the overview" }),
     ).toHaveAttribute("href", "/overview");
   });
+
+  it("shows exact approval context and sends a session-bound decision intent", async () => {
+    const bff = new FakeBff();
+    const item = {
+      approval_request_id: "APR-1",
+      request_revision: 1,
+      binding_sha256: "a".repeat(64),
+      status: "PENDING",
+      requester_id: "other-human",
+      created_at: "2026-12-11T08:00:00Z",
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      binding: {
+        action_proposal_id: "PROP-1",
+        proposal_revision: "PROP-REV-4",
+        recovery_plan_id: "PLAN-1",
+        recovery_plan_content_digest: "sha256-plan-1",
+        schedule_candidate_id: null,
+        target: "LOT-1",
+        target_revision: "CORE-REV-8",
+        target_scope: { target_id: "LOT-1", lot_id: "LOT-1" },
+        world_id: "WORLD-1",
+        run_id: "RUN-1",
+        branch_id: "BRANCH-1",
+        base_revision: "CORE-REV-8",
+        expected_revision: "CORE-REV-8",
+        decision_context_version: "CTX-1",
+        policy_version: "POLICY-V2",
+        authority: {
+          risk_class: "L3",
+          policy_id: "POLICY-1",
+          policy_version: "POLICY-V2",
+          action_id: "PlaceLotOnHold",
+          action_version: 1,
+          variant: null,
+          authority_level: "L3",
+          decision: "DUAL_APPROVAL_REQUIRED",
+          reason_code: "QUALITY_EXCURSION",
+          hard_human_required: true,
+          dual_approval_required: true,
+          required_approver_roles: ["quality", "lead"],
+          required_approval_count: 2,
+        },
+      },
+    };
+    bff.approvals = () =>
+      jsonResponse(200, {
+        contract_version: "bff.approvals-query.v1",
+        status_filter: "PENDING",
+        items: [item],
+        page: { limit: 50, next_cursor: null },
+        generated_at: "2026-12-11T09:00:00Z",
+        correlation_id: "corr-1",
+      });
+    const approvalDetailBody = {
+      contract_version: "bff.approval-detail.v1",
+      item,
+      presentation: {
+        summary: "Place the lot on hold",
+        reason: "Quality review required",
+        evidence_refs: ["quality-event-1"],
+        counter_evidence_refs: [],
+        alternatives: [],
+        unknowns: [],
+        risk_summary: "L3 quality action",
+        reversibility: "COMPENSATABLE",
+      },
+      audit_records: [
+        {
+          record_id: "AUD-1",
+          decision: "PENDING",
+          actor_id: "other-human",
+          actor_type: "HUMAN",
+          role: "quality",
+          recorded_at: "2026-12-11T08:00:00Z",
+          binding_sha256: "a".repeat(64),
+        },
+      ],
+    };
+    bff.approvalDetail = () => jsonResponse(200, approvalDetailBody);
+    bff.approvalDecision = (id) =>
+      jsonResponse(200, {
+        contract_version: "bff.approval-decision-receipt.v1",
+        approval_request_id: id,
+        outcome: "RECORDED",
+        request_revision: 1,
+        binding_sha256: "a".repeat(64),
+        decision_id: "DEC-1",
+        decision: "APPROVED",
+        reason: "Reviewed the bound context",
+        idempotency_key: "key-1",
+        acted_as: {
+          actor_id: contractSession().actor.actor_id,
+          derived_from: "SESSION",
+        },
+        policy_version: "POLICY-V2",
+        recorded_at: "2026-12-11T09:00:00Z",
+        correlation_id: "corr-2",
+      });
+    await renderAt("/approvals", bff.install());
+    await click(await screen.findByRole("button", { name: /PlaceLotOnHold/ }));
+    expect(
+      await screen.findByText(/PROP-1 revision PROP-REV-4/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/PLAN-1.*sha256-plan-1/)).toBeInTheDocument();
+    expect(screen.getByText(/Risk L3.*POLICY-V2/)).toBeInTheDocument();
+    let resolveDetail: ((response: Response) => void) | undefined;
+    bff.approvalDetail = () =>
+      new Promise<Response>((resolve) => {
+        resolveDetail = resolve;
+      });
+    await click(screen.getByRole("button", { name: /PlaceLotOnHold/ }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading selected approval",
+    );
+    expect(screen.queryByLabelText("Decision reason")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Bound decision context/),
+    ).not.toBeInTheDocument();
+    await act(async () => {
+      resolveDetail?.(jsonResponse(200, approvalDetailBody));
+    });
+    expect(await screen.findByLabelText("Decision reason")).toBeInTheDocument();
+    const reason = screen.getByLabelText("Decision reason");
+    fireEvent.change(reason, {
+      target: { value: "Reviewed the bound context" },
+    });
+    await click(screen.getByRole("button", { name: "Approve bound proposal" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("RECORDED"),
+    );
+    const decision = bff.calls.find(
+      (call) => call.path === "/v1/approvals/APR-1/decision",
+    );
+    expect(decision?.headers["X-CSRF-Token"]).toBe(
+      contractSession().csrf_token,
+    );
+    expect(decision?.credentials).toBe("include");
+    expect(JSON.parse(decision?.body ?? "{}")).toMatchObject({
+      request_revision: 1,
+      binding_sha256: "a".repeat(64),
+      expected_revision: "CORE-REV-8",
+      reason: "Reviewed the bound context",
+    });
+  });
+
+  it("opens the RCA investigation workspace without inventing an assessment", async () => {
+    await renderAt("/investigation?incident_id=INC-17");
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Investigation workspace",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("INC-17")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Assessment unavailable" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No cause is presented as confirmed/),
+    ).toBeInTheDocument();
+  });
+
+  it("reads only the exact persisted run binding and does not infer RCA from generic output", async () => {
+    const bff = new FakeBff();
+    bff.agentRun = () =>
+      jsonResponse(200, {
+        schema_version: "ai.application-run.v1",
+        agent_run_id: "00000000-0000-4000-8000-000000000017",
+        state: "COMPLETED",
+        state_history: ["CREATED", "COMPLETED"],
+        policy_version: "policy-v1",
+        request_digest: "a".repeat(64),
+        output: {
+          contract_version: "ai.signal-triage.v1",
+          incident_id: "INC-17",
+          summary: "Generic signal triage output",
+        },
+      });
+    await renderAt(
+      "/investigation?incident_id=INC-17&agent_run_id=00000000-0000-4000-8000-000000000017&run_id=run-17&branch_id=branch-3",
+      bff.install(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Assessment unavailable" }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/Generic AI output is not displayed as an RCA/),
+    ).toBeInTheDocument();
+    const query = bff.calls.find(
+      (call) =>
+        call.path === "/v1/ai/agent-runs/00000000-0000-4000-8000-000000000017",
+    );
+    expect(query?.credentials).toBe("include");
+    expect([...(query?.query.entries() ?? [])]).toEqual([
+      ["run_id", "run-17"],
+      ["branch_id", "branch-3"],
+    ]);
+  });
 });
 
 describe("sign in", () => {
@@ -301,6 +501,8 @@ describe("overview", () => {
     expect(meta).toHaveTextContent(expected.generated_at);
     expect(meta).toHaveTextContent(expected.world.world_id);
     expect(meta).toHaveTextContent(expected.freshness);
+    expect(meta).toHaveTextContent("Twin-reported operational snapshot");
+    expect(meta).not.toHaveTextContent("Live operational state");
     expect(meta).toHaveTextContent("Some data may be out of date (DEGRADED).");
     const sources = within(meta).getByRole("table", { name: "Sources" });
     for (const source of expected.sources) {
@@ -515,5 +717,19 @@ describe("browser to BFF only", () => {
     expect(bff.calls.every((call) => !("Authorization" in call.headers))).toBe(
       true,
     );
+  });
+});
+
+describe("planning route", () => {
+  it("is reachable from the navigation and asks the BFF for no plan", async () => {
+    const bff = new FakeBff().install();
+    await renderAt("/overview", bff);
+    fireEvent.click(screen.getByRole("link", { name: "PLANNING" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "No recovery plan available",
+      }),
+    ).toBeInTheDocument();
+    expect(bff.paths().filter((path) => /plan|valid/i.test(path))).toEqual([]);
   });
 });

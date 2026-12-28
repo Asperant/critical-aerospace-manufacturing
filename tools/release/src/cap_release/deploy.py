@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import socket
 import subprocess
 import tempfile
 from collections.abc import Mapping
@@ -20,10 +21,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+import yaml
+
+from cap_release.environment import build_environment_manifest
 from cap_release.manifest import canonical_bytes, fingerprint, validate_manifest
 from cap_release.migrations import (
     MigrationError,
     backend_from_environment,
+    expected_ledger,
     migration_for,
     run_stage,
 )
@@ -57,6 +62,8 @@ class Host(Protocol):
     def migrate(self, target: str) -> str: ...
     def last_succeeded(self) -> tuple[dict[str, Any], dict[str, Any]] | None: ...
     def save(self, manifest: Mapping[str, Any], record: Mapping[str, Any]) -> None: ...
+    def observed_services(self) -> dict[str, str] | None: ...
+    def save_environment(self, environment: Mapping[str, Any]) -> None: ...
 
 
 def render_override(registry: ImageRegistry, manifest: Mapping[str, Any]) -> str:
@@ -82,6 +89,26 @@ def render_override(registry: ImageRegistry, manifest: Mapping[str, Any]) -> str
     return "\n".join(lines) + "\n"
 
 
+def confine(override: str, services: list[str], cgroup_parent: str) -> str:
+    """Put every Compose service of the project into ``cgroup_parent`` (a resource envelope).
+
+    Released services already in the generated override get the key under their entry;
+    every other service of the composition gets an entry of its own, so the whole
+    project runs inside the HardwareProfile's envelope (tools/profiles).
+    """
+    lines: list[str] = []
+    seen: set[str] = set()
+    for line in override.splitlines():
+        lines.append(line)
+        if line.startswith("  ") and not line.startswith("   ") and line.endswith(":"):
+            seen.add(line.strip().rstrip(":"))
+            lines.append(f"    cgroup_parent: {cgroup_parent}")
+    for service in services:
+        if service not in seen:
+            lines += [f"  {service}:", f"    cgroup_parent: {cgroup_parent}"]
+    return "\n".join(lines) + "\n"
+
+
 @dataclass
 class Outcome:
     record: dict[str, Any]
@@ -98,6 +125,51 @@ def _database_target(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def run_rollout(host: Host, override: str, stages: list[dict[str, Any]]) -> None:
+    """Rollout, then health, then smoke; each runs only when the one before passed."""
+    r_start = host.now()
+    try:
+        host.rollout(override)
+        stages.append(
+            stage(
+                "rollout",
+                "PASSED",
+                "released services started from their digests",
+                r_start,
+                host.now(),
+            )
+        )
+    except DeployError as exc:
+        stages.append(stage("rollout", "FAILED", str(exc), r_start, host.now()))
+    if stages[-1]["result"] == "PASSED":
+        h_start = host.now()
+        bad = host.unhealthy()
+        stages.append(
+            stage(
+                "health",
+                "FAILED" if bad else "PASSED",
+                f"not healthy: {bad}" if bad else "every service healthy",
+                h_start,
+                host.now(),
+            )
+        )
+    if stages[-1]["result"] == "PASSED":
+        s_start = host.now()
+        try:
+            ok, note = host.smoke(), ""
+        except DeployError as exc:
+            ok, note = False, f": {exc}"
+        stages.append(
+            stage(
+                "smoke",
+                "PASSED" if ok else "FAILED",
+                "REAL smoke checks passed" if ok else f"REAL smoke checks failed{note}",
+                s_start,
+                host.now(),
+            )
+        )
+
+
 def deploy(
     manifest: dict[str, Any],
     registry: ImageRegistry,
@@ -105,8 +177,16 @@ def deploy(
     *,
     environment_id: str = "integration",
     environment_class: str = "INTEGRATION",
+    runtime_profile: str = "full",
+    hardware_profile_id: str | None = None,
+    host_name: str | None = None,
 ) -> Outcome:
-    """Run the five stages and return the record; the record is also saved through `host`."""
+    """Run the five stages and return the record; the record is also saved through `host`.
+
+    When the environment ends up running a known release (this one on SUCCEEDED,
+    the previous one after a successful rollback), its EnvironmentManifest is
+    rebuilt from what the host observes and saved through `host` as well.
+    """
     started = host.now()
     commit = str(cast("dict[str, Any]", manifest.get("source", {})).get("commit", ""))
     checked_out = host.checked_out_commit()
@@ -204,50 +284,7 @@ def deploy(
         if stages[-1]["result"] == "FAILED":
             stop("migration failed; nothing was rolled out")
         else:
-            # --- rollout ---------------------------------------------------------
-            r_start = host.now()
-            try:
-                host.rollout(render_override(registry, manifest))
-                stages.append(
-                    stage(
-                        "rollout",
-                        "PASSED",
-                        "released services started from their digests",
-                        r_start,
-                        host.now(),
-                    )
-                )
-            except DeployError as exc:
-                stages.append(stage("rollout", "FAILED", str(exc), r_start, host.now()))
-            if stages[-1]["result"] == "PASSED":
-                h_start = host.now()
-                bad = host.unhealthy()
-                stages.append(
-                    stage(
-                        "health",
-                        "FAILED" if bad else "PASSED",
-                        f"not healthy: {bad}" if bad else "every service healthy",
-                        h_start,
-                        host.now(),
-                    )
-                )
-            if stages[-1]["result"] == "PASSED":
-                s_start = host.now()
-                try:
-                    ok, note = host.smoke(), ""
-                except DeployError as exc:
-                    ok, note = False, f": {exc}"
-                stages.append(
-                    stage(
-                        "smoke",
-                        "PASSED" if ok else "FAILED",
-                        "REAL smoke checks passed"
-                        if ok
-                        else f"REAL smoke checks failed{note}",
-                        s_start,
-                        host.now(),
-                    )
-                )
+            run_rollout(host, render_override(registry, manifest), stages)
             stop("an earlier stage did not pass")
             result = (
                 "SUCCEEDED"
@@ -293,6 +330,29 @@ def deploy(
     if problems:
         raise DeployError(f"the deployment record would be inconsistent: {problems}")
     host.save(manifest, record)
+    running = (
+        manifest
+        if result == "SUCCEEDED"
+        else previous[1]
+        if result == "ROLLED_BACK" and previous is not None
+        else None
+    )
+    if running is not None:
+        host.save_environment(
+            build_environment_manifest(
+                environment_id=environment_id,
+                environment_class=environment_class,
+                runtime_profile=runtime_profile,
+                host=host_name or socket.gethostname(),
+                hardware_profile_id=hardware_profile_id,
+                release=running,
+                registry=registry,
+                observed=host.observed_services(),
+                unhealthy=host.unhealthy(),
+                generated_at=timestamp(host.now()),
+                deployment_record_id=str(record["record_id"]),
+            )
+        )
     return Outcome(record=record, exit_code=0 if result == "SUCCEEDED" else 1)
 
 
@@ -303,10 +363,15 @@ class SystemHost:
     """The shared Integration host: git, GitHub, Docker and infra/compose/stack.sh."""
 
     def __init__(
-        self, repo_root: Path, state_dir: Path | None = None, profile: str = "full"
+        self,
+        repo_root: Path,
+        state_dir: Path | None = None,
+        profile: str = "full",
+        cgroup_parent: str | None = None,
     ) -> None:
         self.root = repo_root
         self.profile = profile
+        self.cgroup_parent = cgroup_parent
         self.state = state_dir or Path(
             os.environ.get(
                 "CAP_RELEASE_STATE_DIR", Path.home() / ".local/state/cap-release"
@@ -366,6 +431,15 @@ class SystemHost:
         )
 
     def rollout(self, override: str) -> None:
+        if self.cgroup_parent:
+            composition = cast(
+                "dict[str, Any]",
+                yaml.safe_load(
+                    (self.root / "infra/compose/compose.yaml").read_text("utf-8")
+                ),
+            )
+            services = sorted(cast("dict[str, Any]", composition["services"]))
+            override = confine(override, services, self.cgroup_parent)
         self.state.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
             "w", suffix=".yaml", dir=self.state, delete=False
@@ -446,3 +520,103 @@ class SystemHost:
         (self.state / "records" / f"{record['record_id']}.json").write_text(
             json.dumps(record, indent=2, sort_keys=True) + "\n", "utf-8"
         )
+
+    def observed_services(self) -> dict[str, str] | None:
+        """The image reference each running Compose service is configured with."""
+        ids = self._run(
+            [
+                "docker",
+                "ps",
+                "--quiet",
+                "--filter",
+                "label=com.docker.compose.project=cap-platform",
+            ]
+        )
+        if ids.returncode != 0:
+            return None
+        containers = ids.stdout.split()
+        if not containers:
+            return {}
+        done = self._run(
+            [
+                "docker",
+                "inspect",
+                "--format",
+                '{{index .Config.Labels "com.docker.compose.service"}}\t{{.Config.Image}}',
+                *containers,
+            ]
+        )
+        if done.returncode != 0:
+            return None
+        observed: dict[str, str] = {}
+        for line in done.stdout.splitlines():
+            service, _, image = line.partition("\t")
+            if service and image:
+                observed[service] = image
+        return observed
+
+    def save_environment(self, environment: Mapping[str, Any]) -> None:
+        folder = self.state / "environments"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{environment['environment_id']}.json").write_text(
+            json.dumps(environment, indent=2, sort_keys=True) + "\n", "utf-8"
+        )
+
+    def history(self) -> list[dict[str, Any]]:
+        folder = self.state / "records"
+        paths: list[Path] = sorted(folder.glob("*.json")) if folder.is_dir() else []
+        return [
+            cast("dict[str, Any]", json.loads(path.read_text("utf-8")))
+            for path in paths
+        ]
+
+    def stored_release(self, release_id: str) -> dict[str, Any] | None:
+        path = self.state / "releases" / f"{release_id}.json"
+        if not path.is_file():
+            return None
+        return cast("dict[str, Any]", json.loads(path.read_text("utf-8")))
+
+    def schema_compatibility(
+        self, target: Mapping[str, Any], replaced: Mapping[str, Any] | None
+    ) -> tuple[str, str]:
+        """The rollback migration policy against the live database (see rollback.py)."""
+        from cap_release.rollback import (
+            COMPATIBILITY_FILE,
+            compatible_versions,
+            migration_compatibility,
+        )
+
+        bound = _database_target(target)
+        if bound is None:
+            return "NOT_APPLICABLE", "the target release binds no database schema"
+        declarations: str | None = None
+        if replaced is not None:
+            commit = str(cast("dict[str, Any]", replaced["source"])["commit"])
+            shown = self._run(["git", "show", f"{commit}:{COMPATIBILITY_FILE}"])
+            declarations = shown.stdout if shown.returncode == 0 else None
+        try:
+            declared = compatible_versions(declarations)
+        except ValueError as exc:
+            return "UNKNOWN", str(exc)
+        registry = load_registry(self.root)
+        verdicts: list[tuple[str, str]] = []
+        for part in bound.split(";"):
+            try:
+                migration = migration_for(registry, part)
+                expected = expected_ledger(self.root, migration)
+                if (
+                    not expected
+                    or f"{migration.component}:{expected[-1].version}" != part
+                ):
+                    return "UNKNOWN", f"this checkout does not end at {part}"
+                ledger = backend_from_environment(self.root).ledger()
+            except MigrationError as exc:
+                return "UNKNOWN", str(exc)
+            verdicts.append(
+                migration_compatibility(
+                    expected, ledger, declared.get(migration.component, set())
+                )
+            )
+        order = ["UNSAFE", "UNKNOWN", "EXPAND_ONLY", "SAME_SCHEMA"]
+        verdicts.sort(key=lambda v: order.index(v[0]))
+        return verdicts[0][0], "; ".join(detail for _, detail in verdicts)

@@ -1,0 +1,20 @@
+CHG-138:
+  title: Provision isolated Core, Twin, Vision, and schedule-activation read service identities (WP-SEC-002)
+  trigger: Open WP-SEC-002 identity PRs #608 and #580 were blocked by CHG-106/CHG-121/CHG-123 identifier collisions, leaving cap-ai-core-reader, cap-simulator-history-vision-reader, and cap-core-schedule-activation-facts-reader undeployed on main.
+  reason: Recover the clean Keycloak service client declarations, scope-removal barrier verification, stack.sh credential distribution, and service identity tests under canonical CHG-138 preserving least privilege and existing grants until verified read-back.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-071
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Cross-owner security/identity dependency resolution explicitly authorized by project lead in Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-SEC-002 Yavuz Gümüş) and least-privilege non-mutation read scopes remain unchanged.
+    - Existing cap-ai-intelligence scope removal occurs only after cap-ai-core-reader read-back verification passes.
+  affected_requirements: [FR-SEC-002, FR-AI-007]
+  affected_architecture: [ARCH-SEC-SERVICE]

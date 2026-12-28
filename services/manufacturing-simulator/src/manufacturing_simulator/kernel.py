@@ -12,7 +12,8 @@ retry and no rollback claim for partial mutation made by a failed handler.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import time
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -33,6 +34,10 @@ from manufacturing_simulator.events import (
     Payload,
     PayloadValue,
     ScheduledEvent,
+)
+from manufacturing_simulator.observability import (
+    record_simulation_run,
+    traced_operation,
 )
 from manufacturing_simulator.rng import StreamName
 from manufacturing_simulator.scenario import WorldState
@@ -229,21 +234,44 @@ class Kernel:
         budget = require_int(
             max_events, "max_events", minimum=1, error=InvalidConfigurationError
         )
+        started = time.perf_counter()
         processed = 0
-        while True:
-            next_event = self._world.queue.peek()
-            if next_event is None:
-                reason = TerminationReason.QUEUE_EMPTY
-            elif next_event.time > horizon:
-                reason = TerminationReason.HORIZON_REACHED
-            elif processed >= budget:
-                reason = TerminationReason.EVENT_LIMIT_REACHED
-            else:
-                self.step()
-                processed += 1
-                continue
-            break
+        with traced_operation(
+            "simulator.kernel.run",
+            correlation_id=self._world.correlation_id,
+            attributes={"horizon": horizon, "max_events": budget},
+        ):
+            try:
+                while True:
+                    next_event = self._world.queue.peek()
+                    if next_event is None:
+                        reason = TerminationReason.QUEUE_EMPTY
+                    elif next_event.time > horizon:
+                        reason = TerminationReason.HORIZON_REACHED
+                    elif processed >= budget:
+                        reason = TerminationReason.EVENT_LIMIT_REACHED
+                    else:
+                        self.step()
+                        processed += 1
+                        continue
+                    break
+            except Exception:
+                record_simulation_run(
+                    correlation_id=self._world.correlation_id,
+                    outcome="FAILED",
+                    duration_ms=(time.perf_counter() - started) * 1000.0,
+                    processed=processed,
+                    error_code="SIMULATOR_RUN_FAILED",
+                )
+                raise
         self._last_termination = reason
+        record_simulation_run(
+            correlation_id=self._world.correlation_id,
+            outcome="COMPLETED",
+            duration_ms=(time.perf_counter() - started) * 1000.0,
+            processed=processed,
+            termination=reason.value,
+        )
         return RunResult(
             termination=reason,
             processed=processed,
@@ -293,3 +321,38 @@ class Kernel:
             outcome=outcome,
             error=error,
         )
+
+    def export_runtime_state(
+        self,
+    ) -> tuple[
+        RunStatus,
+        TerminationReason | None,
+        int,
+        tuple[ExecutionRecord, ...],
+        dict[str, PayloadValue],
+    ]:
+        """Return kernel execution status, history, and local state."""
+        return (
+            self._status,
+            self._last_termination,
+            self._processed,
+            tuple(self._records),
+            dict(self._world.state),
+        )
+
+    def restore_runtime_state(
+        self,
+        *,
+        status: RunStatus,
+        last_termination: TerminationReason | None,
+        processed: int,
+        records: Sequence[ExecutionRecord],
+        world_state: Mapping[str, PayloadValue],
+    ) -> None:
+        """Restore kernel execution metadata cleanly during snapshot/fork rebuilds."""
+        self._status = status
+        self._last_termination = last_termination
+        self._processed = processed
+        self._records = list(records)
+        self._world.state.clear()
+        self._world.state.update(world_state)

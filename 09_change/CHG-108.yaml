@@ -1,0 +1,54 @@
+CHG-108:
+  title: Grant Scheduler an exact Twin scheduling snapshot read capability
+  trigger: WP-SCH-002 must consume the current Twin scheduling snapshot through its authenticated query boundary; the existing CHG-100 capability is registered only for cap-ai-intelligence.
+  reason: Permit the Scheduler producer to read one fresh world-scoped scheduling snapshot using a dedicated resource-scoped service identity while preserving Twin read-only access and preventing reuse of AI or Automation credentials.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın
+  application_control_item: WP-SCH-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 continuation dated 2026-12-21. Repository development approvals remain zero under CHG-018.
+  conditions:
+    - The trusted issuer is exactly http://keycloak:8080/realms/cap-platform and is checked against canonical Keycloak configuration.
+    - The dedicated client is exactly cap-scheduler-candidate-reader and uses client_credentials.
+    - The resource audience is exactly digital-twin-service and the only capability is twin:scheduling-snapshot:read.
+    - The only allowed operation is the existing read-only TwinQueryAPI.get_scheduling_snapshot_v1 query; no Twin or Core mutation is granted.
+    - Twin verifies exact issuer, audience, authorized client, exact scope, token expiry, requested world, current freshness and snapshot provenance.
+    - The client credential is available only to the trusted Scheduler runtime that performs snapshot-based candidate preparation.
+    - The capability grants no scheduler activation, dispatch, approval, Core query, Oracle access or unrelated read permission.
+    - Missing, stale, wrong-world, incomplete or unavailable snapshot facts remain unavailable and fail closed.
+  scope:
+    - Register the exact read scope for cap-scheduler-candidate-reader using the already canonical digital-twin-service audience and twin:scheduling-snapshot:read capability.
+    - Reconcile the exact Keycloak client and inject its generated credential only into the Scheduler runtime.
+    - Implement the Scheduler HTTP client for the existing versioned Twin SchedulingSnapshot boundary with strict world and freshness validation.
+    - Add the Scheduler client to the Twin route's exact verified-client allowlist without changing the AI client's existing grant.
+  invariants_preserved:
+    - Core remains manufacturing-state authority; Twin remains a rebuildable read-only projection; Scheduler produces candidates and cannot activate them.
+    - AI and Automation credentials are not reused or broadened.
+    - Candidate snapshots preserve exact source revision and freshness; run/branch correspondence must come from canonical producer facts and is never inferred by this grant.
+    - No eligibility, validation, approval or active-schedule fact is fabricated.
+  affected_requirements: [FR-SEC-002, FR-SCH-007, FR-TWIN-008]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-SCH, ARCH-TWIN-API]
+  affected_contracts:
+    - id: core.scheduling-snapshot.v1
+      compatibility: REUSED
+      consumers_reviewed: [WP-SCH-002]
+  affected_work_packages: [WP-SCH-002, WP-SEC-002, WP-TWIN-003]
+  affected_dependencies: [DEP-030, DEP-083, DEP-096]
+  evidence_staleness:
+    question_answered: true
+    stale: [The Scheduler package has no authenticated Twin HTTP consumer and the existing exact read scope is not granted to a Scheduler identity.]
+    unaffected: [The existing snapshot schema and AI-only CHG-100 grant; Core authority and all approval and execution grants.]
+    rerun_required: [Exact service-client catalog and Keycloak readback; positive authenticated Scheduler snapshot read; wrong issuer, audience, client, scope, expiry and world denial; stale/incomplete snapshot denial; current-head CI and projectctl validation.]
+    limitation: This authorization and consumer implementation do not prove candidate generation, run/branch correspondence, Validator acceptance, schedule activation or WP DONE.
+  security_authority_impact: Adds one exact read-only Twin capability to one dedicated Scheduler client. No mutation or approval authority is introduced.
+  rollout: Merge the contract and Scheduler client, then merge IAM registration and the Twin allowlist in their scoped PRs. Enable only after current-head CI and a real authenticated producer test.
+  rollback: Remove only the client optional scope and Scheduler secret; retain the existing AI grant and fail-closed Twin verifier.
+  required_rerun: [Exact Keycloak/catalog readback, Scheduler HTTP consumer tests, Twin authenticated negative tests, live current snapshot query, projectctl validation and CI.]
+  documentation_updates: [09_change/CHG-108.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

@@ -1,0 +1,39 @@
+{
+  "contract_id": "core.facility-state-query.v1",
+  "name": "Core authenticated facility-state snapshot query",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "Digital Twin"
+  ],
+  "purpose": "Read the additive Core facility-state snapshot through an authenticated, world-scoped, read-only internal query.",
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/facility-state-query-request.v1.schema.json",
+    "sha256": "ed8a0fd2973e37a92e0c1d7e4ca94952eebc8109d334d1b8c36e2f086a79b063"
+  },
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot.v1.schema.json",
+    "sha256": "c0a1baa086220b0e4e959a41af4d71f530326157a349bc39cf1226646ea27e0c"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/facility-state-snapshot.complete.json",
+      "sha256": "051ffb7e557e6bcc0884183a1bfa4ee9774f39d5c7f362d1454e151964026176"
+    }
+  ],
+  "authority_level": "Core domain read; no command, approval or execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Authenticated internal manufacturing metadata; no credentials or hidden Simulator Oracle state",
+  "semantics": {
+    "http_operation": "GET /internal/v1/facility-state-snapshots/{world_id}; operationId getCoreFacilityStateSnapshotV1; operation version 1.",
+    "trusted_context": "Service identity, core:facility-state:read, delegated actor when applicable, correlation, causation and trace identity are supplied by verified middleware; arbitrary identity or permission headers are ignored.",
+    "query_binding": "The request schema selects world, run, branch and explicit CURRENT/AS_OF semantics. The response is core.facility-state-snapshot.v1.",
+    "authorization": "Read-only query; no manufacturing state mutation or physical execution authority."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

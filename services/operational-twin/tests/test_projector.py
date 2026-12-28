@@ -137,6 +137,48 @@ def test_duplicate_is_idempotent() -> None:
     assert len(projector.state.entities) == 1
 
 
+def test_release_clears_only_the_matching_hold_dimension() -> None:
+    projector = Projector(ProjectionState("PRIMARY"))
+    projector.apply(event("E-1", 1))
+    current = projector.state.entities[("Lot", "LOT-1")]
+    current.update(lifecycle_state="IN_PRODUCTION", execution_state="PROCESSING")
+
+    release = ProjectionEvent(
+        "E-2",
+        "production.material-hold-released",
+        "PRIMARY",
+        "Lot",
+        "LOT-1",
+        2,
+        {"event_type": "production.material-hold-released", "hold_id": "H-1"},
+    )
+    projector.apply(release)
+    assert projector.apply(release).outcome == "DUPLICATE"
+    projection = projector.state.entities[("Lot", "LOT-1")]
+    assert projection["hold_id"] is None
+    assert projection["hold_reason"] is None
+    assert projection["lifecycle_state"] == "IN_PRODUCTION"
+    assert projection["execution_state"] == "PROCESSING"
+
+
+def test_release_for_a_different_hold_fails_closed() -> None:
+    projector = Projector(ProjectionState("PRIMARY"))
+    projector.apply(event("E-1", 1))
+    wrong_hold_release = ProjectionEvent(
+        "E-2",
+        "production.material-hold-released",
+        "PRIMARY",
+        "Lot",
+        "LOT-1",
+        2,
+        {"event_type": "production.material-hold-released", "hold_id": "H-OTHER"},
+    )
+    with pytest.raises(ProjectionGap, match="does not match projected hold"):
+        projector.apply(wrong_hold_release)
+    assert projector.state.status == "STALE"
+    assert projector.state.entities[("Lot", "LOT-1")]["hold_id"] == "H-1"
+
+
 def test_old_and_gap_events_fail_closed_and_gap_marks_stale() -> None:
     projector = Projector(ProjectionState("PRIMARY"))
     projector.apply(event("E-1", 1))
@@ -190,6 +232,109 @@ def test_unknown_epistemic_class_fails_before_projection_effect() -> None:
             )
         )
     assert projector.query("Lot", "LOT-1") is None
+
+
+def schedule_event(
+    event_id: str, *, invalidated: bool = False, **changes
+) -> ProjectionEvent:
+    activated = {
+        "event_type": "planning.schedule-activated",
+        "schema_version": 1,
+        "aggregate_type": "Schedule",
+        "aggregate_id": "SCHEDULE-1",
+        "aggregate_version": 1,
+        "world_id": "PRIMARY",
+        "activation_id": "ACTIVATION-1",
+        "proposal_id": "PROPOSAL-1",
+        "schedule_id": "SCHEDULE-1",
+        "schedule_revision": "schedule-r1",
+        "run_id": "run-1",
+        "branch_id": "PRIMARY",
+        "source_revision": "source-r1",
+        "source_digest": "sha256:" + "a" * 64,
+        "validator_evidence_id": "validation-1",
+        "validator_evidence_digest": "sha256:" + "b" * 64,
+        "approval_id": "approval-1",
+        "approver_id": "human-1",
+        "policy_revision": "policy-r1",
+    }
+    if invalidated:
+        activated = {
+            "event_type": "planning.schedule-invalidated",
+            "schema_version": 1,
+            "aggregate_type": "Schedule",
+            "aggregate_id": "SCHEDULE-1",
+            "aggregate_version": 2,
+            "world_id": "PRIMARY",
+            "activation_id": "ACTIVATION-1",
+            "schedule_id": "SCHEDULE-1",
+            "schedule_revision": "schedule-r1",
+            "activated_source_revision": "source-r1",
+            "current_source_revision": "source-r2",
+            "reason": "SOURCE_REVISION_CHANGED",
+        }
+    activated.update(changes)
+    return ProjectionEvent(
+        event_id,
+        activated["event_type"],
+        "PRIMARY",
+        "Schedule",
+        activated["aggregate_id"],
+        activated["aggregate_version"],
+        activated,
+        "PRIMARY",
+    )
+
+
+def test_schedule_activation_and_invalidation_project_bound_current_status():
+    projector = Projector(ProjectionState("PRIMARY"))
+
+    accepted = projector.apply(schedule_event("E-SCHEDULE-1"))
+    active = projector.query("Schedule", "SCHEDULE-1")
+    assert accepted.outcome == "PROCESSED"
+    assert active is not None
+    assert active["schedule_status"] == "ACTIVE"
+    assert active["run_id"] == "run-1"
+    assert active["schedule_branch_id"] == "PRIMARY"
+    assert active["approval_id"] == "approval-1"
+    assert active["epistemic_class"] == "ACTUAL"
+
+    projector.apply(schedule_event("E-SCHEDULE-2", invalidated=True))
+    invalidated = projector.query("Schedule", "SCHEDULE-1")
+    assert invalidated is not None
+    assert invalidated["schedule_status"] == "INVALIDATED"
+    assert invalidated["current_source_revision"] == "source-r2"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"world_id": "OTHER"},
+        {"schedule_revision": "   "},
+        {"source_digest": "not-a-digest"},
+        {"unexpected": "authority"},
+    ),
+)
+def test_schedule_projection_rejects_unbound_or_malformed_activation(changes):
+    projector = Projector(ProjectionState("PRIMARY"))
+
+    with pytest.raises(ValueError, match="schedule payload"):
+        projector.apply(schedule_event("E-SCHEDULE-1", **changes))
+    assert projector.query("Schedule", "SCHEDULE-1") is None
+
+
+def test_schedule_invalidation_must_match_the_projected_activation_source():
+    projector = Projector(ProjectionState("PRIMARY"))
+    projector.apply(schedule_event("E-SCHEDULE-1"))
+
+    with pytest.raises(ValueError, match="active fact binding mismatch"):
+        projector.apply(
+            schedule_event(
+                "E-SCHEDULE-2",
+                invalidated=True,
+                activated_source_revision="unrelated-source",
+            )
+        )
 
 
 def test_world_and_branch_are_admitted_explicitly() -> None:

@@ -147,6 +147,7 @@ class GenealogyQueries:
                         "rework_segment",
                         "rework_route_visit",
                         "rework_execution",
+                        "rework_command",
                         "lineage_history",
                         "lineage_event",
                         "lineage_lot",

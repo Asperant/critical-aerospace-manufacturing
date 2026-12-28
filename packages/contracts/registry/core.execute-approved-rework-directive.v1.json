@@ -1,0 +1,37 @@
+{
+  "contract_id": "core.execute-approved-rework-directive.v1",
+  "name": "Core ExecuteApprovedReworkDirective command",
+  "contract_type": "COMMAND",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": [
+    "Automation"
+  ],
+  "purpose": "Accept an exactly bound, HITL-approved rework directive with durable Core idempotency and append-only command genealogy.",
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/execute-approved-rework-directive.v1.schema.json",
+    "sha256": "e74080166fa690f9605afd0ff6d5acb8cdc916d3bffa54274777d73b1b1ce697"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/execute-approved-rework-directive.synthetic.json",
+      "sha256": "ce22293b62c709a16f0392d8c31e3ed3798c10dae2627ed7d2e769217a62a8d5"
+    }
+  ],
+  "authority_level": "Core accepts one approved rework command with append-only command genealogy; Automation coordinates execution and verifies effects; no physical process fact is asserted.",
+  "sync_semantics": "SYNC",
+  "security_classification": "Protected manufacturing command metadata; no credentials or Oracle labels",
+  "semantics": {
+    "action": "ExecuteApprovedReworkDirective.v1",
+    "approval": "HITL verification and consumption are independent external facts and are never Core execution proof",
+    "binding": "Exact approval snapshot, actor/service, WorldID, target, revision, directive, route visit, operation, policy, expiry and idempotency are checked",
+    "execution": "Core command outcome and genealogy fact commit in one Core transaction; physical process execution is not fabricated",
+    "integration": "HITL producer contract is pinned to Campaign 02 PR #377 head 792264f388b5c6b7758337c9dbfecf13ae42278b until merged",
+    "fixture": "SYNTHETIC TEST envelope only; the request has no real HITL approval and cannot be accepted by the trusted verifier."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

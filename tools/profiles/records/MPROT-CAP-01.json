@@ -1,0 +1,38 @@
+{
+  "schema": "cap.measurement-protocol/v1",
+  "id": "MPROT-CAP-01",
+  "status": "CANONICAL",
+  "canonical_ref": "docs/01 Item 82 \u2014 Measurement Context and Measurement Rules",
+  "context_binding": [
+    "ReleaseManifest",
+    "EnvironmentManifest",
+    "HardwareProfile",
+    "ResourceProfile",
+    "WorkloadProfile",
+    "BenchmarkDefinition"
+  ],
+  "clock": {
+    "wall_clock": "monotonic elapsed time",
+    "simulation_time": "Simulation time is recorded separately and never reported as wall-clock latency."
+  },
+  "exclusions": [
+    "Human think/approval time is separated from system-processing time and excluded from system latency.",
+    "Simulation time is excluded from wall-clock measurements."
+  ],
+  "sampling": {
+    "formal_latency_min_observations": 100,
+    "warmup": "Warm-up samples declared by the BenchmarkDefinition are discarded before measurement and reported as a count.",
+    "single_fastest_run": "PROHIBITED"
+  },
+  "reporting": {
+    "percentiles": [
+      50,
+      95,
+      99
+    ],
+    "percentile_method": "nearest-rank",
+    "distribution": "Latency results are reported as distributions (count, p50, p95, p99 where appropriate) from all measured samples, never a selected best run."
+  },
+  "hardware_binding": "A hardware-dependent final result names a HardwareProfile: an accepted cap.hardware-profile/v1 record, or a profile recorded with the run where 03 says '(recorded)'. A result without one is not final evidence (NFR-GOV-005).",
+  "workload_binding": "A load-dependent final result names a canonical WorkloadProfile (WP-*/SP-*) or the BenchmarkDefinition's equivalent workload definition with its recorded counts (NFR-GOV-006)."
+}

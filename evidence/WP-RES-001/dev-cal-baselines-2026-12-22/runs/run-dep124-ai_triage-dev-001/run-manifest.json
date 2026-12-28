@@ -1,0 +1,75 @@
+{
+  "code_revision": "2f6a7e5e336d9af51314514a071d98881239991a",
+  "completed_at": "2026-12-22T17:41:24.777564+00:00",
+  "dataset_version": "ai-triage-v1",
+  "environment_manifest_id": "env-eval-host-linux-x86_64",
+  "environment_manifest_sha256": "6507056e482f459fec5bd9d35eb574d5985896a6e0167f7e4954868b20dd5be8",
+  "error": null,
+  "executor_id": "ai-triage-baseline",
+  "experiment_definition_id": "exp-dep124-ai_triage-dev-v1",
+  "experiment_definition_sha256": "0505c488dca7c587ccd563ce625fff97ae4727a69b94a5459eff3aa542cbfd84",
+  "experiment_definition_version": "1.0.0",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513882624,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "7c8fe301427d10ad476ab2604ad10f054f830903919e195cc32a8fbe116282ff",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "lane": "baseline-ai_triage",
+  "manifest_sha256": "6e6d10ea4427e92a2dfff013f2f29232c9f894f04a371c9d03b6668b594862b3",
+  "outputs": {
+    "api_spend_usd": 0.0,
+    "artifact_files": [
+      "baseline-metrics.json"
+    ],
+    "baseline_category": "BASELINE",
+    "baseline_definition_id": "AI-TRIAGE-B1",
+    "baseline_definition_version": "deterministic-triage-v1",
+    "comparator_class": "Non-LLM Deterministic Comparator",
+    "dry_run": false,
+    "evidence_refs": [
+      {
+        "bytes": 345,
+        "path": "baseline-metrics.json",
+        "sha256": "f565c1e8e3634955f590d28093f311347e154eb8380e76e4f238ab8d1e8cdf47"
+      }
+    ],
+    "metric_results": {
+      "abstain_rate": 0.25,
+      "anomaly_recall": 1.0,
+      "case_count": 8,
+      "classification_accuracy": 1.0
+    },
+    "metrics_sha256": "f565c1e8e3634955f590d28093f311347e154eb8380e76e4f238ab8d1e8cdf47",
+    "seeds_executed": [
+      7,
+      19
+    ],
+    "tokens_used": 0
+  },
+  "partition": "DEVELOPMENT",
+  "protocol_freeze_id": "protocol-dep124-ai_triage-dev-v1",
+  "protocol_freeze_version": "1.0.0",
+  "protocol_sha256": "986c099162bef2421ae38d6af598e5734695e39c6d847a93f7e62803fed77f79",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "release_manifest_sha256": "06bbf5e35d74e92cbf541adae7f44ba9aa23380f26afe548c0a52d0e100658ac",
+  "run_id": "run-dep124-ai_triage-dev-001",
+  "scenario_version": "synthetic-triage-cases@1.0.0",
+  "schema": "cap.run-manifest/v1",
+  "seed_set_id": "dep124-dev-seeds-v1",
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "split_manifest_id": "split-dep124-ai_triage-v1",
+  "started_at": "2026-12-22T17:41:24.687090+00:00",
+  "status": "SUCCEEDED",
+  "working_tree_clean": false
+}

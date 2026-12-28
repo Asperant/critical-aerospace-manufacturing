@@ -251,6 +251,22 @@ class MergedBindingWaitTests(unittest.TestCase):
             config["bindings"] = rows
             self.assertIsNone(self.proof())
 
+    def test_shared_scope_document_drift_uses_bound_scope_projections(self):
+        config = self.policy["merged_external_bindings"]
+        binding = config["bindings"][0]
+        shared_path = "docs/04_Work_Breakdown_Structure.md"
+        for wp in (self.producer, self.wp):
+            self.policy["contexts"][wp]["source_manifest"] = {shared_path: "9" * 64}
+        binding["provenance"] = {shared_path: "1" * 64}
+
+        auto.validate_merged_bindings(config, self.policy)
+
+        # A changed producer or consumer scope still invalidates the mapping;
+        # only unrelated edits in the shared source document are tolerated.
+        self.policy["scope_projections"][self.producer] = "8" * 64
+        with self.assertRaisesRegex(ValueError, "MERGED_BINDING_PROVENANCE_INVALID"):
+            auto.validate_merged_bindings(config, self.policy)
+
     def test_changed_scope_registry_or_missing_artifact_denied(self):
         self.scope.side_effect = t.Denied("DEFERRED_CANONICAL_SCOPE_CHANGED")
         self.assertIsNone(self.proof())

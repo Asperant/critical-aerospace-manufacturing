@@ -1,0 +1,39 @@
+{
+  "contract_id": "core.simulator-identity-snapshot.v1",
+  "name": "Core Simulator identity snapshot",
+  "contract_type": "QUERY",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "manufacturing-core",
+  "declared_consumers": ["Simulator", "ML"],
+  "purpose": "Read one Core production order's ProductFamily, route/visits, lots, serialized components and required equipment for provenance-bound synthetic-history preparation.",
+  "input_schema": {
+    "path": "services/manufacturing-core/contracts/v1/simulator-identity-snapshot-request.v1.schema.json",
+    "sha256": "60a41ed95bc97e28c7247299a0c0598c52201a89b2031f57327ec57a8df601c2"
+  },
+  "output_schema": {
+    "path": "services/manufacturing-core/contracts/v1/simulator-identity-snapshot.v1.schema.json",
+    "sha256": "4266e3157b39ef1e4c335dbc67dd1e1e0f0d014fa51cf1226b62ec4e3288651b"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-core/contracts/v1/simulator-identity-snapshot.contract-test.json",
+      "sha256": "d4a7faa01ea11ba4765d435ff63563d703751cfe01eb2af621ecdc76a5eadb94"
+    }
+  ],
+  "authority_level": "Core domain read; no command, approval or execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal manufacturing identities and revisions; no credentials or Oracle labels",
+  "semantics": {
+    "revision": "Per-entity opaque revisions are returned unchanged. core_snapshot_digest is a reproducible content digest, not a database revision, freshness proof, signature or authority token.",
+    "ordering": "Lots, components and equipment are ordered by identity; route visits preserve semantic traversal order.",
+    "product_family": "The exact ProductFamily identity/revision is returned only when production_order.product_family_id references a Core record; absent values remain null.",
+    "context": "world_id, simulation_run_id and branch_id are required and echoed exactly as correlation context. Echoing them does not establish cross-service correspondence or authorize a Simulator run.",
+    "errors": "ORDER_NOT_FOUND, MISSING_ROUTE, MISSING_EQUIPMENT and MISSING_PRODUCT_FAMILY; invalid structure raises a validation error.",
+    "world": "No Core mutation, Simulator authority, freshness guarantee or cross-world inference."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

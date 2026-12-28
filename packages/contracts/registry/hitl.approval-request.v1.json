@@ -1,0 +1,40 @@
+{
+  "contract_id": "hitl.approval-request.v1",
+  "name": "Immutable approval request",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Asr\u0131n D\u00fcndar",
+  "canonical_producer": "hitl-approval-service",
+  "declared_consumers": [
+    "Automation service",
+    "Approval Center BFF"
+  ],
+  "purpose": "Immutable approval request",
+  "input_schema": {
+    "path": "packages/approval-audit/contracts/v1/approval-request-create.v1.schema.json",
+    "sha256": "ddd526f35d8ffc55aee263dea2bfd16e5c94a791d143a5a7a5c481a70ba41d9f"
+  },
+  "output_schema": {
+    "path": "packages/approval-audit/contracts/v1/approval-request.v1.schema.json",
+    "sha256": "b20fff8ba6b2c1c5b90017727869a9f7418a6006a90187d2c5e71691382787e8"
+  },
+  "fixtures": [
+    {
+      "path": "packages/approval-audit/contracts/v1/approval-request.synthetic.json",
+      "sha256": "cb9750ab5fe34fa85de406025e5e7bc74fa9eb6aa774efa621c39b68ad969360"
+    }
+  ],
+  "authority_level": "Automation request only; no approval or execution authority",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal operational proposal, target and policy metadata; no credentials or Oracle state",
+  "semantics": {
+    "binding": "Exact proposal/action/target revisions and world/run/branch/policy binding are immutable.",
+    "identity": "Requester identity is derived from verified Automation authentication and approved delegation, never caller fields.",
+    "idempotency": "Same requester key and digest returns the original request; reuse with different content conflicts.",
+    "limits": "A pending request is not a decision and does not authorize command execution."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

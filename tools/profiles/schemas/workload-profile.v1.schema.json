@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.workload-profile/v1",
+  "title": "Canonical workload profile (01 Item 82: Canonical Operational Workload Profiles / Scheduler Profiles)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "status", "kind", "canonical_ref", "composition", "purpose", "run_verification", "scope_note"],
+  "properties": {
+    "schema": {"const": "cap.workload-profile/v1"},
+    "id": {"type": "string", "pattern": "^(WP|SP)-[A-Z0-9-]+$"},
+    "status": {"enum": ["CANONICAL", "RETIRED"]},
+    "kind": {"enum": ["OPERATIONAL", "SCHEDULER"]},
+    "canonical_ref": {"type": "string", "minLength": 1},
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {"type": "integer", "minimum": 1},
+        "active_lots": {"type": "integer", "minimum": 1},
+        "eligible_lots_max": {"type": "integer", "minimum": 1},
+        "relevant_tools_max": {"type": "integer", "minimum": 1},
+        "approximate": {"const": true}
+      },
+      "required": ["approximate"]
+    },
+    "purpose": {"type": "string", "minLength": 1},
+    "run_verification": {"type": "string", "minLength": 1},
+    "scope_note": {"type": "string", "minLength": 1}
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "OPERATIONAL"}}},
+     "then": {"properties": {"id": {"pattern": "^WP-"}, "composition": {"required": ["tools", "active_lots"]}}}},
+    {"if": {"properties": {"kind": {"const": "SCHEDULER"}}},
+     "then": {"properties": {"id": {"pattern": "^SP-"}, "composition": {"required": ["eligible_lots_max", "relevant_tools_max"]}}}}
+  ]
+}

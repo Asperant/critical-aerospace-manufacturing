@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import os
 import secrets
 import tempfile
 from dataclasses import replace
@@ -29,6 +30,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from operations_bff.api import create_app
+from operations_bff.bounded_auth import BoundedTestAuth
 from operations_bff.config import CookieSettings, LoginConfig, SessionConfig
 from operations_bff.facility_state import (
     EquipmentState,
@@ -68,8 +70,9 @@ PROVIDER_SECRETS = ("E2E-ACCESS-TOKEN", "E2E-REFRESH-TOKEN", "E2E-ID-TOKEN")
 class ScriptedIdentityProvider:
     """Deterministic stand-in for the provider port; checks PKCE and nonce."""
 
-    def __init__(self, origin: str) -> None:
+    def __init__(self, origin: str, test_auth: BoundedTestAuth) -> None:
         self._origin = origin
+        self._test_auth = test_auth
         self._requests: dict[str, AuthorizationRequest] = {}
         self._codes: dict[str, AuthorizationRequest] = {}
 
@@ -101,6 +104,7 @@ class ScriptedIdentityProvider:
             or nonce != request.nonce
         ):
             raise IdentityProviderError
+        self._test_auth.record_use()
         return IDENTITY
 
 
@@ -168,8 +172,43 @@ class FacilityFixtureReader:
                 for item in facility["lots"]
             ),
         )
+        self._initial = self._base
         self.down = False
         self.freshness: str | None = None
+        self._advance_count = 0
+
+    def reset(self) -> None:
+        self._base = self._initial
+        self.down = False
+        self.freshness = None
+        self._advance_count = 0
+
+    def mark_current(self) -> str:
+        """Advance the test-only Twin lot state and return its source as-of time."""
+        self._advance_count += 1
+        target = self._base.lots[0] if self._base.lots else None
+        lots = tuple(
+            replace(
+                lot,
+                revision=f"{lot.revision}-current-{self._advance_count}",
+                execution_state="WAITING",
+                hold_state="MATERIAL_HOLD-BENCH",
+            )
+            if target is not None and lot.lot_id == target.lot_id
+            else lot
+            for lot in self._base.lots
+        )
+        self._base = replace(
+            self._base,
+            revision=f"fixture-twin-{self._advance_count}",
+            as_of=datetime.now(UTC),
+            lots=lots,
+        )
+        return self._base.as_of.isoformat()
+
+    @property
+    def bench_lot(self) -> LotState | None:
+        return self._base.lots[0] if self._base.lots else None
 
     def read(self, query: FacilityStateQuery) -> FacilityStateSnapshot:
         del query
@@ -256,7 +295,11 @@ def build(origin: str, dist: Path) -> Any:
             rotate_after=timedelta(minutes=15),
         ),
     )
-    provider = ScriptedIdentityProvider(origin)
+    # Bounded test-auth (WP-SEC-006): refused outside LOCAL/CI_EPHEMERAL.
+    test_auth = BoundedTestAuth(
+        os.environ.get("CAP_ENVIRONMENT_CLASS", "LOCAL"), "browser component tests"
+    )
+    provider = ScriptedIdentityProvider(origin, test_auth)
     readers = fixture_readers()
     core, twin = readers["manufacturing-core"], readers["digital-twin-service"]
     facility_reader = FacilityFixtureReader()
@@ -266,6 +309,7 @@ def build(origin: str, dist: Path) -> Any:
         login=LoginService(provider, logins_store, manager, LoginConfig()),
         overview=OverviewService(core, [twin]),
         facility_state=FacilityStateService(facility_reader),
+        test_auth=test_auth,
     )
 
     @app.get("/__fake-idp/authorize", include_in_schema=False)
@@ -305,6 +349,24 @@ def build(origin: str, dist: Path) -> Any:
         else:
             raise HTTPException(status_code=404)
         return {"status": mode}
+
+    @app.post("/__control/twin/mark-current", include_in_schema=False)
+    def twin_mark_current() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+        as_of = facility_reader.mark_current()
+        lot = facility_reader.bench_lot
+        if lot is None:
+            raise HTTPException(status_code=503, detail="Twin fixture has no lot")
+        return {
+            "as_of": as_of,
+            "lot_id": lot.lot_id,
+            "execution_state": lot.execution_state,
+            "hold_state": lot.hold_state,
+        }
+
+    @app.post("/__control/twin/reset", include_in_schema=False)
+    def twin_reset() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+        facility_reader.reset()
+        return {"status": "reset"}
 
     @app.post("/__control/expire-sessions", include_in_schema=False)
     def expire() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]

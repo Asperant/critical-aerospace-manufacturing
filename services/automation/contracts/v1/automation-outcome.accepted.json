@@ -1,0 +1,16 @@
+{
+  "contract_version": "automation.outcome.v1",
+  "state": "ACCEPTED",
+  "terminal": false,
+  "effect_verified": false,
+  "reasons": [],
+  "action_id": "act-1",
+  "world_id": "primary",
+  "command_id": "11111111-1111-4111-8111-111111111111",
+  "idempotency_key": "auto-action-001",
+  "command_digest": "sha256:3f45f04dc1f7fe2bab1ade636a2d1c2e2efb2b1ae5a06c6cb3912fa6ae011df9",
+  "core_outcome": "ACCEPTED",
+  "core_event_id": null,
+  "twin_status": null,
+  "attempts": 0
+}

@@ -1,0 +1,24 @@
+{
+ "schema": "vision.onnx-parity/v1",
+ "task": "sv-ood",
+ "onnx_sha256": "464a131f6b18a83f024d1748669771d80cd14a2826c339b80d09de4effc09ead",
+ "weights_sha256": "7c8e48f9968d774b097b351067422be550e3e19e58d146d5e01288a49c4a1cb9",
+ "opset": 17,
+ "input_shape": [
+  1,
+  3,
+  64,
+  64
+ ],
+ "onnxruntime": "1.32.0",
+ "cpp_binary_sha256": "645feab5e1164e2948d378eed31cb233574768c51273d883077a8a8e2d0d4aee",
+ "tolerances": {
+  "atol": 0.001,
+  "rtol": 0.001
+ },
+ "images": 50,
+ "max_torch_vs_ort": 1.4901161193847656e-07,
+ "max_ort_vs_cpp": 0.0,
+ "verdict": "PASS",
+ "failures": []
+}

@@ -30,7 +30,7 @@ class JetStreamContext(Protocol):
     """Small subset of NATS JetStreamContext used by the adapter."""
 
     async def publish(
-        self, subject: str, payload: bytes, *, headers: Mapping[str, str]
+        self, subject: str, payload: bytes, *, headers: dict[str, str]
     ) -> Any: ...
 
 

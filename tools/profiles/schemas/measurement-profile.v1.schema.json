@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.measurement-profile/v1",
+  "title": "Accepted measurement context of a benchmark (01 Item 51 §130-139; WP-PLAT-005)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "status", "benchmark", "requirements", "acceptance", "hardware_profile", "environment", "client", "network", "workload", "measurement_rules"],
+  "properties": {
+    "schema": {"const": "cap.measurement-profile/v1"},
+    "id": {"type": "string", "pattern": "^MP-[A-Z0-9-]+$"},
+    "status": {"enum": ["PROPOSED", "ACCEPTED", "RETIRED"]},
+    "benchmark": {"type": "string", "pattern": "^BENCH-[A-Z0-9-]+$"},
+    "requirements": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^NFR-[A-Z]+-[0-9]{3}$"}},
+    "acceptance": {"$ref": "#/$defs/acceptance"},
+    "hardware_profile": {"type": "string", "pattern": "^HP-[A-Z0-9-]+$"},
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "runtime", "binding"],
+      "properties": {
+        "class": {"enum": ["LOCAL", "INTEGRATION", "EVALUATION", "DEMO"]},
+        "runtime": {"type": "string"},
+        "binding": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "location", "pinning"],
+      "properties": {
+        "kind": {"type": "string"},
+        "location": {"type": "string"},
+        "pinning": {"type": "string"}
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "origin", "description"],
+      "properties": {
+        "kind": {"enum": ["LOOPBACK", "LAN", "TAILNET"]},
+        "origin": {"type": "string"},
+        "description": {"type": "string"}
+      }
+    },
+    "workload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "description"],
+      "properties": {
+        "profile": {"enum": ["WP-SMALL", "WP-NORMAL", "WP-STRESS"]},
+        "description": {"type": "string"}
+      }
+    },
+    "measurement_rules": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+  },
+  "$defs": {
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted_by", "role", "accepted_on", "decision"],
+      "properties": {
+        "accepted_by": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "minLength": 1},
+        "accepted_on": {"type": "string", "format": "date"},
+        "decision": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

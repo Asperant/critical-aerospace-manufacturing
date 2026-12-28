@@ -234,9 +234,14 @@ def _validate_trace(
             errors.append(
                 f"trace evidence state is not a supported WP disposition for {requirement}"
             )
+        # The generated trace view permits multiple whitespace-separated run
+        # and evidence IDs per requirement. Match complete tokens so a WP's
+        # exact post-merge run can coexist with other requirement evidence.
+        executed_runs = set((row.get("executed_as") or "").split())
+        evidence_bundles = set((row.get("evidenced_by") or "").split())
         if evidence_state == "CURRENT" and (
-            row.get("executed_as") != post.get("run_id")
-            or row.get("evidenced_by") != post.get("evidence_bundle")
+            post.get("run_id") not in executed_runs
+            or post.get("evidence_bundle") not in evidence_bundles
         ):
             errors.append(
                 f"current trace evidence is not bound to the post-merge run/bundle for {requirement}"

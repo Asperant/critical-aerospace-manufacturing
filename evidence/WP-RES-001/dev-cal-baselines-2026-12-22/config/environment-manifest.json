@@ -1,0 +1,7 @@
+{
+  "content_sha256": "31715f405ce65b5d13ccf91bc949a8717a91a2ac13fd6c190559d550c0039903",
+  "environment": "DEVELOPMENT",
+  "id": "env-eval-host-linux-x86_64",
+  "profile": "isolation-nonowner-eval",
+  "schema": "cap.environment-manifest/v1"
+}

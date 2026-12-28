@@ -5,11 +5,16 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import socket
 import sys
 from pathlib import Path
 from typing import Any, cast
 
 from cap_release.deploy import DeployError, SystemHost, deploy
+from cap_release.environment import (
+    build_environment_manifest,
+    validate_environment_manifest,
+)
 from cap_release.manifest import (
     ManifestError,
     build_manifest,
@@ -22,8 +27,9 @@ from cap_release.migrations import (
     expected_ledger,
     read_state,
 )
-from cap_release.record import validate_record
+from cap_release.record import timestamp, validate_record
 from cap_release.registry import RegistryError, check_registry, load_registry
+from cap_release.rollback import RollbackError, rollback
 
 
 def repo_root() -> Path:
@@ -159,6 +165,57 @@ def cmd_deploy(args: argparse.Namespace) -> int:
         load_registry(root),
         SystemHost(root, profile=args.profile),
         environment_id=args.environment,
+        environment_class=args.environment_class,
+        runtime_profile=args.profile,
+        hardware_profile_id=args.hardware_profile,
+    )
+    print(json.dumps(outcome.record, indent=2, sort_keys=True))
+    return outcome.exit_code
+
+
+def cmd_environment(args: argparse.Namespace) -> int:
+    """What the environment runs now: rebuilt from the live host (01 Item 43 §137)."""
+    root = repo_root()
+    host = SystemHost(root, profile=args.profile)
+    last = host.last_succeeded()
+    if last is None:
+        print(json.dumps({"error": "no SUCCEEDED deployment record on this host"}))
+        return 2
+    record, release = last
+    environment = build_environment_manifest(
+        environment_id=args.environment,
+        environment_class=args.environment_class,
+        runtime_profile=args.profile,
+        host=socket.gethostname(),
+        hardware_profile_id=args.hardware_profile,
+        release=release,
+        registry=load_registry(root),
+        observed=host.observed_services(),
+        unhealthy=host.unhealthy(),
+        generated_at=timestamp(host.now()),
+        deployment_record_id=str(record["record_id"]),
+    )
+    if args.save:
+        host.save_environment(environment)
+    print(json.dumps(environment, indent=2, sort_keys=True))
+    problems = validate_environment_manifest(environment, release)
+    return 0 if not problems else 1
+
+
+def cmd_rollback(args: argparse.Namespace) -> int:
+    """Roll back to a known-good release (WP-CICD-005); --plan only checks, changes nothing."""
+    # The tool may run from a newer checkout than the release it rolls back to: the
+    # host checkout (Compose files, migrations, stack.sh) is the target's own commit.
+    root = Path(args.checkout).resolve() if args.checkout else repo_root()
+    outcome = rollback(
+        load_registry(root),
+        SystemHost(root, profile=args.profile, cgroup_parent=args.cgroup_parent),
+        to=args.to,
+        environment_id=args.environment,
+        environment_class=args.environment_class,
+        plan_only=args.plan,
+        runtime_profile=args.profile,
+        hardware_profile_id=args.hardware_profile,
     )
     print(json.dumps(outcome.record, indent=2, sort_keys=True))
     return outcome.exit_code
@@ -189,7 +246,50 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--manifest", required=True)
     run.add_argument("--environment", default="integration")
     run.add_argument("--profile", default="full")
+    run.add_argument(
+        "--environment-class",
+        default="INTEGRATION",
+        choices=("LOCAL", "CI", "INTEGRATION", "EVALUATION", "DEMO"),
+    )
+    run.add_argument(
+        "--hardware-profile", help="accepted HardwareProfile id of this host"
+    )
+    env = sub.add_parser("environment", help="print the live EnvironmentManifest")
+    env.add_argument("--environment", default="integration")
+    env.add_argument("--profile", default="full")
+    env.add_argument(
+        "--environment-class",
+        default="INTEGRATION",
+        choices=("LOCAL", "CI", "INTEGRATION", "EVALUATION", "DEMO"),
+    )
+    env.add_argument("--hardware-profile")
+    env.add_argument(
+        "--save", action="store_true", help="also store it in the state directory"
+    )
+    env.set_defaults(run=cmd_environment)
     run.set_defaults(run=cmd_deploy)
+    back = sub.add_parser("rollback")
+    back.add_argument("--to", help="a known-good release id; default: the newest one")
+    back.add_argument("--environment", default="integration")
+    back.add_argument("--profile", default="full")
+    back.add_argument(
+        "--environment-class",
+        default="INTEGRATION",
+        choices=("LOCAL", "CI", "INTEGRATION", "EVALUATION", "DEMO"),
+    )
+    back.add_argument(
+        "--hardware-profile", help="accepted HardwareProfile id of this host"
+    )
+    back.add_argument("--plan", action="store_true", help="check only, change nothing")
+    back.add_argument(
+        "--checkout",
+        help="the host checkout at the target release commit (default: this one)",
+    )
+    back.add_argument(
+        "--cgroup-parent",
+        help="run every service of the project in this slice (a HardwareProfile envelope)",
+    )
+    back.set_defaults(run=cmd_rollback)
     args = parser.parse_args(argv)
     try:
         return int(args.run(args))
@@ -200,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
         RegistryError,
         ManifestError,
         DeployError,
+        RollbackError,
     ) as exc:
         print(f"ERROR {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

@@ -16,6 +16,8 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any, TypedDict
 
+from .partition_protocol import calibration_binding, split_protocol_version
+
 M3_TARGET = "defect_present_at_next_inspection"
 
 
@@ -34,6 +36,7 @@ class M3FinalPartitionDenied(M3DataError):
 class M3Partition(StrEnum):
     TRAIN = "TRAIN"
     VALIDATION = "VALIDATION"
+    CAL = "CAL"
     TEST = "TEST"
     FINAL = "FINAL"
 
@@ -368,7 +371,16 @@ class M3SplitManifest:
         }
         if not assignments or any(not key.strip() for key in assignments):
             raise M3DataError("SplitManifest requires non-empty component assignments")
-        if set(profiles) != set(M3Partition):
+        if self.version == "2" and {"TRAIN", "VALIDATION", "CAL", "TEST"} - {
+            p.value for p in assignments.values()
+        }:
+            raise M3DataError(
+                "SplitManifest v2 requires disjoint TRAIN, VALIDATION, CAL, and TEST groups"
+            )
+        expected_profiles = set(M3Partition)
+        if split_protocol_version(self.version) == "1":
+            expected_profiles.remove(M3Partition.CAL)
+        if set(profiles) != expected_profiles:
             raise M3DataError(
                 "SplitManifest requires an explicit prevalence profile per partition"
             )
@@ -947,6 +959,10 @@ class M3Calibrator:
     dataset_version: str
     split_manifest_sha256: str
     prevalence_profile: M3PrevalenceProfile
+    fit_partition: str = "VALIDATION"
+    calibration_protocol_version: str = "legacy-validation-calibration-v1"
+    calibration_partition_sha256: str = ""
+    calibration_group_count: int = 0
 
     @classmethod
     def fit(
@@ -957,7 +973,14 @@ class M3Calibrator:
         version: str,
     ) -> M3Calibrator:
         _nonempty(version, "calibration version")
-        profile = dataset.prevalence_profile(M3Partition.VALIDATION)
+        try:
+            binding = calibration_binding(
+                dataset.split_manifest.version, dataset.split_manifest.assignments
+            )
+        except ValueError as exc:
+            raise M3TrainingError(str(exc)) from exc
+        partition = M3Partition(binding.partition)
+        profile = dataset.prevalence_profile(partition)
         if profile not in {
             M3PrevalenceProfile.REPRESENTATIVE,
             M3PrevalenceProfile.FIXTURE_ONLY,
@@ -971,16 +994,20 @@ class M3Calibrator:
             raise M3TrainingError(
                 "M3 estimator lineage does not match calibration dataset"
             )
-        rows = dataset.labeled_rows(M3Partition.VALIDATION)
+        rows = dataset.labeled_rows(partition)
         if len(rows) < 2 or len({label for _, label in rows}) < 2:
-            raise M3TrainingError("M3 calibration requires both validation classes")
+            raise M3TrainingError(
+                f"M3 calibration requires both {partition.value} classes"
+            )
         validation_times = [
             item.label.observed_at
             for item, _ in rows
             if item.label.observed_at is not None
         ]
         if not validation_times:
-            raise M3TrainingError("M3 calibration requires observed validation labels")
+            raise M3TrainingError(
+                f"M3 calibration requires observed {partition.value} labels"
+            )
         pairs = sorted(
             (estimator.raw_score(item.input), int(label), item.input.sample_id)
             for item, label in rows
@@ -1012,6 +1039,10 @@ class M3Calibrator:
             dataset_version=dataset.dataset_version,
             split_manifest_sha256=dataset.split_manifest.manifest_sha256,
             prevalence_profile=profile,
+            fit_partition=binding.partition,
+            calibration_protocol_version=binding.protocol_version,
+            calibration_partition_sha256=binding.assignment_sha256,
+            calibration_group_count=binding.group_count,
         )
 
     def apply(self, score: float) -> float:
@@ -1261,7 +1292,7 @@ def _identity_sha256(payload: dict[str, Any]) -> str:
 
 
 def _calibrator_dict(calibrator: M3Calibrator) -> dict[str, Any]:
-    return {
+    result = {
         "version": calibrator.version,
         "method": calibrator.coverage_method,
         "validation_sample_count": calibrator.validation_sample_count,
@@ -1278,6 +1309,16 @@ def _calibrator_dict(calibrator: M3Calibrator) -> dict[str, Any]:
             for item in calibrator.bins
         ],
     }
+    if calibrator.calibration_protocol_version == "disjoint-calibration-v2":
+        result.update(
+            {
+                "fit_partition": calibrator.fit_partition,
+                "calibration_protocol_version": calibrator.calibration_protocol_version,
+                "calibration_partition_sha256": calibrator.calibration_partition_sha256,
+                "calibration_group_count": calibrator.calibration_group_count,
+            }
+        )
+    return result
 
 
 def evaluate_m3(
@@ -1509,7 +1550,11 @@ class M3ModelPackage:
         ):
             raise M3TrainingError("M3 ModelPackage evaluation calibrator mismatch")
         artifact = {
-            "schema": "m3-model-artifact/v1",
+            "schema": (
+                "m3-model-artifact/v2"
+                if calibrator.calibration_protocol_version == "disjoint-calibration-v2"
+                else "m3-model-artifact/v1"
+            ),
             "target": M3_TARGET,
             "estimator": _estimator_dict(estimator),
             "calibration": _calibrator_dict(calibrator),
@@ -1551,7 +1596,11 @@ class M3ModelPackage:
 
     def to_json(self) -> str:
         envelope = {
-            "schema": "m3-model-package/v1",
+            "schema": (
+                "m3-model-package/v2"
+                if json.loads(self._artifact_json)["schema"] == "m3-model-artifact/v2"
+                else "m3-model-package/v1"
+            ),
             "model_version": self.model_version,
             "artifact_sha256": self.artifact_sha256,
             "artifact": json.loads(self._artifact_json),
