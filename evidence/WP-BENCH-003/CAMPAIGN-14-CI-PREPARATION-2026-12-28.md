@@ -1,8 +1,11 @@
 # WP-BENCH-003 Campaign-14 CI Preparation
 
-**Record type:** preparation snapshot; not a lane result, sealed evidence, EvidenceID, or acceptance record.  
-**Prepared:** 2026-12-28  
-**Canonical WP:** WP-BENCH-003  
+**Record type:** preparation snapshot; not a lane result, sealed evidence, EvidenceID, or acceptance record.
+
+**Prepared:** 2026-12-28
+
+**Canonical WP:** WP-BENCH-003
+
 **Requirements:** NFR-REC-007, NFR-REL-001, NFR-REP-004, NFR-SEC-004
 
 ## Attributable CI facts
