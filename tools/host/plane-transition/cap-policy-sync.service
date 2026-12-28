@@ -1,0 +1,11 @@
+[Unit]
+Description=Durable Plane policy freshness check
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/bin/cap-policy-sync
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run /srv/ailab/project /srv/ailab/remote-ssh/staging /etc/cap-plane-queue /var/lib/cap-plane-sync /usr/local/share/cap-plane-transition /usr/local/libexec

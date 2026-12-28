@@ -3,8 +3,10 @@
   "extraPaths": [
     "src",
     "../../packages/contracts/src",
+    "../../packages/scheduler-store/src",
     "../../ci/scripts",
-    "../operational-twin/src"
+    "../operational-twin/src",
+    "../manufacturing-simulator/src"
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard"

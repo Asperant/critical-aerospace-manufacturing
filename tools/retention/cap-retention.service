@@ -1,0 +1,14 @@
+# WP-OBJ-002 / ADR-0015: daily retention run of the platform operator (systemd user unit).
+# %h/.config/cap-platform/retention.env sets CAP_PROJECT_ROOT to an up-to-date main
+# checkout; credentials come from stack.sh env (~/.local/state/cap-platform), never here.
+[Unit]
+Description=CAP platform retention: RC-D artifact expiry, quota usage and headroom (ADR-0015)
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+EnvironmentFile=%h/.config/cap-platform/retention.env
+Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:54318
+ExecStart=/bin/sh -c 'cd "$CAP_PROJECT_ROOT" && exec uv run --no-python-downloads --project ci --locked python tools/retention/scheduled.py'

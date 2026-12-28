@@ -25,6 +25,7 @@ VALID = "VALID"
 INVALID = "INVALID"
 INDEPENDENT = "INDEPENDENT_VALIDATOR"
 SELF_REPORT = "PRODUCER_SELF_REPORT"
+NOT_VERIFIED = "NOT_VERIFIED"
 
 
 class Status(StrEnum):
@@ -359,3 +360,19 @@ class Decision:
             else as_utc(self.checked_at).isoformat(),
             "policy_revision": self.policy_revision,
         }
+
+
+@dataclass(frozen=True)
+class Submission:
+    """``sent`` is true only when this call handed a command to the submitter.
+
+    ``duplicate`` marks a historical, recorded outcome: it grants no permission
+    and nothing was sent.
+    """
+
+    decision: Decision
+    sent: bool
+    duplicate: bool = False
+    outcome: SubmitOutcome | None = None
+    effect_verification: str = NOT_VERIFIED
+    next_step: str | None = None

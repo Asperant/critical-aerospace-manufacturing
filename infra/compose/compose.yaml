@@ -61,15 +61,40 @@ x-demo-profiles: &demo-profiles
   - full
   - e2e
 
+x-vision-profiles: &vision-profiles
+  - vision
+  - ai
+  - platform
+  - full
+  - e2e
+
 x-temporal-sql: &temporal-sql
   SQL_PLUGIN: postgres12
   SQL_HOST: postgres
   SQL_PORT: "5432"
-  SQL_USER: cap
+  SQL_USER: cap_temporal
+
+# WP-SEC-002 / NFR-SEC-008: every container starts without Linux capabilities
+# and cannot gain privileges through setuid binaries. A service that really
+# needs a capability adds exactly that one next to its definition.
+# WP-OBJ-002 (NFR-RES-006): every container's log is bounded (json-file rotation,
+# at most 3 x 10 MB per container); infra/retention/policy.json is the policy.
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
 
 services:
   postgres:
-    image: postgres:18.6-alpine
+    <<: *hardened
+    logging: *bounded-logging
+    user: "70:70"  # the image's postgres account; it owns the data volume
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     profiles: *infra-profiles
     environment:
       POSTGRES_USER: cap
@@ -98,10 +123,62 @@ services:
           memory: 1g
     restart: unless-stopped
 
-  nats:
-    image: nats:2.10.22-alpine
+  # WP-SEC-002 / FR-SEC-002: the only client that holds the PostgreSQL superuser
+  # password. This one-shot job gives Temporal and MLflow their own login role and
+  # databases (handing over what earlier runs created as the superuser), so no
+  # long-running service connects as the superuser.
+  postgres-identities:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "70:70"
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     profiles: *infra-profiles
-    command: ["-js", "-sd", "/data", "-m", "8222"]
+    environment:
+      PGHOST: postgres
+      PGUSER: cap
+      PGDATABASE: cap
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/postgres-identities.env
+        required: false
+    configs:
+      - source: postgres-identities-sql
+        target: /etc/cap/identities.sql
+      - source: postgres-handover-sql
+        target: /etc/cap/handover.sql
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        set -eu;
+        psql -X -q -f /etc/cap/identities.sql;
+        for db in temporal temporal_visibility; do
+        psql -X -q -d "$$db" -v owner=cap_temporal -f /etc/cap/handover.sql;
+        done;
+        psql -X -q -d mlflow -v owner=cap_mlflow -f /etc/cap/handover.sql;
+        echo "postgres service identities current"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    restart: "no"
+
+  nats:
+    <<: *hardened
+    logging: *bounded-logging
+    image: nats:2.10.22-alpine@sha256:73b0ba5fec5518c5f698597c58d2a3350a2b5ccae43e84c308f8d2da1242deca
+    profiles: *infra-profiles
+    # WP-SEC-002 / FR-SEC-002: no anonymous client. Each deployable has its own
+    # user, scoped to the subjects and JetStream API calls it actually makes;
+    # passwords come from nats.env (stack.sh), never from this file.
+    command: ["-c", "/etc/nats/cap.conf"]
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/nats.env
+        required: false  # a missing password stops NATS with a clear error
+    configs:
+      - source: nats-server-conf
+        target: /etc/nats/cap.conf
     volumes:
       - nats-data:/data
     ports:
@@ -119,7 +196,10 @@ services:
     restart: unless-stopped
 
   valkey:
-    image: valkey/valkey:8.0.1-alpine
+    <<: *hardened
+    logging: *bounded-logging
+    user: "999:1000"  # the image's valkey account; nothing is persisted
+    image: valkey/valkey:8.0.1-alpine@sha256:75010b6854cb5ba6a0b1540d1bd3238541a31e3f8018cd31f9e5b92bb3192fa6
     profiles: *infra-profiles
     command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
@@ -136,7 +216,12 @@ services:
     restart: unless-stopped
 
   seaweedfs:
-    image: chrislusf/seaweedfs:3.80
+    <<: *hardened
+    logging: *bounded-logging
+    # Root inside the container, without write or ownership override: it only needs
+    # to read the host-owned 0600 s3.json identity file that is bind-mounted below.
+    cap_add: ["DAC_READ_SEARCH"]
+    image: chrislusf/seaweedfs:3.80@sha256:1055999e08eed1789b0ae45d235126e4495e23d3fb9d6396293fd42539b1ae6a
     profiles: *infra-profiles
     # Every bucket is a SeaweedFS collection that grows 7 volumes on its first
     # write; -volume.max must leave room for all artifact buckets (WP-OBJ-001: three
@@ -175,7 +260,10 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.5
+    <<: *hardened
+    logging: *bounded-logging
+    user: "1000:0"
+    image: quay.io/keycloak/keycloak:26.0.5@sha256:089b5898cb0ba151224c83aef3806538582880029eb5ea71c2afd00b627d4907
     profiles: *infra-profiles
     # --import-realm creates the platform realm from the definition below when it
     # does not exist yet; an existing realm is never overwritten (WP-PLAT-003).
@@ -221,7 +309,10 @@ services:
   # server starts only after it succeeded, and a second job creates the platform
   # namespace. Both jobs are idempotent, so every `up` re-applies them safely.
   temporal-schema:
-    image: temporalio/admin-tools:1.32.1
+    <<: *hardened
+    logging: *bounded-logging
+    user: "1000:1000"
+    image: temporalio/admin-tools:1.32.1@sha256:9ef0dc5b063bf4ffd5c1512de72e0e73e225bd2c7006a18ce69bd592a8862a83
     profiles: *temporal-profiles
     environment: *temporal-sql
     env_file:
@@ -231,17 +322,14 @@ services:
     command:
       - >-
         set -eu;
-        for db in temporal temporal_visibility; do
-        temporal-sql-tool --db "$$db" create-database 2>/dev/null || echo "database $$db exists";
-        done;
         temporal-sql-tool --db temporal setup-schema -v 0.0 2>/dev/null || true;
         temporal-sql-tool --db temporal update-schema -d /etc/temporal/schema/postgresql/v12/temporal/versioned;
         temporal-sql-tool --db temporal_visibility setup-schema -v 0.0 2>/dev/null || true;
         temporal-sql-tool --db temporal_visibility update-schema -d /etc/temporal/schema/postgresql/v12/visibility/versioned;
         echo "temporal schemas current"
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
     deploy:
       resources:
         limits:
@@ -249,13 +337,16 @@ services:
     restart: "no"
 
   temporal:
-    image: temporalio/server:1.32.1
+    <<: *hardened
+    logging: *bounded-logging
+    user: "1000:1000"
+    image: temporalio/server:1.32.1@sha256:acecbab5b0b8ae9cf4012b508866ca97feda3709577bf157b537239f40029049
     profiles: *temporal-profiles
     environment:
       DB: postgres12
       POSTGRES_SEEDS: postgres
       DB_PORT: "5432"
-      POSTGRES_USER: cap
+      POSTGRES_USER: cap_temporal
       BIND_ON_IP: 0.0.0.0
       DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamicconfig.yaml
     env_file:
@@ -289,7 +380,10 @@ services:
   # only while the namespace is registered. A job that exits would make
   # `up --wait` (stack.sh and mfgctl) fail even with status 0, as nothing awaits it.
   temporal-namespace:
-    image: temporalio/admin-tools:1.32.1
+    <<: *hardened
+    logging: *bounded-logging
+    user: "1000:1000"
+    image: temporalio/admin-tools:1.32.1@sha256:9ef0dc5b063bf4ffd5c1512de72e0e73e225bd2c7006a18ce69bd592a8862a83
     profiles: *temporal-profiles
     environment:
       TEMPORAL_ADDRESS: temporal:7233
@@ -298,8 +392,17 @@ services:
     command:
       - >-
         set -eu;
-        temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1 ||
-        temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE";
+        attempt=0; registered=0;
+        while [ "$$attempt" -lt 30 ]; do
+          attempt=$$((attempt + 1));
+          if temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1; then
+            if temporal operator namespace update -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h; then registered=1; break; fi;
+          else
+            temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h >/dev/null 2>&1 || true;
+          fi;
+          sleep 2;
+        done;
+        if [ "$$registered" -ne 1 ]; then echo "Temporal namespace registration failed after 30 attempts" >&2; exit 1; fi;
         echo "namespace $$CAP_TEMPORAL_NAMESPACE registered";
         exec sleep infinity
     healthcheck:
@@ -325,7 +428,9 @@ services:
   # WP-PLAT-003 — Qdrant: rebuildable vector/retrieval projection for RAG (02), never
   # a canonical store. Requests need the per-host API key; health probes do not.
   qdrant:
-    image: qdrant/qdrant:v1.19.2
+    <<: *hardened
+    logging: *bounded-logging
+    image: qdrant/qdrant:v1.19.2@sha256:b7b0444c4c351c970b98e90a6f89c2ee4287c65b44e52b4cb503fa5b2aa927ad
     profiles: *qdrant-profiles
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/qdrant.env
@@ -361,8 +466,11 @@ services:
   # WP-PLAT-003 — MLflow: tracking support, never the model-governance authority (02).
   # Metadata in PostgreSQL, artifacts in SeaweedFS through the server (--serve-artifacts).
   mlflow-init:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:999"
     build: ./mlflow
-    image: cap-platform/mlflow:3.16.1-cap1
+    image: cap-platform/mlflow:3.18.2-cap1
     profiles: *mlflow-profiles
     environment: *mlflow-env
     env_file:
@@ -370,8 +478,6 @@ services:
         required: false
     command: ["python", "/opt/cap/mlflow_init.py"]
     depends_on:
-      postgres:
-        condition: service_healthy
       seaweedfs:
         condition: service_healthy
     deploy:
@@ -381,8 +487,11 @@ services:
     restart: "no"
 
   mlflow:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:999"
     build: ./mlflow
-    image: cap-platform/mlflow:3.16.1-cap1
+    image: cap-platform/mlflow:3.18.2-cap1
     profiles: *mlflow-profiles
     environment:
       <<: *mlflow-env
@@ -392,15 +501,16 @@ services:
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/mlflow.env
         required: false
+    # The tracking schema is brought to the image's MLflow version first (idempotent
+    # alembic upgrade; an existing 3.16 database is migrated in place), then served.
     command:
-      - mlflow
-      - server
-      - --host=0.0.0.0
-      - --port=5000
-      - --workers=2
-      - --serve-artifacts
-      - --artifacts-destination=s3://cap-mlflow-artifacts
-      - --allowed-hosts=localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow,mlflow:*
+      - sh
+      - -c
+      - >-
+        mlflow db upgrade "$$MLFLOW_BACKEND_STORE_URI"
+        && exec mlflow server --host=0.0.0.0 --port=5000 --workers=2 --serve-artifacts
+        --artifacts-destination=s3://cap-mlflow-artifacts
+        --allowed-hosts='localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow,mlflow:*'
     ports:
       - "127.0.0.1:${CAP_MLFLOW_PORT:-25000}:5000"
     healthcheck:
@@ -414,6 +524,8 @@ services:
         condition: service_healthy
       seaweedfs:
         condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
       mlflow-init:
         condition: service_completed_successfully
     deploy:
@@ -423,11 +535,20 @@ services:
     restart: unless-stopped
 
   demo-migrate:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - planning
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-migrate.env
         required: false
@@ -435,6 +556,9 @@ services:
       CAP_MIGRATION_ROLE: cap_migrator
       CAP_CORE_RUNTIME_ROLE: cap_core_runtime
       CAP_TWIN_RUNTIME_ROLE: cap_twin_runtime
+      CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime
+      CAP_AUTOMATION_RUNTIME_ROLE: cap_automation_runtime
+      CAP_AUTOMATION_HISTORY_READER_ROLE: cap_automation_history_reader
     command: ["python", "-m", "cap_demo_runtime.migrate"]
     depends_on:
       postgres:
@@ -447,18 +571,201 @@ services:
     deploy:
       resources:
         limits:
-          memory: 384m
+          memory: 256m
     restart: "no"
 
-  demo-seed:
+  automation-history-api:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - ai
+      - planning
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/automation-history-api.env
+        required: false
+    command: ["python", "-m", "automation.history_api"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      demo-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    restart: unless-stopped
+
+  automation-history-worker:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - planning
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/automation-history-worker.env
+        required: false
+    command: ["python", "-m", "automation.history_worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      demo-migrate:
+        condition: service_completed_successfully
+      temporal:
+        condition: service_healthy
+      # temporal-namespace never exits (it stays up as the namespace readiness
+      # probe), so wait for its health, not for its completion.
+      temporal-namespace:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: unless-stopped
+
+  vision-migrate:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *vision-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/vision-migrate.env
+        required: false
+    command: ["python", "-m", "cap_demo_runtime.vision_migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-vision-migrate.done"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    restart: "no"
+
+  # CHG-107 / WP-AI-006: AgentRun schema creation is isolated to its migration
+  # role; the long-running AI service receives only the table operations it needs.
+  ai-agent-run-migrate:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/ai-intelligence:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/ai-intelligence/Dockerfile
+    profiles: *qdrant-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/ai-agent-run-migrate.env
+        required: false
+    command: ["/bin/sh", "-c", "cap-agent-run-migrate && touch /tmp/cap-ai-agent-run-migrate.done"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-ai-agent-run-migrate.done"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    restart: "no"
+
+  vision-observation-query:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *vision-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/vision-query.env
+        required: false
+    command:
+      - uvicorn
+      - vision_service.observation_query:create_observation_query_app_from_env
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8084"
+    depends_on:
+      vision-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8084/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    restart: unless-stopped
+
+  demo-seed:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-seed.env
         required: false
+    environment:
+      CAP_ENABLE_SYNTHETIC_HISTORY_SEED: ${CAP_ENABLE_SYNTHETIC_HISTORY_SEED:-0}
     command: ["python", "-m", "cap_demo_runtime.seed"]
     depends_on:
       demo-migrate:
@@ -472,14 +779,158 @@ services:
       resources:
         limits:
           memory: 384m
-    restart: "no"
 
-  demo-core:
+  demo-simulator-producer:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
     profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-producer.env
+        required: false
+    command: ["python", "-m", "cap_demo_runtime.simulator_producer"]
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-demo-simulator-producer.ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    restart: unless-stopped
+
+  demo-simulator-api:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-api.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+    command: ["uvicorn", "cap_demo_runtime.simulator_api:create_app_from_environment", "--factory", "--host", "0.0.0.0", "--port", "8085"]
+    ports:
+      - "127.0.0.1:${CAP_SIMULATOR_API_PORT:-28085}:8085"
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks: [default, telemetry]
+    restart: unless-stopped
+
+  ai-intelligence:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/ai-intelligence:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/ai-intelligence/Dockerfile
+    profiles:
+      - ai
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/ai-intelligence.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      CAP_AI_REPOSITORY_ROOT: /app
+      HF_HOME: /app/.cache/huggingface
+      HF_HUB_CACHE: /app/.cache/huggingface/hub
+      HF_HUB_OFFLINE: "${CAP_AI_HF_HUB_OFFLINE:-1}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+    volumes:
+      - type: bind
+        source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-public.pem
+        target: /run/cap/actor-context-public.pem
+        read_only: true
+      - type: bind
+        source: ${CAP_AI_HF_CACHE_DIR:-/tmp/cap-hf-cache}
+        target: /app/.cache/huggingface
+        read_only: true
+    command: ["uvicorn", "ai_intelligence.main:app", "--host", "0.0.0.0", "--port", "8086"]
+    ports:
+      - "127.0.0.1:${CAP_AI_PORT:-28086}:8086"
+    depends_on:
+      ai-agent-run-migrate:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      demo-twin-api:
+        condition: service_healthy
+      demo-simulator-api:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+    networks: [default, telemetry]
+    restart: unless-stopped
+
+  demo-core:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-core.env
         required: false
@@ -507,6 +958,9 @@ services:
     restart: unless-stopped
 
   demo-relay:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -539,6 +993,9 @@ services:
     restart: unless-stopped
 
   demo-twin:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -551,11 +1008,14 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      CAP_CORE_URL: http://demo-core:8081
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["python", "-m", "cap_demo_runtime.twin_worker"]
     depends_on:
       demo-migrate:
         condition: service_completed_successfully
+      demo-simulator-producer:
+        condition: service_healthy
       demo-relay:
         condition: service_healthy
       nats:
@@ -572,7 +1032,53 @@ services:
     networks: [default, telemetry]
     restart: unless-stopped
 
+  demo-twin-api:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-twin-api.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      CAP_CORE_URL: http://demo-core:8081
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+    command: ["uvicorn", "cap_demo_runtime.twin_scheduling_server:create_app", "--factory", "--host", "0.0.0.0", "--port", "8083"]
+    depends_on:
+      demo-migrate:
+        condition: service_completed_successfully
+      demo-core:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8083/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks: [default, telemetry]
+    restart: unless-stopped
+
   demo-bff:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
     image: cap-platform/demo-runtime:0.1.0
     build:
       context: ../..
@@ -589,10 +1095,11 @@ services:
       CAP_CORE_URL: http://demo-core:8081
       OPERATIONS_BFF_OIDC_ISSUER: http://keycloak:8080/realms/cap-platform
       OPERATIONS_BFF_OIDC_BROWSER_ISSUER: ${CAP_DEMO_OIDC_BROWSER_ISSUER:-http://localhost:${CAP_KEYCLOAK_PORT:-28080}/realms/cap-platform}
-      OPERATIONS_BFF_OIDC_BROWSER_ISSUERS: ${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}
+      # WP-SEC-001: the TLS ingress pair comes first; an exposure (Tailscale) appends its own.
+      OPERATIONS_BFF_OIDC_BROWSER_ISSUERS: https://localhost:${CAP_INGRESS_PORT:-29443}/realms/cap-platform ${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}
       OPERATIONS_BFF_OIDC_CLIENT_ID: command-center-web
       OPERATIONS_BFF_OIDC_REDIRECT_URI: http://localhost:${CAP_UI_PORT:-29080}/v1/session/callback
-      OPERATIONS_BFF_OIDC_REDIRECT_URIS: ${CAP_DEMO_OIDC_REDIRECT_URIS:-}
+      OPERATIONS_BFF_OIDC_REDIRECT_URIS: https://localhost:${CAP_INGRESS_PORT:-29443}/v1/session/callback ${CAP_DEMO_OIDC_REDIRECT_URIS:-}
       OPERATIONS_BFF_OIDC_DYNAMIC_REDIRECT: ${CAP_DEMO_OIDC_DYNAMIC_REDIRECT:-1}
       OPERATIONS_BFF_OIDC_ALLOW_INSECURE_HTTP: "1"
       OPERATIONS_BFF_COOKIE_SECURE: "0"
@@ -615,6 +1122,9 @@ services:
     restart: unless-stopped
 
   demo-ui:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "101:101"
     image: cap-platform/command-center-web:0.1.0
     build:
       context: ../..
@@ -636,6 +1146,45 @@ services:
           memory: 128m
     restart: unless-stopped
 
+  # WP-SEC-001 — browser ingress (02: Caddy terminates TLS; NFR-SEC-003). The browser
+  # reaches the UI (and through it the BFF) and the Keycloak login pages only here.
+  # `tls internal` issues the certificate from Caddy's own CA, kept in ingress-data so
+  # it survives restarts; a trusted exposure (Tailscale) brings its own certificate.
+  # Only the platform realm and its static resources are routed: never the master
+  # realm or the Keycloak admin console.
+  ingress:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "100:100"
+    image: cap-platform/ingress:2.11.1
+    build:
+      context: ingress
+      dockerfile: Dockerfile
+    profiles: *demo-profiles
+    configs:
+      - source: ingress-caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - ingress-data:/data
+    ports:
+      - "127.0.0.1:${CAP_INGRESS_PORT:-29443}:8443"
+    depends_on:
+      demo-ui:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      # Plain-HTTP probe on a port that is never published.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    restart: unless-stopped
+
 networks:
   default: {}
   # WP-OBS-001: shared with infra/observability so the services reach the Collector
@@ -651,14 +1200,212 @@ volumes:
   seaweedfs-data:
   keycloak-data:
   qdrant-data:
+  ingress-data:
 
 configs:
+
+  # WP-SEC-001 — the only browser-facing listener is TLS (HTTP/1.1 and HTTP/2).
+  ingress-caddyfile:
+    content: |
+      {
+        admin off
+        auto_https disable_redirects
+        skip_install_trust
+        servers {
+          protocols h1 h2
+        }
+      }
+
+      https://localhost:8443 {
+        tls internal
+        log {
+          output stdout
+          format json
+        }
+        header Strict-Transport-Security "max-age=31536000"
+        @identity path /realms/cap-platform/* /resources/*
+        handle @identity {
+          reverse_proxy keycloak:8080
+        }
+        handle {
+          reverse_proxy demo-ui:8080
+        }
+      }
+
+      http://:8081 {
+        respond /healthz "ok" 200
+      }
+
+
+  # WP-SEC-002: NATS server with per-service users (see the nats service).
+  nats-server-conf:
+    content: |
+      listen: "0.0.0.0:4222"
+      http: "0.0.0.0:8222"
+      # WP-OBJ-002 (NFR-RES-006): JetStream storage is bounded at the server. Streams
+      # keep no age limit (a published fact never expires, 01 Item 72); when the store
+      # is full a publish is refused, never silently discarded.
+      jetstream {
+        store_dir: "/data"
+        max_file_store: 1G
+        max_memory_store: 64M
+      }
+      authorization {
+        users = [
+          # Outbox relay: publishes Core events and provisions their stream.
+          { user: "cap-relay", password: $$CAP_NATS_RELAY_PASSWORD,
+            permissions: {
+              publish: { allow: ["cap.core.events", "$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.STREAM.CREATE.CAP_EVENTS"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          # Twin worker: reads the stream only through its durable consumer.
+          { user: "cap-twin", password: $$CAP_NATS_TWIN_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.CREATE.CAP_EVENTS.twin-primary.>", "$$JS.API.CONSUMER.DURABLE.CREATE.CAP_EVENTS.twin-primary", "$$JS.API.CONSUMER.MSG.NEXT.CAP_EVENTS.twin-primary", "$$JS.ACK.CAP_EVENTS.twin-primary.>"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          # BFF health and the host's read-only tooling: stream and consumer state.
+          { user: "cap-bff", password: $$CAP_NATS_BFF_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+          { user: "cap-monitor", password: $$CAP_NATS_MONITOR_PASSWORD,
+            permissions: {
+              publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
+              subscribe: { allow: ["_INBOX.>"] } } }
+        ]
+      }
+  # WP-SEC-002: PostgreSQL service roles (run by postgres-identities).
+  postgres-identities-sql:
+    content: |
+      -- WP-SEC-002 / FR-SEC-002: provision dedicated PostgreSQL login identities.
+      -- Temporal and MLflow own only their databases; app roles receive schema/table
+      -- grants from their one-shot service migrations. Run by postgres-identities,
+      -- the only holder of the superuser password besides the server itself.
+      -- Idempotent: existing roles get their current password, existing databases
+      -- their owner. Passwords come from the environment, never from this file.
+      \set ON_ERROR_STOP on
+      \getenv temporal_pw CAP_TEMPORAL_DB_PASSWORD
+      \getenv mlflow_pw CAP_MLFLOW_DB_PASSWORD
+      \getenv migration_pw CAP_MIGRATION_PASSWORD
+      \getenv vision_runtime_pw CAP_VISION_RUNTIME_PASSWORD
+      \getenv vision_reader_pw CAP_VISION_READER_PASSWORD
+      \getenv automation_runtime_pw CAP_AUTOMATION_RUNTIME_PASSWORD
+      \getenv automation_history_reader_pw CAP_AUTOMATION_HISTORY_READER_PASSWORD
+      \getenv rag_migration_pw CAP_RAG_MIGRATION_PASSWORD
+      \getenv rag_runtime_pw CAP_RAG_RUNTIME_PASSWORD
+      \getenv ai_migration_pw CAP_AI_MIGRATION_PASSWORD
+      \getenv ai_runtime_pw CAP_AI_RUNTIME_PASSWORD
+
+      SELECT format('CREATE ROLE %I LOGIN', r)
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime', 'cap_ai_migrator', 'cap_ai_runtime']) AS r
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
+      \gexec
+
+      SELECT format(
+        'ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
+        r, pw)
+      FROM (VALUES ('cap_temporal', :'temporal_pw'), ('cap_mlflow', :'mlflow_pw'),
+                   ('cap_migrator', :'migration_pw'), ('cap_vision_runtime', :'vision_runtime_pw'),
+                   ('cap_vision_reader', :'vision_reader_pw'), ('cap_automation_runtime', :'automation_runtime_pw'),
+                   ('cap_automation_history_reader', :'automation_history_reader_pw'),
+                   ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw'),
+                   ('cap_ai_migrator', :'ai_migration_pw'), ('cap_ai_runtime', :'ai_runtime_pw')) AS v(r, pw)
+      \gexec
+
+      -- RAG corpus registry: the runtime role never inherits a migration identity
+      -- (cap_rag_corpus_registry.migrate refuses one that does) and receives its grants
+      -- from that migration; the migration role may only create new schemas.
+      ALTER ROLE cap_rag_runtime NOINHERIT;
+      ALTER ROLE cap_ai_migrator NOINHERIT;
+      ALTER ROLE cap_ai_runtime NOINHERIT;
+
+      GRANT CREATE ON DATABASE cap TO cap_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_rag_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_ai_migrator;
+
+      -- Upgrade a pre-existing CHG-107 table without replacing or deleting rows.
+      -- The runtime role is detached from all old ownership/grants before the
+      -- dedicated migration re-applies its exact SELECT/INSERT/UPDATE ACL.
+      SELECT 'ALTER SCHEMA ai_intelligence OWNER TO cap_ai_migrator'
+      WHERE EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'ai_intelligence')
+      \gexec
+      SELECT 'ALTER TABLE ai_intelligence.agent_runs OWNER TO cap_ai_migrator'
+      WHERE to_regclass('ai_intelligence.agent_runs') IS NOT NULL
+      \gexec
+      SELECT 'REVOKE ALL ON SCHEMA ai_intelligence FROM cap_core_runtime, PUBLIC'
+      WHERE EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'ai_intelligence')
+        AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cap_core_runtime')
+      \gexec
+      SELECT 'REVOKE ALL ON TABLE ai_intelligence.agent_runs FROM cap_core_runtime, PUBLIC'
+      WHERE to_regclass('ai_intelligence.agent_runs') IS NOT NULL
+        AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cap_core_runtime')
+      \gexec
+
+      SELECT format('CREATE DATABASE %I OWNER %I', d, o)
+      FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
+                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = d)
+      \gexec
+
+      SELECT format('ALTER DATABASE %I OWNER TO %I', d, o),
+             format('REVOKE ALL ON DATABASE %I FROM PUBLIC', d)
+      FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
+                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+      \gexec
+  postgres-handover-sql:
+    content: |
+      -- WP-SEC-002: hand every object the superuser `cap` created in this database (hosts
+      -- that ran before service roles existed) to the database's service role :'owner'.
+      -- Sequences owned by a column move with their table.
+      \set ON_ERROR_STOP on
+
+      SELECT format('ALTER SCHEMA %I OWNER TO %I', n.nspname, :'owner')
+      FROM pg_namespace n
+      WHERE n.nspowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+      \gexec
+
+      SELECT format('ALTER TABLE %I.%I OWNER TO %I', n.nspname, c.relname, :'owner')
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+        AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+        AND NOT (c.relkind = 'S' AND EXISTS (
+          SELECT 1 FROM pg_depend d
+          WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype IN ('a', 'i')))
+      \gexec
+
+      SELECT format('ALTER ROUTINE %s OWNER TO %I', p.oid::regprocedure, :'owner')
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.proowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+      \gexec
+
+      SELECT format('ALTER TYPE %s OWNER TO %I', t.oid::regtype, :'owner')
+      FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+      WHERE t.typowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+        AND t.typtype IN ('e', 'd', 'r', 'm')
+      \gexec
+
+      SELECT count(*) > 0 AS left_with_superuser
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relowner = 'cap'::regrole
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+        AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+      \gset
+      \if :left_with_superuser
+        -- fails the job: a relation is still owned by the superuser
+        SELECT 'relations still owned by the superuser'::regclass;
+      \endif
+
   # Temporal dynamic configuration: server defaults; overrides are added here and
   # reviewed like any other runtime setting, never changed inside a container.
   temporal-dynamicconfig:
     content: |
       {}
 
+  # WP-SEC-001: one realm role per 02 persona; the BFF and backends authorize from
+  # them (default deny) — a role here is identity, never a permission by itself.
   # WP-PLAT-003 — minimal platform realm as code: proves that the identity provider
   # issues real tokens (DEP-010). Roles, users, BFF/UI OIDC clients and TLS belong to
   # WP-SEC-001. The client secret is resolved by Keycloak from its environment
@@ -694,13 +1441,25 @@ configs:
             "publicClient": true,
             "standardFlowEnabled": true,
             "directAccessGrantsEnabled": false,
-            "redirectUris": ["http://localhost:${CAP_UI_PORT:-29080}/v1/session/callback"],
-            "webOrigins": ["http://localhost:${CAP_UI_PORT:-29080}"]
+            "redirectUris": [
+              "http://localhost:${CAP_UI_PORT:-29080}/v1/session/callback",
+              "https://localhost:${CAP_INGRESS_PORT:-29443}/v1/session/callback"
+            ],
+            "webOrigins": ["http://localhost:${CAP_UI_PORT:-29080}", "https://localhost:${CAP_INGRESS_PORT:-29443}"]
           }
         ],
         "roles": {
           "realm": [
-            {"name": "demo-operator", "description": "Demo operator"}
+            {"name": "demo-operator", "description": "Demo operator"},
+            {"name": "ops-controller", "description": "Persona: Manufacturing Ops Controller (02 Persona-Aware Navigation)"},
+            {"name": "scheduling-engineer", "description": "Persona: Manufacturing/Scheduling Engineer"},
+            {"name": "quality-engineer", "description": "Persona: Quality / Inspection / NDT Engineer"},
+            {"name": "maintenance-engineer", "description": "Persona: Equipment/Maintenance Engineer"},
+            {"name": "process-engineer", "description": "Persona: Process/Integration Engineer"},
+            {"name": "ops-manager", "description": "Persona: Manufacturing Ops Manager"},
+            {"name": "platform-admin", "description": "Persona: Platform Admin/SRE; infrastructure access grants no business authority"},
+            {"name": "auditor", "description": "Persona: Auditor/Read-Only Viewer"},
+            {"name": "MANUFACTURING_OPERATIONS", "description": "CHG-093: exact human approval role for L3 schedule activation; not implied by ops-manager"}
           ]
         },
         "users": [

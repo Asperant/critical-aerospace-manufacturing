@@ -1,0 +1,44 @@
+{
+  "contract_id": "automation.outcome.v1",
+  "name": "Automation outcome (IC-AUTO-004)",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "automation-service",
+  "declared_consumers": [
+    "Command Center"
+  ],
+  "purpose": "The explicit outcome of one protected action, bound to its Core command identity: acceptance is kept apart from a verified effect, and an uncertain effect is UNKNOWN_VERIFY_REQUIRED.",
+  "output_schema": {
+    "path": "services/automation/contracts/v1/automation-outcome.v1.schema.json",
+    "sha256": "d85e4afaecb2bf14af6cc7007ea0547cc8cf5d1c2f36ae4bc8f206e0f4e8c4b2"
+  },
+  "fixtures": [
+    {
+      "path": "services/automation/contracts/v1/automation-outcome.v1.json",
+      "sha256": "92d7e2265a5186c69cf99844c101237b54d462f6eace283c4beafe18287ef74d"
+    },
+    {
+      "path": "services/automation/contracts/v1/automation-outcome.accepted.json",
+      "sha256": "6379401dbad4756cd22d82ad5edaa68553f9b565b184f238f333f4fa1898751a"
+    },
+    {
+      "path": "services/automation/contracts/v1/automation-outcome.unknown.json",
+      "sha256": "a32554dbcbe0091353ebe77a86bbbfb41326c8f12d5579030d7f2032c5122916"
+    }
+  ],
+  "authority_level": "Automation outcome record only; it reports acceptance versus verified effect and is not Core canonical state, an approval, or authority to execute or retry",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal workflow outcome metadata: identifiers, codes and a command digest; no command payload, no credentials and no Oracle labels",
+  "semantics": {
+    "states": "ARCH-INV-052 closure VERIFIED_SUCCESS, REJECTED, FAILED_KNOWN, UNKNOWN_VERIFY_REQUIRED, CANCELED_BEFORE_EFFECT, plus the non-terminal ACCEPTED. ACCEPTED is Core's durable acceptance only and is never VERIFIED_SUCCESS.",
+    "verification": "VERIFIED_SUCCESS requires core_event_id and twin_status VERIFIED and no reason. Absence, delay, a lost ACK or a contradicting Twin never imply success or a known failure; they are UNKNOWN_VERIFY_REQUIRED.",
+    "identity": "world_id, command_id, idempotency_key and command_digest are the exact Core command identity; action_id is Automation's internal binding. All are opaque and compared unchanged.",
+    "reasons": "Open Automation-owned diagnostic codes (upper-case identifiers); consumers must treat an unknown code as opaque. twin_status is the Twin verification view's status as received and is not interpreted here except that VERIFIED is required for success.",
+    "limits": "Only PlaceLotOnHold has a supported effect check; other command types end UNKNOWN_VERIFY_REQUIRED. No producer adapter is bound: a fixture is an example, not evidence of an executed effect."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

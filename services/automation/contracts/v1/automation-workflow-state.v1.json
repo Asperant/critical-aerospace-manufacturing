@@ -1,0 +1,35 @@
+{
+  "contract_version": "automation.workflow-state.v1",
+  "observation": "CURRENT",
+  "engine_status": "RUNNING",
+  "observed_at": "2026-12-20T12:00:00+00:00",
+  "workflow_id": "cap-action-example",
+  "run_id": "run-example-0001",
+  "definition_id": "SINGLE_PROTECTED_ACTION",
+  "definition_version": 1,
+  "environment_id": "env-int-1",
+  "world_id": "primary",
+  "action_id": "act-1",
+  "correlation_id": "corr-001",
+  "simulation_run_id": null,
+  "branch_id": null,
+  "state": "WAITING",
+  "wait_reason": "WAITING_FOR_APPROVAL",
+  "lifecycle": [
+    {
+      "state": "CREATED",
+      "wait_reason": null
+    },
+    {
+      "state": "RUNNING",
+      "wait_reason": null
+    },
+    {
+      "state": "WAITING",
+      "wait_reason": "WAITING_FOR_APPROVAL"
+    }
+  ],
+  "lifecycle_truncated": false,
+  "end_reason": null,
+  "outcome": null
+}

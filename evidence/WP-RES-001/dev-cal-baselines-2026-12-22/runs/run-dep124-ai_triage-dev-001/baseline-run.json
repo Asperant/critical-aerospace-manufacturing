@@ -1,0 +1,66 @@
+{
+  "baseline_category": "BASELINE",
+  "baseline_definition_id": "AI-TRIAGE-B1",
+  "baseline_definition_version": "deterministic-triage-v1",
+  "baseline_run_id": "bl-run-dep124-ai_triage-dev-001",
+  "baseline_run_sha256": "8345bac2784cc15343f8849d8209f8a57e2498481e99fde0635e9cfc8e1fe0a0",
+  "comparator_class": "Non-LLM Deterministic Comparator",
+  "completed_at": "2026-12-22T17:41:24.777564+00:00",
+  "dataset_version": "ai-triage-v1",
+  "environment_id": "env-eval-host-linux-x86_64",
+  "error": null,
+  "evidence_refs": [
+    {
+      "bytes": 2705,
+      "path": "run-manifest.json",
+      "sha256": "a45ebb98ded4983673504f495b2f3f7db20ec08855dbe43e1be344c7c9a70504"
+    },
+    {
+      "bytes": 345,
+      "path": "baseline-metrics.json",
+      "sha256": "f565c1e8e3634955f590d28093f311347e154eb8380e76e4f238ab8d1e8cdf47"
+    }
+  ],
+  "experiment_definition_id": "exp-dep124-ai_triage-dev-v1",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513882624,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "7c8fe301427d10ad476ab2604ad10f054f830903919e195cc32a8fbe116282ff",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "metric_results": {
+    "abstain_rate": 0.25,
+    "anomaly_recall": 1.0,
+    "case_count": 8,
+    "classification_accuracy": 1.0
+  },
+  "partition": "DEVELOPMENT",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "resource_usage": {
+    "api_spend_usd": 0.0,
+    "cpu_system_seconds": 0.006948,
+    "cpu_user_seconds": 0.083533,
+    "peak_rss_bytes": 39649280,
+    "tokens_used": 0,
+    "wall_clock_seconds": 0.090477
+  },
+  "run_manifest_id": "run-dep124-ai_triage-dev-001",
+  "run_manifest_sha256": "6e6d10ea4427e92a2dfff013f2f29232c9f894f04a371c9d03b6668b594862b3",
+  "scenario_version": "synthetic-triage-cases@1.0.0",
+  "schema": "cap.baseline-run/v1",
+  "seed_set_id": "dep124-dev-seeds-v1",
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "split_manifest_id": "split-dep124-ai_triage-v1",
+  "started_at": "2026-12-22T17:41:24.687090+00:00",
+  "status": "SUCCEEDED"
+}

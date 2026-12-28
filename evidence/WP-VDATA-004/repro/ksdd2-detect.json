@@ -1,0 +1,29 @@
+{
+ "schema": "vision.reproducibility/v1",
+ "task": "ksdd2-detect",
+ "released_best_sha256": "e63b00175735570f8fb65de8ed207613fc95e7720b0cf4d372b4057ac5ec2b00",
+ "new_best_sha256": "119aa01825d97456b07dbcf136ca52247d8485f7c7cebe25127407c2ca3a987e",
+ "tensors": {
+  "count": 499,
+  "same_keys": true,
+  "bitwise_equal": true,
+  "max_abs_diff": 0.0
+ },
+ "curves": {
+  "epochs": [
+   120,
+   120
+  ],
+  "identical_except_wall_time": true
+ },
+ "evaluation": {
+  "released_sha256": "1f18bd99e987d66d7f65270480f749c3a65b2da68faf550bf967e70b65423e8b",
+  "new_sha256": "7a00a3a67d4d7e050ad09abc1c52548129ad7ff078a4e55c67368419caff98a5",
+  "compared_metrics": 28,
+  "max_abs_diff": 0.0,
+  "max_abs_diff_metric": "/metrics/calibration_images",
+  "only_in_one": []
+ },
+ "metric_tolerance": 0.01,
+ "verdict": "BITWISE"
+}

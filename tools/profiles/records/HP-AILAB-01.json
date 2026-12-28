@@ -1,0 +1,35 @@
+{
+  "schema": "cap.hardware-profile/v1",
+  "id": "HP-AILAB-01",
+  "status": "ACCEPTED",
+  "purpose": "EVALUATION HardwareProfile of the shared Linux host (16 GiB class, 02 'Single Shared Linux Host') for S2 performance benchmarks, first BENCH-PERF-UI (NFR-PERF-005).",
+  "acceptance": {
+    "accepted_by": "Yavuz Gümüş",
+    "role": "WP-PLAT-005 owner",
+    "accepted_on": "2026-12-13",
+    "decision": "Accept the ailab host as recorded below with a 16 GiB memory envelope: the host has 32 GiB, so formal measurements run the platform inside a cgroup v2 slice limited to 16 GiB to stay in the canonical 16 GiB class instead of claiming results from the larger machine."
+  },
+  "host": {
+    "host_label": "ailab",
+    "cpu_model": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "logical_cpus": 8,
+    "threads_per_core": 1,
+    "memory_bytes": 32483303424,
+    "disk": "1.8 TB rotational HDD (ST2000DM008-2FR102)",
+    "gpu": "NVIDIA GeForce RTX 2060 SUPER, 8192 MiB",
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-43-generic",
+    "container_runtime": "Docker Engine 29.9.2 (systemd cgroup driver)",
+    "cgroup": "cgroup2fs"
+  },
+  "resource_envelope": {
+    "memory_max_bytes": 17179869184,
+    "slice": "cap-eval-16g.slice",
+    "enforcement": "Every container of the measured Compose project runs with cgroup_parent cap-eval-16g.slice (tools/profiles/profiles.py override); the slice's memory.max must equal memory_max_bytes before a run (profiles.py envelope)."
+  },
+  "notes": [
+    "The host is shared: a formal run must not overlap other benchmark campaigns or unrelated full-scale stacks (02: INTEGRATION and EVALUATION run sequentially). Plane may be stopped for a controlled campaign.",
+    "The GPU is recorded for completeness; BENCH-PERF-UI does not use it.",
+    "Kernel and container-runtime versions are recorded per BenchmarkRun; profiles.py host reports drift from the values above."
+  ]
+}

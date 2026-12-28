@@ -1,0 +1,120 @@
+{
+ "schema": "vision.package-checksum/v1",
+ "verification": "TEST-DATA-CHECKSUM",
+ "environment": "EVALUATION (training host)",
+ "tracking_uri": "http://127.0.0.1:25001",
+ "packages": [
+  {
+   "package": "vision-baseline-local-deviation@1.0.0",
+   "result": "NO_ARTIFACT",
+   "note": "parameter-only package"
+  },
+  {
+   "package": "vision-baseline-local-deviation@1.1.0",
+   "result": "NO_ARTIFACT",
+   "note": "parameter-only package"
+  },
+  {
+   "package": "vision-ksdd2-anomaly-patchcore@1.0.0",
+   "source": "local:packages/ksdd2-anomaly/model.onnx",
+   "declared_sha256": "e3de3c161d7d484627c831452af7f46d00c6ce1e16b61c9bab416cac78929c23",
+   "observed_sha256": "e3de3c161d7d484627c831452af7f46d00c6ce1e16b61c9bab416cac78929c23",
+   "declared_bytes": 133021424,
+   "observed_bytes": 133021424,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-ksdd2-defect-classifier@1.0.0",
+   "source": "local:packages/ksdd2-classify/model.onnx",
+   "declared_sha256": "f25c638de23d8da166a83747b07d1962edb71ab804b1ce01f458c99800cf271c",
+   "observed_sha256": "f25c638de23d8da166a83747b07d1962edb71ab804b1ce01f458c99800cf271c",
+   "declared_bytes": 6161076,
+   "observed_bytes": 6161076,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-ksdd2-defect-classifier@1.1.0",
+   "source": "mlflow:6fa8fd9a75c949cc9258dec156091e1b/onnx/model.onnx",
+   "declared_sha256": "2a77fb8a93f9872f5a31e735ac2eb8db97436450f7f771e304ebf1e0b1d54710",
+   "observed_sha256": "2a77fb8a93f9872f5a31e735ac2eb8db97436450f7f771e304ebf1e0b1d54710",
+   "declared_bytes": 6161076,
+   "observed_bytes": 6161076,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-ksdd2-defect-detector@1.0.0",
+   "source": "local:packages/ksdd2-detect/model.onnx",
+   "declared_sha256": "d6453ca93bab3b3976b95d3386ac325bbe8b591e123ab975007678e018608cd5",
+   "observed_sha256": "d6453ca93bab3b3976b95d3386ac325bbe8b591e123ab975007678e018608cd5",
+   "declared_bytes": 10663442,
+   "observed_bytes": 10663442,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-ksdd2-defect-detector@1.1.0",
+   "source": "mlflow:dc141dc00136433c80fb208dba0ce832/onnx/model.onnx",
+   "declared_sha256": "f788bd620a1e914fc40029919c7b551964a0ba98899a03e71e8e28a21161b6b3",
+   "observed_sha256": "f788bd620a1e914fc40029919c7b551964a0ba98899a03e71e8e28a21161b6b3",
+   "declared_bytes": 10663442,
+   "observed_bytes": 10663442,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-ksdd2-defect-segmenter@1.0.0",
+   "source": "local:packages/ksdd2-segment/model.onnx",
+   "declared_sha256": "4664a59b03bf47ef51ab362d42c005a7fe84e62482a37b2965a6ad4fed3b7bb0",
+   "observed_sha256": "4664a59b03bf47ef51ab362d42c005a7fe84e62482a37b2965a6ad4fed3b7bb0",
+   "declared_bytes": 11685790,
+   "observed_bytes": 11685790,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-ksdd2-defect-segmenter@1.1.0",
+   "source": "mlflow:e4d186c77cef4197adb6aa20444d80d1/onnx/model.onnx",
+   "declared_sha256": "2b5a8948d5c384c842b1096d786e7ef2799eaf710dfcb316129c82d0352adea3",
+   "observed_sha256": "2b5a8948d5c384c842b1096d786e7ef2799eaf710dfcb316129c82d0352adea3",
+   "declared_bytes": 11685829,
+   "observed_bytes": 11685829,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-sv-defect-detector@1.0.0",
+   "source": "local:packages/sv-detect/model.onnx",
+   "declared_sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+   "observed_sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+   "declared_bytes": 10524174,
+   "observed_bytes": 10524174,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-sv-defect-detector@1.1.0",
+   "source": "mlflow:8259ac8d97064dea968bbc27d5b59809/onnx/model.onnx",
+   "declared_sha256": "2e663d9a33292ebb8f3fdab96b96201df9ad0fb4402bdbe988000660f6c1fd77",
+   "observed_sha256": "2e663d9a33292ebb8f3fdab96b96201df9ad0fb4402bdbe988000660f6c1fd77",
+   "declared_bytes": 10524174,
+   "observed_bytes": 10524174,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  },
+  {
+   "package": "vision-sv-ood-knn@1.0.0",
+   "source": "local:packages/sv-ood/model.onnx",
+   "declared_sha256": "464a131f6b18a83f024d1748669771d80cd14a2826c339b80d09de4effc09ead",
+   "observed_sha256": "464a131f6b18a83f024d1748669771d80cd14a2826c339b80d09de4effc09ead",
+   "declared_bytes": 100376423,
+   "observed_bytes": 100376423,
+   "one_byte_change_detected": true,
+   "result": "PASS"
+  }
+ ],
+ "verdict": "PASS",
+ "failures": []
+}

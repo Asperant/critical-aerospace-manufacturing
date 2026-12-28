@@ -437,6 +437,33 @@ def select(profile, rows, deferred=None):
     result['display_status']=('READY' if current and current['plane_state']=='READY' else 'CURRENT' if current else 'READY') if result['status']=='OK' else result['status']
     if result['status']=='NO_TASK':
         result['reason']='NO_RELEASED_WORK; use read-only automatic eligibility details; never choose BACKLOG'
+    all_own = [r for r in rows.values() if r['_profile'] == profile]
+    deferred_ids = set(deferred or ())
+    def _pub(row):
+        return {k: clean(v) if isinstance(v, str) else v for k, v in row.items() if not k.startswith('_')}
+    active_all = [r for r in all_own if r['plane_state'] == 'IN_PROGRESS']
+    ready_all = [r for r in all_own if r['plane_state'] == 'READY']
+    result.update(
+        schema_version='cap-plane-queue-v2',
+        observation_timestamp=result['read_timestamp'],
+        active_tasks=[_pub(r) for r in sorted(active_all, key=lambda x: x['wp_id'])],
+        ready_tasks=[_pub(r) for r in sorted(ready_all, key=lambda x: x['wp_id'])],
+        deferred_tasks=[_pub(r) for r in sorted(all_own, key=lambda x: x['wp_id']) if r['wp_id'] in deferred_ids],
+        blocked_tasks=[_pub(r) for r in sorted(all_own, key=lambda x: x['wp_id']) if r.get('blocked')],
+        eligible_candidates=sorted(
+            r['wp_id'] for r in active_all + ready_all
+            if r['wp_id'] not in deferred_ids and not r.get('blocked')
+        ),
+        queue_mode=(
+            'MULTI_ACTIVE' if (len(active) > 1 or len(ready) > 1)
+            else ('SINGLE_ACTIVE' if (active or ready) else 'IDLE')
+        ),
+        multi_active=bool(len(active) > 1 or len(ready) > 1),
+        reason_codes=(
+            ['MULTI_ACTIVE_EXECUTION'] if (len(active) > 1 or len(ready) > 1)
+            else ([result['status']] if result['status'] != 'OK' else ['OK'])
+        ),
+    )
     return result
 
 
@@ -628,11 +655,25 @@ def preflight(profile, key, rows=None):
                 'first_blocker': {'reason': reason}, 'deferred_waits': []}
 
 
-def combine(profile, rows, health, preflight_deferred=None):
+def combine(profile, rows, health, preflight_deferred=None, source_revision=None):
     """Advisory queue projection; proof and health never authorize selection."""
     waits = list((health or {}).get('deferred_waits', [])
                  or preflight_deferred or [])
+    deferred_ids = {w['wp_id'] for w in waits if isinstance(w, dict) and isinstance(w.get('wp_id'), str)}
     result = select(profile, rows)
+    # Propagate deferred_waits into v2 multi-active fields without breaking legacy fields.
+    all_own = [r for r in rows.values() if r.get('_profile') == profile]
+    def _pub(row):
+        return {k: clean(v) if isinstance(v, str) else v for k, v in row.items() if not k.startswith('_')}
+    result['deferred_tasks'] = [_pub(r) for r in sorted(all_own, key=lambda x: x['wp_id']) if r['wp_id'] in deferred_ids]
+    result['eligible_candidates'] = sorted(
+        r['wp_id'] for r in all_own
+        if r.get('plane_state') in {'IN_PROGRESS', 'READY'}
+        and r['wp_id'] not in deferred_ids
+        and not r.get('blocked')
+    )
+    if source_revision is not None:
+        result['source_revision'] = source_revision
     if health is not None:
         result.update(prepared_next=health['prepared_next'], health=health['health'],
                       first_blocker=health['first_blocker'], deferred_waits=waits)

@@ -1,0 +1,362 @@
+{
+  "claim_limit": "Synthetic Simulator research data only; no factory performance claim.",
+  "classification": "SYNTHETIC_SIMULATION_ONLY",
+  "code_revision": "6c3e4a618265deedabe941abd75042a08b15f549",
+  "comparisons": [
+    {
+      "baseline": {
+        "algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+        "brier_score": 0.038400000000000045,
+        "calibration_curve": [
+          {
+            "observed_event_rate": 0.04,
+            "predicted_probability": 0.04,
+            "sample_count": 50
+          }
+        ],
+        "calibration_error": 0.0,
+        "censored_count": 0,
+        "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+        "exposure_unit": "simulated_prediction_opportunity",
+        "false_alarms_per_exposure_unit": 0.0,
+        "max_false_alarms_per_exposure_unit": 0.2,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 48,
+        "positive_count": 2,
+        "pr_auc": 0.04,
+        "precision": 0.0,
+        "recall": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.0,
+        "sample_count": 50,
+        "split_manifest_id": "m1-simulator-seed-split-v1",
+        "target_key": "failure_within_horizon@m1-failure-short-10us-v1"
+      },
+      "brier_score_delta": -0.00038347107438022054,
+      "candidate": {
+        "algorithm": "B2_LOGISTIC_CLASSIFIER",
+        "brier_score": 0.038016528925619825,
+        "calibration_curve": [
+          {
+            "observed_event_rate": 0.023809523809523808,
+            "predicted_probability": 0.0,
+            "sample_count": 42
+          },
+          {
+            "observed_event_rate": 0.125,
+            "predicted_probability": 0.18181818181818182,
+            "sample_count": 8
+          }
+        ],
+        "calibration_error": 0.02909090909090909,
+        "censored_count": 0,
+        "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+        "exposure_unit": "simulated_prediction_opportunity",
+        "false_alarms_per_exposure_unit": 0.0,
+        "max_false_alarms_per_exposure_unit": 0.2,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 48,
+        "positive_count": 2,
+        "pr_auc": 0.0825,
+        "precision": 0.0,
+        "recall": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.5,
+        "sample_count": 50,
+        "split_manifest_id": "m1-simulator-seed-split-v1",
+        "target_key": "failure_within_horizon@m1-failure-short-10us-v1"
+      },
+      "horizon_id": "m1-failure-short-10us-v1",
+      "pr_auc_delta": 0.0425,
+      "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+      "target": "failure_within_horizon@m1-failure-short-10us-v1"
+    },
+    {
+      "baseline": {
+        "algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+        "brier_score": 0.1968000000000001,
+        "calibration_curve": [
+          {
+            "observed_event_rate": 0.24,
+            "predicted_probability": 0.12,
+            "sample_count": 50
+          }
+        ],
+        "calibration_error": 0.12,
+        "censored_count": 0,
+        "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+        "exposure_unit": "simulated_prediction_opportunity",
+        "false_alarms_per_exposure_unit": 0.0,
+        "max_false_alarms_per_exposure_unit": 0.2,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 38,
+        "positive_count": 12,
+        "pr_auc": 0.24,
+        "precision": 0.0,
+        "recall": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.0,
+        "sample_count": 50,
+        "split_manifest_id": "m1-simulator-seed-split-v1",
+        "target_key": "failure_within_horizon@m1-failure-medium-30us-v1"
+      },
+      "brier_score_delta": 0.007986776859503913,
+      "candidate": {
+        "algorithm": "B2_LOGISTIC_CLASSIFIER",
+        "brier_score": 0.20478677685950403,
+        "calibration_curve": [
+          {
+            "observed_event_rate": 0.0,
+            "predicted_probability": 0.0,
+            "sample_count": 6
+          },
+          {
+            "observed_event_rate": 0.2777777777777778,
+            "predicted_probability": 0.09090909090909091,
+            "sample_count": 36
+          },
+          {
+            "observed_event_rate": 0.25,
+            "predicted_probability": 0.2,
+            "sample_count": 4
+          },
+          {
+            "observed_event_rate": 0.25,
+            "predicted_probability": 0.5,
+            "sample_count": 4
+          }
+        ],
+        "calibration_error": 0.15854545454545454,
+        "censored_count": 0,
+        "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+        "exposure_unit": "simulated_prediction_opportunity",
+        "false_alarms_per_exposure_unit": 0.07894736842105263,
+        "max_false_alarms_per_exposure_unit": 0.2,
+        "mean_detected_event_lead_time_seconds": 4e-06,
+        "negative_count": 38,
+        "positive_count": 12,
+        "pr_auc": 0.2689393939393939,
+        "precision": 0.25,
+        "recall": 0.08333333333333333,
+        "recall_at_false_alarm_rate_limit": 0.16666666666666666,
+        "sample_count": 50,
+        "split_manifest_id": "m1-simulator-seed-split-v1",
+        "target_key": "failure_within_horizon@m1-failure-medium-30us-v1"
+      },
+      "horizon_id": "m1-failure-medium-30us-v1",
+      "pr_auc_delta": 0.02893939393939393,
+      "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+      "target": "failure_within_horizon@m1-failure-medium-30us-v1"
+    },
+    {
+      "baseline": {
+        "algorithm": "B0_HISTORICAL_EVENT_PRIOR",
+        "brier_score": 0.3159999999999998,
+        "calibration_curve": [
+          {
+            "observed_event_rate": 0.46,
+            "predicted_probability": 0.2,
+            "sample_count": 50
+          }
+        ],
+        "calibration_error": 0.26,
+        "censored_count": 0,
+        "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+        "exposure_unit": "simulated_prediction_opportunity",
+        "false_alarms_per_exposure_unit": 0.0,
+        "max_false_alarms_per_exposure_unit": 0.2,
+        "mean_detected_event_lead_time_seconds": null,
+        "negative_count": 27,
+        "positive_count": 23,
+        "pr_auc": 0.46,
+        "precision": 0.0,
+        "recall": 0.0,
+        "recall_at_false_alarm_rate_limit": 0.0,
+        "sample_count": 50,
+        "split_manifest_id": "m1-simulator-seed-split-v1",
+        "target_key": "failure_within_horizon@m1-failure-long-60us-v1"
+      },
+      "brier_score_delta": -0.02418869165022941,
+      "candidate": {
+        "algorithm": "B2_LOGISTIC_CLASSIFIER",
+        "brier_score": 0.29181130834977037,
+        "calibration_curve": [
+          {
+            "observed_event_rate": 0.0,
+            "predicted_probability": 0.0,
+            "sample_count": 4
+          },
+          {
+            "observed_event_rate": 0.43902439024390244,
+            "predicted_probability": 0.20512820512820512,
+            "sample_count": 41
+          },
+          {
+            "observed_event_rate": 1.0,
+            "predicted_probability": 0.25,
+            "sample_count": 4
+          },
+          {
+            "observed_event_rate": 1.0,
+            "predicted_probability": 1.0,
+            "sample_count": 1
+          }
+        ],
+        "calibration_error": 0.2517948717948718,
+        "censored_count": 0,
+        "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+        "exposure_unit": "simulated_prediction_opportunity",
+        "false_alarms_per_exposure_unit": 0.0,
+        "max_false_alarms_per_exposure_unit": 0.2,
+        "mean_detected_event_lead_time_seconds": 3.7e-05,
+        "negative_count": 27,
+        "positive_count": 23,
+        "pr_auc": 0.6086956521739131,
+        "precision": 1.0,
+        "recall": 0.043478260869565216,
+        "recall_at_false_alarm_rate_limit": 0.21739130434782608,
+        "sample_count": 50,
+        "split_manifest_id": "m1-simulator-seed-split-v1",
+        "target_key": "failure_within_horizon@m1-failure-long-60us-v1"
+      },
+      "horizon_id": "m1-failure-long-60us-v1",
+      "pr_auc_delta": 0.14869565217391306,
+      "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+      "target": "failure_within_horizon@m1-failure-long-60us-v1"
+    }
+  ],
+  "dataset_version": "m1-sim:023711a08860cadf3e834bdb5503172356c2a650b5771294e802b1c7467b9a0a",
+  "feature_set_version": "M1-SIM-OBSERVED-FEATURES-1",
+  "label_definition_version": "M1-SIM-FAILURE-LABEL-1",
+  "model_artifact_path": "/tmp/cap-m1-20261218-6c3e4a6-run2/model-package.json",
+  "model_artifact_sha256": "804904cef8f160cdcaa66a188f64ed5697503090765e6079d1ae0e2057874363",
+  "model_package_sha256": "44d31d9c92d5be1e90f22991469a50ba0a199bb1f62455d5d351441eb9d66c87",
+  "outcome_counts": {
+    "failure_within_horizon@m1-failure-long-60us-v1": {
+      "TEST": {
+        "False": 27,
+        "True": 23
+      },
+      "TRAIN": {
+        "False": 66,
+        "True": 34
+      },
+      "VALIDATION": {
+        "False": 40,
+        "True": 10
+      }
+    },
+    "failure_within_horizon@m1-failure-medium-30us-v1": {
+      "TEST": {
+        "False": 38,
+        "True": 12
+      },
+      "TRAIN": {
+        "False": 81,
+        "True": 19
+      },
+      "VALIDATION": {
+        "False": 44,
+        "True": 6
+      }
+    },
+    "failure_within_horizon@m1-failure-short-10us-v1": {
+      "TEST": {
+        "False": 48,
+        "True": 2
+      },
+      "TRAIN": {
+        "False": 92,
+        "True": 8
+      },
+      "VALIDATION": {
+        "False": 48,
+        "True": 2
+      }
+    }
+  },
+  "partition_rows": {
+    "TEST": 50,
+    "TRAIN": 100,
+    "VALIDATION": 50
+  },
+  "promotion": "NOT_PROMOTED",
+  "schema_version": "m1-simulator-training-evidence.v1",
+  "source_event_history_sha256": "4d3193c173c43c6896e0cda82b03a5c7ba3347109afccfeee4ca4edb34737471",
+  "source_export_schema": "simulator.operational-history-export.v2",
+  "source_runs": [
+    {
+      "event_count": 136,
+      "event_history_sha256": "1063aaac473fd528083efdbbbe92b10b29a66d31f8e5362ae7658fb60d196b4c",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 7,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:487738e72364e2231b96b412352b5a63ff498dcc18de66bcd74837b440a6a1ac",
+      "simulation_time_unit": "us",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    },
+    {
+      "event_count": 147,
+      "event_history_sha256": "66606c4a53a7145ea9c8744f8a3c16bdb41e06f99f0ecfaff689bad354a3b66c",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 19,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:840eeed325dcd06651f9aca19784388b6d9a9e07a32da93941b95512e16c3fd9",
+      "simulation_time_unit": "us",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    },
+    {
+      "event_count": 137,
+      "event_history_sha256": "698d141a0cd65fb019395d19ca72f30b6da2c04bc232d70fab72dfb9692020d0",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 43,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:75f8fd707466d8d19910d9d72d7776cc855e866ea418ab4d991c53affba393e9",
+      "simulation_time_unit": "us",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    },
+    {
+      "event_count": 145,
+      "event_history_sha256": "c1b40a4adc23e35e021585f55f2d714ee503ce7c3813bfa9c6c52256bc8d2689",
+      "oracle_data_included": false,
+      "provenance_class": "SYNTHETIC",
+      "scenario_id": "synthetic-rework",
+      "scenario_revision_sha256": "sha256:e4ca7e1b3714ea98e89cc9798498b9f9bdfa3a023b63761e552f1d39e723dd39",
+      "scenario_version": "1.0.0",
+      "seed": 101,
+      "seed_set_id": "operational-development",
+      "seed_set_version": "1.0.0",
+      "simulation_run_id": "simrun-sha256:ce1ac25c289cb6b0ba4189031f1a8cde652e09cf612a779b5cc436834781f22e",
+      "simulation_time_unit": "us",
+      "simulator_version": "opsem-1",
+      "world_id": "SYNTHETIC-REWORK-WORLD"
+    }
+  ],
+  "split_manifest": {
+    "assignments": {
+      "synthetic-rework@1.0.0/seed-101": "TEST",
+      "synthetic-rework@1.0.0/seed-19": "TRAIN",
+      "synthetic-rework@1.0.0/seed-43": "VALIDATION",
+      "synthetic-rework@1.0.0/seed-7": "TRAIN"
+    },
+    "id": "m1-simulator-seed-split-v1",
+    "sha256": "f77e431137ceaf65828aa7acf1e3f2e9879e97a6535d317e43a67e88e400a129",
+    "version": "1"
+  },
+  "training_run_id": "m1run:0706328c4de905eac05a817c672823e88da79d6a58933106608651f9a08e0898"
+}

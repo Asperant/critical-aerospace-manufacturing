@@ -184,6 +184,39 @@ def check_migrations(root: Path, registry: ImageRegistry) -> list[str]:
     return problems
 
 
+PINNED_IMAGE = re.compile(r"^[^@\s]+@sha256:[0-9a-f]{64}$")
+
+
+def check_image_locks(root: Path, registry: ImageRegistry) -> list[str]:
+    """NFR-REP-007: no Compose service a formal deployment starts may run a mutable tag.
+
+    Services built from a registry image are pinned by digest at deploy time (the
+    generated override); every other service must name its image by digest.
+    """
+    released = {
+        service for image in registry.images for service in image.compose_services
+    }
+    problems: list[str] = []
+    for compose_file in sorted({image.compose_file for image in registry.images}):
+        try:
+            services = compose_services(root, compose_file)
+        except (OSError, KeyError, ValueError, yaml.YAMLError):
+            continue  # reported by check_registry
+        for name, service in sorted(services.items()):
+            if name in released or not isinstance(service, dict):
+                continue
+            image = cast("dict[str, Any]", service).get("image")
+            if not isinstance(image, str):
+                problems.append(
+                    f"{compose_file}: service {name} has no released or pinned image"
+                )
+            elif not PINNED_IMAGE.fullmatch(image):
+                problems.append(
+                    f"{compose_file}: service {name} runs {image}, a mutable tag (NFR-REP-007)"
+                )
+    return problems
+
+
 def check_registry(root: Path) -> list[str]:
     """Problems that would make the pipeline build the wrong thing, or miss an image."""
     try:
@@ -233,6 +266,7 @@ def check_registry(root: Path) -> list[str]:
                     f"{image.name}: Compose service {service} is not in {image.compose_file}"
                 )
     problems.extend(check_migrations(root, registry))
+    problems.extend(check_image_locks(root, registry))
     listed = {image.dockerfile for image in registry.images}
     for path in repository_dockerfiles(root):
         if path not in listed:

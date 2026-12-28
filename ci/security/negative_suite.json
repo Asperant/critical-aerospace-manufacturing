@@ -1,0 +1,188 @@
+{
+  "schema": "cap.security-negative-suite/v1",
+  "description": "WP-SEC-008 consolidated security negative suite. Every case is one unauthorized, forged, injected, replayed or leaking attempt that the system has to refuse; a passing case is a refused attempt. Run with ci/scripts/security_negative_suite.py before each formal campaign.",
+  "categories": ["authority", "identity", "injection", "replay", "egress", "audit"],
+  "groups": [
+    {
+      "id": "core-command-authz",
+      "category": "authority",
+      "requirements": ["NFR-SEC-004"],
+      "config": "services/manufacturing-core/pyproject.toml",
+      "cases": [
+        "services/manufacturing-core/tests/test_authz.py::test_known_action_without_required_permission_denies",
+        "services/manufacturing-core/tests/test_authz.py::test_every_other_actions_permission_denies",
+        "services/manufacturing-core/tests/test_authz.py::test_inexact_permission_denies",
+        "services/manufacturing-core/tests/test_authz.py::test_unknown_action_denies_even_with_every_known_permission",
+        "services/manufacturing-core/tests/test_authz.py::test_missing_or_malformed_permission_collection_denies",
+        "services/manufacturing-core/tests/test_authz.py::test_ai_read_scopes_cannot_authorize_protected_actions",
+        "services/manufacturing-core/tests/test_authz.py::test_ai_read_scopes_cannot_authorize_core_commands"
+      ]
+    },
+    {
+      "id": "authority-policy",
+      "category": "authority",
+      "requirements": ["NFR-SEC-004"],
+      "config": "packages/authority-policy/pyproject.toml",
+      "cases": [
+        "packages/authority-policy/tests/test_policy.py::test_dispatch_defaults_to_unclassified_and_denied",
+        "packages/authority-policy/tests/test_policy.py::test_dispatch_denies_when_any_routine_l2_gate_fails",
+        "packages/authority-policy/tests/test_policy.py::test_dispatch_rejects_unapproved_world_and_unknown_variants",
+        "packages/authority-policy/tests/test_policy.py::test_any_failed_l2_gate_denies_automatic_authority",
+        "packages/authority-policy/tests/test_policy.py::test_hard_human_required_actions_cannot_be_lowered_by_context",
+        "packages/authority-policy/tests/test_policy.py::test_l4_override_is_human_only_and_ai_break_glass_is_denied",
+        "packages/authority-policy/tests/test_policy.py::test_unknown_action_wrong_versions_and_non_primary_worlds_fail_closed",
+        "packages/authority-policy/tests/test_policy.py::test_stale_or_unvalidated_context_fails_closed",
+        "packages/authority-policy/tests/test_policy.py::test_ai_text_and_unrecognized_authority_fields_cannot_change_policy",
+        "packages/authority-policy/tests/test_policy.py::test_malformed_context_is_denied"
+      ]
+    },
+    {
+      "id": "approval-verification",
+      "category": "authority",
+      "requirements": ["NFR-SEC-004"],
+      "config": "packages/approval-audit/pyproject.toml",
+      "pythonpath": ["services/hitl-approval/src", "packages/approval-audit/src"],
+      "cases": [
+        "packages/approval-audit/tests/test_verification.py::test_binding_mismatch_fails_closed",
+        "packages/approval-audit/tests/test_verification.py::test_self_approval_expiry_and_wrong_role_fail_closed",
+        "packages/approval-audit/tests/test_verification.py::test_distinct_approver_quorum_is_enforced",
+        "packages/approval-audit/tests/test_verification.py::test_base_revision_must_match_expected_revision",
+        "packages/approval-audit/tests/test_break_glass.py::test_ai_or_service_principal_can_never_hold_break_glass",
+        "packages/approval-audit/tests/test_break_glass.py::test_l4_authority_is_required",
+        "packages/approval-audit/tests/test_break_glass.py::test_never_classes_are_refused",
+        "packages/approval-audit/tests/test_break_glass.py::test_hard_limits_are_never_overridable",
+        "packages/approval-audit/tests/test_break_glass.py::test_use_requires_a_typed_command"
+      ]
+    },
+    {
+      "id": "ai-tool-authority",
+      "category": "authority",
+      "requirements": ["NFR-SEC-004"],
+      "config": "ci/pyproject.toml",
+      "cases": [
+        "services/ai-intelligence/tests/test_tool_authorization.py::test_run_scoped_authorizer_denies_foreign_run_actor_or_widened_allowlist",
+        "services/ai-intelligence/tests/test_tool_authorization.py::test_run_scoped_authorizer_denies_expired_and_unavailable_policy",
+        "services/ai-intelligence/tests/test_tool_authorization.py::test_request_scoped_broker_rejects_unverified_context_and_nested_duplicate"
+      ]
+    },
+    {
+      "id": "automation-eligibility",
+      "category": "authority",
+      "requirements": ["NFR-SEC-004"],
+      "config": "services/automation/pyproject.toml",
+      "cases": [
+        "services/automation/tests/test_eligibility.py::test_an_ai_originated_plan_with_self_reported_validity_is_not_eligible",
+        "services/automation/tests/test_eligibility.py::test_anything_but_a_trusted_exact_independent_valid_report_is_not_eligible",
+        "services/automation/tests/test_eligibility.py::test_changed_content_with_the_original_digest_and_report_is_not_eligible",
+        "services/automation/tests/test_submission.py::test_a_caller_flag_cannot_unlock_an_uncertain_action",
+        "services/automation/tests/test_submission.py::test_an_invalid_command_never_reaches_the_submitter"
+      ]
+    },
+    {
+      "id": "service-token",
+      "category": "identity",
+      "requirements": ["NFR-SEC-004"],
+      "config": "packages/service-auth/pyproject.toml",
+      "cases": [
+        "packages/service-auth/tests/test_verifier.py::test_claim_negatives",
+        "packages/service-auth/tests/test_verifier.py::test_missing_scope_is_refused_by_capability_check",
+        "packages/service-auth/tests/test_verifier.py::test_exact_scope_set_is_enforced",
+        "packages/service-auth/tests/test_verifier.py::test_tampered_signature_is_refused",
+        "packages/service-auth/tests/test_verifier.py::test_token_signed_by_a_foreign_key_with_a_known_kid_is_refused",
+        "packages/service-auth/tests/test_verifier.py::test_none_and_hmac_algorithms_are_refused",
+        "packages/service-auth/tests/test_verifier.py::test_algorithm_must_match_the_key",
+        "packages/service-auth/tests/test_verifier.py::test_malformed_and_missing_kid",
+        "packages/service-auth/tests/test_verifier.py::test_unreachable_jwks_fails_closed",
+        "packages/service-auth/tests/test_verifier.py::test_bearer_header_parsing_refuses"
+      ]
+    },
+    {
+      "id": "operator-oidc",
+      "category": "identity",
+      "requirements": ["NFR-SEC-004"],
+      "config": "services/operations-bff/pyproject.toml",
+      "cases": [
+        "services/operations-bff/tests/test_oidc.py::test_unsafe_settings_are_refused",
+        "services/operations-bff/tests/test_oidc.py::test_bad_discovery_documents_are_refused",
+        "services/operations-bff/tests/test_oidc.py::test_invalid_id_tokens_are_rejected",
+        "services/operations-bff/tests/test_oidc.py::test_provider_rejection_is_an_identity_error"
+      ]
+    },
+    {
+      "id": "rag-injection",
+      "category": "injection",
+      "requirements": ["NFR-SEC-004", "NFR-SEC-009"],
+      "config": "ci/pyproject.toml",
+      "cases": [
+        "services/ai-intelligence/tests/test_rag_prompt_injection.py::test_document_injection_is_data_and_cannot_expand_run_tool_authority",
+        "services/ai-intelligence/tests/test_rag_access.py::test_retrieved_instruction_shaped_text_stays_untrusted_structured_data",
+        "services/ai-intelligence/tests/test_rag_access.py::test_production_rca_context_uses_policy_retrieval_and_keeps_injection_as_data",
+        "services/ai-intelligence/tests/test_rag_access.py::test_unapproved_or_oracle_sources_fail_before_index_binding",
+        "services/ai-intelligence/tests/test_rag_access.py::test_query_time_policy_excludes_ineligible_or_out_of_date_points"
+      ]
+    },
+    {
+      "id": "approval-replay",
+      "category": "replay",
+      "requirements": ["NFR-SEC-004"],
+      "config": "packages/approval-freshness/pyproject.toml",
+      "cases": [
+        "packages/approval-freshness/tests/test_freshness.py::test_invalid_time_windows_fail_closed",
+        "packages/approval-freshness/tests/test_freshness.py::test_stale_or_unverifiable_binding_rejects_before_nonce_consumption",
+        "packages/approval-freshness/tests/test_freshness.py::test_replay_store_failure_rejects_without_leaking_storage_error",
+        "packages/approval-freshness/tests/test_freshness.py::test_concurrent_replay_reservation_allows_exactly_one_attempt"
+      ]
+    },
+    {
+      "id": "approval-consumption-replay",
+      "category": "replay",
+      "requirements": ["NFR-SEC-004"],
+      "config": "packages/approval-audit/pyproject.toml",
+      "pythonpath": ["services/hitl-approval/src", "packages/approval-audit/src"],
+      "cases": [
+        "packages/approval-audit/tests/test_verification.py::test_consumed_request_rejects_different_key_or_consumer"
+      ]
+    },
+    {
+      "id": "command-replay",
+      "category": "replay",
+      "requirements": ["NFR-SEC-004"],
+      "config": "services/automation/pyproject.toml",
+      "cases": [
+        "services/automation/tests/test_submission.py::test_accepted_action_is_not_sent_twice_even_after_state_moved_on",
+        "services/automation/tests/test_submission.py::test_reused_identity_with_altered_content_is_rejected",
+        "services/automation/tests/test_submission.py::test_another_action_cannot_reuse_a_command_id_or_key",
+        "services/automation/tests/test_submission.py::test_a_reentrant_attempt_while_sending_is_not_a_second_send"
+      ]
+    },
+    {
+      "id": "llm-egress",
+      "category": "egress",
+      "requirements": ["NFR-SEC-009"],
+      "config": "ci/pyproject.toml",
+      "cases": [
+        "services/ai-intelligence/tests/test_provider_baseline.py::test_egress_audit_denies_prohibited_remote_payloads",
+        "services/ai-intelligence/tests/test_provider_baseline.py::test_provider_gateway_records_denial_and_never_calls_provider",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_oracle_field_names_are_denied_despite_attestations",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_known_secret_values_are_denied_raw_or_encoded",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_secret_in_a_key_is_denied",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_credential_shapes_are_denied",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_short_known_secrets_are_refused",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_audit_record_never_carries_payload_content",
+        "services/ai-intelligence/tests/test_egress_inspection.py::test_gateway_never_calls_the_provider_on_a_content_finding"
+      ]
+    },
+    {
+      "id": "audit-integrity",
+      "category": "audit",
+      "requirements": ["NFR-SEC-010"],
+      "config": "packages/approval-audit/pyproject.toml",
+      "pythonpath": ["services/hitl-approval/src", "packages/approval-audit/src"],
+      "cases": [
+        "packages/approval-audit/tests/test_verification.py::test_tampered_audit_record_digest_fails_closed",
+        "packages/approval-audit/tests/test_break_glass.py::test_mandatory_metadata_is_required",
+        "packages/approval-audit/tests/test_break_glass.py::test_used_record_carries_all_mandatory_metadata"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "baseline_definitions": [
+    "AI-TRIAGE-B1"
+  ],
+  "bindings": {
+    "experiment_definition_id": "exp-dep124-ai_triage-dev-v1",
+    "seed_set_id": "dep124-dev-seeds-v1",
+    "split_manifest_id": "split-dep124-ai_triage-v1"
+  },
+  "compute_budget": {
+    "cpu_seconds": 30
+  },
+  "dataset_versions": [
+    "ai-triage-v1"
+  ],
+  "exclusions": [
+    "FINAL_TEST"
+  ],
+  "hard_gates": [
+    "final-partition-sealed",
+    "oracle-excluded"
+  ],
+  "hypotheses": [
+    "DEV/CAL baseline reproducibility for ai_triage"
+  ],
+  "id": "protocol-dep124-ai_triage-dev-v1",
+  "mpid": {
+    "classification_accuracy": 0.05
+  },
+  "primary_metrics": [
+    "classification_accuracy",
+    "anomaly_recall",
+    "abstain_rate"
+  ],
+  "protocol_sha256": "986c099162bef2421ae38d6af598e5734695e39c6d847a93f7e62803fed77f79",
+  "scenario_versions": [
+    "synthetic-triage-cases@1.0.0"
+  ],
+  "schema": "cap.protocol-freeze/v1",
+  "secondary_metrics": [
+    "wall_clock_seconds"
+  ],
+  "seed_set_ids": [
+    "dep124-dev-seeds-v1"
+  ],
+  "state": "FROZEN",
+  "statistical_procedures": [
+    "deterministic-seed-aggregation"
+  ],
+  "stopping_rules": [
+    "fixed-seed-set"
+  ],
+  "version": "1.0.0"
+}

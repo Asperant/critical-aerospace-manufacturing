@@ -1,0 +1,12 @@
+{
+  "content_sha256": "25d2c287ea26b0c4d4ec37b66e70a804003f85188b22cc0abfcb489e7930c3f9",
+  "freeze_state": "FROZEN",
+  "generator_version": "pcg64-v1",
+  "id": "dep124-cal-seeds-v1",
+  "namespace": "CAL_SEEDS",
+  "purpose": "CAL baseline execution for DEP-124",
+  "schema": "cap.seed-set/v1",
+  "seeds": [
+    101
+  ]
+}

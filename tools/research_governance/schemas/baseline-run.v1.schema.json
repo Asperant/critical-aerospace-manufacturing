@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cap.baseline-run/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "baseline_run_id",
+    "baseline_definition_id",
+    "baseline_definition_version",
+    "baseline_category",
+    "comparator_class",
+    "experiment_definition_id",
+    "run_manifest_id",
+    "run_manifest_sha256",
+    "dataset_version",
+    "scenario_version",
+    "split_manifest_id",
+    "seed_set_id",
+    "seeds",
+    "partition",
+    "environment_id",
+    "release_manifest_id",
+    "hardware_profile",
+    "started_at",
+    "completed_at",
+    "resource_usage",
+    "metric_results",
+    "status",
+    "error",
+    "evidence_refs",
+    "baseline_run_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cap.baseline-run/v1"
+    },
+    "baseline_run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baseline_definition_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baseline_definition_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baseline_category": {
+      "enum": [
+        "SANITY_CONTROL",
+        "BASELINE",
+        "ABLATION",
+        "REFERENCE_BOUND"
+      ]
+    },
+    "comparator_class": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_definition_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed_set_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seeds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "partition": {
+      "enum": [
+        "DEVELOPMENT",
+        "CALIBRATION"
+      ]
+    },
+    "environment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "release_manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hardware_profile": {
+      "type": "object"
+    },
+    "started_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "completed_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource_usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wall_clock_seconds",
+        "cpu_user_seconds",
+        "cpu_system_seconds",
+        "peak_rss_bytes",
+        "tokens_used",
+        "api_spend_usd"
+      ],
+      "properties": {
+        "wall_clock_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cpu_user_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cpu_system_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peak_rss_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "api_spend_usd": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "metric_results": {
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "SUCCEEDED",
+        "FAILED"
+      ]
+    },
+    "error": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "baseline_run_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

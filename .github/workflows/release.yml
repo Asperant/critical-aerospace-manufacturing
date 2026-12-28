@@ -16,8 +16,17 @@ on:
     paths:
       - 'release/**'
       - 'tools/release/**'
+      - 'ci/scripts/check_sbom.py'
+      - 'ci/scripts/check_vulnerabilities.py'  # imported by check_sbom.py (OS-layer gate)
+      - 'ci/vulnerability_dispositions.json'
+      - 'ci/scripts/check_generated.py'
+      - 'ci/generated_artifacts.json'
       - 'infra/compose/mlflow/**'
+      - 'infra/compose/demo-runtime/**'
+      - 'infra/compose/ingress/**'
+      - 'services/command-center-web/Dockerfile'
       - '.github/workflows/release.yml'
+      - '.github/workflows/release-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -40,7 +49,7 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Install pinned uv and CI toolchain
@@ -49,6 +58,14 @@ jobs:
           uv sync --project ci --locked
       - name: Image registry check
         run: PYTHONPATH=tools/release/src uv run --project ci --locked python -m cap_release registry-check
+      - name: Set up Node (version pinned in .node-version)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: services/command-center-web/.node-version
+      - name: No stale generated client/contract in the release (WP-CICD-004, NFR-REP-005)
+        run: |
+          npm ci --prefix services/command-center-web --ignore-scripts
+          uv run --project ci --locked python ci/scripts/check_generated.py verify
       - name: Matrix from the image registry
         id: matrix
         run: |
@@ -59,100 +76,45 @@ jobs:
           print("matrix=" + json.dumps(rows))
           PY
 
+  # NFR-SEC-011: pull requests (including forks) and non-main dry runs get a
+  # read-only token; only the trusted main publish gets registry/attestation write.
   build:
-    name: release-build (${{ matrix.image.name }})
     needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-build.yml
+    with:
+      matrix: ${{ needs.plan.outputs.matrix }}
+      publish: false
+
+  publish:
+    needs: plan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ${{ fromJson(needs.plan.outputs.matrix) }}
-    env:
-      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-      IMAGE: ${{ matrix.image.owner }}/${{ matrix.image.repository }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@v3
-      - name: Log in to GHCR
-        if: env.PUBLISH == 'true'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build (and, on main, publish) the image
-        id: build
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ matrix.image.context }}
-          file: ${{ matrix.image.dockerfile }}
-          push: ${{ env.PUBLISH == 'true' }}
-          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
-          # SBOM and SLSA provenance attestations are attached to the image index.
-          sbom: true
-          provenance: mode=max
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-      - name: Sign the build provenance (attestation)
-        id: attest
-        if: env.PUBLISH == 'true'
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-      - name: Record the digest
-        if: env.PUBLISH == 'true'
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-          ATTESTATION: ${{ steps.attest.outputs.attestation-url }}
-          NAME: ${{ matrix.image.name }}
-        run: |
-          mkdir -p digests
-          python3 - <<'PY'
-          import json, os
-          name = os.environ["NAME"]
-          digest = os.environ["DIGEST"]
-          assert digest.startswith("sha256:") and len(digest) == 71, digest
-          json.dump(
-              {
-                  "digest": digest,
-                  "sbom": "BuildKit SBOM attestation attached to the image index " + digest,
-                  "attestation": os.environ["ATTESTATION"],
-              },
-              open(f"digests/digest-{name}.json", "w"),
-          )
-          PY
-      - uses: actions/upload-artifact@v4
-        if: env.PUBLISH == 'true'
-        with:
-          name: digest-${{ matrix.image.name }}
-          path: digests/digest-${{ matrix.image.name }}.json
-          if-no-files-found: error
+    uses: ./.github/workflows/release-build.yml
+    with:
+      matrix: ${{ needs.plan.outputs.matrix }}
+      publish: true
 
   manifest:
     name: release-manifest
-    needs: build
+    needs: publish
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Install pinned uv and CI toolchain
         run: |
           pipx install "uv==${UV_VERSION}"
           uv sync --project ci --locked
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: digest-*
           path: digests
@@ -174,7 +136,7 @@ jobs:
           for i in m["service_images"]:
               print(f"- `{i['reference']}`")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-manifest-${{ github.sha }}
           path: release-manifest.json

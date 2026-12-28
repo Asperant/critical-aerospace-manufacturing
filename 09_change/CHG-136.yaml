@@ -1,0 +1,20 @@
+CHG-136:
+  title: Fix run-level canonical binding status in history export v3 and isolate synthetic history seed from physical-cut identity binding
+  trigger: Valid component-history v3 exports remained canonically UNBOUND when lot-level events lacked component IDs, and demo-simulator-producer raised CORE_BINDING_IDENTITIES_MISMATCH when SIM-HISTORY-LOT-001 was seeded.
+  reason: Evaluate run-level canonical_binding_status over exact Core snapshot/family/lot/route/operation/resource correspondence across lot events plus BOUND status on all PROCESS_COMPLETED component events, and pass explicit exclude_lot_ids=(HISTORY_LOT_ID,) from demo physical-cut publishers without weakening any mismatch guard.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-069
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Cross-owner producer dependency resolution explicitly authorized by project lead in Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-SIM-007 Batuhan Kaya) and CORE_BINDING_IDENTITIES_MISMATCH fail-closed guard remain unchanged.
+    - Existing immutable history exports remain untouched.
+  affected_requirements: [FR-SIM-005]
+  affected_architecture: [NONE]

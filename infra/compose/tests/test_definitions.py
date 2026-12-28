@@ -8,7 +8,10 @@ service, a bounded memory budget, and credentials only from the environment.
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +49,24 @@ def test_infra_layer_is_complete() -> None:
     assert set(SERVICES) >= INFRA
 
 
+def test_nats_password_environment_expansions_are_parser_safe() -> None:
+    config = COMPOSE["configs"]["nats-server-conf"]["content"]
+    for identity in ("RELAY", "TWIN", "BFF", "MONITOR"):
+        assert f"password: $$CAP_NATS_{identity}_PASSWORD" in config
+    stack = (HERE / "stack.sh").read_text("utf-8")
+    assert "secret() { printf 's'; od -An -N16 -tx1" in stack
+    assert '[[ "${!var}" =~ ^[0-9.] ]]' in stack
+
+
+def test_temporal_schema_uses_databases_created_by_identity_bootstrap() -> None:
+    temporal_schema = SERVICES["temporal-schema"]
+    command = " ".join(temporal_schema["command"])
+    assert "create-database" not in command
+    assert temporal_schema["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+
+
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_profiles_are_canonical(name: str) -> None:
     profiles = set(SERVICES[name].get("profiles", []))
@@ -58,7 +79,12 @@ def test_profiles_are_canonical(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(SERVICES))
 def test_images_are_pinned_to_exact_releases(name: str) -> None:
     image = SERVICES[name]["image"]
-    repository, _, tag = image.rpartition(":")
+    reference, _, digest = image.partition("@")
+    if (
+        digest
+    ):  # WP-PLAT-005 / NFR-REP-007: an exact release, additionally digest-pinned
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"{image}: bad digest"
+    repository, _, tag = reference.rpartition(":")
     assert repository, image
     assert re.fullmatch(
         r"v?\d+\.\d+(\.\d+)?(-[a-z0-9.]+)?", tag
@@ -104,7 +130,15 @@ def test_postgres_health_waits_for_the_real_server() -> None:
 
 
 # Services that configure cap_observability telemetry (WP-OBS-001).
-INSTRUMENTED = {"demo-core", "demo-bff", "demo-twin", "demo-relay"}
+INSTRUMENTED = {
+    "ai-intelligence",
+    "demo-bff",
+    "demo-core",
+    "demo-relay",
+    "demo-simulator-api",
+    "demo-twin",
+    "demo-twin-api",
+}
 
 
 @pytest.mark.parametrize("name", sorted(INSTRUMENTED))
@@ -137,6 +171,242 @@ def test_stack_script_knows_the_canonical_profiles() -> None:
     assert "--wait" in script and "add-mask" in script and "smoke)" in script
 
 
+def test_simulator_snapshot_role_isolated_from_twin_and_core_credentials() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    compose = (HERE / "compose.yaml").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    assert "CAP_SIMULATOR_RUNTIME_PASSWORD" in secret_vars
+    assert "CAP_SIMULATOR_RUNTIME_ROLE: cap_simulator_runtime" in compose
+    assert "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:" in script
+    bff_env_index = script.index('> "${STATE_DIR}/demo-bff.env"')
+    simulator_dsn_index = script.index("CAP_SIMULATOR_DSN=", bff_env_index - 250)
+    bootstrap_env_index = script.index('> "${STATE_DIR}/demo-simulator-producer.env"')
+    assert 0 < bff_env_index - simulator_dsn_index < 250
+    simulator_env_definition = script[bootstrap_env_index - 600 : bootstrap_env_index]
+    assert (
+        "CAP_SIMULATOR_DSN=postgresql://cap_simulator_runtime:%s"
+        in simulator_env_definition
+    )
+    assert "CAP_CORE_IDENTITY_CLIENT_SECRET=%s" in simulator_env_definition
+    assert "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET" in simulator_env_definition
+    assert (
+        "CAP_CORE_HISTORY_FACTS_CLIENT_ID=cap-simulator-history-core-lifecycle-reader"
+        in script
+    )
+    assert (
+        "CAP_CORE_HISTORY_FACTS_SCOPE=core:simulator-history-lifecycle:read" in script
+    )
+    assert "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET=%s" in simulator_env_definition
+    assert (
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+        in simulator_env_definition
+    )
+    seed_env_definition = script[
+        script.index("CAP_CORE_DSN=postgresql://cap_core_runtime:") : script.index(
+            '> "${STATE_DIR}/demo-seed.env"'
+        )
+    ]
+    assert "CAP_SIMULATOR_DSN" not in seed_env_definition
+    core_env_definition = script[
+        script.index('> "${STATE_DIR}/demo-core.env"') - 300 : script.index(
+            '> "${STATE_DIR}/demo-core.env"'
+        )
+    ]
+    assert "CAP_SIMULATOR_DSN" not in core_env_definition
+    assert (
+        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-twin,cap-automation-dispatch,cap-automation-schedule-activation,cap-simulator-history,cap-automation-policy-reader,cap-operations-bff,cap-simulator-history-core-lifecycle-reader,cap-ai-core-reader"
+        in script
+    )
+    assert "CAP_CORE_HISTORY_FACTS_CLIENT_SECRET" not in core_env_definition
+
+
+def test_schedule_activation_facts_reader_secret_is_core_only() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    secret_vars = script.split("SECRET_VARS=(", 1)[1].split(")", 1)[0]
+    secret_name = "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+    assert secret_name in secret_vars
+    core_end = script.index('> "${STATE_DIR}/demo-core.env"')
+    core_start = script.rfind("printf '", 0, core_end)
+    core_definition = script[core_start:core_end]
+    assert secret_name in core_definition
+    assert (
+        "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID=cap-core-schedule-activation-facts-reader"
+        in core_definition
+    )
+    twin_start = script.rfind('"${STATE_DIR}/demo-twin.env"', 0, core_end)
+    assert secret_name not in script[twin_start:core_end]
+
+
+def test_vision_query_has_distinct_least_privilege_database_binding() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    migration = SERVICES["vision-migrate"]
+    query = SERVICES["vision-observation-query"]
+    assert set(query["profiles"]) == {"vision", "ai", "platform", "full", "e2e"}
+    assert query["depends_on"]["vision-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert "cap_vision_reader" in script
+    assert "CAP_VISION_READ_AUDIENCE=vision-service" in script
+    assert "CAP_VISION_READ_CLIENT_ID=cap-simulator-history-vision-reader" in script
+    assert (
+        "CAP_VISION_READ_ALLOWED_CLIENTS=cap-simulator-history-vision-reader,cap-ai-vision-reader"
+        in script
+    )
+    assert (
+        "cap_vision_runtime" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert (
+        "cap_vision_reader" in COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    )
+    assert migration["command"] == ["python", "-m", "cap_demo_runtime.vision_migrate"]
+    assert migration["env_file"][0]["path"].endswith("vision-migrate.env")
+    migration_env_end = script.index('> "${STATE_DIR}/vision-migrate.env"')
+    migration_env_start = script.rfind("printf '", 0, migration_env_end)
+    migration_env = script[migration_env_start:migration_env_end]
+    assert "CAP_MIGRATION_PASSWORD" in migration_env
+    assert "CAP_VISION_RUNTIME_PASSWORD" not in migration_env
+    query_env_start = script.index("CAP_VISION_DATABASE_URL=")
+    query_env_end = script.index('> "${STATE_DIR}/vision-query.env"', query_env_start)
+    query_env = script[query_env_start:query_env_end]
+    assert "cap_vision_reader" in query_env
+    assert "cap_vision_runtime" not in query_env
+    assert "CAP_MIGRATION_PASSWORD" not in query_env
+
+
+def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    api = SERVICES["automation-history-api"]
+    worker = SERVICES["automation-history-worker"]
+    assert set(api["profiles"]) == {"ai", "planning", "platform", "full", "e2e"}
+    assert set(worker["profiles"]) == {"planning", "platform", "full", "e2e"}
+    assert api["command"] == ["python", "-m", "automation.history_api"]
+    assert worker["command"] == ["python", "-m", "automation.history_worker"]
+    assert api["depends_on"]["demo-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert worker["depends_on"]["temporal"]["condition"] == "service_healthy"
+    assert worker["depends_on"]["temporal-namespace"]["condition"] == "service_healthy"
+    clients = json.loads((HERE / "service_clients.json").read_text("utf-8"))
+    scope_names = {scope["name"] for scope in clients["scopes"]}
+    assert "automation:workflow-history:read" in scope_names
+    assert "cap_automation_history_reader" in script
+    assert "cap_automation_runtime" in script
+    api_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=")
+    api_env_end = script.index('> "${STATE_DIR}/automation-history-api.env"')
+    api_env = script[api_env_start:api_env_end]
+    assert "cap_automation_history_reader" in api_env
+    assert "cap_automation_runtime" not in api_env
+    worker_env_start = script.index("CAP_AUTOMATION_HISTORY_DSN=", api_env_end)
+    worker_env_end = script.index('> "${STATE_DIR}/automation-history-worker.env"')
+    worker_env = script[worker_env_start:worker_env_end]
+    assert "cap_automation_runtime" in worker_env
+    assert "cap_automation_history_reader" not in worker_env
+    assert "CAP_APPROVAL_AUDIT_DSN" not in worker_env
+
+
+def test_rag_registry_has_distinct_restricted_migration_and_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    sql = COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    for role in ("cap_rag_migrator", "cap_rag_runtime"):
+        assert f"'{role}'" in sql.split("\\gexec")[0]
+    assert "('cap_rag_migrator', :'rag_migration_pw')" in sql
+    assert "('cap_rag_runtime', :'rag_runtime_pw')" in sql
+    assert "ALTER ROLE cap_rag_runtime NOINHERIT;" in sql
+    assert "GRANT CREATE ON DATABASE cap TO cap_rag_migrator;" in sql
+    assert "cap_rag_runtime TO" not in sql and "GRANT cap_rag_migrator" not in sql
+    for var in ("CAP_RAG_MIGRATION_PASSWORD", "CAP_RAG_RUNTIME_PASSWORD"):
+        assert (
+            f"\\getenv {var.replace('CAP_RAG_', 'rag_').replace('_PASSWORD', '_pw').lower()} {var}"
+            in sql
+        )
+        secret_vars = script[
+            script.index("SECRET_VARS=(") : script.index(
+                ")", script.index("SECRET_VARS=(")
+            )
+        ]
+        assert var in secret_vars
+    identities_start = script.index("printf 'PGPASSWORD=")
+    identities = script[
+        identities_start : script.index("postgres-identities.env", identities_start)
+    ]
+    assert "CAP_RAG_MIGRATION_PASSWORD" in identities
+    assert "CAP_RAG_RUNTIME_PASSWORD" in identities
+    env = script[script.index("  env)") : script.index("  status)")]
+    assert "CAP_RAG_MIGRATION_DSN=postgresql://cap_rag_migrator:" in env
+    assert "CAP_RAG_RUNTIME_DSN=postgresql://cap_rag_runtime:" in env
+    assert "CAP_RAG_RUNTIME_ROLE=cap_rag_runtime" in env
+    # No long-running service receives either RAG registry credential.
+    for name, service in SERVICES.items():
+        assert "CAP_RAG_" not in json.dumps(service.get("environment", {})), name
+
+
+def test_ai_agent_runs_use_distinct_migration_and_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    sql = COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    migration = SERVICES["ai-agent-run-migrate"]
+    ai = SERVICES["ai-intelligence"]
+    assert migration["command"] == [
+        "/bin/sh",
+        "-c",
+        "cap-agent-run-migrate && touch /tmp/cap-ai-agent-run-migrate.done",
+    ]
+    assert migration["restart"] == "no"
+    assert migration["user"] == "10001:10001"
+    assert migration["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert migration["depends_on"]["demo-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert ai["depends_on"]["ai-agent-run-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    migration_env = script[
+        script.index("CAP_AI_MIGRATION_DATABASE_URL=") : script.index(
+            '> "${STATE_DIR}/ai-agent-run-migrate.env"'
+        )
+    ]
+    ai_env = script[
+        script.index("CAP_AI_DATABASE_URL=") : script.index(
+            '> "${STATE_DIR}/ai-intelligence.env"'
+        )
+    ]
+    assert "cap_ai_migrator" in migration_env
+    assert "CAP_AI_MIGRATION_PASSWORD" in migration_env
+    assert "cap_ai_runtime" in ai_env
+    assert "CAP_AI_RUNTIME_PASSWORD" in ai_env
+    assert "cap_core_runtime" not in ai_env
+    assert "CAP_AI_MIGRATION_PASSWORD" not in ai_env
+    assert "cap_ai_migrator" in sql and "cap_ai_runtime" in sql
+    assert "ALTER ROLE cap_ai_runtime NOINHERIT;" in sql
+    assert "ALTER ROLE cap_ai_migrator NOINHERIT;" in sql
+    assert "GRANT CREATE ON DATABASE cap TO cap_ai_migrator;" in sql
+    assert "ALTER SCHEMA ai_intelligence OWNER TO cap_ai_migrator" in sql
+    assert "ALTER TABLE ai_intelligence.agent_runs OWNER TO cap_ai_migrator" in sql
+    assert (
+        "REVOKE ALL ON TABLE ai_intelligence.agent_runs FROM cap_core_runtime, PUBLIC"
+        in sql
+    )
+    migration_sql = (
+        HERE.parent.parent
+        / "packages/agent-run-store/src/cap_agent_run_store/migrations/0001_agent_runs.sql"
+    ).read_text("utf-8")
+    assert "GRANT USAGE ON SCHEMA ai_intelligence TO cap_ai_runtime;" in migration_sql
+    assert (
+        "GRANT SELECT, INSERT, UPDATE ON TABLE ai_intelligence.agent_runs TO cap_ai_runtime;"
+        in migration_sql
+    )
+    assert "GRANT ALL" not in migration_sql
+
+
+def test_synthetic_history_identity_seed_is_opt_in() -> None:
+    environment = SERVICES["demo-seed"].get("environment", {})
+    assert (
+        environment.get("CAP_ENABLE_SYNTHETIC_HISTORY_SEED")
+        == "${CAP_ENABLE_SYNTHETIC_HISTORY_SEED:-0}"
+    )
+
+
 def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     probe = SERVICES["temporal-namespace"]["healthcheck"]["test"]
     assert probe[0] == "CMD-SHELL"
@@ -144,6 +414,80 @@ def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     assert '"state":"NAMESPACE_STATE_REGISTERED"' in probe[1]
     assert "temporal operator namespace describe" not in probe[1]
     assert SERVICES["temporal-namespace"]["healthcheck"]["timeout"] == "10s"
+
+
+def test_temporal_namespace_registration_retries_are_bounded() -> None:
+    command = " ".join(SERVICES["temporal-namespace"]["command"])
+    assert '"$$attempt" -lt 30' in command
+    assert "temporal operator namespace describe" in command
+    assert "temporal operator namespace create" in command
+    assert "temporal operator namespace update" in command
+    assert "sleep 2" in command
+    assert "failed after 30 attempts" in command
+
+
+def _run_temporal_namespace_command(
+    tmp_path: Path, mode: str
+) -> subprocess.CompletedProcess[str]:
+    command = " ".join(SERVICES["temporal-namespace"]["command"]).replace("$$", "$")
+    temporal = tmp_path / "temporal"
+    temporal.write_text(
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$3" >> "$TEMPORAL_CALLS"\n'
+        'case "$3" in\n'
+        "  describe)\n"
+        "    count=$(grep -c '^describe$' \"$TEMPORAL_CALLS\" || true)\n"
+        '    [ "$TEMPORAL_MODE" = exhaust ] && exit 1\n'
+        '    [ "$count" -ge 3 ] ;;\n'
+        "  create) exit 0 ;;\n"
+        "  update)\n"
+        "    count=$(grep -c '^update$' \"$TEMPORAL_CALLS\" || true)\n"
+        '    [ "$count" -ge 2 ] ;;\n'
+        "  *) exit 2 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    temporal.chmod(0o755)
+    sleeper = tmp_path / "sleep"
+    sleeper.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    sleeper.chmod(0o755)
+    calls = tmp_path / "calls.log"
+    environment = {
+        **os.environ,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "TEMPORAL_CALLS": str(calls),
+        "TEMPORAL_MODE": mode,
+        "CAP_TEMPORAL_NAMESPACE": "cap",
+    }
+    return subprocess.run(
+        ["/bin/sh", "-c", command],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+
+
+def test_temporal_namespace_registration_retries_transient_errors(
+    tmp_path: Path,
+) -> None:
+    result = _run_temporal_namespace_command(tmp_path, "retry")
+    calls = (tmp_path / "calls.log").read_text("utf-8").splitlines()
+    assert result.returncode == 0, result.stderr
+    assert calls.count("describe") == 4
+    assert calls.count("create") == 2
+    assert calls.count("update") == 2
+
+
+def test_temporal_namespace_registration_fails_closed_at_retry_bound(
+    tmp_path: Path,
+) -> None:
+    result = _run_temporal_namespace_command(tmp_path, "exhaust")
+    calls = (tmp_path / "calls.log").read_text("utf-8").splitlines()
+    assert result.returncode == 1
+    assert calls.count("describe") == 30
+    assert calls.count("create") == 30
+    assert "failed after 30 attempts" in result.stderr
 
 
 # --------------------------------------------- mfgctl registry (DEP-003) ---
@@ -239,6 +583,7 @@ def test_mlflow_server_never_holds_the_s3_admin_identity() -> None:
 STARTUP_LAYERS = {
     "keycloak": 0,
     "postgres": 1,
+    "postgres-identities": 1,
     "seaweedfs": 1,
     "valkey": 1,
     "qdrant": 1,
@@ -249,12 +594,22 @@ STARTUP_LAYERS = {
     "mlflow": 1,
     "nats": 2,
     "demo-migrate": 3,
+    "vision-migrate": 3,
+    "ai-agent-run-migrate": 3,
+    "automation-history-api": 4,
+    "automation-history-worker": 4,
     "demo-seed": 3,
     "demo-relay": 3,
-    "demo-twin": 3,
+    "demo-simulator-producer": 4,
+    "demo-simulator-api": 4,
     "demo-core": 4,
+    "vision-observation-query": 4,
+    "demo-twin": 4,
+    "demo-twin-api": 4,
+    "ai-intelligence": 4,
     "demo-bff": 4,
     "demo-ui": 4,
+    "ingress": 5,
 }
 
 
@@ -353,6 +708,26 @@ def test_platform_realm_carries_no_secret() -> None:
     )
 
 
+def test_keycloak_service_clients_are_reconciled_before_workers_start() -> None:
+    """WP-SEC-002/WP-PLAT-003: workers may request client credentials at startup."""
+    script = (HERE / "stack.sh").read_text("utf-8")
+    keycloak_start = script.index('"${COMPOSE[@]}" "${args[@]}" up keycloak')
+    reconcile = script.index('python3 "${HERE}/keycloak_service_clients.py"')
+    profile_start = script.index('"${COMPOSE[@]}" "${args[@]}" up --detach')
+    assert keycloak_start < reconcile < profile_start
+
+
+def test_demo_stale_injection_updates_both_twin_projection_records() -> None:
+    """WP-TWIN-002: stale acceptance injects a coherent persisted Twin state."""
+    demo = (HERE.parents[1] / "tools/demo-runtime/demo.sh").read_text("utf-8")
+    freshness = demo.split("set_twin_freshness() {", 1)[1].split("\n}\n", 1)[0]
+    assert "twin.projection_revision AS revision" in freshness
+    assert "twin.facility_snapshot AS snapshot" in freshness
+    assert "FOR UPDATE OF revision, snapshot" in freshness
+    assert "UPDATE twin.projection_revision SET status=%s" in freshness
+    assert "UPDATE twin.facility_snapshot SET projection_status=%s" in freshness
+
+
 # ------------------------------ WP-PLAT-003: runtime readiness checklist ---
 
 READINESS = __import__("json").loads((HERE / "readiness.json").read_text("utf-8"))
@@ -437,3 +812,119 @@ def test_readiness_view_never_reports_a_missing_service_healthy() -> None:
     spec.loader.exec_module(module)
     assert module.service_health("cap-no-such-project") == {}
     assert module.probe("http://127.0.0.1:1/") == "unreachable"
+
+
+# ------------------------------------------- WP-SEC-001: TLS browser ingress ---
+
+CADDYFILE: str = COMPOSE["configs"]["ingress-caddyfile"]["content"]
+
+
+def caddy_sites(text: str) -> dict[str, str]:
+    """Top-level blocks of a Caddyfile, without their braces: address -> body."""
+    sites: dict[str, str] = {}
+    address: str | None = None
+    body: list[str] = []
+    depth = 0
+    for line in text.splitlines():
+        opening = depth == 0 and line.strip().endswith("{")
+        depth += line.count("{") - line.count("}")
+        if opening:
+            address, body = line.strip()[:-1].strip(), []
+        elif address is not None and depth == 0:
+            sites[address] = "\n".join(body)
+            address = None
+        elif address is not None:
+            body.append(line)
+    return sites
+
+
+def test_the_only_published_browser_listener_is_tls() -> None:
+    """NFR-SEC-003: the published ingress port reaches the HTTPS site and nothing else."""
+    sites = caddy_sites(CADDYFILE)
+    assert set(sites) == {"", "https://localhost:8443", "http://:8081"}
+    assert SERVICES["ingress"]["ports"] == ["127.0.0.1:${CAP_INGRESS_PORT:-29443}:8443"]
+    tls_site = sites["https://localhost:8443"]
+    assert "tls internal" in tls_site
+    assert 'Strict-Transport-Security "max-age=31536000"' in tls_site
+    # The plain-HTTP site serves the container health probe only and is never published.
+    assert sites["http://:8081"].strip() == 'respond /healthz "ok" 200'
+    assert "auto_https disable_redirects" in sites[""] and "admin off" in sites[""]
+
+
+def test_hardened_ingress_image_preserves_caddy_run_arguments() -> None:
+    service = SERVICES["ingress"]
+    assert service["user"] == "100:100"
+    assert service["cap_drop"] == ["ALL"]
+    assert "no-new-privileges:true" in service["security_opt"]
+    assert service["image"] == "cap-platform/ingress:2.11.1"
+    assert service["build"] == {"context": "ingress", "dockerfile": "Dockerfile"}
+    dockerfile = (HERE / "ingress" / "Dockerfile").read_text("utf-8")
+    assert 'ENTRYPOINT ["/usr/bin/caddy-unprivileged"]' in dockerfile
+    assert (
+        'CMD ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]'
+        in dockerfile
+    )
+    assert '"caddy", "run"' not in dockerfile
+
+
+def test_ingress_routes_only_the_platform_realm_and_the_ui() -> None:
+    tls_site = caddy_sites(CADDYFILE)["https://localhost:8443"]
+    assert "@identity path /realms/cap-platform/* /resources/*" in tls_site
+    assert re.findall(r"reverse_proxy (\S+)", tls_site) == [
+        "keycloak:8080",
+        "demo-ui:8080",
+    ]
+    assert "/admin" not in tls_site and "/realms/master" not in tls_site
+    assert "ingress" not in SERVICES["keycloak"].get("depends_on", {})
+
+
+def test_bff_accepts_the_ingress_callback_paired_with_its_issuer() -> None:
+    """The ingress pair leads both lists, so an exposure's appended pair stays aligned."""
+    env = SERVICES["demo-bff"]["environment"]
+    origin = "https://localhost:${CAP_INGRESS_PORT:-29443}"
+    redirects = env["OPERATIONS_BFF_OIDC_REDIRECT_URIS"].split()
+    issuers = env["OPERATIONS_BFF_OIDC_BROWSER_ISSUERS"].split()
+    assert redirects == [
+        f"{origin}/v1/session/callback",
+        "${CAP_DEMO_OIDC_REDIRECT_URIS:-}",
+    ]
+    assert issuers == [
+        f"{origin}/realms/cap-platform",
+        "${CAP_DEMO_OIDC_BROWSER_ISSUERS:-}",
+    ]
+    import json
+
+    realm = json.loads(COMPOSE["configs"]["keycloak-platform-realm"]["content"])
+    (browser,) = (c for c in realm["clients"] if c["clientId"] == "command-center-web")
+    assert f"{origin}/v1/session/callback" in browser["redirectUris"]
+    assert origin in browser["webOrigins"]
+
+
+def test_mlflow_lock_has_the_driver_sqlalchemy_picks_for_postgresql_urls() -> None:
+    """MLFLOW_BACKEND_STORE_URI is ``postgresql://`` (stack.sh). SQLAlchemy 2.1 maps
+    that scheme to the psycopg (3) dialect, 2.0 to psycopg2; the locked image must
+    carry the driver the locked SQLAlchemy will import, or the server cannot start."""
+    lock = (HERE / "mlflow" / "requirements.lock").read_text(encoding="utf-8")
+    pins = dict(re.findall(r"^([a-z0-9][a-z0-9._-]*)==(\S+)", lock, re.MULTILINE))
+    major, minor = (int(part) for part in pins["sqlalchemy"].split(".")[:2])
+    driver = "psycopg" if (major, minor) >= (2, 1) else "psycopg2-binary"
+    assert (
+        driver in pins
+    ), f"sqlalchemy {pins['sqlalchemy']} needs {driver} in the MLflow lock"
+
+
+def test_long_running_services_are_never_awaited_for_completion() -> None:
+    """A dependency on ``service_completed_successfully`` must name a one-shot job.
+    A service with ``restart`` other than "no" (or a long-lived probe such as
+    temporal-namespace, which ends in ``exec sleep infinity``) never completes, so
+    the dependant would stay Created until the startup timeout."""
+    offenders = []
+    for name, service in SERVICES.items():
+        for dependency, spec in (service.get("depends_on") or {}).items():
+            if spec.get("condition") != "service_completed_successfully":
+                continue
+            target = SERVICES[dependency]
+            command = " ".join(target.get("command") or [])
+            if target.get("restart", "no") != "no" or "sleep infinity" in command:
+                offenders.append(f"{name} -> {dependency}")
+    assert offenders == []

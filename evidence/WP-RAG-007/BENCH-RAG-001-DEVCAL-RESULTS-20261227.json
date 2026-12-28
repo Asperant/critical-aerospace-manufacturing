@@ -1,0 +1,327 @@
+{
+  "authorization": [
+    "CHG-158",
+    "CHG-159"
+  ],
+  "benchmark": "BENCH-RAG-001",
+  "collection_name": "rag-9ffc81ddb6a8892d45868a48",
+  "corpus_version_id": "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3",
+  "dense_model_id": "BAAI/bge-m3",
+  "dense_model_version": "694b61558aea4ae2512ed8d0e189d5cf8adc2259:sentence-transformers-5.2.0:torch-2.7.1:transformers-5.27.0:token\u0069zers-0.23.3:huggingface-hub-2.7.0:float32:l2:max-seq-512:batch-2:threads-2",
+  "document_version_id": "dv_33f85534369f44eb396dd118564f427a43e9df73b2d19a9c41ee7cb8e8aab254",
+  "executed_at_utc": "2026-12-27T12:35:03.057578+00:00",
+  "final_partition_accessed": false,
+  "oracle_data_included": false,
+  "partitions": {
+    "CALIBRATION": {
+      "arms": {
+        "RAG-B0": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.0,
+              "ndcg_at_k": 0.0,
+              "query_count": 10,
+              "recall_at_k": 0.0
+            },
+            "tr": {
+              "mrr_at_k": 0.0,
+              "ndcg_at_k": 0.0,
+              "query_count": 10,
+              "recall_at_k": 0.0
+            }
+          },
+          "latency_ms": null,
+          "mrr_at_k": 0.0,
+          "ndcg_at_k": 0.0,
+          "profile_id": null,
+          "query_count": 20,
+          "recall_at_k": 0.0,
+          "status": "EXECUTED"
+        },
+        "RAG-B1": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.3783333333333333,
+              "ndcg_at_k": 0.418065145413639,
+              "query_count": 10,
+              "recall_at_k": 0.5833333333333333
+            },
+            "tr": {
+              "mrr_at_k": 0.325,
+              "ndcg_at_k": 0.2270118136369768,
+              "query_count": 10,
+              "recall_at_k": 0.25
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 3.6238660104572773,
+            "min_ms": 0.0002868473529815674,
+            "p50_ms": 2.267975127324462,
+            "p95_ms": 3.2673042966052894
+          },
+          "mrr_at_k": 0.3516666666666667,
+          "ndcg_at_k": 0.3225384795253079,
+          "profile_id": "rp_b77f229853bd5368e83b898a5098b3a591b9721b122f17067669971351d8c681",
+          "query_count": 20,
+          "recall_at_k": 0.41666666666666663,
+          "status": "EXECUTED"
+        },
+        "RAG-B2": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.875,
+              "ndcg_at_k": 0.7486374368910486,
+              "query_count": 10,
+              "recall_at_k": 0.7566666666666666
+            },
+            "tr": {
+              "mrr_at_k": 0.6,
+              "ndcg_at_k": 0.5627643313708252,
+              "query_count": 10,
+              "recall_at_k": 0.5900000000000001
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 3.4378948621451855,
+            "min_ms": 2.7252361178398132,
+            "p50_ms": 2.8508820105344057,
+            "p95_ms": 3.0872995033860207
+          },
+          "mrr_at_k": 0.7375,
+          "ndcg_at_k": 0.6557008841309369,
+          "profile_id": "rp_d243ed058337b7e65034850869720225648276f3e8edcd277c394dfff1a8a72b",
+          "query_count": 20,
+          "recall_at_k": 0.6733333333333333,
+          "status": "EXECUTED"
+        },
+        "RAG-B3": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.6166666666666666,
+              "ndcg_at_k": 0.5647242309893776,
+              "query_count": 10,
+              "recall_at_k": 0.6533333333333333
+            },
+            "tr": {
+              "mrr_at_k": 0.52,
+              "ndcg_at_k": 0.4889502820851167,
+              "query_count": 10,
+              "recall_at_k": 0.64
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 6.170287262648344,
+            "min_ms": 3.503757994621992,
+            "p50_ms": 5.0320683512836695,
+            "p95_ms": 5.834735417738557
+          },
+          "mrr_at_k": 0.5683333333333334,
+          "ndcg_at_k": 0.5268372565372472,
+          "profile_id": "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da",
+          "query_count": 20,
+          "recall_at_k": 0.6466666666666667,
+          "status": "EXECUTED"
+        },
+        "RAG-PROPOSED": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.6083333333333333,
+              "ndcg_at_k": 0.5623730557099674,
+              "query_count": 10,
+              "recall_at_k": 0.6533333333333333
+            },
+            "tr": {
+              "mrr_at_k": 0.525,
+              "ndcg_at_k": 0.4933326571690018,
+              "query_count": 10,
+              "recall_at_k": 0.64
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 14.242703095078468,
+            "min_ms": 3.7109670229256153,
+            "p50_ms": 5.259823519736528,
+            "p95_ms": 7.779575395397846
+          },
+          "mrr_at_k": 0.5666666666666667,
+          "ndcg_at_k": 0.5278528564394847,
+          "profile_id": "rp_2dcfef668ad13e0f46eeba898ab64601d212db0d3995b5eeb5fa9c880109d286",
+          "query_count": 20,
+          "recall_at_k": 0.6466666666666667,
+          "status": "EXECUTED"
+        }
+      },
+      "profile_ids": {
+        "RAG-B1": "rp_b77f229853bd5368e83b898a5098b3a591b9721b122f17067669971351d8c681",
+        "RAG-B2": "rp_d243ed058337b7e65034850869720225648276f3e8edcd277c394dfff1a8a72b",
+        "RAG-B3": "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da",
+        "RAG-PROPOSED": "rp_2dcfef668ad13e0f46eeba898ab64601d212db0d3995b5eeb5fa9c880109d286"
+      },
+      "query_set_id": "rqs_9180621369543c9afc4d6f12eb0b075d5ba5470ebd349838ebee08a744f45e2d",
+      "query_set_sha256": "9180621369543c9afc4d6f12eb0b075d5ba5470ebd349838ebee08a744f45e2d",
+      "run_id": "rr_f22e01a0c634dd16ae6aae84c70f860bd21d76016bc25434a298e5849e706a45",
+      "top_k": 5
+    },
+    "DEVELOPMENT": {
+      "arms": {
+        "RAG-B0": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.0,
+              "ndcg_at_k": 0.0,
+              "query_count": 10,
+              "recall_at_k": 0.0
+            },
+            "tr": {
+              "mrr_at_k": 0.0,
+              "ndcg_at_k": 0.0,
+              "query_count": 10,
+              "recall_at_k": 0.0
+            }
+          },
+          "latency_ms": null,
+          "mrr_at_k": 0.0,
+          "ndcg_at_k": 0.0,
+          "profile_id": null,
+          "query_count": 20,
+          "recall_at_k": 0.0,
+          "status": "EXECUTED"
+        },
+        "RAG-B1": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.5583333333333333,
+              "ndcg_at_k": 0.4674985345778911,
+              "query_count": 10,
+              "recall_at_k": 0.5166666666666667
+            },
+            "tr": {
+              "mrr_at_k": 0.45,
+              "ndcg_at_k": 0.31790732130636995,
+              "query_count": 10,
+              "recall_at_k": 0.3083333333333333
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 2.407474908977747,
+            "min_ms": 0.00028870999813079834,
+            "p50_ms": 2.185582183301449,
+            "p95_ms": 2.3967277724295855
+          },
+          "mrr_at_k": 0.5041666666666667,
+          "ndcg_at_k": 0.3927029279421305,
+          "profile_id": "rp_b77f229853bd5368e83b898a5098b3a591b9721b122f17067669971351d8c681",
+          "query_count": 20,
+          "recall_at_k": 0.4125,
+          "status": "EXECUTED"
+        },
+        "RAG-B2": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.95,
+              "ndcg_at_k": 0.839257630274368,
+              "query_count": 10,
+              "recall_at_k": 0.8333333333333334
+            },
+            "tr": {
+              "mrr_at_k": 0.795,
+              "ndcg_at_k": 0.7236980043260607,
+              "query_count": 10,
+              "recall_at_k": 0.8
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 3.437848761677742,
+            "min_ms": 2.756117843091488,
+            "p50_ms": 2.8682034462690353,
+            "p95_ms": 3.4123235382139683
+          },
+          "mrr_at_k": 0.8724999999999999,
+          "ndcg_at_k": 0.7814778173002142,
+          "profile_id": "rp_d243ed058337b7e65034850869720225648276f3e8edcd277c394dfff1a8a72b",
+          "query_count": 20,
+          "recall_at_k": 0.8166666666666668,
+          "status": "EXECUTED"
+        },
+        "RAG-B3": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.9,
+              "ndcg_at_k": 0.7220912396085268,
+              "query_count": 10,
+              "recall_at_k": 0.75
+            },
+            "tr": {
+              "mrr_at_k": 0.75,
+              "ndcg_at_k": 0.649186749395802,
+              "query_count": 10,
+              "recall_at_k": 0.7166666666666666
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 9.17530432343483,
+            "min_ms": 3.448749892413616,
+            "p50_ms": 5.044888472184539,
+            "p95_ms": 8.031497383490207
+          },
+          "mrr_at_k": 0.825,
+          "ndcg_at_k": 0.6856389945021644,
+          "profile_id": "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da",
+          "query_count": 20,
+          "recall_at_k": 0.7333333333333333,
+          "status": "EXECUTED"
+        },
+        "RAG-PROPOSED": {
+          "by_language": {
+            "en": {
+              "mrr_at_k": 0.8,
+              "ndcg_at_k": 0.6874518765971486,
+              "query_count": 10,
+              "recall_at_k": 0.75
+            },
+            "tr": {
+              "mrr_at_k": 0.75,
+              "ndcg_at_k": 0.6430424946003533,
+              "query_count": 10,
+              "recall_at_k": 0.7166666666666666
+            }
+          },
+          "latency_ms": {
+            "count": 20.0,
+            "max_ms": 6.6740368492901325,
+            "min_ms": 3.666604869067669,
+            "p50_ms": 5.2311893086880445,
+            "p95_ms": 6.5973293501883745
+          },
+          "mrr_at_k": 0.775,
+          "ndcg_at_k": 0.6652471855987508,
+          "profile_id": "rp_2dcfef668ad13e0f46eeba898ab64601d212db0d3995b5eeb5fa9c880109d286",
+          "query_count": 20,
+          "recall_at_k": 0.7333333333333333,
+          "status": "EXECUTED"
+        }
+      },
+      "profile_ids": {
+        "RAG-B1": "rp_b77f229853bd5368e83b898a5098b3a591b9721b122f17067669971351d8c681",
+        "RAG-B2": "rp_d243ed058337b7e65034850869720225648276f3e8edcd277c394dfff1a8a72b",
+        "RAG-B3": "rp_9d431b509380d73dc5afe2aa05990a6278e66674c6191011fed0124f21f191da",
+        "RAG-PROPOSED": "rp_2dcfef668ad13e0f46eeba898ab64601d212db0d3995b5eeb5fa9c880109d286"
+      },
+      "query_set_id": "rqs_df2aaf54b5de3fbf130936377375a7a2fdf98a30e1ca1b87f2e35f42eacc61bf",
+      "query_set_sha256": "df2aaf54b5de3fbf130936377375a7a2fdf98a30e1ca1b87f2e35f42eacc61bf",
+      "run_id": "rr_239a52e911f8e18113d737690fbd4b63424668d9c4e90ed3ab6588bb8a584d1c",
+      "top_k": 5
+    }
+  },
+  "schema": "bench-rag-001-devcal-results/v1",
+  "source_revision": "ff483c56d5f08a15880cfb648b2807444f536cc9",
+  "sparse_vocabulary_id": "sv_740f83d4d318f5c02650e48ecd47a0666f5f37f6dfcdc7b9166b0b85ac1f5b0f",
+  "work_package": "WP-RAG-007"
+}

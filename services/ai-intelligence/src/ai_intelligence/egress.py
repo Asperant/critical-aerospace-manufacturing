@@ -1,14 +1,24 @@
-"""Fail-closed field-level audit for model-bound payloads."""
+"""Fail-closed field-level audit for model-bound payloads.
+
+Two independent layers decide (WP-SEC-008, NFR-SEC-009): the declared
+field-level attestations, and an inspection of the actual payload content that
+does not trust them. The content layer denies Oracle/evaluator field names
+(the Simulator marker convention), any configured project secret value (raw or
+URL-encoded) and high-confidence credential shapes. Findings are codes only;
+no payload value is ever copied into the audit record.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping
+import re
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
+from urllib.parse import quote
 
 from .behavior import ProviderMode
 
@@ -154,13 +164,74 @@ def _leaf_paths(value: Any, prefix: str = "") -> set[str]:
     return {prefix or "/"}
 
 
+# Evaluator-only truth markers, as in manufacturing_simulator.isolation.
+_ORACLE_MARKERS = ("oracle", "ground_truth", "groundtruth", "true_root_cause")
+# High-confidence credential shapes; generic words are deliberately excluded.
+_SECRET_SHAPES = (
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{40,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
+)
+MIN_KNOWN_SECRET_LENGTH = 8
+
+
+def _is_oracle_name(name: str) -> bool:
+    folded = name.casefold().replace("-", "_").replace(" ", "_")
+    return any(marker in folded for marker in _ORACLE_MARKERS)
+
+
+def _keys_and_strings(value: Any) -> tuple[list[str], list[str]]:
+    """Every mapping key and string leaf, iteratively (no recursion limit)."""
+    keys: list[str] = []
+    strings: list[str] = []
+    stack: list[Any] = [value]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, Mapping):
+            for key, child in node.items():
+                keys.append(str(key))
+                stack.append(child)
+        elif isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, str):
+            strings.append(node)
+    return keys, strings
+
+
+def inspect_content(body: Mapping[str, Any], known_secrets: Iterable[str]) -> set[str]:
+    """Content findings for a payload, independent of its attestations."""
+    findings: set[str] = set()
+    keys, strings = _keys_and_strings(body)
+    if any(_is_oracle_name(key) for key in keys):
+        findings.add("ORACLE_FIELD_IN_PAYLOAD")
+    text = "\n".join([*keys, *strings])
+    for secret in known_secrets:
+        if secret in text or quote(secret, safe="") in text:
+            findings.add("PROJECT_SECRET_IN_PAYLOAD")
+            break
+    if any(shape.search(text) for shape in _SECRET_SHAPES):
+        findings.add("CREDENTIAL_SHAPE_IN_PAYLOAD")
+    return findings
+
+
 class EgressAuditor:
-    """Checks every payload leaf against explicit source and rights facts."""
+    """Checks every payload leaf against explicit source and rights facts,
+    then inspects the actual content without trusting those facts."""
 
     def __init__(
-        self, *, clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+        self,
+        *,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        known_secrets: Iterable[str] = (),
     ) -> None:
         self._clock = clock
+        secrets = tuple(known_secrets)
+        if any(len(item) < MIN_KNOWN_SECRET_LENGTH for item in secrets):
+            raise ValueError("known secrets must be at least 8 characters")
+        self._known_secrets = secrets
 
     def audit(
         self,
@@ -194,6 +265,7 @@ class EgressAuditor:
                 and not item.external_processing_permitted
             ):
                 findings.add("RIGHTS_POLICY_PROHIBITS_EXTERNAL_PROCESSING")
+        findings |= inspect_content(body, self._known_secrets)
         timestamp = self._clock()
         if timestamp.tzinfo is None or timestamp.utcoffset() is None:
             raise ValueError("egress audit clock must return a timezone-aware time")

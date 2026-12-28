@@ -1,0 +1,13 @@
+# WP-DR-001: one BackupSet a day keeps the RC-A recovery point within RPO <= 24 h
+# (NFR-REC-001); Persistent catches up after downtime. Runs before the 03:30
+# retention job so the two never compete for disk I/O.
+[Unit]
+Description=Daily CAP platform backup (WP-DR-001)
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

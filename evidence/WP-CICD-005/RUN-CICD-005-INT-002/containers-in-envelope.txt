@@ -1,0 +1,15 @@
+demo-ui cap-eval-16g.slice IN_ENVELOPE
+demo-bff cap-eval-16g.slice IN_ENVELOPE
+demo-twin cap-eval-16g.slice IN_ENVELOPE
+mlflow cap-eval-16g.slice IN_ENVELOPE
+temporal-namespace cap-eval-16g.slice IN_ENVELOPE
+demo-relay cap-eval-16g.slice IN_ENVELOPE
+demo-core cap-eval-16g.slice IN_ENVELOPE
+temporal cap-eval-16g.slice IN_ENVELOPE
+postgres cap-eval-16g.slice IN_ENVELOPE
+seaweedfs cap-eval-16g.slice IN_ENVELOPE
+qdrant cap-eval-16g.slice IN_ENVELOPE
+nats cap-eval-16g.slice IN_ENVELOPE
+valkey cap-eval-16g.slice IN_ENVELOPE
+keycloak cap-eval-16g.slice IN_ENVELOPE
+containers 14 outside 0

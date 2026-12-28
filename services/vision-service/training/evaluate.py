@@ -384,9 +384,10 @@ def evaluate_detection(
     runner: Callable[[np.ndarray[Any, Any]], Prediction],
     names: list[str],
     agnostic_truth: bool = False,
+    partition: str = "FINAL_TEST",
 ) -> dict[str, Any]:
     cal = detection_items(prepared / "data", "val")
-    fin = detection_items(prepared / "final_eval", "final")
+    fin = detection_items(*TARGETS[partition](prepared))
     if agnostic_truth:
         cal = [(n, i, [(0, b) for _, b in t]) for n, i, t in cal]
         fin = [(n, i, [(0, b) for _, b in t]) for n, i, t in fin]
@@ -436,12 +437,14 @@ def evaluate_detection(
     return {
         "per_class": per_class,
         "image_level": image_level,
-        "final_images": len(fin),
+        ("final_images" if partition == "FINAL_TEST" else "dev_images"): len(fin),
         "calibration_images": len(cal),
     }
 
 
-def evaluate_classification(prepared: Path, model: Path, imgsz: int) -> dict[str, Any]:
+def evaluate_classification(
+    prepared: Path, model: Path, imgsz: int, partition: str = "FINAL_TEST"
+) -> dict[str, Any]:
     session = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
     name = session.get_inputs()[0].name
 
@@ -456,9 +459,22 @@ def evaluate_classification(prepared: Path, model: Path, imgsz: int) -> dict[str
         return scores, labels
 
     cal_s, cal_y = score(prepared / "data" / "val")
-    fin_s, fin_y = score(prepared / "final_eval" / "final")
+    base, role = TARGETS[partition](prepared)
+    fin_s, fin_y = score(base / role)
+    return classification_metrics(cal_s, cal_y, fin_s, fin_y, partition)
+
+
+def classification_metrics(
+    cal_s: list[float],
+    cal_y: list[bool],
+    fin_s: list[float],
+    fin_y: list[bool],
+    partition: str,
+) -> dict[str, Any]:
+    """Image-level metrics on the evaluated partition at the CALIBRATION max-F1 threshold."""
     threshold = best_f1_threshold(cal_s, cal_y)
     report = binary_report(fin_s, fin_y, threshold)
+    report["macro_f1"] = (report["defect"]["f1"] + report["no_defect"]["f1"]) / 2
     report["calibrated_threshold"] = threshold
     report["auroc_ci95"] = bootstrap(
         len(fin_s), lambda idx: auroc([fin_s[i] for i in idx], [fin_y[i] for i in idx])
@@ -467,8 +483,18 @@ def evaluate_classification(prepared: Path, model: Path, imgsz: int) -> dict[str
         len(fin_s),
         lambda idx: binary_ap([fin_s[i] for i in idx], [fin_y[i] for i in idx]),
     )
-    report["final_images"], report["calibration_images"] = len(fin_s), len(cal_s)
+    evaluated = "final_images" if partition == "FINAL_TEST" else "dev_images"
+    report[evaluated], report["calibration_images"] = len(fin_s), len(cal_s)
     return report
+
+
+# Evaluated partition -> (prepared base directory, role). CALIBRATION is never a
+# target: it selects the operating threshold. DEV is the model-selection partition
+# (CHG-105); FINAL_TEST is the sealed confirmatory partition (FBC-01).
+TARGETS: dict[str, Callable[[Path], tuple[Path, str]]] = {
+    "FINAL_TEST": lambda prepared: (prepared / "final_eval", "final"),
+    "DEV": lambda prepared: (prepared / "data", "dev"),
+}
 
 
 def main() -> None:
@@ -478,10 +504,18 @@ def main() -> None:
     parser.add_argument("model", help="ONNX path, or 'baseline'")
     parser.add_argument("out", type=Path)
     parser.add_argument("--imgsz", type=int, required=True)
+    parser.add_argument(
+        "--partition",
+        choices=sorted(TARGETS),
+        default="FINAL_TEST",
+        help="evaluated partition; model selection uses DEV (CHG-105)",
+    )
     args = parser.parse_args()
     prepared_manifest = json.loads((args.prepared / "prepare.json").read_text())
     if args.task == "ksdd2-classify":
-        metrics = evaluate_classification(args.prepared, Path(args.model), args.imgsz)
+        metrics = evaluate_classification(
+            args.prepared, Path(args.model), args.imgsz, args.partition
+        )
         names = ["defect", "no_defect"]
     else:
         names = (
@@ -494,11 +528,17 @@ def main() -> None:
         )
         metrics = {}
         if args.model != "baseline" or len(names) == 1:
-            metrics = evaluate_detection(args.prepared, runner, names)
+            metrics = evaluate_detection(
+                args.prepared, runner, names, partition=args.partition
+            )
         if len(names) > 1:
             # Class-agnostic localization: comparable with the single-class baseline.
             metrics["class_agnostic"] = evaluate_detection(
-                args.prepared, agnostic(runner), ["defect"], agnostic_truth=True
+                args.prepared,
+                agnostic(runner),
+                ["defect"],
+                agnostic_truth=True,
+                partition=args.partition,
             )["per_class"]["defect"]
     model_id = (
         {"model": "vision-baseline-local-deviation@1.1.0"}
@@ -514,10 +554,13 @@ def main() -> None:
         "task": args.task,
         **model_id,
         "split": prepared_manifest["split"],
+        "partition": args.partition,
         "dataset_version": prepared_manifest["dataset_version"],
         "final_test_digest": prepared_manifest["final_test_digest"],
         "classes": names,
-        "threshold_selection": "max F1 on CALIBRATION, applied unchanged to FINAL_TEST",
+        "threshold_selection": (
+            f"max F1 on CALIBRATION, applied unchanged to {args.partition}"
+        ),
         "bootstrap": {"resamples": BOOTSTRAP, "seed": BOOTSTRAP_SEED, "unit": "image"},
         "metrics": metrics,
     }

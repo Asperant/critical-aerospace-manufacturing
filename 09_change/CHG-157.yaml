@@ -1,0 +1,91 @@
+CHG-157:
+  title: Add trusted world-kind and incident operational-context resolution for RCA v2
+  trigger: Review of the existing Core and Twin contracts found no trusted server-side binding from an RCA incident identifier to canonical operational records, and no world-kind query bound to the authenticated world/run/branch context.
+  reason: The current RCA v2 request intentionally carries incident_id, world_id, run_id, branch_id and base_revision but no client-selected order, lot, component or world_kind. Existing Core order-query v1 is not world-bound; Core event-history v1 is explicitly for Twin rebuild; Core facility snapshots and Twin scheduling snapshots do not publish world kind or incident-to-record mapping. Lot operational-semantics v1 carries an optional related_incident_id on a rework directive, but it is a free-text pointer without an incident foreign key, world/run/branch/base_revision binding, or a Core incident/quality-excursion aggregate and query. It is not an authoritative general association. A trusted producer contract is required before RCA can bind operational evidence without trusting caller-selected targets.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S8
+  raised_on: 2026-12-24
+  owner: Asrın Dündar
+  application_control_item: WP-AI-003
+  required_human_approvals: 0
+  reviewers: [Batuhan Kaya, Yavuz Gümüş]
+  decision: APPROVED_WITH_CONDITIONS
+  status: APPROVED_WITH_CONDITIONS
+  decision_basis: >-
+    The project lead explicitly approved the C3 Core technical scope on 2026-12-24:
+    WP-CORE-001 owns the persisted append-only QualityExcursion source and authenticated
+    idempotent write path; WP-CORE-004 owns core.rca-operational-context.v1. Core stores
+    confirmed events but does not detect excursions. On 2026-12-24 Batuhan confirmed
+    Simulator ownership of immutable world identity/classification at creation and the
+    simulator.world-context.v1 read-contract direction. The project lead accepted this
+    technical direction in principle; final taxonomy and canonical documentation/policy
+    reconciliation remain conditions of this approved change. Development PR approvals
+    remain zero under CHG-018.
+  conditions:
+    - Keep ai.rca-invocation.v2 strict and unchanged; the BFF must not add world_kind, order_id, lot_id, component_id, evidence, citations, or retrieval-profile selection.
+    - A proposed Core incident-context query must resolve only canonical Core-owned incident-to-order/lot/component associations, bind incident_id, world_id, simulation_run_id, branch_id and exact base_revision, return source identities and revisions, and fail explicitly when the association is missing, ambiguous, stale, or mismatched.
+    - Core source ownership is WP-CORE-001: add one append-only `QualityExcursion` source record keyed by the canonical `incident_id`, retaining the trusted quality-decision producer identity/event ID and exact source revision, world ID, simulation run ID, branch ID, and Core base revision. Core persists typed order/lot/serialized-component associations resolved against Core's canonical state in the same transaction as source acceptance. It does not perform excursion detection or accept Vision observations as a confirmed excursion by themselves.
+    - The upstream quality-decision producer must submit the confirmed event through an authenticated, idempotent Core write command bound to producer event ID and source revision. The Core command and contract may be implemented under this approval; producer audience/scope registration and the exact upstream quality-decision source binding are required before live invocation or integrated acceptance. The command rejects duplicate-key conflicts, stale Core revisions, context mismatch, unknown Core entities, and ambiguous lineage; it never accepts caller-selected target IDs as authority.
+    - WP-CORE-004 owns the additive internal read contract `core.rca-operational-context.v1`, keyed by `(incident_id, world_id, simulation_run_id, branch_id, base_revision)`. It returns the canonical source/event identity, source and association revisions, and typed linked Core IDs, or one explicit `NOT_FOUND`, `AMBIGUOUS`, `STALE`, or `CONTEXT_MISMATCH` result. It reads current persisted Core associations and genealogy relations; it does not scan event history or match incident text.
+    - The existing optional rework_directive.related_incident_id must not be promoted to a general association source unless Core ownership confirms its source-record integrity and exact context/revision semantics.
+    - A proposed world-context query must resolve world_kind from an owner-designated authoritative source and bind the exact world_id, simulation_run_id and branch_id. Core/Twin projections must not be treated as authoritative world-kind registries without an approved source decision.
+    - >-
+      Simulator owner-confirmed producer direction: `simulator.world-context.v1`, exact
+      fields `world_id`, `world_kind`, `simulation_run_id`, `branch_id`, and nullable
+      `parent_world_id`; Simulator writes immutable identity/classification at world
+      creation. Proposed top-level kinds are `PRIMARY`, `WHAT_IF`, `REPLAY`, and
+      `EVALUATION`. `COUNTERFACTUAL` is a WHAT_IF purpose; `SYNTHETIC` is provenance or
+      policy classification, not an inferred world kind. Producer publication and
+      consumer acceptance remain subject to reconciling conflicting canonical
+      architecture and current AI tool-policy enums under this C3 record. Unknown,
+      mismatched, or inconsistent values fail closed; REPLAY can never inherit PRIMARY
+      execution authority.
+    - No untrusted request field, ActorContext role, branch naming convention, or client header may determine world_kind or operational target identities.
+    - Core persistence/write and Core read work may proceed under their approved WPs. RCA production route registration, BFF enablement, and full acceptance remain gated on Batuhan's authoritative world-kind contract, accountable RAG rights/corpus approval, accepted provider/behavior bundle, and Yavuz-owned deployment and least-privilege identities.
+    - Keep Core as canonical manufacturing-state owner, Simulator as simulation-world authority, Twin as a rebuildable projection, and AI as READ/SIMULATE/PROPOSE only.
+    - Do not register or enable the production RCA route until the trusted producer bindings, rights-approved RAG profile, provider behavior binding, and deployment configuration are complete.
+  affected_requirements: [FR-CORE-001, FR-CORE-004, FR-CORE-005, FR-CORE-013, FR-CORE-016, FR-AI-005, FR-AI-006, FR-AI-007, FR-AI-008]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-SIM-SNAPSHOT, ARCH-TWIN-API, ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: ai.rca-invocation.v2
+      compatibility: NON_BREAKING
+      consumers_reviewed: [Operations BFF handoff remains CHG-156; no new request field]
+    - id: core.quality-excursion.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [Quality decision producer identity and upstream source event binding pending before live invocation]
+    - id: core.rca-operational-context.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [AI Intelligence adapter in WP-AI-003; authenticated live consumer grant and integration pending]
+    - id: simulator.world-context.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [AI Intelligence consumer; Simulator owner direction confirmed, producer publication pending]
+  affected_work_packages: [WP-AI-003, WP-CORE-001, WP-CORE-004, WP-SIM-004]
+  affected_dependencies: [DEP-067, DEP-069]
+  affected_evidence:
+    - TEST-AI-OUTPUT
+    - AV-SCEN-03
+    - strict producer/consumer contract tests for exact world, run, branch, incident, and revision binding
+    - live authenticated Core/authoritative-world-source integration after producer deployment
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing v2 invocation schema and authenticated application component checks; they make no claim of operational-context or world-kind resolution]
+    rerun_required: [Producer contract compatibility; AI negative binding tests; live authenticated integration and RCA output binding after deployment]
+  security_authority_impact: World kind controls the AI tool allowlist and incident association selects operational evidence. Both must be resolved from exact authenticated request context and trusted producer data; no caller-supplied target, kind, role, or evidence may confer authority. Core stores the confirmed quality decision and association without performing excursion detection or granting protected-action authority; no manufacturing state transition is added.
+  owner_confirmations:
+    simulator_owner: Batuhan Kaya
+    confirmed_on: 2026-12-24
+    confirmed_scope: Simulator owns immutable world identity and classification at world creation and the simulator.world-context.v1 producer direction.
+    consumer_mapping_pending_governance: false
+    consumer_mapping_reconciled_on: 2026-12-25
+    consumer_mapping_reconciled_scope: >-
+      AI WorldKind enum, tool-catalog.v1, ci/tests/test_ai_tool_contract.py, and
+      docs/02_System_Architecture_Specification.md reconciled to PRIMARY/WHAT_IF/REPLAY/EVALUATION;
+      Simulator producer publication, RAG activation, provider evaluation/activation,
+      and deployment remain pending.
+  rollout: WP-CORE-001 implements the canonical source and authenticated producer write path; WP-CORE-004 implements the versioned query. The upstream quality producer owner confirms its event identity and write scope without transferring quality-detection authority to Core. Batuhan owns publication of the Simulator producer contract. Asrın implements authenticated AI read adapters and application-factory composition after exact consumer-policy reconciliation. Yavuz deploys approved producer and AI images and provisions exact identities/scopes through the platform process. BFF continues using CHG-156 unchanged.
+  rollback: Disable the RCA v2 route and retain durable run records; existing ai.application-invocation.v1 SIGNAL_TRIAGE and existing Core/Twin APIs remain unchanged.
+  required_rerun: [Contract registry compatibility; provider and AI authorization negative suite; exact-binding tests across world/run/branch/incident/base revision; live producer and BFF-to-AI integration after deployment]
+  documentation_updates: [09_change/change_requests.csv; publish the registered `core.quality-excursion.v1` and `core.rca-operational-context.v1` declarations after their PRs merge; confirm upstream quality-decision producer identity/source binding; update WP-CORE-001/WP-CORE-004/WP-AI-003 trace and CHG-156 handoff after publication]
+  freeze_context: PRE_M6

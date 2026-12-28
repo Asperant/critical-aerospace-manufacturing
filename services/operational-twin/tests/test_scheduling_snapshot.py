@@ -8,10 +8,16 @@ from typing import Any
 import pytest
 from operational_twin import (
     SCHEDULING_SNAPSHOT_READ,
+    TWIN_SCHEDULING_SNAPSHOT_ROUTE,
     ReadScopeDenied,
     SnapshotQueryError,
+    TrustedTwinQueryContextV1,
     TwinQueryAPI,
+    TwinQueryBindingError,
     TwinReadContext,
+    TwinSchedulingSnapshotQueryRequestV1,
+    bind_twin_scheduling_snapshot_query_v1,
+    execute_twin_scheduling_snapshot_query_v1,
 )
 
 FIXTURE = (
@@ -125,6 +131,104 @@ def test_query_api_has_no_command_or_mutation_surface() -> None:
     query = api()
     assert not hasattr(query, "mutate")
     assert not hasattr(query, "execute_command")
+
+
+def http_context(
+    *, world_id: str = "PRIMARY", scopes: frozenset[str] | None = None
+) -> TrustedTwinQueryContextV1:
+    return TrustedTwinQueryContextV1(
+        service_identity="scheduler-service",
+        authorized_scopes=(
+            frozenset({SCHEDULING_SNAPSHOT_READ}) if scopes is None else scopes
+        ),
+        world_id=world_id,
+        correlation_id="corr-1",
+        trace_id="trace-1",
+    )
+
+
+def test_http_binding_reuses_snapshot_contract_and_trusted_read_scope() -> None:
+    request = TwinSchedulingSnapshotQueryRequestV1(
+        contract_version="core.scheduling-snapshot.v1", world_id="PRIMARY"
+    )
+    bound = bind_twin_scheduling_snapshot_query_v1(
+        request,
+        path_world_id="PRIMARY",
+        trusted_context=http_context(),
+    )
+
+    assert TWIN_SCHEDULING_SNAPSHOT_ROUTE == (
+        "/internal/v1/scheduling-snapshots/{world_id}"
+    )
+    assert execute_twin_scheduling_snapshot_query_v1(api(), bound) == snapshot()
+
+
+@pytest.mark.parametrize(
+    ("query_request", "path_world_id", "trusted", "operation", "version", "code"),
+    [
+        (
+            TwinSchedulingSnapshotQueryRequestV1(
+                contract_version="core.scheduling-snapshot.v1", world_id="PRIMARY"
+            ),
+            "OTHER",
+            http_context(),
+            "getTwinSchedulingSnapshotV1",
+            1,
+            "REQUEST_WORLD_SCOPE_MISMATCH",
+        ),
+        (
+            TwinSchedulingSnapshotQueryRequestV1(
+                contract_version="core.scheduling-snapshot.v1", world_id="PRIMARY"
+            ),
+            "PRIMARY",
+            http_context(world_id="OTHER"),
+            "getTwinSchedulingSnapshotV1",
+            1,
+            "TRUSTED_CONTEXT_SCOPE_MISMATCH",
+        ),
+        (
+            TwinSchedulingSnapshotQueryRequestV1(
+                contract_version="core.scheduling-snapshot.v1", world_id="PRIMARY"
+            ),
+            "PRIMARY",
+            http_context(),
+            "getTwinSchedulingSnapshotV2",
+            1,
+            "OPERATION_VERSION_MISMATCH",
+        ),
+    ],
+)
+def test_http_binding_fails_closed_before_query_on_invalid_binding(
+    query_request: TwinSchedulingSnapshotQueryRequestV1,
+    path_world_id: str,
+    trusted: TrustedTwinQueryContextV1,
+    operation: str,
+    version: int,
+    code: str,
+) -> None:
+    with pytest.raises(TwinQueryBindingError) as error:
+        bind_twin_scheduling_snapshot_query_v1(
+            query_request,
+            operation_id=operation,
+            operation_version=version,
+            path_world_id=path_world_id,
+            trusted_context=trusted,
+        )
+    assert error.value.code == code
+
+
+def test_http_binding_uses_trusted_identity_and_rejects_missing_scope() -> None:
+    request = TwinSchedulingSnapshotQueryRequestV1(
+        contract_version="core.scheduling-snapshot.v1", world_id="PRIMARY"
+    )
+    bound = bind_twin_scheduling_snapshot_query_v1(
+        request,
+        path_world_id="PRIMARY",
+        trusted_context=http_context(scopes=frozenset()),
+    )
+
+    with pytest.raises(ReadScopeDenied):
+        execute_twin_scheduling_snapshot_query_v1(api(), bound)
 
 
 def test_query_duration_metric_uses_only_bounded_attributes(

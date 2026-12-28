@@ -8,6 +8,7 @@ from dataclasses import dataclass
 class Settings:
     pg_dsn: str
     core_url: str = "http://demo-core:8081"
+    core_private_internal_http: bool = False
     nats_url: str = "nats://nats:4222"
     world_id: str = "DEMO-WORLD"
     branch_id: str = "PRIMARY"
@@ -15,6 +16,9 @@ class Settings:
     subject: str = "cap.core.events"
     durable: str = "twin-primary"
     consumer_scope: str = "twin-primary"
+    inspection_stream: str = "CAP_VISION_REQUESTS"
+    inspection_subject: str = "inspection.requested.v1"
+    enable_inspection_relay: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -38,7 +42,32 @@ class Settings:
             "consumer_scope": os.environ.get("CAP_TWIN_CONSUMER_SCOPE", "twin-primary"),
         }
         if not all(
-            isinstance(value, str) and value.strip() for value in values.values()
+            isinstance(value, str) and value.strip()
+            for value in values.values()
+            if isinstance(value, str)
         ):
             raise ValueError("runtime identity and transport settings must be nonblank")
-        return cls(pg_dsn=dsn, **values)
+        internal_http = (
+            os.environ.get("CAP_CORE_PRIVATE_INTERNAL_HTTP", "false").strip().lower()
+        )
+        if internal_http not in {"true", "false"}:
+            raise ValueError("CAP_CORE_PRIVATE_INTERNAL_HTTP must be true or false")
+        inspection_flag = os.environ.get("CAP_ENABLE_INSPECTION_RELAY", "0").strip()
+        if inspection_flag not in {"0", "1"}:
+            raise ValueError("CAP_ENABLE_INSPECTION_RELAY must be exactly 0 or 1")
+        insp_stream = os.environ.get(
+            "CAP_INSPECTION_EVENT_STREAM", "CAP_VISION_REQUESTS"
+        ).strip()
+        insp_subject = os.environ.get(
+            "CAP_INSPECTION_EVENT_SUBJECT", "inspection.requested.v1"
+        ).strip()
+        if not insp_stream or not insp_subject:
+            raise ValueError("inspection stream and subject must be nonblank")
+        return cls(
+            pg_dsn=dsn,
+            core_private_internal_http=internal_http == "true",
+            inspection_stream=insp_stream,
+            inspection_subject=insp_subject,
+            enable_inspection_relay=inspection_flag == "1",
+            **values,
+        )

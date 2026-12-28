@@ -1,0 +1,64 @@
+{
+  "baseline_category": "BASELINE",
+  "baseline_definition_id": "ML-M1-PRIOR-LOGISTIC-V1",
+  "baseline_definition_version": "1.0.0",
+  "baseline_run_id": "bl-run-dep124-m1_history-cal-001",
+  "baseline_run_sha256": "b0046392d9d0179853b31d5aa06189fc98f65d74a6f5f0ae7935e18f5f9bce5c",
+  "comparator_class": "Historical Prior & Logistic Baseline",
+  "completed_at": "2026-12-22T17:41:27.817094+00:00",
+  "dataset_version": "m1-history-v2",
+  "environment_id": "env-eval-host-linux-x86_64",
+  "error": null,
+  "evidence_refs": [
+    {
+      "bytes": 2722,
+      "path": "run-manifest.json",
+      "sha256": "c762b27ff8f0354643f1596c9f0455bf20965f9759048bb5fd6be99203a25bae"
+    },
+    {
+      "bytes": 1798,
+      "path": "baseline-metrics.json",
+      "sha256": "cd496e78126c0e8c1f8756f78c97fcba6728a29c520954ff7dfb4b560274c0c9"
+    }
+  ],
+  "experiment_definition_id": "exp-dep124-m1_history-cal-v1",
+  "hardware_profile": {
+    "cpu_count": 8,
+    "disk_free_bytes": 1615513821184,
+    "disk_total_bytes": 1966736678912,
+    "machine": "x86_64",
+    "memory_total_bytes": 32483303424,
+    "platform_release": "7.0.0-43-generic",
+    "platform_system": "Linux",
+    "profile_sha256": "cdb8beae8e1ec47e137fb58839b07462018cf4e7d23b3f1eb0b39e12d66492d3",
+    "python_version": "3.11.16",
+    "schema": "cap.hardware-profile/v1"
+  },
+  "metric_results": {
+    "logistic_brier_h10": 0.032727,
+    "logistic_ece_h10": 0.0,
+    "prior_brier_h10": 0.0384,
+    "sample_count": 50
+  },
+  "partition": "CALIBRATION",
+  "release_manifest_id": "rel-dep124-main-2f6a7e5e",
+  "resource_usage": {
+    "api_spend_usd": 0.0,
+    "cpu_system_seconds": 0.032669,
+    "cpu_user_seconds": 1.168976,
+    "peak_rss_bytes": 65511424,
+    "tokens_used": 0,
+    "wall_clock_seconds": 0.840711
+  },
+  "run_manifest_id": "run-dep124-m1_history-cal-001",
+  "run_manifest_sha256": "700b5313d3507e652a2ee65076829cfa8e323bb496a73a4a840c0f8c46dc3d3f",
+  "scenario_version": "synthetic-rework@1.0.0",
+  "schema": "cap.baseline-run/v1",
+  "seed_set_id": "dep124-cal-seeds-v1",
+  "seeds": [
+    101
+  ],
+  "split_manifest_id": "split-dep124-m1_history-v1",
+  "started_at": "2026-12-22T17:41:26.976388+00:00",
+  "status": "SUCCEEDED"
+}

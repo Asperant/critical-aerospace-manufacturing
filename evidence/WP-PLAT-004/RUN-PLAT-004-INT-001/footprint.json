@@ -1,0 +1,101 @@
+{
+  "benchmark": "BENCH-RES-FOOTPRINT",
+  "binding": {
+    "containers_in_envelope": false,
+    "envelope_active": true,
+    "environment_class": "INTEGRATION",
+    "environment_id": "integration",
+    "hardware_profile": "HP-AILAB-01",
+    "host_check": "MATCH",
+    "measurement_protocol": "MPROT-CAP-01",
+    "release_id": null,
+    "resource_profile": "RP-FULL-16G",
+    "workload_profile": null
+  },
+  "budget": {
+    "compose_profile": "full",
+    "long_running_limit_bytes": 13354663936,
+    "one_shot_limit_bytes": 1677721600,
+    "peak_bound_bytes": 15032385536,
+    "problems": [],
+    "resource_profile": "RP-FULL-16G",
+    "services": 28,
+    "steady_bound_structural": false,
+    "steady_p95_bound_bytes": 12884901888,
+    "total_limit_bytes": 15032385536
+  },
+  "compose_project": "cap-platform",
+  "finished_at": "2026-12-25T18:45:24.022553+00:00",
+  "interval_seconds": 5.0,
+  "results": {
+    "appeared_containers": [],
+    "containers": [
+      "cap-platform-ai-intelligence-1",
+      "cap-platform-automation-history-api-1",
+      "cap-platform-automation-history-worker-1",
+      "cap-platform-demo-bff-1",
+      "cap-platform-demo-core-1",
+      "cap-platform-demo-relay-1",
+      "cap-platform-demo-simulator-api-1",
+      "cap-platform-demo-simulator-producer-1",
+      "cap-platform-demo-twin-1",
+      "cap-platform-demo-twin-api-1",
+      "cap-platform-demo-ui-1",
+      "cap-platform-ingress-1",
+      "cap-platform-keycloak-1",
+      "cap-platform-mlflow-1",
+      "cap-platform-nats-1",
+      "cap-platform-postgres-1",
+      "cap-platform-qdrant-1",
+      "cap-platform-seaweedfs-1",
+      "cap-platform-temporal-1",
+      "cap-platform-temporal-namespace-1",
+      "cap-platform-valkey-1",
+      "cap-platform-vision-observation-query-1"
+    ],
+    "cpu_cores": {
+      "logical_cpus": 8,
+      "max": 0.4096,
+      "mean": 0.3949,
+      "p95": 0.4086,
+      "saturated_fraction": 0.0
+    },
+    "memory_bytes": {
+      "max": 2300379136.0,
+      "p50": 2289455104.0,
+      "p95": 2294919168.0
+    },
+    "oom_kills": {},
+    "oom_kills_total": 0,
+    "samples": 25,
+    "vanished_containers": [],
+    "window_seconds": 120.002
+  },
+  "schema": "cap.footprint-measurement/v1",
+  "started_at": "2026-12-25T18:43:23.946429+00:00",
+  "verdicts": {
+    "NFR-RES-001": {
+      "observed": "WITHIN_BOUND",
+      "reason": "no WorkloadProfile bound; containers not running in the envelope slice; no release bound; window 120s < 1800s",
+      "requirement": "p95 combined memory <= steady bound",
+      "verdict": "NOT_JUDGED"
+    },
+    "NFR-RES-002": {
+      "observed": "WITHIN_BOUND",
+      "reason": "no WorkloadProfile bound; containers not running in the envelope slice; no release bound",
+      "requirement": "peak combined memory <= peak bound, no OOM",
+      "verdict": "NOT_JUDGED"
+    },
+    "NFR-RES-003": {
+      "observed": "WITHIN_BOUND",
+      "reason": "no WorkloadProfile bound; containers not running in the envelope slice; no release bound; window 120s < 28800s",
+      "requirement": "zero OOM kills over the soak",
+      "verdict": "NOT_JUDGED"
+    },
+    "NFR-RES-008": {
+      "requirement": "mean/p95 CPU and saturation recorded (C3)",
+      "verdict": "CHARACTERIZED"
+    }
+  },
+  "warmup_seconds": 0.0
+}

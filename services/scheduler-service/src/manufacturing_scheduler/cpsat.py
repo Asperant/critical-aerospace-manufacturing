@@ -27,11 +27,26 @@ from typing import Any
 import ortools
 from ortools.sat.python import cp_model
 
-from manufacturing_scheduler.cpsat_problem import Job, Machine, SchedulingProblem
+from manufacturing_scheduler.cpsat_problem import (
+    MAX_TICKS,
+    Job,
+    Machine,
+    SchedulingProblem,
+)
 from manufacturing_scheduler.errors import InvalidProblemError
-from manufacturing_scheduler.validation import require_int
+from manufacturing_scheduler.observability import (
+    correlation as scheduler_correlation,
+)
+from manufacturing_scheduler.observability import (
+    record_solve,
+    traced_operation,
+)
+from manufacturing_scheduler.validation import require_int, require_text
 
 OBJECTIVE = "TOTAL_TARDINESS_TICKS"
+#: Used when commitments or a tardiness weight shape the objective (rescheduling).
+WEIGHTED_OBJECTIVE = "WEIGHTED_TARDINESS_PLUS_STABILITY"
+MAX_WEIGHT = 1_000_000
 SOLVER_VERSION = ortools.__version__
 
 
@@ -101,6 +116,42 @@ class Placement:
 
 
 @dataclass(frozen=True, slots=True)
+class Commitment:
+    """A prior placement of one operation.
+
+    ``fixed`` keeps its machine and start exactly, even a start before the job's
+    release (work already running). Otherwise moving it costs ``machine_cost`` once
+    for another machine and ``shift_cost`` per tick of changed start.
+    """
+
+    job_id: str
+    operation_id: str
+    machine_id: str
+    start_tick: int
+    fixed: bool
+    machine_cost: int
+    shift_cost: int
+
+    def __post_init__(self) -> None:
+        for name in ("job_id", "operation_id", "machine_id"):
+            require_text(getattr(self, name), name, error=InvalidProblemError)
+        for name, maximum in (
+            ("start_tick", MAX_TICKS),
+            ("machine_cost", MAX_WEIGHT),
+            ("shift_cost", MAX_WEIGHT),
+        ):
+            require_int(
+                getattr(self, name),
+                name,
+                minimum=0,
+                maximum=maximum,
+                error=InvalidProblemError,
+            )
+        if type(self.fixed) is not bool:
+            raise InvalidProblemError("fixed must be a bool")
+
+
+@dataclass(frozen=True, slots=True)
 class SolveResult:
     status: SolveStatus
     placements: tuple[Placement, ...]
@@ -147,16 +198,22 @@ def _gaps(machine: Machine, start: int, end: int) -> list[tuple[int, int]]:
 
 
 def _precheck(
-    problem: SchedulingProblem, jobs: tuple[Job, ...]
+    problem: SchedulingProblem,
+    jobs: tuple[Job, ...],
+    fixed: frozenset[tuple[str, str]] = frozenset(),
 ) -> tuple[InfeasibilityReason, str] | None:
     machines = {m.machine_id: m for m in problem.machines}
     for job in jobs:
+        pending = [
+            o for o in job.operations if (job.job_id, o.operation_id) not in fixed
+        ]
         if (
-            job.release_tick + sum(o.duration_ticks for o in job.operations)
+            len(pending) == len(job.operations)
+            and job.release_tick + sum(o.duration_ticks for o in pending)
             > problem.horizon_ticks
         ):
             return InfeasibilityReason.MANDATORY_CONSTRAINT_CONFLICT, job.job_id
-        for op in job.operations:
+        for op in pending:
             if not op.eligible_machine_ids:
                 return InfeasibilityReason.NO_ELIGIBLE_RESOURCE, op.operation_id
             spans = {
@@ -195,14 +252,100 @@ def _refused(
     )
 
 
-def solve(problem: SchedulingProblem, profile: SolverProfile) -> SolveResult:
-    """Solve ``problem`` under ``profile``; raises ``InvalidProblemError`` on bad input types."""
+def _committed(
+    jobs: tuple[Job, ...], commitments: tuple[Commitment, ...]
+) -> dict[tuple[str, str], Commitment]:
+    operations = {(j.job_id, o.operation_id): o for j in jobs for o in j.operations}
+    found: dict[tuple[str, str], Commitment] = {}
+    for item in commitments:
+        key = (item.job_id, item.operation_id)
+        operation = operations.get(key)
+        if not isinstance(item, Commitment) or operation is None or key in found:
+            raise InvalidProblemError("a commitment must name one planned operation")
+        if item.fixed and item.machine_id not in operation.eligible_machine_ids:
+            raise InvalidProblemError("a fixed commitment needs an eligible machine")
+        found[key] = item
+    return found
+
+
+def solve(
+    problem: SchedulingProblem,
+    profile: SolverProfile,
+    *,
+    commitments: tuple[Commitment, ...] = (),
+    tardiness_weight: int = 1,
+    deadline: float | None = None,
+    correlation_id: str | None = None,
+) -> SolveResult:
+    """Solve ``problem`` under ``profile``; raises ``InvalidProblemError`` on bad input types.
+
+    ``deadline`` is a ``time.monotonic`` instant of the caller's decision budget. It
+    is read after the model is built and can only shorten the profile's search limit;
+    past it no search starts.
+    """
+    cid = scheduler_correlation(correlation_id)
+    started = time.monotonic()
+    mode = profile.mode.value if isinstance(profile, SolverProfile) else "UNKNOWN"
+    job_count = len(problem.jobs) if isinstance(problem, SchedulingProblem) else 0
+    machine_count = (
+        len(problem.machines) if isinstance(problem, SchedulingProblem) else 0
+    )
+    with traced_operation(
+        "scheduler.cpsat.solve",
+        correlation_id=cid,
+        attributes={"mode": mode, "jobs": job_count, "machines": machine_count},
+    ):
+        try:
+            outcome = _solve_inner(
+                problem,
+                profile,
+                commitments=commitments,
+                tardiness_weight=tardiness_weight,
+                deadline=deadline,
+            )
+        except InvalidProblemError:
+            record_solve(
+                correlation_id=cid,
+                mode=mode,
+                status="INVALID",
+                jobs=job_count,
+                machines=machine_count,
+                duration_ms=(time.monotonic() - started) * 1000.0,
+                error_code="INVALID_SCHEDULING_PROBLEM",
+            )
+            raise
+    record_solve(
+        correlation_id=cid,
+        mode=mode,
+        status=outcome.status.value,
+        jobs=job_count,
+        machines=machine_count,
+        duration_ms=(time.monotonic() - started) * 1000.0,
+    )
+    return outcome
+
+
+def _solve_inner(
+    problem: SchedulingProblem,
+    profile: SolverProfile,
+    *,
+    commitments: tuple[Commitment, ...] = (),
+    tardiness_weight: int = 1,
+    deadline: float | None = None,
+) -> SolveResult:
     if not isinstance(problem, SchedulingProblem) or not isinstance(
         profile, SolverProfile
     ):
         raise InvalidProblemError(
             "a SchedulingProblem and a SolverProfile are required"
         )
+    require_int(
+        tardiness_weight,
+        "tardiness_weight",
+        minimum=1,
+        maximum=MAX_WEIGHT,
+        error=InvalidProblemError,
+    )
     started = time.monotonic()
     held = tuple(j.job_id for j in problem.jobs if j.held)
     jobs = tuple(j for j in problem.jobs if not j.held)
@@ -215,7 +358,25 @@ def solve(problem: SchedulingProblem, profile: SolverProfile) -> SolveResult:
             held[0],
             started,
         )
-    if (found := _precheck(problem, jobs)) is not None:
+    prior = _committed(jobs, commitments)
+    fixed = frozenset(key for key, item in prior.items() if item.fixed)
+    for job in jobs:
+        for op in job.operations:
+            kept = prior.get((job.job_id, op.operation_id))
+            if (
+                kept is not None
+                and kept.fixed
+                and kept.start_tick + op.duration_ticks > problem.horizon_ticks
+            ):
+                return _refused(
+                    problem,
+                    profile,
+                    held,
+                    InfeasibilityReason.MANDATORY_CONSTRAINT_CONFLICT,
+                    op.operation_id,
+                    started,
+                )
+    if (found := _precheck(problem, jobs, fixed)) is not None:
         return _refused(problem, profile, held, found[0], found[1], started)
 
     horizon = problem.horizon_ticks
@@ -226,14 +387,18 @@ def solve(problem: SchedulingProblem, profile: SolverProfile) -> SolveResult:
         m.machine_id: [] for m in problem.machines
     }
     tardiness: list[Any] = []
+    changes: list[Any] = []
     for job in jobs:
         previous_end: Any = None
         for op in job.operations:
             key = (job.job_id, op.operation_id)
-            start = model.NewIntVar(
-                job.release_tick, horizon - op.duration_ticks, f"s_{key[0]}_{key[1]}"
-            )
+            kept = prior.get(key)
+            low, high = job.release_tick, horizon - op.duration_ticks
+            if kept is not None and kept.fixed:
+                low = high = kept.start_tick
+            start = model.NewIntVar(low, high, f"s_{key[0]}_{key[1]}")
             starts[key] = start
+            model.Add(start + op.duration_ticks <= horizon)
             if previous_end is not None:
                 model.Add(start >= previous_end)
             previous_end = start + op.duration_ticks
@@ -247,6 +412,18 @@ def solve(problem: SchedulingProblem, profile: SolverProfile) -> SolveResult:
                 on_machine[machine_id].append((interval, 1))
             model.AddExactlyOne(list(presence.values()))
             chosen[key] = presence
+            if kept is None:
+                continue
+            if kept.fixed:
+                model.Add(presence[kept.machine_id] == 1)
+                continue
+            if kept.machine_id in presence:
+                changes.append(kept.machine_cost * (1 - presence[kept.machine_id]))
+            if kept.shift_cost:
+                span = max(horizon, kept.start_tick)
+                shift = model.NewIntVar(0, span, f"d_{key[0]}_{key[1]}")
+                model.AddAbsEquality(shift, start - kept.start_tick)
+                changes.append(kept.shift_cost * shift)
         late = model.NewIntVar(0, horizon, f"late_{job.job_id}")
         model.Add(late >= previous_end - job.due_tick)
         tardiness.append(late)
@@ -268,15 +445,21 @@ def solve(problem: SchedulingProblem, profile: SolverProfile) -> SolveResult:
             [demand for _, demand in items],
             machine.capacity,
         )
-    model.Minimize(sum(tardiness))
+    model.Minimize(tardiness_weight * sum(tardiness) + sum(changes))
+    objective = WEIGHTED_OBJECTIVE if changes or tardiness_weight != 1 else OBJECTIVE
 
+    search_seconds = float(profile.time_limit_seconds)
+    if deadline is not None:
+        search_seconds = min(search_seconds, deadline - time.monotonic())
     solver: Any = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(profile.time_limit_seconds)
-    solver.parameters.num_workers = profile.num_workers
-    solver.parameters.random_seed = profile.random_seed
-    solver.parameters.log_search_progress = False
-    code = solver.Solve(model)
-    status, detail = map_status(code)
+    if search_seconds > 0:
+        solver.parameters.max_time_in_seconds = search_seconds
+        solver.parameters.num_workers = profile.num_workers
+        solver.parameters.random_seed = profile.random_seed
+        solver.parameters.log_search_progress = False
+        status, detail = map_status(solver.Solve(model))
+    else:
+        status, detail = map_status(cp_model.UNKNOWN)
     elapsed = int((time.monotonic() - started) * 1000)
     if status is SolveStatus.INFEASIBLE:
         return _refused(
@@ -327,5 +510,6 @@ def solve(problem: SchedulingProblem, profile: SolverProfile) -> SolveResult:
         held,
         None,
         profile,
+        objective=objective,
         wall_time_ms=elapsed,
     )

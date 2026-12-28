@@ -1,0 +1,15 @@
+{
+  "schema_version": "ai.rca-invocation.v2",
+  "agent_run_id": "66f0c934-df6b-4a55-b7ed-ff0e1c47a602",
+  "world_id": "world-synthetic-integration",
+  "run_id": "run-synthetic-integration",
+  "branch_id": "branch-synthetic-integration",
+  "correlation_id": "corr-synthetic-integration",
+  "idempotency_key": "synthetic-rca-run-0001",
+  "task_type": "ROOT_CAUSE_ASSESSMENT",
+  "input_context": {
+    "incident_id": "incident-synthetic-0001",
+    "base_revision": "revision-synthetic-0007",
+    "retrieval_query": "synthetic machining vibration and inspection evidence"
+  }
+}

@@ -126,3 +126,23 @@ ci 47718500925; projectctl-full-regression 47718500864; release 47718500849.
 This verifies the scoped Core transition/persistence boundary. DEP-019, DEP-028,
 DEP-039 and DEP-082 integration acceptance and the broader AV-SCEN-01/E2E-01
 consumer paths remain pending; this record does not claim them.
+
+## Current-main transition revalidation — 2026-12-19
+
+Source main revision: `5bbe7727cd974a1f922bfa1fe32e9d0e28d12f50`
+Technical implementation merge: `d5d72e01fc0f1d8480d20b7538b59b7b4f0f9b46`
+Run ID: `RUN-CORE-002-POSTMERGE-20261219`
+Evidence ID: `EVID-WP-CORE-002-POSTMERGE-20261219`
+
+The CI-defined transition and persistence command ran against an isolated,
+loopback-only PostgreSQL 18-alpine container, pinned by image digest. Result:
+
+```text
+45 passed in 36.17s
+```
+
+This revalidates the local Core/PostgreSQL transition boundary at the exact
+current-main source revision. Current-main `ci`, `projectctl-full-regression`
+and `release` runs also succeeded at that revision. The disposable services,
+per-test database and roles were removed. No downstream consumer or factory
+acceptance is claimed.

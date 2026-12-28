@@ -1,0 +1,28 @@
+CHG-158:
+  title: Approve 40-query bilingual DEV/CAL candidate protocol for BENCH-RAG-001
+  trigger: BENCH-RAG-001 (WP-RAG-007) lacks a numeric DEV/CAL query-count and bilingual slice specification for independent ground-truth review on NASA-NTRS-19740010017.
+  reason: Record the WP Owner Protocol Decision approving 40 candidate queries (20 DEVELOPMENT and 20 CALIBRATION, each with 10 English and 10 Turkish queries) and prepare the independent reviewer package for Yavuz without finalizing ground truth, freezing ExperimentProtocolFreeze, activating the query set, or accessing FINAL_TEST.
+  class: C2
+  review_risk_class: CR-4
+  raised_in: Campaign S1-S10
+  raised_on: 2026-12-27
+  owner: Asrın Dündar
+  application_control_item: WP-RAG-007
+  required_human_approvals: 0
+  reviewers: [Yavuz]
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: WP Owner Protocol Decision dated 2026-12-27 under CR-4 (docs/09_Change_Control_Process.md); development PR reviews remain advisory under CHG-018, while independent relevance certification and ExperimentProtocolFreeze remain gated on Yavuz's independent review.
+  conditions:
+    - Keep DEVELOPMENT and CALIBRATION candidate query sets strictly disjoint in technical topic/pages and separate from FINAL_TEST.
+    - Do not treat candidate relevant_chunk_ids as finalized ground-truth labels until independently reviewed and approved by Yavuz.
+    - Do not freeze ExperimentProtocolFreeze, activate the query set, or execute formal BENCH-RAG-001 runs before independent approval.
+  affected_requirements: [FR-RAG-009, FR-RAG-003, FR-RAG-004, FR-RAG-005]
+  affected_architecture: [ARCH-AI-RAG, ARCH-DATA-LINEAGE]
+  affected_contracts:
+    - NONE - candidate review artifact only; retrieval-query-set/v1 activation remains withheld pending independent review.
+  affected_work_packages: [WP-RAG-007, WP-RAG-002]
+  security_authority_impact: Governance protocol record and offline candidate review package only; no runtime, credential, or FINAL_TEST access change.
+  required_verification:
+    - projectctl canonical validation, 75-chunk corpus completeness check, and zero cross-partition semantic duplicate verification.
+  limitations: Candidate relevance labels are preliminary AI-assisted proposals pending Yavuz's independent domain review; cross-lingual Turkish queries target the English-only NASA-NTRS-19740010017 corpus until a Turkish corpus is rights-approved.

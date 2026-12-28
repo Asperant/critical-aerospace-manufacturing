@@ -1,0 +1,65 @@
+CHG-092:
+  title: Bind Simulator training history to canonical Core product and component identities
+  trigger: S7 review of merged SIM-007 v2 exports found that canonical identity slots remain UNBOUND and Core has no product-family identity/query path; M2 and M3 cannot consume simulator history without a canonical producer source.
+  reason: Add an additive Core query contract and schema capability for product-family identities and complete order/route/lot/component references, then allow Simulator v3 history to bind only exact references present in that Core result and the exact scenario/run context.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-18
+  owner: Asrın
+  application_control_item: WP-CORE-001
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Project-owner authorization in the S7 Cross-Owner Integration Campaign continuation dated 2026-12-18 authorizes additive producer/consumer contracts for M1/M2/M3, requires Core-owned product-family, lot, route, genealogy and serialized-component identities, and prohibits invented identities or Oracle-derived predictive inputs. CHG-018 requires zero development approvals.
+  scope:
+    - Add Core ProductFamily identity with opaque id/revision and an additive nullable ProductionOrder reference so existing records remain explicit when family is not known.
+    - Publish core.simulator-identity-snapshot.v1 as an additive exact-context query that returns the referenced ProductFamily, route/visit/operation/resource, lots and serialized components with per-entity revisions and a deterministic content snapshot digest.
+    - Preserve core.order-query.v1 wire shape and behavior; do not infer product-family values for existing orders.
+    - Require Simulator consumers to bind only exact Core identifiers/revisions selected from this query and keep absent, stale, unmatched or incomplete references unbound and ineligible for M2/M3.
+    - Preserve Simulator-owned scenario/seed/world/run/revision/time provenance and make no Core/Simulator revision equivalence claim.
+    - Keep Vision inspection observations as a separate producer contract; Simulator history may reference them only through exact component/run/time joins supplied by the Vision/ML consumer boundary.
+    - Keep Oracle labels evaluator-only, preserve temporal leakage controls, scenario/entity grouping, partition enforcement and FINAL sealing.
+  invariants_preserved:
+    - Core remains the sole authority for ProductFamily, ProductionOrder, Lot, route, genealogy and SerializedComponent identity and revision.
+    - Simulator emits synthetic operational history only and does not create or promote Core identities.
+    - A content digest is identity/integrity evidence, not a signature, authorization, freshness proof or revision correspondence.
+    - Unknown or absent ProductFamily values remain null; no synthetic value is substituted.
+    - CHG-088 remains unchanged and governs only the DEP-048 producer START predicate.
+    - CHG-089 and CHG-090 remain unchanged; this contract evolution is additive and does not claim training or model performance.
+    - No WP lifecycle, dependency readiness or Plane state is changed by this record.
+  affected_requirements: [FR-CORE-001, FR-CORE-002, FR-SIM-007, FR-ML-007, FR-ML-008, FR-EVAL-002]
+  affected_architecture: [ARCH-CORE-DOMAIN, ARCH-CORE-DB, ARCH-SIM-ENGINE, ARCH-DATA-LINEAGE]
+  affected_contracts:
+    - id: core.simulator-identity-snapshot.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Simulator, ML]
+    - id: simulator.operational-history-export.v3
+      compatibility: ADDITIVE
+      consumers_reviewed: [ML]
+  affected_work_packages: [WP-CORE-001, WP-SIM-007, WP-ML-001, WP-ML-003, WP-ML-004]
+  affected_dependencies: [DEP-048]
+  affected_evidence:
+    - services/manufacturing-core/src/manufacturing_core/domain.py
+    - services/manufacturing-core/src/manufacturing_core/migrations/
+    - services/manufacturing-core/contracts/v1/
+    - services/manufacturing-core/tests/
+    - services/manufacturing-simulator/contracts/v3/
+    - services/manufacturing-simulator/src/manufacturing_simulator/
+    - services/manufacturing-simulator/tests/
+    - evidence/WP-CORE-001/
+    - evidence/WP-SIM-007/
+    - evidence/WP-ML-001/
+  evidence_staleness:
+    question_answered: true
+    stale: ["Merged SIM-007 v2 export emits explicit UNBOUND canonical references; Core does not yet model ProductFamily or expose exact-context identity query data."]
+    unaffected: ["CHG-088 DEP-048 semantics; Core/Simulator/Vision/ML authority boundaries; Oracle isolation; M1 split and temporal-window rules."]
+    rerun_required: ["Core migration and v1 compatibility tests; v2 query contract/reference consistency tests; Simulator v3 exact-identity binding and negative mismatch tests; M2/M3 leakage and partition checks; applicable real producer/consumer integration."]
+    limitation: "This change adds a source contract only. No canonical values are seeded or fabricated, and M2/M3 datasets remain unavailable until actual Core identities and component-level Simulator/Vision history are supplied and verified. No dependency readiness or WP completion is claimed."
+  security_authority_impact: NONE
+  rollout: "Deploy the additive Core migration and v2 query before consumers. Preserve v1. Simulator v3 producers may bind only exact query references; consumers remain fail-closed for missing canonical data."
+  rollback: "Stop serving/consuming v2/v3 and continue the unchanged v1 Core query and Simulator history contracts. Preserve immutable generated exports; never rewrite or delete prior artifacts."
+  required_rerun: ["Core domain/query/migration tests", "Simulator v3 contract and determinism tests", "M1/M2/M3 lineage and leakage tests", "Oracle and FINAL negative-path tests"]
+  documentation_updates: ["09_change/CHG-092.yaml", "09_change/change_requests.csv", "docs/09_Change_Control_Process.md"]
+  freeze_context: PRE_M6

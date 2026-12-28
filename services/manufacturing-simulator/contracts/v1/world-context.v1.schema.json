@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:simulator:world-context:v1",
+  "title": "Simulator authoritative world-context v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "world_id",
+    "world_kind",
+    "simulation_run_id",
+    "branch_id",
+    "parent_world_id"
+  ],
+  "properties": {
+    "world_id": {"$ref": "#/$defs/identity"},
+    "world_kind": {
+      "type": "string",
+      "enum": ["PRIMARY", "WHAT_IF", "REPLAY", "EVALUATION"]
+    },
+    "simulation_run_id": {"$ref": "#/$defs/identity"},
+    "branch_id": {"$ref": "#/$defs/identity"},
+    "parent_world_id": {
+      "anyOf": [
+        {"$ref": "#/$defs/identity"},
+        {"type": "null"}
+      ]
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$"
+    }
+  }
+}

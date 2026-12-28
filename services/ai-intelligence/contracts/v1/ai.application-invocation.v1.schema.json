@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:application-invocation:v1",
+  "title": "Authenticated AI application invocation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "agent_run_id",
+    "world_id",
+    "run_id",
+    "branch_id",
+    "correlation_id",
+    "idempotency_key",
+    "task_type",
+    "input_context"
+  ],
+  "properties": {
+    "schema_version": { "const": "ai.application-invocation.v1" },
+    "agent_run_id": { "type": "string", "format": "uuid" },
+    "world_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "run_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "branch_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+    "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "task_type": { "const": "SIGNAL_TRIAGE" },
+    "input_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "observations"],
+      "properties": {
+        "case_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "observations": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["evidence_id", "signal"],
+            "properties": {
+              "evidence_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "signal": { "enum": ["ANOMALOUS", "NORMAL", "UNKNOWN"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

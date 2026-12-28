@@ -1,0 +1,78 @@
+CHG-101:
+  title: Add a resource-scoped read identity for trusted DispatchLot policy context
+  trigger: PR #511 defines a fail-closed join over Core, Scheduler, independent Validator, Simulator and policy facts, but no separate least-privilege Automation reader is declared and the existing DispatchLot principal must remain execution-only.
+  reason: Authorize authenticated read access needed to compose TrustedDispatchPolicyContext while preserving producer ownership, independent authority and exact per-resource audience and scope boundaries.
+  class: C3
+  review_risk_class: CR-3
+  raised_in: S7
+  raised_on: 2026-12-19
+  owner: Asrın
+  application_control_item: WP-SEC-002
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit project-owner authorization in the S7 cross-owner integration continuation dated 2026-12-19. Repository development approvals remain zero under CHG-018.
+  conditions:
+    - The trusted issuer is exactly http://keycloak:8080/realms/cap-platform and is checked against the canonical Keycloak realm configuration.
+    - The dedicated client is exactly cap-automation-policy-reader and is read-only.
+    - The Core policy reader uses only core:dispatch-policy-facts:read with manufacturing-core audience; the narrow additive query returns only the requested lot execution facts and its current active-schedule binding. The broader facility-state contract is not granted to Automation.
+    - Add core:dispatch-policy-facts:read with manufacturing-core audience, scheduler:dispatch-facts:read with manufacturing-scheduler audience, validator:schedule-evidence:read with schedule-validator audience, and simulator:physical-state:read with manufacturing-simulator audience only where the owning producer exposes the exact read contract.
+    - One producer token is requested and validated per resource with exactly that resource's scope and audience; callers reject wrong issuer, audience, client, scope, world, run, branch, stale or mismatched revision, missing or contradictory facts, and unavailable producers.
+    - Policy revision and rules are loaded from the canonical versioned authority-policy artifact in the trusted Automation deployment; no caller-supplied policy authority is accepted.
+    - cap-automation-dispatch remains restricted to core:lot:dispatch and DispatchLot@v1. The policy reader receives no Core mutation capability, schedule activation scope, wildcard, Oracle access or unrelated read.
+    - This CHG grants no activation, dispatch or approval by itself and creates no producer readiness claim. Any absent authenticated producer API remains fail-closed until implemented and verified under its canonical owner WP.
+  scope:
+    - Declare cap-automation-policy-reader with only the four listed read scopes; generate and distribute its secret only to the trusted Automation runtime.
+    - Implement the focused core.dispatch-policy-facts.v1 query under WP-CORE-003 ownership; internally reuse Core facility-state and active-schedule authorities without exposing an all-facility snapshot to Automation.
+    - Add authenticated current dispatch-fact read contracts under canonical Scheduler, Validator and Simulator producer ownership; each contract is read-only and binds exact world/run/PRIMARY branch, producer revision and freshness provenance.
+    - Implement resource-token providers and the production PolicyContextPort composition root under WP-AUTO-003; request separate audience-specific tokens and fail closed on any producer or validation error.
+    - Keep policy rules local to the canonical immutable authority-policy revision; do not add a network permission where no separate policy producer exists.
+  invariants_preserved:
+    - Core alone owns canonical manufacturing identity, lifecycle, holds, lot state and active schedule.
+    - Scheduler owns candidate schedule facts and cannot activate a schedule.
+    - Validator evidence remains independent and bound to the exact schedule revision and source context.
+    - Simulator owns physical-state revisions and PRIMARY run/branch facts; Core and Simulator revisions remain independently compared through explicit correspondence.
+    - Twin remains a rebuildable projection and AI retains no protected-action execution authority.
+    - Missing, stale, mismatched, contradictory or incomplete producer facts deny routine L2 DispatchLot.
+  affected_requirements: [FR-SEC-002, FR-AUTO-004, FR-AUTO-010, FR-CORE-004, FR-SCH-005, FR-SIM-006]
+  affected_architecture: [ARCH-SEC-IDP, ARCH-SEC-AUTHZ, ARCH-AUTO-WORKFLOW, ARCH-CORE-CMD, ARCH-SCH, ARCH-SIM-ENGINE]
+  affected_contracts:
+    - id: core.dispatch-policy-facts.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation policy context]
+    - id: core.facility-state-query.v1
+      compatibility: REUSED
+      consumers_reviewed: [Twin]
+    - id: scheduler.dispatch-facts-query.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation policy context]
+    - id: scheduler.schedule-validation-evidence.v1
+      compatibility: REUSED
+      consumers_reviewed: [Automation policy context]
+    - id: simulator.physical-state-query.v1
+      compatibility: ADDITIVE
+      consumers_reviewed: [Automation policy context]
+  affected_work_packages: [WP-SEC-002, WP-AUTO-003, WP-CORE-003, WP-SCH-002, WP-SIM-006, WP-HITL-002]
+  affected_dependencies: [DEP-016, DEP-017, DEP-041, DEP-096, DEP-099, DEP-101]
+  affected_evidence:
+    - infra/compose/service_clients.json
+    - infra/compose/service_identities.json
+    - infra/compose/stack.sh
+    - infra/compose/tests/test_keycloak_service_clients.py
+    - infra/compose/tests/test_service_clients_integration.py
+    - services/automation/src/automation/trusted_policy_context.py
+    - evidence/WP-SEC-002/
+    - evidence/WP-AUTO-003/
+  evidence_staleness:
+    question_answered: true
+    stale: [Automation has no dedicated read principal or authenticated runtime transport composition for TrustedDispatchPolicyContext.]
+    unaffected: [CHG-086 cap-automation-dispatch execution authority; CHG-093 activation identity and L3 human approval; canonical Core, Scheduler, Validator and Simulator ownership.]
+    rerun_required: [Exact Keycloak client/scope/audience reconciliation; per-resource issuer/audience/client/scope tests; producer-owned authenticated query tests; world/run/branch/revision freshness and mismatch negatives; live DispatchLot acceptance from authenticated current producer facts.]
+    limitation: "Registering read capabilities does not prove that producer transports exist or that any producer is current. No positive policy context or DispatchLot acceptance is enabled until all authenticated producer interfaces return complete, current, mutually consistent facts."
+  security_authority_impact: "Adds one dedicated read-only principal with only resource-specific read scopes. cap-automation-dispatch receives no new scopes and remains DispatchLot@v1 execution-only."
+  rollout: Reconcile Keycloak client/scopes, deploy producer endpoints and Automation transports independently under their canonical WPs, then enable the context composition only after exact live token and negative-path verification.
+  rollback: Remove the four optional read-scope assignments and disable cap-automation-policy-reader; retain producer contracts and preserve all existing dispatch/schedule history.
+  required_rerun: [Keycloak exact scope/audience integration tests, producer authentication denial suites, Automation trusted-context tests, real authenticated end-to-end dispatch with Simulator correspondence, denied/replay effect checks.]
+  documentation_updates: [09_change/CHG-101.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md]
+  freeze_context: PRE_M6

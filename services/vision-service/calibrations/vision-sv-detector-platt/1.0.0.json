@@ -1,0 +1,20 @@
+{
+  "schema": "vision.confidence-calibration/v1",
+  "calibration_id": "vision-sv-detector-platt",
+  "version": "1.0.0",
+  "model": "vision-sv-defect-detector@1.0.0",
+  "method": "platt-logit/v1",
+  "parameters": {
+    "a": 3.6876164209479745,
+    "b": -2.30089684451311
+  },
+  "applies_to": "class_confidence",
+  "calibration": {
+    "split": "vision-synthetic-sv-split@1",
+    "partition": "CALIBRATION"
+  },
+  "evaluation": {
+    "path": "evidence/WP-VIS-005/eval/sv-calibration.json",
+    "sha256": "692c3264a4ec4ffb1b86817eb02a7756f14e9ad8de2f3cbe543332a519f44175"
+  }
+}
