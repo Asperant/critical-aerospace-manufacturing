@@ -5724,7 +5724,7 @@ FR-PLAT-009:
   VERIFIED_BY: [RES-TWINREBUILD-001, RES-IDXREBUILD-001]
   EXERCISED_IN: [AV-SCEN-08]
   MITIGATES: [DR-R06]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-DR-003-DEMO-001]  # RES-TWINREBUILD-001 on the shared DEMO-class stack (3 events, PASS); not the INTEGRATION acceptance run on populated data
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # recovery_graph.json classifies every compose volume, database and bucket RC-A/B/C/D; check_recovery_graph.py fails on an unclassified store or an RC-C store rebuilt from a non-RC-A/B source; twin_drill.py runs the RES-TWINREBUILD-001 full+partial rebuild and compares projection fingerprints (cap.rebuild-drill/v1); index_drill.py runs RES-IDXREBUILD-001: loads the CorpusVersion from the RAG corpus registry, derives vocabulary and profile as the AI runtime does, rebuilds into a Qdrant without the collection and compares point/payload fingerprints with the live index; CI t1-integration exercises it over real PostgreSQL and Qdrant with a fixture encoder; INTEGRATION drills on populated canonical data pending
