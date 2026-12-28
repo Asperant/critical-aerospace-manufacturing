@@ -2,10 +2,36 @@
 
 from __future__ import annotations
 
-from cap_demo_runtime import bff
+import sys
+from pathlib import Path
+
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from fastapi.testclient import TestClient
+
+_ROOT = Path(__file__).resolve().parents[3]
+for _rel in (
+    "services/operations-bff/src",
+    "services/operational-twin/src",
+    "services/manufacturing-core/src",
+    "services/scheduler-service/src",
+    "services/manufacturing-simulator/src",
+    "services/vision-service/src",
+    "packages/observability/src",
+    "packages/service-auth/src",
+    "packages/contracts/src",
+    "packages/event-consumer/src",
+    "packages/artifacts/src",
+    "packages/scheduler-store/src",
+    "packages/approval-audit/src",
+    "packages/approval-binding/src",
+    "packages/authority-policy/src",
+):
+    _path = str(_ROOT / _rel)
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from cap_demo_runtime import bff  # noqa: E402
 
 
 def _base_env(monkeypatch, tmp_path) -> None:
