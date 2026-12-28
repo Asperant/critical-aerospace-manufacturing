@@ -23,12 +23,15 @@ from .core_history_export_cli import write_bundle
 from .core_identity import CoreIdentitySnapshotHttpSource
 from .history_seed import (
     DEFAULT_INDEPENDENT_HISTORY_COHORTS,
+    DEFAULT_M2_TARDINESS_COHORTS,
     IndependentHistoryCohortSpec,
+    M2TardinessCohortSpec,
 )
 from .service_auth import simulator_identity_core_credentials
 
 COMPONENT_HISTORY_PROFILE = "component-history"
 TARDINESS_COHORT_PROFILE = "m2-tardiness-cohort"
+M2CohortSpec = IndependentHistoryCohortSpec | M2TardinessCohortSpec
 _PROFILE_EXPORTERS = {
     COMPONENT_HISTORY_PROFILE: (
         core_history_export.export_core_bound_component_history
@@ -59,7 +62,7 @@ def _bundle_digests(bundle: Mapping[str, Any]) -> tuple[str, str]:
 class ExportedCohortRecord:
     """Immutable metadata and bundle for one independent Core-bound cohort."""
 
-    spec: IndependentHistoryCohortSpec
+    spec: M2CohortSpec
     manifest_sha256: str
     event_history_sha256: str
     simulation_run_ids: tuple[str, ...]
@@ -111,7 +114,7 @@ class IndependentCohortExportReport:
 
 
 def verify_disjoint_cohort_exports(
-    exported: Sequence[tuple[IndependentHistoryCohortSpec, Mapping[str, Any]]],
+    exported: Sequence[tuple[M2CohortSpec, Mapping[str, Any]]],
     *,
     expected_world_id: str,
     expected_branch_id: str,
@@ -259,9 +262,7 @@ def export_independent_m2_cohort_bundles(
     world_id: str,
     branch_id: str,
     source: core_history_export.IdentitySnapshotQueryPort,
-    cohorts: Sequence[
-        IndependentHistoryCohortSpec
-    ] = DEFAULT_INDEPENDENT_HISTORY_COHORTS,
+    cohorts: Sequence[M2CohortSpec] = DEFAULT_INDEPENDENT_HISTORY_COHORTS,
     minimum_cohorts: int = 5,
     profile: str = COMPONENT_HISTORY_PROFILE,
 ) -> IndependentCohortExportReport:
@@ -269,7 +270,7 @@ def export_independent_m2_cohort_bundles(
     export_cohort = _PROFILE_EXPORTERS.get(profile)
     if export_cohort is None:
         raise ScenarioLibraryError(f"unknown M2 cohort profile {profile!r}")
-    exported: list[tuple[IndependentHistoryCohortSpec, Mapping[str, Any]]] = []
+    exported: list[tuple[M2CohortSpec, Mapping[str, Any]]] = []
     seen_orders: set[str] = set()
     for spec in cohorts:
         if spec.order_id in seen_orders:
@@ -336,9 +337,12 @@ def main() -> int:
         ),
     )
     args = parser.parse_args()
-    if args.cohort_count < 5 or args.cohort_count > len(
-        DEFAULT_INDEPENDENT_HISTORY_COHORTS
-    ):
+    available_cohorts: Sequence[M2CohortSpec] = (
+        DEFAULT_M2_TARDINESS_COHORTS
+        if args.profile == TARDINESS_COHORT_PROFILE
+        else DEFAULT_INDEPENDENT_HISTORY_COHORTS
+    )
+    if args.cohort_count < 5 or args.cohort_count > len(available_cohorts):
         parser.error("cohort-count must be between 5 and 10")
     seed_set = SEED_SET_REGISTRY.get(args.seed_set_id, args.seed_set_version)
     source = CoreIdentitySnapshotHttpSource(
@@ -350,7 +354,7 @@ def main() -> int:
             world_id=args.world_id,
             branch_id=args.branch_id,
             source=source,
-            cohorts=DEFAULT_INDEPENDENT_HISTORY_COHORTS[: args.cohort_count],
+            cohorts=available_cohorts[: args.cohort_count],
             profile=args.profile,
         )
         summary_path = write_independent_cohort_bundles(report, args.output_root)
