@@ -800,6 +800,54 @@ def _authorize_rca_run(request: AgentRunRequest) -> bool:
     )
 
 
+def _rag_profile_options_from_env(
+    environ: Mapping[str, str], retrieval_mode_cls: type[Any]
+) -> dict[str, Any]:
+    """Parse optional RAG retrieval profile parameters with backwards-compatible defaults."""
+    raw_mode = environ.get("CAP_RAG_RETRIEVAL_MODE", "HYBRID").strip().upper()
+    try:
+        mode = retrieval_mode_cls(raw_mode)
+    except ValueError as exc:
+        raise ValueError(f"unsupported CAP_RAG_RETRIEVAL_MODE: {raw_mode!r}") from exc
+
+    fusion = environ.get("CAP_RAG_FUSION", "RRF").strip().upper()
+    if fusion not in {"RRF", "WEIGHTED_RRF"}:
+        raise ValueError(f"unsupported CAP_RAG_FUSION: {fusion!r}")
+
+    def _int_opt(name: str, default: int) -> int:
+        raw = environ.get(name, "").strip()
+        if not raw:
+            return default
+        try:
+            value = int(raw)
+        except ValueError as exc:
+            raise ValueError(f"{name} must be an integer") from exc
+        if value <= 0:
+            raise ValueError(f"{name} must be positive")
+        return value
+
+    def _float_opt(name: str) -> float | None:
+        raw = environ.get(name, "").strip()
+        if not raw:
+            return None
+        try:
+            return float(raw)
+        except ValueError as exc:
+            raise ValueError(f"{name} must be a float") from exc
+
+    dense_weight = _float_opt("CAP_RAG_DENSE_WEIGHT")
+    sparse_weight = _float_opt("CAP_RAG_SPARSE_WEIGHT")
+    return {
+        "mode": mode,
+        "fusion": fusion,
+        "dense_weight": dense_weight,
+        "sparse_weight": sparse_weight,
+        "rrf_k": _int_opt("CAP_RAG_RRF_K", 60),
+        "top_k": _int_opt("CAP_RAG_TOP_K", 5),
+        "candidate_k": _int_opt("CAP_RAG_CANDIDATE_K", 20),
+    }
+
+
 def _rca_app_from_environment(
     environ: Mapping[str, str],
     *,
@@ -833,7 +881,7 @@ def _rca_app_from_environment(
     from .provider import ProviderGateway
     from .provider_pool import ProviderPoolCandidate, QuotaAwareRunProviderSelector
     from .rag.bge_m3 import BgeM3DenseEncoder
-    from .rag.retrieval import SparseVocabulary
+    from .rag.retrieval import RetrievalMode, SparseVocabulary
     from .rca_composition import (
         RCA_ALLOWED_TOOL_IDS,
         RCA_TOOL_POLICY_VERSION,
@@ -1023,7 +1071,7 @@ def _rca_app_from_environment(
                     required_tool_phases=task_policy.required_tool_phases,
                 ),
                 invocation_sink=_log_provider_audit,
-                max_turn_output_tokens=1000,
+                max_turn_output_tokens=5000,
                 provider_retry_limit=1 if provider_kind == "pool" else 0,
                 max_provider_retry_after_seconds=2.0,
             )
@@ -1096,6 +1144,7 @@ def _rca_app_from_environment(
     )
     vocabulary = SparseVocabulary.from_chunks(corpus_version_id, chunks)
     qdrant_client = QdrantClient(url=qdrant_url, api_key=qdrant_read_key, timeout=30)
+    rag_opts = _rag_profile_options_from_env(environ, RetrievalMode)
     context_source = compose_bound_rag_context_source(
         qdrant_client=qdrant_client,
         corpus=corpus,
@@ -1105,6 +1154,7 @@ def _rca_app_from_environment(
         collection_name=collection_name,
         expected_corpus_version_id=corpus_version_id,
         expected_profile_id=profile_id,
+        **rag_opts,
     )
 
     rca_orchestrator = DeterministicOrchestrator(

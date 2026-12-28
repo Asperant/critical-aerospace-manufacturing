@@ -1,0 +1,93 @@
+{
+  "artifact": {
+    "artifact_format_version": "m2-model-package-v2",
+    "calibration": {
+      "calibration_group_count": 6,
+      "calibration_partition_sha256": "e8ae3395594b4c70a9f4fec4233e948db7e005167aab370925e86e571c95bc15",
+      "calibration_protocol_version": "disjoint-calibration-v2",
+      "calibration_version": "b0_nominal_remaining_work-calibration-v1",
+      "coverage_level": 0.8,
+      "fit_partition": "CAL",
+      "lower_residual": 4.0,
+      "residual_distribution": [
+        4.0,
+        4.0,
+        4.0,
+        5.0,
+        5.0,
+        7.0,
+        7.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        9.0,
+        9.0,
+        9.0,
+        9.0,
+        9.0,
+        9.0,
+        10.0,
+        10.0,
+        10.0
+      ],
+      "upper_residual": 10.0,
+      "validation_sample_count": 24
+    },
+    "estimator": {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "algorithm_config": {},
+      "coefficients": [],
+      "feature_names": [],
+      "global_route_family_mean": null,
+      "means": [],
+      "route_family_means": [],
+      "scales": []
+    },
+    "evaluation": {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "calibration_version": "b0_nominal_remaining_work-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "interval_coverage": 1.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.36666666666666664,
+      "mae": 7.666666666666667,
+      "mean_interval_width": 6.0,
+      "rmse": 7.794228634059948,
+      "sample_count": 24,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+      "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a",
+      "tardiness_brier_score": 0.0,
+      "tardiness_calibration_error": 0.0,
+      "tardiness_pr_auc": 1.0,
+      "tardiness_precision": 1.0,
+      "tardiness_recall": 1.0,
+      "tardiness_sample_count": 24,
+      "tardy_count": 12,
+      "upper_quantile_loss": 0.23333333333333328
+    },
+    "lineage": {
+      "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "label_definition_version": "remaining-cycle-time-v1",
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+      "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a"
+    },
+    "model_version": "b0_nominal_remaining_work-1ba8158cda07186a",
+    "training_run": {
+      "random_seed": null,
+      "runtime_environment": "CPython 3.11.16 / Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+      "source_revision": "731d3690b4aae9ae7db784da39b7b0410d802076",
+      "training_run_id": "offline-7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a"
+    }
+  },
+  "artifact_sha256": "1eb9fefbd2b5e6d4ac249b66412fab096400797d853e6f89c16b0eba254657e1"
+}

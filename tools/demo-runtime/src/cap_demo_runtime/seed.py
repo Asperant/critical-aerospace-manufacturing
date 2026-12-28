@@ -44,6 +44,7 @@ from cap_demo_runtime.history_seed import (
     HISTORY_ALL_LOT_IDS,
     ensure_history_identity_seed_if_enabled,
     ensure_independent_history_cohort_seed_if_enabled,
+    ensure_m2_tardiness_cohort_seed_if_enabled,
 )
 
 
@@ -54,6 +55,7 @@ def main() -> None:
         with connection.transaction():
             ensure_history_identity_seed_if_enabled(repository)
             ensure_independent_history_cohort_seed_if_enabled(repository)
+            ensure_m2_tardiness_cohort_seed_if_enabled(repository)
             if repository.get(Equipment, "DEMO-CNC-01") is None:
                 repository.insert(
                     Equipment(id="DEMO-CNC-01", revision="equipment-rev-1")

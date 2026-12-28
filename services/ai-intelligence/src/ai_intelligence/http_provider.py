@@ -60,6 +60,21 @@ class HttpQuotaExceededError(HttpProviderError):
         super().__init__(code)
 
 
+class HttpTransientProviderError(HttpProviderError):
+    """Transient upstream provider error (5xx / timeout / transport) safe to retry."""
+
+    transient: bool = True
+
+    def __init__(
+        self,
+        code: str = "PROVIDER_HTTP_FAILURE",
+        *,
+        retry_after_seconds: float | None = None,
+    ) -> None:
+        self.retry_after_seconds = retry_after_seconds
+        super().__init__(code)
+
+
 def _parse_duration_seconds(raw: str | None) -> float | None:
     if not raw or not isinstance(raw, str):
         return None
@@ -209,9 +224,9 @@ class OpenAICompatibleHttpProvider:
                 headers=headers,
             )
         except httpx.TimeoutException:
-            raise HttpProviderError("PROVIDER_TIMEOUT") from None
+            raise HttpTransientProviderError("PROVIDER_TIMEOUT") from None
         except httpx.HTTPError:
-            raise HttpProviderError("PROVIDER_TRANSPORT_UNAVAILABLE") from None
+            raise HttpTransientProviderError("PROVIDER_TRANSPORT_UNAVAILABLE") from None
         if response.status_code in {401, 403}:
             raise HttpProviderError("PROVIDER_AUTHORIZATION_FAILED")
         if response.status_code == 429:
@@ -223,6 +238,11 @@ class OpenAICompatibleHttpProvider:
                 retry_after_seconds=retry_after,
                 rate_limit_remaining=remaining,
                 rate_limit_reset_seconds=reset_seconds,
+            )
+        if response.status_code in {500, 502, 503, 504}:
+            retry_after, _, _ = _parse_rate_limit_headers(response.headers)
+            raise HttpTransientProviderError(
+                "PROVIDER_HTTP_FAILURE", retry_after_seconds=retry_after
             )
         if response.status_code < 200 or response.status_code >= 300:
             raise HttpProviderError("PROVIDER_HTTP_FAILURE")

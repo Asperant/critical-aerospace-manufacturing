@@ -596,11 +596,21 @@ jobs:
           retention-days: 30
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
+          mapfile -t mlflow_containers < <(
+            docker ps -q \
+              --filter label=com.docker.compose.project=cap-platform \
+              --filter label=com.docker.compose.service=mlflow
+          )
+          if [[ ${#mlflow_containers[@]} -ne 1 ]]; then
+            echo "expected exactly one running cap-platform mlflow container" >&2
+            exit 2
+          fi
+          mlflow_image="$(docker inspect --format '{{.Config.Image}}' "${mlflow_containers[0]}")"
           python3 ci/scripts/secret_scan.py \
             --known-values "${HOME}/.local/state/cap-platform/credentials.env" \
             --image cap-platform/demo-runtime:0.1.0 \
             --image cap-platform/command-center-web:0.1.0 \
-            --image cap-platform/mlflow:3.16.1-cap1
+            --image "${mlflow_image}"
       - name: Migration stage tests (REAL PostgreSQL, WP-CICD-003)
         run: PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests/test_migrations_real.py -m integration -q -p pytest_quarantine
       - name: Artifact store tests (REAL SeaweedFS, WP-OBJ-001)

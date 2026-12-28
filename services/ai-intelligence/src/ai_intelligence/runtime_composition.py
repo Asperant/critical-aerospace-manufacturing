@@ -80,6 +80,7 @@ async def compose_authenticated_ai_tool_runtime(
         core = CoreOrderQueryHttpClient(
             base_url=core_base_url,
             credentials=core_credentials,
+            trace_headers=trace_headers,
             http_client=core_http_client,
         )
         clients.append(core)
