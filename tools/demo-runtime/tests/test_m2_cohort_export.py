@@ -14,6 +14,7 @@ from cap_demo_runtime.history_seed import (
     DEFAULT_INDEPENDENT_HISTORY_COHORTS,
     INDEPENDENT_HISTORY_COHORT_SEED_ENV,
     HistoryIdentityConflict,
+    IndependentHistoryCohortSpec,
     ensure_independent_history_cohort_seed,
     ensure_independent_history_cohort_seed_if_enabled,
     independent_history_cohort_seed_enabled,

@@ -24,11 +24,11 @@ from cap_demo_runtime.core_history_scenario import (
 )
 from cap_demo_runtime.history_seed import (
     DEFAULT_M2_TARDINESS_COHORTS,
-    ensure_m2_tardiness_cohort_seed_if_enabled,
-    IndependentHistoryCohortSpec,
-    m2_tardiness_cohort_entities,
-    M2TardinessCohortSpec,
     TARDINESS_COHORT_SEED_ENV,
+    IndependentHistoryCohortSpec,
+    M2TardinessCohortSpec,
+    ensure_m2_tardiness_cohort_seed_if_enabled,
+    m2_tardiness_cohort_entities,
 )
 from manufacturing_core.domain import (
     Entity,
@@ -336,9 +336,7 @@ def _m2_cohort_source(
 ) -> _Source:
     entities = list(m2_tardiness_cohort_entities(specs))
     if lots < 3:
-        allowed_lots = {
-            lot_id for spec in specs for lot_id in spec.lot_ids[:lots]
-        }
+        allowed_lots = {lot_id for spec in specs for lot_id in spec.lot_ids[:lots]}
 
         def is_allowed(item: Entity) -> bool:
             if isinstance(item, Lot):
