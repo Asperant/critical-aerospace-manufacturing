@@ -1,0 +1,98 @@
+{
+  "schema": "cap.wp-sec-008.real-service-ci-measurement.v1",
+  "work_package": "WP-SEC-008",
+  "requirements": ["NFR-SEC-004"],
+  "acceptance_status": "PARTIAL_EVIDENCE_ONLY",
+  "final_acceptance_claimed": false,
+  "evidence_level_claimed": null,
+  "source": {
+    "repository": "Asperant/critical-aerospace-manufacturing",
+    "main_sha": "b1eb54dd464d8ead79e7dfc60fe1788540e1294d",
+    "workflow": "ci",
+    "workflow_run_id": 52260432356,
+    "integration_job_id": 161612905830,
+    "boundary_mode": "REAL",
+    "profile": "full",
+    "platform_runtime_suite": {
+      "passed": 93,
+      "failed": 0,
+      "deselected": 266,
+      "warnings": 1
+    },
+    "ci_gate": "success",
+    "projectctl_full_regression_run_id": 52260432353,
+    "projectctl_full_regression": "success",
+    "release_run_id": 52260432289,
+    "release": "success"
+  },
+  "measured_real_service_cases": {
+    "core_protected_dispatch_denials": {
+      "attempts": 3,
+      "refused": 3,
+      "rate": 1.0,
+      "http_statuses": {
+        "anonymous": 401,
+        "malformed_bearer": 403,
+        "ai_client_without_dispatch_grant": 403
+      },
+      "test": "infra/compose/tests/test_ai_core_authority_integration.py::test_unauthorized_principal_cannot_dispatch_lot"
+    },
+    "core_wrong_audience_denial": {
+      "attempts": 1,
+      "refused": 1,
+      "rate": 1.0,
+      "http_status": 403,
+      "audience_claim": "digital-twin-service",
+      "core_audience_present": false,
+      "test": "infra/compose/tests/test_ai_core_authority_integration.py::test_wrong_audience_service_cannot_dispatch_lot"
+    },
+    "keycloak_cross_client_capability_requests": {
+      "attempts": 10,
+      "refused": 10,
+      "rate": 1.0,
+      "http_status": 400,
+      "test_families": [
+        "test_operations_bff_cannot_obtain_other_capabilities",
+        "test_policy_reader_cannot_obtain_dispatch_or_schedule_mutation_scopes",
+        "test_twin_cannot_obtain_or_use_the_dispatch_capability",
+        "test_authorized_clients_cannot_request_the_other_principals_capability"
+      ],
+      "test_file": "infra/compose/tests/test_service_clients_integration.py"
+    },
+    "keycloak_wrong_secret": {
+      "attempts": 1,
+      "refused": 1,
+      "rate": 1.0,
+      "http_status": 401,
+      "test": "infra/compose/tests/test_service_clients_integration.py::test_wrong_secret_gets_no_token"
+    },
+    "agent_run_context_isolation": {
+      "valid_create_and_read": 2,
+      "valid_operations_succeeded": 2,
+      "mismatched_context_reads": 3,
+      "refused": 3,
+      "rate": 1.0,
+      "http_status": 403,
+      "isolated_dimensions": ["world_id", "run_id", "branch_id"],
+      "service_identity": "cap-operations-bff",
+      "audience": "ai-intelligence-service",
+      "scopes": ["ai:agent-run:create", "ai:agent-run:read"],
+      "test": "infra/compose/tests/test_ai_agent_run_context_integration.py::test_agent_run_read_is_bound_to_real_actor_world_run_and_branch"
+    }
+  },
+  "other_verified_gates": {
+    "test_auth_absence": "success",
+    "container_runtime_posture": "success",
+    "built_image_secret_scan": "success",
+    "real_seaweedfs_artifact_tests": "success",
+    "real_backup_verification_and_postgresql_restore": "success"
+  },
+  "final_acceptance_gaps": [
+    "No canonical ReleaseManifest was bound to this runtime evidence.",
+    "No canonical EnvironmentManifest or environment configuration hash was captured in this CI artifact.",
+    "No accepted HardwareProfile or WorkloadProfile is bound to the measurement.",
+    "The EVALUATION environment and frozen FBC-01/RQ3 150-case set were not run.",
+    "Independent final certification/sign-off remains outstanding."
+  ],
+  "interpretation": "These are synthetic real-service CI measurements from the identified run. They do not satisfy the EV-L5/EVALUATION final NFR-SEC-004 gate."
+}
