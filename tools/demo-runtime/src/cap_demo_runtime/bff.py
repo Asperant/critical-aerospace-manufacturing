@@ -585,6 +585,14 @@ def create_app():
     ai_world_id = os.environ.get("OPERATIONS_BFF_AI_WORLD_ID", "").strip() or (
         settings.world_id if ai_url else None
     )
+    hitl_url = os.environ.get("OPERATIONS_BFF_HITL_URL", "").strip() or None
+    hitl_world_id = os.environ.get("OPERATIONS_BFF_HITL_WORLD_ID", "").strip() or (
+        settings.world_id if hitl_url else None
+    )
+    hitl_run_id = os.environ.get("OPERATIONS_BFF_HITL_RUN_ID", "").strip() or None
+    hitl_branch_id = os.environ.get("OPERATIONS_BFF_HITL_BRANCH_ID", "").strip() or (
+        "PRIMARY" if hitl_url else None
+    )
     runtime = RuntimeSettings(
         oidc=oidc,
         cookie=CookieSettings(same_site="lax"),
@@ -595,6 +603,10 @@ def create_app():
         core_world_id=settings.world_id,
         ai_url=ai_url,
         ai_world_id=ai_world_id,
+        hitl_url=hitl_url,
+        hitl_world_id=hitl_world_id,
+        hitl_run_id=hitl_run_id,
+        hitl_branch_id=hitl_branch_id,
     )
     reader = TwinReader(settings)
     app = build_app(

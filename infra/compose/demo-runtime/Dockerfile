@@ -18,6 +18,7 @@ COPY services/vision-service /app/services/vision-service
 COPY services/operational-twin /app/services/operational-twin
 COPY services/operations-bff /app/services/operations-bff
 COPY services/automation /app/services/automation
+COPY services/hitl-approval /app/services/hitl-approval
 COPY tools/demo-runtime /app/tools/demo-runtime
 
 # WP-CICD-004 (NFR-REP-006): third-party dependencies come only from the hashed
@@ -42,6 +43,7 @@ RUN pip install --no-cache-dir --require-hashes -r /app/requirements.lock \
     /app/services/operational-twin \
     /app/services/operations-bff \
     /app/services/automation \
+    /app/services/hitl-approval \
     /app/tools/demo-runtime \
     && pip check
 
