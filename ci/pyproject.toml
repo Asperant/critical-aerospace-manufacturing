@@ -10,6 +10,7 @@ dependencies = [
     "projectctl[dev]",
     "mfgctl[dev]",
     "cap-observability[dev]",
+    "cap-analysis-package",
     "cap-contracts",
     "cap-approval-binding",
     "cap-approval-audit",
@@ -61,6 +62,7 @@ explicit = true
 projectctl = { path = "../tools/projectctl", editable = true }
 mfgctl = { path = "../tools/mfgctl", editable = true }
 cap-observability = { path = "../packages/observability", editable = true }
+cap-analysis-package = { path = "../packages/analysis-package", editable = true }
 cap-contracts = { path = "../packages/contracts", editable = true }
 cap-approval-binding = { path = "../packages/approval-binding", editable = true }
 cap-approval-audit = { path = "../packages/approval-audit", editable = true }

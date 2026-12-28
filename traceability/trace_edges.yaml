@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b6f97693a8f409a4cb0332652d511f1c56ae7de46ef6547eda9d922c59406589
+  sha256: 6087b8375464b1b0362adc121d7b36dbba8364c5b06b0b1bfed9dc4d95853fe4
 requirements:
   FR-GOV-001:
     meta:
@@ -2199,14 +2199,14 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
       surface: churn/stability metric calculators separate from objective
       deployable: scheduling evaluation harness — GAP-RTM-002
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/analysis-package/src/cap_analysis_package/metrics.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_stability.py
   FR-SCH-012:
     meta:
       class: F1
@@ -7624,7 +7624,9 @@ edges:
 - {"from": "FR-SCH-011", "relation": "DERIVED_FROM", "to": "SCH-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:packages/analysis-package/src/cap_analysis_package/metrics.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_stability.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-011", "relation": "USES_DATA", "to": "MetricDefinitions", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "VERIFIED_BY", "to": "BENCH-SCH-001", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "VERIFIED_BY", "to": "BENCH-RQ2-001", "applicability": "PLANNED"}
