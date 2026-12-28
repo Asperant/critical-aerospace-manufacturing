@@ -606,6 +606,24 @@
       ]
     },
     {
+      "path": "ci/integration/test_m2_tardiness_cohort_core.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-007",
+      "families": [
+        "TEST-SIM-DETERMINISM"
+      ],
+      "test_ids": [
+        "TEST-SIM-007-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "tools/demo-runtime/tests/test_core_008_consistency.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-CORE-008",
