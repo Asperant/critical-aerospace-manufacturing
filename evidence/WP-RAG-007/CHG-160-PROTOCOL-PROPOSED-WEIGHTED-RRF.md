@@ -13,7 +13,7 @@
 - `rrf_k`: `60`
 - `candidate_k`: `20`
 - `top_k`: `5`
-- `profile_id`: `rp_6fe48224fd11bb27908f65378051ad54c2e13c572bd45a9e91bb98490599fd5e`
+- `profile_id`: `rp_f7c4758681b8066fdad9878d447479baf20f6ed2b65caa890e12aaccd56f47de`
 
 ## Measured DEV & CAL Results (`NFR-PERF-006 <= 2000 ms`)
 
