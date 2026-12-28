@@ -331,7 +331,9 @@ def test_seal_assessment_evidence_digests_computes_server_hashes() -> None:
     )
     tampered = {**valid, "evidence_set_sha256": "0" * 64}
     with pytest.raises(AssessmentError, match="ROOT_CAUSE_ASSESSMENT_DIGEST_MISMATCH"):
-        validate_persisted_assessment_binding(tampered, expected_world_id="world-dev-001")
+        validate_persisted_assessment_binding(
+            tampered, expected_world_id="world-dev-001"
+        )
     sealed = seal_assessment_evidence_digests(tampered)
     assert sealed["evidence_set_sha256"] == valid["evidence_set_sha256"]
     validate_persisted_assessment_binding(sealed, expected_world_id="world-dev-001")
