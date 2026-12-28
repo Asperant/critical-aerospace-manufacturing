@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 5d972d77c467a6019893a2205be264543c46cde17e737b0d9fdfd79447a5205c
+  sha256: b6f97693a8f409a4cb0332652d511f1c56ae7de46ef6547eda9d922c59406589
 requirements:
   FR-GOV-001:
     meta:
@@ -8226,6 +8226,7 @@ edges:
 - {"from": "FR-PLAT-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-08", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-TWINREBUILD-001", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-009", "relation": "VERIFIED_BY", "to": "RES-IDXREBUILD-001", "applicability": "PLANNED"}
+- {"from": "FR-PLAT-009", "relation": "EXECUTED_AS", "to": "RUN-DR-003-DEMO-001", "applicability": "RECORDED"}
 - {"from": "FR-PLAT-009", "relation": "MITIGATES", "to": "DR-R06", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "ITEM-43", "applicability": "PLANNED"}
 - {"from": "FR-PLAT-010", "relation": "DERIVED_FROM", "to": "ITEM-79", "applicability": "PLANNED"}
