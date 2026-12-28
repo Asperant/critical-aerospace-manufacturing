@@ -585,7 +585,11 @@ def verify_backup_set(
     for entry in manifest.get("db_backups", []):
         dump = path / str(entry["file"])
         if dump.is_file():
-            toc[str(entry["database"])] = pg.list_dump(dump)
+            try:
+                toc[str(entry["database"])] = pg.list_dump(dump)
+            except BackupFailed as exc:  # a damaged archive is a FAIL, not a crash
+                problems.append(str(exc))
+                continue
             if toc[str(entry["database"])] == 0:
                 problems.append(f"{entry['file']}: archive lists no entries")
     if not manifest.get("db_backups"):
