@@ -6,7 +6,8 @@
     "../../packages/scheduler-store/src",
     "../../ci/scripts",
     "../operational-twin/src",
-    "../manufacturing-simulator/src"
+    "../manufacturing-simulator/src",
+    "../../packages/analysis-package/src"
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "standard"

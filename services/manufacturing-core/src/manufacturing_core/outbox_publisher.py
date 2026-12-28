@@ -3,6 +3,8 @@
 Core persists event intent before this adapter publishes it. The event id is
 also used as JetStream's deduplication key; the downstream ledger remains the
 durable idempotency boundary when a retry arrives outside JetStream's window.
+The publication rejoins the event's own processing trace and carries it to the
+consumer as a W3C ``traceparent`` header (WP-OBS-002).
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from cap_contracts.envelope import EnvelopeError, EventEnvelope
+from cap_observability.propagation import inject, producer_span
 
 from .observability import record_outbox_publication_delay
 from .outbox import OutboxRecord
@@ -58,17 +61,21 @@ class JetStreamOutboxPublisher:
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
-        try:
-            acknowledgement = await self.jetstream.publish(
-                self.subject,
-                wire,
-                stream=self.stream,
-                headers={"Nats-Msg-Id": envelope.event_id},
-            )
-        except Exception as exc:
-            raise OutboxPublicationError(
-                "JetStream publication was not acknowledged"
-            ) from exc
+        headers: dict[str, str] = {"Nats-Msg-Id": str(envelope.event_id)}
+        with producer_span(
+            f"{self.subject} publish",
+            envelope.trace_id,
+            **{"messaging.system": "nats", "messaging.destination.name": self.subject},
+        ):
+            inject(headers)
+            try:
+                acknowledgement = await self.jetstream.publish(
+                    self.subject, wire, stream=self.stream, headers=headers
+                )
+            except Exception as exc:
+                raise OutboxPublicationError(
+                    "JetStream publication was not acknowledged"
+                ) from exc
         if getattr(acknowledgement, "stream", None) != self.stream:
             raise OutboxPublicationError("JetStream ACK came from an unexpected stream")
         record_outbox_publication_delay(record.created_at)
