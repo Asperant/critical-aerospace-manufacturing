@@ -1071,7 +1071,7 @@ def _rca_app_from_environment(
                     required_tool_phases=task_policy.required_tool_phases,
                 ),
                 invocation_sink=_log_provider_audit,
-                max_turn_output_tokens=1000,
+                max_turn_output_tokens=5000,
                 provider_retry_limit=1 if provider_kind == "pool" else 0,
                 max_provider_retry_after_seconds=2.0,
             )
