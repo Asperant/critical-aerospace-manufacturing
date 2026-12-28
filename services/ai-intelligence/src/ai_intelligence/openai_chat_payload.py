@@ -721,10 +721,11 @@ def file_secret_source(path: Path) -> SecretValueSource:
             raise ValueError("provider credential file is unavailable") from error
         try:
             info = os.fstat(descriptor)
+            uid_ok = info.st_uid == os.geteuid() and (info.st_mode & 0o077) == 0
+            gid_ro_ok = info.st_gid == os.getegid() and (info.st_mode & 0o037) == 0
             if (
                 not stat.S_ISREG(info.st_mode)
-                or info.st_uid != os.geteuid()
-                or info.st_mode & 0o077
+                or not (uid_ok or gid_ro_ok)
                 or info.st_size > 16_384
             ):
                 raise ValueError("provider credential file permissions are invalid")
