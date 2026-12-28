@@ -33,10 +33,17 @@
       "backup": {"mechanism": "BackupSet", "ref": "tools/backup/cap_backup.py"}
     },
     {
+      "id": "postgres:oracle",
+      "kind": "database",
+      "class": "RC-A",
+      "holds": "evaluator-plane Oracle store (Simulator hidden truth for evaluation; WP-SEC-007, only cap_oracle connects)",
+      "backup": {"mechanism": "BackupSet (every connectable database is dumped)", "ref": "tools/backup/cap_backup.py"}
+    },
+    {
       "id": "volume:postgres-data",
       "kind": "volume",
       "class": "RC-A",
-      "holds": "the PostgreSQL cluster of the four databases above",
+      "holds": "the PostgreSQL cluster of the five databases above",
       "backup": {"mechanism": "per-database BackupSet dumps (a volume snapshot is not the strategy)", "ref": "tools/backup/cap_backup.py"}
     },
     {
