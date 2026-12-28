@@ -14,6 +14,7 @@ const networkModules = [
   "src/approvals/approvalsClient.ts",
   "src/investigation/agentRunClient.ts",
   "src/demoLab/demoLabClient.ts",
+  "src/diagnostics/diagnosticsClient.ts",
   "src/facilityState/facilityStateClient.ts",
   "src/investigation/timelineClient.ts",
   "src/overview/overviewClient.ts",
@@ -21,6 +22,7 @@ const networkModules = [
   "src/showcase/showcaseClient.ts",
 ];
 const bffPaths = {
+  DIAGNOSTICS_URL: "/v1/diagnostics",
   STATE_URL: "/v1/facility-state",
   SESSION_URL: "/v1/session",
   LOGOUT_URL: "/v1/session/logout",
@@ -126,6 +128,7 @@ describe("browser boundaries", () => {
           "LOGOUT_URL",
           "STATE_URL",
           "AGENT_RUN_URL",
+          "DIAGNOSTICS_URL",
           "url",
         ]).toContain(call);
     }
@@ -142,6 +145,7 @@ describe("browser boundaries", () => {
       ["/v1/session/login", "get", "startLogin"],
       ["/v1/session/logout", "post", "logout"],
       ["/v1/overview", "get", "getManufacturingOverview"],
+      ["/v1/diagnostics", "get", "getDiagnostics"],
       ["/v1/facility-state", "get", "getFacilityState"],
       ["/v1/incidents/timeline", "get", "getIncidentTimeline"],
       ["/v1/approvals", "get", "listApprovals"],
