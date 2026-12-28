@@ -33,6 +33,7 @@ const root = {
     ApprovalDetailResponse: { $ref: "approval-detail.schema.json" },
     ApprovalDecisionRequest: { $ref: "approval-decision.schema.json" },
     ApprovalDecisionReceipt: { $ref: "approval-decision-receipt.schema.json" },
+    DiagnosticsResponse: { $ref: "diagnostics.schema.json" },
   },
 };
 

@@ -2975,6 +2975,42 @@
       ]
     },
     {
+      "path": "services/operations-bff/tests/test_diagnostics.py",
+      "owner": "Yavuz",
+      "work_package": "WP-UI-009",
+      "families": [
+        "TEST-UI-DIAG"
+      ],
+      "test_ids": [
+        "TEST-UI-009-001"
+      ],
+      "runs": [
+        {
+          "tier": "contract",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Operations BFF v1 contract tests and typing (WP-UI-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/command-center-web/src/routes/DiagnosticsPage.test.tsx",
+      "owner": "Yavuz",
+      "work_package": "WP-UI-009",
+      "families": [
+        "TEST-UI-DIAG"
+      ],
+      "test_ids": [
+        "TEST-UI-009-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Frontend component tests (WP-UI-001)"
+        }
+      ]
+    },
+    {
       "path": "services/operations-bff/tests/test_bounded_auth.py",
       "owner": "Yavuz",
       "work_package": "WP-SEC-006",
