@@ -359,6 +359,23 @@ def test_file_secret_source_rejects_public_and_symlinked_files(tmp_path: Path) -
         file_secret_source(link)()
 
 
+def test_file_secret_source_allows_matching_gid_readonly_and_rejects_group_write(
+    tmp_path: Path,
+) -> None:
+    secret_file = tmp_path / "api_key_gid"
+    secret_file.write_text("gid-key\n", encoding="utf-8")
+    secret_file.chmod(0o440)
+    assert file_secret_source(secret_file)() == "gid-key"
+
+    secret_file.chmod(0o660)
+    with pytest.raises(ValueError, match="permissions are invalid"):
+        file_secret_source(secret_file)()
+
+    secret_file.chmod(0o444)
+    with pytest.raises(ValueError, match="permissions are invalid"):
+        file_secret_source(secret_file)()
+
+
 def test_gemini_candidate_transport_is_explicit_zero_cost_and_model_bound() -> None:
     model_id = "gemini-3.5-flash-lite"
     seen: list[httpx.Request] = []
