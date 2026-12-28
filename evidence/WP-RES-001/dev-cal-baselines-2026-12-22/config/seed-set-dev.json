@@ -1,0 +1,14 @@
+{
+  "content_sha256": "a5a92390df938863a93774731f38085cf942c6984c9970ba562bc6eb238e46fe",
+  "freeze_state": "FROZEN",
+  "generator_version": "pcg64-v1",
+  "id": "dep124-dev-seeds-v1",
+  "namespace": "DEV_SEEDS",
+  "purpose": "DEV baseline execution for DEP-124",
+  "schema": "cap.seed-set/v1",
+  "seeds": [
+    7,
+    19,
+    43
+  ]
+}

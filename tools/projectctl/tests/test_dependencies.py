@@ -18,15 +18,37 @@ def test_dependency_baseline_and_findings(graph):
     findings = validate_dependencies(graph)
     assert not [d for d in findings if d.severity == Severity.ERROR]
     assert {d.record_id for d in findings if d.code == "READINESS_INCOMPATIBLE"} == set()
-    # Approved component-readiness bindings change the warning set without
-    # changing graph shape. DEP-066, DEP-076 and DEP-107 now have exact
-    # COMPONENT_READY precision.
+    # Approved readiness bindings change the warning set without changing
+    # graph shape. DEP-048 (CHG-088), DEP-066, DEP-076, DEP-094, DEP-107 and
+    # DEP-124 (CHG-144) now have exact producer readiness precision.
     precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
-    assert len(precision_missing) == 159, (
-        "expected 159 PRECISION_MISSING records after DEP-066 and DEP-107 "
-        f"readiness bindings; found {sorted(precision_missing)}"
+    assert len(precision_missing) == 156, (
+        "expected 156 PRECISION_MISSING records after governed DEP-048, "
+        "DEP-066, DEP-076, DEP-094, DEP-107 and DEP-124 readiness bindings; "
+        f"found {sorted(precision_missing)}"
     )
-    assert not {"DEP-066", "DEP-076", "DEP-107"} & precision_missing
+    bound = {"DEP-048", "DEP-066", "DEP-076", "DEP-094", "DEP-107", "DEP-124"}
+    assert not bound & precision_missing
+    # Binding DEP-094 adds precision only; its predicate stays as approved.
+    design = next(e for e in graph.edges if e.id == "DEP-094")
+    assert design.precise_requirement
+    assert design.semantics.model_dump(mode="json") == {
+        "kind": "CAPABILITY",
+        "strength": "HARD",
+        "blocking_stage": "START",
+        "required_readiness": "COMPONENT_READY",
+    }
+    assert design.unblock_evidence == "workflow tests with stub activities"
+    assert design.fallback is None and design.status == "READY"
+    dep124 = next(e for e in graph.edges if e.id == "DEP-124")
+    assert dep124.precise_requirement
+    assert dep124.semantics.model_dump(mode="json") == {
+        "kind": "DATA",
+        "strength": "HARD",
+        "blocking_stage": "START",
+        "required_readiness": "EVALUATION_READY",
+    }
+    assert dep124.status == "READY"
     assert {d.record_id for d in findings if d.code == "FIXTURE_SEMANTICS"} == set()
 
 

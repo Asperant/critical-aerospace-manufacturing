@@ -1,0 +1,41 @@
+{
+  "contract_id": "vision.defect-cluster.v1",
+  "name": "Vision DefectCluster event v1 (IC-VIS-005; DefectClusterUpdated)",
+  "contract_type": "EVENT",
+  "version": 1,
+  "semantic_owner": "Selman Özdemir",
+  "canonical_producer": "vision-service",
+  "declared_consumers": [
+    "AI/RCA evidence intake",
+    "Digital Twin",
+    "Quality analytics"
+  ],
+  "purpose": "Publish cross-serialized-component recurrence of one structured or unknown spatial pattern at a similar place within a time window, with member patterns, inspections and components, as first-class Vision evidence for RCA.",
+  "output_schema": {
+    "path": "services/vision-service/contracts/v1/defect-cluster.v1.schema.json",
+    "sha256": "e41f19383094a831767a89f56602fcb2182aa1c65f13a378e93715988b0f5e2b"
+  },
+  "fixtures": [
+    {
+      "path": "services/vision-service/contracts/v1/defect-cluster.local-cluster.json",
+      "sha256": "7b8a4f5714bdd42e69d72ca606ba267508abb3a8febfa1d4e5e98a5cb1d0099e"
+    }
+  ],
+  "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal inspection metadata; no image bytes, storage keys, signed URLs, credentials or Oracle labels",
+  "semantics": {
+    "event_name": "DefectClusterUpdated.v1",
+    "namespace": "vision",
+    "envelope": "cap event-envelope.v1 from WP-EVT-002",
+    "partition_key": "cluster_id",
+    "consumed_identities": "vision.defect-pattern.v1 pattern ids, subjects and observation ids of its members",
+    "immutability": "Each event is the full current membership snapshot; cluster_id derives from the earliest member and stays stable while the cluster grows; consumers keep the latest by updated_at",
+    "replay": "Consumers may replay; replay never executes an action or changes quality state",
+    "compatibility": "Initial version"
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

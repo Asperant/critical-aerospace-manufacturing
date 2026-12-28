@@ -1,0 +1,33 @@
+{
+  "schema": "cap.benchmark-definition/v1",
+  "id": "BENCH-PERF-UI",
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "requirements": ["NFR-PERF-005"],
+  "hardware_profile": "HP-AILAB-01",
+  "measurement_profile": "MP-UI-STATE-VISIBILITY-01",
+  "workload_profile": "WP-NORMAL",
+  "sampling": {
+    "warmup_samples": 100,
+    "measured_samples": 100,
+    "repetitions": 1,
+    "maximum_wait_seconds": 1200,
+    "percentile": 95,
+    "percentile_method": "nearest-rank"
+  },
+  "measurement": {
+    "start": "The changed Twin projection's source as_of timestamp when that source revision becomes current.",
+    "end": "The same sample lot's matching state and source revision are visible in the primary Command Center overview DOM.",
+    "threshold_ms": 3000,
+    "client": "pinned Playwright Chromium, headless",
+    "source_revision_binding": "For every sample, retain world_id, lot_id, BFF view revision, Twin source revision, source as_of, lifecycle/execution/hold states, and rendered state identity. A repeated revision is not a sample."
+  },
+  "run_bindings": [
+    "Measured release manifest with the actual Compose image digests",
+    "Environment manifest for the exact Compose project and endpoint",
+    "HP-AILAB-01 host and cap-eval-16g.slice envelope checks immediately before execution",
+    "MP-UI-STATE-VISIBILITY-01 loopback network and authenticated headless browser",
+    "WP-NORMAL workload identity and verified 100-tool / 1,000-active-lot counts",
+    "No concurrent benchmark campaign or unrelated full-scale stack on the host"
+  ]
+}

@@ -30,15 +30,17 @@
       "owner": "Batu",
       "runtime": "python",
       "path": "services/manufacturing-simulator",
-      "logging": "PENDING",
-      "health": "PENDING",
-      "exemption": {
-        "reason": "In-memory kernel library (WP-SIM-001) with no process, endpoint or log sink; DOD-WP-06 adoption follows with the simulator service runtime. Exemption confirmed by the platform owner (Yavuz, WP-OBS-001) on 2026-10-25; Reviewed 2026-11-21; remains PENDING through 2026-12-21.",
-        "owner": "Yavuz",
-        "expires_on": "2026-12-21"
-      }
+      "logging": "ADOPTED",
+      "health": "ADOPTED"
     },
-    {"name": "digital-twin-service", "owner": "Asrın", "runtime": "python", "path": "services/digital-twin-service", "logging": "NOT_PRESENT", "health": "NOT_PRESENT"},
+    {
+      "name": "digital-twin-service",
+      "owner": "Asrın",
+      "runtime": "python",
+      "path": "services/digital-twin-service",
+      "logging": "NOT_PRESENT",
+      "health": "NOT_PRESENT"
+    },
     {
       "name": "vision-service",
       "owner": "Selman",
@@ -47,20 +49,29 @@
       "logging": "ADOPTED",
       "health": "ADOPTED"
     },
-    {"name": "ai-intelligence-service", "owner": "Asrın", "runtime": "python", "path": "services/ai-intelligence-service", "logging": "NOT_PRESENT", "health": "NOT_PRESENT"},
+    {
+      "name": "ai-intelligence-service",
+      "owner": "Asrın",
+      "runtime": "python",
+      "path": "services/ai-intelligence-service",
+      "logging": "NOT_PRESENT",
+      "health": "NOT_PRESENT"
+    },
     {
       "name": "scheduler-service",
       "owner": "Batu",
       "runtime": "python",
       "path": "services/scheduler-service",
-      "logging": "PENDING",
-      "health": "PENDING",
-      "exemption": {
-        "reason": "Offline scheduling library (WP-SCH-001, WP-SCH-002) with no process, endpoint or log sink; adopting configure() and health_report() follows with a scheduler service runtime. Decision of the platform owner (Yavuz, WP-OBS-001) on 2026-10-28; Reviewed 2026-11-21; remains PENDING through 2026-12-21.",
-        "owner": "Yavuz",
-        "expires_on": "2026-12-21"
-      }
+      "logging": "ADOPTED",
+      "health": "ADOPTED"
     },
-    {"name": "automation-service", "owner": "Batu", "runtime": "python", "path": "services/automation-service", "logging": "NOT_PRESENT", "health": "NOT_PRESENT"}
+    {
+      "name": "automation-service",
+      "owner": "Batu",
+      "runtime": "python",
+      "path": "services/automation-service",
+      "logging": "NOT_PRESENT",
+      "health": "NOT_PRESENT"
+    }
   ]
 }

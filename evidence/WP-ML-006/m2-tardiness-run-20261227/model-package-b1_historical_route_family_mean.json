@@ -1,0 +1,134 @@
+{
+  "artifact": {
+    "artifact_format_version": "m2-model-package-v2",
+    "calibration": {
+      "calibration_group_count": 6,
+      "calibration_partition_sha256": "e8ae3395594b4c70a9f4fec4233e948db7e005167aab370925e86e571c95bc15",
+      "calibration_protocol_version": "disjoint-calibration-v2",
+      "calibration_version": "b1_historical_route_family_mean-calibration-v1",
+      "coverage_level": 0.8,
+      "fit_partition": "CAL",
+      "lower_residual": -3.666666666666666,
+      "residual_distribution": [
+        -3.75,
+        -3.666666666666666,
+        -3.666666666666666,
+        -2.75,
+        -2.75,
+        -0.625,
+        -0.625,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.25,
+        0.3333333333333339,
+        0.3333333333333339,
+        0.375,
+        1.25,
+        1.25,
+        1.25,
+        1.333333333333334,
+        1.333333333333334,
+        1.375,
+        2.25,
+        2.333333333333334,
+        2.333333333333334
+      ],
+      "upper_residual": 2.25,
+      "validation_sample_count": 24
+    },
+    "estimator": {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "algorithm_config": {},
+      "coefficients": [],
+      "feature_names": [],
+      "global_route_family_mean": 15.666666666666666,
+      "means": [],
+      "route_family_means": [
+        {
+          "mean": 15.75,
+          "product_family": "C02-FAMILY",
+          "route_position": "C02-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.625,
+          "product_family": "C03-FAMILY",
+          "route_position": "C03-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.666666666666666,
+          "product_family": "C04-FAMILY",
+          "route_position": "C04-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.625,
+          "product_family": "C06-FAMILY",
+          "route_position": "C06-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.75,
+          "product_family": "C07-FAMILY",
+          "route_position": "C07-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.625,
+          "product_family": "C08-FAMILY",
+          "route_position": "C08-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.666666666666666,
+          "product_family": "C09-FAMILY",
+          "route_position": "C09-VISIT-1@visit-r1"
+        },
+        {
+          "mean": 15.75,
+          "product_family": "C10-FAMILY",
+          "route_position": "C10-VISIT-1@visit-r1"
+        }
+      ],
+      "scales": []
+    },
+    "evaluation": {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "calibration_version": "b1_historical_route_family_mean-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "interval_coverage": 0.9583333333333334,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.3680555555555555,
+      "mae": 1.0868055555555556,
+      "mean_interval_width": 5.916666666666664,
+      "rmse": 1.4053881103598183,
+      "sample_count": 24,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+      "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a",
+      "tardiness_brier_score": 0.0,
+      "tardiness_calibration_error": 0.0,
+      "tardiness_pr_auc": 1.0,
+      "tardiness_precision": 1.0,
+      "tardiness_recall": 1.0,
+      "tardiness_sample_count": 24,
+      "tardy_count": 12,
+      "upper_quantile_loss": 0.22881944444444421
+    },
+    "lineage": {
+      "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "label_definition_version": "remaining-cycle-time-v1",
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+      "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a"
+    },
+    "model_version": "b1_historical_route_family_mean-1ba8158cda07186a",
+    "training_run": {
+      "random_seed": null,
+      "runtime_environment": "CPython 3.11.16 / Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+      "source_revision": "731d3690b4aae9ae7db784da39b7b0410d802076",
+      "training_run_id": "offline-7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a"
+    }
+  },
+  "artifact_sha256": "4ddd70f4d68c0ccbafa2d46cd47b566af4e2374c80baf6ab7b9e37c2cb4bea22"
+}

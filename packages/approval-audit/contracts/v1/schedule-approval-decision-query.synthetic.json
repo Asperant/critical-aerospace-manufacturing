@@ -1,0 +1,23 @@
+{
+  "schema_version": "hitl.schedule-approval-decision-query.response.v1",
+  "approval_id": "00000000-0000-4000-8000-000000000041",
+  "request_revision": 1,
+  "binding_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "status": "APPROVED",
+  "proposal_id": "fixture-proposal",
+  "proposal_revision": "fixture-proposal-rev-1",
+  "schedule_id": "fixture-schedule",
+  "schedule_revision": "fixture-schedule-rev-1",
+  "world_id": "fixture-world",
+  "run_id": "fixture-run",
+  "branch_id": "PRIMARY",
+  "policy_revision": "fixture-policy-v1",
+  "requester_id": "fixture-requester",
+  "approver_id": "fixture-human",
+  "approver_role": "MANUFACTURING_OPERATIONS",
+  "authenticated": true,
+  "human": true,
+  "approved_at": "2026-12-22T01:00:00Z",
+  "expires_at": "2026-12-22T03:00:00Z",
+  "decision_id": "00000000-0000-4000-8000-000000000042"
+}

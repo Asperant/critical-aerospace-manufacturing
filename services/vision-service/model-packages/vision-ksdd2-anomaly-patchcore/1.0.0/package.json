@@ -1,0 +1,110 @@
+{
+  "schema": "vision.model-package/v1",
+  "package_id": "vision-ksdd2-anomaly-patchcore",
+  "version": "1.0.0",
+  "task": "anomaly_detection",
+  "model_family": "PatchCore-style patch memory on torchvision wide_resnet50_2 (frozen ImageNet features)",
+  "classes": [
+    "anomaly"
+  ],
+  "artifact": {
+    "format": "onnx",
+    "opset": 17,
+    "sha256": "e3de3c161d7d484627c831452af7f46d00c6ce1e16b61c9bab416cac78929c23",
+    "bytes": 133021424,
+    "input": {
+      "shape": [
+        1,
+        3,
+        640,
+        224
+      ],
+      "dtype": "float32"
+    },
+    "location": "not in the repository; local artifact store of the training host (object-store/MLflow publication is WP-VDATA-004)"
+  },
+  "preprocessing": "resize to 640x224 (H x W, bilinear), BGR->RGB, /255, ImageNet mean/std, NCHW float32 (training/anomaly.tensor_for)",
+  "postprocessing": "outputs score [1] = max patch distance and anomaly_map [1,1,80,28]; image is anomalous when score >= threshold; for localization the map is bilinearly resized to the image and Gaussian-smoothed (sigma 4)",
+  "operating_threshold": {
+    "value": {
+      "anomaly": 0.6736646294593811
+    },
+    "score": "nearest-neighbour patch distance (max over image)",
+    "selected_on": "CALIBRATION",
+    "rule": "max image-level F1"
+  },
+  "lineage": {
+    "dataset_versions": [
+      "kolektorsdd2@1"
+    ],
+    "split_manifest": "kolektorsdd2-official@1",
+    "final_test_digest": "b2dbb6bb1e2cf0abcab0e8b893cfe4141fd06ea7b62daf003e7f635e59af3dcd",
+    "base_commit": "6fd5fba3980de856eeadb8fedadc8d248f1661c8",
+    "training_code_sha256": {
+      "services/vision-service/training/prepare.py": "caebbc3283cf5bf03394258e937c309ff6691e42e679c905608214ae8804079b",
+      "services/vision-service/training/train.py": "8a371bf9b3494fc6cd89a2ad5bf2d08545803c0cc4418e5189fa6c57357369a0",
+      "services/vision-service/training/evaluate.py": "f1804b9291f32843877b54fa2d4585fbdd08c27c5fb46c8ef4398abc84835365",
+      "services/vision-service/training/segment.py": "d2d9488c344850e33c7b1856e6560aa134afb088d94e47e19ecaf87e7a1c492c",
+      "services/vision-service/training/anomaly.py": "fcee71ceb270988d8406b410cf57e185b7b247c3b151f9bd6d6ded6aac308e90",
+      "services/vision-service/training/parity.py": "7eabcd71e8884791ffe3fe0faa0fc85218f87ffd9d71c9ab324f8f036765676d",
+      "services/vision-service/cpp/ort_infer/main.cpp": "cec38d84c3b81c10b81c72a32e334d2dabe87226bf5b3af81be74db1e907ba27"
+    },
+    "training_partitions": "TRAIN defect-free images only (memory bank); CALIBRATION (threshold); FINAL_TEST only for the evaluation report",
+    "recipe": {
+      "method": "PatchCore-style nearest-neighbour patch memory",
+      "backbone": "torchvision wide_resnet50_2 IMAGENET1K_V1 (frozen)",
+      "backbone_weights_url": "https://download.pytorch.org/models/wide_resnet50_2-95faca4d.pth",
+      "layers": [
+        "layer2",
+        "layer3"
+      ],
+      "input_hw": [
+        640,
+        224
+      ],
+      "feature_dim": 512,
+      "patches_per_image": 400,
+      "bank_size": 16384,
+      "projection_dim": 128,
+      "seed": 20261207,
+      "fit_images": 1802,
+      "fit_selection": "TRAIN images with an empty GT mask; no defect image or label used",
+      "pool_patches": 720800
+    },
+    "pretrained_weights": {
+      "name": "wide_resnet50_2-95faca4d.pth",
+      "sha256": "95faca4d11227dddf8633dbb5ff6c8a9003c1aa5b8945c73834b8007b10950b8",
+      "licence": "BSD-3-Clause (torchvision); ImageNet-1k pretrained weights"
+    },
+    "best_weights_sha256": "930c37f342f9442c6c2041170a1f55209d05678f98776ee97c839aa321925412",
+    "training_record": {
+      "path": "evidence/WP-VIS-003/training/ksdd2-anomaly.json",
+      "sha256": "fadb8d170001d4e54daabf5141408fb6d99bb49050ce49d984d7359fc3fd9a43"
+    },
+    "environment": {
+      "python": "3.11.16",
+      "torch": "2.15.0+cu132",
+      "torchvision": "0.29.2+cu132",
+      "cuda": "13.2",
+      "gpu": "NVIDIA GeForce RTX 2060 SUPER"
+    },
+    "training_code_note": "best_weights_sha256 is the memory-bank tensor hash (the only fitted state). Hashes are of the committed scripts; anomaly.py was ruff-formatted after the fit run; no behavioural change."
+  },
+  "licences": {
+    "training_dataset_license_refs": [
+      "CC-BY-NC-SA-4.0"
+    ],
+    "model_code_licence": "BSD-3-Clause (torchvision backbone); project code",
+    "use_restriction": "non-commercial: CC BY-NC-SA 4.0 training data"
+  },
+  "evaluation": {
+    "path": "evidence/WP-VIS-003/eval/ksdd2-anomaly.json",
+    "sha256": "5bd69837a3b04c7e7ebefac752b492a45cc7850a4d4873c29521699fa37483b2"
+  },
+  "parity": {
+    "path": "evidence/WP-VIS-003/parity/ksdd2-anomaly.json",
+    "sha256": "3e779516ae432318fda74913a0ccaf0711598c268d0655710e6d8593a50b4cab",
+    "runtimes": "PyTorch fp32 / ONNX Runtime 1.32.0 Python / ONNX Runtime 1.32.0 C++ (cpp/ort_infer raw mode)"
+  },
+  "promoted": false
+}

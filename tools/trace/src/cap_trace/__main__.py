@@ -1,4 +1,4 @@
-"""python -m cap_trace {validate|seed|generate|drift|impact|requirement|orphans} — run
+"""python -m cap_trace {validate|seed|generate|drift|impact|requirement|orphans|acceptance} — run
 from the repository root (mfgctl trace … wraps the same commands).
 
 Exit codes: 0 clean; 1 findings (validate) or drift with --strict; 2 the inputs
@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from . import impact
+from .acceptance import RECORD_FILE, AcceptanceError
+from .acceptance import generate as generate_acceptance
 from .drift import compare
 from .lint import IMPLEMENTED_CHECKS, REGISTRY, RegistryError, lint_files, load_yaml
 from .references import coverage
@@ -164,6 +166,41 @@ def cmd_drift(root: Path, strict: bool) -> int:
     return 1 if strict else 0
 
 
+def cmd_acceptance(
+    root: Path,
+    out: Path,
+    evidence_root: Path,
+    release_manifest: Path | None,
+    check: bool,
+    require_pass: bool,
+) -> int:
+    """WP-GOV-003: AcceptanceCoverageReport + ReleaseAcceptanceRecord from evidence."""
+    files = generate_acceptance(root, root / REGISTRY, evidence_root, release_manifest)
+    stale: list[str] = []
+    for name, text in sorted(files.items()):
+        target = out / name
+        if check:
+            if not target.is_file() or target.read_text("utf-8") != text:
+                stale.append(str(target))
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        print(f"generated {target}")
+    if stale:
+        print("acceptance artefacts differ from regeneration: " + ", ".join(stale))
+        return 1
+    record = json.loads(files[RECORD_FILE])
+    print(
+        f"acceptance: {record['acceptance_status']}; "
+        f"F0 {record['verified_f0_count']}/{record['active_f0_count']}, "
+        f"F1 {record['verified_f1_count']}/{record['active_f1_count']}, "
+        f"R1 {record['verified_r1_count']}/{record['active_r1_count']}, "
+        f"H0 {record['h0_status']}, A1 {record['a1_status']}, "
+        f"blocking {len(record['blocking_failures'])}"
+    )
+    return 1 if require_pass and record["acceptance_status"] != "PRODUCT_PASS" else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m cap_trace")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -185,6 +222,19 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--files-from", type=Path, help="changed file list, one per line")
     drift = sub.add_parser("drift", help="compare the registry with 03 §17")
     drift.add_argument("--strict", action="store_true", help="exit 1 on any drift")
+    accept = sub.add_parser(
+        "acceptance",
+        help="AcceptanceCoverageReport + ReleaseAcceptanceRecord from registry and evidence",
+    )
+    accept.add_argument("--out", type=Path, required=True, help="output directory")
+    accept.add_argument("--evidence-root", type=Path, default=Path("evidence"))
+    accept.add_argument("--release-manifest", type=Path, help="cap.release-manifest/v1")
+    accept.add_argument(
+        "--check", action="store_true", help="exit 1 unless reproducible"
+    )
+    accept.add_argument(
+        "--require-pass", action="store_true", help="exit 1 unless PRODUCT_PASS"
+    )
     args = parser.parse_args(argv)
     try:
         root = find_root(Path.cwd())
@@ -205,8 +255,17 @@ def main(argv: list[str] | None = None) -> int:
                 args.base,
                 Path(args.files_from) if args.files_from else None,
             )
+        if args.command == "acceptance":
+            return cmd_acceptance(
+                root,
+                Path(args.out),
+                root / Path(args.evidence_root),
+                Path(args.release_manifest) if args.release_manifest else None,
+                bool(args.check),
+                bool(args.require_pass),
+            )
         return cmd_drift(root, bool(args.strict))
-    except (RegistryError, SeedError, OSError, KeyError) as exc:
+    except (RegistryError, SeedError, AcceptanceError, OSError, KeyError) as exc:
         print(f"{args.command} failed: {exc}", file=sys.stderr)
         return 2
 

@@ -13,11 +13,13 @@ dependencies = [
     "PyJWT[crypto]>=2.15,<3",
     "cap-observability[otel]",
     "cap-contracts",
+    "cap-service-auth",
 ]
 
 [tool.uv.sources]
 cap-observability = { path = "../../packages/observability", editable = true }
 cap-contracts = { path = "../../packages/contracts", editable = true }
+cap-service-auth = { path = "../../packages/service-auth", editable = true }
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -93,6 +93,61 @@ class SparseVocabulary:
         ).encode("utf-8")
         return f"sv_{hashlib.sha256(encoded).hexdigest()}"
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": "sparse-vocabulary/v1",
+            "vocabulary_id": self.vocabulary_id,
+            "corpus_version_id": self.corpus_version_id,
+            "tokenizer_version": self.tokenizer_version,
+            "tokens": list(self.tokens),
+        }
+
+    def to_json(self) -> str:
+        return (
+            json.dumps(
+                self.to_dict(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> SparseVocabulary:
+        if not isinstance(payload, Mapping):
+            raise RetrievalError("sparse vocabulary artifact must be a mapping")
+        if payload.get("schema") != "sparse-vocabulary/v1":
+            raise RetrievalError("unsupported sparse vocabulary schema")
+        corpus_version_id = payload.get("corpus_version_id")
+        tokenizer_version = payload.get("tokenizer_version")
+        raw_tokens = payload.get("tokens")
+        if not isinstance(corpus_version_id, str) or not isinstance(
+            tokenizer_version, str
+        ):
+            raise RetrievalError("sparse vocabulary identity fields must be strings")
+        if not isinstance(raw_tokens, list) or any(
+            not isinstance(item, str) for item in raw_tokens
+        ):
+            raise RetrievalError("sparse vocabulary tokens must be a list of strings")
+        vocab = cls(
+            corpus_version_id=corpus_version_id,
+            tokens=tuple(raw_tokens),
+            tokenizer_version=tokenizer_version,
+        )
+        expected_id = payload.get("vocabulary_id")
+        if expected_id is not None and expected_id != vocab.vocabulary_id:
+            raise RetrievalError("sparse vocabulary_id does not match canonical hash")
+        return vocab
+
+    @classmethod
+    def from_json(cls, raw: str) -> SparseVocabulary:
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RetrievalError("sparse vocabulary JSON is invalid") from exc
+        return cls.from_dict(payload)
+
     def encode(self, text: str) -> models.SparseVector | None:
         counts = Counter(self.tokenize(text))
         selected: list[tuple[int, int]] = []
@@ -138,6 +193,9 @@ class RetrievalProfile:
     top_k: int = 5
     candidate_k: int = 20
     fusion: str = "RRF"
+    dense_weight: float | None = None
+    sparse_weight: float | None = None
+    rrf_k: int = 60
     profile_schema: str = "retrieval-profile/v1"
 
     def __post_init__(self) -> None:
@@ -156,8 +214,35 @@ class RetrievalProfile:
             raise RetrievalError("dense_dimensions must be positive")
         if self.top_k <= 0 or self.candidate_k < self.top_k:
             raise RetrievalError("candidate_k must be >= top_k > 0")
-        if self.fusion != "RRF":
-            raise RetrievalError("only Qdrant-native RRF fusion is supported")
+        if self.fusion == "RRF":
+            if self.dense_weight is not None or self.sparse_weight is not None:
+                raise RetrievalError(
+                    "dense_weight and sparse_weight are only valid for WEIGHTED_RRF"
+                )
+        elif self.fusion == "WEIGHTED_RRF":
+            if self.dense_weight is None or self.sparse_weight is None:
+                raise RetrievalError(
+                    "WEIGHTED_RRF requires explicit dense_weight and sparse_weight"
+                )
+            if (
+                not math.isfinite(self.dense_weight)
+                or not math.isfinite(self.sparse_weight)
+                or self.dense_weight <= 0.0
+                or self.sparse_weight < 0.0
+                or not math.isclose(
+                    self.dense_weight + self.sparse_weight,
+                    1.0,
+                    rel_tol=1e-6,
+                    abs_tol=1e-6,
+                )
+            ):
+                raise RetrievalError(
+                    "WEIGHTED_RRF requires finite weights summing to 1.0 with dense_weight > 0"
+                )
+            if self.rrf_k <= 0:
+                raise RetrievalError("rrf_k must be positive")
+        else:
+            raise RetrievalError("only RRF and WEIGHTED_RRF fusion are supported")
         if self.collection_name != self.collection_for(
             self.corpus_version_id,
             self.sparse_vocabulary_id,
@@ -198,7 +283,7 @@ class RetrievalProfile:
         return f"rp_{hashlib.sha256(canonical).hexdigest()}"
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "schema": self.profile_schema,
             "corpus_version_id": self.corpus_version_id,
             "collection_name": self.collection_name,
@@ -211,6 +296,99 @@ class RetrievalProfile:
             "candidate_k": self.candidate_k,
             "fusion": self.fusion,
         }
+        if self.fusion == "WEIGHTED_RRF":
+            payload["dense_weight"] = self.dense_weight
+            payload["sparse_weight"] = self.sparse_weight
+            payload["rrf_k"] = self.rrf_k
+        return payload
+
+    def to_artifact_dict(self) -> dict[str, Any]:
+        """Serialize the immutable RetrievalProfile with its canonical profile_id."""
+        payload = self.to_dict()
+        payload["profile_id"] = self.profile_id
+        return payload
+
+    def to_json(self) -> str:
+        return (
+            json.dumps(
+                self.to_artifact_dict(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            + "\n"
+        )
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> RetrievalProfile:
+        """Deserialize and validate an immutable RetrievalProfile artifact."""
+        if not isinstance(payload, Mapping):
+            raise RetrievalError("retrieval profile artifact must be a mapping")
+        raw_mode = payload.get("mode")
+        if not isinstance(raw_mode, str):
+            raise RetrievalError("retrieval profile mode must be a string")
+        try:
+            mode = RetrievalMode(raw_mode)
+        except ValueError as exc:
+            raise RetrievalError(f"unsupported retrieval mode: {raw_mode}") from exc
+        required_str = (
+            "schema",
+            "corpus_version_id",
+            "collection_name",
+            "sparse_vocabulary_id",
+            "dense_model_id",
+            "dense_model_version",
+            "fusion",
+        )
+        for field_name in required_str:
+            if not isinstance(payload.get(field_name), str):
+                raise RetrievalError(f"{field_name} must be a string")
+        for int_field in ("dense_dimensions", "top_k", "candidate_k"):
+            val = payload.get(int_field)
+            if isinstance(val, bool) or not isinstance(val, int):
+                raise RetrievalError(f"{int_field} must be an integer")
+        dense_weight = payload.get("dense_weight")
+        sparse_weight = payload.get("sparse_weight")
+        rrf_k = payload.get("rrf_k", 60)
+        if dense_weight is not None and (
+            isinstance(dense_weight, bool) or not isinstance(dense_weight, int | float)
+        ):
+            raise RetrievalError("dense_weight must be a number")
+        if sparse_weight is not None and (
+            isinstance(sparse_weight, bool)
+            or not isinstance(sparse_weight, int | float)
+        ):
+            raise RetrievalError("sparse_weight must be a number")
+        if isinstance(rrf_k, bool) or not isinstance(rrf_k, int):
+            raise RetrievalError("rrf_k must be an integer")
+        profile = cls(
+            corpus_version_id=str(payload["corpus_version_id"]),
+            collection_name=str(payload["collection_name"]),
+            mode=mode,
+            sparse_vocabulary_id=str(payload["sparse_vocabulary_id"]),
+            dense_model_id=str(payload["dense_model_id"]),
+            dense_model_version=str(payload["dense_model_version"]),
+            dense_dimensions=int(payload["dense_dimensions"]),
+            top_k=int(payload["top_k"]),
+            candidate_k=int(payload["candidate_k"]),
+            fusion=str(payload["fusion"]),
+            dense_weight=None if dense_weight is None else float(dense_weight),
+            sparse_weight=None if sparse_weight is None else float(sparse_weight),
+            rrf_k=int(rrf_k),
+            profile_schema=str(payload["schema"]),
+        )
+        expected_id = payload.get("profile_id")
+        if expected_id is not None and expected_id != profile.profile_id:
+            raise RetrievalError("retrieval profile_id does not match canonical hash")
+        return profile
+
+    @classmethod
+    def from_json(cls, raw: str) -> RetrievalProfile:
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RetrievalError("retrieval profile JSON is invalid") from exc
+        return cls.from_dict(payload)
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,6 +432,35 @@ class RetrievalResult:
     mode: RetrievalMode
     elapsed_ms: float
     hits: tuple[SearchHit, ...]
+
+
+def summarize_latencies_ms(samples: Sequence[float]) -> dict[str, float]:
+    """Compute deterministic latency quantiles (ms) for NFR-PERF-006 reporting."""
+    if not samples:
+        raise RetrievalError("at least one latency sample is required")
+    ordered = sorted(float(value) for value in samples)
+    if any(not math.isfinite(value) or value < 0 for value in ordered):
+        raise RetrievalError("latency samples must be finite and non-negative")
+    count = len(ordered)
+
+    def _percentile(fraction: float) -> float:
+        if count == 1:
+            return ordered[0]
+        rank = fraction * (count - 1)
+        lower = math.floor(rank)
+        upper = math.ceil(rank)
+        if lower == upper:
+            return ordered[lower]
+        weight = rank - lower
+        return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+    return {
+        "count": float(count),
+        "min_ms": ordered[0],
+        "p50_ms": _percentile(0.50),
+        "p95_ms": _percentile(0.95),
+        "max_ms": ordered[-1],
+    }
 
 
 class QdrantRetriever:
@@ -380,6 +587,15 @@ class QdrantRetriever:
         )
         return len(points)
 
+    def count_corpus(self, profile: RetrievalProfile) -> int:
+        """Count points for the exact CorpusVersion bound to this collection."""
+        query_filter = self._query_filter(profile.corpus_version_id, None)
+        return self._client.count(
+            collection_name=profile.collection_name,
+            count_filter=query_filter,
+            exact=True,
+        ).count
+
     @staticmethod
     def _validate_dense(vector: Sequence[float], dimensions: int) -> None:
         if len(vector) != dimensions:
@@ -429,6 +645,7 @@ class QdrantRetriever:
             self._validate_encoder(profile, encoder)
         self.ensure_collection(profile)
         query_filter = self._query_filter(profile.corpus_version_id, filters)
+        started = time.perf_counter()
         sparse = vocabulary.encode(query)
         dense: Sequence[float] | None = None
         if profile.mode is not RetrievalMode.SPARSE:
@@ -439,7 +656,6 @@ class QdrantRetriever:
             dense = dense_vectors[0]
             self._validate_dense(dense, profile.dense_dimensions)
 
-        started = time.perf_counter()
         if profile.mode is RetrievalMode.SPARSE:
             if sparse is None:
                 points = []
@@ -461,6 +677,76 @@ class QdrantRetriever:
                 limit=profile.top_k,
                 with_payload=True,
             ).points
+        elif profile.fusion == "WEIGHTED_RRF":
+            assert profile.dense_weight is not None
+            assert profile.sparse_weight is not None
+            requests: list[models.QueryRequest] = [
+                models.QueryRequest(
+                    query=list(dense or ()),
+                    using=self._DENSE_VECTOR,
+                    filter=query_filter,
+                    limit=profile.candidate_k,
+                    with_payload=True,
+                )
+            ]
+            if sparse is not None:
+                requests.append(
+                    models.QueryRequest(
+                        query=sparse,
+                        using=self._SPARSE_VECTOR,
+                        filter=query_filter,
+                        limit=profile.candidate_k,
+                        with_payload=True,
+                    )
+                )
+            responses = self._client.query_batch_points(
+                collection_name=profile.collection_name,
+                requests=requests,
+            )
+            dense_points = responses[0].points
+            sparse_points = responses[1].points if len(responses) > 1 else []
+            fused_scores: dict[str, float] = {}
+            payloads_by_id: dict[str, dict[str, Any]] = {}
+            for rank, pt in enumerate(dense_points, start=1):
+                pid = str(pt.id)
+                fused_scores[pid] = fused_scores.get(pid, 0.0) + (
+                    profile.dense_weight / (profile.rrf_k + rank)
+                )
+                payloads_by_id[pid] = dict(pt.payload or {})
+            for rank, pt in enumerate(sparse_points, start=1):
+                pid = str(pt.id)
+                fused_scores[pid] = fused_scores.get(pid, 0.0) + (
+                    profile.sparse_weight / (profile.rrf_k + rank)
+                )
+                if pid not in payloads_by_id:
+                    payloads_by_id[pid] = dict(pt.payload or {})
+            ranked_ids = sorted(
+                fused_scores,
+                key=lambda pid: (-fused_scores[pid], pid),
+            )[: profile.top_k]
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            hits = tuple(
+                SearchHit(
+                    point_id=pid,
+                    score=float(fused_scores[pid]),
+                    payload=payloads_by_id[pid],
+                )
+                for pid in ranked_ids
+            )
+            if any(
+                hit.payload.get("corpus_version_id") != profile.corpus_version_id
+                for hit in hits
+            ):
+                raise RetrievalError(
+                    "Qdrant returned a point outside the bound CorpusVersion"
+                )
+            return RetrievalResult(
+                profile_id=profile.profile_id,
+                corpus_version_id=profile.corpus_version_id,
+                mode=profile.mode,
+                elapsed_ms=elapsed_ms,
+                hits=hits,
+            )
         else:
             prefetch: list[models.Prefetch] = [
                 models.Prefetch(

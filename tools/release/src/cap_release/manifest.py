@@ -199,6 +199,11 @@ def _plaintext_secrets(value: Any, path: str = "$") -> list[str]:
     return found
 
 
+def plaintext_secrets(value: Any) -> list[str]:
+    """JSON paths that hold a secret-named plaintext value (any manifest kind)."""
+    return _plaintext_secrets(value)
+
+
 def validate_manifest(manifest: Mapping[str, Any]) -> list[str]:
     """Schema and semantic problems; an empty list means the manifest may be deployed."""
     problems = schema_problems("release-manifest.schema.json", manifest)

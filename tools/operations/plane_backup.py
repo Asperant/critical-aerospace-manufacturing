@@ -118,8 +118,8 @@ def backup():
 
 
 def restore_command(name, image='postgres:15.7-alpine'):
-    return ['docker', 'run', '-d', '--pull', 'never', '--name', name, '--network', 'none', '--memory', '512m', '--cpus', '1',
-            '--tmpfs', '/var/lib/postgresql/data:rw,noexec,nosuid,size=256m',
+    return ['docker', 'run', '-d', '--pull', 'never', '--name', name, '--network', 'none', '--memory', '2g', '--cpus', '1',
+            '--tmpfs', '/var/lib/postgresql/data:rw,noexec,nosuid,size=1536m',
             '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', image]
 
 

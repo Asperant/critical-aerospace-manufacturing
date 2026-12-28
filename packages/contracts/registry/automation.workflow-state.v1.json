@@ -1,0 +1,45 @@
+{
+  "contract_id": "automation.workflow-state.v1",
+  "name": "Workflow state (IC-AUTO-001)",
+  "contract_type": "SNAPSHOT",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "automation-service",
+  "declared_consumers": [
+    "Command Center"
+  ],
+  "purpose": "Where one protected action's workflow run stands, kept apart from the engine's status and from a verified effect.",
+  "output_schema": {
+    "path": "services/automation/contracts/v1/automation-workflow-state.v1.schema.json",
+    "sha256": "cec518e6d8a270c846d5239c9404a3af278558087211bcbb396f79ead54a4d5c"
+  },
+  "fixtures": [
+    {
+      "path": "services/automation/contracts/v1/automation-workflow-state.v1.json",
+      "sha256": "efb612421e106f98b0c7a83a5b85c2a851e7cc581d02df799812ef622c488392"
+    },
+    {
+      "path": "services/automation/contracts/v1/automation-workflow-state.completed.json",
+      "sha256": "cdbcff75f03ba4a0ca09b731a9c8225c5267fb7cd08e14b074c213906c13bf8d"
+    },
+    {
+      "path": "services/automation/contracts/v1/automation-workflow-state.last-observed.json",
+      "sha256": "c7f1683389c8ec79b8f80bc93e639e99652e12f343b03ecb71295fbceac918c6"
+    }
+  ],
+  "authority_level": "Automation workflow observation only; not Core canonical state, an approval, a verified effect of its own, or authority to execute, approve or retry",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal workflow metadata: identifiers, states and codes; no command payload, approval data, credentials or Oracle labels",
+  "semantics": {
+    "observation": "CURRENT: a sample, RUNNING before and after the run answered; not a freshness or authority guarantee; observed_at is assembly time. TERMINAL: end reason and outcome come from the run's actual result. LAST_OBSERVED: closed without a readable result; not current and no outcome. UNAVAILABLE: no state to report.",
+    "states": "The canonical lifecycle and wait-reason sets of 02; the SINGLE_PROTECTED_ACTION definition emits seven states and two wait reasons. lifecycle is the newest 64 entries, not an audit history.",
+    "identity": "workflow_id and run_id name one engine run. environment_id, world_id and action_id come from the admitted input and are null when it was never admitted or the run could not be asked. branch_id is always null: branch isolation cannot be established from this record.",
+    "outcome": "An automation.outcome.v1 record from the actual result, or null. A TERMINAL record has exactly one of outcome or end_reason; CANCEL_REQUESTED, APPROVAL_WAIT_EXPIRED and APPROVAL_NOT_SATISFIED end CANCELLED, NOT_ALLOWED_TO_SEND ends FAILED. Engine COMPLETED is not success.",
+    "consumer_checks": "The schema cannot compare fields: state equals the last lifecycle entry, and outcome.world_id and outcome.action_id equal the record's. The producer enforces both.",
+    "limits": "A library read over an engine client; no transport or caller authorization exists. A run that is not found may have been removed by retention. A fixture is an example, never a live status."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

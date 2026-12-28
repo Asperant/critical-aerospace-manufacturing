@@ -1,0 +1,55 @@
+{
+  "schema": "cap.post-merge-evidence/v1",
+  "work_package": "WP-ML-001",
+  "main_sha": "bf6387ea8f82add3801b62a389c68b4fed6c262a",
+  "technical_closure_sha": "bf6387ea8f82add3801b62a389c68b4fed6c262a",
+  "required_ci": [
+    {
+      "name": "ci",
+      "run_id": 50515009077,
+      "conclusion": "success",
+      "main_sha": "bf6387ea8f82add3801b62a389c68b4fed6c262a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50515009169,
+      "conclusion": "success",
+      "main_sha": "bf6387ea8f82add3801b62a389c68b4fed6c262a"
+    },
+    {
+      "name": "release",
+      "run_id": 50515009101,
+      "conclusion": "success",
+      "main_sha": "bf6387ea8f82add3801b62a389c68b4fed6c262a"
+    }
+  ],
+  "dod": {
+    "source": "evidence/WP-ML-001/DOD-ASSESSMENT-2026-12-19.md",
+    "source_sha256": "eb4bf71717bb21d8ea2b036c19fa0468599a80279c6833cfc6ccada1629a1bb2",
+    "assessments": {
+      "DOD-WP-01": "PASS",
+      "DOD-WP-02": "PASS",
+      "DOD-WP-03": "PASS",
+      "DOD-WP-04": "PASS",
+      "DOD-WP-06": {
+        "result": "N/A",
+        "reason": "WP-ML-001 is an offline dataset/training pipeline, not a deployed runtime service; inference runtime is in WP-ML-005.",
+        "evidence_refs": [
+          "repo:services/ai-intelligence/README.md"
+        ]
+      },
+      "DOD-WP-07": "PASS",
+      "DOD-WP-12": "PASS"
+    }
+  },
+  "trace": {
+    "result": "PASS",
+    "validated_main_sha": "bf6387ea8f82add3801b62a389c68b4fed6c262a",
+    "registry": "traceability/trace_edges.yaml",
+    "evidence_coverage": "traceability/generated/evidence_coverage.csv",
+    "requirements": [
+      "FR-ML-007",
+      "FR-ML-008"
+    ]
+  }
+}

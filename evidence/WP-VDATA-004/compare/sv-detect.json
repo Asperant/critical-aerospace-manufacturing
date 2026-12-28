@@ -1,0 +1,455 @@
+{
+  "schema": "vision.package-comparison/v1",
+  "package": "vision-sv-defect-detector",
+  "versions": [
+    "1.0.0",
+    "1.1.0"
+  ],
+  "sides": {
+    "1.0.0": {
+      "schema": "vision.model-package/v1",
+      "training_run": null,
+      "recipe": {
+        "weights": "yolo11n.pt",
+        "imgsz": 256,
+        "epochs": 120,
+        "batch": 32,
+        "patience": 30,
+        "seed": 20261207,
+        "deterministic": true
+      },
+      "environment": {
+        "python": "3.11.16",
+        "torch": "2.15.0+cu132",
+        "cuda": "13.2",
+        "gpu": "NVIDIA GeForce RTX 2060 SUPER",
+        "ultralytics": "8.4.230",
+        "ultralytics_licence": "AGPL-3.0"
+      },
+      "operating_threshold": {
+        "value": {
+          "spot": 0.4201,
+          "scratch": 0.0687,
+          "ring": 0.25
+        },
+        "score": "box confidence",
+        "selected_on": "CALIBRATION",
+        "rule": "max F1 per class at IoU 0.5"
+      },
+      "onnx": {
+        "sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+        "bytes": 10524174,
+        "opset": 17
+      },
+      "best_weights_sha256": "a93bb3aa6abd5b3566a868d630b03a98a6483e6fd44f298b30af8380a5cb845e",
+      "evaluation": {
+        "path": "evidence/WP-VIS-002/eval/sv-detect-yolo.json",
+        "sha256": "c64029f0876564454c655dfd294d04619b9db57a9f73d6dd12957f5cf4b590f9"
+      },
+      "parity": {
+        "schema": "vision.onnx-parity/v1",
+        "task": "sv-detect",
+        "onnx_sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+        "weights_sha256": "a93bb3aa6abd5b3566a868d630b03a98a6483e6fd44f298b30af8380a5cb845e",
+        "opset": 17,
+        "imgsz": 256,
+        "onnxruntime": "1.32.0",
+        "cpp_binary_sha256": "c278bc1a2b3b93556b514eb627f89c7a94223305551d4e0cc1f2ef94789cbb7f",
+        "images": 50,
+        "max_raw_score_diff": 2.3543834686279297e-06,
+        "max_raw_box_diff_px": 0.0031890869140625,
+        "verdict": "PASS"
+      },
+      "training": {
+        "epochs_run": 120,
+        "best_epoch_by": "metrics/mAP50-95(B)",
+        "best_epoch": 120,
+        "train_wall_seconds": 315.4,
+        "peak_gpu_mem_reserved_gb": 0.775
+      }
+    },
+    "1.1.0": {
+      "schema": "vision.model-package/v2",
+      "training_run": "8259ac8d97064dea968bbc27d5b59809",
+      "recipe": {
+        "weights": "yolo11n.pt",
+        "imgsz": 256,
+        "epochs": 120,
+        "batch": 32,
+        "patience": 30,
+        "seed": 20261207,
+        "deterministic": true
+      },
+      "environment": {
+        "python": "3.11.16",
+        "torch": "2.15.0+cu132",
+        "cuda": "13.2",
+        "gpu": "NVIDIA GeForce RTX 2060 SUPER",
+        "ultralytics": "8.4.230",
+        "ultralytics_licence": "AGPL-3.0"
+      },
+      "operating_threshold": {
+        "value": {
+          "spot": 0.4201,
+          "scratch": 0.0687,
+          "ring": 0.25
+        },
+        "score": "box confidence",
+        "selected_on": "CALIBRATION",
+        "rule": "max F1 per class at IoU 0.5"
+      },
+      "onnx": {
+        "sha256": "2e663d9a33292ebb8f3fdab96b96201df9ad0fb4402bdbe988000660f6c1fd77",
+        "bytes": 10524174,
+        "opset": 17
+      },
+      "best_weights_sha256": "fab2ac48a5cc8e152ba0d28766c35294e601a01bd46c42a8efdefc8702f3f47c",
+      "evaluation": {
+        "path": "evidence/WP-VDATA-004/eval/sv-detect-yolo.json",
+        "sha256": "5a2c3bf99047db36454c7d353f38d3f8d86bc8514829621f0725a32cf3edb000"
+      },
+      "parity": {
+        "schema": "vision.onnx-parity/v1",
+        "task": "sv-detect",
+        "onnx_sha256": "2e663d9a33292ebb8f3fdab96b96201df9ad0fb4402bdbe988000660f6c1fd77",
+        "weights_sha256": "fab2ac48a5cc8e152ba0d28766c35294e601a01bd46c42a8efdefc8702f3f47c",
+        "opset": 17,
+        "imgsz": 256,
+        "onnxruntime": "1.32.0",
+        "cpp_binary_sha256": "645feab5e1164e2948d378eed31cb233574768c51273d883077a8a8e2d0d4aee",
+        "images": 50,
+        "max_raw_score_diff": 2.3543834686279297e-06,
+        "max_raw_box_diff_px": 0.0031890869140625,
+        "verdict": "PASS"
+      },
+      "training": {
+        "epochs_run": 120,
+        "best_epoch_by": "metrics/mAP50-95(B)",
+        "best_epoch": 120,
+        "train_wall_seconds": 283.0,
+        "peak_gpu_mem_reserved_gb": 0.775
+      }
+    }
+  },
+  "metric_deltas": {
+    "/bootstrap/resamples": {
+      "old": 1000.0,
+      "new": 1000.0,
+      "delta": 0.0
+    },
+    "/bootstrap/seed": {
+      "old": 20261207.0,
+      "new": 20261207.0,
+      "delta": 0.0
+    },
+    "/metrics/calibration_images": {
+      "old": 47.0,
+      "new": 47.0,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/ap10_supplementary": {
+      "old": 0.9529283102381195,
+      "new": 0.9529283102381195,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/ap50": {
+      "old": 0.9291616763621127,
+      "new": 0.9291616763621127,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/ap50_95": {
+      "old": 0.6878447343387611,
+      "new": 0.6878447343387611,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/at_calibrated_conf/f1": {
+      "old": 0.7719298245614035,
+      "new": 0.7719298245614035,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/at_calibrated_conf/fn": {
+      "old": 5.0,
+      "new": 5.0,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/at_calibrated_conf/fp": {
+      "old": 34.0,
+      "new": 34.0,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/at_calibrated_conf/precision": {
+      "old": 0.66,
+      "new": 0.66,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/at_calibrated_conf/recall": {
+      "old": 0.9295774647887324,
+      "new": 0.9295774647887324,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/at_calibrated_conf/tp": {
+      "old": 66.0,
+      "new": 66.0,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/calibrated_conf": {
+      "old": 0.4201,
+      "new": 0.4201,
+      "delta": 0.0
+    },
+    "/metrics/class_agnostic/support_boxes": {
+      "old": 71.0,
+      "new": 71.0,
+      "delta": 0.0
+    },
+    "/metrics/final_images": {
+      "old": 57.0,
+      "new": 57.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/ap_defect": {
+      "old": 0.995,
+      "new": 0.995,
+      "delta": 0.0
+    },
+    "/metrics/image_level/auroc": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/calibrated_threshold": {
+      "old": 0.45045971870422363,
+      "new": 0.45045971870422363,
+      "delta": 0.0
+    },
+    "/metrics/image_level/confusion/true_defect/pred_defect": {
+      "old": 26.0,
+      "new": 26.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/confusion/true_defect/pred_no_defect": {
+      "old": 0.0,
+      "new": 0.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/confusion/true_no_defect/pred_defect": {
+      "old": 7.0,
+      "new": 7.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/confusion/true_no_defect/pred_no_defect": {
+      "old": 24.0,
+      "new": 24.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/defect/f1": {
+      "old": 0.8813559322033898,
+      "new": 0.8813559322033898,
+      "delta": 0.0
+    },
+    "/metrics/image_level/defect/precision": {
+      "old": 0.7878787878787878,
+      "new": 0.7878787878787878,
+      "delta": 0.0
+    },
+    "/metrics/image_level/defect/recall": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/defect/support": {
+      "old": 26.0,
+      "new": 26.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/no_defect/f1": {
+      "old": 0.8727272727272727,
+      "new": 0.8727272727272727,
+      "delta": 0.0
+    },
+    "/metrics/image_level/no_defect/precision": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/image_level/no_defect/recall": {
+      "old": 0.7741935483870968,
+      "new": 0.7741935483870968,
+      "delta": 0.0
+    },
+    "/metrics/image_level/no_defect/support": {
+      "old": 31.0,
+      "new": 31.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/ap10_supplementary": {
+      "old": 0.995,
+      "new": 0.995,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/ap50": {
+      "old": 0.995,
+      "new": 0.995,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/ap50_95": {
+      "old": 0.9949999999999999,
+      "new": 0.9949999999999999,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/at_calibrated_conf/f1": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/at_calibrated_conf/fn": {
+      "old": 0.0,
+      "new": 0.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/at_calibrated_conf/fp": {
+      "old": 0.0,
+      "new": 0.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/at_calibrated_conf/precision": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/at_calibrated_conf/recall": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/at_calibrated_conf/tp": {
+      "old": 3.0,
+      "new": 3.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/calibrated_conf": {
+      "old": 0.25,
+      "new": 0.25,
+      "delta": 0.0
+    },
+    "/metrics/per_class/ring/support_boxes": {
+      "old": 3.0,
+      "new": 3.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/ap10_supplementary": {
+      "old": 0.9538888888888888,
+      "new": 0.9538888888888888,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/ap50": {
+      "old": 0.9310227272727274,
+      "new": 0.9310227272727274,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/ap50_95": {
+      "old": 0.7963984612619898,
+      "new": 0.7963984612619898,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/at_calibrated_conf/f1": {
+      "old": 0.5925925925925926,
+      "new": 0.5925925925925926,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/at_calibrated_conf/fn": {
+      "old": 0.0,
+      "new": 0.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/at_calibrated_conf/fp": {
+      "old": 11.0,
+      "new": 11.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/at_calibrated_conf/precision": {
+      "old": 0.42105263157894735,
+      "new": 0.42105263157894735,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/at_calibrated_conf/recall": {
+      "old": 1.0,
+      "new": 1.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/at_calibrated_conf/tp": {
+      "old": 8.0,
+      "new": 8.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/calibrated_conf": {
+      "old": 0.0687,
+      "new": 0.0687,
+      "delta": 0.0
+    },
+    "/metrics/per_class/scratch/support_boxes": {
+      "old": 8.0,
+      "new": 8.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/ap10_supplementary": {
+      "old": 0.9517539378598007,
+      "new": 0.9517539378598007,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/ap50": {
+      "old": 0.9281628947795343,
+      "new": 0.9281628947795343,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/ap50_95": {
+      "old": 0.6588010346757487,
+      "new": 0.6588010346757487,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/at_calibrated_conf/f1": {
+      "old": 0.761904761904762,
+      "new": 0.761904761904762,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/at_calibrated_conf/fn": {
+      "old": 4.0,
+      "new": 4.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/at_calibrated_conf/fp": {
+      "old": 31.0,
+      "new": 31.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/at_calibrated_conf/precision": {
+      "old": 0.6436781609195402,
+      "new": 0.6436781609195402,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/at_calibrated_conf/recall": {
+      "old": 0.9333333333333333,
+      "new": 0.9333333333333333,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/at_calibrated_conf/tp": {
+      "old": 56.0,
+      "new": 56.0,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/calibrated_conf": {
+      "old": 0.4201,
+      "new": 0.4201,
+      "delta": 0.0
+    },
+    "/metrics/per_class/spot/support_boxes": {
+      "old": 60.0,
+      "new": 60.0,
+      "delta": 0.0
+    }
+  },
+  "max_abs_metric_delta": 0.0,
+  "metrics_only_in_one": [],
+  "onnx_bytes_delta": 0,
+  "thresholds_equal": true
+}

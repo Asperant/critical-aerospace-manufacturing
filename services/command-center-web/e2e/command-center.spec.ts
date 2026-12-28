@@ -300,6 +300,11 @@ test.describe("browser boundaries", () => {
     });
     expect(health.headers()["x-correlation-id"]).toMatch(/^[0-9a-f]{32}$/);
     expect(report.correlation_id).toBe(health.headers()["x-correlation-id"]);
+    // WP-SEC-006: the harness runs bounded test-auth, and it is never invisible.
+    expect(health.headers()["x-cap-test-auth"]).toBe("ENABLED");
+    expect(report.checks).toContainEqual(
+      expect.objectContaining({ name: "test_auth", status: "DEGRADED" }),
+    );
     expect(report.checks).toContainEqual(
       expect.objectContaining({
         name: "session",

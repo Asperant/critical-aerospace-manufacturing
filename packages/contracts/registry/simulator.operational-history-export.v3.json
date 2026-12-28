@@ -1,0 +1,36 @@
+{
+  "contract_id": "simulator.operational-history-export.v3",
+  "name": "Simulator canonical-bound operational history export",
+  "contract_type": "ARTIFACT",
+  "version": 3,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "manufacturing-simulator",
+  "declared_consumers": [
+    "ML"
+  ],
+  "purpose": "Add exact Core identity references to synthetic operational history while retaining independent Simulator run, scenario, seed, world, branch, revision and time provenance.",
+  "output_schema": {
+    "path": "services/manufacturing-simulator/contracts/v3/operational-history-export.v3.schema.json",
+    "sha256": "70147ef9b064fbf482a1f1be36e2125cb7630133e0828af800fc71814ca65b8a"
+  },
+  "fixtures": [
+    {
+      "path": "services/manufacturing-simulator/contracts/v3/operational-history-export.contract-test.json",
+      "sha256": "5936f5e75f64446c33ba8eaa94d8191edd99b001c968e61147ea3f7d8f9ed719"
+    }
+  ],
+  "authority_level": "Synthetic operational-history artifact with exact canonical references only; no Core identity, approval, execution or Oracle authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Synthetic operational history with internal canonical identity references; excludes credentials and Oracle data",
+  "semantics": {
+    "binding": "Core references attach only on exact id/revision and world/run/branch context matches from the authenticated Core query adapter. BOUND requires a complete canonical reference set; partial references remain UNBOUND and are ineligible downstream. A content digest is not freshness, correspondence, signature or authority evidence.",
+    "component_history": "Lot-level operational events do not imply serialized-component history. serialized_component remains null until an event carries a canonical component identity and an authoritative component-level source.",
+    "vision": "Inspection observations remain Vision-owned and are not synthesized from Simulator inspection events.",
+    "revisions": "Simulator scenario/run revisions and Core entity revisions remain independent; no equivalence is inferred.",
+    "oracle": "Oracle/evaluator labels are never included in this artifact."
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

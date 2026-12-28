@@ -47,6 +47,37 @@ def not_run(name: str, why: str) -> dict[str, Any]:
     return stage(name, "NOT_RUN", why)
 
 
+SAFE_COMPATIBILITY = frozenset({"NOT_APPLICABLE", "SAME_SCHEMA", "EXPAND_ONLY"})
+
+
+def _rollback_problems(record: Mapping[str, Any]) -> list[str]:
+    problems: list[str] = []
+    origin = record.get("rollback_of_release_id")
+    if not isinstance(origin, str) or not origin:
+        problems.append("a ROLLBACK must name the release it replaced")
+    elif origin == record.get("release_id"):
+        problems.append(
+            "a ROLLBACK must target a release other than the one it replaced"
+        )
+    if record.get("result") == "ROLLED_BACK" or record.get("rollback") is not None:
+        problems.append("a ROLLBACK does not itself roll back; it SUCCEEDED or FAILED")
+    if "duration_seconds" not in record:
+        problems.append("a ROLLBACK records its duration (NFR-REC-005)")
+    compatibility = record.get("migration_compatibility")
+    verdict = (
+        cast("dict[str, Any]", compatibility).get("verdict")
+        if isinstance(compatibility, dict)
+        else None
+    )
+    if verdict is None:
+        problems.append("a ROLLBACK records its migration compatibility verdict")
+    elif record.get("result") == "SUCCEEDED" and verdict not in SAFE_COMPATIBILITY:
+        problems.append(
+            f"a SUCCEEDED ROLLBACK needs a compatible schema, got {verdict}"
+        )
+    return problems
+
+
 def validate_record(
     record: Mapping[str, Any], manifest: Mapping[str, Any] | None = None
 ) -> list[str]:
@@ -72,10 +103,15 @@ def validate_record(
             and cast("dict[str, Any]", target).get("state") == "BOUND"
         )
     result = record.get("result")
+    rolling_back = record.get("operation") == "ROLLBACK"
+    if rolling_back:
+        problems += _rollback_problems(record)
     if result == "SUCCEEDED":
         for name in STAGES:
             allowed: set[str] = {"PASSED"}
-            if name == "migrate" and not migrate_bound:
+            if name == "migrate" and rolling_back:
+                allowed = {"SKIPPED"}  # a rollback never reverts the schema
+            elif name == "migrate" and not migrate_bound:
                 allowed = {"SKIPPED", "PASSED"}
             if results.get(name) not in allowed:
                 problems.append(

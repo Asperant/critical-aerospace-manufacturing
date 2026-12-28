@@ -1,0 +1,20 @@
+CHG-131:
+  title: Adopt canonical cap_observability logging, health, tracing, and metrics in manufacturing-simulator and scheduler-service
+  trigger: Expired 2026-12-21 WP-OBS-001 exemptions in infra/observability/coverage.json blocked t1-unit and ci-gate across all repository PRs on 2026-12-22.
+  reason: Replace temporary PENDING exemptions with genuine production WP-OBS-001 telemetry integration (cap.log/v1 logging, cap.health/v1 readiness, OTel spans and metrics, correlation propagation, secret redaction) in manufacturing-simulator and scheduler-service under cross-owner authorization.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-067
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Cross-owner technical resolution explicitly authorized by project lead in Authorized Campaign - Permanent CI Unblock (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-OBS-001 Yavuz; manufacturing-simulator and scheduler-service Batu) and deterministic kernel/solver behavior remain unchanged.
+    - ci/uv.lock matches updated editable cap-observability dependencies offline.
+  affected_requirements: [FR-PLAT-006, NFR-OBS-001, NFR-OBS-002]
+  affected_architecture: [NONE]

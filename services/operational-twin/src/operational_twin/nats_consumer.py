@@ -10,6 +10,7 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from .facility_snapshot import FacilitySnapshotStore
 from .postgres_projection import PostgresProjectionStore
 from .projector import AdmissionError, ProjectionEvent, ProjectionGap, Projector
 
@@ -88,6 +89,7 @@ def build_consumer(
     expected_world_id: str,
     expected_branch_id: str = "PRIMARY",
     freshness_is_degraded: Callable[[], bool] | None = None,
+    facility_snapshot_store: FacilitySnapshotStore | None = None,
 ):
     """Build the EVT-003 transaction-owning boundary around local projection.
 
@@ -134,6 +136,12 @@ def build_consumer(
             expected_branch_id=expected_branch_id,
         )
         projection_store.apply(connection, projector, projection_event)
+        if facility_snapshot_store is not None:
+            facility_snapshot_store.invalidate(
+                connection,
+                world_id=expected_world_id,
+                branch_id=expected_branch_id,
+            )
         if (
             freshness_is_degraded is not None
             and freshness_is_degraded()
@@ -161,6 +169,12 @@ def build_consumer(
                             expected_branch_id=expected_branch_id,
                         ),
                     )
+                    if facility_snapshot_store is not None:
+                        facility_snapshot_store.invalidate(
+                            connection,
+                            world_id=expected_world_id,
+                            branch_id=expected_branch_id,
+                        )
                     projector.state = projection_store.restore_projector(
                         connection,
                         world_id=expected_world_id,

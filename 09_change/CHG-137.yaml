@@ -1,0 +1,20 @@
+CHG-137:
+  title: Implement WP-RES-001 experiment runner, ExperimentDefinition, HardwareProfile, and immutable RunManifest binding
+  trigger: WP-RES-001 lacked an executable ExperimentDefinition loader, HardwareProfile capture, Release/Environment manifest binding, and durable RunManifest emission blocking DEP-124 / WP-RES-006 integration.
+  reason: Deliver versioned schemas (cap.experiment-definition/v1, cap.hardware-profile/v1, cap.run-manifest/v1) and reproducible non-owner CLI/API in tools/research_governance/experiment_runner.py layered directly on WP-RES-002 runner.py without duplicating partition/seed governance or running FINAL_TEST benchmarks.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-070
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Cross-owner producer dependency resolution explicitly authorized by project lead in Authorized External Dependency Resolution Campaign (2026-12-22).
+  conditions:
+    - Canonical WP ownership (WP-RES-001 Yavuz Gümüş) and WP-RES-002 partition/FINAL_TEST guards remain unchanged.
+    - No protected FINAL_TEST benchmark is executed.
+  affected_requirements: [FR-EVAL-001, FR-PLAT-010]
+  affected_architecture: [ARCH-PLAT-RELEASE, ARCH-PLAT-EXPERIMENT, ARCH-PLAT-CLI]

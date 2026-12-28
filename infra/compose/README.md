@@ -53,11 +53,13 @@ the platform PostgreSQL user; a dedicated least-privilege role is a known limita
 | Service | Image (exact pin) | Host port (localhost) | Memory limit | Health / role |
 |---|---|---|---|---|
 | `qdrant` | `qdrant/qdrant:v1.19.2` | 26333 (HTTP), 26334 (gRPC) | 512 MiB | `/readyz`; every API request needs the per-host key `CAP_QDRANT_API_KEY`; rebuildable RAG projection, never a canonical store (02) |
-| `mlflow-init` | `cap-platform/mlflow:3.16.1-cap1` (built from `mlflow/Dockerfile`) | — | 256 MiB | one-shot: creates the `mlflow` database and the `cap-mlflow-artifacts` bucket; the only holder of the S3 admin identity |
+| `mlflow-init` | `cap-platform/mlflow:3.18.2-cap1` (built from `mlflow/Dockerfile`) | — | 256 MiB | one-shot: creates the `mlflow` database and the `cap-mlflow-artifacts` bucket; the only holder of the S3 admin identity |
 | `mlflow` | same image | 25000 | 768 MiB | `/health`; metadata in PostgreSQL, artifacts in SeaweedFS served through the server with the bucket-scoped `cap-mlflow` identity; tracking support, never the model-governance authority (02) |
 
-The MLflow image is the upstream `ghcr.io/mlflow/mlflow:v3.16.1` plus exactly two pinned
-wheels (PostgreSQL driver, S3 client), running as a non-root user. Server-side job
+The MLflow image is MLflow 3.18.2 with the PostgreSQL driver and the S3 client, all
+installed from the hashed `mlflow/requirements.lock` on `python:3.11.18-slim`, running as
+a non-root user. The server runs `mlflow db upgrade` before it starts, so an existing
+tracking database is migrated in place. Server-side job
 execution is disabled: it is not tracking support and its consumer pool exhausted
 the memory limit. `stack.sh` restarts a running SeaweedFS when the S3 identities
 change, because the gateway reads them only at start. `stack.sh env` adds
@@ -73,6 +75,48 @@ issues real tokens (05 DEP-010); its secret is a placeholder resolved by Keycloa
 from `keycloak.env`, generated per host by `stack.sh`. Roles, users, the BFF/UI OIDC
 clients and TLS belong to WP-SEC-001. `stack.sh env` adds `CAP_KEYCLOAK_REALM`,
 `CAP_KEYCLOAK_SMOKE_CLIENT_ID` and `CAP_KEYCLOAK_SMOKE_CLIENT_SECRET`.
+
+
+WP-SEC-001 adds the browser ingress (`ingress`, `caddy:2.11.9-alpine`, demo
+profiles, `127.0.0.1:${CAP_INGRESS_PORT:-29443}`): TLS only (HTTP/1.1 and HTTP/2,
+HSTS), routing the UI (and through it the BFF) and the `cap-platform` realm's pages;
+the master realm and the Keycloak admin console are not routed. Open
+`https://localhost:29443/`. The certificate comes from Caddy's local CA, kept in the
+`ingress-data` volume; a browser warns until that CA is trusted
+(`docker compose ... cp ingress:/data/caddy/pki/authorities/local/root.crt .`).
+Because an existing realm is never re-imported, `stack.sh up` then adds the
+browser-client redirect URIs and web origins the realm definition declares
+and creates the declared realm roles it lacks — one per 02 persona (`ops-controller`,
+`scheduling-engineer`, `quality-engineer`, `maintenance-engineer`, `process-engineer`,
+`ops-manager`, `platform-admin`, `auditor`) — (`keycloak_clients.py`; add-only, read
+back, exit 1 on failure). The separately declared `MANUFACTURING_OPERATIONS` role is
+the exact CHG-093 L3 schedule-activation approver role; `ops-manager` does not imply it.
+No human account is assigned by this reconciliation. A role is identity only: the BFF
+and backends authorize.
+
+## Container posture (WP-SEC-002)
+
+Every service merges `x-hardened` (`cap_drop: [ALL]`, `no-new-privileges`) and runs as
+a named non-root user. The exceptions live in `posture.py`: nats, qdrant and
+seaweedfs stay root because their images run as root and existing hosts hold
+root-owned volumes, and seaweedfs adds back `DAC_READ_SEARCH` only to read the
+host-owned 0600 `s3.json`. `stack.sh posture` checks the created containers with
+`docker inspect` (CI runs it after `up full`).
+
+## Service identities (WP-SEC-002)
+
+`service_identities.json` is the matrix of which generated credential each service
+receives; a test regenerates the state files and compares them exactly, and fails
+if a long-running client holds a super-credential (PostgreSQL superuser, S3 admin,
+Keycloak admin). Temporal (`cap_temporal`) and MLflow (`cap_mlflow`) log in with
+their own unprivileged roles that own only their databases; the one-shot
+`postgres-identities` job creates them and hands over objects an earlier run
+created as the superuser. NATS accepts no anonymous client: `cap-relay`,
+`cap-twin` and `cap-bff` may each use only the subjects and JetStream API calls
+they make, and host tooling (`stack.sh env` `CAP_NATS_URL`, the AV scenarios) uses
+the read-only `cap-monitor` user from `nats-host.env`. Valkey and the Temporal
+frontend still accept unauthenticated clients; the matrix lists them as open gaps.
+
 
 ## Runtime readiness checklist (WP-PLAT-003, E2E-01 gate)
 

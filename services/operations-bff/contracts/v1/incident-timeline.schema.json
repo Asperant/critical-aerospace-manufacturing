@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cap.invalid/operations-bff/v1/incident-timeline.schema.json",
+  "title": "Incident timeline view v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "projection_authority", "meta", "events", "records"],
+  "properties": {
+    "contract_version": { "const": "bff.incident-timeline.v1" },
+    "projection_authority": { "const": "READ_ONLY_COMPOSITION" },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generated_at", "world_id", "correlation_id", "request_correlation_id", "sources"],
+      "properties": {
+        "generated_at": { "type": "string", "format": "date-time" },
+        "world_id": { "type": "string", "minLength": 1 },
+        "correlation_id": { "type": "string", "minLength": 1 },
+        "request_correlation_id": { "type": "string", "minLength": 1 },
+        "sources": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["occurred_at", "source", "workflow_id", "run_id", "action_id", "sequence", "state", "wait_reason", "actor_kind", "summary", "evidence_ref"],
+        "properties": {
+          "occurred_at": { "type": "string", "format": "date-time" },
+          "source": { "const": "automation-service" },
+          "workflow_id": { "type": "string", "minLength": 1 },
+          "run_id": { "type": "string", "minLength": 1 },
+          "action_id": { "type": "string", "minLength": 1 },
+          "sequence": { "type": "integer", "minimum": 1 },
+          "state": { "type": "string", "minLength": 1 },
+          "wait_reason": { "type": ["string", "null"] },
+          "actor_kind": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "evidence_ref": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workflow_id", "run_id", "action_id", "content_digest", "proposal_id", "proposal_revision", "plan_id", "approval_request_id", "command_digest", "outcome"],
+        "properties": {
+          "workflow_id": { "type": "string", "minLength": 1 },
+          "run_id": { "type": "string", "minLength": 1 },
+          "action_id": { "type": "string", "minLength": 1 },
+          "content_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "proposal_id": { "type": "string", "minLength": 1 },
+          "proposal_revision": { "type": "string", "minLength": 1 },
+          "plan_id": { "type": "string", "minLength": 1 },
+          "approval_request_id": { "type": ["string", "null"] },
+          "command_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "outcome": { "type": ["object", "null"] }
+        }
+      }
+    }
+  }
+}

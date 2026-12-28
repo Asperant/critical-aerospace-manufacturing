@@ -10,10 +10,10 @@ import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
-from cap_contracts.boundary import BoundaryValidator, ContractViolation
-from cap_contracts.registry import Registry
+if TYPE_CHECKING:  # the registry is loaded only where a schema is actually checked
+    from cap_contracts.boundary import BoundaryValidator
 
 CORE_COMMAND_CONTRACT = "core.operational-command.v1"
 
@@ -30,11 +30,16 @@ class CoreCommandSchema:
 
     @classmethod
     def from_repo(cls, repo_root: Path) -> CoreCommandSchema:
+        from cap_contracts.boundary import BoundaryValidator
+        from cap_contracts.registry import Registry
+
         registry = Registry.load(repo_root / "packages" / "contracts" / "registry")
         declaration = registry.get(CORE_COMMAND_CONTRACT)
         return cls(BoundaryValidator(declaration, repo_root))
 
     def violations(self, command: object) -> tuple[str, ...]:
+        from cap_contracts.boundary import ContractViolation
+
         try:
             self._validator.validate(command, role="producer")
         except ContractViolation as error:

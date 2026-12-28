@@ -1,0 +1,6 @@
+demo-bff MATCH sha256:9a6ef794ac6b
+demo-core MATCH sha256:9a6ef794ac6b
+demo-twin MATCH sha256:9a6ef794ac6b
+demo-relay MATCH sha256:9a6ef794ac6b
+demo-ui MATCH sha256:320e4c435f19
+mlflow MATCH sha256:97530940d763

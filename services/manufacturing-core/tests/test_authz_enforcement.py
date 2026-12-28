@@ -15,6 +15,7 @@ from manufacturing_core.enforcement import (
     ProtectedBindingError,
     UnboundProtectedActions,
     authorize,
+    authorize_core_command,
     enforce,
 )
 
@@ -141,6 +142,19 @@ def test_authorize_allows_only_the_exact_permission() -> None:
     authorize({permission("PlaceLotOnHold")}, "PlaceLotOnHold")
     with pytest.raises(AuthorizationDenied):
         authorize({permission("PlaceLotOnHold")}, "ReleaseMaterialHold")
+
+
+def test_core_command_authorization_requires_the_exact_dispatch_permission() -> None:
+    authorize_core_command({"core.lot.dispatch"}, "DispatchLot")
+    for permissions in (
+        None,
+        set(),
+        {"core.lot.place_hold"},
+        {"*"},
+        "core.lot.dispatch",
+    ):
+        with pytest.raises(AuthorizationDenied):
+            authorize_core_command(permissions, "DispatchLot")
 
 
 def test_registry_starts_with_every_catalogued_action_unbound() -> None:

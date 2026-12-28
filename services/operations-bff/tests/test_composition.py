@@ -6,9 +6,11 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -19,6 +21,11 @@ from cap_observability.telemetry import configure
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from operations_bff import composition
+from operations_bff.approval_center import (
+    ApprovalCenterService,
+    ApprovalDecision,
+    ApprovalQuery,
+)
 from operations_bff.composition import (
     ConfigurationError,
     RuntimeSettings,
@@ -179,6 +186,123 @@ def test_optional_settings_are_applied_when_present() -> None:
     assert settings.cookie.same_site == "strict"
 
 
+def test_hitl_runtime_requires_exact_scope_and_composes_approval_routes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hitl_env = env(
+        OPERATIONS_BFF_HITL_URL="http://hitl-approval:8080",
+        OPERATIONS_BFF_HITL_WORLD_ID="WORLD-1",
+        OPERATIONS_BFF_HITL_RUN_ID="RUN-1",
+        OPERATIONS_BFF_HITL_BRANCH_ID="BRANCH-1",
+        OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE="<synthetic-key-file>",
+        CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET="synthetic-runtime-fixture",
+    )
+    settings = RuntimeSettings.from_environ(hitl_env)
+    assert settings.hitl_url == "http://hitl-approval:8080"
+    assert (settings.hitl_world_id, settings.hitl_run_id, settings.hitl_branch_id) == (
+        "WORLD-1",
+        "RUN-1",
+        "BRANCH-1",
+    )
+
+    class Signer:
+        def issue(self, **claims: Any) -> str:
+            del claims
+            return "signed"
+
+    class Credentials:
+        def access_token(self, *, audience: str, scope: str) -> str:
+            assert audience == "hitl-approval-service"
+            assert scope in {"hitl:approval:read", "hitl:approval:decide"}
+            return "token"
+
+    monkeypatch.setattr(composition, "hitl_read_credentials", Credentials)
+    monkeypatch.setattr(composition, "hitl_decide_credentials", Credentials)
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(404))
+    )
+    app = build_app(settings, http_client=client, actor_context_signer=Signer())
+    paths = {getattr(route, "path", None) for route in app.routes}
+    assert "/v1/approvals" in paths
+    assert "/v1/approvals/{approval_request_id}/decision" in paths
+
+
+def test_hitl_runtime_rejects_incomplete_world_run_branch_binding() -> None:
+    partial = env(
+        OPERATIONS_BFF_HITL_URL="http://hitl-approval:8080",
+        OPERATIONS_BFF_HITL_WORLD_ID="WORLD-1",
+    )
+    with pytest.raises(ConfigurationError) as caught:
+        RuntimeSettings.from_environ(partial)
+    assert any("OPERATIONS_BFF_HITL_RUN_ID" in item for item in caught.value.problems)
+    assert any(
+        "OPERATIONS_BFF_HITL_BRANCH_ID" in item for item in caught.value.problems
+    )
+
+
+def test_automation_history_runtime_requires_service_identity_secret() -> None:
+    with pytest.raises(ConfigurationError) as caught:
+        RuntimeSettings.from_environ(
+            env(OPERATIONS_BFF_AUTOMATION_HISTORY_URL="http://automation:8080")
+        )
+    assert any(
+        "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET" in item
+        for item in caught.value.problems
+    )
+
+
+def test_automation_history_runtime_composes_exact_read_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requested: list[tuple[str, str]] = []
+
+    class Credentials:
+        def access_token(self, *, audience: str, scope: str) -> str:
+            requested.append((audience, scope))
+            if (audience, scope) != (
+                "automation-service",
+                "automation:workflow-history:read",
+            ):
+                raise ValueError("unexpected capability")
+            return "synthetic-token"
+
+    class Reader:
+        def read(self, query: Any) -> Mapping[str, Any]:
+            del query
+            return {}
+
+    def history_reader(*, credentials: Any, **kwargs: Any) -> Reader:
+        del kwargs
+        credentials.access_token(
+            audience="automation-service",
+            scope="automation:workflow-history:read",
+        )
+        return Reader()
+
+    monkeypatch.setattr(
+        composition,
+        "automation_history_read_credentials",
+        lambda: Credentials(),
+    )
+    monkeypatch.setattr(composition, "AutomationHistoryHTTPClient", history_reader)
+    settings = RuntimeSettings.from_environ(
+        env(
+            OPERATIONS_BFF_AUTOMATION_HISTORY_URL="http://automation:8080",
+            CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET="synthetic-runtime-fixture",
+        )
+    )
+    app = build_app(
+        settings,
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(503))
+        ),
+    )
+    assert any(
+        getattr(route, "path", None) == "/v1/incidents/timeline" for route in app.routes
+    )
+    assert requested == [("automation-service", "automation:workflow-history:read")]
+
+
 def test_entrypoint_fails_fast_and_builds_from_the_process_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -200,12 +324,59 @@ def test_routes_are_registered_exactly_once() -> None:
             seen.append((operation_id, frozenset(route.methods)))  # type: ignore[attr-defined]
     assert sorted(op for op, _ in seen) == [
         "completeLogin",
+        "getIncidentTimeline",
         "getSession",
         "logout",
         "startLogin",
     ]
     paths = [r.path for r in app.routes if getattr(r, "operation_id", None)]  # type: ignore[attr-defined]
-    assert len(paths) == len(set(paths)) == 4
+    assert len(paths) == len(set(paths)) == 5
+
+
+def test_incident_timeline_requires_an_authenticated_session() -> None:
+    app, provider = wired()
+    with TestClient(app, base_url="https://cc.invalid") as browser:
+        response = browser.get(
+            "/v1/incidents/timeline",
+            params={"world_id": "WORLD-1", "correlation_id": "CORR-1"},
+        )
+    assert response.status_code == 401
+    assert provider.calls == []
+
+
+def test_approval_center_routes_are_composed_only_with_an_authority_adapter() -> None:
+    class Reader:
+        def list_approvals(self, query: ApprovalQuery) -> Mapping[str, Any]:
+            del query
+            raise RuntimeError("not called while composing")
+
+        def get_approval(
+            self, approval_request_id: str, query: ApprovalQuery
+        ) -> Mapping[str, Any] | None:
+            del approval_request_id, query
+            raise RuntimeError("not called while composing")
+
+        def decide(self, decision: ApprovalDecision) -> Mapping[str, Any]:
+            del decision
+            raise RuntimeError("not called while composing")
+
+    provider = oidc_helpers.Provider()
+    client = httpx.Client(transport=httpx.MockTransport(provider.handle))
+    app = build_app(
+        RuntimeSettings.from_environ(env()),
+        http_client=client,
+        approval_center=ApprovalCenterService(Reader()),
+    )
+    operations = {
+        getattr(route, "operation_id", None): getattr(route, "path", None)
+        for route in app.routes
+        if getattr(route, "operation_id", None)
+    }
+    assert operations["listApprovals"] == "/v1/approvals"
+    assert operations["getApproval"] == "/v1/approvals/{approval_request_id}"
+    assert (
+        operations["decideApproval"] == "/v1/approvals/{approval_request_id}/decision"
+    )
 
 
 @pytest.mark.parametrize("same_site", ["strict", "lax"])

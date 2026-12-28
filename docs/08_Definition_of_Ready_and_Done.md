@@ -230,7 +230,7 @@ Twelve dimensions from 00 §16. Every DoR level in §5 is a selection of these w
 |---|---|
 | DOR-EXP-01 | Question stated: what is being measured and what would change the decision |
 | DOR-EXP-02 | DatasetVersion / CorpusVersion / ScenarioVersion identities fixed, with rights and provenance recorded |
-| DOR-EXP-03 | Partition policy explicit: DEVELOPMENT / CALIBRATION only; FINAL is unavailable before the protocol freeze |
+| DOR-EXP-03 | Partition policy explicit and versioned: TRAIN/DEVELOPMENT, VALIDATION, CAL, TEST and FINAL are distinct, group-disjoint roles; fit calibrators only on CAL; FINAL is unavailable before protocol freeze |
 | DOR-EXP-04 | Split policy checked for entity/group leakage before use |
 | DOR-EXP-05 | Baseline defined and runnable — a candidate without a baseline produces an uninterpretable number |
 | DOR-EXP-06 | Metrics defined before running; no metric selection after seeing results |

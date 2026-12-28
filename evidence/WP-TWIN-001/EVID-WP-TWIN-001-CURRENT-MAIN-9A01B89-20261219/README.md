@@ -1,0 +1,3 @@
+# EVID-WP-TWIN-001-CURRENT-MAIN-9A01B89-20261219
+
+WP-scoped EvidenceBundle for `RUN-TWIN-001-CURRENT-MAIN-9A01B89-20261219` at exact current source main `9a01b890ca7c61b591f5341585402f06b79eb2ec`, linked to technical closure PR #333 / `6925609448e5e153d65115a1dd3d1eab448f6348`. Current-main ci, projectctl-full-regression and release all passed. REAL PostgreSQL 18/NATS JetStream evidence at this exact main includes Core outbox-to-Twin (2 passed) and Twin durable PostgreSQL projection (7 passed), including the merged WP-TWIN-001 schedule activation projector. Requirement evidence states remain unchanged where broader acceptance is open.

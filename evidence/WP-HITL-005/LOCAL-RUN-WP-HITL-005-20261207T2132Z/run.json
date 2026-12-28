@@ -1,0 +1,21 @@
+{
+  "schema_version": "campaign02-local-run.v1",
+  "wp_id": "WP-HITL-005",
+  "branch": "wp/WP-HITL-005-approval-audit-record",
+  "test_base_revision": "afaa08a85aa288a7a2f02e0fdcd66c553383ae52",
+  "latest_main_base": "9a4a2340ed0ca72db31176bdf6bb1b6394c08679",
+  "source_revision": "93046973c6c8d8a7ec5656bc5e0d8d93709cd567",
+  "repository_tree": "21431a9b169d0cc760449dc8a3b1b806570bd58d",
+  "package_tree": "86e494183c6be9af141ac1b27589a2abeaa949cb",
+  "startability": "STARTABLE",
+  "checks": {
+    "unit_tests": "PASS: 18 passed, 1 deselected",
+    "postgres_integration": "PASS: 1 passed, 18 deselected",
+    "ruff_check": "PASS",
+    "ruff_format": "PASS",
+    "pyright": "PASS: 0 errors, 0 warnings, 0 informations",
+    "projectctl_validate": "PASS_WITH_EXISTING_WARNINGS",
+    "test_strategy": "FAIL: 3 unregistered package test files"
+  },
+  "acceptance": "COMPONENT_ONLY_NOT_DONE"
+}

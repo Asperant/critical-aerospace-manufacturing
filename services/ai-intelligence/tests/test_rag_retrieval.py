@@ -4,8 +4,12 @@ import hashlib
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import pytest
+from ai_intelligence.rag import bge_m3
+from ai_intelligence.rag.bge_m3 import BgeM3ConfigurationError, BgeM3DenseEncoder
 from ai_intelligence.rag.retrieval import (
     QdrantRetriever,
     RetrievalEntry,
@@ -172,6 +176,88 @@ def test_vocabulary_is_stable_and_preserves_exact_identifiers() -> None:
     assert forward.encode("UNKNOWN-CODE-999") is None
 
 
+class FakeBgeM3Model:
+    def __init__(self, vectors: list[list[float]]) -> None:
+        self.vectors = vectors
+        self.calls: list[dict[str, Any]] = []
+
+    def encode(self, texts: list[str], **kwargs: Any) -> list[list[float]]:
+        self.calls.append({"texts": texts, **kwargs})
+        return self.vectors
+
+
+class AmbiguousTruthVector(list[float]):
+    def __bool__(self) -> bool:
+        raise ValueError("array truth value is ambiguous")
+
+
+def test_bge_m3_converts_array_vectors_to_safe_sequences() -> None:
+    encoder = BgeM3DenseEncoder.__new__(BgeM3DenseEncoder)
+    encoder._batch_size = 2
+    encoder._model = FakeBgeM3Model(
+        [AmbiguousTruthVector([1.0] + [0.0] * 1023)]  # type: ignore[list-item]
+    )
+
+    vectors = encoder.embed(["machining tool wear"])
+
+    assert isinstance(vectors[0], tuple)
+    assert vectors[0][0] == 1.0
+
+
+def test_approved_bge_m3_identity_and_shared_normalized_encoding() -> None:
+    encoder = BgeM3DenseEncoder.__new__(BgeM3DenseEncoder)
+    encoder._batch_size = 2
+    encoder._model = FakeBgeM3Model([[1.0] + [0.0] * 1023])
+    assert encoder.model_id == "BAAI/bge-m3"
+    assert encoder.dimensions == 1024
+    assert encoder.model_revision == bge_m3.MODEL_REVISION
+    assert bge_m3.MODEL_REVISION in encoder.model_version
+    assert "torch-2.7.1" in encoder.model_version
+    assert "transformers-5.27.0" in encoder.model_version
+    assert "float32:l2:max-seq-512" in encoder.model_version
+    assert encoder.embed(["machining tool wear"])[0][0] == 1.0
+    call = encoder._model.calls[0]
+    assert call["texts"] == ["machining tool wear"]
+    assert call["batch_size"] == 2
+    assert call["normalize_embeddings"] is True
+
+
+def test_approved_bge_m3_rejects_non_normalized_or_invalid_vectors() -> None:
+    encoder = BgeM3DenseEncoder.__new__(BgeM3DenseEncoder)
+    encoder._batch_size = 1
+    encoder._model = FakeBgeM3Model([[0.5] + [0.0] * 1023])
+    with pytest.raises(BgeM3ConfigurationError, match="non-normalized"):
+        encoder.embed(["query"])
+    encoder._model = FakeBgeM3Model([[1.0] + [0.0] * 1022])
+    with pytest.raises(BgeM3ConfigurationError, match="invalid dense vector"):
+        encoder.embed(["query"])
+
+
+def test_approved_bge_m3_artifact_verification_checks_actual_sha256(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = b"approved-model-artifact"
+    (tmp_path / "model.safetensors").write_bytes(payload)
+    monkeypatch.setattr(
+        bge_m3,
+        "MODEL_ARTIFACT_SHA256",
+        {"model.safetensors": hashlib.sha256(payload).hexdigest()},
+    )
+    bge_m3.verify_artifacts(tmp_path)
+    (tmp_path / "model.safetensors").write_bytes(b"tampered")
+    with pytest.raises(BgeM3ConfigurationError, match="checksum mismatch"):
+        bge_m3.verify_artifacts(tmp_path)
+
+
+@pytest.mark.parametrize("batch_size,threads", [(0, 2), (9, 2), (2, 0), (2, 5)])
+def test_approved_bge_m3_enforces_runtime_resource_bounds(
+    batch_size: int, threads: int
+) -> None:
+    # Bounds are validated before the optional torch import or model download.
+    with pytest.raises(BgeM3ConfigurationError):
+        BgeM3DenseEncoder(batch_size=batch_size, torch_threads=threads)
+
+
 def test_qdrant_sparse_dense_and_native_hybrid_modes() -> None:
     client, retriever, version, vocabulary, hybrid = indexed_fixture()
     try:
@@ -199,6 +285,8 @@ def test_hybrid_scopes_candidates_to_exact_corpus_and_security_filter() -> None:
     other_chunk = chunk("dv_c", "Titanium chatter is indexed in another corpus.")
     # Simulate a stale or misrouted foreign point. Query-time binding must still
     # exclude it even if another writer bypassed the scoped indexer.
+    lexical_vector = vocabulary.encode(other_chunk.content)
+    assert lexical_vector is not None
     client.upsert(
         collection_name=profile.collection_name,
         points=[
@@ -206,7 +294,7 @@ def test_hybrid_scopes_candidates_to_exact_corpus_and_security_filter() -> None:
                 id="00000000-0000-4000-8000-000000000099",
                 vector={
                     "dense": [1.0, 0.0, 0.0, 0.0],
-                    "lexical": vocabulary.encode(other_chunk.content),
+                    "lexical": lexical_vector,
                 },
                 payload={
                     "corpus_version_id": other.corpus_version_id,
@@ -278,3 +366,130 @@ def test_index_rejects_wrong_corpus_and_wrong_dense_model() -> None:
 def test_entry_metadata_cannot_replace_provenance() -> None:
     with pytest.raises(RetrievalError, match="cannot override"):
         RetrievalEntry(chunk("dv_a", "some text"), {"document_version_id": "dv_fake"})
+
+
+def test_retrieval_profile_and_vocabulary_artifact_round_trip() -> None:
+    from ai_intelligence.rag.retrieval import summarize_latencies_ms
+
+    chunks = (
+        chunk("dv_a", "chatter suppression in Ti-6Al-4V milling"),
+        chunk("dv_a", "work-order WO-9001 spindle speed"),
+    )
+    vocab = SparseVocabulary.from_chunks("cv_a", chunks)
+    restored_vocab = SparseVocabulary.from_json(vocab.to_json())
+    assert restored_vocab == vocab
+    assert restored_vocab.vocabulary_id == vocab.vocabulary_id
+
+    tampered_vocab = vocab.to_dict()
+    tampered_vocab["vocabulary_id"] = "sv_tampered"
+    with pytest.raises(RetrievalError, match="canonical hash"):
+        SparseVocabulary.from_dict(tampered_vocab)
+
+    encoder = FixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        "cv_a",
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    profile = RetrievalProfile(
+        corpus_version_id="cv_a",
+        collection_name=collection,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=5,
+        candidate_k=20,
+    )
+    restored_profile = RetrievalProfile.from_json(profile.to_json())
+    assert restored_profile == profile
+    assert restored_profile.profile_id == profile.profile_id
+
+    tampered_profile = profile.to_artifact_dict()
+    tampered_profile["profile_id"] = "rp_tampered"
+    with pytest.raises(RetrievalError, match="canonical hash"):
+        RetrievalProfile.from_dict(tampered_profile)
+
+    summary = summarize_latencies_ms([10.0, 20.0, 30.0, 40.0, 50.0])
+    assert summary["count"] == 5.0
+    assert summary["min_ms"] == 10.0
+    assert summary["p50_ms"] == 30.0
+    assert summary["p95_ms"] == 48.0
+    assert summary["max_ms"] == 50.0
+    with pytest.raises(RetrievalError, match="at least one"):
+        summarize_latencies_ms([])
+
+
+def test_weighted_rrf_profile_and_retrieval() -> None:
+    corpus_rec = corpus("dv_a")
+    chunks = (
+        chunk("dv_a", "chatter suppression in titanium machining", ordinal=0),
+        chunk("dv_a", "flank wear inspection fixture curve", ordinal=1),
+    )
+    vocab = SparseVocabulary.from_chunks(corpus_rec.corpus_version_id, chunks)
+    encoder = FixtureEncoder()
+    collection = RetrievalProfile.collection_for(
+        corpus_rec.corpus_version_id,
+        vocab.vocabulary_id,
+        encoder.model_id,
+        encoder.model_version,
+        encoder.dimensions,
+    )
+    profile = RetrievalProfile(
+        corpus_version_id=corpus_rec.corpus_version_id,
+        collection_name=collection,
+        mode=RetrievalMode.HYBRID,
+        sparse_vocabulary_id=vocab.vocabulary_id,
+        dense_model_id=encoder.model_id,
+        dense_model_version=encoder.model_version,
+        dense_dimensions=encoder.dimensions,
+        top_k=2,
+        candidate_k=2,
+        fusion="WEIGHTED_RRF",
+        dense_weight=0.85,
+        sparse_weight=0.15,
+    )
+    restored = RetrievalProfile.from_json(profile.to_json())
+    assert restored == profile
+    assert restored.profile_id == profile.profile_id
+
+    with pytest.raises(RetrievalError, match="summing to 1.0"):
+        RetrievalProfile(
+            corpus_version_id=corpus_rec.corpus_version_id,
+            collection_name=collection,
+            mode=RetrievalMode.HYBRID,
+            sparse_vocabulary_id=vocab.vocabulary_id,
+            dense_model_id=encoder.model_id,
+            dense_model_version=encoder.model_version,
+            dense_dimensions=encoder.dimensions,
+            top_k=2,
+            candidate_k=2,
+            fusion="WEIGHTED_RRF",
+            dense_weight=0.5,
+            sparse_weight=0.1,
+        )
+
+    client = QdrantClient(":memory:")
+    try:
+        retriever = QdrantRetriever(client)
+        retriever.index_corpus(
+            profile=profile,
+            corpus=corpus_rec,
+            entries=tuple(RetrievalEntry(c, {}) for c in chunks),
+            vocabulary=vocab,
+            encoder=encoder,
+        )
+        res = retriever.retrieve(
+            query="titanium chatter",
+            profile=profile,
+            vocabulary=vocab,
+            encoder=encoder,
+        )
+        assert len(res.hits) == 2
+        assert res.elapsed_ms > 0.0
+        assert res.profile_id == profile.profile_id
+    finally:
+        client.close()

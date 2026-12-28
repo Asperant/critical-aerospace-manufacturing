@@ -8,10 +8,10 @@
     {"deployable": "digital-twin-service", "criticality": "REQUIRED", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-demo-twin-1"},
     {"deployable": "operations-bff", "criticality": "REQUIRED", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-demo-bff-1"},
     {"deployable": "command-center-web", "criticality": "REQUIRED", "probe": "http", "url": "http://127.0.0.1:${CAP_UI_PORT}/healthz"},
-    {"deployable": "manufacturing-simulator", "criticality": "DEGRADABLE", "probe": "none"},
-    {"deployable": "vision-service", "criticality": "DEGRADABLE", "probe": "none"},
-    {"deployable": "ai-intelligence-service", "criticality": "DEGRADABLE", "probe": "none"},
+    {"deployable": "manufacturing-simulator", "criticality": "DEGRADABLE", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-demo-simulator-api-1"},
+    {"deployable": "vision-service", "criticality": "DEGRADABLE", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-vision-observation-query-1"},
+    {"deployable": "ai-intelligence-service", "criticality": "DEGRADABLE", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-ai-intelligence-1"},
     {"deployable": "scheduler-service", "criticality": "DEGRADABLE", "probe": "none"},
-    {"deployable": "automation-service", "criticality": "DEGRADABLE", "probe": "none"}
+    {"deployable": "automation-service", "criticality": "DEGRADABLE", "probe": "docker", "container": "${CAP_COMPOSE_PROJECT}-automation-history-api-1"}
   ]
 }

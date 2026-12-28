@@ -10,6 +10,11 @@ identifiable and have zero prohibited entity/group overlap.
 - Upstream official splits are preserved where the source has one (01 item 148):
   upstream ``test`` becomes FINAL_TEST, and upstream ``train`` is split into TRAIN
   and CALIBRATION by group hash.
+- A DEV partition (CHG-105) may be carved out of TRAIN for model selection:
+  ``fractions["DEV"]`` is the share of the TRAIN remainder, taken per label stratum
+  in group-hash order, after TRAIN/CALIBRATION/FINAL_TEST are assigned exactly as
+  without DEV. CALIBRATION and FINAL_TEST therefore stay identical to the manifest
+  version the DEV split is derived from.
 - Labels listed in ``train_excluded_labels`` (selected OOD families) never enter TRAIN.
 - Manifests are digest-pinned in ``splits/index.json``. A sealed manifest also
   carries ``final_test_digest`` over its FINAL_TEST members and their sample hashes,
@@ -42,11 +47,11 @@ from vision_service.datasets import (
 
 SPLIT_SCHEMA = "vision.split-manifest/v1"
 SPLIT_INDEX_SCHEMA = "vision.split-manifest-index/v1"
-PARTITIONS = ("TRAIN", "CALIBRATION", "FINAL_TEST")
+PARTITIONS = ("TRAIN", "CALIBRATION", "DEV", "FINAL_TEST")
 PURPOSES: dict[str, frozenset[str]] = {
     "TRAINING": frozenset({"TRAIN"}),
     "CALIBRATION": frozenset({"CALIBRATION"}),
-    "MODEL_SELECTION": frozenset({"TRAIN", "CALIBRATION"}),
+    "MODEL_SELECTION": frozenset({"TRAIN", "CALIBRATION", "DEV"}),
     "FINAL_EVALUATION": frozenset({"FINAL_TEST"}),
 }
 STRATEGIES = frozenset({"GROUP_HASH", "UPSTREAM_OFFICIAL_THEN_GROUP_HASH"})
@@ -176,7 +181,32 @@ def build_assignments(
             # Selected OOD families stay out of training; split them by the same hash.
             partition = "FINAL_TEST" if u < 0.5 else "CALIBRATION"
         result.append(Assignment(name, group, partition))
+    dev = float(fractions.get("DEV", 0.0))
+    if dev > 0.0:
+        dev_groups = _dev_groups(result, labels_by_group, seed, dev)
+        result = [
+            Assignment(a.sample, a.group, "DEV") if a.group in dev_groups else a
+            for a in result
+        ]
     return tuple(result)
+
+
+def _dev_groups(
+    assignments: Sequence[Assignment],
+    labels_by_group: Mapping[str, set[str]],
+    seed: int,
+    fraction: float,
+) -> set[str]:
+    """TRAIN groups moved to DEV: per label stratum, the lowest group hashes."""
+    strata: dict[tuple[str, ...], set[str]] = defaultdict(set)
+    for a in assignments:
+        if a.partition == "TRAIN":
+            strata[tuple(sorted(labels_by_group[a.group]))].add(a.group)
+    chosen: set[str] = set()
+    for groups in strata.values():
+        ordered = sorted(groups, key=lambda g: (_unit_hash(seed + 1, g), g))
+        chosen.update(ordered[: round(fraction * len(ordered))])
+    return chosen
 
 
 def final_test_digest(
@@ -275,11 +305,20 @@ def _check_policy(policy: Mapping[str, Any]) -> None:
     if not isinstance(fractions, dict) or not set(cast(dict[str, Any], fractions)) <= {
         "CALIBRATION",
         "FINAL_TEST",
+        "DEV",
     }:
-        raise _fail("policy: fractions for CALIBRATION/FINAL_TEST only")
-    values = [float(v) for v in cast(dict[str, Any], fractions).values()]
-    if any(not 0.0 <= v < 1.0 for v in values) or sum(values) >= 1.0:
-        raise _fail("policy: fractions must leave a TRAIN share")
+        raise _fail("policy: fractions for CALIBRATION/FINAL_TEST/DEV only")
+    shares = cast(dict[str, Any], fractions)
+    if (
+        any(
+            type(v) not in (int, float) or not 0.0 <= float(v) < 1.0
+            for v in shares.values()
+        )
+        or float(shares.get("CALIBRATION", 0.0)) + float(shares.get("FINAL_TEST", 0.0))
+        >= 1.0
+        or float(shares.get("DEV", 0.0)) > 0.5
+    ):
+        raise _fail("policy: fractions must leave a TRAIN share (DEV at most 0.5)")
     upstream = policy["upstream_final"]
     if (policy["strategy"] == "GROUP_HASH") != (upstream is None):
         raise _fail("policy: upstream_final only with the upstream strategy")

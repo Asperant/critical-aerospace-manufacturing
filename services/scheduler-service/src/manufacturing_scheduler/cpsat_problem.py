@@ -16,9 +16,10 @@ from dataclasses import dataclass
 from manufacturing_scheduler.errors import InvalidProblemError
 from manufacturing_scheduler.validation import require_int, require_text
 
-MAX_JOBS = 200
+MAX_JOBS = 250  # SP-STRESS lot ceiling (NFR-CAP-007)
+#: A separate workload-shape bound: the canonical stress route composition is open.
 MAX_OPERATIONS = 1_000
-MAX_MACHINES = 50
+MAX_MACHINES = 100  # SP-STRESS tool ceiling (NFR-CAP-007)
 MAX_TICKS = 1_000_000
 
 

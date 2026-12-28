@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:ai:root-cause-assessment:v1",
+  "title": "RootCauseAssessment v1",
+  "description": "Evidence-bound AI assessment. It records hypotheses separately from observations and never conveys execution authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "assessment_id", "incident_id", "world_id", "base_revision", "evidence_set_sha256", "status", "hypotheses", "evidence", "evidence_gaps", "conflicts", "created_at"],
+  "properties": {
+    "contract_version": {"const": "ai.root-cause-assessment.v1"},
+    "assessment_id": {"type": "string", "format": "uuid"},
+    "incident_id": {"type": "string", "minLength": 1},
+    "world_id": {"type": "string", "minLength": 1},
+    "base_revision": {"type": "string", "minLength": 1},
+    "evidence_set_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "status": {"enum": ["ASSESSMENT_READY", "INSUFFICIENT_EVIDENCE"]},
+    "hypotheses": {"type": "array", "items": {"$ref": "#/$defs/hypothesis"}},
+    "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+    "evidence_gaps": {"type": "array", "items": {"$ref": "#/$defs/gap"}},
+    "conflicts": {"type": "array", "items": {"$ref": "#/$defs/conflict"}},
+    "created_at": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "INSUFFICIENT_EVIDENCE"}}}, "then": {"properties": {"hypotheses": {"maxItems": 0}}}},
+    {"if": {"properties": {"status": {"const": "ASSESSMENT_READY"}}}, "then": {"properties": {"hypotheses": {"minItems": 1}}}}
+  ],
+  "$defs": {
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_id", "source_type", "source_reference", "source_revision", "world_id", "observed_at", "summary"],
+      "properties": {
+        "evidence_id": {"type": "string", "minLength": 1},
+        "source_type": {"enum": ["CORE_FACT", "SIMULATOR_OPERATIONAL", "VISION_OBSERVATION", "GENEALOGY_RECORD", "TELEMETRY_SUMMARY", "MAINTENANCE_RECORD", "TWIN_PROJECTION"]},
+        "source_reference": {"type": "string", "minLength": 1},
+        "source_revision": {"type": "string", "minLength": 1},
+        "world_id": {"type": "string", "minLength": 1},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "summary": {"type": "string", "minLength": 1}
+      }
+    },
+    "hypothesis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hypothesis_id", "rank", "statement", "supporting_evidence_ids", "counter_evidence_ids", "confidence_context", "alternatives"],
+      "properties": {
+        "hypothesis_id": {"type": "string", "minLength": 1},
+        "rank": {"type": "integer", "minimum": 1},
+        "statement": {"type": "string", "minLength": 1},
+        "supporting_evidence_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "counter_evidence_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "confidence_context": {"enum": ["LOW", "MODERATE", "HIGH", "UNASSESSED"]},
+        "alternatives": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "gap": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_type", "status", "reason"],
+      "properties": {
+        "source_type": {"type": "string", "minLength": 1},
+        "status": {"enum": ["MISSING", "UNAVAILABLE", "FAILED", "NOT_EVALUATED", "STALE"]},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    },
+    "conflict": {
+      "type": "object", "additionalProperties": false,
+      "required": ["conflict_id", "evidence_ids", "description"],
+      "properties": {
+        "conflict_id": {"type": "string", "minLength": 1},
+        "evidence_ids": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "description": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

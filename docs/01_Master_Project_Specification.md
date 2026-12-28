@@ -169846,7 +169846,7 @@ Functionality required to produce valid capstone/research evidence but not itsel
 
 | ID          | Class | Owner | Requirement                                                                                                                            | Verify | Evidence |
 | ----------- | ----- | ----- | -------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
-| FR-CORE-001 | F0    | Asrın | The system SHALL represent production orders, lots, serialized components, routes, route steps and equipment as canonical manufacturing entities.     | T/E    | TE/EE    |
+| FR-CORE-001 | F0    | Asrın | The system SHALL represent production orders, lots, serialized components, routes, route steps, equipment, and confirmed quality-excursion records as canonical manufacturing entities. | T/E | TE/EE |
 | FR-CORE-002 | F0    | Asrın | The system SHALL represent reentrant manufacturing routes in which a lot may revisit an equipment group or operation class.            | T/E    | TE/EE    |
 | FR-CORE-003 | F1    | Asrın | The Core SHALL enforce legal manufacturing state transitions rather than permitting arbitrary state mutation.                          | T/N/E  | TE/EE    |
 | FR-CORE-004 | F1    | Asrın | The Core SHALL reject commands that violate current entity revision or freshness constraints.                                          | T/N    | TE       |

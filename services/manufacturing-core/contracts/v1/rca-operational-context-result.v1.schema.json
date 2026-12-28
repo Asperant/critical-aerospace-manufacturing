@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:rca-operational-context-result:v1",
+  "title": "Core RCA operational context result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "status", "incident_id", "associations"],
+  "properties": {
+    "contract_version": {"const": "core.rca-operational-context.v1"},
+    "status": {"enum": ["FOUND", "NOT_FOUND", "AMBIGUOUS", "STALE", "CONTEXT_MISMATCH"]},
+    "incident_id": {"$ref": "#/$defs/identity"},
+    "producer_id": {"type": ["string", "null"]},
+    "source_event_id": {"type": ["string", "null"]},
+    "source_revision": {"type": ["string", "null"]},
+    "world_id": {"type": ["string", "null"]},
+    "simulation_run_id": {"type": ["string", "null"]},
+    "branch_id": {"type": ["string", "null"]},
+    "base_revision": {"type": ["string", "null"]},
+    "associations": {"type": "array", "items": {"$ref": "#/$defs/association"}}
+  },
+  "$defs": {
+    "identity": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "association": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "component_id", "component_revision", "current_component_revision", "lot_id", "lot_revision", "current_lot_revision", "order_id", "order_revision", "current_order_revision"],
+      "properties": {
+        "position": {"type": "integer", "minimum": 0},
+        "component_id": {"$ref": "#/$defs/identity"},
+        "component_revision": {"$ref": "#/$defs/identity"},
+        "current_component_revision": {"$ref": "#/$defs/identity"},
+        "lot_id": {"$ref": "#/$defs/identity"},
+        "lot_revision": {"$ref": "#/$defs/identity"},
+        "current_lot_revision": {"$ref": "#/$defs/identity"},
+        "order_id": {"$ref": "#/$defs/identity"},
+        "order_revision": {"$ref": "#/$defs/identity"},
+        "current_order_revision": {"$ref": "#/$defs/identity"}
+      }
+    }
+  }
+}

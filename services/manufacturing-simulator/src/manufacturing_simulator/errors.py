@@ -82,3 +82,11 @@ class IncompatibleRuntimeError(SimulatorError):
     A new execution is always labelled with the runtime that really ran it, so a
     declared identity that differs is refused before any handler is created.
     """
+
+
+class WorldScopeMismatchError(SimulatorError):
+    """An operation, command, event, or snapshot referenced another world."""
+
+
+class WorldSnapshotError(SimulatorError):
+    """A serialized world snapshot is malformed, tampered, or contains Oracle fields."""

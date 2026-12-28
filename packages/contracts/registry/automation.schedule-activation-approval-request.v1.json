@@ -1,0 +1,31 @@
+{
+  "contract_id": "automation.schedule-activation-approval-request.v1",
+  "name": "Bound human approval request for ActivateSchedule@v1",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Batuhan Kaya",
+  "canonical_producer": "automation-service",
+  "declared_consumers": ["Operations BFF Approval Center", "Core schedule activation facts adapter"],
+  "purpose": "Expose the immutable exact context of one pending L3 schedule activation approval.",
+  "output_schema": {
+    "path": "services/automation/contracts/v1/schedule-activation-approval-request.v1.schema.json",
+    "sha256": "82089a459b3f4e6941724b384c1e6e80272bff4710e2730660627b821e4b1372"
+  },
+  "fixtures": [
+    {
+      "path": "services/automation/contracts/v1/schedule-activation-approval-request.development-fixture.json",
+      "sha256": "d1c723295435ced08ba420e7bd28d44103c9efe5ad0f0761f7548d36e2cad6cb"
+    }
+  ],
+  "authority_level": "Approval request only; not a decision, active schedule or execution authority",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal operational plan, revision, requester and approval metadata; no credentials or Oracle state",
+  "semantics": {
+    "binding": "The request is immutable and binds the proposal and schedule revisions, PRIMARY world kind, run, branch, source revision and digest, independent Validator evidence and policy revision.",
+    "approval": "Exactly one distinct authenticated human with MANUFACTURING_OPERATIONS is required. Self-approval, service principals and AI identities are rejected.",
+    "invalidation": "Any material binding change supersedes the request; its original context remains unchanged and cannot be transferred to a replacement request.",
+    "expiry": "Approval is time bounded. A request at or after expires_at is not approvable.",
+    "limits": "This registered development fixture is a schema example only. This contract alone does not persist requests, authenticate a decision, assign roles or authorize Core activation."
+  },
+  "deprecation": {"status": "ACTIVE", "replacement": null}
+}
