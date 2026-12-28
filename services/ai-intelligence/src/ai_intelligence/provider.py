@@ -275,6 +275,10 @@ class ProviderQuotaError(ProviderExecutionError):
     """Upstream 429 or local quota guard rejection with retry metadata."""
 
 
+class ProviderTransientError(ProviderExecutionError):
+    """Transient upstream 5xx/timeout/transport failure safe for bounded retry."""
+
+
 class ProviderBindingError(Exception):
     """A provider cannot be used with the requested behavior identity."""
 
@@ -440,6 +444,31 @@ class ProviderGateway:
                     started_at=started_at,
                     retry_after_seconds=retry_after,
                 ) from None
+            if getattr(error, "transient", False) is True:
+                raw_retry = getattr(error, "retry_after_seconds", None)
+                retry_after = (
+                    float(raw_retry)
+                    if isinstance(raw_retry, int | float) and raw_retry >= 0
+                    else None
+                )
+                transient_code = (
+                    ProviderFailureCode.TIMEOUT
+                    if getattr(error, "code", None) == "PROVIDER_TIMEOUT"
+                    else ProviderFailureCode.FAILED
+                )
+                failure = ProviderInvocationFailure(
+                    agent_run_id=request.agent_run_id,
+                    task_type=request.task_type,
+                    behavior_bundle_version=behavior_bundle.version,
+                    requested_provider=identity,
+                    started_at=started_at,
+                    failed_at=self._clock(),
+                    request_sha256=request.payload.digest,
+                    egress_audit=audit,
+                    code=transient_code,
+                    retry_after_seconds=retry_after,
+                )
+                raise ProviderTransientError(failure) from None
             # Adapter details can contain response or credential data; expose only a
             # stable code and bound failure context to the caller-owned recorder.
             raise self._failure(

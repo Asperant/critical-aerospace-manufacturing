@@ -297,3 +297,173 @@ def test_gateway_agent_provider_rejects_unversioned_or_extra_provider_fields() -
                 timeout_seconds=2,
             )
         )
+
+
+def test_gateway_agent_provider_retries_once_on_transient_503_preserving_audit() -> (
+    None
+):
+    import httpx
+    from ai_intelligence.behavior import AIBehaviorBundle
+    from ai_intelligence.http_provider import OpenAICompatibleHttpProvider
+    from ai_intelligence.provider import (
+        ProviderIdentity,
+        ProviderMode,
+        ProviderTransientError,
+    )
+
+    attempts = 0
+    invocations: list[object] = []
+    remote_id = ProviderIdentity(
+        provider_id="fixture-provider",
+        model_id="fixture-model",
+        mode=ProviderMode.REMOTE,
+        provider_version="1.0",
+        model_revision=None,
+    )
+    remote_bundle = AIBehaviorBundle(
+        provider=remote_id,
+        prompt_version="rca-prompt-v1",
+        toolset_version="rca-tools-v1",
+        retrieval_config_version="rag-v1",
+        agent_config_version="rca-agent-v1",
+        runtime_config_version="rca-runtime-v1",
+        policy_guardrail_version="rca-guardrails-v1",
+    )
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return httpx.Response(503, text="upstream overloaded")
+        return httpx.Response(
+            200,
+            json={
+                "model": _identity().model_id,
+                "system_fingerprint": "fp-pinned",
+                "choices": [{"message": {"content": _turn_json()}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 8},
+            },
+        )
+
+    async def scenario() -> None:
+        nonlocal attempts
+        provider = OpenAICompatibleHttpProvider(
+            identity=remote_id,
+            endpoint="https://provider.example/v1/chat/completions",
+            usage_cost=lambda _in, _out: Decimal("0"),
+            secret_source=lambda: "secret-token",
+            _client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        )
+        composed = GatewayAgentProvider(
+            gateway=ProviderGateway(
+                EgressAuditor(known_secrets=("secret-token",), clock=lambda: NOW),
+                lambda _record: None,
+            ),
+            llm_provider=provider,
+            behavior_bundle=remote_bundle,
+            build_payload=_payload_builder,
+            estimate_tokens=lambda _request: 12,
+            invocation_sink=invocations.append,
+            provider_retry_limit=1,
+            max_provider_retry_after_seconds=0.05,
+        )
+        try:
+            turn = await composed.generate(
+                _request(),
+                max_output_tokens=16,
+                remaining_cost=Decimal("0"),
+                cost_unit="USD",
+                timeout_seconds=2,
+            )
+            assert turn.phase_complete is True
+            assert attempts == 2
+            assert len(invocations) == 1
+
+            # Tight deadline prevents retry and surfaces ProviderTransientError
+            attempts = 0
+            with pytest.raises(ProviderTransientError):
+                await composed.generate(
+                    _request(),
+                    max_output_tokens=16,
+                    remaining_cost=Decimal("0"),
+                    cost_unit="USD",
+                    timeout_seconds=0.01,
+                )
+            assert attempts == 1
+        finally:
+            await provider.aclose()
+
+    asyncio.run(scenario())
+
+
+def test_gateway_agent_provider_does_not_retry_401_authorization_failure() -> None:
+    import httpx
+    from ai_intelligence.behavior import AIBehaviorBundle
+    from ai_intelligence.http_provider import OpenAICompatibleHttpProvider
+    from ai_intelligence.provider import (
+        ProviderExecutionError,
+        ProviderIdentity,
+        ProviderMode,
+        ProviderTransientError,
+    )
+
+    attempts = 0
+    remote_id = ProviderIdentity(
+        provider_id="fixture-provider",
+        model_id="fixture-model",
+        mode=ProviderMode.REMOTE,
+        provider_version="1.0",
+        model_revision=None,
+    )
+    remote_bundle = AIBehaviorBundle(
+        provider=remote_id,
+        prompt_version="rca-prompt-v1",
+        toolset_version="rca-tools-v1",
+        retrieval_config_version="rag-v1",
+        agent_config_version="rca-agent-v1",
+        runtime_config_version="rca-runtime-v1",
+        policy_guardrail_version="rca-guardrails-v1",
+    )
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        return httpx.Response(401, text="bad key")
+
+    async def scenario() -> None:
+        nonlocal attempts
+        provider = OpenAICompatibleHttpProvider(
+            identity=remote_id,
+            endpoint="https://provider.example/v1/chat/completions",
+            usage_cost=lambda _in, _out: Decimal("0"),
+            secret_source=lambda: "secret-token",
+            _client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        )
+        composed = GatewayAgentProvider(
+            gateway=ProviderGateway(
+                EgressAuditor(known_secrets=("secret-token",), clock=lambda: NOW),
+                lambda _record: None,
+            ),
+            llm_provider=provider,
+            behavior_bundle=remote_bundle,
+            build_payload=_payload_builder,
+            estimate_tokens=lambda _request: 12,
+            invocation_sink=lambda _inv: None,
+            provider_retry_limit=1,
+            max_provider_retry_after_seconds=0.05,
+        )
+        try:
+            with pytest.raises(ProviderExecutionError) as exc_info:
+                await composed.generate(
+                    _request(),
+                    max_output_tokens=16,
+                    remaining_cost=Decimal("0"),
+                    cost_unit="USD",
+                    timeout_seconds=2,
+                )
+            assert not isinstance(exc_info.value, ProviderTransientError)
+            assert attempts == 1
+        finally:
+            await provider.aclose()
+
+    asyncio.run(scenario())

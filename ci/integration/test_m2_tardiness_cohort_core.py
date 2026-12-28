@@ -1,10 +1,11 @@
 """WP-SIM-007 M2 tardiness cohort producer over a real Core PostgreSQL database.
 
-The opt-in multi-lot seed is applied through the real ``CoreRepository`` to the
-disposable database created by ``outbox_twin_dsn``. The identity snapshot is read
-back from that database with the real Core query, and the real Simulator exports
-the ``m2-tardiness-cohort`` profile. Outcomes are derived only from the exported
-``LOT_RELEASED.due_at`` scenario inputs and the actual ``LOT_COMPLETED`` ticks.
+The opt-in ``CAP_ENABLE_M2_TARDINESS_COHORT_SEED`` seed (WP-ML-006, PR #784) is
+applied through the real ``CoreRepository`` to the disposable database created by
+``outbox_twin_dsn``. The identity snapshot is read back from that database with the
+real Core query, and the real Simulator exports the ``m2-tardiness-cohort``
+profile. Outcomes are derived only from the exported ``LOT_RELEASED.due_at``
+scenario inputs and the actual ``LOT_COMPLETED`` ticks.
 
 This proves the producer against PostgreSQL-backed Core identities and Simulator
 output. It is synthetic and is not a WP-ML-006 consumer or evaluation result.
@@ -19,10 +20,9 @@ from typing import Any, cast
 
 import pytest
 from cap_demo_runtime.history_seed import (
-    DEFAULT_INDEPENDENT_HISTORY_COHORTS,
-    M2_EXTRA_LOTS_PER_ORDER,
+    DEFAULT_M2_TARDINESS_COHORTS,
+    M2TardinessCohortSpec,
     ensure_m2_tardiness_cohort_seed_if_enabled,
-    m2_extra_lot_ids,
 )
 from cap_demo_runtime.m2_cohort_export import (
     TARDINESS_COHORT_PROFILE,
@@ -45,14 +45,15 @@ from test_core_outbox_twin import (
 pytestmark = pytest.mark.integration
 
 SEED_SET = SEED_SET_REGISTRY.get("operational-development", "1.0.0")
-SPECS = DEFAULT_INDEPENDENT_HISTORY_COHORTS
+SPECS = DEFAULT_M2_TARDINESS_COHORTS
 WORLD_ID = "DEMO-WORLD"
 BRANCH_ID = "PRIMARY"
-LOTS_PER_ORDER = 1 + M2_EXTRA_LOTS_PER_ORDER
-# The existing cohort lot keeps its own components; each extra lot adds one.
+LOTS_PER_ORDER = 3
 COMPONENTS_PER_ORDER = {
-    spec.order_id: len(spec.component_ids) + M2_EXTRA_LOTS_PER_ORDER for spec in SPECS
+    spec.order_id: sum(len(parts) for _, parts in spec.component_ids_by_lot)
+    for spec in SPECS
 }
+TOTAL_LOTS = len(SPECS) * LOTS_PER_ORDER
 TOTAL_COMPONENTS = sum(COMPONENTS_PER_ORDER.values())
 
 
@@ -99,6 +100,7 @@ def _export(database: OutboxTwinDatabase) -> IndependentCohortExportReport:
         world_id=WORLD_ID,
         branch_id=BRANCH_ID,
         source=_PostgresSnapshotSource(database.core_runtime_dsn),
+        # The exporter reads only order_id, slug and cohort_index from a spec.
         cohorts=SPECS,
         profile=TARDINESS_COHORT_PROFILE,
     )
@@ -118,7 +120,9 @@ def _oracle_keys(value: Any, path: str = "") -> list[str]:
     return found
 
 
-def _outcomes(bundle: Mapping[str, Any], seed: int) -> tuple[dict[str, int], ...]:
+def _outcomes(
+    bundle: Mapping[str, Any], seed: int
+) -> tuple[dict[str, int], dict[str, int]]:
     """Return (due_at by lot, completion tick by lot) for one seed from events."""
     due: dict[str, int] = {}
     completed: dict[str, int] = {}
@@ -134,7 +138,7 @@ def _outcomes(bundle: Mapping[str, Any], seed: int) -> tuple[dict[str, int], ...
     return due, completed
 
 
-def test_real_core_holds_ten_orders_with_three_lots_that_all_have_components(
+def test_real_core_holds_the_exact_three_lot_closure_of_every_order(
     seeded_core: OutboxTwinDatabase,
 ) -> None:
     source = _PostgresSnapshotSource(seeded_core.core_runtime_dsn)
@@ -148,24 +152,31 @@ def test_real_core_holds_ten_orders_with_three_lots_that_all_have_components(
                 order_id=spec.order_id,
             )
         )
-
-        assert {lot.id for lot in snapshot.lots} == {
-            spec.lot_id,
-            *m2_extra_lot_ids(spec),
+        expected_components = {
+            part for _, parts in spec.component_ids_by_lot for part in parts
         }
+
+        assert snapshot.order.id == spec.order_id
+        assert snapshot.order.product_family_id == spec.family_id
+        assert snapshot.order.route_id == spec.route_id
+        assert {lot.id for lot in snapshot.lots} == set(spec.lot_ids)
         assert len(snapshot.lots) == LOTS_PER_ORDER
         assert all(lot.order_id == spec.order_id for lot in snapshot.lots)
-        # Every lot carries at least one serialized component; none is shared.
-        assert {item.lot_id for item in snapshot.components} == {
-            lot.id for lot in snapshot.lots
+        # Every lot carries its own serialized component; none is shared.
+        assert {item.id for item in snapshot.components} == expected_components
+        assert {(item.lot_id, item.id) for item in snapshot.components} == {
+            (lot_id, part)
+            for lot_id, parts in spec.component_ids_by_lot
+            for part in parts
         }
         assert len(snapshot.components) == COMPONENTS_PER_ORDER[spec.order_id]
-        assert len({item.id for item in snapshot.components}) == len(
-            snapshot.components
-        )
-        assert {item.id for item in snapshot.equipment} == {
-            visit.equipment_id for visit in snapshot.route.visits
+        # One route and one machine are shared by all three lots of the order.
+        assert snapshot.route.id == spec.route_id
+        assert tuple(visit.id for visit in snapshot.route.visits) == spec.visit_ids
+        assert {visit.equipment_id for visit in snapshot.route.visits} == {
+            spec.equipment_id
         }
+        assert {item.id for item in snapshot.equipment} == {spec.equipment_id}
 
     with connect_dict(seeded_core.core_runtime_dsn) as connection:
         orders = [spec.order_id for spec in SPECS]
@@ -178,11 +189,11 @@ def test_real_core_holds_ten_orders_with_three_lots_that_all_have_components(
             (orders,),
         ).fetchone()
     assert lots is not None and components is not None
-    assert lots["n"] == len(SPECS) * LOTS_PER_ORDER
+    assert lots["n"] == TOTAL_LOTS
     assert components["n"] == TOTAL_COMPONENTS
 
 
-def test_reapplying_the_seed_leaves_the_real_database_unchanged(
+def test_seeding_is_idempotent_and_default_off_in_the_real_database(
     seeded_core: OutboxTwinDatabase,
 ) -> None:
     def counts() -> tuple[int, int, int]:
@@ -197,8 +208,15 @@ def test_reapplying_the_seed_leaves_the_real_database_unchanged(
 
     before = counts()
     _apply_seed(seeded_core)
+    with connect_dict(seeded_core.core_runtime_dsn) as connection:
+        assert not ensure_m2_tardiness_cohort_seed_if_enabled(
+            CoreRepository(connection), "0"
+        )
 
     assert counts() == before
+    assert before[0] == TOTAL_LOTS
+    assert before[1] == TOTAL_COMPONENTS
+    assert before[2] == len(SPECS)
 
 
 def test_export_is_bound_synthetic_without_oracle_inputs(
@@ -211,13 +229,15 @@ def test_export_is_bound_synthetic_without_oracle_inputs(
     assert report.seed_set_id == SEED_SET.seed_set_id
     for item in report.cohorts:
         bundle = item.bundle
+        spec = item.spec
+        assert isinstance(spec, M2TardinessCohortSpec)
         assert bundle["core_binding_status"] == "BOUND"
         assert bundle["provenance_class"] == "SYNTHETIC"
         assert bundle["oracle_data_included"] is False
         assert _oracle_keys(bundle) == []
         assert bundle["scenario"]["scenario_id"] == "core-bound-m2-tardiness-cohort"
-        assert len(item.lot_ids) == LOTS_PER_ORDER
-        assert len(item.component_ids) == COMPONENTS_PER_ORDER[item.spec.order_id]
+        assert set(item.lot_ids) == set(spec.lot_ids)
+        assert len(item.component_ids) == COMPONENTS_PER_ORDER[spec.order_id]
         assert all(run["canonical_binding_status"] == "BOUND" for run in bundle["runs"])
 
 
@@ -227,7 +247,9 @@ def test_every_seed_has_real_late_and_on_time_completions(
     report = _export(seeded_core)
 
     for item in report.cohorts:
-        expected_lots = {item.spec.lot_id, *m2_extra_lot_ids(item.spec)}
+        spec = item.spec
+        assert isinstance(spec, M2TardinessCohortSpec)
+        expected_lots = set(spec.lot_ids)
         for seed in SEED_SET.seeds:
             due, completed = _outcomes(item.bundle, seed)
 
@@ -236,6 +258,7 @@ def test_every_seed_has_real_late_and_on_time_completions(
             on_time = {lot for lot in expected_lots if completed[lot] <= due[lot]}
             assert late and on_time
             assert late | on_time == expected_lots
+            assert not late & on_time
 
 
 def test_cohorts_are_disjoint_in_real_core_identities(
@@ -249,7 +272,7 @@ def test_cohorts_are_disjoint_in_real_core_identities(
     digests = {
         (item.manifest_sha256, item.event_history_sha256) for item in report.cohorts
     }
-    assert len(lots) == len(set(lots)) == len(SPECS) * LOTS_PER_ORDER
+    assert len(lots) == len(set(lots)) == TOTAL_LOTS
     assert len(components) == len(set(components)) == TOTAL_COMPONENTS
     assert len(runs) == len(set(runs))
     assert len(digests) == len(SPECS)

@@ -61,6 +61,9 @@ def test_core_client_binds_auth_world_correlation_and_validated_closure() -> Non
         client = CoreOrderQueryHttpClient(
             base_url="http://core:8081",
             credentials=tokens,
+            trace_headers=lambda: {
+                "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+            },
             http_client=httpx.AsyncClient(transport=transport),
         )
         result = await client.read_order(CoreOrderReadRequest("O-NORMAL"), _context())
@@ -73,6 +76,15 @@ def test_core_client_binds_auth_world_correlation_and_validated_closure() -> Non
         )
         assert seen[0].headers["authorization"] == "Bearer keycloak-service-token"
         assert seen[0].headers["x-correlation-id"] == "corr-123"
+        assert (
+            seen[0].headers["x-cap-context-version"]
+            == "bff.core-order-query-context.v1"
+        )
+        assert seen[0].headers["x-source-timestamp"].endswith("Z")
+        assert (
+            seen[0].headers["traceparent"]
+            == "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+        )
         await client._client.aclose()
 
     asyncio.run(scenario())
