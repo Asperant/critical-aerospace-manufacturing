@@ -308,3 +308,30 @@ def test_assessment_is_bound_to_exact_evidence_and_separates_conflict() -> None:
     assert result["evidence_set_sha256"]
     assert [item["rank"] for item in result["hypotheses"]] == [1]
     assert result["conflicts"][0]["evidence_ids"]
+
+
+def test_seal_assessment_evidence_digests_computes_server_hashes() -> None:
+    from ai_intelligence.root_cause_assessment import (
+        seal_assessment_evidence_digests,
+        validate_persisted_assessment_binding,
+    )
+
+    evidence, _ = map_inspection_observation(
+        _observation(), expected_world_id="world-dev-001"
+    )
+    assert evidence is not None
+    valid = build_assessment(
+        incident_id="incident-1",
+        world_id="world-dev-001",
+        base_revision="twin-r4",
+        evidence=(evidence,),
+        hypotheses=(),
+        assessment_id="72d20380-a167-4cf1-a2ca-4e8ac2f2da5a",
+        created_at=_NOW,
+    )
+    tampered = {**valid, "evidence_set_sha256": "0" * 64}
+    with pytest.raises(AssessmentError, match="ROOT_CAUSE_ASSESSMENT_DIGEST_MISMATCH"):
+        validate_persisted_assessment_binding(tampered, expected_world_id="world-dev-001")
+    sealed = seal_assessment_evidence_digests(tampered)
+    assert sealed["evidence_set_sha256"] == valid["evidence_set_sha256"]
+    validate_persisted_assessment_binding(sealed, expected_world_id="world-dev-001")
