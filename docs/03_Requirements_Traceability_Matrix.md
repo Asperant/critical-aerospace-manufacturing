@@ -5696,7 +5696,7 @@ FR-PLAT-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-PLAT-007 L170085"}
   DERIVED_FROM: [ITEM-47, OBS-INV-05, OBS-INV-06, E2E-INV-23]
   ALLOCATED_TO: [ARCH-OBS-TRACE, ARCH-OBS-TELEMETRY]
-  REALIZED_BY: {surface: "trace-context propagation adapters", deployable: "OTel propagation across HTTP/NATS/Temporal", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "trace-context propagation adapters: W3C traceparent for HTTP and NATS headers, event trace_id from the active trace, relay rejoin by trace_id", deployable: "OTel propagation across HTTP/NATS/Temporal", ref: "packages/observability/src/cap_observability/propagation.py; services/manufacturing-core/src/manufacturing_core/outbox_publisher.py; packages/event-consumer/src/cap_event_consumer/jetstream.py; services/operations-bff/src/operations_bff/api.py; tools/demo-runtime/src/cap_demo_runtime/core_api.py"}  # wired BFF (new root per browser request) -> Core HTTP -> event -> outbox publish -> JetStream consumer; Temporal not yet: coverage stays ALLOCATED
   EXPOSED_BY: ["event envelope (trace context)"]
   VERIFIED_BY: [TEST-OBS-TRACEPROP, BENCH-E2E-001]
   EXERCISED_IN: [AV-SCEN-01]
@@ -5824,13 +5824,13 @@ FR-SEC-007:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-007 L170102"}
   DERIVED_FROM: [ITEM-48, ITEM-47, SRE-INV-03, OBS-INV-02]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-SEC-AUTHZ]
-  REALIZED_BY: {surface: "protected-action audit record with authn/authz identity", deployable: "audit log (separate from OpenObserve)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "protected-action audit record with authn/authz identity", deployable: "audit log (separate from OpenObserve)", ref: "packages/approval-audit/src/cap_approval_audit/store.py; packages/approval-audit/src/cap_approval_audit/migrations/0001_approval_records.sql; infra/retention/policy.json"}
   EXPOSED_BY: ["AuditRecord"]
   VERIFIED_BY: [TEST-SEC-AUDIT, TEST-OBS-AUDITSEP]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # approval decisions are append-only rows with actor, authority and policy result in PostgreSQL schema audit (WP-HITL-005 store), retention class audit-records RETAINED outside telemetry; TEST-OBS-AUDITSEP REAL in CI; TEST-SEC-AUDIT coverage of every protected action pending
 FR-SEC-008:
   meta: {class: F1, owner: Yavuz, anchor: "01 Item81 FR-SEC-008 L170103"}
   DERIVED_FROM: [ITEM-48, ITEM-74, DX-INV-15, SEC-INV-21, TEST-INV-21]
@@ -6808,13 +6808,14 @@ NFR-OBS-007:
   meta: {class: H0, owner: Yavuz, anchor: "01 Item82 NFR-OBS-007 L171988"}
   DERIVED_FROM: [ITEM-47, SRE-INV-03, NFR-INV-32, RES-INV-20]
   ALLOCATED_TO: [ARCH-OBS-AUDIT, ARCH-OBS-STORE]
+  REALIZED_BY: {surface: "audit records in the append-only PostgreSQL audit schema; telemetry in OpenObserve with its own expiry", deployable: "postgres (schema audit) + cap-observability", ref: "infra/retention/policy.json; tools/retention/retention.py; tools/retention/tests/test_audit_separation_integration.py"}
   MEASUREMENT: {metric: "protected-action audit records lost after telemetry loss/rotation", threshold: "= 0; distinct stores/lifecycles", workload: "telemetry rotation test", hardware: "N/A (not hardware-bound)", observed: null}
   VERIFIED_BY: [TEST-OBS-AUDITSEP]
   MITIGATES: [PLAT-R11]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}  # retention.py refuses a policy whose audit-records class is not RETAINED outside the telemetry store; TEST-OBS-AUDITSEP rotates and deletes all telemetry and loses 0 of 40 audit records (REAL PostgreSQL in CI); INTEGRATION run record pending
 NFR-OBS-008:
   meta: {class: S2, owner: Yavuz, anchor: "01 Item82 NFR-OBS-008 L171999"}
   DERIVED_FROM: [ITEM-47, ITEM-51, NFR-INV-34, OBS-INV-19]

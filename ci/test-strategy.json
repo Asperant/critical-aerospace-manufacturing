@@ -972,6 +972,24 @@
       ]
     },
     {
+      "path": "tools/retention/tests/test_audit_separation_integration.py",
+      "owner": "Yavuz",
+      "work_package": "WP-OBS-004",
+      "families": [
+        "TEST-OBS-AUDITSEP"
+      ],
+      "test_ids": [
+        "TEST-OBS-004-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Audit records survive telemetry rotation over REAL PostgreSQL (WP-OBS-004)"
+        }
+      ]
+    },
+    {
       "path": "tools/recovery/tests",
       "owner": "Yavuz",
       "work_package": "WP-DR-003",

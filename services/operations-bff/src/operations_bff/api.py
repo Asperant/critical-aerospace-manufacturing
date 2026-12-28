@@ -14,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
+from cap_observability.propagation import server_span
 from fastapi import Depends, FastAPI, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -153,25 +154,32 @@ def create_app(
         request.state.correlation_id = correlation_id
         started = time.perf_counter()
         status = 500
-        try:
-            response = await call_next(request)
-            status = response.status_code
-            response.headers[CORRELATION_HEADER] = correlation_id
-            if test_auth is not None:  # never invisible (01 Item 52 #88, #90)
-                response.headers[MARKER_HEADER] = "ENABLED"
-            return response
-        finally:
-            route = request.scope.get("route")
-            log_access(
-                access_record(
-                    method=request.method,
-                    route=getattr(route, "path", None) or "unmatched",
-                    operation_id=getattr(route, "operation_id", None),
-                    status=status,
-                    duration_ms=(time.perf_counter() - started) * 1000,
-                    correlation_id=correlation_id,
+        # WP-OBS-002: the browser edge starts its own trace; a browser-supplied
+        # traceparent is never trusted. Backend calls carry this trace onward.
+        with server_span(f"HTTP {request.method}", None) as span:
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                response.headers[CORRELATION_HEADER] = correlation_id
+                if test_auth is not None:  # never invisible (01 Item 52 #88, #90)
+                    response.headers[MARKER_HEADER] = "ENABLED"
+                return response
+            finally:
+                route = request.scope.get("route")
+                span.update_name(
+                    f"{request.method} {getattr(route, 'path', None) or 'unmatched'}"
                 )
-            )
+                span.set_attribute("http.response.status_code", status)
+                log_access(
+                    access_record(
+                        method=request.method,
+                        route=getattr(route, "path", None) or "unmatched",
+                        operation_id=getattr(route, "operation_id", None),
+                        status=status,
+                        duration_ms=(time.perf_counter() - started) * 1000,
+                        correlation_id=correlation_id,
+                    )
+                )
 
     @app.exception_handler(BffError)
     def bff_error(request: Request, exc: BffError) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]

@@ -163,3 +163,38 @@ def test_outbox_publication_delay_rejects_naive_timestamps() -> None:
 def test_publisher_requires_explicit_binding(stream: str, subject: str) -> None:
     with pytest.raises(ValueError, match="explicit nonblank"):
         JetStreamOutboxPublisher(FakeJetStream(), stream, subject)
+
+
+def test_publisher_carries_the_events_trace_to_the_consumer() -> None:
+    """WP-OBS-002: traceparent rejoins the trace the event was written in."""
+    js = FakeJetStream()
+    publisher = JetStreamOutboxPublisher(js, "CAP_EVENTS", "cap.core.events")
+    trace_id = "0af7651916cd43dd8448eb211c80319c"
+    outbox = record()
+    outbox = OutboxRecord.new(
+        outbox.event.model_copy(update={"trace_id": trace_id}),
+        created_at=outbox.created_at,
+    )
+
+    asyncio.run(publisher.publish(outbox))
+
+    assert js.call is not None
+    headers = js.call["headers"]
+    assert headers["Nats-Msg-Id"] == "evt-1"
+    version, carried, span, flags = headers["traceparent"].split("-")
+    assert (version, carried, flags) == ("00", trace_id, "01")
+    assert span != "0" * 16
+
+
+def test_new_events_carry_the_active_trace_or_a_fresh_valid_one() -> None:
+    from cap_observability.propagation import continue_trace, is_w3c_trace_id
+    from manufacturing_core.events_v1 import new_trace_id
+    from opentelemetry import context as otel_context
+
+    fresh = new_trace_id()
+    assert is_w3c_trace_id(fresh) and fresh != new_trace_id()
+    token = otel_context.attach(continue_trace("0af7651916cd43dd8448eb211c80319c"))
+    try:
+        assert new_trace_id() == "0af7651916cd43dd8448eb211c80319c"
+    finally:
+        otel_context.detach(token)
