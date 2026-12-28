@@ -129,6 +129,34 @@ def test_postgres_health_waits_for_the_real_server() -> None:
     assert int(check["start_period"].removesuffix("s")) >= 180
 
 
+# Services that configure cap_observability telemetry (WP-OBS-001).
+INSTRUMENTED = {
+    "ai-intelligence",
+    "demo-bff",
+    "demo-core",
+    "demo-relay",
+    "demo-simulator-api",
+    "demo-twin",
+    "demo-twin-api",
+}
+
+
+@pytest.mark.parametrize("name", sorted(INSTRUMENTED))
+def test_instrumented_services_reach_the_collector(name: str) -> None:
+    """WP-OBS-001: OTLP goes to otel-collector on the shared cap-telemetry network."""
+    service = SERVICES[name]
+    endpoint = service["environment"]["OTEL_EXPORTER_OTLP_ENDPOINT"]
+    assert endpoint == "${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}"
+    assert set(service["networks"]) == {"default", "telemetry"}
+
+
+def test_telemetry_network_is_shared_and_never_owned_by_one_stack() -> None:
+    network = COMPOSE["networks"]["telemetry"]
+    assert network == {"name": "cap-telemetry"}  # not external: mfgctl up works too
+    script = (HERE / "stack.sh").read_text("utf-8")
+    assert "docker network create" not in script  # compose labels it in both projects
+
+
 def test_infra_memory_budget() -> None:
     total = sum(
         mebibytes(SERVICES[n]["deploy"]["resources"]["limits"]["memory"]) for n in INFRA
@@ -900,3 +928,14 @@ def test_long_running_services_are_never_awaited_for_completion() -> None:
             if target.get("restart", "no") != "no" or "sleep infinity" in command:
                 offenders.append(f"{name} -> {dependency}")
     assert offenders == []
+
+
+def test_demo_role_provisioning_waits_for_the_identity_one_shot() -> None:
+    """WP-SEC-002: demo-migrate and postgres-identities both ALTER cap_migrator and
+    the automation roles; concurrent runs fail with "tuple concurrently updated"."""
+    migrate = SERVICES["demo-migrate"]
+    identities = SERVICES["postgres-identities"]
+    assert migrate["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert set(migrate["profiles"]) <= set(identities["profiles"])

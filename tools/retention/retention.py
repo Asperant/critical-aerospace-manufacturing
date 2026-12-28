@@ -111,6 +111,18 @@ def policy_problems(policy: Mapping[str, Any]) -> list[str]:
         7, int(telemetry.get("min_days", 7))
     ):
         problems.append("policy: telemetry must be kept at least 7 days (NFR-OBS-009)")
+    audit = classes(policy).get("audit-records", {})
+    telemetry_store = (classes(policy).get("telemetry", {}).get("store") or {}).get(
+        "service"
+    )
+    if audit.get("kind") != "RETAINED" or (audit.get("store") or {}).get("service") in (
+        None,
+        telemetry_store,
+    ):
+        problems.append(
+            "policy: audit records must be RETAINED in a store other than telemetry "
+            "(NFR-OBS-007)"
+        )
     ratio = policy.get("headroom", {}).get("min_free_ratio")
     if not isinstance(ratio, int | float) or ratio < 0.20:
         problems.append(
