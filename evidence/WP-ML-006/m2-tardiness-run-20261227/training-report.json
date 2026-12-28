@@ -1,0 +1,152 @@
+{
+  "baseline_comparison": {
+    "candidate": {
+      "algorithm": "B2_RIDGE_REGRESSION",
+      "calibration_version": "b2_ridge_regression-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "interval_coverage": 1.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.36014476874219525,
+      "mae": 1.0867247202540584,
+      "mean_interval_width": 6.0,
+      "rmse": 1.403247479771755,
+      "sample_count": 24,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+      "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a",
+      "tardiness_brier_score": 0.0,
+      "tardiness_calibration_error": 0.0,
+      "tardiness_pr_auc": 1.0,
+      "tardiness_precision": 1.0,
+      "tardiness_recall": 1.0,
+      "tardiness_sample_count": 24,
+      "tardy_count": 12,
+      "upper_quantile_loss": 0.23985523125780453
+    },
+    "mae_delta": -6.5799419464126085,
+    "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+    "reference": {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "calibration_version": "b0_nominal_remaining_work-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+      "feature_set_version": "m2-history-v3-features-v2",
+      "interval_coverage": 1.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.36666666666666664,
+      "mae": 7.666666666666667,
+      "mean_interval_width": 6.0,
+      "rmse": 7.794228634059948,
+      "sample_count": 24,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+      "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a",
+      "tardiness_brier_score": 0.0,
+      "tardiness_calibration_error": 0.0,
+      "tardiness_pr_auc": 1.0,
+      "tardiness_precision": 1.0,
+      "tardiness_recall": 1.0,
+      "tardiness_sample_count": 24,
+      "tardy_count": 12,
+      "upper_quantile_loss": 0.23333333333333328
+    },
+    "rmse_delta": -6.390981154288193
+  },
+  "calibration_partition": "CAL",
+  "calibration_sample_counts": [
+    24,
+    24,
+    24
+  ],
+  "dataset_version": "m2-history-v3:7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a",
+  "feature_set_version": "m2-history-v3-features-v2",
+  "final_partition_accessed": false,
+  "label_definition_version": "remaining-cycle-time-v1",
+  "m2_binding_gaps": [],
+  "m2_binding_ready": true,
+  "mlflow_recording": "NOT_CONFIGURED",
+  "model_packages": [
+    {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "artifact_sha256": "1eb9fefbd2b5e6d4ac249b66412fab096400797d853e6f89c16b0eba254657e1",
+      "model_version": "b0_nominal_remaining_work-1ba8158cda07186a"
+    },
+    {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "artifact_sha256": "4ddd70f4d68c0ccbafa2d46cd47b566af4e2374c80baf6ab7b9e37c2cb4bea22",
+      "model_version": "b1_historical_route_family_mean-1ba8158cda07186a"
+    },
+    {
+      "algorithm": "B2_RIDGE_REGRESSION",
+      "artifact_sha256": "9ac753ee516d62ec177392d64aeb49c4ac3b88bff89d81e57d103b3573a68d07",
+      "model_version": "b2_ridge_regression-1ba8158cda07186a"
+    }
+  ],
+  "nominal_work_profile_id": "core-bound-m2-tardiness-cohorts-nominal-work-v1",
+  "nominal_work_profile_sha256": "bf3e64fcae1ddbbcd7f5e446525c9d40ccbf071cc99917d1fb5c91cb637c2ccb",
+  "oracle_data_included": false,
+  "partition_counts": {
+    "CAL": 24,
+    "TEST": 24,
+    "TRAIN": 60,
+    "VALIDATION": 12
+  },
+  "performance_claim": "NO_GENERALIZATION_CLAIM_SINGLE_TEST_GROUP",
+  "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+  "provenance_class": "SYNTHETIC",
+  "registry_registration": "NOT_REQUESTED",
+  "schema_version": "m2-history-v3-training-evidence.v1",
+  "source_export": {
+    "event_history_sha256": "13f71f8be644bf4056841e1ecb05658da954f0f99e59be22e9d47671ec7b9e18",
+    "exports": [
+      [
+        "04ad5d47700c19c7131bbe580c70afd414c3687df06f4a24da3295db3a61806c",
+        "66561d258d3cdc98adec21114c3d7258fe146ed4adcfd5d9c675d95ac070ab9b"
+      ],
+      [
+        "05cf8e8095315a8e40fdadf81958987f45df9bc08754849bc6d15ae51c96d61a",
+        "ad5866b22ff7f8a6e42b6016f0addae87ee832d68c49c206a2e8d3c4d20dedbd"
+      ],
+      [
+        "2b23155ad0504d45fc6d3d2f4b891b737a6cf4fd15e6606c9bea5944093a09cf",
+        "9cb2ab025d6993b82b9aa3a2bde88d6e62c24f22f35c91caaa3f797e520e0cad"
+      ],
+      [
+        "3b781b3e74e50df120e89153dd7d00d00df5639965eba95eca696e9df3dab13f",
+        "60cac4f7877fe232a7bc0aac854e23a16576576a0d0793683f46f0eb68d58df2"
+      ],
+      [
+        "52fe62dba231f776b3601148f919e1013986cfaa9d31e4f7a8502fc44c473920",
+        "e3e7729571cd14a6b33fdf7b362446a3e857b6bbf714eee48cfb3f0e580decc8"
+      ],
+      [
+        "6799269c51de15158aa7415d0e54eb7a31039c7030620577851b2c678290d05d",
+        "7fba52fddcd440087237d0f8e1ccb416d02c82a88eebc94dd7974ea15748f263"
+      ],
+      [
+        "76daef1ab1527ec3a491c4ce3a4831c3c95a6cb606505a3c670688cfe0401a0b",
+        "6c41eaff762c54970d3bfcc05a80cbfa98546792a987d4b1add77d2936fc3d38"
+      ],
+      [
+        "83e212fab3d668987efdde8c4bcd6a0c4d9af391a16ec72ac021a99c06fa5b43",
+        "0ca960bbb00776a8d82f3782424c7680eeb6ff122b34885ab6b88e1eed7e9a12"
+      ],
+      [
+        "c61ea846c33f805addba05c7c2f266876799e478fde1a2f1f2ccb1fd9a43cc8e",
+        "35b52bcaba4841e4db68873918d240e67370026c275adbdb02b6eb5d238ba4da"
+      ],
+      [
+        "c97fe3f8c472d5ccf05970782726e3af3b3dbfd7ef5119f363da311b958fe17f",
+        "966d2b834cf938ca8b78ff8543ab00527a2a972fefe875816bf7589d9dba0190"
+      ]
+    ],
+    "manifest_sha256": "a8f72347c4468dd19578d053efc16e6bde237d8fc4a33e9f55bd3ae5898ff3ea",
+    "profile_sha256": "bf3e64fcae1ddbbcd7f5e446525c9d40ccbf071cc99917d1fb5c91cb637c2ccb",
+    "source_revision": "731d3690b4aae9ae7db784da39b7b0410d802076"
+  },
+  "split_manifest_id": "m2-history-v3-lineage-0779f02562b62b6f",
+  "split_manifest_sha256": "f72951dfa94cc6ca551586e9dce958aefa072d208a9929abef575322bef0573a",
+  "training_run_id": "offline-7d164a4209bc9651d6b598e5d5bdba3842a0c4a475c1989a1ba8158cda07186a"
+}
