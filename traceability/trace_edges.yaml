@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: b9d725c76ad191ccd5e04068ba69cf579dff155efc8bc16d8bd3f0d341e1516d
+  sha256: 321153c7457545a5a0616229d0d0bcac6bdf310cc7da8d9e466412e06ff4ff5b
 requirements:
   FR-GOV-001:
     meta:
@@ -3285,13 +3285,13 @@ requirements:
       env: INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
     realization:
       surface: EVALUATOR_ONLY credential/network separation (mechanism OD-AI-03)
       deployable: runtime identity + network configuration
-      ref: TBD_BY_IMPLEMENTATION
+      ref: infra/compose/compose.yaml; infra/compose/stack.sh; infra/compose/service_identities.json; infra/compose/tests/test_oracle_isolation.py
   FR-EVAL-001:
     meta:
       class: R1
@@ -8395,7 +8395,10 @@ edges:
 - {"from": "FR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-EVALZONE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-ORACLE", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "ALLOCATED_TO", "to": "ARCH-SEC-AUTHZ", "applicability": "PLANNED"}
-- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/compose.yaml", "applicability": "RECORDED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/stack.sh", "applicability": "RECORDED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/service_identities.json", "applicability": "RECORDED"}
+- {"from": "FR-SEC-010", "relation": "REALIZED_BY", "to": "repo:infra/compose/tests/test_oracle_isolation.py", "applicability": "RECORDED"}
 - {"from": "FR-SEC-010", "relation": "GOVERNED_BY", "to": "service identity/credential matrix", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-11", "applicability": "PLANNED"}
 - {"from": "FR-SEC-010", "relation": "VERIFIED_BY", "to": "TEST-SEC-ORACLE-NEG", "applicability": "PLANNED"}
