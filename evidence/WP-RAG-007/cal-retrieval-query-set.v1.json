@@ -1,0 +1,192 @@
+{
+  "schema": "retrieval-query-set/v1",
+  "corpus_version_id": "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3",
+  "queries": [
+    {
+      "query_id": "q-cal-en-01",
+      "text": "How does the shear-plane shear stress of titanium compare with brass in the reported machining tests?",
+      "relevant_chunk_ids": [
+        "kc_1d182c409c7b80f1751349cf5a6ab653c8f190a916fc1e2dc46c13f7ccb546e7"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-02",
+      "text": "Why did the 1974 NASA study identify limitations of titanium-carbide tool coatings when machining titanium?",
+      "relevant_chunk_ids": [
+        "kc_65fe970500713abfb51800fff7f921cbe0f8bfd2b84ec615851d7df4df36c63d",
+        "kc_8b2cb07dae60e1508a8a1a0b50392e918afac41660cd15f807d7389cd080dd88",
+        "kc_958874e86b4c7d16b7f9ee3ca0dc3fdd2a47effbccb458bebc2375b25db26af1"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-03",
+      "text": "How do cutting speed, flank clearance angle and flank land width influence the stabilizing force during machining?",
+      "relevant_chunk_ids": [
+        "kc_369c673a5531a283685d372958243783895b9b439da673f9f7b15dbcc2609198",
+        "kc_6a124023103456ffbdb82657306165724f1ad6853d7ff88b527f9903bd862a01"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-04",
+      "text": "How do normal compressive stresses measured in machining tests compare with static compression tests for titanium and brass?",
+      "relevant_chunk_ids": [
+        "kc_6514722ff313dfacc5cb2dc268a3af96fa3ff721f34085a064d3a55899c2c644"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-05",
+      "text": "How do static cutting forces and nose forces behave when machining titanium at 16 rpm across different rake angles?",
+      "relevant_chunk_ids": [
+        "kc_3258479248e72227fd17b441bf97d1601dfd4925c1d1c64dc2f5aaebbd1e8c2f",
+        "kc_87848761249d13bc5e59d49009a00f5f472bc30f859edf4a3a892015b7e6e839"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-06",
+      "text": "How do rake angle and flank land affect dynamic cutting pressure and tool/workpiece contact when machining titanium?",
+      "relevant_chunk_ids": [
+        "kc_235b3350b4c7e53888cb459af5cfa70c1671b7cc4b2527cf4edc0eb67a07a265",
+        "kc_3ff61dfb803bfc87781c84aa2985f20ed6a4d6b8f7bebaea44fd85f06a82e40b",
+        "kc_490b3ee4ced8b50a55aec71c9b5e6f0d6610621a6baaafce89d9a699e15f1c34",
+        "kc_83d714d3b46b0b60e56580a7faa0a36de265f1fd70b3ed47c109ab57f18a7f7e",
+        "kc_d57201c206dd2acb9a88fd92d40a6ce2d64ed047484f51967904887c0b41e7ad"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-07",
+      "text": "How do TiC-coated tool nose forces compare with conventionally ground and lapped tools on titanium versus brass?",
+      "relevant_chunk_ids": [
+        "kc_08bf3e6514bf7ee36709071becee4d7d1b0aad293bfe3e03a6f5207d47d7da06"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-08",
+      "text": "Which coolant delivery method best reduces tool temperature and delays C2 carbide tool breakdown when machining titanium?",
+      "relevant_chunk_ids": [
+        "kc_106ed677e79740a688356914234abd4b7ffad67b736be2d53f79bc6e3a3d4416",
+        "kc_367ec9cdae68320ee2e6b498b3165ae52d14dceb370bc2b4ffb3c7d3cc675ecd"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-09",
+      "text": "What HSS tool geometry angles were specified for the coolant effectiveness comparison tests?",
+      "relevant_chunk_ids": [
+        "kc_b20650cad72de3ece4e12c422a6cab2c360aa7267a688f93b5ae25b19c211713"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-en-10",
+      "text": "Why has titanium usage grown in aerospace airframes compared with earlier aircraft such as the Boeing 707?",
+      "relevant_chunk_ids": [
+        "kc_9c43a34bd5c87ec83cfacce4c217c6de06db976197661c4aceebd5cfc00a7a17",
+        "kc_b8983f39395d0ef58925ec234a965abce737cd2b64e8bb988b16ee1f2eb7cc6a"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-cal-tr-01",
+      "text": "İşleme testlerinde titanyumun kayma düzlemi kayma gerilmesi pirinç ile karşılaştırıldığında oran kaçtır?",
+      "relevant_chunk_ids": [
+        "kc_1d182c409c7b80f1751349cf5a6ab653c8f190a916fc1e2dc46c13f7ccb546e7"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-02",
+      "text": "1974 NASA çalışması titanyum işlerken titanyum-karbür ve oksit takım kaplamalarının neden yetersiz kaldığını belirtmektedir?",
+      "relevant_chunk_ids": [
+        "kc_65fe970500713abfb51800fff7f921cbe0f8bfd2b84ec615851d7df4df36c63d",
+        "kc_8b2cb07dae60e1508a8a1a0b50392e918afac41660cd15f807d7389cd080dd88",
+        "kc_958874e86b4c7d16b7f9ee3ca0dc3fdd2a47effbccb458bebc2375b25db26af1"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-03",
+      "text": "Kesme hızı, yanak boşluk açısı ve yanak şeridi genişliği işleme sırasındaki dengeleyici kuvveti nasıl etkiler?",
+      "relevant_chunk_ids": [
+        "kc_369c673a5531a283685d372958243783895b9b439da673f9f7b15dbcc2609198",
+        "kc_6a124023103456ffbdb82657306165724f1ad6853d7ff88b527f9903bd862a01"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-04",
+      "text": "Titanyum ve pirinç için talaşlı imalat testlerindeki normal basma gerilmeleri statik basma testleriyle nasıl karşılaştırılır?",
+      "relevant_chunk_ids": [
+        "kc_6514722ff313dfacc5cb2dc268a3af96fa3ff721f34085a064d3a55899c2c644"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-05",
+      "text": "16 rpm'de titanyum işlenirken statik kesme kuvvetleri ve burun kuvveti talaş açısına göre nasıl değişir?",
+      "relevant_chunk_ids": [
+        "kc_3258479248e72227fd17b441bf97d1601dfd4925c1d1c64dc2f5aaebbd1e8c2f",
+        "kc_87848761249d13bc5e59d49009a00f5f472bc30f859edf4a3a892015b7e6e839"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-06",
+      "text": "Titanyumda dinamik kesme basıncı ve takım-iş parçası teması talaş açısı ile yanak şeridine göre nasıl değişir?",
+      "relevant_chunk_ids": [
+        "kc_235b3350b4c7e53888cb459af5cfa70c1671b7cc4b2527cf4edc0eb67a07a265",
+        "kc_3ff61dfb803bfc87781c84aa2985f20ed6a4d6b8f7bebaea44fd85f06a82e40b",
+        "kc_490b3ee4ced8b50a55aec71c9b5e6f0d6610621a6baaafce89d9a699e15f1c34",
+        "kc_83d714d3b46b0b60e56580a7faa0a36de265f1fd70b3ed47c109ab57f18a7f7e",
+        "kc_d57201c206dd2acb9a88fd92d40a6ce2d64ed047484f51967904887c0b41e7ad"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-07",
+      "text": "Titanyum ve pirinç işlemede TiC kaplı takım burun kuvvetleri geleneksel taşlanmış ve leplenmiş takımlarla nasıl kıyaslanır?",
+      "relevant_chunk_ids": [
+        "kc_08bf3e6514bf7ee36709071becee4d7d1b0aad293bfe3e03a6f5207d47d7da06"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-08",
+      "text": "Titanyum işlerken takım sıcaklığını düşürmede ve C2 karbür takım kırılmasını geciktirmede hangi soğutma yöntemi en etkilidir?",
+      "relevant_chunk_ids": [
+        "kc_106ed677e79740a688356914234abd4b7ffad67b736be2d53f79bc6e3a3d4416",
+        "kc_367ec9cdae68320ee2e6b498b3165ae52d14dceb370bc2b4ffb3c7d3cc675ecd"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-09",
+      "text": "Soğutma sıvısı karşılaştırma testlerinde kullanılan HSS takım geometrisi açıları nelerdir?",
+      "relevant_chunk_ids": [
+        "kc_b20650cad72de3ece4e12c422a6cab2c360aa7267a688f93b5ae25b19c211713"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-cal-tr-10",
+      "text": "Havacılık gövdelerinde titanyum kullanımının Boeing 707 dönemine kıyasla artmasının temel malzeme nedenleri nelerdir?",
+      "relevant_chunk_ids": [
+        "kc_9c43a34bd5c87ec83cfacce4c217c6de06db976197661c4aceebd5cfc00a7a17",
+        "kc_b8983f39395d0ef58925ec234a965abce737cd2b64e8bb988b16ee1f2eb7cc6a"
+      ],
+      "language": "tr"
+    }
+  ],
+  "query_set_id": "rqs_9180621369543c9afc4d6f12eb0b075d5ba5470ebd349838ebee08a744f45e2d",
+  "sha256": "9180621369543c9afc4d6f12eb0b075d5ba5470ebd349838ebee08a744f45e2d",
+  "authorization": [
+    "CHG-158",
+    "CHG-159"
+  ]
+}

@@ -112,7 +112,11 @@ def token(
         with urllib.request.urlopen(request, timeout=15) as response:
             return response.status, json.loads(response.read())
     except urllib.error.HTTPError as error:
-        return error.code, {}
+        try:
+            body = json.loads(error.read())
+        except json.JSONDecodeError:
+            body = {}
+        return error.code, body if isinstance(body, dict) else {}
 
 
 def verifier(
@@ -162,9 +166,9 @@ def simulator_history() -> tuple[str, str]:
 
 
 def simulator_history_core_lifecycle_reader() -> tuple[str, str]:
-    return required(
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_ID"
-    ), required("CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET")
+    return "cap-simulator-history-core-lifecycle-reader", required(
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+    )
 
 
 def automation_policy_reader() -> tuple[str, str]:
@@ -242,15 +246,11 @@ def test_chg126_core_history_reader_gets_only_its_exact_read_capability() -> Non
     assert principal.scopes == frozenset({SIMULATOR_HISTORY_FACTS_SCOPE})
     principal.require_scope(SIMULATOR_HISTORY_FACTS_SCOPE)
 
-    status, body = token(
+    status, denied_scope = token(
         *simulator_history_core_lifecycle_reader(), "core:lot:dispatch"
     )
-    assert status == 200
-    principal = verifier(
-        allowed_clients=frozenset({"cap-simulator-history-core-lifecycle-reader"})
-    ).verify(body["access_token"])
-    assert SIMULATOR_HISTORY_FACTS_SCOPE not in principal.scopes
-    assert "core:lot:dispatch" not in principal.scopes
+    assert status == 400
+    assert denied_scope.get("error") == "invalid_scope"
 
 
 def test_chg126_core_history_route_requires_the_exact_service_grant() -> None:
@@ -281,9 +281,13 @@ def test_chg126_core_history_route_requires_the_exact_service_grant() -> None:
     assert anonymous.status_code == 401
 
     status, wrong = token(
-        *simulator_history_core_lifecycle_reader(), "core:lot:dispatch"
+        *automation_policy_reader(), "core:dispatch-policy-facts:read"
     )
     assert status == 200
+    wrong_principal = verifier(
+        allowed_clients=frozenset({"cap-automation-policy-reader"})
+    ).verify(wrong["access_token"])
+    assert wrong_principal.scopes == frozenset({"core:dispatch-policy-facts:read"})
     denied = httpx.post(
         route,
         json={},

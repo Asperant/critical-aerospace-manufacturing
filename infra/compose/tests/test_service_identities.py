@@ -207,6 +207,74 @@ def test_service_roles_are_unprivileged_owners_of_only_their_databases() -> None
 
 
 @pytest.mark.integration
+def test_ai_agent_run_roles_are_separate_and_least_privileged() -> None:
+    import psycopg
+
+    with psycopg.connect(_dsn(), connect_timeout=10) as conn:
+        for role in ("cap_ai_migrator", "cap_ai_runtime"):
+            attrs = conn.execute(
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication,"
+                " rolbypassrls, rolinherit FROM pg_roles WHERE rolname = %s",
+                (role,),
+            ).fetchone()
+            assert attrs == (False, False, False, False, False, False), (role, attrs)
+        schema_owner, table_owner = conn.execute(
+            "SELECT n.nspowner::regrole::text, c.relowner::regrole::text"
+            " FROM pg_namespace n JOIN pg_class c ON c.relnamespace = n.oid"
+            " WHERE n.nspname = 'ai_intelligence' AND c.relname = 'agent_runs'"
+        ).fetchone() or (None, None)
+        assert (schema_owner, table_owner) == ("cap_ai_migrator", "cap_ai_migrator")
+        assert conn.execute(
+            "SELECT has_database_privilege('cap_ai_migrator', 'cap', 'CREATE'),"
+            " has_database_privilege('cap_ai_runtime', 'cap', 'CREATE')"
+        ).fetchone() == (True, False)
+        assert conn.execute(
+            "SELECT has_schema_privilege('cap_ai_runtime', 'ai_intelligence', 'USAGE'),"
+            " has_schema_privilege('cap_ai_runtime', 'ai_intelligence', 'CREATE'),"
+            " has_schema_privilege('cap_core_runtime', 'ai_intelligence', 'USAGE')"
+        ).fetchone() == (True, False, False)
+        assert conn.execute(
+            "SELECT has_table_privilege('cap_ai_runtime', 'ai_intelligence.agent_runs', 'SELECT'),"
+            " has_table_privilege('cap_ai_runtime', 'ai_intelligence.agent_runs', 'INSERT'),"
+            " has_table_privilege('cap_ai_runtime', 'ai_intelligence.agent_runs', 'UPDATE'),"
+            " has_table_privilege('cap_ai_runtime', 'ai_intelligence.agent_runs', 'DELETE'),"
+            " has_table_privilege('cap_core_runtime', 'ai_intelligence.agent_runs', 'SELECT')"
+        ).fetchone() == (True, True, True, False, False)
+        assert conn.execute(
+            "SELECT pg_has_role('cap_ai_migrator', 'cap_ai_runtime', 'MEMBER'),"
+            " pg_has_role('cap_ai_runtime', 'cap_ai_migrator', 'MEMBER')"
+        ).fetchone() == (False, False)
+
+
+@pytest.mark.integration
+def test_ai_container_uses_the_dedicated_runtime_database_role() -> None:
+    code = (
+        "import asyncio, os; from urllib.parse import urlparse; "
+        "from cap_agent_run_store.postgres import PostgresAgentRunStore; "
+        "url = os.environ['CAP_AI_DATABASE_URL']; "
+        "assert urlparse(url).username == 'cap_ai_runtime'; "
+        "asyncio.run(PostgresAgentRunStore(url).check())"
+    )
+    subprocess.run(
+        [
+            "docker",
+            "compose",
+            "-f",
+            str(HERE / "compose.yaml"),
+            "exec",
+            "-T",
+            "ai-intelligence",
+            "python",
+            "-c",
+            code,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize("database", ["temporal", "temporal_visibility", "mlflow"])
 def test_nothing_in_a_service_database_is_left_to_the_superuser(database: str) -> None:
     import psycopg

@@ -424,10 +424,13 @@ def build_m2_dataset_from_history_v3(
                     raise HistoryV3Error("M2_SIMULATION_TICK_INVALID")
                 return value
 
-            starts = [row for row in lot_records if kind(row) == "DISPATCH_STARTED"]
+            starts = sorted(
+                (row for row in lot_records if kind(row) == "DISPATCH_STARTED"),
+                key=lambda row: (tick(row), int(row.get("event_index", -1))),
+            )
             completions = [row for row in lot_records if kind(row) == "LOT_COMPLETED"]
             releases = [row for row in lot_records if kind(row) == "LOT_RELEASED"]
-            if len(starts) != 1 or len(releases) != 1 or len(completions) > 1:
+            if not starts or len(releases) != 1 or len(completions) > 1:
                 raise HistoryV3Error("M2_DECISION_OR_OUTCOME_EVENT_AMBIGUOUS")
             decision = starts[0]
             decision_refs = decision["canonical_references"]
@@ -479,6 +482,25 @@ def build_m2_dataset_from_history_v3(
                 f"route:{route_key[0]}@{route_key[1]}",
                 f"operation:{route_position}",
             )
+            release_event = releases[0].get("event")
+            release_attrs = (
+                release_event.get("attributes")
+                if isinstance(release_event, Mapping)
+                else None
+            )
+            raw_due_at = (
+                release_attrs.get("due_at")
+                if isinstance(release_attrs, Mapping)
+                else None
+            )
+            if raw_due_at is not None and (
+                isinstance(raw_due_at, bool)
+                or not isinstance(raw_due_at, int)
+                or raw_due_at < 0
+            ):
+                raise HistoryV3Error("M2_RELEASE_DUE_AT_INVALID")
+            due_date = raw_due_at
+            due_date_known_at = release_tick if due_date is not None else None
             sample_id = f"{run_id}:{lot_id}"
             example = M2Example(
                 sample_id=sample_id,
@@ -495,8 +517,8 @@ def build_m2_dataset_from_history_v3(
                     origin=M2FeatureOrigin.ACTIVE_SCHEDULE,
                     derivation_lineage=feature_lineage,
                 ),
-                due_date=None,
-                due_date_known_at=None,
+                due_date=due_date,
+                due_date_known_at=due_date_known_at,
                 features={
                     "elapsed_since_release": M2Feature(
                         value=float(decision_tick - release_tick),

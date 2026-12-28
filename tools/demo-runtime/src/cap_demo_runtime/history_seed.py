@@ -309,3 +309,170 @@ def ensure_independent_history_cohort_seed_if_enabled(
         return False
     ensure_independent_history_cohort_seed(repository)
     return True
+
+
+TARDINESS_COHORT_SEED_ENV = "CAP_ENABLE_M2_TARDINESS_COHORT_SEED"
+
+
+@dataclass(frozen=True, slots=True)
+class M2TardinessCohortSpec:
+    """Immutable Core identity closure for a multi-lot M2 tardiness cohort."""
+
+    cohort_index: int
+    family_id: str
+    equipment_id: str
+    route_id: str
+    visit_ids: tuple[str, ...]
+    order_id: str
+    lot_ids: tuple[str, ...]
+    component_ids_by_lot: tuple[tuple[str, tuple[str, ...]], ...]
+    operation_class_id: str = "ROUGH-MACHINING"
+
+    @property
+    def slug(self) -> str:
+        return f"tardiness-cohort-{self.cohort_index:02d}"
+
+
+def default_m2_tardiness_cohorts(
+    count: int = 10, *, lots_per_order: int = 3
+) -> tuple[M2TardinessCohortSpec, ...]:
+    """Return disjoint multi-lot Core cohort definitions for M2 tardiness runs."""
+    if count < 5:
+        raise ValueError("at least 5 independent tardiness cohorts are required")
+    if lots_per_order < 3:
+        raise ValueError("each tardiness cohort requires at least 3 canonical lots")
+    specs: list[M2TardinessCohortSpec] = []
+    for idx in range(1, count + 1):
+        prefix = f"SIM-TARDINESS-COHORT-{idx:02d}"
+        lot_ids = tuple(
+            f"{prefix}-LOT-{lot_i:02d}" for lot_i in range(1, lots_per_order + 1)
+        )
+        comp_map = tuple((lot_id, (f"{lot_id}-COMP-01",)) for lot_id in lot_ids)
+        specs.append(
+            M2TardinessCohortSpec(
+                cohort_index=idx,
+                family_id=f"{prefix}-FAMILY",
+                equipment_id=f"{prefix}-CNC",
+                route_id=f"{prefix}-ROUTE",
+                visit_ids=(f"{prefix}-VISIT-01", f"{prefix}-VISIT-02"),
+                order_id=f"{prefix}-ORDER",
+                lot_ids=lot_ids,
+                component_ids_by_lot=comp_map,
+            )
+        )
+    return tuple(specs)
+
+
+DEFAULT_M2_TARDINESS_COHORTS = default_m2_tardiness_cohorts()
+
+
+def m2_tardiness_cohort_seed_enabled(value: str | None = None) -> bool:
+    """Enable multi-lot M2 tardiness Core seeding only on explicit opt-in."""
+    selected = (
+        os.environ.get(TARDINESS_COHORT_SEED_ENV, "0") if value is None else value
+    )
+    if selected not in {"0", "1"}:
+        raise ValueError(f"{TARDINESS_COHORT_SEED_ENV} must be exactly 0 or 1")
+    return selected == "1"
+
+
+def m2_tardiness_cohort_entities(
+    specs: Sequence[M2TardinessCohortSpec] = DEFAULT_M2_TARDINESS_COHORTS,
+) -> tuple[Entity, ...]:
+    """Build immutable disjoint multi-lot Core entities for M2 tardiness cohorts."""
+    seen_ids: set[str] = set()
+    entities: list[Entity] = []
+    for spec in specs:
+        for identity in (
+            spec.family_id,
+            spec.equipment_id,
+            spec.route_id,
+            spec.order_id,
+            *spec.visit_ids,
+            *spec.lot_ids,
+        ):
+            if identity in seen_ids:
+                raise HistoryIdentityConflict(
+                    f"duplicate tardiness cohort identity {identity}"
+                )
+            seen_ids.add(identity)
+        visits = tuple(
+            RouteVisit(
+                id=visit_id,
+                revision=f"visit-tardiness-{spec.cohort_index:02d}-r1",
+                route_id=spec.route_id,
+                operation_class_id=spec.operation_class_id,
+                equipment_id=spec.equipment_id,
+            )
+            for visit_id in spec.visit_ids
+        )
+        entities.extend(
+            (
+                ProductFamily(
+                    id=spec.family_id,
+                    revision=f"family-tardiness-{spec.cohort_index:02d}-r1",
+                ),
+                Equipment(
+                    id=spec.equipment_id,
+                    revision=f"equipment-tardiness-{spec.cohort_index:02d}-r1",
+                ),
+                ManufacturingRoute(
+                    id=spec.route_id,
+                    revision=f"route-tardiness-{spec.cohort_index:02d}-r1",
+                    visits=visits,
+                ),
+                ProductionOrderWithFamily(
+                    id=spec.order_id,
+                    revision=f"order-tardiness-{spec.cohort_index:02d}-r1",
+                    route_id=spec.route_id,
+                    product_family_id=spec.family_id,
+                ),
+            )
+        )
+        for lot_id, comp_ids in spec.component_ids_by_lot:
+            entities.append(
+                Lot(
+                    id=lot_id,
+                    revision=f"lot-tardiness-{spec.cohort_index:02d}-r1",
+                    order_id=spec.order_id,
+                )
+            )
+            for comp_id in comp_ids:
+                if comp_id in seen_ids:
+                    raise HistoryIdentityConflict(f"duplicate component_id {comp_id}")
+                seen_ids.add(comp_id)
+                entities.append(
+                    SerializedComponent(
+                        id=comp_id,
+                        revision=f"component-tardiness-{spec.cohort_index:02d}-r1",
+                        lot_id=lot_id,
+                    )
+                )
+    return tuple(entities)
+
+
+def ensure_m2_tardiness_cohort_seed(
+    repository: CoreIdentityRepository,
+    *,
+    specs: Sequence[M2TardinessCohortSpec] = DEFAULT_M2_TARDINESS_COHORTS,
+) -> tuple[M2TardinessCohortSpec, ...]:
+    """Insert all multi-lot M2 tardiness cohort closures idempotently through Core."""
+    for expected in m2_tardiness_cohort_entities(specs):
+        current = repository.get(type(expected), expected.id)
+        if current is None:
+            repository.insert(expected)
+        elif current != expected:
+            raise HistoryIdentityConflict(
+                f"tardiness cohort Core identity conflicts: {type(expected).__name__} {expected.id}"
+            )
+    return tuple(specs)
+
+
+def ensure_m2_tardiness_cohort_seed_if_enabled(
+    repository: CoreIdentityRepository, value: str | None = None
+) -> bool:
+    """Seed multi-lot M2 tardiness Core identities only on explicit opt-in."""
+    if not m2_tardiness_cohort_seed_enabled(value):
+        return False
+    ensure_m2_tardiness_cohort_seed(repository)
+    return True

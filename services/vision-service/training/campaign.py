@@ -13,8 +13,9 @@ its MLflow run id (the run itself ends FAILED with its cause) and the campaign
 continues. A run already COMPLETED in the ledger is skipped, so the runner can be
 restarted. FINAL_TEST is never read: the prepared directories have none.
 
-Rows with ``trainer: torch`` run ``torch_train.py`` and rows with ``trainer:
-classical`` run ``classical.py``; other rows are Ultralytics. Rows without an
+Rows with ``trainer: torch`` run ``torch_train.py``, ``trainer: anomaly`` runs
+``anomaly_train.py`` and ``trainer: classical`` runs ``classical.py``; other rows
+are Ultralytics. Rows without an
 implemented trainer are recorded as ``TRAINER_NOT_IMPLEMENTED``.
 """
 
@@ -47,6 +48,11 @@ TASKS: dict[str, dict[str, str]] = {
         "train": "ksdd2-segment",
         "prep": "ksdd2-segment",
         "eval": "segment",
+    },
+    "T4-ksdd2-anom": {
+        "train": "ksdd2-anomaly",
+        "prep": "ksdd2-segment",
+        "eval": "anomaly",
     },
     "T5-sv-det": {"train": "sv-detect", "prep": "sv-detect", "eval": "evaluate"},
 }
@@ -96,7 +102,7 @@ def expand(
                                 or (
                                     res != "native"
                                     and (
-                                        row.get("trainer") == "torch"
+                                        row.get("trainer") in {"torch", "anomaly"}
                                         or _supported(model)
                                     )
                                 )
@@ -136,6 +142,35 @@ def _step(cmd: list[str], log: Path, env: dict[str, str]) -> int:
         ).returncode
 
 
+def _set_aside(work: Path, run: dict[str, Any], last: str | None) -> None:
+    """Move a previous attempt's run directory away so the run restarts from scratch.
+
+    No ledger entry means the attempt was interrupted (its processes were killed);
+    the move is recorded, nothing is deleted.
+    """
+    name = f"{run['row']}-{run['model']}-{run['res']}-s{run['seed']}"
+    old = work / "runs" / name
+    if not old.exists():
+        return
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    target = work / "runs" / "_interrupted" / f"{name}-{stamp}"
+    n = 1
+    while target.exists():
+        target = target.with_name(f"{name}-{stamp}-{n}")
+        n += 1
+    target.parent.mkdir(parents=True, exist_ok=True)
+    old.rename(target)
+    _append(
+        work,
+        {
+            **run,
+            "status": "INTERRUPTED" if last is None else "SET_ASIDE",
+            "previous_status": last,
+            "moved_to": str(target.relative_to(work)),
+        },
+    )
+
+
 def execute_own(run: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
     """torch_train.py / classical.py: one tracked run that trains, exports, checks and evaluates."""
     work: Path = args.work
@@ -151,7 +186,11 @@ def execute_own(run: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]
     }
     t0 = time.time()
     prepared = work.parent / "v2" / spec["prep"]
-    script = "torch_train.py" if run["trainer"] == "torch" else "classical.py"
+    script = {
+        "torch": "torch_train.py",
+        "anomaly": "anomaly_train.py",
+        "classical": "classical.py",
+    }[run["trainer"]]
     cmd = [
         sys.executable,
         str(HERE / script),
@@ -168,7 +207,7 @@ def execute_own(run: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]
         "--row",
         run["row"],
     ]
-    if run["trainer"] == "torch":
+    if run["trainer"] in {"torch", "anomaly"}:
         cmd += ["--res", str(run["res"]), "--cpp", str(args.cpp)]
     rc = _step(cmd, log, dict(os.environ))
     seconds = round(time.time() - t0)
@@ -321,6 +360,7 @@ def main() -> None:
             if run["key"] not in done:
                 _append(work, {**run, "status": "TRAINER_NOT_IMPLEMENTED"})
             continue
+        _set_aside(work, run, done.get(run["key"], {}).get("status"))
         try:
             result = execute(run, args)
         except Exception as exc:  # noqa: BLE001 - every failure is a recorded result
