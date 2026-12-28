@@ -29,6 +29,7 @@ from .actor import (
 from .approval_center import ApprovalCenterService, ApprovalDecision, ApprovalQuery
 from .bounded_auth import MARKER_HEADER, BoundedTestAuth
 from .config import COOKIE_NAME, LOGIN_COOKIE_NAME, CookieSettings
+from .diagnostics import DiagnosticsService
 from .errors import BadRequest, BffError, Unavailable
 from .facility_state import FacilityStateQuery, FacilityStateService
 from .incident_timeline import IncidentTimelineQuery, IncidentTimelineService
@@ -134,6 +135,7 @@ def create_app(
     incident_timeline: IncidentTimelineService | None = None,
     health_environment_id: str | None = None,
     test_auth: BoundedTestAuth | None = None,
+    diagnostics: DiagnosticsService | None = None,
 ) -> FastAPI:
     if not post_login_redirect.startswith("/") or post_login_redirect.startswith("//"):
         raise ValueError("post_login_redirect must be a same-origin absolute path")
@@ -202,6 +204,7 @@ def create_app(
                 facility_state=facility_state is not None,
                 approval_center=approval_center is not None,
                 incident_timeline=incident_timeline is not None,
+                diagnostics=diagnostics is not None,
                 correlation_id=correlation_id_of(request),
                 test_auth=test_auth,
             ),
@@ -241,6 +244,8 @@ def create_app(
     if approval_center is not None:
         _add_approval_center_routes(app, approval_center, clock)
     _add_incident_timeline_route(app, manager, incident_timeline, clock)
+    if diagnostics is not None:
+        _add_diagnostics_route(app, diagnostics)
     return app
 
 
@@ -390,6 +395,13 @@ def _add_approval_center_routes(
         )
         body = approvals.decide(decision)
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+
+def _add_diagnostics_route(app: FastAPI, diagnostics: DiagnosticsService) -> None:
+    @app.get("/v1/diagnostics", operation_id="getDiagnostics")
+    def get_diagnostics(auth: Session) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
+        del auth  # any authenticated session may inspect diagnostics
+        return JSONResponse(diagnostics.view(), headers={"Cache-Control": "no-store"})
 
 
 def _add_overview_route(

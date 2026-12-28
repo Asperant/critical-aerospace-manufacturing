@@ -8,6 +8,7 @@ import { DemoLabPage } from "./routes/DemoLabPage";
 import { SystemViewPage } from "./routes/SystemViewPage";
 import { ApprovalsPage } from "./routes/ApprovalsPage";
 import { InvestigationPage } from "./investigation/InvestigationPage";
+import { DiagnosticsPage } from "./routes/DiagnosticsPage";
 
 export function App() {
   return (
@@ -20,6 +21,7 @@ export function App() {
         <Route path="demo-lab" element={<DemoLabPage />} />
         <Route path="system" element={<SystemViewPage />} />
         <Route path="investigation" element={<InvestigationPage />} />
+        <Route path="diagnostics" element={<DiagnosticsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
