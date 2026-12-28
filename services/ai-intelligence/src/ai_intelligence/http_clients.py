@@ -31,6 +31,7 @@ from .world_context_v1 import (
 )
 
 CORE_ORDER_QUERY_SCOPE = "core:order-query:read"
+CORE_ORDER_QUERY_HTTP_CONTEXT = "bff.core-order-query-context.v1"
 CORE_RCA_OPERATIONAL_CONTEXT_SCOPE = "core.rca-operational-context.read"
 CORE_AUDIENCE = "manufacturing-core"
 CORE_CLIENT_ID = "cap-ai-core-reader"
@@ -283,12 +284,14 @@ class CoreOrderQueryHttpClient:
         *,
         base_url: str,
         credentials: ScopedTokenIssuer,
+        trace_headers: Callable[[], Mapping[str, str]] | None = None,
         http_client: httpx.AsyncClient | None = None,
     ) -> None:
         if not base_url.startswith("http://") and not base_url.startswith("https://"):
             raise ValueError("Core base_url must be an absolute HTTP URL")
         self._base_url = base_url.rstrip("/")
         self._credentials = credentials
+        self._trace_headers = trace_headers
         self._client = http_client or httpx.AsyncClient(timeout=3.0)
         self._owns_client = http_client is None
         self._schema = _validator()
@@ -313,14 +316,25 @@ class CoreOrderQueryHttpClient:
             f"{self._base_url}/internal/v1/worlds/{quote(context.world_id, safe='')}"
             f"/orders/{quote(request.order_id, safe='')}"
         )
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "X-Correlation-ID": actor.correlation_id,
+            "X-Cap-Context-Version": CORE_ORDER_QUERY_HTTP_CONTEXT,
+            "X-Source-Timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "Cache-Control": "no-store",
+        }
+        if self._trace_headers is not None:
+            headers.update(
+                {
+                    key: value
+                    for key, value in self._trace_headers().items()
+                    if isinstance(value, str) and value.strip()
+                }
+            )
         try:
             response = await self._client.get(
                 url,
-                headers={
-                    "Authorization": f"Bearer {token}",
-                    "X-Correlation-ID": actor.correlation_id,
-                    "Cache-Control": "no-store",
-                },
+                headers=headers,
             )
         except httpx.TimeoutException as exc:
             raise CoreOrderQueryTransportError("CORE_ORDER_QUERY_TIMEOUT") from exc

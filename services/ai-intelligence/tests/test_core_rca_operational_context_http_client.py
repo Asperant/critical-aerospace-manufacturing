@@ -307,6 +307,8 @@ def test_end_to_end_rca_composition_handler_to_core_contract_positive_and_negati
     grant_broker = RequestScopedRunGrantBroker()
 
     class _ComposedCaller:
+        budget = type("Budget", (), {"max_wall_time_seconds": 30.0})()
+
         async def execute(
             self, request: AgentRunRequest, *, retrieval_query: str
         ) -> AgentRunResult:

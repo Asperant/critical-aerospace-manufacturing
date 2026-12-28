@@ -2,14 +2,20 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import sys
 from pathlib import Path
 
 import h5py
-import m1_milling_dataset as milling_dataset
 import numpy as np
 import pytest
 from ai_intelligence.predictive.dataset import M1TargetKind, Partition
-from m1_milling_dataset import (
+
+_SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+import m1_milling_dataset as milling_dataset  # noqa: E402
+from m1_milling_dataset import (  # noqa: E402
     SOURCE_ARCHIVE_SHA256,
     MillingDatasetError,
     build_stiehl_m1_dataset,

@@ -193,6 +193,9 @@ class RetrievalProfile:
     top_k: int = 5
     candidate_k: int = 20
     fusion: str = "RRF"
+    dense_weight: float | None = None
+    sparse_weight: float | None = None
+    rrf_k: int = 60
     profile_schema: str = "retrieval-profile/v1"
 
     def __post_init__(self) -> None:
@@ -211,8 +214,35 @@ class RetrievalProfile:
             raise RetrievalError("dense_dimensions must be positive")
         if self.top_k <= 0 or self.candidate_k < self.top_k:
             raise RetrievalError("candidate_k must be >= top_k > 0")
-        if self.fusion != "RRF":
-            raise RetrievalError("only Qdrant-native RRF fusion is supported")
+        if self.fusion == "RRF":
+            if self.dense_weight is not None or self.sparse_weight is not None:
+                raise RetrievalError(
+                    "dense_weight and sparse_weight are only valid for WEIGHTED_RRF"
+                )
+        elif self.fusion == "WEIGHTED_RRF":
+            if self.dense_weight is None or self.sparse_weight is None:
+                raise RetrievalError(
+                    "WEIGHTED_RRF requires explicit dense_weight and sparse_weight"
+                )
+            if (
+                not math.isfinite(self.dense_weight)
+                or not math.isfinite(self.sparse_weight)
+                or self.dense_weight <= 0.0
+                or self.sparse_weight < 0.0
+                or not math.isclose(
+                    self.dense_weight + self.sparse_weight,
+                    1.0,
+                    rel_tol=1e-6,
+                    abs_tol=1e-6,
+                )
+            ):
+                raise RetrievalError(
+                    "WEIGHTED_RRF requires finite weights summing to 1.0 with dense_weight > 0"
+                )
+            if self.rrf_k <= 0:
+                raise RetrievalError("rrf_k must be positive")
+        else:
+            raise RetrievalError("only RRF and WEIGHTED_RRF fusion are supported")
         if self.collection_name != self.collection_for(
             self.corpus_version_id,
             self.sparse_vocabulary_id,
@@ -253,7 +283,7 @@ class RetrievalProfile:
         return f"rp_{hashlib.sha256(canonical).hexdigest()}"
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "schema": self.profile_schema,
             "corpus_version_id": self.corpus_version_id,
             "collection_name": self.collection_name,
@@ -266,6 +296,11 @@ class RetrievalProfile:
             "candidate_k": self.candidate_k,
             "fusion": self.fusion,
         }
+        if self.fusion == "WEIGHTED_RRF":
+            payload["dense_weight"] = self.dense_weight
+            payload["sparse_weight"] = self.sparse_weight
+            payload["rrf_k"] = self.rrf_k
+        return payload
 
     def to_artifact_dict(self) -> dict[str, Any]:
         """Serialize the immutable RetrievalProfile with its canonical profile_id."""
@@ -312,6 +347,20 @@ class RetrievalProfile:
             val = payload.get(int_field)
             if isinstance(val, bool) or not isinstance(val, int):
                 raise RetrievalError(f"{int_field} must be an integer")
+        dense_weight = payload.get("dense_weight")
+        sparse_weight = payload.get("sparse_weight")
+        rrf_k = payload.get("rrf_k", 60)
+        if dense_weight is not None and (
+            isinstance(dense_weight, bool) or not isinstance(dense_weight, int | float)
+        ):
+            raise RetrievalError("dense_weight must be a number")
+        if sparse_weight is not None and (
+            isinstance(sparse_weight, bool)
+            or not isinstance(sparse_weight, int | float)
+        ):
+            raise RetrievalError("sparse_weight must be a number")
+        if isinstance(rrf_k, bool) or not isinstance(rrf_k, int):
+            raise RetrievalError("rrf_k must be an integer")
         profile = cls(
             corpus_version_id=str(payload["corpus_version_id"]),
             collection_name=str(payload["collection_name"]),
@@ -323,6 +372,9 @@ class RetrievalProfile:
             top_k=int(payload["top_k"]),
             candidate_k=int(payload["candidate_k"]),
             fusion=str(payload["fusion"]),
+            dense_weight=None if dense_weight is None else float(dense_weight),
+            sparse_weight=None if sparse_weight is None else float(sparse_weight),
+            rrf_k=int(rrf_k),
             profile_schema=str(payload["schema"]),
         )
         expected_id = payload.get("profile_id")
@@ -593,6 +645,7 @@ class QdrantRetriever:
             self._validate_encoder(profile, encoder)
         self.ensure_collection(profile)
         query_filter = self._query_filter(profile.corpus_version_id, filters)
+        started = time.perf_counter()
         sparse = vocabulary.encode(query)
         dense: Sequence[float] | None = None
         if profile.mode is not RetrievalMode.SPARSE:
@@ -603,7 +656,6 @@ class QdrantRetriever:
             dense = dense_vectors[0]
             self._validate_dense(dense, profile.dense_dimensions)
 
-        started = time.perf_counter()
         if profile.mode is RetrievalMode.SPARSE:
             if sparse is None:
                 points = []
@@ -625,6 +677,76 @@ class QdrantRetriever:
                 limit=profile.top_k,
                 with_payload=True,
             ).points
+        elif profile.fusion == "WEIGHTED_RRF":
+            assert profile.dense_weight is not None
+            assert profile.sparse_weight is not None
+            requests: list[models.QueryRequest] = [
+                models.QueryRequest(
+                    query=list(dense or ()),
+                    using=self._DENSE_VECTOR,
+                    filter=query_filter,
+                    limit=profile.candidate_k,
+                    with_payload=True,
+                )
+            ]
+            if sparse is not None:
+                requests.append(
+                    models.QueryRequest(
+                        query=sparse,
+                        using=self._SPARSE_VECTOR,
+                        filter=query_filter,
+                        limit=profile.candidate_k,
+                        with_payload=True,
+                    )
+                )
+            responses = self._client.query_batch_points(
+                collection_name=profile.collection_name,
+                requests=requests,
+            )
+            dense_points = responses[0].points
+            sparse_points = responses[1].points if len(responses) > 1 else []
+            fused_scores: dict[str, float] = {}
+            payloads_by_id: dict[str, dict[str, Any]] = {}
+            for rank, pt in enumerate(dense_points, start=1):
+                pid = str(pt.id)
+                fused_scores[pid] = fused_scores.get(pid, 0.0) + (
+                    profile.dense_weight / (profile.rrf_k + rank)
+                )
+                payloads_by_id[pid] = dict(pt.payload or {})
+            for rank, pt in enumerate(sparse_points, start=1):
+                pid = str(pt.id)
+                fused_scores[pid] = fused_scores.get(pid, 0.0) + (
+                    profile.sparse_weight / (profile.rrf_k + rank)
+                )
+                if pid not in payloads_by_id:
+                    payloads_by_id[pid] = dict(pt.payload or {})
+            ranked_ids = sorted(
+                fused_scores,
+                key=lambda pid: (-fused_scores[pid], pid),
+            )[: profile.top_k]
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            hits = tuple(
+                SearchHit(
+                    point_id=pid,
+                    score=float(fused_scores[pid]),
+                    payload=payloads_by_id[pid],
+                )
+                for pid in ranked_ids
+            )
+            if any(
+                hit.payload.get("corpus_version_id") != profile.corpus_version_id
+                for hit in hits
+            ):
+                raise RetrievalError(
+                    "Qdrant returned a point outside the bound CorpusVersion"
+                )
+            return RetrievalResult(
+                profile_id=profile.profile_id,
+                corpus_version_id=profile.corpus_version_id,
+                mode=profile.mode,
+                elapsed_ms=elapsed_ms,
+                hits=hits,
+            )
         else:
             prefetch: list[models.Prefetch] = [
                 models.Prefetch(

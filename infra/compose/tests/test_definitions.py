@@ -9,7 +9,9 @@ service, a bounded memory budget, and credentials only from the environment.
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -310,6 +312,65 @@ def test_rag_registry_has_distinct_restricted_migration_and_runtime_roles() -> N
         assert "CAP_RAG_" not in json.dumps(service.get("environment", {})), name
 
 
+def test_ai_agent_runs_use_distinct_migration_and_runtime_roles() -> None:
+    script = (HERE / "stack.sh").read_text("utf-8")
+    sql = COMPOSE["configs"]["postgres-identities-sql"]["content"]
+    migration = SERVICES["ai-agent-run-migrate"]
+    ai = SERVICES["ai-intelligence"]
+    assert migration["command"] == [
+        "/bin/sh",
+        "-c",
+        "cap-agent-run-migrate && touch /tmp/cap-ai-agent-run-migrate.done",
+    ]
+    assert migration["restart"] == "no"
+    assert migration["user"] == "10001:10001"
+    assert migration["depends_on"]["postgres-identities"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert migration["depends_on"]["demo-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    assert ai["depends_on"]["ai-agent-run-migrate"]["condition"] == (
+        "service_completed_successfully"
+    )
+    migration_env = script[
+        script.index("CAP_AI_MIGRATION_DATABASE_URL=") : script.index(
+            '> "${STATE_DIR}/ai-agent-run-migrate.env"'
+        )
+    ]
+    ai_env = script[
+        script.index("CAP_AI_DATABASE_URL=") : script.index(
+            '> "${STATE_DIR}/ai-intelligence.env"'
+        )
+    ]
+    assert "cap_ai_migrator" in migration_env
+    assert "CAP_AI_MIGRATION_PASSWORD" in migration_env
+    assert "cap_ai_runtime" in ai_env
+    assert "CAP_AI_RUNTIME_PASSWORD" in ai_env
+    assert "cap_core_runtime" not in ai_env
+    assert "CAP_AI_MIGRATION_PASSWORD" not in ai_env
+    assert "cap_ai_migrator" in sql and "cap_ai_runtime" in sql
+    assert "ALTER ROLE cap_ai_runtime NOINHERIT;" in sql
+    assert "ALTER ROLE cap_ai_migrator NOINHERIT;" in sql
+    assert "GRANT CREATE ON DATABASE cap TO cap_ai_migrator;" in sql
+    assert "ALTER SCHEMA ai_intelligence OWNER TO cap_ai_migrator" in sql
+    assert "ALTER TABLE ai_intelligence.agent_runs OWNER TO cap_ai_migrator" in sql
+    assert (
+        "REVOKE ALL ON TABLE ai_intelligence.agent_runs FROM cap_core_runtime, PUBLIC"
+        in sql
+    )
+    migration_sql = (
+        HERE.parent.parent
+        / "packages/agent-run-store/src/cap_agent_run_store/migrations/0001_agent_runs.sql"
+    ).read_text("utf-8")
+    assert "GRANT USAGE ON SCHEMA ai_intelligence TO cap_ai_runtime;" in migration_sql
+    assert (
+        "GRANT SELECT, INSERT, UPDATE ON TABLE ai_intelligence.agent_runs TO cap_ai_runtime;"
+        in migration_sql
+    )
+    assert "GRANT ALL" not in migration_sql
+
+
 def test_synthetic_history_identity_seed_is_opt_in() -> None:
     environment = SERVICES["demo-seed"].get("environment", {})
     assert (
@@ -325,6 +386,80 @@ def test_temporal_namespace_health_checks_registered_state_over_http() -> None:
     assert '"state":"NAMESPACE_STATE_REGISTERED"' in probe[1]
     assert "temporal operator namespace describe" not in probe[1]
     assert SERVICES["temporal-namespace"]["healthcheck"]["timeout"] == "10s"
+
+
+def test_temporal_namespace_registration_retries_are_bounded() -> None:
+    command = " ".join(SERVICES["temporal-namespace"]["command"])
+    assert '"$$attempt" -lt 30' in command
+    assert "temporal operator namespace describe" in command
+    assert "temporal operator namespace create" in command
+    assert "temporal operator namespace update" in command
+    assert "sleep 2" in command
+    assert "failed after 30 attempts" in command
+
+
+def _run_temporal_namespace_command(
+    tmp_path: Path, mode: str
+) -> subprocess.CompletedProcess[str]:
+    command = " ".join(SERVICES["temporal-namespace"]["command"]).replace("$$", "$")
+    temporal = tmp_path / "temporal"
+    temporal.write_text(
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$3" >> "$TEMPORAL_CALLS"\n'
+        'case "$3" in\n'
+        "  describe)\n"
+        "    count=$(grep -c '^describe$' \"$TEMPORAL_CALLS\" || true)\n"
+        '    [ "$TEMPORAL_MODE" = exhaust ] && exit 1\n'
+        '    [ "$count" -ge 3 ] ;;\n'
+        "  create) exit 0 ;;\n"
+        "  update)\n"
+        "    count=$(grep -c '^update$' \"$TEMPORAL_CALLS\" || true)\n"
+        '    [ "$count" -ge 2 ] ;;\n'
+        "  *) exit 2 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    temporal.chmod(0o755)
+    sleeper = tmp_path / "sleep"
+    sleeper.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    sleeper.chmod(0o755)
+    calls = tmp_path / "calls.log"
+    environment = {
+        **os.environ,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "TEMPORAL_CALLS": str(calls),
+        "TEMPORAL_MODE": mode,
+        "CAP_TEMPORAL_NAMESPACE": "cap",
+    }
+    return subprocess.run(
+        ["/bin/sh", "-c", command],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+
+
+def test_temporal_namespace_registration_retries_transient_errors(
+    tmp_path: Path,
+) -> None:
+    result = _run_temporal_namespace_command(tmp_path, "retry")
+    calls = (tmp_path / "calls.log").read_text("utf-8").splitlines()
+    assert result.returncode == 0, result.stderr
+    assert calls.count("describe") == 4
+    assert calls.count("create") == 2
+    assert calls.count("update") == 2
+
+
+def test_temporal_namespace_registration_fails_closed_at_retry_bound(
+    tmp_path: Path,
+) -> None:
+    result = _run_temporal_namespace_command(tmp_path, "exhaust")
+    calls = (tmp_path / "calls.log").read_text("utf-8").splitlines()
+    assert result.returncode == 1
+    assert calls.count("describe") == 30
+    assert calls.count("create") == 30
+    assert "failed after 30 attempts" in result.stderr
 
 
 # --------------------------------------------- mfgctl registry (DEP-003) ---
@@ -432,6 +567,7 @@ STARTUP_LAYERS = {
     "nats": 2,
     "demo-migrate": 3,
     "vision-migrate": 3,
+    "ai-agent-run-migrate": 3,
     "automation-history-api": 4,
     "automation-history-worker": 4,
     "demo-seed": 3,
