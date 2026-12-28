@@ -119,7 +119,8 @@ ensure_images() {
 }
 
 wait_for() {
-  local name="$1" url="$2" tries=90
+  # The Collector took about 2 minutes to answer under I/O load on the shared host.
+  local name="$1" url="$2" tries=300
   until curl -fsS -o /dev/null "${url}" 2>/dev/null; do
     tries=$((tries - 1))
     if [[ $tries -le 0 ]]; then
