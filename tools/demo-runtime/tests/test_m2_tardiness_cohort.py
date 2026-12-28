@@ -378,9 +378,7 @@ def test_cli_rejects_one_lot_orders_without_writing_output(
 ) -> None:
     specs = DEFAULT_M2_TARDINESS_COHORTS[:5]
     source = _m2_cohort_source(specs, lots=1)
-    monkeypatch.setattr(
-        m2_cohort_export, "DEFAULT_M2_TARDINESS_COHORTS", specs
-    )
+    monkeypatch.setattr(m2_cohort_export, "DEFAULT_M2_TARDINESS_COHORTS", specs)
     monkeypatch.setattr(
         m2_cohort_export, "CoreIdentitySnapshotHttpSource", lambda **_: source
     )
