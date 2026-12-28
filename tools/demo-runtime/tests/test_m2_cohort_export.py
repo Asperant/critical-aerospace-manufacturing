@@ -14,6 +14,7 @@ from cap_demo_runtime.history_seed import (
     DEFAULT_INDEPENDENT_HISTORY_COHORTS,
     INDEPENDENT_HISTORY_COHORT_SEED_ENV,
     HistoryIdentityConflict,
+    IndependentHistoryCohortSpec,
     ensure_independent_history_cohort_seed,
     ensure_independent_history_cohort_seed_if_enabled,
     independent_history_cohort_seed_enabled,
@@ -149,12 +150,14 @@ def test_verify_disjoint_cohort_exports_rejects_overlapping_lots_or_components()
     pairs = [(item.spec, dict(item.bundle)) for item in report.cohorts]
     # Forge overlapping lot ID in final cohort bundle
     last_spec, last_bundle = pairs[-1]
+    first_spec = pairs[0][0]
+    assert isinstance(first_spec, IndependentHistoryCohortSpec)
     bad_records = []
     for rec in last_bundle["records"]:
         rec_copy = dict(rec)
         refs = dict(rec_copy["canonical_references"])
         if refs.get("lot") is not None:
-            refs["lot"] = {"id": pairs[0][0].lot_id, "revision": "lot-r1"}
+            refs["lot"] = {"id": first_spec.lot_id, "revision": "lot-r1"}
         rec_copy["canonical_references"] = refs
         bad_records.append(rec_copy)
     last_bundle["records"] = bad_records
