@@ -71,7 +71,7 @@ def _invocation(payload: object) -> AIInvocation:
         raise BadRequest("AI invocation does not match the contract")
     if not 16 <= len(payload["idempotency_key"]) <= 128:
         raise BadRequest("AI invocation does not match the contract")
-    if payload["task_type"] != "SIGNAL_TRIAGE":
+    if payload["task_type"] not in {"SIGNAL_TRIAGE", "ROOT_CAUSE_ASSESSMENT"}:
         raise BadRequest("AI task is not available through this boundary")
     context = payload["input_context"]
     if not isinstance(context, dict):
@@ -145,8 +145,11 @@ class AIApplicationHTTPClient:
         traceparent = carrier.get("traceparent")
         if not traceparent:
             raise Unavailable("BFF trace context is unavailable")
+        is_rca_v2 = invocation.task_type == "ROOT_CAUSE_ASSESSMENT"
         body = {
-            "schema_version": "ai.application-invocation.v1",
+            "schema_version": (
+                "ai.rca-invocation.v2" if is_rca_v2 else "ai.application-invocation.v1"
+            ),
             "agent_run_id": str(uuid4()),
             "world_id": self._world_id,
             "run_id": invocation.run_id,
@@ -156,9 +159,13 @@ class AIApplicationHTTPClient:
             "task_type": invocation.task_type,
             "input_context": dict(invocation.input_context),
         }
+        target_path = "/v2/agent-runs" if is_rca_v2 else "/v1/agent-runs"
+        post_kwargs: dict[str, Any] = {}
+        if is_rca_v2:
+            post_kwargs["timeout"] = 180.0
         try:
             response = self._http.post(
-                f"{self._base_url}/v1/agent-runs",
+                f"{self._base_url}{target_path}",
                 json=body,
                 headers={
                     "Authorization": f"Bearer {token}",
@@ -168,6 +175,7 @@ class AIApplicationHTTPClient:
                     "Accept": "application/json",
                     "Cache-Control": "no-store",
                 },
+                **post_kwargs,
             )
         except httpx.HTTPError as error:
             raise Unavailable("AI application is unavailable") from error
