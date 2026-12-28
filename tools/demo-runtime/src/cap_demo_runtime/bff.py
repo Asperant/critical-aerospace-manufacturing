@@ -552,6 +552,10 @@ def create_app():
             os.environ.get("OPERATIONS_BFF_OIDC_BROWSER_ISSUERS", "").split()
         ),
     )
+    ai_url = os.environ.get("OPERATIONS_BFF_AI_URL", "").strip() or None
+    ai_world_id = os.environ.get("OPERATIONS_BFF_AI_WORLD_ID", "").strip() or (
+        settings.world_id if ai_url else None
+    )
     runtime = RuntimeSettings(
         oidc=oidc,
         cookie=CookieSettings(same_site="lax"),
@@ -560,6 +564,8 @@ def create_app():
         post_login_path="/",
         core_url=settings.core_url,
         core_world_id=settings.world_id,
+        ai_url=ai_url,
+        ai_world_id=ai_world_id,
     )
     reader = TwinReader(settings)
     app = build_app(

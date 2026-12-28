@@ -335,3 +335,100 @@ def test_ai_route_rejects_anonymous_and_browser_supplied_authority() -> None:
     assert forged_header.status_code == 400
     assert caller_world.status_code == 400
     assert received == []
+
+
+def test_bff_proxies_rca_v2_invocation_with_server_bound_actor_context() -> None:
+    received: list[httpx.Request] = []
+    signer, verifier = _signer_pair()
+    now = datetime.now(UTC)
+
+    def ai_service(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        body = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "schema_version": "ai.application-run.v1",
+                "agent_run_id": body["agent_run_id"],
+                "state": "COMPLETED",
+                "state_history": ["CREATED", "AUTHORIZED", "COMPLETED"],
+                "policy_version": "evidence-grounded-rca-v2",
+                "toolset_version": "ai.tool-interface.v1",
+                "request_digest": "b" * 64,
+                "output": {
+                    "contract_version": "ai.root-cause-assessment.v2",
+                    "status": "ASSESSMENT_READY",
+                    "incident_id": body["input_context"]["incident_id"],
+                    "world_id": body["world_id"],
+                },
+            },
+        )
+
+    app = FastAPI()
+    sessions = SessionManager(InMemorySessionStore(), SessionConfig())
+    record = sessions.create(
+        AuthenticatedIdentity("operator-rca-1", "Operator", ("operator",), "demo"),
+        now,
+    )
+    app.state.sessions = sessions
+    app.state.clock = lambda: now
+
+    @app.middleware("http")
+    async def bind_correlation(request: Request, call_next):
+        request.state.correlation_id = "corr-rca-v2"
+        return await call_next(request)
+
+    tokens = _Tokens()
+    mount_ai_application_route(
+        app,
+        sessions=sessions,
+        client=AIApplicationHTTPClient(
+            base_url="https://ai.internal",
+            service_credentials=tokens,
+            read_service_credentials=tokens,
+            actor_signer=signer,
+            world_id="DEMO-WORLD",
+            http_client=httpx.Client(transport=httpx.MockTransport(ai_service)),
+        ),
+        clock=lambda: now,
+    )
+
+    browser = TestClient(app)
+    browser.cookies.set(COOKIE_NAME, record.session_id)
+    tracer = trace.get_tracer("test")
+    with tracer.start_as_current_span("test-rca-v2"):
+        response = browser.post(
+            "/v1/ai/agent-runs",
+            json={
+                "run_id": "sim-run-1",
+                "branch_id": "PRIMARY",
+                "idempotency_key": "rca-v2-idem-00000001",
+                "task_type": "ROOT_CAUSE_ASSESSMENT",
+                "input_context": {
+                    "incident_id": "INC-1",
+                    "base_revision": "base-1",
+                    "retrieval_query": "chatter stability",
+                },
+            },
+            headers={"X-CSRF-Token": record.csrf_token},
+        )
+
+    assert response.status_code == 200
+    assert (
+        response.json()["output"]["contract_version"] == "ai.root-cause-assessment.v2"
+    )
+    assert len(received) == 1
+    req = received[0]
+    assert req.url.path == "/v2/agent-runs"
+    forwarded = json.loads(req.content)
+    assert forwarded["schema_version"] == "ai.rca-invocation.v2"
+    assert forwarded["world_id"] == "DEMO-WORLD"
+    verified = verifier.verify(
+        req.headers["X-Cap-Actor-Context"],
+        world_id="DEMO-WORLD",
+        run_id="sim-run-1",
+        branch_id="PRIMARY",
+        correlation_id="corr-rca-v2",
+        now=now,
+    )
+    assert verified.subject == "operator-rca-1"
