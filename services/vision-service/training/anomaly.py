@@ -214,23 +214,6 @@ def pixel_map(
     return cv2.GaussianBlur(up, (0, 0), SMOOTH_SIGMA)
 
 
-def _pixel_scores(
-    session: ort.InferenceSession, items: list[tuple[str, Path, Path, bool]]
-) -> tuple[list[float], np.ndarray[Any, Any], np.ndarray[Any, Any]]:
-    scores: list[float] = []
-    px_scores, px_truth = [], []
-    for _, image_path, mask_path, _ in items:
-        image = cv2.imread(str(image_path))
-        score, amap = session.run(None, {"images": tensor_for(image)})
-        scores.append(float(score[0]))
-        height, width = image.shape[:2]
-        full = pixel_map(amap[0, 0], height, width)
-        mask = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE) > 0
-        px_scores.append(full[::PIXEL_STRIDE, ::PIXEL_STRIDE].ravel())
-        px_truth.append(mask[::PIXEL_STRIDE, ::PIXEL_STRIDE].ravel())
-    return scores, np.concatenate(px_scores), np.concatenate(px_truth)
-
-
 def fast_auroc(scores: np.ndarray[Any, Any], labels: np.ndarray[Any, Any]) -> float:
     """Rank AUROC (ties averaged) for large pixel sets."""
     order = np.argsort(scores, kind="stable")
@@ -252,12 +235,33 @@ def fast_ap(scores: np.ndarray[Any, Any], labels: np.ndarray[Any, Any]) -> float
     return float((precision * y).sum() / max(1, int(y.sum())))
 
 
-def evaluate(prepared: Path, model: Path, out: Path) -> None:
-    session = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+def evaluate_maps(
+    prepared: Path,
+    runner: Any,
+    partition: str = "FINAL_TEST",
+) -> dict[str, Any]:
+    """Image and pixel metrics of an anomaly runner on the evaluated partition.
+
+    ``runner(image_bgr) -> (image score, anomaly map at original resolution)``. The
+    image threshold is the max-F1 threshold on CALIBRATION, applied unchanged.
+    """
     cal = _items(prepared, "val")
-    fin = _items(prepared, "final")
-    cal_scores, _, _ = _pixel_scores(session, cal)
-    fin_scores, px_s, px_y = _pixel_scores(session, fin)
+    fin = _items(prepared, "final" if partition == "FINAL_TEST" else "dev")
+
+    def scores(
+        items: list[tuple[str, Path, Path, bool]],
+    ) -> tuple[list[float], np.ndarray[Any, Any], np.ndarray[Any, Any]]:
+        out, px_s, px_y = [], [], []
+        for _, image_path, mask_path, _ in items:
+            score, full = runner(cv2.imread(str(image_path)))
+            out.append(float(score))
+            mask = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE) > 0
+            px_s.append(full[::PIXEL_STRIDE, ::PIXEL_STRIDE].ravel())
+            px_y.append(mask[::PIXEL_STRIDE, ::PIXEL_STRIDE].ravel())
+        return out, np.concatenate(px_s), np.concatenate(px_y)
+
+    cal_scores, _, _ = scores(cal)
+    fin_scores, px_s, px_y = scores(fin)
     cal_y = [item[3] for item in cal]
     fin_y = [item[3] for item in fin]
     threshold = best_f1_threshold(cal_scores, cal_y)
@@ -271,6 +275,33 @@ def evaluate(prepared: Path, model: Path, out: Path) -> None:
         len(fin),
         lambda idx: binary_ap([fin_scores[i] for i in idx], [fin_y[i] for i in idx]),
     )
+    return {
+        "image_level": image_level,
+        "pixel_level": {
+            "auroc": fast_auroc(px_s, px_y),
+            "ap": fast_ap(px_s, px_y),
+            "grid_stride": PIXEL_STRIDE,
+            "pixels": int(px_y.size),
+            "defect_pixels": int(px_y.sum()),
+        },
+        ("final_images" if partition == "FINAL_TEST" else "dev_images"): len(fin),
+        "calibration_images": len(cal),
+    }
+
+
+def evaluate(prepared: Path, model: Path, out: Path) -> None:
+    session = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+
+    def runner(image: np.ndarray[Any, Any]) -> tuple[float, np.ndarray[Any, Any]]:
+        score, amap = session.run(None, {"images": tensor_for(image)})
+        return float(score[0]), pixel_map(amap[0, 0], *image.shape[:2])
+
+    metrics = evaluate_maps(prepared, runner)
+    image_level = metrics["image_level"]
+    pixel_level = metrics["pixel_level"]
+    pixel_level["map_postprocessing"] = (
+        f"bilinear to original size, Gaussian sigma {SMOOTH_SIGMA}"
+    )
     prepared_manifest = json.loads((prepared / "prepare.json").read_text())
     result = {
         "schema": "vision.model-evaluation/v1",
@@ -282,16 +313,9 @@ def evaluate(prepared: Path, model: Path, out: Path) -> None:
         "classes": ["anomaly"],
         "threshold_selection": "max F1 on CALIBRATION image scores, applied unchanged to FINAL_TEST",
         "image_level": image_level,
-        "pixel_level": {
-            "auroc": fast_auroc(px_s, px_y),
-            "ap": fast_ap(px_s, px_y),
-            "grid_stride": PIXEL_STRIDE,
-            "pixels": int(px_y.size),
-            "defect_pixels": int(px_y.sum()),
-            "map_postprocessing": f"bilinear to original size, Gaussian sigma {SMOOTH_SIGMA}",
-        },
-        "final_images": len(fin),
-        "calibration_images": len(cal),
+        "pixel_level": pixel_level,
+        "final_images": metrics["final_images"],
+        "calibration_images": metrics["calibration_images"],
         "independence": "anomaly model fitted on defect-free TRAIN images only; no classifier output or class label is an input",
     }
     out.write_text(json.dumps(result, indent=1) + "\n")

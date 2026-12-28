@@ -59,7 +59,7 @@
       "context": ".",
       "dockerfile": "infra/compose/ai-intelligence/Dockerfile",
       "compose_file": "infra/compose/compose.yaml",
-      "compose_services": ["ai-intelligence"]
+      "compose_services": ["ai-intelligence", "ai-agent-run-migrate"]
     }
   ],
   "database_migrations": [

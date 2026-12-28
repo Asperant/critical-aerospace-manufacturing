@@ -1,0 +1,28 @@
+CHG-159:
+  title: Record Yavuz delegation for DEV/CAL BENCH-RAG-001 execution and query-set finalization
+  trigger: Yavuz (WP-RAG-007 supporting reviewer) explicitly authorized Asrın Dündar on 2026-12-27 to resolve DEV/CAL RAG evaluation blockers, finalize the 40-query bilingual DEV/CAL RetrievalQuerySet, and execute BENCH-RAG-001 arms RAG-B0..B3 and RAG-PROPOSED.
+  reason: Record the delegated DEV/CAL execution and review authorization in canonical change control without weakening Item 63 non-author certification rules for FINAL_TEST or M6 protocol freezes.
+  class: C2
+  review_risk_class: CR-4
+  raised_in: Campaign S1-S10
+  raised_on: 2026-12-27
+  owner: Asrın Dündar
+  application_control_item: WP-RAG-007
+  required_human_approvals: 0
+  reviewers: [Yavuz]
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Explicit authorization from Yavuz dated 2026-12-27 delegating DEV/CAL RAG evaluation blocker resolution and BENCH-RAG-001 execution to Asrın Dündar, building on CR-4 Owner Protocol Decision CHG-158.
+  conditions:
+    - Keep FINAL_TEST strictly sealed and unaccessed (final_partition_accessed=false).
+    - Execute all five arms (RAG-B0, RAG-B1, RAG-B2, RAG-B3, RAG-PROPOSED) against the same active CorpusVersion (cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3) and live Qdrant collection (rag-9ffc81ddb6a8892d45868a48) read-only.
+    - Retain Item 63 independent non-author certification as a separate mandatory gate before any FINAL_TEST execution or M6 publication freeze.
+  affected_requirements: [FR-RAG-009, FR-RAG-003, FR-RAG-004, FR-RAG-005, NFR-PERF-006]
+  affected_architecture: [ARCH-AI-RAG, ARCH-DATA-LINEAGE]
+  affected_contracts:
+    - NONE - executes existing retrieval-ablation/v1 and retrieval-query-set/v1 contracts with additive optional language and latency metrics.
+  affected_work_packages: [WP-RAG-007, WP-RAG-002]
+  security_authority_impact: Read-only evaluation against live Qdrant using CAP_QDRANT_READ_API_KEY; no corpus mutation, credential rotation, external LLM calls, or FINAL_TEST access.
+  required_verification:
+    - Unit tests for language-sliced and latency-instrumented ablation evaluation, projectctl validation, and reproducible DEV/CAL BENCH-RAG-001 run artifacts.
+  limitations: Establishes DEV and CAL retrieval ablation measurements on the 75-chunk NASA-NTRS-19740010017 corpus; does not constitute FINAL_TEST acceptance or M6 freeze certification.

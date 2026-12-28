@@ -392,9 +392,17 @@ services:
     command:
       - >-
         set -eu;
-        temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1 ||
-        temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h;
-        temporal operator namespace update -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h;
+        attempt=0; registered=0;
+        while [ "$$attempt" -lt 30 ]; do
+          attempt=$$((attempt + 1));
+          if temporal operator namespace describe -n "$$CAP_TEMPORAL_NAMESPACE" >/dev/null 2>&1; then
+            if temporal operator namespace update -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h; then registered=1; break; fi;
+          else
+            temporal operator namespace create -n "$$CAP_TEMPORAL_NAMESPACE" --retention 168h >/dev/null 2>&1 || true;
+          fi;
+          sleep 2;
+        done;
+        if [ "$$registered" -ne 1 ]; then echo "Temporal namespace registration failed after 30 attempts" >&2; exit 1; fi;
         echo "namespace $$CAP_TEMPORAL_NAMESPACE registered";
         exec sleep infinity
     healthcheck:
@@ -564,7 +572,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 384m
+          memory: 256m
     restart: "no"
 
   automation-history-api:
@@ -681,6 +689,39 @@ services:
           memory: 256m
     restart: "no"
 
+  # CHG-107 / WP-AI-006: AgentRun schema creation is isolated to its migration
+  # role; the long-running AI service receives only the table operations it needs.
+  ai-agent-run-migrate:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/ai-intelligence:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/ai-intelligence/Dockerfile
+    profiles: *qdrant-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/ai-agent-run-migrate.env
+        required: false
+    command: ["/bin/sh", "-c", "cap-agent-run-migrate && touch /tmp/cap-ai-agent-run-migrate.done"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-ai-agent-run-migrate.done"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    restart: "no"
+
   vision-observation-query:
     <<: *hardened
     logging: *bounded-logging
@@ -725,7 +766,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-seed.env
         required: false
@@ -784,7 +830,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-simulator-api.env
         required: false
@@ -850,6 +901,8 @@ services:
     ports:
       - "127.0.0.1:${CAP_AI_PORT:-28086}:8086"
     depends_on:
+      ai-agent-run-migrate:
+        condition: service_completed_successfully
       demo-migrate:
         condition: service_completed_successfully
       demo-core:
@@ -881,7 +934,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-core.env
         required: false
@@ -987,7 +1045,12 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    profiles:
+      - core
+      - ai
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/demo-twin-api.env
         required: false
@@ -1222,9 +1285,11 @@ configs:
       \getenv automation_history_reader_pw CAP_AUTOMATION_HISTORY_READER_PASSWORD
       \getenv rag_migration_pw CAP_RAG_MIGRATION_PASSWORD
       \getenv rag_runtime_pw CAP_RAG_RUNTIME_PASSWORD
+      \getenv ai_migration_pw CAP_AI_MIGRATION_PASSWORD
+      \getenv ai_runtime_pw CAP_AI_RUNTIME_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime', 'cap_ai_migrator', 'cap_ai_runtime']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
@@ -1235,16 +1300,38 @@ configs:
                    ('cap_migrator', :'migration_pw'), ('cap_vision_runtime', :'vision_runtime_pw'),
                    ('cap_vision_reader', :'vision_reader_pw'), ('cap_automation_runtime', :'automation_runtime_pw'),
                    ('cap_automation_history_reader', :'automation_history_reader_pw'),
-                   ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw')) AS v(r, pw)
+                   ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw'),
+                   ('cap_ai_migrator', :'ai_migration_pw'), ('cap_ai_runtime', :'ai_runtime_pw')) AS v(r, pw)
       \gexec
 
       -- RAG corpus registry: the runtime role never inherits a migration identity
       -- (cap_rag_corpus_registry.migrate refuses one that does) and receives its grants
       -- from that migration; the migration role may only create new schemas.
       ALTER ROLE cap_rag_runtime NOINHERIT;
+      ALTER ROLE cap_ai_migrator NOINHERIT;
+      ALTER ROLE cap_ai_runtime NOINHERIT;
 
       GRANT CREATE ON DATABASE cap TO cap_migrator;
       GRANT CREATE ON DATABASE cap TO cap_rag_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_ai_migrator;
+
+      -- Upgrade a pre-existing CHG-107 table without replacing or deleting rows.
+      -- The runtime role is detached from all old ownership/grants before the
+      -- dedicated migration re-applies its exact SELECT/INSERT/UPDATE ACL.
+      SELECT 'ALTER SCHEMA ai_intelligence OWNER TO cap_ai_migrator'
+      WHERE EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'ai_intelligence')
+      \gexec
+      SELECT 'ALTER TABLE ai_intelligence.agent_runs OWNER TO cap_ai_migrator'
+      WHERE to_regclass('ai_intelligence.agent_runs') IS NOT NULL
+      \gexec
+      SELECT 'REVOKE ALL ON SCHEMA ai_intelligence FROM cap_core_runtime, PUBLIC'
+      WHERE EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'ai_intelligence')
+        AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cap_core_runtime')
+      \gexec
+      SELECT 'REVOKE ALL ON TABLE ai_intelligence.agent_runs FROM cap_core_runtime, PUBLIC'
+      WHERE to_regclass('ai_intelligence.agent_runs') IS NOT NULL
+        AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cap_core_runtime')
+      \gexec
 
       SELECT format('CREATE DATABASE %I OWNER %I', d, o)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),

@@ -87,15 +87,18 @@ def test_rows_parse_without_stray_keys(matrix: dict[str, Any]) -> None:
 
 
 def test_trainer_rows_map_to_implemented_models(matrix: dict[str, Any]) -> None:
-    torch_models = _dict_keys(TRAINING / "nets.py", "MODELS")
-    classical = _choices(TRAINING / "classical.py")
+    known_by_trainer = {
+        "torch": _dict_keys(TRAINING / "nets.py", "MODELS"),
+        "classical": _choices(TRAINING / "classical.py"),
+        "anomaly": _choices(TRAINING / "anomaly_train.py"),
+    }
     for row in matrix["experiments"]:
         trainer = row.get("trainer")
         if trainer is None:
             assert "trainer_models" not in row
             continue
-        known = torch_models if trainer == "torch" else classical
-        assert trainer in {"torch", "classical"}
+        assert trainer in known_by_trainer, row["id"]
+        known = known_by_trainer[trainer]
         assert row["trainer_models"] and set(row["trainer_models"]) <= known, row["id"]
 
 
@@ -117,6 +120,8 @@ def test_expansion_runs_every_implemented_row(
             assert executable == {True}, row["id"]
     assert {r["model"] for r in by_row["T1-CDN"]} == {"cdn", "cdn-noclassic"}
     assert all(r["trainer"] == "classical" for r in by_row["T1-PRIOR"])
+    assert {r["model"] for r in by_row["T4-PC"]} == {"patchcore"}
+    assert all(r["executable"] for r in by_row["T4-EAD"])
 
 
 def test_seed_protocol_and_splits_stay_approved(matrix: dict[str, Any]) -> None:
@@ -125,3 +130,23 @@ def test_seed_protocol_and_splits_stay_approved(matrix: dict[str, Any]) -> None:
     assert set(seeds["screen"]) < set(seeds["shortlist"]) < set(seeds["final"])
     assert len(seeds["final"]) >= 5  # RQ-4: at least five seeds for the final models
     assert matrix["splits"] and all(str(s).endswith("@2") for s in matrix["splits"])
+
+
+def test_interrupted_attempt_is_set_aside_not_deleted(
+    campaign: Any, tmp_path: Path
+) -> None:
+    run = {"key": "R|m|256|1", "row": "R", "model": "m", "res": 256, "seed": 1}
+    old = tmp_path / "runs" / "R-m-256-s1"
+    old.mkdir(parents=True)
+    (old / "partial.txt").write_text("x")
+    campaign._set_aside(tmp_path, run, None)
+    assert not old.exists()
+    moved = list((tmp_path / "runs" / "_interrupted").iterdir())
+    assert len(moved) == 1 and (moved[0] / "partial.txt").read_text() == "x"
+    entry = campaign._ledger(tmp_path)["R|m|256|1"]
+    assert entry["status"] == "INTERRUPTED" and entry["previous_status"] is None
+    campaign._set_aside(tmp_path, run, None)  # nothing left to move: no new entry
+    assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 1
+    old.mkdir()
+    campaign._set_aside(tmp_path, run, "TRAIN_FAILED")
+    assert campaign._ledger(tmp_path)["R|m|256|1"]["status"] == "SET_ASIDE"

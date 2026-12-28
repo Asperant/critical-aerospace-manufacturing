@@ -1,0 +1,196 @@
+{
+  "schema": "retrieval-query-set/v1",
+  "corpus_version_id": "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3",
+  "queries": [
+    {
+      "query_id": "q-dev-en-01",
+      "text": "How does the penetration coefficient influence machining stability in the Type A chatter model?",
+      "relevant_chunk_ids": [
+        "kc_dedee397701a5602a005f9467e6ca511c7ff265a26991e292beecb48ef93c6ff"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-02",
+      "text": "How does increasing tool flank land width affect dynamic thrust pressure in the reported brass cutting experiments?",
+      "relevant_chunk_ids": [
+        "kc_58641b473ce7196a1e36f407e93e07bcd565d47668f139862fb476e519d9b403",
+        "kc_63afe661b79e88268238d4a983ed75aba0c77e9546db445d1f407c70851710ea",
+        "kc_65c19b0abc3f8fc42000488a288b437dd925d5535b599a3b5ad97b83c3ae606b",
+        "kc_a5ac0a14698bdd3a2b4e80c8d632d098fd6163e7b070f53024ad09b90d0654a1"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-03",
+      "text": "How does flank wear land evolve over cutting time and why is a fixed 0.125 mm tool-life threshold ambiguous?",
+      "relevant_chunk_ids": [
+        "kc_5143e033a31c7bbad59b79a54d5023a4309f66e73c95fd89e6d3854cbcaf4ef4"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-04",
+      "text": "Which machine-tool and cutting-process parameters govern chatter and tool wear in the NASA investigation scope?",
+      "relevant_chunk_ids": [
+        "kc_089bd1a5d6935776e7feff1d380d96b773eaea7558c6b1a85e2f18ce0633f64b",
+        "kc_629f5ab3ce33817c463c4847a3208b9c9c34c10a730cb14559b6eb6a5d32e53b",
+        "kc_f53125527d1caf621cdb164458a7569f8352ab697658c69e749a9e6aca31f7b6"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-05",
+      "text": "How are shear-plane forces and normal stress computed from measured cutting and thrust forces in Merchant's model?",
+      "relevant_chunk_ids": [
+        "kc_1a1cfc124a2ebd8749dec0b0985d3ad5705eb72ae6bb776387bd1a1e3dc95007",
+        "kc_78454161e387b141d8896bac0e104d459b5f98a1d56371ea79ea4b0957546be9",
+        "kc_cc5921f224efe1dd7030b0809ae0bf5bbeb574a977f1fd0f80ab8b5aacef529e"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-06",
+      "text": "At what oscillation amplitude relative to flank clearance angle does rigid tool-workpiece contact occur?",
+      "relevant_chunk_ids": [
+        "kc_7e51578591d976db575f7a7643692ab57129e5a63a2d89d74858edf8bda0e2b2",
+        "kc_f079fd96a50f8853d4e3ba748dc559526875452103b13124d5b0abe589421f88"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-07",
+      "text": "How were static and dynamic stiffness supplied to the cutting tool during sinusoidal oscillation tests?",
+      "relevant_chunk_ids": [
+        "kc_2b87e30ecf289cbcbd4c9a8180e965bd4c88ed64deffbaa56c92f9f0985f72fa",
+        "kc_52bd78ef912774353512e6e235d6b6d40d796523d4f3d3b68ae4dc91d40dd98a",
+        "kc_d25aaa8679c347557952acf4d4ac623a691430e1a4f55b0def66920df0c0d6a7"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-08",
+      "text": "What happens to static cutting and thrust forces in free-machining brass as undeformed chip thickness and rake angle change?",
+      "relevant_chunk_ids": [
+        "kc_2c72109613512df9823a1413687646cb47e251b926b46b473e670befed323590",
+        "kc_345676c414acfd1b247d42b1b3787ad12592f43549089938d38a2ab631f8c2c7"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-09",
+      "text": "How much does tool lapping reduce nose force per unit width across 0, 10, and 20 degree rake angles?",
+      "relevant_chunk_ids": [
+        "kc_c01b8ff29bec25b9f89dfe8dae9c7d2bf20874a72642a580db358951958a5a75"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-en-10",
+      "text": "Why do electrolytic spark-out grinding and lapping extend tool life in the initial wear regime?",
+      "relevant_chunk_ids": [
+        "kc_2aeea033673d61760f54c1a5402a9648ed26e98e25b4fede2ebef9780a14c5e2",
+        "kc_3990e122bdd3eba88542eb8364024f4ef67477b5db791e0f29622284b733a8f5"
+      ],
+      "language": "en"
+    },
+    {
+      "query_id": "q-dev-tr-01",
+      "text": "Tip A tırlama (chatter) modelinde nüfuziyet katsayısı K* ve yapısal rijitlik işleme kararlılığını nasıl etkiler?",
+      "relevant_chunk_ids": [
+        "kc_dedee397701a5602a005f9467e6ca511c7ff265a26991e292beecb48ef93c6ff"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-02",
+      "text": "Pirinç kesme deneylerinde yanak aşınma şeridi (flank land) genişliği arttıkça dinamik itme basıncı nasıl değişir?",
+      "relevant_chunk_ids": [
+        "kc_58641b473ce7196a1e36f407e93e07bcd565d47668f139862fb476e519d9b403",
+        "kc_63afe661b79e88268238d4a983ed75aba0c77e9546db445d1f407c70851710ea",
+        "kc_65c19b0abc3f8fc42000488a288b437dd925d5535b599a3b5ad97b83c3ae606b",
+        "kc_a5ac0a14698bdd3a2b4e80c8d632d098fd6163e7b070f53024ad09b90d0654a1"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-03",
+      "text": "Kesme süresine bağlı yanak aşınması eğrisinde başlangıç aşınma hızı neden sabitlenir ve 0.125 mm sınırı neden belirsizdir?",
+      "relevant_chunk_ids": [
+        "kc_5143e033a31c7bbad59b79a54d5023a4309f66e73c95fd89e6d3854cbcaf4ef4"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-04",
+      "text": "NASA çalışmasında takım tezgahı titreşimleri ve kesme parametreleri açısından hangi değişkenler incelenmektedir?",
+      "relevant_chunk_ids": [
+        "kc_089bd1a5d6935776e7feff1d380d96b773eaea7558c6b1a85e2f18ce0633f64b",
+        "kc_629f5ab3ce33817c463c4847a3208b9c9c34c10a730cb14559b6eb6a5d32e53b",
+        "kc_f53125527d1caf621cdb164458a7569f8352ab697658c69e749a9e6aca31f7b6"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-05",
+      "text": "Merchant kesme düzlemi modelinde kesme ve itme kuvvetlerinden kayma düzlemi gerilmeleri nasıl hesaplanır?",
+      "relevant_chunk_ids": [
+        "kc_1a1cfc124a2ebd8749dec0b0985d3ad5705eb72ae6bb776387bd1a1e3dc95007",
+        "kc_78454161e387b141d8896bac0e104d459b5f98a1d56371ea79ea4b0957546be9",
+        "kc_cc5921f224efe1dd7030b0809ae0bf5bbeb574a977f1fd0f80ab8b5aacef529e"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-06",
+      "text": "Salınımlı kesmede takım ile iş parçası arasında rijit temas hangi açı koşulunda başlar?",
+      "relevant_chunk_ids": [
+        "kc_7e51578591d976db575f7a7643692ab57129e5a63a2d89d74858edf8bda0e2b2",
+        "kc_f079fd96a50f8853d4e3ba748dc559526875452103b13124d5b0abe589421f88"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-07",
+      "text": "Sinüzoidal takım salınım testlerinde statik ve dinamik rijitlik elektromanyetik kontrol sistemiyle nasıl sağlanmıştır?",
+      "relevant_chunk_ids": [
+        "kc_2b87e30ecf289cbcbd4c9a8180e965bd4c88ed64deffbaa56c92f9f0985f72fa",
+        "kc_52bd78ef912774353512e6e235d6b6d40d796523d4f3d3b68ae4dc91d40dd98a",
+        "kc_d25aaa8679c347557952acf4d4ac623a691430e1a4f55b0def66920df0c0d6a7"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-08",
+      "text": "Serbest işlenen pirinçte talaş kalınlığı ve talaş açısı (rake angle) statik kesme kuvvetlerini nasıl değiştirir?",
+      "relevant_chunk_ids": [
+        "kc_2c72109613512df9823a1413687646cb47e251b926b46b473e670befed323590",
+        "kc_345676c414acfd1b247d42b1b3787ad12592f43549089938d38a2ab631f8c2c7"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-09",
+      "text": "Takım lepleme (lapping) işlemi 0, 10 ve 20 derece talaş açılarında burun kuvvetini (nose force) ne kadar azaltır?",
+      "relevant_chunk_ids": [
+        "kc_c01b8ff29bec25b9f89dfe8dae9c7d2bf20874a72642a580db358951958a5a75"
+      ],
+      "language": "tr"
+    },
+    {
+      "query_id": "q-dev-tr-10",
+      "text": "Elektrolitik taşlamada sıfır ilerlemeli kıvılcım bitirme (spark-out) takım ömrünü başlangıç aşınmasını azaltarak nasıl uzatır?",
+      "relevant_chunk_ids": [
+        "kc_2aeea033673d61760f54c1a5402a9648ed26e98e25b4fede2ebef9780a14c5e2",
+        "kc_3990e122bdd3eba88542eb8364024f4ef67477b5db791e0f29622284b733a8f5"
+      ],
+      "language": "tr"
+    }
+  ],
+  "query_set_id": "rqs_df2aaf54b5de3fbf130936377375a7a2fdf98a30e1ca1b87f2e35f42eacc61bf",
+  "sha256": "df2aaf54b5de3fbf130936377375a7a2fdf98a30e1ca1b87f2e35f42eacc61bf",
+  "authorization": [
+    "CHG-158",
+    "CHG-159"
+  ]
+}
