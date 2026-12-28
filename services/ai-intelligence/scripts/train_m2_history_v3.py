@@ -34,6 +34,7 @@ from ai_intelligence.predictive.m2 import (
     evaluate_m2,
     fit_historical_route_family_mean,
     fit_nominal_remaining_work,
+    fit_ridge_regression,
 )
 from ai_intelligence.predictive.m2_mlflow import M2MlflowTracker
 
@@ -196,6 +197,11 @@ def main() -> int:
         "--mlflow-registry-name-prefix",
         help="Required model-name prefix when candidate registration is enabled.",
     )
+    parser.add_argument(
+        "--include-ridge",
+        action="store_true",
+        help="Also fit, calibrate, evaluate, and package B2_RIDGE_REGRESSION.",
+    )
     args = parser.parse_args()
     if args.mlflow_register_candidates and not args.mlflow_tracking_uri:
         parser.error("candidate ModelVersion registration requires MLflow tracking")
@@ -269,10 +275,15 @@ def main() -> int:
             split_version=args.split_version,
         )
 
-    estimators = (
+    fitted = [
         fit_nominal_remaining_work(dataset),
         fit_historical_route_family_mean(dataset),
-    )
+    ]
+    if args.include_ridge:
+        fitted.append(
+            fit_ridge_regression(dataset, dataset.feature_names(), l2_penalty=1.0)
+        )
+    estimators = tuple(fitted)
     predictors = tuple(
         M2Predictor(
             estimator,
@@ -285,7 +296,7 @@ def main() -> int:
         )
         for estimator in estimators
     )
-    comparison = compare_m2_baselines(predictors[0], predictors[1], dataset)
+    comparison = compare_m2_baselines(predictors[0], predictors[-1], dataset)
     evaluations = tuple(evaluate_m2(predictor, dataset) for predictor in predictors)
     if len(args.export_dir) == 1:
         source_manifest_bytes = (args.export_dir[0] / "manifest.json").read_bytes()
