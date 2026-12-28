@@ -166,6 +166,20 @@
       "enforced_by": "canonical state never expires; `retention.py usage` quota and the headroom check"
     },
     {
+      "id": "audit-records",
+      "families": [
+        "protected-action and approval audit records (PostgreSQL schema audit: approval records, consumptions and requests, break-glass grants, uses and reviews)"
+      ],
+      "store": {
+        "compose": "infra/compose/compose.yaml",
+        "service": "postgres",
+        "schema": "audit"
+      },
+      "kind": "RETAINED",
+      "limit": {},
+      "enforced_by": "never expired: append-only audit tables (cap_approval_audit migrations, WP-HITL-005); no retention job deletes PostgreSQL rows, and telemetry expiry (class telemetry) acts only on OpenObserve (WP-OBS-004, NFR-OBS-007)"
+    },
+    {
       "id": "workflow-history",
       "families": [
         "Temporal closed workflow histories (namespace cap)"
