@@ -1,12 +1,14 @@
 # WP-PLAT-003 — MLflow tracking server for the platform runtime.
-# 02: metadata in PostgreSQL, artifacts in SeaweedFS (S3). The upstream image ships
-# neither driver, so this adds exactly those two pinned wheels and nothing else,
-# and drops root.
-FROM ghcr.io/mlflow/mlflow:v3.16.1
+# 02: metadata in PostgreSQL, artifacts in SeaweedFS (S3). MLflow and the two drivers
+# are installed, with all their dependencies, from the hashed lock (WP-CICD-004,
+# NFR-REP-006) on a current python slim base (the CPython line of the upstream
+# ghcr.io/mlflow/mlflow images, whose Debian layer carried fixed Critical
+# vulnerabilities, NFR-SEC-002); the process drops root.
+FROM python:3.11.18-slim
 
-RUN pip install --no-cache-dir --only-binary=:all: \
-        psycopg2-binary==2.9.13 \
-        boto3==1.43.108 \
+COPY requirements.lock /tmp/requirements.lock
+RUN pip install --no-cache-dir --only-binary=:all: --require-hashes -r /tmp/requirements.lock \
+    && rm /tmp/requirements.lock \
     && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin mlflow \
     && install -d -m 0755 /opt/cap
 

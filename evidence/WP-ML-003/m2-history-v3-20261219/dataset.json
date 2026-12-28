@@ -1,0 +1,60 @@
+{
+  "dataset_version": "m2-history-v3:65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5",
+  "feature_set_version": "m2-history-v3-features-v1",
+  "final_partition_accessed": false,
+  "label_definition_version": "remaining-cycle-time-v1",
+  "nominal_work_profile_id": "core-bound-history-nominal-work-v1",
+  "nominal_work_profile_sha256": "af507b1502a2b4b52c674f60f795cbaa6bb8a9e6d8ea45b747ac377bf61a5ca5",
+  "oracle_data_included": false,
+  "provenance_class": "SYNTHETIC",
+  "sample_count": 4,
+  "samples": [
+    {
+      "actual_completion_time": 4,
+      "due_date_label": null,
+      "lot_id": "SIM-HISTORY-LOT-001",
+      "partition": "TRAIN",
+      "prediction_time": 0,
+      "remaining_cycle_time": 4.0,
+      "sample_id": "simrun-sha256:913c40859376d24b8b1e6218de099c65af46b6743c1b2925256bc72619edfd7e:SIM-HISTORY-LOT-001",
+      "simulation_run_id": "simrun-sha256:913c40859376d24b8b1e6218de099c65af46b6743c1b2925256bc72619edfd7e",
+      "split_group_id": "[\"simrun-sha256:913c40859376d24b8b1e6218de099c65af46b6743c1b2925256bc72619edfd7e\",\"SIM-HISTORY-LOT-001\"]"
+    },
+    {
+      "actual_completion_time": 4,
+      "due_date_label": null,
+      "lot_id": "SIM-HISTORY-LOT-001",
+      "partition": "VALIDATION",
+      "prediction_time": 0,
+      "remaining_cycle_time": 4.0,
+      "sample_id": "simrun-sha256:1e5dac7c556063a11fc8cb3c6830b28c3c823ad6fda8e2a1fc5d9314f5b3ddd5:SIM-HISTORY-LOT-001",
+      "simulation_run_id": "simrun-sha256:1e5dac7c556063a11fc8cb3c6830b28c3c823ad6fda8e2a1fc5d9314f5b3ddd5",
+      "split_group_id": "[\"simrun-sha256:1e5dac7c556063a11fc8cb3c6830b28c3c823ad6fda8e2a1fc5d9314f5b3ddd5\",\"SIM-HISTORY-LOT-001\"]"
+    },
+    {
+      "actual_completion_time": 3,
+      "due_date_label": null,
+      "lot_id": "SIM-HISTORY-LOT-001",
+      "partition": "VALIDATION",
+      "prediction_time": 0,
+      "remaining_cycle_time": 3.0,
+      "sample_id": "simrun-sha256:4950ce9978108e6fe126ba367692d3b3bf84761f88f1149031ee89b5d318814f:SIM-HISTORY-LOT-001",
+      "simulation_run_id": "simrun-sha256:4950ce9978108e6fe126ba367692d3b3bf84761f88f1149031ee89b5d318814f",
+      "split_group_id": "[\"simrun-sha256:4950ce9978108e6fe126ba367692d3b3bf84761f88f1149031ee89b5d318814f\",\"SIM-HISTORY-LOT-001\"]"
+    },
+    {
+      "actual_completion_time": 5,
+      "due_date_label": null,
+      "lot_id": "SIM-HISTORY-LOT-001",
+      "partition": "TEST",
+      "prediction_time": 0,
+      "remaining_cycle_time": 5.0,
+      "sample_id": "simrun-sha256:7729406e6098fbf652c26d6d0f05913c72b98619a0c3ee53db67fab4a4842734:SIM-HISTORY-LOT-001",
+      "simulation_run_id": "simrun-sha256:7729406e6098fbf652c26d6d0f05913c72b98619a0c3ee53db67fab4a4842734",
+      "split_group_id": "[\"simrun-sha256:7729406e6098fbf652c26d6d0f05913c72b98619a0c3ee53db67fab4a4842734\",\"SIM-HISTORY-LOT-001\"]"
+    }
+  ],
+  "schema_version": "m2-history-v3-dataset-evidence.v1",
+  "source_event_history_sha256": "e0a5c2ec8a3aa1374fc55f96e0cfaa16470b9ed3900f98074ad7738f8bdd3920",
+  "source_manifest_sha256": "e068a31b1c138aa1054af05117ce118dc95d6283b9dea5b6610e868588612466"
+}

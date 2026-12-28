@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:core:quality-excursion:v1",
+  "title": "Core confirmed QualityExcursion write v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "incident_id",
+    "source_event_id",
+    "source_revision",
+    "idempotency_key",
+    "world_id",
+    "simulation_run_id",
+    "branch_id",
+    "base_revision",
+    "affected_components"
+  ],
+  "properties": {
+    "contract_version": {"const": "core.quality-excursion.v1"},
+    "incident_id": {"$ref": "#/$defs/identity"},
+    "source_event_id": {"$ref": "#/$defs/identity"},
+    "source_revision": {"$ref": "#/$defs/identity"},
+    "idempotency_key": {"$ref": "#/$defs/identity"},
+    "world_id": {"$ref": "#/$defs/identity"},
+    "simulation_run_id": {"$ref": "#/$defs/identity"},
+    "branch_id": {"$ref": "#/$defs/identity"},
+    "base_revision": {"$ref": "#/$defs/identity"},
+    "affected_components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/component"}
+    }
+  },
+  "$defs": {
+    "identity": {"type": "string", "minLength": 1, "pattern": "^\\S+$"},
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["component_id", "expected_revision"],
+      "properties": {
+        "component_id": {"$ref": "#/$defs/identity"},
+        "expected_revision": {"$ref": "#/$defs/identity"}
+      }
+    }
+  }
+}

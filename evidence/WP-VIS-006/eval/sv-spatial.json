@@ -1,0 +1,823 @@
+{
+ "schema": "vision.spatial-evaluation/v1",
+ "task": "sv-spatial-pattern",
+ "data_lane": "SYNTHETIC (S1 procedural); not real/public held-out evaluation",
+ "split": "vision-synthetic-sv-split@1",
+ "dataset_version": "vision-synthetic-sv@1",
+ "final_test_digest": "fae0abd1f85a78d3ce7014b017594f87d3ddc02aa9c20b4eb9ad6421a9979be6",
+ "perception": {
+  "detector_onnx_sha256": "2303baeaffe64a0daa67210bb802b77ae73669d7c11e77d18cb6417560bf4baa",
+  "ood_onnx_sha256": "464a131f6b18a83f024d1748669771d80cd14a2826c339b80d09de4effc09ead",
+  "threshold_policy": "vision-sv-open-set@1.0.0",
+  "detection_floor": 0.05,
+  "confidence": "raw detector score (the open-set thresholds were chosen on raw scores)"
+ },
+ "taxonomy_binding": {
+  "evaluator_only": true,
+  "expected_by_family": {
+   "SV-01": "NO_DEFECT_CANDIDATES",
+   "SV-09": "NO_DEFECT_CANDIDATES",
+   "SV-02": "RANDOM",
+   "SV-03": "RANDOM",
+   "SV-08": "RANDOM",
+   "SV-04": "LOCAL_CLUSTER",
+   "SV-05": "RING",
+   "SV-06": "LINEAR_SCRATCH",
+   "SV-07": "MIXED",
+   "SV-10": "UNKNOWN_PATTERN"
+  }
+ },
+ "selection": {
+  "partition": "CALIBRATION",
+  "pattern_grid": {
+   "min_candidate_confidence": [
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.5,
+    0.6
+   ],
+   "cluster_link_distance": [
+    0.06,
+    0.08,
+    0.1,
+    0.12,
+    0.15,
+    0.2
+   ],
+   "min_cluster_members": [
+    3,
+    4,
+    5
+   ],
+   "max_isolated_in_pure": [
+    0,
+    1
+   ]
+  },
+  "pattern_objective": "macro-F1 over expected classes, first maximum in grid order",
+  "calibration_macro_f1": 0.9681632653061224,
+  "similarity_grid": [
+   0.5,
+   0.525,
+   0.55,
+   0.575,
+   0.6,
+   0.625,
+   0.65,
+   0.675,
+   0.7,
+   0.725,
+   0.75,
+   0.775,
+   0.8,
+   0.825,
+   0.85,
+   0.875,
+   0.9,
+   0.925,
+   0.95,
+   0.975
+  ],
+  "similarity_objective": "pairwise F1 against recurrence pairs",
+  "calibration_pairwise_f1": 0.6956521739130435,
+  "calibration_recurrence_pairs": 21
+ },
+ "spatial_policy": {
+  "pattern": {
+   "min_candidate_confidence": 0.05,
+   "cluster_link_distance": 0.15,
+   "min_cluster_members": 3,
+   "max_isolated_in_pure": 0,
+   "linear_classes": [
+    "scratch"
+   ],
+   "ring_classes": [
+    "ring"
+   ]
+  },
+  "cluster": {
+   "min_similarity": 0.85,
+   "min_components": 2,
+   "time_window_seconds": 604800
+  }
+ },
+ "recurrence_ground_truth": "same clusterable family and generator element-footprint IoU >= 0.3",
+ "final_test": {
+  "patterns": {
+   "n_images": 57,
+   "families": {
+    "SV-01": 7,
+    "SV-02": 5,
+    "SV-03": 3,
+    "SV-04": 6,
+    "SV-05": 3,
+    "SV-06": 3,
+    "SV-07": 5,
+    "SV-08": 1,
+    "SV-09": 10,
+    "SV-10": 14
+   },
+   "accuracy": 0.9473684210526315,
+   "accuracy_ci95": [
+    0.8771929824561403,
+    1.0
+   ],
+   "macro_f1": 0.9545124716553287,
+   "macro_f1_ci95": [
+    0.8811796994659932,
+    1.0
+   ],
+   "per_class": {
+    "NO_DEFECT_CANDIDATES": {
+     "support": 17,
+     "precision": 0.8947368421052632,
+     "recall": 1.0,
+     "f1": 0.9444444444444444
+    },
+    "RANDOM": {
+     "support": 9,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "LOCAL_CLUSTER": {
+     "support": 6,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "RING": {
+     "support": 3,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "LINEAR_SCRATCH": {
+     "support": 3,
+     "precision": 0.75,
+     "recall": 1.0,
+     "f1": 0.8571428571428571
+    },
+    "MIXED": {
+     "support": 5,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "UNKNOWN_PATTERN": {
+     "support": 14,
+     "precision": 1.0,
+     "recall": 0.7857142857142857,
+     "f1": 0.88
+    }
+   },
+   "confusion": {
+    "NO_DEFECT_CANDIDATES": {
+     "NO_DEFECT_CANDIDATES": 17
+    },
+    "RANDOM": {
+     "RANDOM": 9
+    },
+    "LOCAL_CLUSTER": {
+     "LOCAL_CLUSTER": 6
+    },
+    "RING": {
+     "RING": 3
+    },
+    "LINEAR_SCRATCH": {
+     "LINEAR_SCRATCH": 3
+    },
+    "MIXED": {
+     "MIXED": 5
+    },
+    "UNKNOWN_PATTERN": {
+     "UNKNOWN_PATTERN": 11,
+     "LINEAR_SCRATCH": 1,
+     "NO_DEFECT_CANDIDATES": 2
+    }
+   },
+   "no_pattern_images": 26,
+   "structured_hallucination_rate": 0.0,
+   "structured_hallucination_rate_ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "clusters": {
+   "clusters": 0,
+   "cluster_sizes": [],
+   "pairwise": {
+    "true_pairs": 4,
+    "predicted_pairs": 0,
+    "tp": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "family_purity": null,
+   "no_pattern_components_in_clusters": 0
+  }
+ },
+ "ablation_generator_truth_input": {
+  "note": "Rules applied to generator-truth elements as perfect perception; evaluator-only upper bound of the rules, not a runtime path.",
+  "calibration_macro_f1": 1.0,
+  "spatial_policy": {
+   "pattern": {
+    "min_candidate_confidence": 0.05,
+    "cluster_link_distance": 0.15,
+    "min_cluster_members": 3,
+    "max_isolated_in_pure": 0,
+    "linear_classes": [
+     "scratch"
+    ],
+    "ring_classes": [
+     "ring"
+    ]
+   },
+   "cluster": {
+    "min_similarity": 0.8,
+    "min_components": 2,
+    "time_window_seconds": 604800
+   }
+  },
+  "patterns": {
+   "n_images": 57,
+   "families": {
+    "SV-01": 7,
+    "SV-02": 5,
+    "SV-03": 3,
+    "SV-04": 6,
+    "SV-05": 3,
+    "SV-06": 3,
+    "SV-07": 5,
+    "SV-08": 1,
+    "SV-09": 10,
+    "SV-10": 14
+   },
+   "accuracy": 1.0,
+   "accuracy_ci95": [
+    1.0,
+    1.0
+   ],
+   "macro_f1": 1.0,
+   "macro_f1_ci95": [
+    1.0,
+    1.0
+   ],
+   "per_class": {
+    "NO_DEFECT_CANDIDATES": {
+     "support": 17,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "RANDOM": {
+     "support": 9,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "LOCAL_CLUSTER": {
+     "support": 6,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "RING": {
+     "support": 3,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "LINEAR_SCRATCH": {
+     "support": 3,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "MIXED": {
+     "support": 5,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "UNKNOWN_PATTERN": {
+     "support": 14,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    }
+   },
+   "confusion": {
+    "NO_DEFECT_CANDIDATES": {
+     "NO_DEFECT_CANDIDATES": 17
+    },
+    "RANDOM": {
+     "RANDOM": 9
+    },
+    "LOCAL_CLUSTER": {
+     "LOCAL_CLUSTER": 6
+    },
+    "RING": {
+     "RING": 3
+    },
+    "LINEAR_SCRATCH": {
+     "LINEAR_SCRATCH": 3
+    },
+    "MIXED": {
+     "MIXED": 5
+    },
+    "UNKNOWN_PATTERN": {
+     "UNKNOWN_PATTERN": 14
+    }
+   },
+   "no_pattern_images": 26,
+   "structured_hallucination_rate": 0.0,
+   "structured_hallucination_rate_ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "clusters": {
+   "clusters": 2,
+   "cluster_sizes": [
+    2,
+    2
+   ],
+   "pairwise": {
+    "true_pairs": 4,
+    "predicted_pairs": 2,
+    "tp": 2,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.6666666666666666
+   },
+   "family_purity": 1.0,
+   "no_pattern_components_in_clusters": 0
+  }
+ },
+ "rows": [
+  {
+   "image": "sv-00006",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00010",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00023",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00030",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00034",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00035",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00038",
+   "family": "SV-01",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00040",
+   "family": "SV-02",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 2,
+   "analyzed": 2
+  },
+  {
+   "image": "sv-00045",
+   "family": "SV-02",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00047",
+   "family": "SV-02",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00065",
+   "family": "SV-02",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00070",
+   "family": "SV-02",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00091",
+   "family": "SV-03",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 2,
+   "analyzed": 2
+  },
+  {
+   "image": "sv-00105",
+   "family": "SV-03",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 4,
+   "analyzed": 4
+  },
+  {
+   "image": "sv-00110",
+   "family": "SV-03",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 3,
+   "analyzed": 3
+  },
+  {
+   "image": "sv-00120",
+   "family": "SV-04",
+   "expected": "LOCAL_CLUSTER",
+   "predicted": "LOCAL_CLUSTER",
+   "candidates": 9,
+   "analyzed": 9
+  },
+  {
+   "image": "sv-00127",
+   "family": "SV-04",
+   "expected": "LOCAL_CLUSTER",
+   "predicted": "LOCAL_CLUSTER",
+   "candidates": 11,
+   "analyzed": 11
+  },
+  {
+   "image": "sv-00132",
+   "family": "SV-04",
+   "expected": "LOCAL_CLUSTER",
+   "predicted": "LOCAL_CLUSTER",
+   "candidates": 5,
+   "analyzed": 5
+  },
+  {
+   "image": "sv-00141",
+   "family": "SV-04",
+   "expected": "LOCAL_CLUSTER",
+   "predicted": "LOCAL_CLUSTER",
+   "candidates": 8,
+   "analyzed": 8
+  },
+  {
+   "image": "sv-00144",
+   "family": "SV-04",
+   "expected": "LOCAL_CLUSTER",
+   "predicted": "LOCAL_CLUSTER",
+   "candidates": 8,
+   "analyzed": 8
+  },
+  {
+   "image": "sv-00150",
+   "family": "SV-04",
+   "expected": "LOCAL_CLUSTER",
+   "predicted": "LOCAL_CLUSTER",
+   "candidates": 15,
+   "analyzed": 15
+  },
+  {
+   "image": "sv-00164",
+   "family": "SV-05",
+   "expected": "RING",
+   "predicted": "RING",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00165",
+   "family": "SV-05",
+   "expected": "RING",
+   "predicted": "RING",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00168",
+   "family": "SV-05",
+   "expected": "RING",
+   "predicted": "RING",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00218",
+   "family": "SV-06",
+   "expected": "LINEAR_SCRATCH",
+   "predicted": "LINEAR_SCRATCH",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00221",
+   "family": "SV-06",
+   "expected": "LINEAR_SCRATCH",
+   "predicted": "LINEAR_SCRATCH",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00230",
+   "family": "SV-06",
+   "expected": "LINEAR_SCRATCH",
+   "predicted": "LINEAR_SCRATCH",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00240",
+   "family": "SV-07",
+   "expected": "MIXED",
+   "predicted": "MIXED",
+   "candidates": 5,
+   "analyzed": 5
+  },
+  {
+   "image": "sv-00261",
+   "family": "SV-07",
+   "expected": "MIXED",
+   "predicted": "MIXED",
+   "candidates": 6,
+   "analyzed": 6
+  },
+  {
+   "image": "sv-00266",
+   "family": "SV-07",
+   "expected": "MIXED",
+   "predicted": "MIXED",
+   "candidates": 2,
+   "analyzed": 2
+  },
+  {
+   "image": "sv-00271",
+   "family": "SV-07",
+   "expected": "MIXED",
+   "predicted": "MIXED",
+   "candidates": 3,
+   "analyzed": 3
+  },
+  {
+   "image": "sv-00275",
+   "family": "SV-07",
+   "expected": "MIXED",
+   "predicted": "MIXED",
+   "candidates": 2,
+   "analyzed": 2
+  },
+  {
+   "image": "sv-00282",
+   "family": "SV-08",
+   "expected": "RANDOM",
+   "predicted": "RANDOM",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00324",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00326",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00337",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00338",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00340",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00343",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00345",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00346",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00358",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00359",
+   "family": "SV-09",
+   "expected": "NO_DEFECT_CANDIDATES",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00363",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 30,
+   "analyzed": 30
+  },
+  {
+   "image": "sv-00364",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "LINEAR_SCRATCH",
+   "candidates": 1,
+   "analyzed": 1
+  },
+  {
+   "image": "sv-00368",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 36,
+   "analyzed": 36
+  },
+  {
+   "image": "sv-00378",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 5,
+   "analyzed": 5
+  },
+  {
+   "image": "sv-00381",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 31,
+   "analyzed": 31
+  },
+  {
+   "image": "sv-00382",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00383",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 5,
+   "analyzed": 5
+  },
+  {
+   "image": "sv-00386",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "NO_DEFECT_CANDIDATES",
+   "candidates": 0,
+   "analyzed": 0
+  },
+  {
+   "image": "sv-00387",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 2,
+   "analyzed": 2
+  },
+  {
+   "image": "sv-00391",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 5,
+   "analyzed": 5
+  },
+  {
+   "image": "sv-00393",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 4,
+   "analyzed": 4
+  },
+  {
+   "image": "sv-00395",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 15,
+   "analyzed": 15
+  },
+  {
+   "image": "sv-00396",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 35,
+   "analyzed": 35
+  },
+  {
+   "image": "sv-00398",
+   "family": "SV-10",
+   "expected": "UNKNOWN_PATTERN",
+   "predicted": "UNKNOWN_PATTERN",
+   "candidates": 10,
+   "analyzed": 10
+  }
+ ]
+}

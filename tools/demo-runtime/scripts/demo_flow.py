@@ -7,9 +7,12 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from cap_demo_runtime.av_scenarios import (
     BRANCH_ID,
@@ -17,6 +20,7 @@ from cap_demo_runtime.av_scenarios import (
     WORLD_ID,
     ScenarioFailure,
     _connect,
+    _env_file,
     _http,
     _json_body,
     _nats_info,
@@ -29,6 +33,7 @@ from manufacturing_simulator.operations import (
     EquipmentSpec,
     FacilityConfig,
     LotSpec,
+    ObservationScope,
     OperationalFacility,
     RouteSpec,
     VisitSpec,
@@ -46,8 +51,48 @@ HOLD_ID = str(uuid5(NAMESPACE_URL, "cap-demo/WP-DOC-004/DEMO-LOT-001/material-ho
 SIMULATOR_SEED = 4242
 
 
+def _automation_dispatch_token() -> str:
+    """Obtain the exact CHG-086 client token from the isolated local realm."""
+    state_dir = Path(
+        os.environ.get("CAP_PLATFORM_STATE_DIR", "~/.local/state/cap-platform")
+    ).expanduser()
+    credentials = _env_file(state_dir / "credentials.env")
+    secret = credentials.get("CAP_KEYCLOAK_AUTOMATION_DISPATCH_CLIENT_SECRET", "")
+    if not secret:
+        raise ScenarioFailure("authorized DispatchLot credential is unavailable")
+    port = os.environ.get("CAP_KEYCLOAK_PORT", "28080")
+    body = urlencode(
+        {
+            "grant_type": "client_credentials",
+            "client_id": "cap-automation-dispatch",
+            "client_secret": secret,
+            "scope": "core:lot:dispatch",
+        }
+    ).encode("ascii")
+    request = Request(
+        f"http://127.0.0.1:{port}/realms/cap-platform/protocol/openid-connect/token",
+        data=body,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Host": "keycloak:8080",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=10) as response:
+            token_response = json.loads(response.read())
+    except Exception as exc:
+        raise ScenarioFailure("authorized DispatchLot token request failed") from exc
+    token = token_response.get("access_token")
+    if not isinstance(token, str) or not token:
+        raise ScenarioFailure("authorized DispatchLot token is absent")
+    return token
+
+
 def _run_simulator() -> dict[str, Any]:
     """Generate the quality trigger with the real deterministic simulator kernel."""
+    simulation_run_id = str(uuid4())
+    branch_id = BRANCH_ID
     config = FacilityConfig(
         world_id=WORLD_ID,
         equipment=(EquipmentSpec("DEMO-CNC-01", ("ROUGH-MACHINING",)),),
@@ -70,7 +115,12 @@ def _run_simulator() -> dict[str, Any]:
         lots=(LotSpec(LOT_ID, "DEMO-ORDER-001", "DEMO-ROUTE", release_at=0),),
     )
     publisher = ListPublisher()
-    facility = OperationalFacility(config, provider=fifo(), publisher=publisher)
+    facility = OperationalFacility(
+        config,
+        provider=fifo(),
+        publisher=publisher,
+        observation=ObservationScope(simulation_run_id, branch_id),
+    )
     scenario = scenario_config(
         config,
         seed=SIMULATOR_SEED,
@@ -80,6 +130,11 @@ def _run_simulator() -> dict[str, Any]:
     world = ScenarioEngine(KINDS).initialize(scenario)
     kernel = Kernel(world, facility.handlers())
     result = kernel.run_to_horizon(10_000)
+    physical_view = facility.physical_view(
+        result.now,
+        simulation_run_id=simulation_run_id,
+        branch_id=branch_id,
+    )
     inspection = next(
         (event for event in publisher.events if event.kind == "INSPECTION_FAILED"),
         None,
@@ -89,6 +144,12 @@ def _run_simulator() -> dict[str, Any]:
             "simulator did not produce the deterministic inspection anomaly"
         )
     return {
+        "simulation_context": {
+            "world_id": WORLD_ID,
+            "simulation_run_id": simulation_run_id,
+            "branch_id": branch_id,
+        },
+        "physical_view": asdict(physical_view),
         "scenario_id": scenario.scenario_id,
         "scenario_version": scenario.scenario_version,
         "seed": SIMULATOR_SEED,
@@ -198,11 +259,62 @@ def run() -> dict[str, Any]:
             "resource_id": "DEMO-CNC-01",
         },
     )
-    if dispatch_status != 200:
+    dispatch = _json_body(dispatch_raw, "Unauthenticated Core dispatch attempt")
+    if dispatch_status != 401:
         raise ScenarioFailure(
-            f"Core dispatch attempt did not return an outcome: status={dispatch_status}"
+            "unauthenticated Core dispatch did not fail at the HTTP boundary: "
+            f"status={dispatch_status}"
         )
-    dispatch = _json_body(dispatch_raw, "Core dispatch attempt")
+    with _connect(os.environ.get("CAP_AV_CORE_DSN") or _core_dsn()) as connection:
+        dispatch_after = _state(connection, LOT_ID)
+        dispatch_rows = connection.execute(
+            "SELECT "
+            "(SELECT count(*) FROM core.command_idempotency WHERE command_id=%s) "
+            "AS idempotency_rows, "
+            "(SELECT count(*) FROM core.command_outcome WHERE command_id=%s) "
+            "AS outcome_rows, "
+            "(SELECT count(*) FROM core.outbox WHERE event ->> 'causation_id'=%s) "
+            "AS outbox_rows",
+            (dispatch_command_id, dispatch_command_id, dispatch_command_id),
+        ).fetchone()
+    if dispatch_after is None or dispatch_rows is None:
+        raise ScenarioFailure("Core state unavailable after denied dispatch")
+
+    dispatch_token = _automation_dispatch_token()
+    authorized_dispatch_status, authorized_dispatch_raw = _http(
+        f"http://127.0.0.1:{os.environ.get('CAP_CORE_PORT', '28081')}/v1/commands",
+        method="POST",
+        body={
+            "command_type": "DispatchLot",
+            "command_version": 1,
+            "command_id": dispatch_command_id,
+            "idempotency_key": dispatch_correlation,
+            "world_id": WORLD_ID,
+            "correlation_id": dispatch_correlation,
+            "target": {"entity_type": "Lot", "entity_id": LOT_ID},
+            "expected": {"expected_revision": after["revision"]},
+            "operation_id": "DEMO-VISIT-1",
+            "resource_id": "DEMO-CNC-01",
+        },
+        headers={"Authorization": f"Bearer {dispatch_token}"},
+    )
+    authorized_dispatch = _json_body(
+        authorized_dispatch_raw, "Authorized Core dispatch attempt"
+    )
+    with _connect(os.environ.get("CAP_AV_CORE_DSN") or _core_dsn()) as connection:
+        authorized_dispatch_after = _state(connection, LOT_ID)
+        authorized_dispatch_rows = connection.execute(
+            "SELECT "
+            "(SELECT count(*) FROM core.command_idempotency WHERE command_id=%s) "
+            "AS idempotency_rows, "
+            "(SELECT count(*) FROM core.command_outcome WHERE command_id=%s) "
+            "AS outcome_rows, "
+            "(SELECT count(*) FROM core.outbox WHERE event ->> 'causation_id'=%s) "
+            "AS outbox_rows",
+            (dispatch_command_id, dispatch_command_id, dispatch_command_id),
+        ).fetchone()
+    if authorized_dispatch_after is None or authorized_dispatch_rows is None:
+        raise ScenarioFailure("Core state unavailable after authorized dispatch")
 
     outbox = reached["outbox"]
     event = outbox["event"]
@@ -255,10 +367,24 @@ def run() -> dict[str, Any]:
             "Twin projection revision is FRESH",
         ),
         _check(
-            "dispatch_protection",
-            dispatch.get("status") == "REJECTED"
-            and dispatch.get("error_code") == "ACTIVE_HOLD",
-            "canonical dispatch rejection is ACTIVE_HOLD",
+            "dispatch_unauthorized_no_effect",
+            dispatch_status == 401
+            and dispatch_after == after
+            and dispatch_rows["idempotency_rows"] == 0
+            and dispatch_rows["outcome_rows"] == 0
+            and dispatch_rows["outbox_rows"] == 0,
+            "unauthenticated dispatch is rejected before Core reservation, outcome, state, or outbox writes",
+        ),
+        _check(
+            "dispatch_active_hold",
+            authorized_dispatch_status == 200
+            and authorized_dispatch.get("status") == "REJECTED"
+            and authorized_dispatch.get("error_code") == "ACTIVE_HOLD"
+            and authorized_dispatch_after == after
+            and authorized_dispatch_rows["idempotency_rows"] == 1
+            and authorized_dispatch_rows["outcome_rows"] == 1
+            and authorized_dispatch_rows["outbox_rows"] == 0,
+            "exact authorized dispatch has a durable ACTIVE_HOLD rejection and no manufacturing effect",
         ),
     ]
     return {
@@ -276,7 +402,17 @@ def run() -> dict[str, Any]:
         },
         "consumer_scope": CONSUMER_SCOPE,
         "command": {"id": COMMAND_ID, "response": response, "outcome": dict(outcome)},
-        "dispatch": {"id": dispatch_command_id, "response": dispatch},
+        "dispatch": {
+            "id": dispatch_command_id,
+            "unauthenticated": {
+                "http_status": dispatch_status,
+                "response": dispatch,
+                "core_rows": dict(dispatch_rows),
+            },
+            "http_status": authorized_dispatch_status,
+            "response": authorized_dispatch,
+            "core_rows": dict(authorized_dispatch_rows),
+        },
         "core_before": before,
         "core_after": after,
         "outbox": {key: value for key, value in outbox.items() if key != "event"},

@@ -11,14 +11,16 @@ real protocol. Missing services FAIL, never skip.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import socket
+import ssl
 import subprocess
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 import pytest
 
@@ -265,3 +267,74 @@ def test_keycloak_issues_a_real_token_for_the_platform_realm() -> None:
 def test_keycloak_rejects_a_wrong_client_secret() -> None:
     status, body = token_request("not-the-secret")
     assert status == 401 and "access_token" not in body
+
+
+def test_authenticated_keycloak_token_uses_verified_tls_ingress() -> None:
+    """The real browser ingress terminates TLS and forwards authenticated OIDC traffic."""
+    project = os.environ.get("CAP_COMPOSE_PROJECT_NAME", "cap-platform")
+    result = subprocess.run(
+        [
+            "docker",
+            "ps",
+            "--filter",
+            f"label=com.docker.compose.project={project}",
+            "--filter",
+            "label=com.docker.compose.service=ingress",
+            "--format",
+            "{{.ID}}",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    containers = result.stdout.splitlines()
+    assert len(containers) == 1, f"expected one {project} ingress, found {containers}"
+    ca = subprocess.run(
+        [
+            "docker",
+            "exec",
+            containers[0],
+            "cat",
+            "/data/caddy/pki/authorities/local/root.crt",
+        ],
+        check=True,
+        capture_output=True,
+    ).stdout.decode("ascii")
+    tls = ssl.create_default_context(cadata=ca)
+    port = subprocess.run(
+        [
+            "docker",
+            "inspect",
+            "--format",
+            '{{(index (index .NetworkSettings.Ports "8443/tcp") 0).HostPort}}',
+            containers[0],
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    assert port.isdecimal(), f"expected a published ingress port, got {port!r}"
+    endpoint = (
+        f"https://localhost:{port}/realms/cap-platform/" "protocol/openid-connect/token"
+    )
+    client = required("CAP_KEYCLOAK_SMOKE_CLIENT_ID")
+    secret = required("CAP_KEYCLOAK_SMOKE_CLIENT_SECRET")
+    request = urllib.request.Request(
+        endpoint,
+        data=urlencode({"grant_type": "client_credentials"}).encode(),
+        method="POST",
+    )
+    credentials = base64.b64encode(f"{client}:{secret}".encode()).decode()
+    request.add_header("Authorization", f"Basic {credentials}")
+    with urllib.request.urlopen(request, context=tls, timeout=15) as response:
+        assert response.status == 200
+        answer = json.loads(response.read())
+    assert answer.get("token_type", "").lower() == "bearer"
+    claims = json.loads(
+        base64.urlsafe_b64decode(
+            answer["access_token"].split(".")[1]
+            + "=" * (-len(answer["access_token"].split(".")[1]) % 4)
+        )
+    )
+    assert claims.get("azp") == client
+    assert claims.get("iss", "").endswith("/realms/cap-platform")

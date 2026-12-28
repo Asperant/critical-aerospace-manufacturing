@@ -3,6 +3,10 @@
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
+from manufacturing_core.events_hold_release_v1 import (
+    MaterialHoldReleasedEventV1,
+    MaterialHoldReleasedPayloadV1,
+)
 from manufacturing_core.events_v1 import (
     EntityReference,
     LotDispatchAuthorizedEvent,
@@ -144,3 +148,42 @@ def test_lot_held_v2_accepts_command_compatible_human_reason() -> None:
 def test_lot_held_v1_still_rejects_whitespace_reason() -> None:
     with pytest.raises(ValidationError):
         held_payload(reason="NDT anomaly")
+
+
+def test_material_hold_released_v1_binds_scope_revision_and_command_causality() -> None:
+    payload = MaterialHoldReleasedPayloadV1(
+        event_type="production.material-hold-released",
+        schema_version=1,
+        aggregate_type="Lot",
+        aggregate_id="LOT-1",
+        aggregate_version=2,
+        lot_id="LOT-1",
+        lot_revision="rev-1",
+        hold_id="HOLD-1",
+        target_material_scope="LOT",
+        release_reason="reinspection accepted",
+        released_by_command_id="command-1",
+        actor_id=None,
+    )
+    event = MaterialHoldReleasedEventV1(
+        event_id="event-release-1",
+        producer="manufacturing-core",
+        world_id="shop-1",
+        correlation_id="corr-1",
+        causation_id="command-1",
+        trace_id="trace-1",
+        occurred_at=UtcOccurrence(
+            clock="UTC", value=datetime(2026, 12, 10, 12, tzinfo=UTC)
+        ),
+        observed_at=datetime(2026, 12, 10, 12, tzinfo=UTC),
+        entity_refs=(EntityReference(entity_type="Lot", id="LOT-1", revision="rev-1"),),
+        event_type="production.material-hold-released",
+        schema_version=1,
+        payload=payload,
+    )
+    assert MaterialHoldReleasedEventV1.model_validate(event.model_dump()) == event
+
+    with pytest.raises(ValidationError, match="release command causality"):
+        MaterialHoldReleasedEventV1.model_validate(
+            event.model_dump() | {"causation_id": "other-command"}
+        )

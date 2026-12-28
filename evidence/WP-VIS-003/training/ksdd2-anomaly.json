@@ -1,0 +1,55 @@
+{
+ "schema": "vision.training-record/v1",
+ "task": "ksdd2-anomaly",
+ "recipe": {
+  "method": "PatchCore-style nearest-neighbour patch memory",
+  "backbone": "torchvision wide_resnet50_2 IMAGENET1K_V1 (frozen)",
+  "backbone_weights_url": "https://download.pytorch.org/models/wide_resnet50_2-95faca4d.pth",
+  "layers": [
+   "layer2",
+   "layer3"
+  ],
+  "input_hw": [
+   640,
+   224
+  ],
+  "feature_dim": 512,
+  "patches_per_image": 400,
+  "bank_size": 16384,
+  "projection_dim": 128,
+  "seed": 20261207,
+  "fit_images": 1802,
+  "fit_selection": "TRAIN images with an empty GT mask; no defect image or label used",
+  "pool_patches": 720800
+ },
+ "prepare_manifest_sha256": "09764657f30f984b0f535b6b4e8825602a818c2d095b1b75407d786b281568c6",
+ "prepare": {
+  "counts": {
+   "final": {
+    "boxes": 119,
+    "images": 1004
+   },
+   "train": {
+    "boxes": 229,
+    "images": 2011
+   },
+   "val": {
+    "boxes": 43,
+    "images": 320
+   }
+  },
+  "dataset_version": "kolektorsdd2@1",
+  "final_test_digest": "b2dbb6bb1e2cf0abcab0e8b893cfe4141fd06ea7b62daf003e7f635e59af3dcd",
+  "split": "kolektorsdd2-official@1",
+  "task": "ksdd2-segment"
+ },
+ "bank_sha256": "930c37f342f9442c6c2041170a1f55209d05678f98776ee97c839aa321925412",
+ "onnx_sha256": "e3de3c161d7d484627c831452af7f46d00c6ce1e16b61c9bab416cac78929c23",
+ "environment": {
+  "python": "3.11.16",
+  "torch": "2.15.0+cu132",
+  "torchvision": "0.29.2+cu132",
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 2060 SUPER"
+ }
+}

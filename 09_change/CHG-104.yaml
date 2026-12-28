@@ -1,0 +1,60 @@
+CHG-104:
+  title: Assign serving of promoted Vision ModelPackages to WP-VIS-007
+  trigger: WP-VDATA-004 delivered the gated promotion register; no canonical WP deliverable produces DEP-060's unblock evidence ("required Vision modes served from promoted ModelPackages").
+  reason: DEP-060 (DN-VIS-MODELS -> DN-VIS-SERVING, HARD/MILESTONE_EXIT@INTEGRATION_READY) requires that the worker serves promoted packages, but the DN-VIS-SERVING work packages do not deliver it. WP-VIS-001 delivered the worker with the baseline, WP-VIS-008 must stay distinct from promoted final models, and WP-VIS-005/009 cover provenance and taint. Without an explicit owner the edge cannot become verifiable.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S9
+  raised_on: 2026-12-20
+  owner: Selman
+  application_control_item: WP-VIS-007
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Selman, the canonical owner of WP-VIS-007, DN-VIS-SERVING and DN-VIS-MODELS, approved the assignment and acceptance criteria on 2026-12-20. CHG-018 requires zero development approvals. No other owner's WP, node or dependency semantics change.
+  conditions:
+    - No new WP, dependency node or edge is created. DEP-060 semantics, need-by and unblock evidence stay unchanged; WP-VIS-007 becomes the WP that produces that evidence.
+    - WP-VIS-007's existing deliverables, triggering rules and real-Vision INTEGRATION verification are unchanged.
+    - WP-VIS-008's smoke package stays distinct from promoted final models and is never loaded as a promoted package.
+  scope:
+    - "Add to WP-VIS-007: the vision-service worker serves the required Vision modes from promoted ModelPackages, as named by the committed promotion register (vision.model-promotion-register/v1)."
+    - "Acceptance (AC-1): the worker loads only a package that is promoted (latest register entry per package id) and locked. The register gate runs at startup, and any failure is a startup error."
+    - "Acceptance (AC-2): before loading, the ONNX artifact read via ArtifactRef from the artifact store is verified against the package's artifact sha256. A missing, unreadable or mismatching artifact produces NOT_EVALUATED with an explicit reason, never a no-defect result."
+    - "Acceptance (AC-3): every InspectionObservation carries the promoted package identity (package id, version, ONNX sha256) and its preprocessing identity. Confidence is marked CALIBRATED only when a bound calibration record applies."
+    - "Acceptance (AC-4): on a fixed committed sample, the served output equals the evaluation path's output within the package's parity tolerances."
+    - "Acceptance (AC-5): the package's operating threshold and the bound open-set policy are applied. UNKNOWN and below-threshold-but-anomalous results are routed to human review, never silently dropped."
+    - "Acceptance (AC-6): one real-infrastructure integration test (SeaweedFS, PostgreSQL, NATS JetStream) consumes an InspectionRequest and publishes an observation produced by a promoted package. Fixtures do not count."
+    - "Acceptance (AC-7): CPU-only execution is supported. Cold-start and warm per-image latency are recorded as inputs to WP-VIS-010."
+    - "Acceptance (AC-8): a rollback is a new superseding register entry. The worker picks up the superseded or reinstated version on restart, and register entries are never edited."
+  invariants_preserved:
+    - Vision produces observations only and never mutates canonical manufacturing state.
+    - Promotion stays a committed, CI-gated catalog decision. MLflow is tracking support only.
+    - Synthetic-only results are never presented as real/public held-out evaluation.
+    - Oracle-taint guard (WP-VIS-009) and provenance fields (WP-VIS-005) are unchanged and apply to the served path.
+  affected_requirements: [FR-VIS-001, FR-VIS-015, FR-VIS-016]
+  affected_architecture: [ARCH-VIS-INFER, ARCH-VIS-MODEL, ARCH-VIS-ARTIFACT]
+  affected_contracts:
+    - id: vision.inspection-observation.v1
+      compatibility: UNCHANGED
+      consumers_reviewed: [AI/RCA evidence intake]
+    - id: vision.model-promotion-register/v1
+      compatibility: UNCHANGED
+      consumers_reviewed: [WP-VIS-007]
+  affected_work_packages: [WP-VIS-007]
+  affected_dependencies: [DEP-060]
+  affected_evidence:
+    - services/vision-service/model-packages/PROMOTIONS.json
+    - services/vision-service/src/vision_service/promotion.py
+    - evidence/WP-VDATA-004/
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [WP-VIS-001 baseline worker evidence, WP-VIS-008 smoke evidence, WP-VDATA-004 promotion gate evidence, all model evaluation and parity evidence.]
+    rerun_required: [WP-VIS-007 acceptance AC-1..AC-8 when implemented.]
+  security_authority_impact: NONE. The worker gains no new identity, credential or authority; artifact reads use its existing ArtifactRef access.
+  rollout: Implement within WP-VIS-007 after the first promoted package exists (vision-sv-defect-detector@1.1.0). The selected campaign packages from WP-VDATA-005 supersede it through the register before the M6 freeze.
+  rollback: Withdraw this assignment. DEP-060 would then again have no producing WP deliverable.
+  required_rerun: [WP-VIS-007 acceptance AC-1..AC-8, projectctl validation, strict trace validation and current-head CI.]
+  documentation_updates: [09_change/CHG-104.yaml, 09_change/change_requests.csv, docs/09_Change_Control_Process.md, "docs/04 WP-VIS-007 deliverables line at the next canonical WBS regeneration"]
+  freeze_context: PRE_M6

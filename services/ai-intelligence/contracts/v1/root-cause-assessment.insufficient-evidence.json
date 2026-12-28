@@ -1,0 +1,20 @@
+{
+  "contract_version": "ai.root-cause-assessment.v1",
+  "assessment_id": "6d10ef2a-16a3-49f1-a4bb-2c20bf99fb2d",
+  "incident_id": "incident-example-001",
+  "world_id": "world-example-001",
+  "base_revision": "twin-example-r1",
+  "evidence_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "hypotheses": [],
+  "evidence": [],
+  "evidence_gaps": [
+    {
+      "source_type": "VISION_OBSERVATION",
+      "status": "UNAVAILABLE",
+      "reason": "Synthetic contract example: observation source unavailable"
+    }
+  ],
+  "conflicts": [],
+  "created_at": "2026-12-17T07:00:00Z"
+}

@@ -1,4 +1,4 @@
-Offline project tooling, initially for **CTRL-PM-001…005**, control items outside the 179 canonical WPs.
+Offline project tooling, initially for **CTRL-PM-001…005**, control items outside the 180 canonical WPs.
 
 **WP-GOV-001** adds the source-linked requirement catalog, schema, inventory
 exports and fail-closed `catalog-lint`. See [the catalog runbook](../../requirements/README.md).
@@ -6,8 +6,8 @@ exports and fail-closed `catalog-lint`. See [the catalog runbook](../../requirem
 assessment. It evaluates applicable DOR-TASK and DOR-WP confirmations and only
 HARD START-stage dependency edges; INTEGRATION-stage edges remain later gates.
 Missing, conflicting or ambiguous evidence remains `UNKNOWN` and is never
-promoted to readiness. `check-done` remains fail-closed pending its post-merge
-evidence adapter.
+promoted to readiness. `check-done` remains fail-closed over post-merge evidence (with `shadow_v2` comparison);
+on shared hosts use `/usr/local/bin/cap-projectctl` rather than branch-local editable installs.
 
 With the declared dependencies already available locally:
 
@@ -61,7 +61,7 @@ projectctl plane-plan --audit /explicit/path/to/sanitized-audit.json
 ```
 
 It never connects to Plane or reads credentials. Output includes all 29 modules,
-13 cycles, nine milestone labels, BLOCKED and 179 WPs, plus exact desired static
+13 cycles, nine milestone labels, BLOCKED and 180 WPs, plus exact desired static
 fields, create/update/unchanged decisions, canonical-ID duplicates, conflicts and
 missing owners. Names of modules use stable capability IDs; titles are descriptions.
 Only exact normalized full names in project membership qualify for assignment.

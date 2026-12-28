@@ -1,0 +1,16 @@
+{
+  "dataset_version": "sch-baselines-v1",
+  "default_partition": "CALIBRATION",
+  "definition_sha256": "96cfd45574a06f3751f27436730791150c1cb93fb5663b3eed5ef33ca8400d23",
+  "environment_manifest_path": "environment-manifest.json",
+  "executor_id": "scheduler-dispatch-baselines",
+  "id": "exp-dep124-scheduler-cal-v1",
+  "lane": "baseline-scheduler",
+  "protocol_freeze_path": "protocol-scheduler-cal.json",
+  "release_manifest_path": "release-manifest.json",
+  "scenario_version": "synthetic-dispatch-queues@1.0.0",
+  "schema": "cap.experiment-definition/v1",
+  "seed_set_path": "seed-set-cal.json",
+  "split_manifest_path": "split-scheduler.json",
+  "version": "1.0.0"
+}

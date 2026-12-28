@@ -3,6 +3,7 @@ import type {
   FacilityStateResponse,
   LotState,
 } from "../contract/generated";
+import { fetchWithDeadline } from "../http/fetchWithDeadline";
 
 export type FacilityStateResult =
   | { status: "ok"; state: FacilityStateResponse }
@@ -150,12 +151,16 @@ export async function fetchFacilityState(
   const url = `${STATE_URL}?${params.toString()}`;
   let response: Response;
   try {
-    response = await fetchImpl(url, {
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-      signal,
-    });
+    response = await fetchWithDeadline(
+      url,
+      {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal,
+      },
+      fetchImpl,
+    );
   } catch (error) {
     if (signal.aborted) throw error;
     throw new FacilityStateError("The BFF could not be reached");

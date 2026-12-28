@@ -1,0 +1,31 @@
+CHG-151:
+  title: Add independent canonical Core cohort seed and disjoint M2 history exporter
+  trigger: Existing M2 BOUND export covers only one canonical lot lineage (SIM-HISTORY-LOT-001), which is insufficient for held-out VALIDATION, CAL, and TEST evaluation under PR #659.
+  reason: Provide an opt-in canonical Core cohort seeder for 10 disjoint product-family/equipment/route/order/lot/component lineages and an immutable cohort exporter with cross-export overlap detection, preserving existing DEMO-LOT-001 and SIM-HISTORY-LOT-001 fixtures unchanged.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign 02
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  application_control_item: WP-SIM-007
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by Project Lead External Dependency Resolution Phase II Section 2 dated 2026-12-23; development reviews remain advisory under CHG-018.
+  conditions:
+    - Generate cohorts only through canonical CoreRepository domain entities and authenticated Simulator identity-snapshot binding without adding unapproved public Core mutation endpoints.
+    - Keep CAP_ENABLE_INDEPENDENT_HISTORY_COHORT_SEED opt-in (default 0, fail-closed on non-0/1) and exclude cohort lots from regular DEMO-LOT-001 physical-state cuts.
+    - Detect and reject cross-export overlap across product families, routes, lots, serialized components, simulation run IDs, and digest pairs; refuse to overwrite existing exports.
+    - Preserve immutable existing exports under evidence/ and artifacts/.
+  affected_requirements: [FR-SIM-007, FR-ML-003, FR-CORE-005]
+  affected_architecture: [ARCH-SIM-ENGINE, ARCH-CORE-DOMAIN, ARCH-AI-ORCH]
+  affected_contracts:
+    - id: simulator.operational-history-export.v3
+      compatibility: BACKWARD_COMPATIBLE_MULTI_COHORT_PRODUCER
+  affected_work_packages: [WP-SIM-007, WP-ML-003]
+  security_authority_impact: Additive opt-in seed and read-only Simulator history cohort exporter; preserves authenticated Core identity snapshot scope and adds no production write authority.
+  required_verification:
+    - Unit and CoreRepository snapshot tests confirming 10 disjoint BOUND v3 exports with zero m2_binding_gaps, zero lineage overlap, and immutable write protection.
+    - End-to-end cohort export execution over genuine PostgreSQL-backed Core snapshots without altering existing exports.
+  limitations: Synthetic multi-lot development cohorts only; dataset partitioning, training, and evaluation remain WP-ML-003 consumer responsibilities without FINAL evaluation.

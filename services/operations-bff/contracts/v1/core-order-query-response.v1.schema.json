@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cap.invalid/operations-bff/v1/core-order-query-response.v1.schema.json",
+  "title": "BFF Core Order Query response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "data", "context"],
+  "properties": {
+    "contract_version": {"const": "bff.core-order-query-response.v1"},
+    "data": {"type": "object", "description": "Exact read-only Core Order Query v1 result."},
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["world_id", "correlation_id", "causation_id", "trace_id", "traceparent", "source_timestamp", "core_processed_at"],
+      "properties": {
+        "world_id": {"type": "string", "minLength": 1},
+        "correlation_id": {"type": "string", "minLength": 1},
+        "causation_id": {"type": ["string", "null"]},
+        "trace_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "traceparent": {"type": "string", "pattern": "^(?!ff-)[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"},
+        "source_timestamp": {"type": "string", "format": "date-time"},
+        "core_processed_at": {"type": "string", "format": "date-time"}
+      }
+    }
+  }
+}

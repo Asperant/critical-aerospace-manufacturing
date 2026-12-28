@@ -63,6 +63,7 @@ def test_action_mapping_matches_the_closed_protected_action_set(
         "CreateMaintenanceWorkOrder",
         "UpdateLotPriority",
         "ExecuteApprovedReworkDirective",
+        "DispatchLot",
     }
     assert policy.action_ids == expected
 
@@ -83,7 +84,83 @@ def test_action_mapping_tracks_current_core_protected_action_identifiers(
         and isinstance(node.args[0], ast.Constant)
         and isinstance(node.args[0].value, str)
     }
-    assert policy.action_ids == action_ids
+    assert policy.action_ids == action_ids | {"DispatchLot"}
+
+
+def test_dispatch_defaults_to_unclassified_and_denied(
+    policy: AuthorityPolicy, context: EvaluationContext
+) -> None:
+    result = policy.evaluate(replace(context, action_id="DispatchLot", variant=None))
+
+    assert result.action_id == "DispatchLot"
+    assert result.variant == "UNCLASSIFIED"
+    assert result.authority_level is AuthorityLevel.L0
+    assert result.decision is Decision.DENIED
+
+
+def test_dispatch_routine_active_validated_schedule_is_l2_only_when_all_gates_pass(
+    policy: AuthorityPolicy, context: EvaluationContext
+) -> None:
+    result = policy.evaluate(
+        replace(
+            context,
+            action_id="DispatchLot",
+            variant="ROUTINE_ACTIVE_VALIDATED_SCHEDULE",
+        )
+    )
+
+    assert result.action_id == "DispatchLot"
+    assert result.variant == "ROUTINE_ACTIVE_VALIDATED_SCHEDULE"
+    assert result.authority_level is AuthorityLevel.L2
+    assert result.decision is Decision.AUTO_ALLOWED
+
+
+@pytest.mark.parametrize(
+    "gate",
+    [
+        "scope_bounded",
+        "validation_deterministic",
+        "state_fresh",
+        "preconditions_explicit",
+        "impact_acceptable",
+        "policy_preapproved",
+        "auditable",
+    ],
+)
+def test_dispatch_denies_when_any_routine_l2_gate_fails(
+    policy: AuthorityPolicy, context: EvaluationContext, gate: str
+) -> None:
+    result = policy.evaluate(
+        replace(
+            context,
+            action_id="DispatchLot",
+            variant="ROUTINE_ACTIVE_VALIDATED_SCHEDULE",
+            **{gate: False},
+        )
+    )
+
+    assert result.decision is Decision.DENIED
+
+
+def test_dispatch_rejects_unapproved_world_and_unknown_variants(
+    policy: AuthorityPolicy, context: EvaluationContext
+) -> None:
+    wrong_world = policy.evaluate(
+        replace(
+            context,
+            action_id="DispatchLot",
+            variant="ROUTINE_ACTIVE_VALIDATED_SCHEDULE",
+            world_type=WorldType.COUNTERFACTUAL,
+        )
+    )
+    unknown_variant = policy.evaluate(
+        replace(context, action_id="DispatchLot", variant="AI_RECOMMENDED")
+    )
+
+    assert wrong_world.decision is Decision.DENIED
+    assert wrong_world.reason_code == "WORLD_NOT_ALLOWED"
+    assert unknown_variant.decision is Decision.DENIED
+    assert unknown_variant.reason_code == "ACTION_VARIANT_UNSUPPORTED"
 
 
 def test_narrow_protective_hold_is_l2_only_when_every_gate_passes(
@@ -170,10 +247,10 @@ def test_critical_return_to_service_requires_cross_role_dual_approval(
     assert result.required_approval_count == 2
 
 
-def test_policy_version_changes_with_dual_approval_semantics(
+def test_policy_version_includes_dispatch_catalog_binding(
     policy: AuthorityPolicy,
 ) -> None:
-    assert policy.policy_version == "1.1.0"
+    assert policy.policy_version == "1.2.0"
 
 
 def test_realized_machine_failure_path_requires_verified_fact_and_all_l2_gates(

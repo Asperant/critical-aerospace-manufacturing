@@ -2056,9 +2056,9 @@ Each package below is owned by this role. Deliverables and tasks are the 04 defi
 - uncertainty fields in contract
 
 **Major tasks.**
-- implement calibration on CAL partition
+- implement calibration on the disjoint CAL partition; keep VALIDATION for model selection/tuning and preserve CHG-090 M1 v1 as legacy
 - evaluate calibration quality separately from discrimination
-- bind calibration artifact to ModelPackage
+- evaluate discrimination and calibration quality on TEST; bind CAL and TEST lineage to ModelPackage v2
 
 **Cut/fallback.** No cut (Item 68 #69).
 
@@ -3734,7 +3734,7 @@ FR-ML-004:
   work_packages: [WP-ML-005]
   target_milestone: M4
   architecture: [ARCH-CTR-EVTSCHEMA, ARCH-AI-ORCH]
-  planned_surface: "common Prediction contract + PredictionCreated event"
+  planned_surface: "common Prediction contract + PredictionGenerated event"
   boundary_mode_final: FIXTURE_ALLOWED
   verification: [TEST-ML-CONTRACT, TEST-EVT-SCHEMA]
   evidence_env: "CI"

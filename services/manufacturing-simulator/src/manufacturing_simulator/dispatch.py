@@ -10,6 +10,8 @@ state: it can only ask the :class:`FacilityPort` to start work inside the simula
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from manufacturing_simulator.decision import (
@@ -29,6 +31,23 @@ from manufacturing_simulator.ports import FacilityPort, LotView, OperationalPubl
 
 START_KIND = "dispatch.start"
 _CORE_EVENT_TYPE = "production.lot-dispatch-authorized"
+
+
+@dataclass(frozen=True)
+class CoreDispatchRevisionBinding:
+    """Verified mapping between one Core revision and one Simulator state cut."""
+
+    dispatch_id: str
+    lot_id: str
+    core_revision: str
+    simulator_revision: str
+    world_id: str
+    simulation_run_id: str
+    branch_id: str
+    simulator_state_revision: str
+    captured_at: datetime
+
+
 _CORE_KEYS = frozenset(
     {
         "event_type",
@@ -64,7 +83,7 @@ class DispatchGate:
         self._seen: dict[str, tuple[DispatchIntake, DispatchOutcome]] = {}
         self._pending_lots: set[str] = set()
         self._pending_machines: set[str] = set()
-        self._authorized: dict[str, tuple[str, str]] = {}
+        self._authorized: dict[str, tuple[str, str, str]] = {}
         self._executions: list[tuple[str, RejectReason | None]] = []
 
     def handlers(self) -> dict[str, EventHandler]:
@@ -81,8 +100,31 @@ class DispatchGate:
         """``(dispatch_id, None)`` for a started dispatch, else its rejection reason."""
         return tuple(self._executions)
 
-    def authorize(self, core_event: Mapping[str, Any]) -> None:
-        """Record a Core ``LotDispatchAuthorized`` fact for a later CORE_AUTHORIZED intake."""
+    def authorize(
+        self,
+        core_event: Mapping[str, Any],
+        *,
+        snapshot: Mapping[str, Any],
+        world_id: str,
+        simulation_run_id: str,
+        branch_id: str,
+        now: datetime,
+        max_age_seconds: int,
+    ) -> CoreDispatchRevisionBinding:
+        """Bind a Core fact through a fresh persisted physical-state snapshot."""
+        from manufacturing_simulator.core_dispatch_binding import (
+            bind_core_dispatch_to_physical_snapshot,
+        )
+
+        binding = bind_core_dispatch_to_physical_snapshot(
+            core_event,
+            snapshot,
+            world_id=world_id,
+            simulation_run_id=simulation_run_id,
+            branch_id=branch_id,
+            now=now,
+            max_age_seconds=max_age_seconds,
+        )
         if not isinstance(core_event, Mapping) or set(core_event) != _CORE_KEYS:
             raise DecisionContractError(RejectReason.CORE_AUTHORIZATION_INVALID)
         version = core_event["aggregate_version"]
@@ -96,13 +138,34 @@ class DispatchGate:
         ):
             raise DecisionContractError(RejectReason.CORE_AUTHORIZATION_INVALID)
         _core_text(core_event["aggregate_id"])
+        if (
+            not isinstance(binding, CoreDispatchRevisionBinding)
+            or world_id != self._world_id
+            or binding.world_id != self._world_id
+            or binding.dispatch_id != core_event.get("dispatch_id")
+            or binding.lot_id != core_event.get("lot_id")
+            or binding.core_revision != core_event.get("lot_revision")
+            or not binding.simulation_run_id.strip()
+            or not binding.branch_id.strip()
+            or not binding.simulator_state_revision.strip()
+            or not binding.simulator_revision.strip()
+        ):
+            raise DecisionContractError(RejectReason.CORE_AUTHORIZATION_INVALID)
+        current_lot = next(
+            (item for item in self._facility.lots() if item.lot_id == binding.lot_id),
+            None,
+        )
+        if current_lot is None or current_lot.revision != binding.simulator_revision:
+            raise DecisionContractError(RejectReason.CORE_AUTHORIZATION_INVALID)
         entry = (
             _core_text(core_event["lot_id"]),
             _core_text(core_event["lot_revision"]),
+            binding.simulator_revision,
         )
         dispatch_id = _core_text(core_event["dispatch_id"])
         if self._authorized.setdefault(dispatch_id, entry) != entry:
             raise DecisionContractError(RejectReason.CORE_AUTHORIZATION_INVALID)
+        return binding
 
     def request(
         self, request_id: str, machine_id: str, context: ExecutionContext
@@ -174,7 +237,7 @@ class DispatchGate:
             granted = self._authorized.get(intake.dispatch_id)
             if granted is None:
                 return RejectReason.CORE_AUTHORIZATION_MISSING
-            if granted != (intake.lot_id, intake.lot_revision):
+            if granted[0] != intake.lot_id or granted[2] != intake.lot_revision:
                 return RejectReason.CORE_AUTHORIZATION_INVALID
         return None
 
@@ -285,3 +348,102 @@ class DispatchGate:
         self._publisher.publish(
             make_event(kind, now, self._world_id, correlation_id, attributes)
         )
+
+    def export_state(self) -> dict[str, Any]:
+        """Return JSON-safe gate state for deterministic snapshot/fork recovery."""
+        return {
+            "seen": {
+                did: {
+                    "intake": {
+                        "dispatch_id": intake.dispatch_id,
+                        "world_id": intake.world_id,
+                        "request_id": intake.request_id,
+                        "lot_id": intake.lot_id,
+                        "lot_revision": intake.lot_revision,
+                        "route_step": intake.route_step,
+                        "machine_id": intake.machine_id,
+                        "decision_time": intake.decision_time,
+                        "rule_id": intake.rule_id,
+                        "rule_version": intake.rule_version,
+                        "schedule_version": intake.schedule_version,
+                        "base_state_revision": intake.base_state_revision,
+                        "source": intake.source.value,
+                        "reason": intake.reason,
+                    },
+                    "outcome": {
+                        "dispatch_id": outcome.dispatch_id,
+                        "world_id": outcome.world_id,
+                        "status": outcome.status.value,
+                        "reason_code": None
+                        if outcome.reason_code is None
+                        else outcome.reason_code.value,
+                        "simulation_time": outcome.simulation_time,
+                        "state_revision": outcome.state_revision,
+                    },
+                }
+                for did, (intake, outcome) in sorted(self._seen.items())
+            },
+            "pending_lots": sorted(self._pending_lots),
+            "pending_machines": sorted(self._pending_machines),
+            "authorized": {
+                did: list(entry) for did, entry in sorted(self._authorized.items())
+            },
+            "executions": [
+                [did, None if reason is None else reason.value]
+                for did, reason in self._executions
+            ],
+        }
+
+    def restore_state(
+        self, state: Mapping[str, Any], *, target_world_id: str | None = None
+    ) -> None:
+        """Restore gate ledger state into this facility's isolated gate."""
+        effective_world = self._world_id if target_world_id is None else target_world_id
+        self._world_id = effective_world
+        self._seen = {}
+        seen_raw: Mapping[str, Any] = state["seen"]
+        for did, entry in seen_raw.items():
+            raw_in = entry["intake"]
+            raw_out = entry["outcome"]
+            intake = DispatchIntake(
+                dispatch_id=str(raw_in["dispatch_id"]),
+                world_id=effective_world,
+                request_id=str(raw_in["request_id"]),
+                lot_id=str(raw_in["lot_id"]),
+                lot_revision=str(raw_in["lot_revision"]),
+                route_step=str(raw_in["route_step"]),
+                machine_id=str(raw_in["machine_id"]),
+                decision_time=int(raw_in["decision_time"]),
+                rule_id=str(raw_in["rule_id"]),
+                rule_version=str(raw_in["rule_version"]),
+                schedule_version=None
+                if raw_in["schedule_version"] is None
+                else str(raw_in["schedule_version"]),
+                base_state_revision=str(raw_in["base_state_revision"]),
+                source=IntakeSource(str(raw_in["source"])),
+                reason=str(raw_in["reason"]),
+            )
+            reason_raw = raw_out["reason_code"]
+            outcome = DispatchOutcome(
+                dispatch_id=None
+                if raw_out["dispatch_id"] is None
+                else str(raw_out["dispatch_id"]),
+                world_id=effective_world,
+                status=OutcomeStatus(str(raw_out["status"])),
+                reason_code=None
+                if reason_raw is None
+                else RejectReason(str(reason_raw)),
+                simulation_time=int(raw_out["simulation_time"]),
+                state_revision=str(raw_out["state_revision"]),
+            )
+            self._seen[str(did)] = (intake, outcome)
+        self._pending_lots = {str(x) for x in state["pending_lots"]}
+        self._pending_machines = {str(x) for x in state["pending_machines"]}
+        self._authorized = {
+            str(did): (str(vals[0]), str(vals[1]), str(vals[2]))
+            for did, vals in state["authorized"].items()
+        }
+        self._executions = [
+            (str(pair[0]), None if pair[1] is None else RejectReason(str(pair[1])))
+            for pair in state["executions"]
+        ]

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cap:hitl:approval-decision-submit:v1",
+  "title": "Submit one authenticated human approval decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_revision", "binding_sha256", "decision", "reason", "idempotency_key"],
+  "properties": {
+    "schema_version": {"const": "approval-decision-submit.v1"},
+    "request_revision": {"const": 1},
+    "binding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "decision": {"enum": ["APPROVED", "REJECTED", "CHANGES_REQUESTED", "REQUEST_ALTERNATIVE"]},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^\\S+$"}
+  }
+}

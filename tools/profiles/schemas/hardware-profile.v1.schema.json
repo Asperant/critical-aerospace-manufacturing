@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cap.hardware-profile/v1",
+  "title": "HardwareProfile (01 Item 51 §135-136; WP-PLAT-005)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "status", "purpose", "acceptance", "host", "resource_envelope"],
+  "properties": {
+    "schema": {"const": "cap.hardware-profile/v1"},
+    "id": {"type": "string", "pattern": "^HP-[A-Z0-9-]+$"},
+    "status": {"enum": ["PROPOSED", "ACCEPTED", "RETIRED"]},
+    "purpose": {"type": "string", "minLength": 1},
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted_by", "role", "accepted_on", "decision"],
+      "properties": {
+        "accepted_by": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "minLength": 1},
+        "accepted_on": {"type": "string", "format": "date"},
+        "decision": {"type": "string", "minLength": 1}
+      }
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host_label", "cpu_model", "logical_cpus", "threads_per_core", "memory_bytes", "disk", "gpu", "os", "kernel", "container_runtime", "cgroup"],
+      "properties": {
+        "host_label": {"type": "string"},
+        "cpu_model": {"type": "string"},
+        "logical_cpus": {"type": "integer", "minimum": 1},
+        "threads_per_core": {"type": "integer", "minimum": 1},
+        "memory_bytes": {"type": "integer", "minimum": 1},
+        "disk": {"type": "string"},
+        "gpu": {"type": ["string", "null"]},
+        "os": {"type": "string"},
+        "kernel": {"type": "string"},
+        "container_runtime": {"type": "string"},
+        "cgroup": {"type": "string"}
+      }
+    },
+    "resource_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memory_max_bytes", "slice", "enforcement"],
+      "properties": {
+        "memory_max_bytes": {"type": "integer", "minimum": 1},
+        "slice": {"type": "string", "pattern": "^[a-z0-9-]+\\.slice$"},
+        "enforcement": {"type": "string"}
+      }
+    },
+    "notes": {"type": "array", "items": {"type": "string"}}
+  }
+}

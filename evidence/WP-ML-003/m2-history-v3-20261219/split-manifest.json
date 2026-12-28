@@ -1,0 +1,13 @@
+{
+  "assignments": {
+    "[\"simrun-sha256:1e5dac7c556063a11fc8cb3c6830b28c3c823ad6fda8e2a1fc5d9314f5b3ddd5\",\"SIM-HISTORY-LOT-001\"]": "VALIDATION",
+    "[\"simrun-sha256:4950ce9978108e6fe126ba367692d3b3bf84761f88f1149031ee89b5d318814f\",\"SIM-HISTORY-LOT-001\"]": "VALIDATION",
+    "[\"simrun-sha256:7729406e6098fbf652c26d6d0f05913c72b98619a0c3ee53db67fab4a4842734\",\"SIM-HISTORY-LOT-001\"]": "TEST",
+    "[\"simrun-sha256:913c40859376d24b8b1e6218de099c65af46b6743c1b2925256bc72619edfd7e\",\"SIM-HISTORY-LOT-001\"]": "TRAIN"
+  },
+  "frozen": true,
+  "schema_version": "m2-split-manifest-evidence.v1",
+  "sha256": "ca290f75c11b3afdf70c5b4a0753167fab1ccc4eb7b0dcde2bc18efdbae29c14",
+  "split_id": "m2-history-20261219-001",
+  "version": "1"
+}

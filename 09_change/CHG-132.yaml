@@ -1,0 +1,19 @@
+CHG-132:
+  title: Fix isolated-mode sibling import in scheduled Plane backup runner
+  trigger: First live systemd execution of cap-plane-backup.service failed under python3 -I because isolated mode ignores PYTHONPATH and the /usr/local/libexec directory.
+  reason: Load sibling plane_backup.py deterministically via importlib.util when plane_backup is not already present in sys.modules without weakening python3 -I isolation.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-22
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-068
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Permanent CI Unblock and Host Deployment (2026-12-22).
+  conditions:
+    - Sibling lookup resolves strictly to Path(__file__).resolve().parent / 'plane_backup.py' without mutating sys.path.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]

@@ -6,7 +6,13 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig([
   {
-    ignores: ["dist", "node_modules", "coverage", "src/contract/generated.ts"],
+    ignores: [
+      "dist",
+      "node_modules",
+      "coverage",
+      "src/contract/generated.ts",
+      "src/contract/recoveryPlan.generated.ts",
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,

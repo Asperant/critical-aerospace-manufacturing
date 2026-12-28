@@ -1,0 +1,17 @@
+{
+  "contract_version": "core.quality-excursion.v1",
+  "incident_id": "fixture-incident-1",
+  "source_event_id": "fixture-quality-event-1",
+  "source_revision": "fixture-source-revision-1",
+  "idempotency_key": "fixture-quality-event-1",
+  "world_id": "fixture-primary-world",
+  "simulation_run_id": "fixture-run-1",
+  "branch_id": "fixture-main-branch",
+  "base_revision": "fixture-core-revision-1",
+  "affected_components": [
+    {
+      "component_id": "fixture-component-1",
+      "expected_revision": "fixture-component-revision-1"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+CHG-156:
+  title: Add a versioned authenticated RCA invocation while preserving application invocation v1
+  trigger: The existing authenticated AI application invocation contract is limited to SIGNAL_TRIAGE, while WP-AI-003 requires a composable authenticated RCA application boundary and the RCA output contract already has an authorized v2.
+  reason: RCA requests need a strict major-versioned envelope that binds incident, world, revision, idempotency and retrieval intent without changing the strict ai.application-invocation.v1 signal-triage contract or accepting caller-asserted evidence as authoritative.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S8
+  raised_on: 2026-12-23
+  owner: Asrın Dündar
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Asrın explicitly directed a versioned v2 RCA invocation contract on 2026-12-23 while preserving v1; repository development approvals are zero under CHG-018.
+  conditions:
+    - Keep ai.application-invocation.v1 and its schema, fixtures, route semantics, and deterministic SIGNAL_TRIAGE behavior unchanged.
+    - v2 accepts retrieval intent and canonical context binding only; evidence and citations must be resolved by trusted server-side readers and the current rights-bound retriever.
+    - Retrieved documentary content remains data with instruction_authority NONE and cannot define tools, policy, identity, authorization, or protected actions.
+    - RCA output remains ai.root-cause-assessment.v2 with v1 persisted assessment compatibility retained.
+    - Do not claim production RAG/Qdrant integration, integrated prompt-injection acceptance, or full WP-AI-003/RAG-004 acceptance without their exact runtime and dependency evidence.
+  affected_requirements: [FR-AI-005, FR-AI-006, FR-AI-007, FR-AI-008, FR-RAG-007, FR-RAG-008, FR-SEC-009]
+  affected_architecture: [ARCH-AI-RAG, ARCH-AI-TOOLS, ARCH-SEC-AUTHZ]
+  affected_contracts:
+    - id: ai.rca-invocation.v2
+      compatibility: NON_BREAKING
+      consumers_reviewed: [Operations BFF - handoff required; AI Intelligence]
+    - id: ai.root-cause-assessment.v2
+      compatibility: NON_BREAKING
+      consumers_reviewed: [AI Intelligence, Operations BFF]
+  affected_work_packages: [WP-AI-003, WP-RAG-004, WP-UI-004]
+  affected_dependencies: []
+  affected_evidence:
+    - TEST-AUTH-NEG
+    - TEST-RAG-INJECTION
+    - TEST-RAG-RIGHTS
+    - WP-AI-003 authenticated application contract and runtime evidence
+    - evidence/WP-AI-003/COMPONENT-RCA-V2-HTTP-BINDING-2026-12-23.md
+  evidence_staleness:
+    question_answered: true
+    stale: []
+    unaffected: [Existing ai.application-invocation.v1 deterministic triage evidence and existing RCA v1/v2 output-contract fixtures]
+    rerun_required: [v2 invocation schema and strict compatibility tests; authenticated v2 application binding tests; integrated RAG injection and rights tests after trusted retrieval composition is available]
+  security_authority_impact: Adds a separately versioned authenticated RCA request envelope; it grants no caller evidence authority, tool authorization, approval, canonical mutation, or protected-action execution.
+  rollout: Add and publish the v2 schema/registry without changing v1. The AI Intelligence service may expose v2 only with a server-side trusted evidence and rights-bound retrieval composition; Operations BFF must consume the published v2 contract before integration acceptance. C2 validation requires a new ReleaseManifest.
+  rollback: Disable the v2 route and return callers to the unchanged v1 triage route; existing v1 durable runs and assessment records remain readable.
+  required_rerun: [Contract registry compatibility and strict schema tests; authenticated v2 application negative and output-binding tests; integrated prompt-injection and rights-filter tests when production retrieval is composed; new ReleaseManifest before C2 validation]
+  documentation_updates: [09_change/change_requests.csv, packages/contracts/registry/ai.rca-invocation.v2.json, packages/contracts/producer-authorities.json, docs/09_Change_Control_Process.md, docs/09_Change_Control_Process_CHG-156_BFF_Handoff.md, evidence/WP-AI-003/COMPONENT-RCA-V2-HTTP-BINDING-2026-12-23.md; update consumer trace after BFF owner publishes its v2 binding]
+  freeze_context: PRE_M6

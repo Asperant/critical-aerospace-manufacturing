@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cap.invalid/operations-bff/v1/ai-agent-run-query.schema.json",
+  "title": "Persisted AI application run query response",
+  "description": "AI application run response with typed RCA output validated against the canonical AI contract. World binding is additionally checked against the authenticated server-side query context.",
+  "allOf": [
+    {
+      "$ref": "urn:cap:ai:application-run:v1"
+    },
+    {
+      "if": {
+        "required": ["output"],
+        "patternProperties": {
+          "^output$": {
+            "type": "object",
+            "required": ["contract_version"],
+            "patternProperties": {
+              "^contract_version$": {
+                "const": "ai.root-cause-assessment.v1"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "patternProperties": {
+          "^output$": {
+            "$ref": "urn:cap:ai:root-cause-assessment:v1"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["output"],
+        "patternProperties": {
+          "^output$": {
+            "type": "object",
+            "required": ["contract_version"],
+            "patternProperties": {
+              "^contract_version$": {
+                "const": "ai.root-cause-assessment.v2"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "patternProperties": {
+          "^output$": {
+            "$ref": "urn:cap:ai:root-cause-assessment:v2"
+          }
+        }
+      }
+    }
+  ],
+  "x-world-binding": "authenticated-server-context"
+}

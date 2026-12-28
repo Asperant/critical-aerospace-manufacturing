@@ -13,6 +13,7 @@ import asyncio
 import json
 import os
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -28,13 +29,44 @@ from psycopg.rows import DictRow, dict_row
 WORLD_ID = "DEMO-WORLD"
 BRANCH_ID = "PRIMARY"
 CONSUMER_SCOPE = "twin-primary"
-MAIN_SHA = "ee060997b611fae16d6c4f13c0d85cebafaf17e7"
 DEFAULT_BROWSER_EVIDENCE = "evidence/WP-CORE-008/RUNTIME-E2E-2026-10-29.md"
 DEFAULT_DISPATCH_EVIDENCE = "evidence/WP-CORE-008/DEP-028-CURRENT-MAIN-2026-10-29.md"
 
 
 class ScenarioFailure(RuntimeError):
     pass
+
+
+def _source_revision() -> str:
+    """Resolve the exact source revision that produced this scenario run.
+
+    Runtime images can provide the immutable build revision through the same
+    ``CAP_DEMO_SOURCE_SHA`` binding used by the demo flow. Repository runs fall
+    back to git HEAD. A historical/default SHA is never used for new evidence.
+    """
+    configured = os.environ.get("CAP_DEMO_SOURCE_SHA", "").strip()
+    if configured:
+        candidate = configured
+    else:
+        repository_root = Path(__file__).resolve().parents[4]
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "--verify", "HEAD"],
+                cwd=repository_root,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ScenarioFailure(
+                "source revision unavailable; set CAP_DEMO_SOURCE_SHA to the "
+                "immutable runtime build commit"
+            ) from exc
+        candidate = result.stdout.strip()
+    if re.fullmatch(r"[0-9a-fA-F]{40}", candidate) is None:
+        raise ScenarioFailure("source revision must be a full 40-character Git SHA")
+    return candidate.lower()
 
 
 def _connect(dsn: str) -> psycopg.Connection[DictRow]:
@@ -92,14 +124,21 @@ def _twin_dsn() -> str:
 
 
 def _http(
-    url: str, *, method: str = "GET", body: dict[str, Any] | None = None
+    url: str,
+    *,
+    method: str = "GET",
+    body: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> tuple[int, bytes]:
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         url,
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"} if data else {},
+        headers={
+            **({"Content-Type": "application/json"} if data else {}),
+            **(headers or {}),
+        },
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
@@ -182,6 +221,9 @@ def _wait_for_rows(lot_id: str, event_id: str, timeout: float = 20.0) -> dict[st
             and outbox["publication_status"] == "PUBLISHED"
             and applied
             and projection
+            and revision is not None
+            and revision["source_event_id"] == event_id
+            and revision["status"] == "FRESH"
         ):
             return {
                 "outbox": dict(outbox),
@@ -193,8 +235,27 @@ def _wait_for_rows(lot_id: str, event_id: str, timeout: float = 20.0) -> dict[st
     raise ScenarioFailure(f"event did not reach published Twin projection: {event_id}")
 
 
+def _nats_url() -> str:
+    """Host URL with the read-only cap-monitor identity (WP-SEC-002: no anonymous NATS)."""
+    explicit = os.environ.get("CAP_AV_NATS_URL", "").strip()
+    if explicit:
+        return explicit
+    state_dir = Path(
+        os.environ.get("CAP_PLATFORM_STATE_DIR", "~/.local/state/cap-platform")
+    ).expanduser()
+    values = _env_file(state_dir / "nats-host.env")
+    user, password = (
+        values.get("CAP_NATS_USER", ""),
+        values.get("CAP_NATS_PASSWORD", ""),
+    )
+    if not (user and password):
+        raise ScenarioFailure("NATS monitor credential is absent from nats-host.env")
+    port = os.environ.get("CAP_NATS_PORT", "24222")
+    return f"nats://{quote(user)}:{quote(password)}@127.0.0.1:{port}"
+
+
 async def _nats_info() -> dict[str, Any]:
-    url = os.environ.get("CAP_AV_NATS_URL", "nats://127.0.0.1:24222")
+    url = _nats_url()
     nc = await nats.connect(url, connect_timeout=10)
     try:
         js = nc.jetstream()
@@ -261,21 +322,37 @@ def _check(name: str, passed: bool, detail: str) -> dict[str, Any]:
     return {"name": name, "passed": bool(passed), "detail": detail}
 
 
-def _manifest_base(scenario_id: str, run_id: str, scope: str) -> dict[str, Any]:
+def _slice_result(checks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Mark this legacy driver output as a component slice, never full acceptance."""
+    passed = all(item["passed"] for item in checks)
+    return {
+        "status": "PARTIAL" if passed else "FAIL",
+        "slice_status": "PASS" if passed else "FAIL",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
+    }
+
+
+def _manifest_base(
+    scenario_id: str, run_id: str, scope: str, source_sha: str
+) -> dict[str, Any]:
     return {
         "schema": "cap.wp-core-008.av-scenario/v1",
         "scenario_id": scenario_id,
         "run_id": run_id,
-        "source_main_sha": MAIN_SHA,
+        "source_main_sha": source_sha,
         "world_id": WORLD_ID,
         "branch_id": BRANCH_ID,
         "runtime_mode": "REAL",
         "mocked_boundaries": [],
         "scope": scope,
+        "scope_level": "COMPONENT_SLICE",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
     }
 
 
-def run_av01(run_id: str, browser_path: Path) -> dict[str, Any]:
+def run_av01(run_id: str, browser_path: Path, source_sha: str) -> dict[str, Any]:
     lot_id = f"AV-SCEN-01-{run_id}"
     command_id = uuid5(NAMESPACE_URL, f"wp-core-008/{run_id}/command")
     hold_id = uuid5(NAMESPACE_URL, f"wp-core-008/{run_id}/hold")
@@ -390,6 +467,7 @@ def run_av01(run_id: str, browser_path: Path) -> dict[str, Any]:
         "AV-SCEN-01",
         run_id,
         "WP-CORE-008 Core/outbox/JetStream/Twin/BFF/UI acceptance slice; not the full Vision/RCA/Scheduler/Automation portfolio",
+        source_sha,
     )
     manifest.update(
         {
@@ -412,12 +490,13 @@ def run_av01(run_id: str, browser_path: Path) -> dict[str, Any]:
                     "causation_id",
                     "trace_id",
                 )
-            },
+            }
+            | {"payload": event.get("payload")},
             "twin": reached,
             "nats": asyncio.run(_nats_info()),
             "surfaces": surfaces,
             "checks": checks,
-            "status": "PASS" if all(item["passed"] for item in checks) else "FAIL",
+            **_slice_result(checks),
         }
     )
     return manifest
@@ -440,7 +519,9 @@ def _dispatch_values(path: Path) -> dict[str, str]:
     return values
 
 
-def run_av03(run_id: str, browser_path: Path, dispatch_path: Path) -> dict[str, Any]:
+def run_av03(
+    run_id: str, browser_path: Path, dispatch_path: Path, source_sha: str
+) -> dict[str, Any]:
     values = _dispatch_values(dispatch_path)
     with _connect(_core_dsn()) as core:
         state = _state(core, values["lot_id"])
@@ -539,6 +620,7 @@ def run_av03(run_id: str, browser_path: Path, dispatch_path: Path) -> dict[str, 
         "AV-SCEN-03",
         run_id,
         "WP-CORE-008 normal-production/no-false-recovery observation over the merged dispatch runtime; not the full architecture portfolio",
+        source_sha,
     )
     manifest.update(
         {
@@ -557,12 +639,13 @@ def run_av03(run_id: str, browser_path: Path, dispatch_path: Path) -> dict[str, 
                     "causation_id",
                     "trace_id",
                 )
-            },
+            }
+            | {"payload": event.get("payload")},
             "twin": {"projection": dict(projection), "applied_event": dict(applied)},
             "nats": asyncio.run(_nats_info()),
             "surfaces": surfaces,
             "checks": checks,
-            "status": "PASS" if all(item["passed"] for item in checks) else "FAIL",
+            **_slice_result(checks),
         }
     )
     return manifest
@@ -576,13 +659,19 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     )
 
 
-def _failure_payload(scenario_id: str, run_id: str, error: str) -> dict[str, Any]:
+def _failure_payload(
+    scenario_id: str, run_id: str, error: str, source_sha: str | None
+) -> dict[str, Any]:
     return {
         "schema": "cap.wp-core-008.av-scenario/v1",
         "scenario_id": scenario_id,
         "run_id": run_id,
-        "source_main_sha": MAIN_SHA,
+        "source_main_sha": source_sha,
         "status": "FAIL",
+        "slice_status": "FAIL",
+        "scope_level": "COMPONENT_SLICE",
+        "full_scope": False,
+        "acceptance_claim": "NONE",
         "runtime_mode": "REAL",
         "error": error,
         "checks": [{"name": "scenario_execution", "passed": False, "detail": error}],
@@ -605,21 +694,23 @@ def main(argv: list[str] | None = None) -> int:
         "--dispatch-evidence", type=Path, default=Path(DEFAULT_DISPATCH_EVIDENCE)
     )
     args = parser.parse_args(argv)
+    source_sha: str | None = None
     try:
+        source_sha = _source_revision()
         if args.scenario == "AV-SCEN-01":
-            payload = run_av01(args.run_id, args.browser_evidence)
+            payload = run_av01(args.run_id, args.browser_evidence, source_sha)
         else:
             payload = run_av03(
-                args.run_id, args.browser_evidence, args.dispatch_evidence
+                args.run_id, args.browser_evidence, args.dispatch_evidence, source_sha
             )
     except Exception as exc:
-        payload = _failure_payload(args.scenario, args.run_id, str(exc))
+        payload = _failure_payload(args.scenario, args.run_id, str(exc), source_sha)
         _write_json(args.output, payload)
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 1
     _write_json(args.output, payload)
     print(json.dumps(payload, indent=2, sort_keys=True, default=str))
-    return 0 if payload["status"] == "PASS" else 1
+    return 0 if payload.get("slice_status") == "PASS" else 1
 
 
 if __name__ == "__main__":

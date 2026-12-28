@@ -1,0 +1,79 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-TWIN-001-CURRENT-MAIN-9D387021-20261219",
+  "work_package": "WP-TWIN-001",
+  "date": "2026-12-19",
+  "owner": "Asr\u0131n D\u00fcndar",
+  "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+  "technical_closure_pr": 333,
+  "technical_closure_sha": "6925609448e5e153d65115a1dd3d1eab448f6348",
+  "boundary_mode": "REAL",
+  "environment": "GitHub Actions exact-main CI using disposable PostgreSQL 18 and NATS JetStream; no shared-host services.",
+  "required_main_ci": [
+    {
+      "name": "ci",
+      "run_id": 50531366611,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "projectctl-full-regression",
+      "run_id": 50531366503,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    },
+    {
+      "name": "release",
+      "run_id": 50531366591,
+      "conclusion": "success",
+      "main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+    }
+  ],
+  "focused_tests": [
+    {
+      "test_id": "TEST-CORE-OUTBOX-TWIN",
+      "asset": "ci/integration/test_core_outbox_twin.py",
+      "workflow_run_id": 50531366611,
+      "job_id": 155918463270,
+      "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+      "result": "PASS; 2 passed against REAL PostgreSQL 18 and NATS JetStream."
+    },
+    {
+      "test_id": "TEST-TWIN-PROJECTION",
+      "asset": "services/operational-twin/tests/test_postgres_projection.py",
+      "workflow_run_id": 50531366611,
+      "job_id": 155918463270,
+      "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+      "result": "PASS; 8 passed against REAL PostgreSQL 18."
+    }
+  ],
+  "trace": {
+    "validation_source": "Exact-main trace validation performed on source main; current-main projectctl-full-regression run 50531366503 also passed.",
+    "requirements": [
+      "FR-TWIN-001",
+      "FR-TWIN-002",
+      "FR-TWIN-009"
+    ],
+    "evidence_state_promotion": false,
+    "validated_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a"
+  },
+  "result": "PASS for selected WP-TWIN-001 technical DoD at exact main 9d38702132edc2aaf277d6aff3f38f4290394c9a; broader scenario and downstream readiness remain pending.",
+  "claim_boundary": "No AV-SCEN-01, E2E-01, EV-L5, deployed service-identity acceptance, broader integration readiness, factory or production-performance claim.",
+  "latest_main_context": {
+    "revision": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+    "t1_integration": "PASS",
+    "ci_run": 50531366611,
+    "projectctl_full_regression_run": 50531366503,
+    "release_run": 50531366591,
+    "t1_integration_job": 155918463270,
+    "t1_unit_job": 155918399982
+  },
+  "unit_job": {
+    "workflow_run_id": 50531366611,
+    "job_id": 155918399982,
+    "name": "t1-unit",
+    "conclusion": "success",
+    "source_main_sha": "9d38702132edc2aaf277d6aff3f38f4290394c9a",
+    "scope": "Twin local projection tests and typing"
+  }
+}

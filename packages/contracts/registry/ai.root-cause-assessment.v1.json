@@ -1,0 +1,31 @@
+{
+  "contract_id": "ai.root-cause-assessment.v1",
+  "name": "AI RootCauseAssessment v1 (IC-AI-003)",
+  "contract_type": "ARTIFACT",
+  "version": 1,
+  "semantic_owner": "Asrın Dündar",
+  "canonical_producer": "ai-intelligence",
+  "declared_consumers": ["Incident investigation and RCA presentation"],
+  "purpose": "Represent ranked hypotheses separately from source-referenced operational evidence, conflicts, missing evidence and abstention.",
+  "output_schema": {
+    "path": "services/ai-intelligence/contracts/v1/root-cause-assessment.v1.schema.json",
+    "sha256": "108c3c678ad3513423af2daa79907899fc8a048170824816d1e7c9571145f9d2"
+  },
+  "fixtures": [
+    {
+      "path": "services/ai-intelligence/contracts/v1/root-cause-assessment.insufficient-evidence.json",
+      "sha256": "18f3edf4bded074a164ace22841b232691c06107df92b802e045e1f9546fd7b8"
+    }
+  ],
+  "authority_level": "AI investigation output only; no canonical manufacturing mutation or protected-action execution authority",
+  "sync_semantics": "SYNC",
+  "security_classification": "Internal investigation metadata; no credentials, image bytes or hidden Simulator Oracle state",
+  "semantics": {
+    "evidence_binding": "Every hypothesis and conflict reference resolves to an evidence record included in the same assessment; the canonical evidence set digest is explicit.",
+    "vision_intake": "A validated vision.inspection-observation.v1 payload may be recorded as perception evidence, never as a quality disposition or root cause.",
+    "failure_semantics": "Missing, failed, stale and not-evaluated sources are explicit evidence gaps and never negative evidence.",
+    "abstention": "INSUFFICIENT_EVIDENCE carries no hypotheses when no usable evidence is present.",
+    "authority": "Assessment content is informational and cannot execute a protected action."
+  },
+  "deprecation": {"status": "ACTIVE", "replacement": null}
+}

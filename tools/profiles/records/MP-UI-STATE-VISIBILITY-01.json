@@ -1,0 +1,46 @@
+{
+  "schema": "cap.measurement-profile/v1",
+  "id": "MP-UI-STATE-VISIBILITY-01",
+  "status": "ACCEPTED",
+  "benchmark": "BENCH-PERF-UI",
+  "requirements": ["NFR-PERF-005"],
+  "acceptance": {
+    "accepted_by": "Yavuz Gümüş",
+    "role": "WP-PLAT-005 owner",
+    "accepted_on": "2026-12-13",
+    "decision": "Accepted local network for NFR-PERF-005: a headless browser on the same host reaching the Command Center over loopback, on HP-AILAB-01 inside its 16 GiB envelope."
+  },
+  "hardware_profile": "HP-AILAB-01",
+  "environment": {
+    "class": "EVALUATION",
+    "runtime": "infra/compose full profile (Core, Twin, relay, BFF, Command Center UI) started from the measured release's images",
+    "binding": [
+      "ReleaseManifest of the measured release (digests, not tags)",
+      "EnvironmentManifest of the run",
+      "HardwareProfile HP-AILAB-01 with its resource envelope",
+      "WorkloadProfile WP-NORMAL",
+      "BenchmarkDefinitionVersion of BENCH-PERF-UI (owner Asrın): samples, repetitions, warm-up and measurement window"
+    ]
+  },
+  "client": {
+    "kind": "Chromium, headless, driven by Playwright",
+    "location": "the same host as the platform (HP-AILAB-01), outside the 16 GiB envelope slice",
+    "pinning": "Playwright and its browser build pinned by services/command-center-web/package-lock.json; versions recorded per BenchmarkRun"
+  },
+  "network": {
+    "kind": "LOOPBACK",
+    "origin": "http://127.0.0.1:${CAP_UI_PORT}",
+    "description": "Browser and Command Center ingress on one host over the loopback interface; no Tailscale or LAN hop. A result on this profile is not a claim about remote-client latency."
+  },
+  "workload": {
+    "profile": "WP-NORMAL",
+    "description": "Canonical normal-scale operational world (~100 tools / 1,000 active lots, 01 Item 82). A run on a smaller world (WP-SMALL or a fixture) is reported as such and is not acceptance for NFR-PERF-005."
+  },
+  "measurement_rules": [
+    "Timing starts when the backend/Twin state becomes current (the projection revision that carries the change is committed) and stops when the primary view renders the updated state.",
+    "p95 over the BenchmarkDefinition's samples is compared with 3 s (NFR-PERF-005).",
+    "Warm and cold measurements are never mixed (01 Item 51 §139); the warm-up policy is the BenchmarkDefinition's.",
+    "No concurrent benchmark campaign or unrelated full-scale stack on the host during the measurement window.",
+    "profiles.py host and profiles.py envelope pass immediately before the run; their output is kept with the BenchmarkRun."
+  ]
+}

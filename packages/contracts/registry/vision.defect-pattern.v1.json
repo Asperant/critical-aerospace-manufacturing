@@ -1,0 +1,49 @@
+{
+  "contract_id": "vision.defect-pattern.v1",
+  "name": "Vision DefectPattern event v1 (IC-VIS-004; DefectPatternDetected)",
+  "contract_type": "EVENT",
+  "version": 1,
+  "semantic_owner": "Selman Özdemir",
+  "canonical_producer": "vision-service",
+  "declared_consumers": [
+    "AI/RCA evidence intake",
+    "Digital Twin",
+    "Command Center inspection viewer"
+  ],
+  "purpose": "Publish the spatial defect pattern of one inspected view of one serialized component, derived only from one InspectionObservation v1, with explicit no-pattern results and analysis provenance, as Vision evidence for RCA and projections.",
+  "output_schema": {
+    "path": "services/vision-service/contracts/v1/defect-pattern.v1.schema.json",
+    "sha256": "5cc5dae1948c02dd0b5b140b2534fb1cdd1053dfe1178d9a42a5342ced4960ee"
+  },
+  "fixtures": [
+    {
+      "path": "services/vision-service/contracts/v1/defect-pattern.local-cluster.json",
+      "sha256": "222d42b728d46744a481df46785b8f90a94b5c54335a0f58d6b2eab43ac75e21"
+    },
+    {
+      "path": "services/vision-service/contracts/v1/defect-pattern.random.json",
+      "sha256": "a6545fe9cea3d2ad6927cfcc7bc311879da6630a942ac586998d4066c87f2e12"
+    },
+    {
+      "path": "services/vision-service/contracts/v1/defect-pattern.not-evaluated.json",
+      "sha256": "265d1eac0ac84d48ea0ff4ffed5a883e94bdef03f0f628deee0be3fc8f99069a"
+    }
+  ],
+  "authority_level": "Vision perception evidence only; no quality excursion, hold, disposition, root-cause or acceptance authority",
+  "sync_semantics": "ASYNC",
+  "security_classification": "Internal inspection metadata; no image bytes, storage keys, signed URLs, credentials or Oracle labels",
+  "semantics": {
+    "event_name": "DefectPatternDetected.v1",
+    "namespace": "vision",
+    "envelope": "cap event-envelope.v1 from WP-EVT-002",
+    "partition_key": "subject.serialized_component_id",
+    "consumed_identities": "vision.inspection-observation.v1 observation id, subject, context, source artifact identity and pipeline identity, copied unchanged",
+    "immutability": "A pattern is never edited; re-analysis of the same observation under the same SpatialPolicyVersion yields the same pattern_id, a new policy a new pattern",
+    "replay": "Consumers may replay; replay never executes an action or changes quality state",
+    "compatibility": "Initial version; taxonomy names are v1 and non-final per 02"
+  },
+  "deprecation": {
+    "status": "ACTIVE",
+    "replacement": null
+  }
+}

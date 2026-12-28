@@ -224,6 +224,21 @@ class Registry:
         ).fetchone()
         return None if row is None else ArtifactReference.from_dict(row["reference"])
 
+    def expiry_candidates(
+        self, retention_class: str, cutoff: datetime
+    ) -> Iterator[ArtifactReference]:
+        """Versions of `retention_class` unchanged since `cutoff`, plus every
+        PENDING_DELETE one (an interrupted expiry is resumed whatever its age)."""
+        rows = self.conn.execute(
+            "SELECT reference FROM artifact.artifact_version WHERE retention_class = %s "
+            "AND lifecycle_status <> 'DELETED' "
+            "AND (updated_at < %s OR lifecycle_status = 'PENDING_DELETE') "
+            "ORDER BY updated_at, artifact_id, version",
+            (retention_class, cutoff),
+        ).fetchall()
+        for row in rows:
+            yield ArtifactReference.from_dict(row["reference"])
+
     def rows(self) -> Iterator[dict[str, Any]]:
         cursor = self.conn.execute(
             "SELECT artifact_id::text, version, bucket, object_key, lifecycle_status, updated_at "

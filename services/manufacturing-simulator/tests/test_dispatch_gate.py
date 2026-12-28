@@ -7,6 +7,7 @@ operational model and not integrated acceptance.
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -16,6 +17,7 @@ from manufacturing_simulator import (
     OutcomeStatus,
     RejectReason,
 )
+from manufacturing_simulator.core_dispatch_binding import authorize_core_dispatch
 
 CORE_EVENT: dict[str, Any] = {
     "event_type": "production.lot-dispatch-authorized",
@@ -24,7 +26,7 @@ CORE_EVENT: dict[str, Any] = {
     "aggregate_id": "L1",
     "aggregate_version": 8,
     "lot_id": "L1",
-    "lot_revision": "L1-r1",
+    "lot_revision": "core-lot-r7",
     "dispatch_id": "DSP-1",
 }
 
@@ -33,6 +35,19 @@ def setup(*lots: Any) -> tuple[Any, Any, ExecutionContext]:
     rigged = rig(lots or (lot("L1"), lot("L2")), None)
     kernel = build(rigged)
     return rigged, kernel, ExecutionContext(kernel)
+
+
+def _authorize(gate: Any, core_event: dict[str, Any] = CORE_EVENT) -> Any:
+    return authorize_core_dispatch(
+        gate,
+        core_event,
+        _snapshot(),
+        world_id="world-1",
+        simulation_run_id="RUN-1",
+        branch_id="PRIMARY",
+        now=datetime(2026, 12, 19, 10, 0, tzinfo=UTC),
+        max_age_seconds=60,
+    )
 
 
 def test_an_accepted_dispatch_executes_only_through_a_kernel_event() -> None:
@@ -182,16 +197,17 @@ def test_malformed_input_is_answered_not_raised(garbage: Any) -> None:
 
 def test_core_authorization_binds_the_dispatch_to_lot_and_revision() -> None:
     rigged, kernel, ctx = setup()
-    rigged.gate.authorize(CORE_EVENT)
+    _authorize(rigged.gate)
     document = intake_document(source="CORE_AUTHORIZED")
     assert rigged.gate.submit(document, ctx).status is OutcomeStatus.ACCEPTED
     kernel.step()
     assert rigged.facility.started == [(0, "L1", "M1")]
 
     other, _, other_ctx = setup()
-    other.gate.authorize({**CORE_EVENT, "lot_revision": "L1-r0"})
+    with pytest.raises(ValueError, match="CORE_REVISION_CORRESPONDENCE_MISMATCH"):
+        _authorize(other.gate, {**CORE_EVENT, "lot_revision": "core-lot-r6"})
     mismatch = other.gate.submit(document, other_ctx)
-    assert mismatch.reason_code is RejectReason.CORE_AUTHORIZATION_INVALID
+    assert mismatch.reason_code is RejectReason.CORE_AUTHORIZATION_MISSING
 
 
 @pytest.mark.parametrize(
@@ -211,15 +227,99 @@ def test_an_invalid_core_authorization_is_refused(change: dict[str, Any]) -> Non
     rigged, _, _ = setup()
     bad = {**CORE_EVENT, **change}
     with pytest.raises(Exception, match="CORE_AUTHORIZATION_INVALID"):
-        rigged.gate.authorize(bad)
+        _authorize(rigged.gate, bad)
     missing = {k: v for k, v in CORE_EVENT.items() if k != "lot_id"}
     with pytest.raises(Exception, match="CORE_AUTHORIZATION_INVALID"):
-        rigged.gate.authorize(missing)
+        _authorize(rigged.gate, missing)
 
 
 def test_conflicting_core_authorizations_for_one_dispatch_are_refused() -> None:
     rigged, _, _ = setup()
-    rigged.gate.authorize(CORE_EVENT)
-    rigged.gate.authorize(CORE_EVENT)  # identical repeat is fine
+    _authorize(rigged.gate)
+    _authorize(rigged.gate)  # identical repeat is fine
     with pytest.raises(Exception, match="CORE_AUTHORIZATION_INVALID"):
-        rigged.gate.authorize({**CORE_EVENT, "lot_id": "L2"})
+        _authorize(rigged.gate, {**CORE_EVENT, "lot_id": "L2"})
+
+
+def _snapshot(*, core_revision: str = "core-lot-r7") -> dict[str, Any]:
+    return {
+        "contract_version": "simulator.physical-facility-state.v1",
+        "world_id": "world-1",
+        "simulation_run_id": "RUN-1",
+        "branch_id": "PRIMARY",
+        "state_revision": "sim-state-r12",
+        "captured_at": "2026-12-19T09:59:30Z",
+        "lots": [{"lot_id": "L1", "local_revision": "L1-r1"}],
+        "canonical_bindings": {
+            "lots": [{"lot_id": "L1", "core_revision": core_revision}]
+        },
+    }
+
+
+def test_core_revision_binds_to_independent_simulator_revision() -> None:
+    rigged, kernel, ctx = setup()
+    binding = authorize_core_dispatch(
+        rigged.gate,
+        CORE_EVENT,
+        _snapshot(),
+        world_id="world-1",
+        simulation_run_id="RUN-1",
+        branch_id="PRIMARY",
+        now=datetime(2026, 12, 19, 10, 0, tzinfo=UTC),
+        max_age_seconds=60,
+    )
+    assert binding.core_revision == "core-lot-r7"
+    assert binding.simulator_revision == "L1-r1"
+    assert binding.core_revision != binding.simulator_revision
+    document = intake_document(source="CORE_AUTHORIZED", lot_revision="L1-r1")
+    assert rigged.gate.submit(document, ctx).status is OutcomeStatus.ACCEPTED
+    kernel.step()
+    assert rigged.facility.started == [(0, "L1", "M1")]
+
+
+@pytest.mark.parametrize(
+    ("snapshot", "context", "error"),
+    [
+        (
+            _snapshot(core_revision="old-core-revision"),
+            {},
+            "CORE_REVISION_CORRESPONDENCE_MISMATCH",
+        ),
+        (_snapshot(), {"branch_id": "SECONDARY"}, "BINDING_CONTEXT_MISMATCH"),
+        (_snapshot(), {"simulation_run_id": "other-run"}, "BINDING_CONTEXT_MISMATCH"),
+    ],
+)
+def test_core_dispatch_binding_rejects_unverified_correspondence(
+    snapshot: dict[str, Any], context: dict[str, str], error: str
+) -> None:
+    rigged, _, _ = setup()
+    parameters = {
+        "world_id": "world-1",
+        "simulation_run_id": "RUN-1",
+        "branch_id": "PRIMARY",
+    }
+    parameters.update(context)
+    with pytest.raises(ValueError, match=error):
+        authorize_core_dispatch(
+            rigged.gate,
+            CORE_EVENT,
+            snapshot,
+            **parameters,
+            now=datetime(2026, 12, 19, 10, 0, tzinfo=UTC),
+            max_age_seconds=60,
+        )
+
+
+def test_core_dispatch_binding_rejects_stale_snapshot() -> None:
+    rigged, _, _ = setup()
+    with pytest.raises(ValueError, match="SIMULATOR_SNAPSHOT_STALE"):
+        authorize_core_dispatch(
+            rigged.gate,
+            CORE_EVENT,
+            _snapshot(),
+            world_id="world-1",
+            simulation_run_id="RUN-1",
+            branch_id="PRIMARY",
+            now=datetime(2026, 12, 19, 10, 2, tzinfo=UTC),
+            max_age_seconds=60,
+        )

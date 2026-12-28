@@ -1,0 +1,24 @@
+{
+  "contract_version": "core.simulator-history-facts.v1",
+  "query_binding": {
+    "contract_version": "core.simulator-history-facts.v1",
+    "order_id": "ORDER-1",
+    "order_revision": "order-r4",
+    "lot_id": "LOT-1",
+    "lot_revision": "lot-r8",
+    "route_id": "ROUTE-1",
+    "route_revision": "route-r3",
+    "dispatch_id": "DISPATCH-1",
+    "world_id": "DEMO-WORLD",
+    "simulation_run_id": "simrun-sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "branch_id": "PRIMARY"
+  },
+  "captured_at": "2026-12-21T12:01:00Z",
+  "core_snapshot_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "facts": {
+    "order": {"id": "ORDER-1", "revision": "order-r4"},
+    "lot": {"id": "LOT-1", "revision": "lot-r8", "lifecycle_state": "IN_PRODUCTION", "execution_state": "DISPATCHED", "held": false},
+    "route": {"id": "ROUTE-1", "revision": "route-r3"},
+    "dispatch": {"event_id": "EVENT-1", "event_type": "production.lot-dispatch-authorized", "schema_version": 1, "aggregate_version": 8, "lot_id": "LOT-1", "lot_revision": "lot-r8", "dispatch_id": "DISPATCH-1", "occurred_at": {"clock": "UTC", "value": "2026-12-21T12:00:00Z"}}
+  }
+}

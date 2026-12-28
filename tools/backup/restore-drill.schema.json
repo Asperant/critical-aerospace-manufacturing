@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://asperant.invalid/schemas/cap.restore-drill/v1",
+  "title": "RestoreTestRun drill record (WP-DR-001, NFR-REC-010)",
+  "description": "Every formal restore drill records its backup source, target release, EnvironmentID, start/end timestamps and validation result. DB import success is not whole-system recovery (DR-INV-17).",
+  "type": "object",
+  "required": [
+    "schema",
+    "drill_id",
+    "drill_type",
+    "backup_source",
+    "target_release",
+    "environment_id",
+    "started_at",
+    "ended_at",
+    "checks",
+    "validation_result"
+  ],
+  "properties": {
+    "schema": {"const": "cap.restore-drill/v1"},
+    "drill_id": {"type": "string", "pattern": "^DRILL-\\d{8}T\\d{6}Z-[0-9a-f]{8}$"},
+    "drill_type": {"enum": ["RESTORE-PG-001", "RESTORE-HOST-001"]},
+    "backup_source": {
+      "type": "object",
+      "required": ["backup_set_id", "location"],
+      "properties": {
+        "backup_set_id": {"type": "string", "minLength": 1},
+        "location": {"type": "string", "minLength": 1},
+        "database": {"type": "string"},
+        "created_at": {"type": "string"},
+        "release_manifest_id": {"type": ["string", "null"]}
+      }
+    },
+    "target_release": {"type": "string", "minLength": 1},
+    "environment_id": {"type": "string", "minLength": 1},
+    "target": {"type": "object"},
+    "started_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "ended_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "duration_s": {"type": "number", "minimum": 0},
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["check", "result"],
+        "properties": {"check": {"type": "string"}, "result": {"enum": ["PASS", "FAIL"]}}
+      }
+    },
+    "validation_result": {"enum": ["PASS", "FAIL"]},
+    "scope_note": {"type": "string"}
+  }
+}

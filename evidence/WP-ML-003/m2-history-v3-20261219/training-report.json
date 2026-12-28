@@ -1,0 +1,98 @@
+{
+  "baseline_comparison": {
+    "candidate": {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "calibration_version": "b1_historical_route_family_mean-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5",
+      "feature_set_version": "m2-history-v3-features-v1",
+      "interval_coverage": 0.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.19999999999999996,
+      "mae": 1.0,
+      "mean_interval_width": 1.0,
+      "rmse": 1.0,
+      "sample_count": 1,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-20261219-001",
+      "split_manifest_sha256": "ca290f75c11b3afdf70c5b4a0753167fab1ccc4eb7b0dcde2bc18efdbae29c14",
+      "tardiness_brier_score": null,
+      "tardiness_calibration_error": null,
+      "tardiness_pr_auc": null,
+      "tardiness_precision": null,
+      "tardiness_recall": null,
+      "tardiness_sample_count": 0,
+      "tardy_count": 0,
+      "upper_quantile_loss": 0.9
+    },
+    "mae_delta": 0.0,
+    "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+    "reference": {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "calibration_version": "b0_nominal_remaining_work-calibration-v1",
+      "censored_count": 0,
+      "dataset_version": "m2-history-v3:65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5",
+      "feature_set_version": "m2-history-v3-features-v1",
+      "interval_coverage": 0.0,
+      "label_definition_version": "remaining-cycle-time-v1",
+      "lower_quantile_loss": 0.19999999999999996,
+      "mae": 1.0,
+      "mean_interval_width": 1.0,
+      "rmse": 1.0,
+      "sample_count": 1,
+      "simulation_time_unit": "us",
+      "split_manifest_id": "m2-history-20261219-001",
+      "split_manifest_sha256": "ca290f75c11b3afdf70c5b4a0753167fab1ccc4eb7b0dcde2bc18efdbae29c14",
+      "tardiness_brier_score": null,
+      "tardiness_calibration_error": null,
+      "tardiness_pr_auc": null,
+      "tardiness_precision": null,
+      "tardiness_recall": null,
+      "tardiness_sample_count": 0,
+      "tardy_count": 0,
+      "upper_quantile_loss": 0.9
+    },
+    "rmse_delta": 0.0
+  },
+  "calibration_partition": "VALIDATION",
+  "calibration_sample_counts": [
+    2,
+    2
+  ],
+  "dataset_version": "m2-history-v3:65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5",
+  "feature_set_version": "m2-history-v3-features-v1",
+  "final_partition_accessed": false,
+  "label_definition_version": "remaining-cycle-time-v1",
+  "mlflow_recording": "UNAVAILABLE",
+  "model_packages": [
+    {
+      "algorithm": "B0_NOMINAL_REMAINING_WORK",
+      "artifact_sha256": "1cc3608cc873e435cdb3ee07768600ca844f5e4b01f98c9960c578aa121c37c0",
+      "model_version": "b0_nominal_remaining_work-afda3ea90198c7a5"
+    },
+    {
+      "algorithm": "B1_HISTORICAL_ROUTE_FAMILY_MEAN",
+      "artifact_sha256": "7029fa426411d39a9c5d13ca1aa1d3849c28206a0285ad998915c76a46276583",
+      "model_version": "b1_historical_route_family_mean-afda3ea90198c7a5"
+    }
+  ],
+  "oracle_data_included": false,
+  "partition_counts": {
+    "TEST": 1,
+    "TRAIN": 1,
+    "VALIDATION": 2
+  },
+  "performance_claim": "NO_GENERALIZATION_CLAIM_SINGLE_TEST_GROUP",
+  "promotion_decision": "NOT_MADE_BY_TRAINING_OR_EVALUATION",
+  "provenance_class": "SYNTHETIC",
+  "schema_version": "m2-history-v3-training-evidence.v1",
+  "source_export": {
+    "event_history_sha256": "e0a5c2ec8a3aa1374fc55f96e0cfaa16470b9ed3900f98074ad7738f8bdd3920",
+    "manifest_sha256": "e068a31b1c138aa1054af05117ce118dc95d6283b9dea5b6610e868588612466",
+    "profile_sha256": "af507b1502a2b4b52c674f60f795cbaa6bb8a9e6d8ea45b747ac377bf61a5ca5",
+    "source_revision": "a9e5952a"
+  },
+  "split_manifest_id": "m2-history-20261219-001",
+  "split_manifest_sha256": "ca290f75c11b3afdf70c5b4a0753167fab1ccc4eb7b0dcde2bc18efdbae29c14",
+  "training_run_id": "offline-65c92b446b53cce819cb78b7c28a32bcb1ba9e19b931b59cafda3ea90198c7a5"
+}

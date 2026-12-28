@@ -264,6 +264,30 @@ def check_ports(env: Environment) -> Check:
     )
 
 
+def check_local_env_perms(env: Environment) -> Check:
+    local_dir = env.root / "project_control" / "local"
+    if not local_dir.is_dir():
+        return Check("local_env", Status.OK, "no project_control/local directory")
+    wide: list[str] = []
+    for item in sorted(local_dir.glob("*.env")):
+        try:
+            mode = item.stat().st_mode & 0o777
+        except OSError:
+            continue
+        if mode & 0o077:
+            wide.append(f"{item.name} ({oct(mode)})")
+    if wide:
+        return Check(
+            "local_env",
+            Status.WARN,
+            "permissive local env files: " + ", ".join(wide),
+            f"Restrict local env permissions: chmod 600 {local_dir}/*.env",
+        )
+    return Check(
+        "local_env", Status.OK, "local env file permissions are 0600 or stricter"
+    )
+
+
 def check_lock(env: Environment, uv_available: bool) -> Check:
     if not uv_available:
         return Check(
@@ -306,6 +330,7 @@ def run_doctor(env: Environment, clock: Callable[[], float] = time.monotonic) ->
     report.checks.append(check_disk(env))
     report.checks.append(check_ports(env))
     report.checks.append(check_lock(env, uv_available=uv.status is not Status.FAIL))
+    report.checks.append(check_local_env_perms(env))
     report.duration_ms = round((clock() - started) * 1000)
     return report
 

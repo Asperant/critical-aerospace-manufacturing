@@ -1,0 +1,16 @@
+{
+  "schema_version": "ai.application-invocation.v1",
+  "agent_run_id": "98975e55-7d89-4aab-950e-35bd5b7d8e52",
+  "world_id": "WORLD-SYNTHETIC-1",
+  "run_id": "RUN-SYNTHETIC-1",
+  "branch_id": "BRANCH-SYNTHETIC-1",
+  "correlation_id": "CORR-SYNTHETIC-1",
+  "idempotency_key": "synthetic-test-key-0001",
+  "task_type": "SIGNAL_TRIAGE",
+  "input_context": {
+    "case_id": "CASE-SYNTHETIC-1",
+    "observations": [
+      { "evidence_id": "OBS-SYNTHETIC-1", "signal": "ANOMALOUS" }
+    ]
+  }
+}

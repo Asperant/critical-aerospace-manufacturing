@@ -32,6 +32,22 @@ import time
 from pathlib import Path
 from typing import Any
 
+
+def _optional_libexec(name: str):
+    """Load root-owned sibling helper from /usr/local/libexec or local dir without failing tests."""
+    for base in (Path(__file__).resolve().parent, Path("/usr/local/libexec")):
+        candidate = base / f"{name}.py"
+        if candidate.is_file():
+            spec = importlib.util.spec_from_file_location(
+                f"cap_libexec_{name}", str(candidate)
+            )
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+    return None
+
+
 TRANSITION_PATH = "/usr/local/libexec/cap-plane-transition"
 POLICY_SCHEMA = "cap-lifecycle-reconciliation-v1"  # fixture/recovery compatibility
 GENERIC_POLICY_SCHEMA = "cap-lifecycle-reconciliation-v3"
@@ -854,15 +870,13 @@ def reconcile(
         need(source in DONE_SOURCES, "SOURCE_STATE_NOT_RECONCILABLE")
     else:
         need(source == target or source in SOURCES, "SOURCE_STATE_NOT_RECONCILABLE")
-    if source != target:
-        # A no-op is exempt: after a reconcile the owner normally has a next READY item.
-        conflicts = owner_queue_conflicts(plane, profile, item)
-        if conflicts:
-            released = verified_slot_releases(plane, profile, item, policy, gh)
-            need(
-                not owner_queue_conflicts(plane, profile, item, released),
-                "OWNER_QUEUE_CONFLICT",
-            )
+    # CHG-106 (F-001): Scoped lifecycle reconciliation for MERGED, VALIDATING,
+    # and DONE must not be blocked by unrelated active/ready WPs under the same
+    # canonical owner. Target-WP ownership, eligibility, BLOCKED/CANCELED, PR,
+    # CI, acceptance, audit, and readback checks remain strictly enforced.
+    entry_queue_conflicts = (
+        owner_queue_conflicts(plane, profile, item) if source != target else []
+    )
     if legacy:
         facts = gather(gh, case, profile, wp, target)
     elif target == "DONE":
@@ -919,24 +933,75 @@ def reconcile(
         again = generic_gather(
             gh, envelope["evidence_refs"], profile, wp, target, policy
         )
-    need(stable(again) == stable(facts), "CONCURRENT_GITHUB_CHANGE")
-    plane.refresh_items()  # fresh queue snapshot immediately before writing
-    released = verified_slot_releases(plane, profile, item, policy, gh)
+
+    # CHG-112 (F-011): Unrelated main advancement between the two reads must not
+    # fail reconciliation if the target merge_commit, PR head, and gate outcome
+    # remain identical and target merge_commit is still an ancestor of main_sha.
+    def _scoped_invariant(payload: dict) -> dict:
+        tf = payload.get("transition_facts") if isinstance(payload, dict) else None
+        if isinstance(tf, dict):
+            return {
+                "observed_pr_head": tf.get("observed_pr_head"),
+                "observed_pr_number": tf.get("observed_pr_number"),
+                "merge_commit": (tf.get("pr_facts") or {}).get("merge_commit"),
+                "done_gate": payload.get("done_gate"),
+                "change_record": payload.get("change_record"),
+            }
+        return stable(payload)
+
     need(
-        not owner_queue_conflicts(plane, profile, item, released),
-        "CONCURRENT_OWNER_QUEUE_CHANGE",
+        _scoped_invariant(again) == _scoped_invariant(facts), "CONCURRENT_GITHUB_CHANGE"
     )
+    plane.refresh_items()  # fresh snapshot immediately before writing
     # The final Plane read comes last, after every slower GitHub read, so a change made
     # to the item during the recheck window blocks the write instead of being overwritten.
     fresh = plane.issue(item["id"])
     t.own(fresh, profile, wp, policy)
     need(fresh == item, "CONCURRENT_PLANE_CHANGE")
     record["facts"] = again  # the snapshot closest to the write, incl. latest main
-    record["owner_queue_checked"] = ["entry", "pre_write"]
+    record["owner_queue_checked"] = ["scoped_target_only"]
+    if entry_queue_conflicts:
+        record["concurrent_owner_active_wps"] = entry_queue_conflicts
     record["result"] = "INTENT"
     audit(record, key)  # an unwritable durable audit sink blocks the mutation
+    lease_mod = _optional_libexec("lease")
+    lease_id = os.environ.get("CAP_LEASE_ID") or (
+        envelope.get("lease_id") if isinstance(envelope, dict) else None
+    )
+    lease_gen = os.environ.get("CAP_LEASE_GENERATION") or (
+        envelope.get("lease_generation") if isinstance(envelope, dict) else None
+    )
+    if lease_mod is not None and lease_id and lease_gen:
+        try:
+            lease_mod.verify_fencing(
+                wp_id=wp, lease_id=lease_id, lease_generation=int(lease_gen)
+            )
+        except Exception as exc:
+            with contextlib.suppress(Exception):
+                tel_mod = _optional_libexec("telemetry")
+                if tel_mod is not None:
+                    tel_mod.emit_telemetry(
+                        operation=OPERATION,
+                        wp_id=wp,
+                        profile=profile,
+                        result="DENIED",
+                        reason_code=f"LEASE_CONFLICT:{exc}",
+                    )
+            raise t.Denied("LEASE_CONFLICT") from None
+    locks_mod = _optional_libexec("locks")
+    lock_ctx = (
+        locks_mod.wp_mutation_lock(
+            wp,
+            lock_dir=Path("/run")
+            if os.geteuid() == 0
+            else Path(os.environ.get("TMPDIR", "/tmp")),
+            require_root=(os.geteuid() == 0),
+        )
+        if locks_mod is not None
+        else contextlib.nullcontext()
+    )
     try:
-        with contextlib.suppress(Exception):
+        with lock_ctx, contextlib.suppress(Exception):
             # exactly one PATCH, never retried; a lost response may still have applied,
             # so only the fresh readback below decides
             plane.patch(fresh, target)
@@ -949,6 +1014,16 @@ def reconcile(
         audit(record, key)
         raise t.Denied("MUTATION_UNCONFIRMED_DO_NOT_RETRY_BLINDLY") from None
     audit(record, key)
+    with contextlib.suppress(Exception):
+        tel_mod = _optional_libexec("telemetry")
+        if tel_mod is not None:
+            tel_mod.emit_telemetry(
+                operation=OPERATION,
+                wp_id=wp,
+                profile=profile,
+                result="SUCCESS",
+                reason_code="VERIFIED",
+            )
     return record
 
 
@@ -958,18 +1033,29 @@ def main() -> int:
     try:
         if t is None:
             t = load_transition()
-        need(os.geteuid() == 0 and len(sys.argv) == 4, "INVALID_INVOCATION")
+        need(os.geteuid() == 0 and len(sys.argv) in {4, 8}, "INVALID_INVOCATION")
+        _cli_lease_id = None
+        _cli_lease_gen = None
+        if len(sys.argv) == 8:
+            need(
+                sys.argv[4] == "--lease-id" and sys.argv[6] == "--lease-generation",
+                "INVALID_INVOCATION",
+            )
+            _cli_lease_id, _cli_lease_gen = sys.argv[5], sys.argv[7]
         need(
             t.TARGETS - {"BLOCKED", "UNBLOCKED"} == t.q.STATES,
             "CANONICAL_WORKFLOW_SCHEMA_CHANGED",
         )
-        profile, wp, target = sys.argv[1:]
+        profile, wp, target = sys.argv[1:4]
         need(
             profile in t.q.PEOPLE and t.q.WP.fullmatch(wp) and target in TARGETS,
             "INVALID_ARGUMENTS",
         )
         caller_uid = int(os.environ.get("SUDO_UID", str(os.getuid())))
         os.environ.clear()
+        if _cli_lease_id and _cli_lease_gen:
+            os.environ["CAP_LEASE_ID"] = _cli_lease_id
+            os.environ["CAP_LEASE_GENERATION"] = _cli_lease_gen
         need(
             not getattr(sys.stdin, "isatty", lambda: False)(),
             "REASON_AND_EVIDENCE_JSON_REQUIRED_ON_STDIN",

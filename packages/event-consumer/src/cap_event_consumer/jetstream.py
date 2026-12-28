@@ -45,10 +45,21 @@ class Binding:
 class JetStreamDelivery:
     message: Msg
     ack_timeout: float
+    max_deliver: int | None = None
 
     @property
     def data(self) -> bytes:
         return self.message.data
+
+    @property
+    def attempt(self) -> int:
+        return int(self.message.metadata.num_delivered)
+
+    @property
+    def final(self) -> bool:
+        """The broker will not redeliver after this attempt (max_deliver reached)."""
+        limit = self.max_deliver
+        return limit is not None and limit > 0 and self.attempt >= limit
 
     async def ack(self) -> None:
         await self.message.ack_sync(timeout=self.ack_timeout)
@@ -63,6 +74,7 @@ class JetStreamConsumer:
     consumer: Consumer
     context: DeliveryContext
     ack_timeout: float
+    max_deliver: int | None = None
     closed: bool = False
     _active: set[asyncio.Task[object]] = field(default_factory=set, init=False)
 
@@ -105,7 +117,7 @@ class JetStreamConsumer:
             stream=binding.stream,
             config=config,
         )
-        return cls(subscription, consumer, context, ack_timeout)
+        return cls(subscription, consumer, context, ack_timeout, binding.max_deliver)
 
     async def receive_once(self, *, timeout: float) -> Outcome:
         if self.closed:
@@ -139,7 +151,8 @@ class JetStreamConsumer:
                 },
             ):
                 return await self.consumer.handle(
-                    JetStreamDelivery(message, self.ack_timeout), self.context
+                    JetStreamDelivery(message, self.ack_timeout, self.max_deliver),
+                    self.context,
                 )
         finally:
             self._active.discard(task)

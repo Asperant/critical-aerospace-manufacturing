@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import time
 from collections import Counter
@@ -23,6 +24,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 
 from .baseline import DeterministicTriageBaseline, TriageRequest
+from .provider import ProviderExecutionError, ProviderFailureCode
 from .tool_registry import (
     ToolContext,
     ToolDispatchError,
@@ -295,6 +297,17 @@ class AgentProvider(Protocol):
     ) -> ProviderTurn: ...
 
 
+class RunProviderSelector(Protocol):
+    """Select one provider before a run's first model turn."""
+
+    def select(
+        self,
+        request: AgentRunRequest,
+        task_policy: AgentTaskPolicy,
+        budget_profile: AgentBudgetProfile,
+    ) -> AgentProvider: ...
+
+
 @dataclass(frozen=True)
 class RunEvent:
     state: AgentState
@@ -379,7 +392,9 @@ class BudgetLedger:
             raise BudgetExceeded("INPUT_TOKEN_BUDGET_EXCEEDED")
         if self.remaining_output_tokens <= 0:
             raise BudgetExceeded("OUTPUT_TOKEN_BUDGET_EXCEEDED")
-        if self.remaining_cost <= 0:
+        if self.remaining_cost < 0 or (
+            self.profile.cost_budget > 0 and self.remaining_cost == 0
+        ):
             raise BudgetExceeded("COST_BUDGET_EXCEEDED")
         self.usage.llm_calls += 1
 
@@ -552,11 +567,13 @@ class DeterministicOrchestrator:
         provider: AgentProvider,
         run_authorizer: RunAuthorizer,
         *,
+        provider_selector: RunProviderSelector | None = None,
         clock: Callable[[], float] = time.monotonic,
         invocation_id_factory: Callable[[], str] = lambda: str(uuid4()),
     ) -> None:
         self._registry = registry
         self._provider = provider
+        self._provider_selector = provider_selector
         self._run_authorizer = run_authorizer
         self._clock = clock
         self._invocation_id_factory = invocation_id_factory
@@ -593,6 +610,18 @@ class DeterministicOrchestrator:
             machine.advance(AgentState.CONTEXT_BOUND)
             machine.advance(AgentState.PLAN_READY)
 
+            run_provider = (
+                self._provider
+                if self._provider_selector is None
+                else self._provider_selector.select(
+                    request, task_policy, budget_profile
+                )
+            )
+            if not callable(
+                getattr(run_provider, "estimate_input_tokens", None)
+            ) or not callable(getattr(run_provider, "generate", None)):
+                raise OrchestrationError("RUN_PROVIDER_SELECTION_INVALID")
+
             artifacts: list[PhaseArtifact] = []
             for phase_index, phase in enumerate(task_policy.phases):
                 machine.advance(phase)
@@ -607,7 +636,7 @@ class DeterministicOrchestrator:
                         prior_phase_artifacts=tuple(artifacts),
                         phase_tool_results=tuple(phase_results),
                     )
-                    estimated_tokens = self._provider.estimate_input_tokens(
+                    estimated_tokens = run_provider.estimate_input_tokens(
                         provider_request
                     )
                     ledger.begin_model_call(estimated_tokens)
@@ -615,7 +644,7 @@ class DeterministicOrchestrator:
                     if remaining_wall <= 0:
                         raise BudgetExceeded("WALL_TIME_BUDGET_EXCEEDED")
                     turn = await asyncio.wait_for(
-                        self._provider.generate(
+                        run_provider.generate(
                             provider_request,
                             max_output_tokens=ledger.remaining_output_tokens,
                             remaining_cost=ledger.remaining_cost,
@@ -717,7 +746,24 @@ class DeterministicOrchestrator:
             )
             failure_code = error.code
             output = None
-        except Exception:
+        except ProviderExecutionError as error:
+            if error.failure.code is ProviderFailureCode.QUOTA_EXCEEDED:
+                machine.terminate(AgentState.BUDGET_EXCEEDED)
+                outcome = TerminalOutcome.BUDGET_EXCEEDED
+                failure_code = "PROVIDER_QUOTA_EXCEEDED"
+            else:
+                machine.terminate(AgentState.FAILED)
+                outcome = TerminalOutcome.FAILED
+                failure_code = error.failure.code.value
+            output = None
+        except Exception as error:
+            logging.getLogger("uvicorn.error").warning(
+                "orchestrator_failed run_id=%s error_type=%s code=%s detail=%s",
+                request.agent_run_id,
+                type(error).__name__,
+                getattr(error, "code", None),
+                str(error)[:200],
+            )
             machine.terminate(AgentState.FAILED)
             outcome = TerminalOutcome.FAILED
             failure_code = "ORCHESTRATION_FAILED"
@@ -803,7 +849,24 @@ class DeterministicOrchestrator:
             )
             failure_code = error.code
             output = None
-        except Exception:
+        except ProviderExecutionError as error:
+            if error.failure.code is ProviderFailureCode.QUOTA_EXCEEDED:
+                machine.terminate(AgentState.BUDGET_EXCEEDED)
+                outcome = TerminalOutcome.BUDGET_EXCEEDED
+                failure_code = "PROVIDER_QUOTA_EXCEEDED"
+            else:
+                machine.terminate(AgentState.FAILED)
+                outcome = TerminalOutcome.FAILED
+                failure_code = error.failure.code.value
+            output = None
+        except Exception as error:
+            logging.getLogger("uvicorn.error").warning(
+                "orchestrator_failed run_id=%s error_type=%s code=%s detail=%s",
+                request.agent_run_id,
+                type(error).__name__,
+                getattr(error, "code", None),
+                str(error)[:200],
+            )
             machine.terminate(AgentState.FAILED)
             outcome = TerminalOutcome.FAILED
             failure_code = "ORCHESTRATION_FAILED"

@@ -117,6 +117,59 @@ class HealthTests(unittest.TestCase):
                         )
                     )
 
+    def test_owner_health_passes_multi_active_slots_to_preflight(self):
+        wp, policy, plane, gh, _envelope = fixture(source="BACKLOG", target="READY")
+        p1 = dict(plane.item, id="a1", external_id="WP-CORE-001", state="IN_PROGRESS")
+        p2 = dict(plane.item, id="a2", external_id="WP-CORE-002", state="IN_PROGRESS")
+        plane.items = [p1, p2]
+        policy["execution_project"] = {
+            "cards": {
+                "WP-CORE-001": {"owner": "asrin"},
+                "WP-CORE-002": {"owner": "asrin"},
+            }
+        }
+        policy["execution_preferences"] = {"sequences": {t.q.PEOPLE["asrin"][0]: [wp]}}
+        gh.main_sha = lambda: "a" * 40
+        fake_resolver = SimpleNamespace(
+            OWNERS=resolver.OWNERS,
+            project_view=lambda proj: proj,
+            occupies_implementation_slot=lambda w, item: item.get("state")
+            in {"READY", "IN_PROGRESS"},
+            preflight_health=Mock(
+                return_value={"health": "HEALTHY", "candidates": [], "reasons": []}
+            ),
+        )
+        with (
+            patch.object(auto, "resolver", fake_resolver),
+            patch.object(
+                auto,
+                "live_view",
+                return_value={
+                    "items": {
+                        "WP-CORE-001": {"state": "IN_PROGRESS"},
+                        "WP-CORE-002": {"state": "IN_PROGRESS"},
+                    }
+                },
+            ),
+            patch.object(
+                auto,
+                "candidate_evidence",
+                return_value=(
+                    {
+                        "complete": True,
+                        "source_manifest": policy["source_manifest"],
+                        "candidates": {},
+                    },
+                    {},
+                ),
+            ),
+            patch.object(auto, "discover", return_value=[]),
+        ):
+            res = auto.owner_health(t, "asrin", policy, plane, lambda _p: gh)
+        self.assertEqual(res["health"], "HEALTHY")
+        kwargs = fake_resolver.preflight_health.call_args.kwargs
+        self.assertGreaterEqual(kwargs["max_concurrent_slots"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,20 @@
+CHG-127:
+  title: Fix fail-closed lease canonical ownership policy path and telemetry emit_telemetry wrapper
+  trigger: End-to-end fencing and cross-profile runtime acceptance caught lease.DEFAULT_POLICY_PATH pointing to a non-existent path and missing telemetry.emit_telemetry referenced by transition.py and reconcile.py.
+  reason: Enforce canonical WP ownership fail-closed against /etc/cap-plane-queue/transition-policy.json in cap-plane-lease and provide telemetry.emit_telemetry for LEASE_CONFLICT and SUCCESS outcomes.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: S7
+  raised_on: 2026-12-21
+  owner: Asrın Dündar
+  application_control_item: CTRL-HOST-063
+  required_human_approvals: 0
+  reviewers: []
+  decision: APPROVED
+  status: APPROVED
+  decision_basis: Authorized by project owner in Autonomous Final Completion Campaign (2026-12-21).
+  conditions:
+    - All cross-profile lease ownership checks fail closed when policy is unavailable or mismatched.
+    - Stale-lease LEASE_CONFLICT fencing never crashes on telemetry emission.
+  affected_requirements: [NONE]
+  affected_architecture: [NONE]
