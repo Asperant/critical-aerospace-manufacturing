@@ -51,7 +51,7 @@ AI_TWIN_SNAPSHOT_SCOPE = "twin:scheduling-snapshot:read"
 CORE_SCHEDULE_FACTS_SCOPE_AUDIENCES = {
     "scheduler:dispatch-facts:read": "manufacturing-scheduler",
     "validator:schedule-evidence:read": "schedule-validator",
-    "hitl:approval:read": "approval-authority",
+    "hitl:approval:read": "hitl-approval-service",
 }
 POLICY_READER_SCOPE_AUDIENCES = {
     "core:dispatch-policy-facts:read": "manufacturing-core",
