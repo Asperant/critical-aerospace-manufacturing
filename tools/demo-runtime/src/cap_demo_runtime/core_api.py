@@ -1004,11 +1004,7 @@ def create_app(
         approval_request_id: Any = None
         approval_binding: Any = None
         command_body: Any = body
-        if (
-            "command" in body
-            or "approval_request_id" in body
-            or "binding" in body
-        ):
+        if "command" in body or "approval_request_id" in body or "binding" in body:
             if set(body.keys()) != {"command", "approval_request_id", "binding"}:
                 raise HTTPException(
                     status_code=400, detail="approval command envelope rejected"
@@ -1061,9 +1057,7 @@ def create_app(
                     status_code=503, detail="HITL approval verifier unavailable"
                 )
             if approval_request_id is None or approval_binding is None:
-                raise HTTPException(
-                    status_code=403, detail="HITL approval required"
-                )
+                raise HTTPException(status_code=403, detail="HITL approval required")
         try:
             with _connect(settings) as connection:
                 if hitl_enforced:
@@ -1094,9 +1088,7 @@ def create_app(
                         )
                 event_id = _event_id(connection, str(parsed.command_id))
         except HitlRejectedError as exc:
-            raise HTTPException(
-                status_code=exc.status_code, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
         except HitlUnavailableError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except PermissionError as exc:

@@ -7,9 +7,6 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
-from manufacturing_core.commands import CommandOutcome, EffectVerificationStatus, OutcomeStatus
-
 from cap_demo_runtime import core_api
 from cap_demo_runtime.hitl_enforcement import (
     HitlRejectedError,
@@ -17,6 +14,12 @@ from cap_demo_runtime.hitl_enforcement import (
     canonical_binding_sha256,
 )
 from cap_demo_runtime.service_auth import DISPATCH_LOT_CLIENT_ID, DISPATCH_LOT_SCOPE
+from fastapi.testclient import TestClient
+from manufacturing_core.commands import (
+    CommandOutcome,
+    EffectVerificationStatus,
+    OutcomeStatus,
+)
 
 
 def _valid_binding(
@@ -231,7 +234,9 @@ def _setup_app(
     verifier: _FakeVerifier | None,
     crash_after_consume: bool = False,
 ) -> TestClient:
-    monkeypatch.setenv("CAP_PG_DSN", "postgresql://cap_core_runtime:x@postgres:5432/cap")
+    monkeypatch.setenv(
+        "CAP_PG_DSN", "postgresql://cap_core_runtime:x@postgres:5432/cap"
+    )
     monkeypatch.setenv("CAP_WORLD_ID", "DEMO-WORLD")
     monkeypatch.setenv("CAP_CORE_PERMISSIONS", "core.lot.place_hold")
     monkeypatch.delenv("CAP_CORE_HITL_URL", raising=False)
@@ -269,38 +274,44 @@ def _setup_app(
         def __init__(self, c: _FakeConn) -> None:
             self.c = c
 
-        def place_lot_on_hold(self, _perms: Any, cmd: Any, **_kw: Any) -> CommandOutcome:
+        def place_lot_on_hold(
+            self, _perms: Any, cmd: Any, **_kw: Any
+        ) -> CommandOutcome:
             if crash_after_consume and cmd.idempotency_key not in self.c.ledger:
                 raise RuntimeError("simulated crash before Core commit")
             self.c.mutations.append(cmd.command_type.value)
             out = CommandOutcome(
+                outcome_id=uuid4(),
                 command_id=cmd.command_id,
+                idempotency_key=cmd.idempotency_key,
+                command_type=cmd.command_type,
+                command_version=1,
                 status=OutcomeStatus.ACCEPTED,
                 world_id=cmd.world_id,
                 correlation_id=cmd.correlation_id,
-                effect_verification=EffectVerificationStatus.PENDING,
+                effect_verification=EffectVerificationStatus.NOT_VERIFIED,
             )
-            self.c.ledger[cmd.idempotency_key] = SimpleNamespace(
-                command_fingerprint=cmd.fingerprint(), outcome=out
-            )
+            self.c.ledger[cmd.idempotency_key] = out
             return out
 
         def dispatch_lot(self, _perms: Any, cmd: Any, **_kw: Any) -> CommandOutcome:
             self.c.mutations.append(cmd.command_type.value)
             out = CommandOutcome(
+                outcome_id=uuid4(),
                 command_id=cmd.command_id,
+                idempotency_key=cmd.idempotency_key,
+                command_type=cmd.command_type,
+                command_version=1,
                 status=OutcomeStatus.ACCEPTED,
                 world_id=cmd.world_id,
                 correlation_id=cmd.correlation_id,
-                effect_verification=EffectVerificationStatus.PENDING,
+                effect_verification=EffectVerificationStatus.NOT_VERIFIED,
             )
-            self.c.ledger[cmd.idempotency_key] = SimpleNamespace(
-                command_fingerprint=cmd.fingerprint(), outcome=out
-            )
+            self.c.ledger[cmd.idempotency_key] = out
             return out
 
     monkeypatch.setattr(he, "PostgresCommandLedger", _FakeLedger)
-    monkeypatch.setattr(he, "CoreRepository", _FakeRepo)
+    monkeypatch.setattr(he, "TransitionRepository", _FakeRepo)
     monkeypatch.setattr(he, "CoreTransitionService", _FakeService)
 
     app = core_api.create_app(hitl_verifier=verifier, require_hitl_approval=True)

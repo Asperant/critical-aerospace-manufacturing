@@ -14,8 +14,7 @@ import psycopg
 from cap_service_auth import CredentialError
 from manufacturing_core.command_persistence import PostgresCommandLedger
 from manufacturing_core.commands import CommandOutcome, DispatchLot, PlaceLotOnHold
-from manufacturing_core.repository import CoreRepository
-from manufacturing_core.transitions import CoreTransitionService
+from manufacturing_core.transitions import CoreTransitionService, TransitionRepository
 from psycopg.rows import DictRow
 
 from .service_auth import CORE_APPROVAL_CLIENT_ID, TokenProvider
@@ -124,9 +123,7 @@ class HttpHitlApprovalVerifier:
                 f"HITL approval service unavailable ({response.status_code})"
             )
         if response.status_code in {403, 409, 422}:
-            raise HitlRejectedError(
-                "HITL approval rejected", status_code=403
-            )
+            raise HitlRejectedError("HITL approval rejected", status_code=403)
         if response.status_code < 200 or response.status_code >= 300:
             raise HitlUnavailableError(
                 f"HITL approval service error ({response.status_code})"
@@ -185,7 +182,10 @@ def validate_command_binding(
         raise HitlRejectedError("HITL approval binding must be an object")
     if set(binding.keys()) != _REQUIRED_BINDING_KEYS:
         raise HitlRejectedError("HITL approval binding fields do not match contract")
-    if binding.get("world_id") != expected_world_id or binding.get("world_id") != command.world_id:
+    if (
+        binding.get("world_id") != expected_world_id
+        or binding.get("world_id") != command.world_id
+    ):
         raise HitlRejectedError("HITL approval world_id mismatch")
     if binding.get("target") != command.target.entity_id:
         raise HitlRejectedError("HITL approval target mismatch")
@@ -202,7 +202,10 @@ def validate_command_binding(
     allowed_actions = {command.command_type.value, f"{command.command_type.value}.v1"}
     if binding.get("action_type") not in allowed_actions:
         raise HitlRejectedError("HITL approval action_type mismatch")
-    if isinstance(command, DispatchLot) and binding.get("operation_id") != command.operation_id:
+    if (
+        isinstance(command, DispatchLot)
+        and binding.get("operation_id") != command.operation_id
+    ):
         raise HitlRejectedError("HITL approval operation_id mismatch")
 
     authority = binding.get("authority")
@@ -297,7 +300,9 @@ def _validate_verification_response(
     ):
         raise HitlRejectedError("HITL verification result binding mismatch")
     try:
-        verified_expires = datetime.fromisoformat(cast(str, verification.get("expires_at")))
+        verified_expires = datetime.fromisoformat(
+            cast(str, verification.get("expires_at"))
+        )
         verified_at = datetime.fromisoformat(cast(str, verification.get("verified_at")))
     except (TypeError, ValueError) as exc:
         raise HitlRejectedError("HITL verification timestamps invalid") from exc
@@ -306,7 +311,9 @@ def _validate_verification_response(
 
     approver_ids = verification.get("approver_ids")
     record_ids = verification.get("approval_record_ids")
-    required_count = cast(int, cast(Mapping[str, Any], binding["authority"])["required_approval_count"])
+    required_count = cast(
+        int, cast(Mapping[str, Any], binding["authority"])["required_approval_count"]
+    )
     if (
         not isinstance(approver_ids, list)
         or not isinstance(record_ids, list)
@@ -314,7 +321,9 @@ def _validate_verification_response(
         or not record_ids
         or binding.get("requested_by") in approver_ids
     ):
-        raise HitlRejectedError("HITL verification quorum or self-approval check failed")
+        raise HitlRejectedError(
+            "HITL verification quorum or self-approval check failed"
+        )
     return tuple(str(item) for item in record_ids)
 
 
@@ -339,7 +348,10 @@ def _validate_consumption_receipt(
         raise HitlRejectedError("HITL consumption receipt mismatch")
     if expected_record_ids is not None:
         got_records = receipt.get("approval_record_ids")
-        if not isinstance(got_records, list) or tuple(str(x) for x in got_records) != expected_record_ids:
+        if (
+            not isinstance(got_records, list)
+            or tuple(str(x) for x in got_records) != expected_record_ids
+        ):
             raise HitlRejectedError("HITL consumption approval_record_ids mismatch")
     try:
         receipt_expires = datetime.fromisoformat(cast(str, receipt.get("expires_at")))
@@ -375,12 +387,7 @@ def execute_hitl_enforced_command(
     ledger = PostgresCommandLedger(connection)
     existing = ledger.get_by_idempotency(command.idempotency_key)
     if existing is not None:
-        if existing.command_fingerprint != fingerprint:
-            raise HitlRejectedError(
-                "command idempotency key already used with different payload",
-                status_code=409,
-            )
-        # Safe idempotent replay of an already-committed Core command.
+        # Safe idempotent replay (or ledger-enforced conflict rejection) of a committed Core command.
         service = CoreTransitionService(connection)
         if isinstance(command, PlaceLotOnHold):
             return service.place_lot_on_hold(
@@ -398,7 +405,9 @@ def execute_hitl_enforced_command(
         )
 
     # Check Core freshness BEFORE consuming the HITL approval so stale commands do not burn approvals.
-    current_revision = CoreRepository(connection).lot_revision(command.target.entity_id)
+    current_revision = TransitionRepository(connection).lot_revision(
+        command.target.entity_id
+    )
     if current_revision is None:
         raise HitlRejectedError("target lot not found", status_code=409)
     if current_revision != command.expected.expected_revision:
