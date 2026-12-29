@@ -1975,7 +1975,7 @@ For FRs the **declared verification codes** come from the Item 81 catalog (T/E/N
 | ID | Class | Verify codes | VERIFIED_BY (planned families) | EXERCISED_IN (integrated scenarios) | Final boundary mode | M6 freeze-sensitive |
 |---|---|---|---|---|---|---|
 | FR-AUTO-001 | F0 | T/E | TEST-AUTO-WORKFLOW, BENCH-AUTO-001, BENCH-E2E-001 | E2E-01, AV-SCEN-01 | REAL | Y |
-| FR-AUTO-002 | F1 | T/E | TEST-AUTO-WORKFLOW | E2E-01, AV-SCEN-01 | REAL | — |
+| FR-AUTO-002 | F1 | T/E | TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001 | E2E-01, AV-SCEN-01 | REAL | — |
 | FR-AUTO-003 | F1 | T/E/R | TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001 | AV-SCEN-06 | REAL | — |
 | FR-AUTO-004 | F1 | T/N/E | TEST-AUTO-FRESHNESS | AV-SCEN-04, AV-SCEN-01 | REAL | — |
 | FR-AUTO-005 | F1 | T/R | TEST-AUTO-RESTART-001, RES-DUP-001 | — | REAL | — |
@@ -2305,7 +2305,7 @@ Backward trace (Item 83 #44): every acceptance-relevant family maps to ≥1 requ
 | TEST-SCH-COUNTERFACTUAL | Batu | Counterfactual plan evaluation in isolated fork WorldID | ENG-C | CI | EV-L2 | ITEM-19, ITEM-10 | — | 1 | FR-SCH-013 |
 | TEST-AUTO-WORKFLOW | Batu | Temporal workflow semantics: durable approval wait, timers, activity boundaries | ENG-A | CI | EV-L2 | ITEM-18, ITEM-61 | — | 3 | FR-AUTO-001, FR-AUTO-002, FR-AUTO-003 |
 | TEST-AUTO-FRESHNESS | Batu | Pre-execution revalidation of proposal/plan/state freshness, WorldID and action identity | ENG-C | CI | EV-L2 | ITEM-18, ITEM-24 | — | 3 | FR-SCH-007, FR-AUTO-004, FR-AUTO-010 |
-| TEST-AUTO-RESTART-001 | Batu | Worker crash / restart-before-command / duplicate delivery / restart-after-effect / restart-before-verification | ENG-D | CI | EV-L2 | ITEM-18, ITEM-52, ITEM-83 | Y | 4 | FR-AUTO-003, FR-AUTO-005, FR-AUTO-006, NFR-REL-001 |
+| TEST-AUTO-RESTART-001 | Batu | Worker crash / restart-before-command / duplicate delivery / restart-after-effect / restart-before-verification | ENG-D | CI | EV-L2 | ITEM-18, ITEM-52, ITEM-83 | Y | 5 | FR-AUTO-002, FR-AUTO-003, FR-AUTO-005, FR-AUTO-006, NFR-REL-001 |
 | TEST-AUTO-OUTCOME | Batu | ACK ≠ effect; lost/ambiguous response → UNKNOWN_VERIFY_REQUIRED; Core/Twin effect verification | ENG-B | CI | EV-L2 | ITEM-18, ITEM-22 | — | 3 | FR-CORE-006, FR-AUTO-007, FR-AUTO-009 |
 | TEST-AUTO-ACTIONCAT | Batu | ActionCatalog-only execution; no self-authorization; inspectable history | ENG-C | CI | EV-L2 | ITEM-18, ITEM-23 | — | 3 | FR-AUTO-011, FR-AUTO-012, FR-AUTO-013 |
 | TEST-HITL-POLICY | Asrın | L0–L4 policy class mapping and enforcement independent of AI text | ENG-C | CI | EV-L2 | ITEM-24, ITEM-23 | — | 2 | FR-HITL-001, FR-HITL-002 |
@@ -5180,7 +5180,7 @@ FR-AUTO-001:
   meta: {class: F0, owner: Batu, anchor: "01 Item81 FR-AUTO-001 L170024"}
   DERIVED_FROM: [ITEM-18, ITEM-68, AUTO-INV-11]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-AUTO-ACTIONCAT]
-  REALIZED_BY: {surface: "durable recovery WorkflowDefinitions (WorkflowBundle)", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py"}
+  REALIZED_BY: {surface: "durable recovery WorkflowDefinitions (WorkflowBundle)", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py; services/automation/src/automation/activity_context.py"}
   EXPOSED_BY: ["IC-AUTO-001 WorkflowState"]
   GOVERNED_BY: ["WorkflowBundle"]
   VERIFIED_BY: [TEST-AUTO-WORKFLOW, BENCH-AUTO-001, BENCH-E2E-001]
@@ -5193,9 +5193,9 @@ FR-AUTO-002:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-002 L170025"}
   DERIVED_FROM: [ITEM-61, ITEM-18, TECH-INV-11, E2E-INV-13]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW]
-  REALIZED_BY: {surface: "Temporal workers/workflows (backfill ADR 4)", deployable: "automation-service + Temporal runtime", ref: "services/automation/src/automation/worker.py; services/automation/tests/test_temporal_restart.py"}
+  REALIZED_BY: {surface: "Temporal workers/workflows (backfill ADR 4)", deployable: "automation-service + Temporal runtime", ref: "services/automation/src/automation/worker.py; services/automation/tests/test_temporal_restart.py; services/automation/tests/test_temporal_restart_live.py"}
   DECIDED_BY: ["ADR-0004"]
-  VERIFIED_BY: [TEST-AUTO-WORKFLOW]
+  VERIFIED_BY: [TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
@@ -5205,7 +5205,7 @@ FR-AUTO-003:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-003 L170026"}
   DERIVED_FROM: [ITEM-18, ITEM-24, RES-INV-13]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-HITL-APPROVAL]
-  REALIZED_BY: {surface: "durable approval-wait signal handling", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py"}
+  REALIZED_BY: {surface: "durable approval-wait signal handling", deployable: "automation-service", ref: "services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/tests/test_temporal_restart_live.py"}
   EXPOSED_BY: ["IC-AUTO-002 ApprovalRequest"]
   VERIFIED_BY: [TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001]
   EXERCISED_IN: [AV-SCEN-06]
