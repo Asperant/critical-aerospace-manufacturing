@@ -1,9 +1,9 @@
 """A worker in its own process, so that a test can kill it.
 
-Usage: host task_queue state_dir mode action_id. Sends are appended to ``state_dir/sends``,
-which stands for Core across processes. ``hang-before-send`` and
-``hang-after-send`` never return from the submit; ``hang-in-verify`` sends, then
-never returns from the effect read.
+Usage: host [namespace] task_queue state_dir mode action_id. Sends are
+appended to ``state_dir/sends``, which stands for Core across processes.
+``hang-before-send`` and ``hang-after-send`` never return from the submit;
+``hang-in-verify`` sends, then never returns from the effect read.
 """
 
 from __future__ import annotations
