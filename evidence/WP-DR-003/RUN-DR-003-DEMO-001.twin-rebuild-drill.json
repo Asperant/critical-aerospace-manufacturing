@@ -1,0 +1,68 @@
+{
+  "checks": [
+    {
+      "check": "full replay applied the retained history",
+      "events_applied": 3,
+      "events_seen": 3,
+      "result": "PASS"
+    },
+    {
+      "check": "partial catch-up after the full replay finds nothing left",
+      "events_applied": 0,
+      "result": "PASS"
+    },
+    {
+      "check": "rebuilt projection equals the projection before the drill",
+      "entities_after": 3,
+      "entities_before": 3,
+      "result": "PASS"
+    }
+  ],
+  "drill_id": "RBD-20261228T192933Z-9c6b8140",
+  "drill_type": "RES-TWINREBUILD-001",
+  "ended_at": "2026-12-28T19:29:34Z",
+  "environment_id": "demo",
+  "rebuild_elapsed_s": 0.238,
+  "rebuild_source": "postgres:cap (core.event-history.v1)",
+  "reports": {
+    "full": {
+      "branch_id": "PRIMARY",
+      "checkpoint_event_id": null,
+      "elapsed_seconds": 0.194027,
+      "events_applied": 3,
+      "events_seen": 3,
+      "final_event_id": "df76d373-0d4e-49e4-87a2-359c065c93a1",
+      "mode": "FULL",
+      "simulation_run_id": "demo-primary-b4ead06e-d2d1-4c9d-afd7-46a4283c8fef",
+      "world_id": "DEMO-WORLD"
+    },
+    "partial": {
+      "branch_id": "PRIMARY",
+      "checkpoint_event_id": "df76d373-0d4e-49e4-87a2-359c065c93a1",
+      "elapsed_seconds": 0.044085,
+      "events_applied": 0,
+      "events_seen": 0,
+      "final_event_id": "df76d373-0d4e-49e4-87a2-359c065c93a1",
+      "mode": "PARTIAL",
+      "simulation_run_id": "demo-primary-b4ead06e-d2d1-4c9d-afd7-46a4283c8fef",
+      "world_id": "DEMO-WORLD"
+    }
+  },
+  "scale": {
+    "benchmark_dataset": null,
+    "events": 3,
+    "measurement_status": "NOT_BENCHMARK_SCALE",
+    "target_s": 3600.0
+  },
+  "scenario": "AV-SCEN-08",
+  "schema": "cap.rebuild-drill/v1",
+  "scope": {
+    "branch_id": "PRIMARY",
+    "simulation_run_id": "demo-primary-b4ead06e-d2d1-4c9d-afd7-46a4283c8fef",
+    "world_id": "DEMO-WORLD"
+  },
+  "started_at": "2026-12-28T19:29:33Z",
+  "store": "projection:twin",
+  "target_release": "0.1.0",
+  "validation_result": "PASS"
+}

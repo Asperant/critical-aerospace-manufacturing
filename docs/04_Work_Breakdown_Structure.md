@@ -3697,7 +3697,7 @@ Each card below is one work package. `Status` is `NOT_STARTED` for all of them; 
 | Readiness node (05) | DN-SCH-DYN |
 | Size band (indicative, no hour estimates) | S (≈1–3 focused days) |
 | Status | NOT_STARTED |
-| Repository reference | TBD_BY_IMPLEMENTATION |
+| Repository reference | `packages/analysis-package/src/cap_analysis_package/metrics.py`; `services/scheduler-service/src/manufacturing_scheduler/replanning.py`; `services/scheduler-service/tests/test_stability.py` |
 
 **Purpose.** Measure plan stability separately from objective quality so "better" plans are not achieved by thrashing.
 

@@ -238,7 +238,11 @@ def repairable(**changes: Any) -> module.ReplanResult:
     """One kept commitment and one new lot: local repair is tried before a full solve."""
     observation = observe((lot("A"), lot("B")))
     return module.replan(
-        observation, baseline(at("A", "M1", 20)), (), policy(**changes)
+        observation,
+        baseline(at("A", "M1", 20)),
+        (),
+        policy(**changes),
+        seconds_per_tick=60,  # fixture scale; a baseline comparison needs one
     )
 
 

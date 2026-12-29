@@ -85,7 +85,9 @@ SECRET_VARS=(CAP_POSTGRES_PASSWORD CAP_KEYCLOAK_ADMIN_PASSWORD CAP_S3_ADMIN_SECR
   CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET
   CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET
   CAP_RAG_MIGRATION_PASSWORD CAP_RAG_RUNTIME_PASSWORD
-  CAP_AI_MIGRATION_PASSWORD CAP_AI_RUNTIME_PASSWORD)
+  CAP_AI_MIGRATION_PASSWORD CAP_AI_RUNTIME_PASSWORD
+  CAP_HITL_MIGRATION_PASSWORD CAP_HITL_RUNTIME_PASSWORD
+  CAP_ORACLE_DB_PASSWORD CAP_S3_ORACLE_SECRET CAP_NATS_EVALUATOR_PASSWORD)
 # WP-OBJ-001: least-privilege S3 identities. Access keys are names, not secrets.
 S3_ADMIN_KEY=cap-artifacts-admin
 S3_WRITER_KEY=cap-artifacts-writer
@@ -94,6 +96,10 @@ S3_READER_KEY=cap-artifacts-reader
 S3_MLFLOW_KEY=cap-mlflow
 MLFLOW_BUCKET=cap-mlflow-artifacts
 ARTIFACT_BUCKETS=(cap-artifacts-rc-b cap-artifacts-rc-c cap-artifacts-rc-d)
+# WP-SEC-007 / FR-SEC-010: evaluator plane (Oracle store). Its identities are written
+# only to the host's evaluator.env, never to a file Compose hands to a service.
+S3_ORACLE_KEY=cap-oracle-evaluator
+ORACLE_BUCKET=cap-oracle-eval
 
 s3_actions() {  # s3_actions Read List Write -> "Read:b1","List:b1",... for every artifact bucket
   local out="" b a
@@ -147,18 +153,28 @@ load_credentials() {
     printf 'POSTGRES_PASSWORD=%s\n' "${CAP_POSTGRES_PASSWORD}" > "${STATE_DIR}/postgres.env"
     # WP-SEC-002: the NATS server validates one user per client deployable; host
     # tooling (stack.sh env, AV scenarios) gets the read-only cap-monitor user.
-    printf 'CAP_NATS_RELAY_PASSWORD=%s\nCAP_NATS_TWIN_PASSWORD=%s\nCAP_NATS_BFF_PASSWORD=%s\nCAP_NATS_MONITOR_PASSWORD=%s\n' \
-      "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats.env"
+    printf 'CAP_NATS_RELAY_PASSWORD=%s\nCAP_NATS_TWIN_PASSWORD=%s\nCAP_NATS_BFF_PASSWORD=%s\nCAP_NATS_MONITOR_PASSWORD=%s\nCAP_NATS_EVALUATOR_PASSWORD=%s\n' \
+      "${CAP_NATS_RELAY_PASSWORD}" "${CAP_NATS_TWIN_PASSWORD}" "${CAP_NATS_BFF_PASSWORD}" "${CAP_NATS_MONITOR_PASSWORD}" \
+      "${CAP_NATS_EVALUATOR_PASSWORD}" > "${STATE_DIR}/nats.env"
     printf 'CAP_NATS_USER=cap-monitor\nCAP_NATS_PASSWORD=%s\n' "${CAP_NATS_MONITOR_PASSWORD}" > "${STATE_DIR}/nats-host.env"
     # WP-SEC-002: the one-shot job that creates the per-service PostgreSQL roles.
-    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\nCAP_MIGRATION_PASSWORD=%s\nCAP_VISION_RUNTIME_PASSWORD=%s\nCAP_VISION_READER_PASSWORD=%s\nCAP_AUTOMATION_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_HISTORY_READER_PASSWORD=%s\nCAP_RAG_MIGRATION_PASSWORD=%s\nCAP_RAG_RUNTIME_PASSWORD=%s\nCAP_AI_MIGRATION_PASSWORD=%s\nCAP_AI_RUNTIME_PASSWORD=%s\n' \
-      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_VISION_RUNTIME_PASSWORD}" "${CAP_VISION_READER_PASSWORD}" "${CAP_AUTOMATION_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_HISTORY_READER_PASSWORD}" "${CAP_RAG_MIGRATION_PASSWORD}" "${CAP_RAG_RUNTIME_PASSWORD}" "${CAP_AI_MIGRATION_PASSWORD}" "${CAP_AI_RUNTIME_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
+    printf 'PGPASSWORD=%s\nCAP_TEMPORAL_DB_PASSWORD=%s\nCAP_MLFLOW_DB_PASSWORD=%s\nCAP_MIGRATION_PASSWORD=%s\nCAP_VISION_RUNTIME_PASSWORD=%s\nCAP_VISION_READER_PASSWORD=%s\nCAP_AUTOMATION_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_HISTORY_READER_PASSWORD=%s\nCAP_RAG_MIGRATION_PASSWORD=%s\nCAP_RAG_RUNTIME_PASSWORD=%s\nCAP_AI_MIGRATION_PASSWORD=%s\nCAP_AI_RUNTIME_PASSWORD=%s\nCAP_HITL_MIGRATION_PASSWORD=%s\nCAP_HITL_RUNTIME_PASSWORD=%s\nCAP_ORACLE_DB_PASSWORD=%s\n' \
+      "${CAP_POSTGRES_PASSWORD}" "${CAP_TEMPORAL_DB_PASSWORD}" "${CAP_MLFLOW_DB_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_VISION_RUNTIME_PASSWORD}" "${CAP_VISION_READER_PASSWORD}" "${CAP_AUTOMATION_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_HISTORY_READER_PASSWORD}" "${CAP_RAG_MIGRATION_PASSWORD}" "${CAP_RAG_RUNTIME_PASSWORD}" "${CAP_AI_MIGRATION_PASSWORD}" "${CAP_AI_RUNTIME_PASSWORD}" "${CAP_HITL_MIGRATION_PASSWORD}" "${CAP_HITL_RUNTIME_PASSWORD}" "${CAP_ORACLE_DB_PASSWORD}" > "${STATE_DIR}/postgres-identities.env"
+    # WP-SEC-007: the evaluator plane's own identities, for host-side evaluation tooling
+    # only. No Compose service reads this file.
+    printf 'CAP_ORACLE_PG_DSN=postgresql://cap_oracle:%s@127.0.0.1:%s/oracle\nCAP_ORACLE_S3_ENDPOINT=http://127.0.0.1:%s\nCAP_ORACLE_S3_ACCESS_KEY=%s\nCAP_ORACLE_S3_SECRET_KEY=%s\nCAP_ORACLE_S3_BUCKET=%s\nCAP_ORACLE_NATS_URL=nats://cap-evaluator:%s@127.0.0.1:%s\nCAP_ORACLE_SUBJECT_PREFIX=cap.oracle.\n' \
+      "${CAP_ORACLE_DB_PASSWORD}" "${CAP_PG_PORT}" "${CAP_S3_PORT}" "${S3_ORACLE_KEY}" "${CAP_S3_ORACLE_SECRET}" "${ORACLE_BUCKET}" \
+      "${CAP_NATS_EVALUATOR_PASSWORD}" "${CAP_NATS_PORT}" > "${STATE_DIR}/evaluator.env"
     printf 'CAP_PG_ADMIN_DSN=postgresql://cap:%s@postgres:5432/cap\nCAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\nCAP_CORE_RUNTIME_PASSWORD=%s\nCAP_TWIN_RUNTIME_PASSWORD=%s\nCAP_SIMULATOR_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_RUNTIME_PASSWORD=%s\nCAP_AUTOMATION_HISTORY_READER_PASSWORD=%s\nCAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD=%s\n' \
       "${CAP_POSTGRES_PASSWORD}" "${CAP_MIGRATION_PASSWORD}" "${CAP_CORE_RUNTIME_PASSWORD}" "${CAP_TWIN_RUNTIME_PASSWORD}" "${CAP_SIMULATOR_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_RUNTIME_PASSWORD}" "${CAP_AUTOMATION_HISTORY_READER_PASSWORD}" "${CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD}" > "${STATE_DIR}/demo-migrate.env"
     printf 'CAP_PG_HOST=postgres\nCAP_PG_DATABASE=cap\nCAP_MIGRATION_USER=cap_migrator\nCAP_MIGRATION_PASSWORD=%s\n' \
       "${CAP_MIGRATION_PASSWORD}" > "${STATE_DIR}/vision-migrate.env"
     printf 'CAP_AI_MIGRATION_DATABASE_URL=postgresql://cap_ai_migrator:%s@postgres:5432/cap\n' \
       "${CAP_AI_MIGRATION_PASSWORD}" > "${STATE_DIR}/ai-agent-run-migrate.env"
+    printf 'CAP_HITL_MIGRATION_DATABASE_URL=postgresql://cap_hitl_migrator:%s@postgres:5432/cap\nCAP_HITL_RUNTIME_ROLE=cap_hitl_runtime\n' \
+      "${CAP_HITL_MIGRATION_PASSWORD}" > "${STATE_DIR}/hitl-migrate.env"
+    printf 'CAP_HITL_DATABASE_URL=postgresql://cap_hitl_runtime:%s@postgres:5432/cap\nCAP_KEYCLOAK_ISSUER=%s\nCAP_KEYCLOAK_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_BFF_ACTOR_CONTEXT_PUBLIC_KEY_FILE=/run/cap/actor-context-public.pem\nCAP_HITL_CONTRACT_ROOT=/app/packages/approval-audit/contracts\n' \
+      "${CAP_HITL_RUNTIME_PASSWORD}" "${issuer}" "${issuer}" > "${STATE_DIR}/hitl-approval.env"
     printf 'CAP_VISION_DATABASE_URL=postgresql://cap_vision_reader:%s@postgres:5432/cap\nCAP_VISION_READ_ISSUER=%s\nCAP_VISION_READ_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_VISION_READ_AUDIENCE=vision-service\nCAP_VISION_READ_CLIENT_ID=cap-simulator-history-vision-reader\nCAP_VISION_READ_ALLOWED_CLIENTS=cap-simulator-history-vision-reader,cap-ai-vision-reader\n' \
       "${CAP_VISION_READER_PASSWORD}" "${issuer}" "${issuer}" > "${STATE_DIR}/vision-query.env"
     printf 'CAP_AUTOMATION_HISTORY_DSN=postgresql://cap_automation_history_reader:%s@postgres:5432/cap\nCAP_AUTOMATION_HISTORY_ISSUER=%s\nCAP_AUTOMATION_HISTORY_JWKS_URL=%s/protocol/openid-connect/certs\nCAP_AUTOMATION_HISTORY_AUDIENCE=automation-service\nCAP_AUTOMATION_HISTORY_ALLOWED_CLIENTS=cap-operations-bff,cap-ai-intelligence\n' \
@@ -219,11 +235,12 @@ load_credentials() {
     # SeaweedFS S3 identities: with any identity defined, anonymous access is denied.
     # admin creates buckets; writer reads, lists and writes artifacts; reader only reads
     # (it signs the short-lived read capabilities). Mounted read-only into the container.
-    printf '{"identities": [%s, %s, %s, %s]}\n' \
+    printf '{"identities": [%s, %s, %s, %s, %s]}\n' \
       "{\"name\": \"${S3_ADMIN_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_ADMIN_KEY}\", \"secretKey\": \"${CAP_S3_ADMIN_SECRET}\"}], \"actions\": [\"Admin\", \"Read\", \"List\", \"Write\"]}" \
       "{\"name\": \"${S3_WRITER_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_WRITER_KEY}\", \"secretKey\": \"${CAP_S3_WRITER_SECRET}\"}], \"actions\": [$(s3_actions Read List Write)]}" \
       "{\"name\": \"${S3_READER_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_READER_KEY}\", \"secretKey\": \"${CAP_S3_READER_SECRET}\"}], \"actions\": [$(s3_actions Read)]}" \
       "{\"name\": \"${S3_MLFLOW_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_MLFLOW_KEY}\", \"secretKey\": \"${CAP_S3_MLFLOW_SECRET}\"}], \"actions\": [\"Read:${MLFLOW_BUCKET}\", \"List:${MLFLOW_BUCKET}\", \"Write:${MLFLOW_BUCKET}\"]}" \
+      "{\"name\": \"${S3_ORACLE_KEY}\", \"credentials\": [{\"accessKey\": \"${S3_ORACLE_KEY}\", \"secretKey\": \"${CAP_S3_ORACLE_SECRET}\"}], \"actions\": [\"Admin:${ORACLE_BUCKET}\", \"Read:${ORACLE_BUCKET}\", \"List:${ORACLE_BUCKET}\", \"Write:${ORACLE_BUCKET}\"]}" \
       > "${STATE_DIR}/s3.json" )
   if [[ ! -f "${STATE_DIR}/actor-context-public.pem" ]]; then
     ( umask 077

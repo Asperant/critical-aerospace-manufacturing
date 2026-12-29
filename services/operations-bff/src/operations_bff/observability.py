@@ -86,6 +86,7 @@ def health_body(
     facility_state: bool = False,
     approval_center: bool = False,
     incident_timeline: bool = False,
+    diagnostics: bool = False,
     correlation_id: str | None = None,
     test_auth: BoundedTestAuth | None = None,
 ) -> dict[str, Any]:
@@ -105,6 +106,7 @@ def health_body(
             ("facility_state", facility_state),
             ("approval_center", approval_center),
             ("incident_timeline", incident_timeline),
+            ("diagnostics", diagnostics),
         )
     )
     # FR-SEC-008 / NFR-SEC-006: test-auth is always visible, and counted.

@@ -12,6 +12,7 @@
 ./packages/scheduler-store
 ./packages/approval-audit
 ./packages/approval-binding
+./packages/analysis-package
 ./services/manufacturing-core
 ./services/manufacturing-simulator
 ./services/scheduler-service

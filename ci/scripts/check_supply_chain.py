@@ -72,6 +72,7 @@ RUNTIME_LOCKS = (
             "cap-scheduler-store",
             "cap-approval-audit",
             "cap-approval-binding",
+            "cap-analysis-package",
             "cap-demo-runtime",
         ),
     ),

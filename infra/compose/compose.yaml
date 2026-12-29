@@ -561,9 +561,13 @@ services:
       CAP_AUTOMATION_HISTORY_READER_ROLE: cap_automation_history_reader
       CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE: cap_automation_approval_audit_reader
     command: ["python", "-m", "cap_demo_runtime.migrate"]
+    # WP-SEC-002: both one-shots ALTER cap_migrator and the automation roles;
+    # running them concurrently fails one with "tuple concurrently updated".
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/cap-demo-migrate.done"]
       interval: 2s
@@ -719,8 +723,79 @@ services:
     deploy:
       resources:
         limits:
-          memory: 128m
+          memory: 64m
     restart: "no"
+
+  hitl-migrate:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/hitl-migrate.env
+        required: false
+    command: ["/bin/sh", "-c", "cap-hitl-migrate && touch /tmp/cap-hitl-migrate.done"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-hitl-migrate.done"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    restart: "no"
+
+  hitl-approval:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/hitl-approval.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+    volumes:
+      - type: bind
+        source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-public.pem
+        target: /run/cap/actor-context-public.pem
+        read_only: true
+    command: ["uvicorn", "hitl_approval.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8087"]
+    depends_on:
+      hitl-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8087/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    networks: [default, telemetry]
+    restart: unless-stopped
 
   vision-observation-query:
     <<: *hardened
@@ -843,7 +918,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["uvicorn", "cap_demo_runtime.simulator_api:create_app_from_environment", "--factory", "--host", "0.0.0.0", "--port", "8085"]
     ports:
       - "127.0.0.1:${CAP_SIMULATOR_API_PORT:-28085}:8085"
@@ -861,6 +936,7 @@ services:
       resources:
         limits:
           memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   ai-intelligence:
@@ -887,7 +963,7 @@ services:
       HF_HOME: /app/.cache/huggingface
       HF_HUB_CACHE: /app/.cache/huggingface/hub
       HF_HUB_OFFLINE: "${CAP_AI_HF_HUB_OFFLINE:-1}"
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     volumes:
       - type: bind
         source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-public.pem
@@ -924,6 +1000,7 @@ services:
       resources:
         limits:
           memory: 4g
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-core:
@@ -947,6 +1024,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["uvicorn", "cap_demo_runtime.core_api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8081"]
     ports:
       - "127.0.0.1:${CAP_CORE_PORT:-28081}:8081"
@@ -962,6 +1040,7 @@ services:
       resources:
         limits:
           memory: 384m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-relay:
@@ -980,7 +1059,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["python", "-m", "cap_demo_runtime.relay"]
     depends_on:
       demo-seed:
@@ -996,6 +1075,7 @@ services:
       resources:
         limits:
           memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-twin:
@@ -1015,7 +1095,7 @@ services:
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
       CAP_CORE_URL: http://demo-core:8081
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["python", "-m", "cap_demo_runtime.twin_worker"]
     depends_on:
       demo-migrate:
@@ -1035,6 +1115,7 @@ services:
       resources:
         limits:
           memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-twin-api:
@@ -1059,7 +1140,7 @@ services:
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
       CAP_CORE_URL: http://demo-core:8081
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     command: ["uvicorn", "cap_demo_runtime.twin_scheduling_server:create_app", "--factory", "--host", "0.0.0.0", "--port", "8083"]
     depends_on:
       demo-migrate:
@@ -1077,6 +1158,7 @@ services:
       resources:
         limits:
           memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-bff:
@@ -1095,6 +1177,7 @@ services:
       CAP_ENVIRONMENT: demo
       CAP_ENVIRONMENT_CLASS: DEMO
       CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       CAP_CORE_URL: http://demo-core:8081
       OPERATIONS_BFF_OIDC_ISSUER: http://keycloak:8080/realms/cap-platform
       OPERATIONS_BFF_OIDC_BROWSER_ISSUER: ${CAP_DEMO_OIDC_BROWSER_ISSUER:-http://localhost:${CAP_KEYCLOAK_PORT:-28080}/realms/cap-platform}
@@ -1120,7 +1203,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 384m
+          memory: 256m
+    networks: [default, telemetry]
     restart: unless-stopped
 
   demo-ui:
@@ -1186,6 +1270,15 @@ services:
         limits:
           memory: 64m
     restart: unless-stopped
+
+networks:
+  default: {}
+  # WP-OBS-001: shared with infra/observability so the services reach the Collector
+  # as otel-collector:4318; whichever stack starts first
+  # creates it (same labels in both); Docker refuses to remove it while the other
+  # stack's containers are still attached.
+  telemetry:
+    name: cap-telemetry
 
 volumes:
   postgres-data:
@@ -1264,6 +1357,12 @@ configs:
             permissions: {
               publish: { allow: ["$$JS.API.STREAM.INFO.CAP_EVENTS", "$$JS.API.CONSUMER.INFO.CAP_EVENTS.*"] },
               subscribe: { allow: ["_INBOX.>"] } } }
+          # WP-SEC-007 / FR-SEC-010: the evaluator plane's Oracle channel. Only this
+          # identity may use cap.oracle.>; no operational user above is allowed it.
+          { user: "cap-evaluator", password: $$CAP_NATS_EVALUATOR_PASSWORD,
+            permissions: {
+              publish: { allow: ["cap.oracle.>"] },
+              subscribe: { allow: ["cap.oracle.>", "_INBOX.>"] } } }
         ]
       }
   # WP-SEC-002: PostgreSQL service roles (run by postgres-identities).
@@ -1287,9 +1386,12 @@ configs:
       \getenv rag_runtime_pw CAP_RAG_RUNTIME_PASSWORD
       \getenv ai_migration_pw CAP_AI_MIGRATION_PASSWORD
       \getenv ai_runtime_pw CAP_AI_RUNTIME_PASSWORD
+      \getenv hitl_migration_pw CAP_HITL_MIGRATION_PASSWORD
+      \getenv hitl_runtime_pw CAP_HITL_RUNTIME_PASSWORD
+      \getenv oracle_pw CAP_ORACLE_DB_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime', 'cap_ai_migrator', 'cap_ai_runtime']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime', 'cap_ai_migrator', 'cap_ai_runtime', 'cap_hitl_migrator', 'cap_hitl_runtime', 'cap_oracle']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
@@ -1301,7 +1403,9 @@ configs:
                    ('cap_vision_reader', :'vision_reader_pw'), ('cap_automation_runtime', :'automation_runtime_pw'),
                    ('cap_automation_history_reader', :'automation_history_reader_pw'),
                    ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw'),
-                   ('cap_ai_migrator', :'ai_migration_pw'), ('cap_ai_runtime', :'ai_runtime_pw')) AS v(r, pw)
+                   ('cap_ai_migrator', :'ai_migration_pw'), ('cap_ai_runtime', :'ai_runtime_pw'),
+                   ('cap_hitl_migrator', :'hitl_migration_pw'), ('cap_hitl_runtime', :'hitl_runtime_pw'),
+                   ('cap_oracle', :'oracle_pw')) AS v(r, pw)
       \gexec
 
       -- RAG corpus registry: the runtime role never inherits a migration identity
@@ -1310,10 +1414,13 @@ configs:
       ALTER ROLE cap_rag_runtime NOINHERIT;
       ALTER ROLE cap_ai_migrator NOINHERIT;
       ALTER ROLE cap_ai_runtime NOINHERIT;
+      ALTER ROLE cap_hitl_migrator NOINHERIT;
+      ALTER ROLE cap_hitl_runtime NOINHERIT;
 
       GRANT CREATE ON DATABASE cap TO cap_migrator;
       GRANT CREATE ON DATABASE cap TO cap_rag_migrator;
       GRANT CREATE ON DATABASE cap TO cap_ai_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_hitl_migrator;
 
       -- Upgrade a pre-existing CHG-107 table without replacing or deleting rows.
       -- The runtime role is detached from all old ownership/grants before the
@@ -1335,14 +1442,16 @@ configs:
 
       SELECT format('CREATE DATABASE %I OWNER %I', d, o)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
-                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+                   ('mlflow', 'cap_mlflow'),
+                   -- WP-SEC-007: the evaluator plane's Oracle store; only cap_oracle connects.
+                   ('oracle', 'cap_oracle')) AS v(d, o)
       WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = d)
       \gexec
 
       SELECT format('ALTER DATABASE %I OWNER TO %I', d, o),
              format('REVOKE ALL ON DATABASE %I FROM PUBLIC', d)
       FROM (VALUES ('temporal', 'cap_temporal'), ('temporal_visibility', 'cap_temporal'),
-                   ('mlflow', 'cap_mlflow')) AS v(d, o)
+                   ('mlflow', 'cap_mlflow'), ('oracle', 'cap_oracle')) AS v(d, o)
       \gexec
   postgres-handover-sql:
     content: |

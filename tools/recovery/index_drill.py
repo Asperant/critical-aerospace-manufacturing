@@ -32,7 +32,7 @@ import subprocess
 import sys
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -153,9 +153,17 @@ def load_snapshot(registry: RegistryReader, corpus_version_id: str) -> Snapshot:
 
 
 def derive_profile(
-    snapshot: Snapshot, encoder: DenseEncoder, *, top_k: int, candidate_k: int
+    snapshot: Snapshot,
+    encoder: DenseEncoder,
+    options: Mapping[str, Any] | None = None,
 ) -> tuple[SparseVocabulary, RetrievalProfile]:
-    """Mirror the AI runtime: nothing beyond canonical data and the pinned encoder."""
+    """Mirror the AI runtime: nothing beyond canonical data and the pinned encoder.
+
+    ``options`` are the runtime's retrieval settings (mode, fusion, weights,
+    rrf_k, top_k, candidate_k). They change the profile id, never the
+    collection or its points.
+    """
+    settings: dict[str, Any] = {"mode": RetrievalMode.HYBRID, **(options or {})}
     corpus_id = snapshot.corpus.corpus_version_id
     vocabulary = SparseVocabulary.from_chunks(corpus_id, snapshot.chunks)
     profile = RetrievalProfile(
@@ -167,15 +175,22 @@ def derive_profile(
             encoder.model_version,
             encoder.dimensions,
         ),
-        mode=RetrievalMode.HYBRID,
         sparse_vocabulary_id=vocabulary.vocabulary_id,
         dense_model_id=encoder.model_id,
         dense_model_version=encoder.model_version,
         dense_dimensions=encoder.dimensions,
-        top_k=top_k,
-        candidate_k=candidate_k,
+        **settings,
     )
     return vocabulary, profile
+
+
+def runtime_profile_options(environ: Mapping[str, str]) -> dict[str, Any]:
+    """The AI runtime's own parser of CAP_RAG_RETRIEVAL_MODE, CAP_RAG_FUSION, ..."""
+    from ai_intelligence.application import (  # pyright: ignore[reportPrivateUsage]
+        _rag_profile_options_from_env,
+    )
+
+    return _rag_profile_options_from_env(environ, RetrievalMode)
 
 
 def fingerprint(client: QdrantClient, profile: RetrievalProfile) -> dict[str, Any]:
@@ -233,8 +248,7 @@ def drill(
     source_revision: str,
     environment_id: str,
     release_id: str,
-    top_k: int = 5,
-    candidate_k: int = 20,
+    profile_options: Mapping[str, Any] | None = None,
     clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC).replace(
         microsecond=0
     ),
@@ -250,9 +264,7 @@ def drill(
     elapsed: float | None = None
     try:
         snapshot = load_snapshot(registry, corpus_version_id)
-        vocabulary, profile = derive_profile(
-            snapshot, encoder, top_k=top_k, candidate_k=candidate_k
-        )
+        vocabulary, profile = derive_profile(snapshot, encoder, profile_options)
     except (RecordError, RetrievalError) as exc:
         checks.append(
             _check(
@@ -268,6 +280,8 @@ def drill(
             "sparse_vocabulary_id": vocabulary.vocabulary_id,
             "dense_model_id": encoder.model_id,
             "dense_model_version": encoder.model_version,
+            "retrieval_mode": profile.mode.value,
+            "fusion": profile.fusion,
             "document_versions": len(snapshot.versions),
         }
         if expected_profile_id is not None:
@@ -443,6 +457,7 @@ def main(argv: list[str] | None = None) -> int:
             reference=reference,
             replace=args.replace,
             expected_profile_id=args.expected_profile_id,
+            profile_options=runtime_profile_options(os.environ),
             final_corpus=args.final_corpus,
             source_revision=source_revision,
             environment_id=args.environment_id,
