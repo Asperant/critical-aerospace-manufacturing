@@ -25,6 +25,7 @@ from manufacturing_core.schedule_activation import (
 
 _ORIG_HTTPX_CLIENT = httpx.Client
 RouteSpec = tuple[int, dict[str, Any]] | Exception
+_Factory = Callable[[Any, Any], HttpScheduleActivationFactsPort]
 
 
 class _Tok:
@@ -148,9 +149,7 @@ def _make_client(
         source_digest=DIGEST,
     )
 
-    def _fake_factory_builder() -> Callable[
-        [Any, Any], HttpScheduleActivationFactsPort
-    ]:
+    def _fake_factory_builder() -> _Factory:
         return lambda conn, req: HttpScheduleActivationFactsPort(
             connection=conn,
             request=req,
@@ -232,7 +231,8 @@ def test_http_facts_port_activates_schedule_when_all_facts_valid(
         headers={"Authorization": "Bearer sched"},
     )
     assert resp.status_code == 201
-    assert resp.json()["status"] == "ACCEPTED"
+    assert resp.json()["created"] is True
+    assert resp.json()["schedule_id"] == "schedule-1"
     assert len(recorded) == 1
     assert recorded[0].schedule_id == "schedule-1"
 
