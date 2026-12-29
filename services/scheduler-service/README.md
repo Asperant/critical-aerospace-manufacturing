@@ -226,3 +226,29 @@ than the `SP-NORMAL` (100 eligible lots, 50 relevant tools) or `SP-STRESS` (250,
 the problem type also stops at 1,000 operations. The record is `RAW_UNACCEPTED`: the stress mix,
 measurement profile and hardware acceptance are open, it does not run the ScheduleValidator, and
 it is not BENCH-PERF-SCH evidence.
+
+## Operating the HTTP runtime: health and telemetry
+
+`python -m manufacturing_scheduler serve` runs the HTTP API. `CAP_SCHEDULER_DSN` is required;
+`CAP_SCHEDULER_HOST` defaults to `0.0.0.0` and `CAP_SCHEDULER_PORT` to `8085`.
+
+- `GET /healthz` is liveness only. It returns a fixed `status`, `service` and `contract` body and
+  checks no dependency.
+- `GET /health/ready` returns a `cap.health/v1` report. It exists only when `create_scheduler_app`
+  receives both `telemetry` and a `database_probe`, as `create_app_from_env` does.
+  - Two required checks: `ortools-solver` (the CP-SAT import) and `postgres-scheduler` (a read-only
+    query of `scheduler.candidate_recovery_plan` that returns no row). If either is unavailable the
+    status is `UNAVAILABLE` with HTTP 503, otherwise `READY` with 200. Write access and the Twin are
+    not checked.
+  - The `X-Correlation-Id` request header is used, or an ID is allocated when it is absent or
+    invalid; the response header and report carry it. Other routes do not propagate it.
+  - A failed store check logs `scheduler.readiness_failed` with `SCHEDULER_STORE_UNAVAILABLE` and no
+    exception text. Check the DSN, PostgreSQL, the migration
+    (`python -m manufacturing_scheduler migrate`) and the runtime role's read grant.
+- **Telemetry:** `create_app_from_env` writes `cap.log/v1` JSON to stdout, also exports over OTLP when
+  `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and shuts telemetry down when the app stops.
+  `CAP_ENVIRONMENT_CLASS` defaults to `LOCAL`; other classes require `CAP_ENVIRONMENT`, and
+  `EVALUATION` and `DEMO` also require `CAP_RELEASE_ID`. Invalid values stop startup.
+
+No live or deployed readiness is claimed: Compose does not run `scheduler-service`, and
+`infra/observability/health_targets.json` lists it with probe `none`.
