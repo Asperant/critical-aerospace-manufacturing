@@ -12,6 +12,7 @@ import copy
 import json
 from dataclasses import replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +49,6 @@ from manufacturing_scheduler.replanning import (
     ReplanResult,
     Trigger,
     TriggerClass,
-    replan,
     run_rolling_horizon,
     snapshot_triggers,
 )
@@ -60,6 +60,22 @@ R = ReplanReason
 T = TriggerClass
 P = ProgressState
 SOLVER = SolverProfile(ProfileMode.OPERATIONAL, 10.0, 1, 7)
+#: A fixture tick length. The code under test has no default: every test states it.
+SECONDS_PER_TICK = 60
+
+
+def replan(
+    observation: Observation,
+    plan: Baseline | None,
+    triggers: tuple[Trigger, ...],
+    rule: ReplanPolicy,
+) -> ReplanResult:
+    """``module.replan`` with this module's explicit fixture tick length."""
+    return module.replan(
+        observation, plan, triggers, rule, seconds_per_tick=SECONDS_PER_TICK
+    )
+
+
 FIXTURE = (
     Path(__file__).resolve().parents[2]
     / "manufacturing-core/contracts/v1/scheduling-snapshot.normal.json"
@@ -199,9 +215,13 @@ def test_cadence_is_measured_from_the_last_solve_not_the_last_look() -> None:
 def test_only_an_adopted_candidate_becomes_the_next_baseline() -> None:
     jobs = (job("A"), job("B"))
     steps = [(observe(jobs, now=n, revision=f"r{n}"), ()) for n in (0, 0)]
-    taken = run_rolling_horizon(steps, policy(), adopt=lambda r: True)
+    taken = run_rolling_horizon(
+        steps, policy(), adopt=lambda r: True, seconds_per_tick=SECONDS_PER_TICK
+    )
     assert [r.action for r in taken] == [A.FULL_RESCHEDULE, A.NO_ACTION]
-    refused = run_rolling_horizon(steps, policy(), adopt=lambda r: False)
+    refused = run_rolling_horizon(
+        steps, policy(), adopt=lambda r: False, seconds_per_tick=SECONDS_PER_TICK
+    )
     assert [r.action for r in refused] == [A.FULL_RESCHEDULE, A.FULL_RESCHEDULE]
 
 
@@ -241,7 +261,9 @@ def test_a_machine_failure_repairs_locally_and_keeps_unaffected_commitments() ->
     assert after["B"] == ("M2", 0) and after["D"] == ("M2", 10)
     assert {after["A"][0], after["C"][0]} == {"M2"}
     assert min(after["A"][1], after["C"][1]) >= 20
-    assert result.stability is not None and result.stability.changed_machines == 2
+    # M1 lost A and C; M2 gained them (AnalysisPackage membership semantics).
+    assert result.stability is not None
+    assert result.stability.changed_machine_count == 2
 
 
 def test_a_failure_overrides_the_freeze_window() -> None:
@@ -669,14 +691,20 @@ def test_stability_weight_changes_which_schedule_is_chosen() -> None:
     assert spots(kept) == {"A": ("M1", 0), "B": ("M1", 10)}
     assert spots(swapped) == {"A": ("M1", 10), "B": ("M1", 0)}
     assert kept.stability is not None and swapped.stability is not None
-    assert kept.stability.reassigned_operations == 0
+    assert kept.stability.assignment_changes == 0
+    assert kept.stability.sequence_pair_disruption == Decimal(0)
+    assert kept.stability.start_shift_median_seconds == Decimal(0)
+    # Package semantics: both operations stay on M1, so no assignment or machine
+    # changes and 0 % changed; the order of the one comparable pair reverses; each
+    # start moves 10 ticks = 600 s.
     assert (
-        swapped.stability.compared_operations,
-        swapped.stability.reassigned_operations,
-        swapped.stability.start_shift_ticks,
-        swapped.stability.sequence_changes,
-        swapped.stability.changed_assignment_per_mille,
-    ) == (2, 2, 20, 1, 1000)
+        swapped.stability.comparable_operation_count,
+        swapped.stability.assignment_changes,
+        swapped.stability.changed_machine_count,
+        swapped.stability.sequence_pair_disruption,
+        swapped.stability.start_shift_median_seconds,
+        swapped.stability.changed_assignment_percentage,
+    ) == (2, 0, 0, Decimal(1), Decimal(10 * SECONDS_PER_TICK), Decimal(0))
 
 
 def test_the_freeze_window_makes_a_move_dearer_without_forbidding_it() -> None:

@@ -606,6 +606,24 @@
       ]
     },
     {
+      "path": "ci/integration/test_m2_tardiness_cohort_core.py",
+      "owner": "Batu",
+      "work_package": "WP-SIM-007",
+      "families": [
+        "TEST-SIM-DETERMINISM"
+      ],
+      "test_ids": [
+        "TEST-SIM-007-001"
+      ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "tools/demo-runtime/tests/test_core_008_consistency.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-CORE-008",
@@ -2885,6 +2903,21 @@
         "TEST-SCH-REPLAN"
       ],
       "family_note": "component tests on synthetic problems, published snapshot fixtures and in-process Simulator transitions; no subscription, AV-SCEN-02 or benchmark",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_stability.py",
+      "owner": "Batu",
+      "work_package": "WP-SCH-007",
+      "families": [],
+      "family_note": "auxiliary: component tests of the Scheduler adapter to the AnalysisPackage schedule-stability comparison on synthetic placements; neither BENCH-SCH-001 nor BENCH-RQ2-001, which are not run",
       "test_ids": [],
       "runs": [
         {

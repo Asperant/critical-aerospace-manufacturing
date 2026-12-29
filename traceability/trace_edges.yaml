@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 321153c7457545a5a0616229d0d0bcac6bdf310cc7da8d9e466412e06ff4ff5b
+  sha256: 328de29565c36f9899edd54e3e45c195f6a44ed8156db6248cedba0b25eab23b
 requirements:
   FR-GOV-001:
     meta:
@@ -2199,14 +2199,14 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
       flags: []
     realization:
       surface: churn/stability metric calculators separate from objective
       deployable: scheduling evaluation harness — GAP-RTM-002
-      ref: TBD_BY_IMPLEMENTATION
+      ref: packages/analysis-package/src/cap_analysis_package/metrics.py; services/scheduler-service/src/manufacturing_scheduler/replanning.py; services/scheduler-service/tests/test_stability.py
   FR-SCH-012:
     meta:
       class: F1
@@ -2237,13 +2237,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: 'Source implementation is present in merged PR #638: the scheduler evaluates candidates in isolated Simulator fork WorldIDs and the focused counterfactual/snapshot tests exist. This trace correction is a follow-up because PR #638 did not update its trace in the same PR; it does not erase that historical DOD-WP-02 gap. Full AV-SCEN-09 integration and BENCH-RQ2-001 EV-L5 evaluation have not been executed or accepted; evidence remains pending and the requirement is not VERIFIED.'
     realization:
       surface: counterfactual candidate evaluation per fork WorldID
       deployable: scheduler-service + manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/scheduler-service/src/manufacturing_scheduler/counterfactual.py; services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/scheduler-service/tests/test_counterfactual_evaluation.py; services/manufacturing-simulator/tests/test_snapshot_fork.py
   FR-SCH-014:
     meta:
       class: F1
@@ -7628,7 +7629,9 @@ edges:
 - {"from": "FR-SCH-011", "relation": "DERIVED_FROM", "to": "SCH-INV-12", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-EVAL", "applicability": "PLANNED"}
-- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:packages/analysis-package/src/cap_analysis_package/metrics.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/replanning.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-011", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_stability.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-011", "relation": "USES_DATA", "to": "MetricDefinitions", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "VERIFIED_BY", "to": "BENCH-SCH-001", "applicability": "PLANNED"}
 - {"from": "FR-SCH-011", "relation": "VERIFIED_BY", "to": "BENCH-RQ2-001", "applicability": "PLANNED"}
@@ -7658,7 +7661,10 @@ edges:
 - {"from": "FR-SCH-013", "relation": "ALLOCATED_TO", "to": "ARCH-SCH-ENGINE", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-FORK", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
-- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/src/manufacturing_scheduler/counterfactual.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/scheduler-service/tests/test_counterfactual_evaluation.py", "applicability": "RECORDED"}
+- {"from": "FR-SCH-013", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/test_snapshot_fork.py", "applicability": "RECORDED"}
 - {"from": "FR-SCH-013", "relation": "GOVERNED_BY", "to": "World-Scope Model", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SCH-013", "relation": "VERIFIED_BY", "to": "TEST-SCH-COUNTERFACTUAL", "applicability": "PLANNED"}
