@@ -38,6 +38,10 @@ SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
 SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE = "core:simulator-history-lifecycle:read"
 DISPATCH_POLICY_FACTS_READ_SCOPE = "core:dispatch-policy-facts:read"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
+CORE_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID = "cap-core-schedule-activation-facts-reader"
+SCHEDULER_DISPATCH_FACTS_SCOPE = "scheduler:dispatch-facts:read"
+VALIDATOR_SCHEDULE_EVIDENCE_SCOPE = "validator:schedule-evidence:read"
+HITL_SCHEDULE_APPROVAL_READ_SCOPE = "hitl:approval:read"
 HITL_APPROVAL_VERIFY_SCOPE = "hitl:approval:verify"
 HITL_APPROVAL_CONSUME_SCOPE = "hitl:approval:consume"
 CORE_APPROVAL_CLIENT_ID = "cap-core-approval"
@@ -332,6 +336,55 @@ def core_approval_credentials(
         environ=environ,
     )
     return verify_provider, consume_provider
+
+
+def core_schedule_activation_facts_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> tuple[
+    ClientCredentialsProvider, ClientCredentialsProvider, ClientCredentialsProvider
+]:
+    """Return disjoint Scheduler, Validator, and HITL credential providers for Core activation."""
+    client_id = _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID")
+    token_url = _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_TOKEN_URL")
+    _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET")
+    scheduler_scope = _required(
+        environ, "CAP_SCHEDULE_ACTIVATION_FACTS_SCHEDULER_SCOPE"
+    )
+    validator_scope = _required(
+        environ, "CAP_SCHEDULE_ACTIVATION_FACTS_VALIDATOR_SCOPE"
+    )
+    approval_scope = _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_APPROVAL_SCOPE")
+    if (
+        client_id != CORE_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID
+        or token_url != KEYCLOAK_TOKEN_URL
+        or scheduler_scope != SCHEDULER_DISPATCH_FACTS_SCOPE
+        or validator_scope != VALIDATOR_SCHEDULE_EVIDENCE_SCOPE
+        or approval_scope != HITL_SCHEDULE_APPROVAL_READ_SCOPE
+    ):
+        raise ServiceAuthConfigError("Core schedule activation facts identity rejected")
+    return (
+        ClientCredentialsProvider(
+            token_url=token_url,
+            client_id=client_id,
+            scopes=frozenset({scheduler_scope}),
+            secret_env="CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET",
+            environ=environ,
+        ),
+        ClientCredentialsProvider(
+            token_url=token_url,
+            client_id=client_id,
+            scopes=frozenset({validator_scope}),
+            secret_env="CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET",
+            environ=environ,
+        ),
+        ClientCredentialsProvider(
+            token_url=token_url,
+            client_id=client_id,
+            scopes=frozenset({approval_scope}),
+            secret_env="CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET",
+            environ=environ,
+        ),
+    )
 
 
 def authenticate_service(

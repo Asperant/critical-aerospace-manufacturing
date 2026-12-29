@@ -161,6 +161,10 @@ from .hitl_enforcement import (
     HttpHitlApprovalVerifier,
     execute_hitl_enforced_command,
 )
+from .schedule_activation_facts import (
+    ScheduleActivationFactsUnavailable,
+    build_schedule_activation_facts_factory,
+)
 from .service_auth import (
     AI_CORE_ORDER_QUERY_CLIENT_ID,
     AUTOMATION_POLICY_READER_CLIENT_ID,
@@ -254,6 +258,11 @@ def create_app(
 ) -> FastAPI:
     settings = Settings.from_env()
     service_verifier = core_service_verifier()
+    http_facts_factory = (
+        None
+        if schedule_activation_facts_factory is not None
+        else build_schedule_activation_facts_factory()
+    )
     hitl_url = os.environ.get("CAP_CORE_HITL_URL", "").strip()
     hitl_enforced = (
         bool(hitl_url) or hitl_verifier is not None or require_hitl_approval is True
@@ -960,23 +969,33 @@ def create_app(
             ) from exc
         if body.world_id != settings.world_id:
             raise HTTPException(status_code=409, detail="world scope rejected")
-        if schedule_activation_facts_factory is None:
+        if schedule_activation_facts_factory is None and http_facts_factory is None:
             raise HTTPException(
                 status_code=503, detail="schedule activation facts unavailable"
             )
         try:
+            req_model = body.to_request()
             with _connect(settings) as connection, connection.transaction():
+                facts = (
+                    schedule_activation_facts_factory(connection)
+                    if schedule_activation_facts_factory is not None
+                    else http_facts_factory(connection, req_model)  # type: ignore[misc]
+                )
                 fact, created = accept_schedule_activation(
-                    body.to_request(),
+                    req_model,
                     principal=TrustedScheduleActivationPrincipal(
                         client_id=principal.client_id,
                         scopes=principal.scopes,
                     ),
-                    facts=schedule_activation_facts_factory(connection),
+                    facts=facts,
                     writer=ScheduleActivationRepository(connection),
                     correlation_id=request.state.correlation_id,
                     now=datetime.now(UTC),
                 )
+        except ScheduleActivationFactsUnavailable as exc:
+            raise HTTPException(
+                status_code=503, detail="schedule activation facts unavailable"
+            ) from exc
         except ScheduleActivationRejected as exc:
             raise HTTPException(
                 status_code=409, detail="schedule activation rejected"
