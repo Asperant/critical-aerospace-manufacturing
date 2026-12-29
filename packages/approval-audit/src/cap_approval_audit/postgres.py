@@ -81,10 +81,40 @@ def grant_approval_audit_reader(
         )
 
 
+def grant_approval_audit_runtime(
+    connection: psycopg.Connection[Any], role: str
+) -> None:
+    """Grant only least-privilege append/read privileges on audit.* to the runtime role."""
+    if not role or not role.strip():
+        raise ValueError("explicit non-empty runtime role is required")
+    if connection.info.transaction_status != TransactionStatus.INTRANS:
+        raise ValueError("an active caller transaction is required")
+    row = connection.execute(
+        "SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, "
+        "rolreplication, rolbypassrls "
+        "FROM pg_catalog.pg_roles WHERE rolname = %s",
+        (role,),
+    ).fetchone()
+    if row is None or any(row[1:]):
+        raise ValueError(
+            f"distinct restricted non-superuser runtime role required: {role!r}"
+        )
+    connection.execute(
+        sql.SQL("GRANT USAGE ON SCHEMA audit TO {}").format(sql.Identifier(role))
+    )
+    for table in AUDIT_READ_TABLES:
+        connection.execute(
+            sql.SQL("GRANT SELECT, INSERT ON TABLE audit.{} TO {}").format(
+                sql.Identifier(table), sql.Identifier(role)
+            )
+        )
+
+
 def migrate_approval_database(
     database_url: str,
     *,
     reader_roles: Sequence[str] = (),
+    runtime_roles: Sequence[str] = (),
 ) -> tuple[str, ...]:
     """Apply packaged, idempotent schema migrations using the migration identity."""
     if not database_url.strip():
@@ -102,4 +132,6 @@ def migrate_approval_database(
             applied.append(migration.name)
         for reader_role in reader_roles:
             grant_approval_audit_reader(connection, reader_role)
+        for runtime_role in runtime_roles:
+            grant_approval_audit_runtime(connection, runtime_role)
     return tuple(applied)

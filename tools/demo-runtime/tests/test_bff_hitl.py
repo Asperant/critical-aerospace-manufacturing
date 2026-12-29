@@ -1,0 +1,86 @@
+"""Tests for optional HITL routing in demo-runtime BFF."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ed25519
+from fastapi.testclient import TestClient
+
+_ROOT = Path(__file__).resolve().parents[3]
+for _rel in (
+    "services/operations-bff/src",
+    "services/operational-twin/src",
+    "services/manufacturing-core/src",
+    "services/scheduler-service/src",
+    "services/manufacturing-simulator/src",
+    "services/vision-service/src",
+    "packages/observability/src",
+    "packages/service-auth/src",
+    "packages/contracts/src",
+    "packages/event-consumer/src",
+    "packages/artifacts/src",
+    "packages/scheduler-store/src",
+    "packages/approval-audit/src",
+    "packages/approval-binding/src",
+    "packages/authority-policy/src",
+):
+    _path = str(_ROOT / _rel)
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from cap_demo_runtime import bff  # noqa: E402
+
+
+def _base_env(monkeypatch, tmp_path) -> None:
+    key = ed25519.Ed25519PrivateKey.generate()
+    pem = key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    key_file = tmp_path / "actor-context-private.pem"
+    key_file.write_bytes(pem)
+    monkeypatch.setenv("CAP_PG_HOST", "localhost")
+    monkeypatch.setenv("CAP_PG_USER", "cap")
+    monkeypatch.setenv("CAP_PG_PASSWORD", "cap")
+    monkeypatch.setenv("CAP_PG_DATABASE", "cap")
+    monkeypatch.setenv("CAP_WORLD_ID", "DEMO-WORLD")
+    monkeypatch.setenv("CAP_CORE_URL", "http://demo-core:8081")
+    monkeypatch.setenv("OPERATIONS_BFF_CORE_URL", "http://demo-core:8081")
+    monkeypatch.setenv("OPERATIONS_BFF_CORE_WORLD_ID", "DEMO-WORLD")
+    monkeypatch.setenv(
+        "OPERATIONS_BFF_CORE_TOKEN_URL",
+        "http://keycloak:8080/realms/cap-platform/protocol/openid-connect/token",
+    )
+    monkeypatch.setenv("OPERATIONS_BFF_CORE_CLIENT_ID", "cap-operations-bff")
+    monkeypatch.setenv("OPERATIONS_BFF_CORE_SCOPE", "core:order-query:read")
+    monkeypatch.setenv("OPERATIONS_BFF_CORE_CLIENT_SECRET", "test-secret")
+    monkeypatch.setenv(
+        "OPERATIONS_BFF_OIDC_ISSUER", "http://keycloak:8080/realms/cap-platform"
+    )
+    monkeypatch.setenv("OPERATIONS_BFF_OIDC_ALLOW_INSECURE_HTTP", "1")
+    monkeypatch.setenv("OPERATIONS_BFF_OIDC_CLIENT_ID", "command-center-web")
+    monkeypatch.setenv(
+        "OPERATIONS_BFF_OIDC_REDIRECT_URI",
+        "http://localhost:29080/v1/session/callback",
+    )
+    monkeypatch.setenv("OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE", str(key_file))
+    monkeypatch.setenv("CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET", "test-secret")
+
+
+def test_demo_bff_mounts_approvals_only_when_hitl_url_configured(
+    monkeypatch, tmp_path
+) -> None:
+    _base_env(monkeypatch, tmp_path)
+    monkeypatch.delenv("OPERATIONS_BFF_HITL_URL", raising=False)
+    app_without_hitl = bff.create_app()
+    assert TestClient(app_without_hitl).get("/v1/approvals").status_code == 404
+
+    monkeypatch.setenv("OPERATIONS_BFF_HITL_URL", "http://hitl-approval:8087")
+    monkeypatch.setenv("OPERATIONS_BFF_HITL_RUN_ID", "DEMO-RUN-001")
+    app_with_hitl = bff.create_app()
+    # Route is mounted and protected by session auth (401 without session, not 404).
+    assert TestClient(app_with_hitl).get("/v1/approvals").status_code == 401
