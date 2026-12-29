@@ -1020,6 +1020,7 @@ version = "0.1.0"
 source = { editable = "../services/manufacturing-simulator" }
 dependencies = [
     { name = "cap-observability", extra = ["otel"] },
+    { name = "jsonschema" },
     { name = "numpy" },
 ]
 
@@ -1033,6 +1034,7 @@ dev = [
 requires-dist = [
     { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
+    { name = "jsonschema", specifier = ">=4.23,<5" },
     { name = "numpy", specifier = ">=2.4,<2.5" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
 ]

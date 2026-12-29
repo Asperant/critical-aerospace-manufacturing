@@ -1,14 +1,16 @@
 """WP-SIM-008 source-level capacity run.
 
-The facilities here are small test fixtures. These tests do not bind a
-WP-NORMAL/WP-STRESS identity, perform a >=250,000-event run or produce
-BENCH-CAP-WORLD evidence.
+The facilities here are small test fixtures. Naming a workload profile on one
+checks the binding only: these tests run no WP-NORMAL/WP-STRESS world, perform no
+>=250,000-event run and produce no BENCH-CAP-WORLD evidence.
 """
 
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import manufacturing_simulator.capacity as module
@@ -19,6 +21,7 @@ from manufacturing_simulator.capacity import (
     CapacityRunSpec,
     Disposition,
     RunStatus,
+    WorkloadProfileRef,
     provider_identity,
     run_capacity,
 )
@@ -35,6 +38,7 @@ from manufacturing_simulator.operations import (
 from manufacturing_simulator.operations.states import IllegalTransition
 from ops_fixtures import config
 
+PROFILES = Path(__file__).resolve().parents[3] / "tools/profiles"
 QUIET = config(lots=6)
 FAILING = replace(
     QUIET,
@@ -59,6 +63,7 @@ def spec(facility: FacilityConfig = QUIET, **changes: Any) -> CapacityRunSpec:
         "max_events": 100_000,
         "expected_equipment": len(getattr(facility, "equipment", ())),
         "expected_lots": len(getattr(facility, "lots", ())),
+        "workload_profile": None,
     }
     return CapacityRunSpec(**(fields | changes))
 
@@ -336,6 +341,7 @@ def test_no_workload_is_chosen_for_the_caller() -> None:
         "max_events",
         "expected_equipment",
         "expected_lots",
+        "workload_profile",
     }
     assert all(
         field.default is field.default_factory  # both MISSING: no default anywhere
@@ -377,6 +383,132 @@ def test_the_two_memory_error_paths_are_distinguishable(
     assert in_handler.termination == "HANDLER_FAILED"
     assert in_handler.failure is not None and in_handler.failure["event_kind"]
     assert in_handler.counter("out_of_memory").disposition is Disposition.FAIL
+
+
+def profiles_copy(tmp_path: Path, **changes: Any) -> Path:
+    """The repository's schema and records, with WP-STRESS altered."""
+    root = tmp_path / "profiles"
+    for name in ("records", "schemas"):
+        shutil.copytree(PROFILES / name, root / name)
+    target = root / "records/WP-STRESS.json"
+    record = json.loads(target.read_text(encoding="utf-8")) | changes
+    target.write_text(json.dumps(record), encoding="utf-8")
+    return root
+
+
+@pytest.mark.parametrize(
+    ("profile_id", "tools", "lots"),
+    [("WP-SMALL", 25, 200), ("WP-NORMAL", 100, 1000), ("WP-STRESS", 200, 2000)],
+)
+def test_a_canonical_profile_is_recorded_beside_the_counts_without_a_verdict(
+    profile_id: str, tools: int, lots: int
+) -> None:
+    ref = WorkloadProfileRef(profile_id, PROFILES)
+    record = run_capacity(spec(workload_profile=ref)).to_record()
+    bound = record["workload_profile"]
+    assert (bound["id"], bound["approximate"]) == (profile_id, True)
+    assert bound["schema_version"] == "cap.workload-profile/v1"
+    # A 3-equipment / 6-lot fixture stays visibly unlike the profile it names.
+    assert bound["comparison"] == {
+        "tools": {
+            "profile": tools,
+            "configured_equipment": 3,
+            "observed_equipment": 3,
+        },
+        "active_lots": {"profile": lots, "configured_lots": 6, "observed_lots": 6},
+    }
+    assert record["record_class"] == "RAW_UNACCEPTED"
+    assert json.loads(json.dumps(record, sort_keys=True)) == record
+
+
+def test_the_profile_changes_the_record_identity_and_never_the_run() -> None:
+    unbound = run_capacity(spec(FAILING))
+    normal_ref = WorkloadProfileRef("WP-NORMAL", PROFILES)
+    stress_ref = WorkloadProfileRef("WP-STRESS", PROFILES)
+    normal = run_capacity(spec(FAILING, workload_profile=normal_ref))
+    stress = run_capacity(spec(FAILING, workload_profile=stress_ref))
+    assert unbound.to_record()["workload_profile"] is None
+    assert replace(normal, workload_profile=None) == unbound
+    assert replace(stress, workload_profile=None) == unbound
+    one, two = (r.to_record()["workload_profile"] for r in (normal, stress))
+    assert one["record_sha256"] != two["record_sha256"]
+    assert one["schema_sha256"] == two["schema_sha256"]
+    again = run_capacity(spec(FAILING, workload_profile=normal_ref))
+    assert again.to_record() == normal.to_record()
+
+
+def test_changed_profile_data_changes_the_recorded_digest(tmp_path: Path) -> None:
+    composition = {"tools": 3, "active_lots": 6, "approximate": True}
+    ref = WorkloadProfileRef(
+        "WP-STRESS", profiles_copy(tmp_path, composition=composition)
+    )
+    original = WorkloadProfileRef("WP-STRESS", PROFILES).load()
+    altered = ref.load()
+    assert (altered.tools, altered.active_lots) == (3, 6)
+    assert altered.record_sha256 != original.record_sha256
+    # Equal counts on an altered record still accept nothing.
+    record = run_capacity(spec(workload_profile=ref)).to_record()
+    assert record["record_class"] == "RAW_UNACCEPTED"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"status": "RETIRED"},
+        {"status": "DRAFT"},
+        {"id": "WP-NORMAL"},
+        {"schema": "cap.workload-profile/v2"},
+        {"kind": "SCHEDULER"},
+        {"composition": {"tools": 200, "approximate": True}},
+        {"composition": {"tools": "200", "active_lots": 2000, "approximate": True}},
+        {"composition": {"tools": 200, "active_lots": 2000, "approximate": False}},
+        {"unexpected": 1},
+    ],
+)
+def test_a_retired_mismatched_or_malformed_record_is_rejected(
+    changes: dict[str, Any], tmp_path: Path
+) -> None:
+    ref = WorkloadProfileRef("WP-STRESS", profiles_copy(tmp_path, **changes))
+    with pytest.raises(InvalidConfigurationError):
+        spec(workload_profile=ref)
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "WP-STRESS",
+        WorkloadProfileRef("WP-HUGE", PROFILES),
+        WorkloadProfileRef("SP-STRESS", PROFILES),
+        WorkloadProfileRef("HP-X", PROFILES),
+        WorkloadProfileRef("../records/WP-STRESS", PROFILES),
+        WorkloadProfileRef("", PROFILES),
+        WorkloadProfileRef("WP-STRESS", PROFILES / "absent"),
+        WorkloadProfileRef("WP-STRESS", str(PROFILES)),  # type: ignore[arg-type]
+    ],
+)
+def test_an_unresolvable_profile_reference_is_rejected(ref: Any) -> None:
+    with pytest.raises(InvalidConfigurationError):
+        spec(workload_profile=ref)
+
+
+@pytest.mark.parametrize("content", [b"not json", b"[]", b"\xff\xfe{}"])
+def test_an_unparsable_record_is_rejected(content: bytes, tmp_path: Path) -> None:
+    root = profiles_copy(tmp_path)
+    (root / "records/WP-STRESS.json").write_bytes(content)
+    with pytest.raises(InvalidConfigurationError):
+        spec(workload_profile=WorkloadProfileRef("WP-STRESS", root))
+
+
+def test_a_record_retired_after_validation_is_rejected_at_run_time(
+    tmp_path: Path,
+) -> None:
+    root = profiles_copy(tmp_path)
+    checked = spec(workload_profile=WorkloadProfileRef("WP-STRESS", root))
+    target = root / "records/WP-STRESS.json"
+    record = json.loads(target.read_text(encoding="utf-8")) | {"status": "RETIRED"}
+    target.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(InvalidConfigurationError, match="canonical"):
+        run_capacity(checked)
 
 
 def test_an_interrupt_from_the_run_path_is_not_swallowed(

@@ -4,9 +4,16 @@
 for one caller-supplied ``FacilityConfig``, seed, horizon and finite event bound, and
 returns what was observed. Nothing is chosen here: the facility, the dispatch rule,
 the seed, the scenario identity, the bounds and the expected scale are all the
-caller's. The result carries no WorkloadProfile identity, so matching caller-declared
-counts do not bind a run to canonical WP-NORMAL or WP-STRESS records. Randomness stays
-on the named seeded streams the kernel already provides.
+caller's. Randomness stays on the named seeded streams the kernel already provides.
+
+A caller may name a WorkloadProfile record (``WorkloadProfileRef``). It is read from
+the caller's profile directory and validated against the schema found there; nothing
+here holds a copy of profile values, and the recorded digests show which content was
+used but not that the directory is the canonical one. The configured and observed
+counts are reported beside the profile's. The profile composition is approximate and
+no tolerance is defined, so the comparison has no disposition. It puts facility
+equipment beside ``tools`` and all lots of the run beside ``active_lots``; concurrent
+active lots are not observed. The profile never changes the run.
 
 Each NFR-CAP-002 counter is reported ``PASS`` or ``FAIL`` only when an existing
 observable proves it. Otherwise it is ``NOT_MEASURED`` and says why; absence of an
@@ -25,17 +32,21 @@ observable is never read as zero:
 * corruption and cross-world leakage: no existing observable defines or detects
   either for a single world, so they stay ``NOT_MEASURED``.
 
-The result is a raw local record. A run of a test fixture, or a run with matching
-counts but no WorkloadProfile and measurement-context binding, is not
-BENCH-CAP-WORLD evidence.
+The result is a raw local record. A run of a test fixture, or a run without a
+measurement-context binding, is not BENCH-CAP-WORLD evidence, whatever profile it
+names and however its counts compare.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 from manufacturing_simulator.clock import TimeUnit
@@ -63,6 +74,8 @@ from manufacturing_simulator.validation import require_int, require_text
 RESULT_SCHEMA = "simulator.capacity-run.v1"
 RECORD_CLASS = "RAW_UNACCEPTED"
 PROVENANCE = "SIMULATION"
+PROFILE_SCHEMA = "cap.workload-profile/v1"
+PROFILE_ID = re.compile(r"(WP|SP)-[A-Z0-9-]+")
 
 
 class RunStatus(StrEnum):
@@ -119,6 +132,91 @@ def provider_identity(provider: object) -> tuple[str, str]:
 
 
 @dataclass(frozen=True, slots=True)
+class WorkloadProfile:
+    """One schema-valid operational record declaring CANONICAL, as read for a run."""
+
+    profile_id: str
+    canonical_ref: str
+    tools: int
+    active_lots: int
+    approximate: bool
+    #: Over the sorted, compact JSON, as the experiment runner hashes records.
+    record_sha256: str
+    schema_sha256: str
+
+
+def _json_object(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise InvalidConfigurationError(f"{path.name} is unreadable") from error
+    if not isinstance(value, dict):
+        raise InvalidConfigurationError(f"{path.name} is not a JSON object")
+    return value
+
+
+def _digest(value: Mapping[str, Any]) -> str:
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class WorkloadProfileRef:
+    """Which record to bind: an exact ID in a ``records/`` + ``schemas/`` directory.
+
+    Schema validation and digests identify the supplied files. They do not prove
+    that a copied directory is the canonical registry.
+    """
+
+    profile_id: str
+    profiles_dir: Path
+
+    def load(self) -> WorkloadProfile:
+        """Read and validate the record; anything unproven is rejected."""
+        error = InvalidConfigurationError
+        # Imported here because only the binding needs it.
+        import jsonschema
+
+        profile_id = require_text(self.profile_id, "workload_profile.profile_id")
+        if not PROFILE_ID.fullmatch(profile_id):
+            raise error(f"{profile_id!r} is not a workload profile ID")
+        if not isinstance(self.profiles_dir, Path):
+            raise error("workload_profile.profiles_dir must be a Path")
+        schema = _json_object(
+            self.profiles_dir / "schemas/workload-profile.v1.schema.json"
+        )
+        record = _json_object(self.profiles_dir / f"records/{profile_id}.json")
+        if schema.get("$id") != PROFILE_SCHEMA:
+            raise error(f"the schema is not {PROFILE_SCHEMA}")
+        try:
+            jsonschema.Draft202012Validator.check_schema(schema)
+        except jsonschema.SchemaError as invalid:
+            raise error("the workload profile schema is invalid") from invalid
+        problems = sorted(
+            problem.message
+            for problem in jsonschema.Draft202012Validator(schema).iter_errors(record)
+        )
+        if problems:
+            raise error(f"{profile_id}: {'; '.join(problems)}")
+        if record["id"] != profile_id:
+            raise error(f"{profile_id}: the record identifies as {record['id']}")
+        if record["status"] != "CANONICAL":
+            raise error(f"{profile_id}: not a canonical record")
+        if record["kind"] != "OPERATIONAL":
+            raise error(f"{profile_id}: not an operational profile")
+        composition = record["composition"]
+        return WorkloadProfile(
+            profile_id=profile_id,
+            canonical_ref=record["canonical_ref"],
+            tools=composition["tools"],
+            active_lots=composition["active_lots"],
+            approximate=composition["approximate"],
+            record_sha256=_digest(record),
+            schema_sha256=_digest(schema),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class CapacityRunSpec:
     """Every input of one run. Nothing is defaulted; the caller declares the scale."""
 
@@ -133,6 +231,8 @@ class CapacityRunSpec:
     max_events: int
     expected_equipment: int
     expected_lots: int
+    #: ``None`` is an explicit unbound run.
+    workload_profile: WorkloadProfileRef | None
 
     def __post_init__(self) -> None:
         error = InvalidConfigurationError
@@ -157,6 +257,10 @@ class CapacityRunSpec:
                 f"{self.expected_lots} lots does not match the facility "
                 f"({found[0]} / {found[1]})"
             )
+        if self.workload_profile is not None:
+            if not isinstance(self.workload_profile, WorkloadProfileRef):
+                raise error("workload_profile must be a WorkloadProfileRef or None")
+            self.workload_profile.load()
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,9 +293,36 @@ class CapacityResult:
     final_state_sha256: str | None
     counters: tuple[CounterResult, ...]
     failure: Mapping[str, Any] | None
+    workload_profile: WorkloadProfile | None
 
     def counter(self, name: str) -> CounterResult:
         return next(item for item in self.counters if item.name == name)
+
+    def _profile_record(self) -> dict[str, Any] | None:
+        """The bound identity and a count comparison; deliberately no verdict."""
+        profile = self.workload_profile
+        if profile is None:
+            return None
+        return {
+            "id": profile.profile_id,
+            "schema_version": PROFILE_SCHEMA,
+            "canonical_ref": profile.canonical_ref,
+            "record_sha256": profile.record_sha256,
+            "schema_sha256": profile.schema_sha256,
+            "approximate": profile.approximate,
+            "comparison": {
+                "tools": {
+                    "profile": profile.tools,
+                    "configured_equipment": self.configured_equipment,
+                    "observed_equipment": self.observed_equipment,
+                },
+                "active_lots": {
+                    "profile": profile.active_lots,
+                    "configured_lots": self.configured_lots,
+                    "observed_lots": self.observed_lots,
+                },
+            },
+        }
 
     def to_record(self) -> dict[str, Any]:
         """A JSON-ready raw record; it carries no acceptance claim."""
@@ -200,6 +331,7 @@ class CapacityResult:
             "record_class": RECORD_CLASS,
             "provenance": PROVENANCE,
             "status": self.status.value,
+            "workload_profile": self._profile_record(),
             "identity": {
                 "config_sha256": self.config_sha256,
                 "world_id": self.world_id,
@@ -318,6 +450,7 @@ def run_capacity(spec: CapacityRunSpec) -> CapacityResult:
         raise InvalidConfigurationError("spec must be a CapacityRunSpec")
     # Read again here: the identity recorded is the one this run actually used.
     rule_id, rule_version = provider_identity(spec.provider)
+    profile = None if spec.workload_profile is None else spec.workload_profile.load()
     config = scenario_config(
         spec.facility,
         seed=spec.seed,
@@ -399,4 +532,5 @@ def run_capacity(spec: CapacityRunSpec) -> CapacityResult:
         ),
         counters=_counters(status, cause, view.processed_events),
         failure=failure,
+        workload_profile=profile,
     )
