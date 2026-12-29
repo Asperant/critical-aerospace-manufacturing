@@ -229,10 +229,14 @@ def scheduler_health_report(
     *,
     environment: str,
     solver_ready: bool | None = None,
-    twin_snapshot_status: Status = "READY",
+    twin_snapshot_status: Status | None = "READY",
+    database_status: Status | None = None,
     correlation_id: str | None = None,
 ) -> dict[str, Any]:
-    """Build a cheap cap.health/v1 readiness report for scheduler-service."""
+    """Build a cheap cap.health/v1 readiness report for scheduler-service.
+
+    A runtime states only the dependencies it has: ``None`` leaves that check out.
+    """
     if solver_ready is None:
         try:
             from ortools.sat.python import cp_model
@@ -251,14 +255,27 @@ def scheduler_health_report(
             solver_status,
             detail="OR-Tools CP-SAT scheduling solver",
         ),
-        Check(
-            "twin-snapshot-client",
-            "dependency",
-            "DEGRADABLE",
-            twin_snapshot_status,
-            detail="Authenticated Twin scheduling-snapshot read dependency",
-        ),
     ]
+    if twin_snapshot_status is not None:
+        checks.append(
+            Check(
+                "twin-snapshot-client",
+                "dependency",
+                "DEGRADABLE",
+                twin_snapshot_status,
+                detail="Authenticated Twin scheduling-snapshot read dependency",
+            )
+        )
+    if database_status is not None:
+        checks.append(
+            Check(
+                "postgres-scheduler",
+                "dependency",
+                "REQUIRED",
+                database_status,
+                detail="Scheduler candidate plan store read access",
+            )
+        )
     return build_health_report(
         SERVICE,
         environment,
