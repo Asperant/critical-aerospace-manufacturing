@@ -15,6 +15,7 @@ AUDIT_READ_TABLES = (
     "approval_records",
     "approval_consumptions",
     "approval_requests",
+    "approval_decision_idempotency",
 )
 
 
