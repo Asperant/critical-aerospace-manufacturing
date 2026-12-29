@@ -44,7 +44,7 @@ from jsonschema import Draft202012Validator
 ISSUER = "http://keycloak:8080/realms/cap-platform"
 JWKS_URL = f"{ISSUER}/protocol/openid-connect/certs"
 AUDIENCE = "hitl-approval-service"
-CORE_SCHEDULE_FACTS_AUDIENCE = "approval-authority"
+CORE_SCHEDULE_FACTS_AUDIENCE = "hitl-approval-service"
 CORE_SCHEDULE_FACTS_CLIENT = "cap-core-schedule-activation-facts-reader"
 CORE_SCHEDULE_FACTS_SCOPE = "hitl:approval:read"
 ACTOR_ISSUER = "operations-bff"
