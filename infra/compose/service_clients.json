@@ -99,6 +99,16 @@
       "description": "Submit a bound human approval decision under CHG-107"
     },
     {
+      "name": "hitl:approval:verify",
+      "audience": "hitl-approval-service",
+      "description": "Read-only verification of an exact HITL approval quorum by Core"
+    },
+    {
+      "name": "hitl:approval:consume",
+      "audience": "hitl-approval-service",
+      "description": "One-time durable consumption of an exact HITL approval by Core"
+    },
+    {
       "name": "simulator:physical-state:read",
       "audience": "manufacturing-simulator",
       "description": "Read current Simulator physical state and PRIMARY run/branch facts under CHG-101"
@@ -279,6 +289,20 @@
       "secret_env": "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
       "optional_scopes": [
         "core:simulator-history-lifecycle:read"
+      ],
+      "excluded_default_scopes": [
+        "email",
+        "profile",
+        "roles"
+      ]
+    },
+    {
+      "client_id": "cap-core-approval",
+      "name": "Core HITL approval verification and consumption principal",
+      "secret_env": "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET",
+      "optional_scopes": [
+        "hitl:approval:verify",
+        "hitl:approval:consume"
       ],
       "excluded_default_scopes": [
         "email",

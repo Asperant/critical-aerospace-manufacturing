@@ -38,6 +38,9 @@ SIMULATOR_IDENTITY_READ_SCOPE = "core:simulator-identity:read"
 SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE = "core:simulator-history-lifecycle:read"
 DISPATCH_POLICY_FACTS_READ_SCOPE = "core:dispatch-policy-facts:read"
 SCHEDULE_ACTIVATION_SCOPE = "core:schedule:activate"
+HITL_APPROVAL_VERIFY_SCOPE = "hitl:approval:verify"
+HITL_APPROVAL_CONSUME_SCOPE = "hitl:approval:consume"
+CORE_APPROVAL_CLIENT_ID = "cap-core-approval"
 SIMULATOR_HISTORY_CLIENT_ID = "cap-simulator-history"
 SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID = (
     "cap-simulator-history-core-lifecycle-reader"
@@ -303,6 +306,32 @@ def simulator_identity_core_credentials(
         secret_env="CAP_CORE_IDENTITY_CLIENT_SECRET",
         environ=environ,
     )
+
+
+def core_approval_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> tuple[ClientCredentialsProvider, ClientCredentialsProvider]:
+    """Return disjoint verify and consume credential providers for Core HITL checks."""
+    client_id = _required(environ, "CAP_CORE_APPROVAL_CLIENT_ID")
+    token_url = _required(environ, "CAP_CORE_APPROVAL_TOKEN_URL")
+    _required(environ, "CAP_CORE_APPROVAL_CLIENT_SECRET")
+    if client_id != CORE_APPROVAL_CLIENT_ID or token_url != KEYCLOAK_TOKEN_URL:
+        raise ServiceAuthConfigError("Core HITL approval identity rejected")
+    verify_provider = ClientCredentialsProvider(
+        token_url=token_url,
+        client_id=client_id,
+        scopes=frozenset({HITL_APPROVAL_VERIFY_SCOPE}),
+        secret_env="CAP_CORE_APPROVAL_CLIENT_SECRET",
+        environ=environ,
+    )
+    consume_provider = ClientCredentialsProvider(
+        token_url=token_url,
+        client_id=client_id,
+        scopes=frozenset({HITL_APPROVAL_CONSUME_SCOPE}),
+        secret_env="CAP_CORE_APPROVAL_CLIENT_SECRET",
+        environ=environ,
+    )
+    return verify_provider, consume_provider
 
 
 def authenticate_service(
