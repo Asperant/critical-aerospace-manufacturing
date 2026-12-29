@@ -15,6 +15,9 @@ AUDIT_READ_TABLES = (
     "approval_records",
     "approval_consumptions",
     "approval_requests",
+)
+AUDIT_RUNTIME_TABLES = (
+    *AUDIT_READ_TABLES,
     "approval_decision_idempotency",
 )
 
@@ -103,7 +106,7 @@ def grant_approval_audit_runtime(
     connection.execute(
         sql.SQL("GRANT USAGE ON SCHEMA audit TO {}").format(sql.Identifier(role))
     )
-    for table in AUDIT_READ_TABLES:
+    for table in AUDIT_RUNTIME_TABLES:
         connection.execute(
             sql.SQL("GRANT SELECT, INSERT ON TABLE audit.{} TO {}").format(
                 sql.Identifier(table), sql.Identifier(role)
