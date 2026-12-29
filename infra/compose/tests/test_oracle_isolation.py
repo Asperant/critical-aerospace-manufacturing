@@ -126,6 +126,8 @@ OPERATIONAL_PG = {
     "cap_rag_runtime": "CAP_RAG_RUNTIME_PASSWORD",
     "cap_ai_migrator": "CAP_AI_MIGRATION_PASSWORD",
     "cap_ai_runtime": "CAP_AI_RUNTIME_PASSWORD",
+    "cap_hitl_migrator": "CAP_HITL_MIGRATION_PASSWORD",
+    "cap_hitl_runtime": "CAP_HITL_RUNTIME_PASSWORD",
     # Created by demo-migrate (tools/demo-runtime cap_demo_runtime.migrate).
     "cap_core_runtime": "CAP_CORE_RUNTIME_PASSWORD",
     "cap_twin_runtime": "CAP_TWIN_RUNTIME_PASSWORD",

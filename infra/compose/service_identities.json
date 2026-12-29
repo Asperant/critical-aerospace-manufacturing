@@ -75,6 +75,8 @@
         "CAP_RAG_RUNTIME_PASSWORD",
         "CAP_AI_MIGRATION_PASSWORD",
         "CAP_AI_RUNTIME_PASSWORD",
+        "CAP_HITL_MIGRATION_PASSWORD",
+        "CAP_HITL_RUNTIME_PASSWORD",
         "CAP_ORACLE_DB_PASSWORD"
       ],
       "identities": [
@@ -277,6 +279,22 @@
       ],
       "identities": [
         "postgres cap_ai_migrator (one-shot owner of the isolated ai_intelligence schema and AgentRun migration)"
+      ]
+    },
+    "hitl-migrate": {
+      "secrets": [
+        "CAP_HITL_MIGRATION_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_hitl_migrator (one-shot owner of the isolated audit schema and HITL approval migration)"
+      ]
+    },
+    "hitl-approval": {
+      "secrets": [
+        "CAP_HITL_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_hitl_runtime (SELECT, INSERT on audit.* approval tables only)"
       ]
     },
     "demo-core": {
