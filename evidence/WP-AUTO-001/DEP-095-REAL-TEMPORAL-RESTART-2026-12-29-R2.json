@@ -1,0 +1,68 @@
+{
+  "acceptance_status": "PARTIAL_NOT_OWNER_ACCEPTED",
+  "captured_at_utc": "2026-12-29T09:08:51.285388+00:00",
+  "dependency": {
+    "canonical_status_at_capture": "NOT_READY",
+    "id": "DEP-095",
+    "note": "This candidate-bound observation does not change canonical dependency status or constitute owner acceptance.",
+    "owner": "Yavuz G\u00fcm\u00fc\u015f",
+    "unblock_evidence": "workflow persists through worker restart on real Temporal"
+  },
+  "does_not_establish": [
+    "An accepted or immutable Temporal deployment identity; no image digest or ReleaseManifest was captured.",
+    "A real Core command, approval transport or protected-action adapter; activity and approval paths use file-backed test doubles.",
+    "The complete TEST-AUTO-RESTART-001 matrix, E2E-01, integrated recovery acceptance or all WP-AUTO-001 DoD.",
+    "Owner acceptance or a canonical DEP-095 status change."
+  ],
+  "establishes": [
+    "A workflow waiting for its approval signal remained recoverable after its worker process was killed while waiting.",
+    "A replacement worker processed the workflow from the real Temporal service history and completed the workflow.",
+    "Temporal workflow-history replay completed successfully for this candidate-bound run."
+  ],
+  "evidence_kind": "scoped live Temporal worker-restart observation",
+  "run": {
+    "action_id": "auto001-restart-c8a7c6d0675147aea9b9e791348bf82f",
+    "approval_wait_observed_before_restart": true,
+    "effect_verified": true,
+    "endpoint": "127.0.0.1:27233",
+    "first_worker_pid": 3801411,
+    "first_worker_termination": "SIGKILL",
+    "history_event_count": 35,
+    "history_replay": "PASS",
+    "namespace": "cap",
+    "outcome_state": "VERIFIED_SUCCESS",
+    "replacement_worker_completed_workflow": true,
+    "replacement_worker_pid": 3801529,
+    "result_state": "COMPLETED",
+    "run_id": "01a2c10e-a974-783e-ba70-c0a5b244f6f7",
+    "send_count": 1,
+    "task_queue": "auto001-restart-b7ab9be1f99a4a678408ecbe58711a92",
+    "workflow_id": "cap-action-f21ba903c16a9086252483dd59bfa3bc3fb5d2268c1441a5f559effa1a70df21"
+  },
+  "runtime": {
+    "endpoint": "127.0.0.1:27233",
+    "endpoint_class": "shared development Temporal service, loopback gRPC",
+    "immutable_image_or_release_manifest": "NOT_CAPTURED",
+    "namespace": "cap",
+    "namespace_id": "NOT_CAPTURED",
+    "server_version": "1.32.1",
+    "system_info_capture_sha256": "c4a3039992e2ddb4e99d4b9ab38fd1122023fb89a4d3b771dd63610bf92c5956"
+  },
+  "schema_version": 1,
+  "side_effects": {
+    "canonical_core_mutation": false,
+    "plane_write": false,
+    "real_approval_sent": false,
+    "started_or_stopped_shared_service": false
+  },
+  "source": {
+    "base_main_at_test": "52c6874557fb2de60281fe7a5608ac94449a2020",
+    "command": "CAP_AUTO001_TEMPORAL_TARGET=127.0.0.1:27233 CAP_AUTO001_TEMPORAL_NAMESPACE=cap PYTHONPATH=services/automation/src:packages/contracts/src:packages/observability/src ci/.venv/bin/python -m pytest -c services/automation/pyproject.toml -q -s services/automation/tests/test_temporal_restart_live.py",
+    "result": "1 passed in 1.77s",
+    "task_log_sha256": "0526c2adf70ac148711056949e10b06be5b96823d58f9ed14830fecf6be4599c",
+    "test_path": "services/automation/tests/test_temporal_restart_live.py",
+    "tested_commit": "4d1f9eb2c06326238dd8bdceb41f9215cdd440d9",
+    "tested_tree": "f5b14d231e1790032a73005aecc4628fd2bec02f"
+  },
+  "work_package": "WP-AUTO-001"
+}
