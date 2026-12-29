@@ -67,13 +67,24 @@ def bound_flow(action: str) -> Flow:
 
 
 async def main() -> None:
-    host, queue, state, mode, action = sys.argv[1:]
+    arguments = sys.argv[1:]
+    if len(arguments) == 5:
+        host, queue, state, mode, action = arguments
+        namespace = None
+    elif len(arguments) == 6:
+        host, namespace, queue, state, mode, action = arguments
+    else:
+        raise ValueError("expected host [namespace] queue state mode action")
     flow = bound_flow(action)
     core = FileCore(Path(state), mode)
     flow.case.submitter = core  # pyright: ignore[reportAttributeAccessIssue]
     flow.core = FileEffects(Path(state), mode)  # pyright: ignore
-    flow.twin = type("Twin", (), {"verify": lambda _s, r, e: twin_for(r)})()  # pyright: ignore
-    client = await Client.connect(host)
+    twin = type("Twin", (), {"verify": lambda _s, r, e: twin_for(r)})()
+    flow.twin = twin  # pyright: ignore[reportAttributeAccessIssue]
+    if namespace:
+        client = await Client.connect(host, namespace=namespace)
+    else:
+        client = await Client.connect(host)
     worker = build_worker(
         client,
         task_queue=queue,

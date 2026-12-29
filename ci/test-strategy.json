@@ -2651,6 +2651,24 @@
       ]
     },
     {
+      "path": "services/automation/tests/test_temporal_restart_live.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [
+        "TEST-AUTO-RESTART-001"
+      ],
+      "family_note": "opt-in real Temporal worker-restart slice with file-backed activity test doubles; not full TEST-AUTO-RESTART-001, Core integration, AV-SCEN-06 or E2E-01 acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": null,
+          "on_request": "Run services/automation/tests/test_temporal_restart_live.py with CAP_AUTO001_TEMPORAL_TARGET and CAP_AUTO001_TEMPORAL_NAMESPACE against an explicitly coordinated existing Temporal service; it skips when no target is configured and never starts or stops a service."
+        }
+      ]
+    },
+    {
       "path": "services/automation/tests/test_temporal_boundaries.py",
       "owner": "Batu",
       "work_package": "WP-AUTO-001",

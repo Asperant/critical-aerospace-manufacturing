@@ -1,0 +1,152 @@
+"""Opt-in restart check against an explicitly configured real Temporal service.
+
+The Temporal server and workflow history are real. Activity ports use the same
+file-backed test doubles as the SDK restart tests; this is not Core, approval-service
+or E2E-01 acceptance. The test never starts or stops a service.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pytest
+from automation import OutcomeState, WorkflowState
+from automation.temporal_workflow import ProtectedActionWorkflow
+from automation.worker import start_protected_action
+from temporal_worker_process import bound_flow
+from temporalio.client import Client
+from temporalio.worker import Replayer
+from test_temporal_workflow import WAITING, request_for
+
+pytestmark = pytest.mark.integration
+
+WORKER = str(Path(__file__).with_name("temporal_worker_process.py"))
+
+
+class LiveProcesses:
+    def __init__(self, state: Path, action: str, queue: str, host: str, namespace: str):
+        self.state = state
+        self.arguments = (host, namespace, queue, action)
+
+    def worker(self, mode: str) -> subprocess.Popen[bytes]:
+        host, namespace, queue, action = self.arguments
+        command = [
+            sys.executable,
+            "-B",
+            WORKER,
+            host,
+            namespace,
+            queue,
+            str(self.state),
+            mode,
+            action,
+        ]
+        environment = os.environ | {"PYTHONPATH": os.pathsep.join(sys.path)}
+        return subprocess.Popen(command, env=environment)
+
+    def until(
+        self, name: str, process: subprocess.Popen[bytes], timeout: float = 30
+    ) -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if (self.state / name).exists():
+                return
+            if process.poll() is not None:
+                raise AssertionError(
+                    f"worker exited before writing {name}: {process.returncode}"
+                )
+            time.sleep(0.025)
+        raise AssertionError(f"worker never wrote {name}")
+
+    @staticmethod
+    def stop(process: subprocess.Popen[bytes]) -> None:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=10)
+
+    @property
+    def sends(self) -> int:
+        path = self.state / "sends"
+        return len(path.read_text().splitlines()) if path.exists() else 0
+
+
+def test_approval_wait_survives_worker_sigkill_on_real_temporal(
+    tmp_path: Path,
+) -> None:
+    host = os.environ.get("CAP_AUTO001_TEMPORAL_TARGET")
+    namespace = os.environ.get("CAP_AUTO001_TEMPORAL_NAMESPACE")
+    if host is None:
+        pytest.skip("set CAP_AUTO001_TEMPORAL_TARGET for a live Temporal run")
+    if not namespace:
+        pytest.fail("CAP_AUTO001_TEMPORAL_NAMESPACE is required with a live target")
+        return
+
+    async def scenario() -> dict[str, Any]:
+        client = await Client.connect(host, namespace=namespace)
+        action = f"auto001-restart-{uuid.uuid4().hex}"
+        queue = f"auto001-restart-{uuid.uuid4().hex}"
+        handle = await start_protected_action(
+            client, request_for(bound_flow(action)), task_queue=queue
+        )
+        processes = LiveProcesses(tmp_path, action, queue, host, namespace)
+        first = processes.worker("first")
+        try:
+            processes.until("ready-first", first)
+            for _ in range(400):
+                seen = await handle.query(ProtectedActionWorkflow.lifecycle)
+                if WAITING in seen:
+                    break
+                await asyncio.sleep(0.05)
+            else:
+                raise AssertionError("workflow never waited for approval")
+            first_pid = first.pid
+        finally:
+            processes.stop(first)
+        assert first.returncode == -signal.SIGKILL
+
+        replacement = processes.worker("replacement")
+        try:
+            processes.until("ready-replacement", replacement)
+            await handle.signal(ProtectedActionWorkflow.decision_recorded, "req-1")
+            result = await asyncio.wait_for(handle.result(), timeout=60)
+            history = await handle.fetch_history()
+            await Replayer(workflows=[ProtectedActionWorkflow]).replay_workflow(history)
+            description = await handle.describe()
+            assert result.state is WorkflowState.COMPLETED
+            assert result.outcome is not None
+            assert result.outcome.state is OutcomeState.VERIFIED_SUCCESS
+            assert result.outcome.effect_verified
+            assert processes.sends == 1
+            return {
+                "endpoint": host,
+                "namespace": namespace,
+                "workflow_id": description.id,
+                "run_id": description.run_id,
+                "task_queue": queue,
+                "action_id": action,
+                "first_worker_pid": first_pid,
+                "replacement_worker_pid": replacement.pid,
+                "first_worker_termination": "SIGKILL",
+                "approval_wait_observed_before_restart": True,
+                "replacement_worker_completed_workflow": True,
+                "result_state": result.state.value,
+                "outcome_state": result.outcome.state.value,
+                "effect_verified": result.outcome.effect_verified,
+                "send_count": processes.sends,
+                "history_event_count": len(history.events),
+                "history_replay": "PASS",
+            }
+        finally:
+            processes.stop(replacement)
+
+    evidence = asyncio.run(scenario())
+    print("CAP_AUTO001_TEMPORAL_RESTART=" + json.dumps(evidence, sort_keys=True))
