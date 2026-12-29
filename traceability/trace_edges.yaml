@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 328de29565c36f9899edd54e3e45c195f6a44ed8156db6248cedba0b25eab23b
+  sha256: 47467b764ca2b345fd055c9836940d0d3142e8cd71bdff75d64340d2c360677d
 requirements:
   FR-GOV-001:
     meta:
@@ -621,9 +621,9 @@ requirements:
       evidence: EVIDENCE_PENDING
     note: 'The local run is the final run named in evidence/WP-SIM-001/run-manifest.json. WP-SIM-001 provides the named RNG registry and local determinism tests (TEST-SIM-DETERMINISM). evidence/WP-SIM-001/README.md records limits: toy fixture scenario, BENCH-SIMVAL-001 not executed, no VERIFIED claim.'
     realization:
-      surface: named RNG stream registry (arrival/processing/failure/repair/quality/inspection)
-      deployable: manufacturing-simulator
-      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/
+      surface: 'Simulator: named RNG stream registry (arrival/processing/failure/repair/quality/inspection); demo-runtime/Core: opt-in deterministic synthetic identity seeding and SeedSet-driven Core-bound synthetic history export'
+      deployable: manufacturing-simulator (named RNG streams); demo-runtime with Core (synthetic-history producer)
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/m2_cohort_export.py
   FR-SIM-008:
     meta:
       class: F1
@@ -6466,9 +6466,12 @@ edges:
 - {"from": "FR-SIM-007", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SCENARIO", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/", "applicability": "RECORDED"}
+- {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/history_seed.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/m2_cohort_export.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-007", "relation": "USES_DATA", "to": "SeedSet", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "VERIFIED_BY", "to": "TEST-SIM-DETERMINISM", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "VERIFIED_BY", "to": "BENCH-SIMVAL-001", "applicability": "PLANNED"}
+- {"from": "FR-SIM-007", "relation": "VERIFIED_BY", "to": "TEST-SIM-007-001", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-001/runs/run-5-post-review", "applicability": "RECORDED"}
 - {"from": "FR-SIM-008", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
 - {"from": "FR-SIM-008", "relation": "DERIVED_FROM", "to": "ITEM-60", "applicability": "PLANNED"}
