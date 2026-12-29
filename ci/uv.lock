@@ -2223,10 +2223,13 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.142,<1" },
     { name = "nats-py", specifier = ">=2.9,<3" },
     { name = "numpy", specifier = ">=2,<3" },
+    { name = "onnxruntime", marker = "extra == 'shadow'", specifier = ">=1.20,<2" },
+    { name = "opencv-python-headless", marker = "extra == 'shadow'", specifier = ">=4.10,<6" },
     { name = "pillow", specifier = ">=12,<14" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
+provides-extras = ["shadow"]
 
 [[package]]
 name = "watchfiles"
