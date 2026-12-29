@@ -34,7 +34,9 @@
         "demo-simulator-producer",
         "demo-twin-api",
         "vision-migrate",
-        "vision-observation-query"
+        "vision-observation-query",
+        "hitl-migrate",
+        "hitl-approval"
       ]
     },
     {

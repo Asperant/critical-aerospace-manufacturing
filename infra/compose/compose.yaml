@@ -712,8 +712,79 @@ services:
     deploy:
       resources:
         limits:
-          memory: 128m
+          memory: 64m
     restart: "no"
+
+  hitl-migrate:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/hitl-migrate.env
+        required: false
+    command: ["/bin/sh", "-c", "cap-hitl-migrate && touch /tmp/cap-hitl-migrate.done"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-identities:
+        condition: service_completed_successfully
+      demo-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/cap-hitl-migrate.done"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    restart: "no"
+
+  hitl-approval:
+    <<: *hardened
+    logging: *bounded-logging
+    user: "10001:10001"
+    image: cap-platform/demo-runtime:0.1.0
+    build:
+      context: ../..
+      dockerfile: infra/compose/demo-runtime/Dockerfile
+    profiles: *demo-profiles
+    env_file:
+      - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/hitl-approval.env
+        required: false
+    environment:
+      CAP_ENVIRONMENT: demo
+      CAP_ENVIRONMENT_CLASS: DEMO
+      CAP_RELEASE_ID: "0.1.0"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+    volumes:
+      - type: bind
+        source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-public.pem
+        target: /run/cap/actor-context-public.pem
+        read_only: true
+    command: ["uvicorn", "hitl_approval.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8087"]
+    depends_on:
+      hitl-migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8087/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    networks: [default, telemetry]
+    restart: unless-stopped
 
   vision-observation-query:
     <<: *hardened
@@ -1121,7 +1192,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 384m
+          memory: 256m
     networks: [default, telemetry]
     restart: unless-stopped
 
@@ -1304,10 +1375,12 @@ configs:
       \getenv rag_runtime_pw CAP_RAG_RUNTIME_PASSWORD
       \getenv ai_migration_pw CAP_AI_MIGRATION_PASSWORD
       \getenv ai_runtime_pw CAP_AI_RUNTIME_PASSWORD
+      \getenv hitl_migration_pw CAP_HITL_MIGRATION_PASSWORD
+      \getenv hitl_runtime_pw CAP_HITL_RUNTIME_PASSWORD
       \getenv oracle_pw CAP_ORACLE_DB_PASSWORD
 
       SELECT format('CREATE ROLE %I LOGIN', r)
-      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime', 'cap_ai_migrator', 'cap_ai_runtime', 'cap_oracle']) AS r
+      FROM unnest(ARRAY['cap_temporal', 'cap_mlflow', 'cap_migrator', 'cap_vision_runtime', 'cap_vision_reader', 'cap_automation_runtime', 'cap_automation_history_reader', 'cap_rag_migrator', 'cap_rag_runtime', 'cap_ai_migrator', 'cap_ai_runtime', 'cap_hitl_migrator', 'cap_hitl_runtime', 'cap_oracle']) AS r
       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r)
       \gexec
 
@@ -1320,6 +1393,7 @@ configs:
                    ('cap_automation_history_reader', :'automation_history_reader_pw'),
                    ('cap_rag_migrator', :'rag_migration_pw'), ('cap_rag_runtime', :'rag_runtime_pw'),
                    ('cap_ai_migrator', :'ai_migration_pw'), ('cap_ai_runtime', :'ai_runtime_pw'),
+                   ('cap_hitl_migrator', :'hitl_migration_pw'), ('cap_hitl_runtime', :'hitl_runtime_pw'),
                    ('cap_oracle', :'oracle_pw')) AS v(r, pw)
       \gexec
 
@@ -1329,10 +1403,13 @@ configs:
       ALTER ROLE cap_rag_runtime NOINHERIT;
       ALTER ROLE cap_ai_migrator NOINHERIT;
       ALTER ROLE cap_ai_runtime NOINHERIT;
+      ALTER ROLE cap_hitl_migrator NOINHERIT;
+      ALTER ROLE cap_hitl_runtime NOINHERIT;
 
       GRANT CREATE ON DATABASE cap TO cap_migrator;
       GRANT CREATE ON DATABASE cap TO cap_rag_migrator;
       GRANT CREATE ON DATABASE cap TO cap_ai_migrator;
+      GRANT CREATE ON DATABASE cap TO cap_hitl_migrator;
 
       -- Upgrade a pre-existing CHG-107 table without replacing or deleting rows.
       -- The runtime role is detached from all old ownership/grants before the
