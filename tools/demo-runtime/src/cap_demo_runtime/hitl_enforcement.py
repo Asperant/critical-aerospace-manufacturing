@@ -199,7 +199,11 @@ def validate_command_binding(
         raise HitlRejectedError("HITL approval expected_revision mismatch")
     if binding.get("idempotency_key") != command.idempotency_key:
         raise HitlRejectedError("HITL approval idempotency_key mismatch")
-    allowed_actions = {command.command_type.value, f"{command.command_type.value}.v1"}
+    allowed_actions = {
+        command.command_type.value,
+        f"{command.command_type.value}.v1",
+        "ExecuteApprovedReworkDirective.v1",
+    }
     if binding.get("action_type") not in allowed_actions:
         raise HitlRejectedError("HITL approval action_type mismatch")
     if (
@@ -451,6 +455,8 @@ def execute_hitl_enforced_command(
                 binding_sha256=binding_sha256,
                 command_fingerprint=fingerprint,
             )
+        if not getattr(connection, "autocommit", True):
+            connection.commit()
 
     receipt = verifier.consume(approval_request_id=approval_request_id, binding=binding)
     receipt_checked_at = now or datetime.now(UTC)
@@ -483,4 +489,6 @@ def execute_hitl_enforced_command(
         )
     with connection.transaction():
         _mark_intent_committed(connection, command.idempotency_key)
+    if not getattr(connection, "autocommit", True):
+        connection.commit()
     return outcome
