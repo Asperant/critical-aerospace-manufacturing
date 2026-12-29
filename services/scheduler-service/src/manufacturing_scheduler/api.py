@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
+from cap_observability.health import Status
+from cap_observability.telemetry import Telemetry
 from cap_service_auth import (
     JwksKeySource,
     ServiceAuthError,
@@ -15,6 +19,7 @@ from cap_service_auth import (
     bearer_token,
 )
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from manufacturing_scheduler.cpsat_problem import (
@@ -25,6 +30,12 @@ from manufacturing_scheduler.cpsat_problem import (
 )
 from manufacturing_scheduler.errors import SchedulerError
 from manufacturing_scheduler.fallback import FallbackStatus, heuristic_schedule
+from manufacturing_scheduler.observability import (
+    CORRELATION_HEADER,
+    configure_scheduler_telemetry,
+    correlation,
+    scheduler_health_report,
+)
 from manufacturing_scheduler.plans import (
     AffectedEquipment,
     AffectedMaterial,
@@ -65,6 +76,7 @@ from manufacturing_scheduler.store import (
     open_connection_factory,
 )
 
+LOGGER = logging.getLogger("manufacturing_scheduler")
 SCHEDULER_ISSUER = "http://keycloak:8080/realms/cap-platform"
 SCHEDULER_JWKS_URL = f"{SCHEDULER_ISSUER}/protocol/openid-connect/certs"
 SCHEDULER_AUDIENCE = "manufacturing-scheduler"
@@ -445,8 +457,28 @@ def create_scheduler_app(
     fact_reader_verifier: VerifierLike,
     generator_verifier: VerifierLike | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    telemetry: Telemetry | None = None,
+    database_probe: Callable[[], None] | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="Manufacturing Scheduler API", docs_url=None, redoc_url=None)
+    """``/health/ready`` exists only with both ``telemetry`` and ``database_probe``.
+
+    The app owns ``telemetry`` and shuts it down when its lifespan ends.
+    """
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            if telemetry is not None:
+                telemetry.shutdown()
+
+    app = FastAPI(
+        title="Manufacturing Scheduler API",
+        docs_url=None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
     effective_generator_verifier = generator_verifier or fact_reader_verifier
 
     @app.get("/healthz", include_in_schema=False)
@@ -456,6 +488,45 @@ def create_scheduler_app(
             "service": "manufacturing-scheduler",
             "contract": DISPATCH_FACTS_CONTRACT,
         }
+
+    if telemetry is not None and database_probe is not None:
+        environment = telemetry.resource["deployment.environment.name"]
+
+        @app.get("/health/ready", include_in_schema=False)
+        def ready(request: Request) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
+            try:
+                correlation_id = correlation(request.headers.get(CORRELATION_HEADER))
+            except ValueError:
+                correlation_id = correlation()
+            database: Status = "READY"
+            try:
+                database_probe()
+            except Exception:
+                database = "UNAVAILABLE"
+                # No exception text: a driver error can carry the DSN.
+                LOGGER.warning(
+                    "Scheduler readiness check failed",
+                    extra={
+                        "event_name": "scheduler.readiness_failed",
+                        "correlation_id": correlation_id,
+                        "error_code": "SCHEDULER_STORE_UNAVAILABLE",
+                    },
+                )
+            report = scheduler_health_report(
+                environment=environment,
+                # This runtime reads no Twin: snapshots arrive in the request body.
+                twin_snapshot_status=None,
+                database_status=database,
+                correlation_id=correlation_id,
+            )
+            return JSONResponse(
+                report,
+                status_code=503 if report["status"] == "UNAVAILABLE" else 200,
+                headers={
+                    "Cache-Control": "no-store",
+                    CORRELATION_HEADER: correlation_id,
+                },
+            )
 
     @app.get(
         "/internal/v1/dispatch-facts",
@@ -573,9 +644,20 @@ def create_app_from_env(environ: Mapping[str, str] = os.environ) -> FastAPI:
     if not dsn:
         raise RuntimeError("CAP_SCHEDULER_DSN is required")
 
-    store = PostgresSchedulerStore(open_connection_factory(dsn))
+    connect = open_connection_factory(dsn)
+    store = PostgresSchedulerStore(connect)
+    fact_reader_verifier = scheduler_fact_reader_verifier(environ)
+    generator_verifier = scheduler_generator_verifier(environ)
+
+    def database_probe() -> None:
+        # Reads no row; fails without the database, the schema or the read grant.
+        with connect() as conn:
+            conn.execute("SELECT 1 FROM scheduler.candidate_recovery_plan LIMIT 0")
+
     return create_scheduler_app(
         store,
-        fact_reader_verifier=scheduler_fact_reader_verifier(environ),
-        generator_verifier=scheduler_generator_verifier(environ),
+        fact_reader_verifier=fact_reader_verifier,
+        generator_verifier=generator_verifier,
+        telemetry=configure_scheduler_telemetry(environ=environ),
+        database_probe=database_probe,
     )
