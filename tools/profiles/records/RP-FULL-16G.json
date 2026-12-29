@@ -45,6 +45,7 @@
       "demo-twin-api",
       "demo-bff",
       "demo-ui",
+      "hitl-approval",
       "ingress"
     ],
     "one-shot": [
@@ -52,6 +53,8 @@
       "temporal-schema",
       "mlflow-init",
       "demo-migrate",
+      "ai-agent-run-migrate",
+      "hitl-migrate",
       "vision-migrate",
       "demo-seed"
     ]

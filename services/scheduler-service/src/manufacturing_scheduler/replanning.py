@@ -11,6 +11,12 @@ never traded for that cost or for tardiness.
 The result is a candidate. This module activates nothing, mutates nothing, is not
 the independent validator and grants no execution eligibility.
 
+Stability against a baseline (WP-SCH-007, FR-SCH-011) is the versioned
+``cap_analysis_package`` comparison (``compare_schedule_plans_v1``), never a
+scheduler-local formula, and it never enters the objective or its weights. It
+needs an explicit ``seconds_per_tick`` from the caller: ticks are converted to
+seconds by that value only, never inferred from ``tick_unit`` or defaulted.
+
 One wall-clock decision budget covers a replan (WP-SCH-005, FR-SCH-012): the
 policy's solver limit, capped at 30 s for an operational profile. Every CP-SAT
 attempt searches only until the same deadline, and when CP-SAT returns no solution
@@ -29,11 +35,20 @@ The policy is a development policy until a profile is frozen.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
+
+from cap_analysis_package import (
+    ScheduleOperationV1,
+    SchedulePlanV1,
+    ScheduleStabilityV1,
+    compare_schedule_plans_v1,
+)
 
 from manufacturing_scheduler.cpsat import (
     MAX_WEIGHT,
@@ -283,18 +298,6 @@ class ReplanReason(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class Stability:
-    """Change against the baseline, over operations present in both plans."""
-
-    compared_operations: int
-    reassigned_operations: int  # machine or start differs
-    changed_machines: int
-    start_shift_ticks: int
-    sequence_changes: int  # pairs sharing a machine whose order flipped
-    changed_assignment_per_mille: int
-
-
-@dataclass(frozen=True, slots=True)
 class ReplanResult:
     action: ReplanAction
     reasons: tuple[ReplanReason, ...]
@@ -317,7 +320,10 @@ class ReplanResult:
     late_event_ids: tuple[str, ...]  # older than the baseline; still evaluated
     unaccepted_event_ids: tuple[str, ...]
     handled_event_ids: frozenset[str]
-    stability: Stability | None
+    #: The AnalysisPackage comparison with the baseline. None when there is no
+    #: baseline, no candidate, or either plan has no operation (the package defines
+    #: no comparison of an empty plan); never a value computed here.
+    stability: ScheduleStabilityV1 | None
     #: Set when CP-SAT gave no solution; its candidate is then in ``placements``.
     fallback: FallbackResult | None = None
     decision_budget_seconds: float | None = None  # None when nothing was solved
@@ -669,30 +675,111 @@ def _commitments(
     return tuple(found)
 
 
-def _stability(
-    baseline: Baseline | None, placements: tuple[Placement, ...]
-) -> Stability | None:
+#: Scope label of the plan identities below. They name one exact set of placements
+#: for a comparison; they are not RecoveryPlan, activation or release identities.
+LOCAL_PLAN_ID_SCOPE = "scheduler.local-schedule-comparison.v1"
+
+
+def _seconds_per_tick(value: object) -> int:
+    """The caller's exact tick length. Never inferred from ``tick_unit``, never 1."""
+    if type(value) is not int or value < 1:
+        raise ReplanError("MALFORMED", "seconds_per_tick")
+    return value
+
+
+def package_operation_id(job_id: str, operation_id: str) -> str:
+    """One unambiguous AnalysisPackage ``operation_id`` for the pair.
+
+    The JSON array of the two strings is injective, so no separator inside an
+    identifier can make two different pairs collide.
+    """
+    return json.dumps([job_id, operation_id], ensure_ascii=False, separators=(",", ":"))
+
+
+def local_plan_id(
+    world_id: str,
+    state_revision: str,
+    seconds_per_tick: int,
+    placements: tuple[Placement, ...],
+) -> str:
+    """A deterministic digest of the exact world, revision, scale and placements."""
+    body = {
+        "scope": LOCAL_PLAN_ID_SCOPE,
+        "world_id": world_id,
+        "state_revision": state_revision,
+        "seconds_per_tick": seconds_per_tick,
+        "placements": sorted(
+            [p.job_id, p.operation_id, p.machine_id, p.start_tick, p.end_tick]
+            for p in placements
+        ),
+    }
+    text = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sch-local-plan-" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _rank_order(p: Placement) -> tuple[str, int, int, str, str]:
+    return (p.machine_id, p.start_tick, p.end_tick, p.job_id, p.operation_id)
+
+
+def schedule_plan(
+    world_id: str,
+    state_revision: str,
+    seconds_per_tick: int,
+    placements: tuple[Placement, ...],
+) -> SchedulePlanV1:
+    """Placements as an AnalysisPackage plan.
+
+    The per-machine ``sequence`` is the rank of ``(start_tick, end_tick, job_id,
+    operation_id)`` among that machine's placements, so equal starts are ordered
+    deterministically; ``start_seconds`` is ``start_tick * seconds_per_tick``.
+    """
+    scale = _seconds_per_tick(seconds_per_tick)
+    ranks: Counter[str] = Counter()
+    operations: list[ScheduleOperationV1] = []
+    try:
+        for p in sorted(placements, key=_rank_order):
+            operations.append(
+                ScheduleOperationV1(
+                    package_operation_id(p.job_id, p.operation_id),
+                    p.machine_id,
+                    ranks[p.machine_id],
+                    p.start_tick * scale,
+                )
+            )
+            ranks[p.machine_id] += 1
+        return SchedulePlanV1(
+            local_plan_id(world_id, state_revision, scale, placements),
+            tuple(operations),
+        )
+    except ValueError as error:  # an empty plan, a repeated operation or a bad id
+        raise ReplanError("MALFORMED", "schedule plan") from error
+
+
+def schedule_stability(
+    baseline: Baseline | None,
+    world_id: str,
+    state_revision: str,
+    placements: tuple[Placement, ...],
+    *,
+    seconds_per_tick: int | None,
+) -> ScheduleStabilityV1 | None:
+    """The AnalysisPackage comparison of a candidate with its baseline.
+
+    Without a baseline nothing is compared. With one, ``seconds_per_tick`` must be
+    the caller's exact positive integer. The package requires at least one
+    operation in each plan, so a baseline or a candidate without placements has no
+    comparison (None) and is not given a made-up one.
+    """
     if baseline is None:
         return None
-    before = {(p.job_id, p.operation_id): p for p in baseline.placements}
-    after = {(p.job_id, p.operation_id): p for p in placements}
-    common = sorted(before.keys() & after.keys())
-    changed = machine = shift = flipped = 0
-    for index, key in enumerate(common):
-        old, new = before[key], after[key]
-        moved_machine = old.machine_id != new.machine_id
-        delta = abs(new.start_tick - old.start_tick)
-        machine += moved_machine
-        shift += delta
-        changed += bool(moved_machine or delta)
-        for other in common[index + 1 :]:
-            was, now = before[other], after[other]
-            if old.machine_id == was.machine_id and new.machine_id == now.machine_id:
-                flipped += (old.start_tick < was.start_tick) != (
-                    new.start_tick < now.start_tick
-                )
-    share = 1000 * changed // len(common) if common else 0
-    return Stability(len(common), changed, machine, shift, flipped, share)
+    scale = _seconds_per_tick(seconds_per_tick)
+    if not baseline.placements or not placements:
+        return None
+    before = schedule_plan(
+        baseline.world_id, baseline.state_revision, scale, baseline.placements
+    )
+    after = schedule_plan(world_id, state_revision, scale, placements)
+    return compare_schedule_plans_v1(before, after)
 
 
 def replan(
@@ -702,10 +789,16 @@ def replan(
     policy: ReplanPolicy,
     *,
     correlation_id: str | None = None,
+    seconds_per_tick: int | None = None,
 ) -> ReplanResult:
     """Decide and compute one replanning step.
 
     Deterministic for one-worker solves that end before the decision deadline.
+
+    ``seconds_per_tick`` is the caller's exact tick length and is required whenever
+    a baseline is given, because the stability comparison is in seconds; it is
+    validated before any solve. Without a baseline nothing is compared and it is
+    unused, but a value that is given must still be valid. No default exists.
     """
     cid = scheduler_correlation(correlation_id)
     started = time.monotonic()
@@ -722,6 +815,8 @@ def replan(
                 triggers,
                 policy,
                 started=started,
+                seconds_per_tick=seconds_per_tick,
+                correlation_id=cid,
             )
         except ReplanError as exc:
             record_replan(
@@ -752,9 +847,13 @@ def _replan_inner(
     policy: ReplanPolicy,
     *,
     started: float,
+    seconds_per_tick: int | None,
+    correlation_id: str,
 ) -> ReplanResult:
     if not isinstance(observation, Observation) or not isinstance(policy, ReplanPolicy):
         raise ReplanError("MALFORMED", "observation or policy")
+    if baseline is not None or seconds_per_tick is not None:
+        _seconds_per_tick(seconds_per_tick)
     if baseline is not None:
         if not isinstance(baseline, Baseline):
             raise ReplanError("MALFORMED", "baseline")
@@ -836,7 +935,15 @@ def _replan_inner(
             events.late,
             events.unaccepted,
             handled,
-            _stability(baseline, placements) if feasible else None,
+            schedule_stability(
+                baseline,
+                observation.world_id,
+                observation.state_revision,
+                placements,
+                seconds_per_tick=seconds_per_tick,
+            )
+            if feasible
+            else None,
             fallback,
             budget_seconds,
         )
@@ -888,6 +995,7 @@ def _replan_inner(
             commitments=_commitments(work, policy, now, repair=local),
             tardiness_weight=policy.tardiness_weight,
             deadline=deadline,
+            correlation_id=correlation_id,
         )
 
     reasons = full + repair
@@ -945,13 +1053,18 @@ def run_rolling_horizon(
     policy: ReplanPolicy,
     *,
     adopt: Callable[[ReplanResult], bool],
+    seconds_per_tick: int,
     baseline: Baseline | None = None,
 ) -> tuple[ReplanResult, ...]:
     """The rolling loop. ``adopt`` is the activation owner's answer, not ours: only
-    an adopted candidate becomes the next step's baseline."""
+    an adopted candidate becomes the next step's baseline. ``seconds_per_tick`` is
+    the caller's exact tick length for every step's stability comparison."""
+    _seconds_per_tick(seconds_per_tick)
     results: list[ReplanResult] = []
     for observation, triggers in steps:
-        outcome = replan(observation, baseline, triggers, policy)
+        outcome = replan(
+            observation, baseline, triggers, policy, seconds_per_tick=seconds_per_tick
+        )
         results.append(outcome)
         if outcome.feasible and adopt(outcome) is True:
             baseline = outcome.as_baseline()

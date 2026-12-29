@@ -351,6 +351,36 @@ def validate_persisted_assessment_binding(
     _validate_assessment_bindings(payload)
 
 
+def _evidence_set_sha256(records: Sequence[Mapping[str, Any]]) -> str:
+    stable = sorted(records, key=lambda item: item["evidence_id"])
+    return hashlib.sha256(
+        json.dumps(
+            stable,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode()
+    ).hexdigest()
+
+
+def seal_assessment_evidence_digests(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Compute authoritative server-side SHA-256 digests for v2 assessment evidence sets."""
+    sealed = dict(payload)
+    evidence = sealed.get("evidence")
+    if isinstance(evidence, list) and all(
+        isinstance(item, Mapping) and isinstance(item.get("evidence_id"), str)
+        for item in evidence
+    ):
+        sealed["evidence_set_sha256"] = _evidence_set_sha256(evidence)
+    documentary = sealed.get("documentary_evidence")
+    if isinstance(documentary, list) and all(
+        isinstance(item, Mapping) and isinstance(item.get("evidence_id"), str)
+        for item in documentary
+    ):
+        sealed["documentary_evidence_set_sha256"] = _evidence_set_sha256(documentary)
+    return sealed
+
+
 def _validate_assessment_bindings(payload: Mapping[str, Any]) -> None:
     """Recheck set digests and all assessment evidence references on read."""
     evidence = payload.get("evidence")
@@ -371,16 +401,7 @@ def _validate_assessment_bindings(payload: Mapping[str, Any]) -> None:
             and digest_field.startswith("documentary_")
         ):
             continue
-        stable = sorted(records, key=lambda item: item["evidence_id"])
-        digest = hashlib.sha256(
-            json.dumps(
-                stable,
-                sort_keys=True,
-                separators=(",", ":"),
-                allow_nan=False,
-            ).encode()
-        ).hexdigest()
-        if payload.get(digest_field) != digest:
+        if payload.get(digest_field) != _evidence_set_sha256(records):
             raise AssessmentError("ROOT_CAUSE_ASSESSMENT_DIGEST_MISMATCH")
     ids = [item["evidence_id"] for item in (*evidence, *documentary)]
     if len(ids) != len(set(ids)):

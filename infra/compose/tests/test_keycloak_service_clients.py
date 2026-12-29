@@ -74,6 +74,7 @@ ENV = {
     "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET": "sim-history-secret",
     "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET": "policy-reader-secret",
     "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET": "fake-operations-bff-credential",
+    "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET": "core-approval-secret",
 }
 BASE = "http://kc/admin/realms/cap-platform"
 
@@ -428,6 +429,10 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
         SCHEDULE_ACTIVATION_SCOPE
     }
     assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
+    assert declarations["cap-core-approval"] == {
+        "hitl:approval:verify",
+        "hitl:approval:consume",
+    }
     assert SCHEDULE_ACTIVATION_SCOPE not in declarations["cap-simulator-history"]
     assert (
         SIMULATOR_IDENTITY_SCOPE
@@ -460,6 +465,10 @@ def test_authorized_service_clients_have_disjoint_exact_capabilities() -> None:
     }
     assert declarations["cap-ai-vision-reader"] == {VISION_OBSERVATION_SCOPE}
     assert declarations["cap-simulator-history"] == {SIMULATOR_IDENTITY_SCOPE}
+    assert declarations["cap-core-approval"] == {
+        "hitl:approval:verify",
+        "hitl:approval:consume",
+    }
     assert VISION_OBSERVATION_SCOPE not in declarations["cap-simulator-history"]
     assert SIMULATOR_HISTORY_FACTS_SCOPE not in declarations["cap-simulator-history"]
 
@@ -475,8 +484,8 @@ def test_policy_reader_scopes_are_bound_to_their_resource_audiences() -> None:
     assert scopes[BFF_ORDER_QUERY_SCOPE] == "manufacturing-core"
     assert scopes[BFF_AI_CREATE_SCOPE] == "ai-intelligence-service"
     assert scopes[BFF_AI_READ_SCOPE] == "ai-intelligence-service"
-    assert scopes[BFF_HITL_READ_SCOPE] == "approval-authority"
-    assert scopes[BFF_HITL_DECIDE_SCOPE] == "approval-authority"
+    assert scopes[BFF_HITL_READ_SCOPE] == "hitl-approval-service"
+    assert scopes[BFF_HITL_DECIDE_SCOPE] == "hitl-approval-service"
     assert scopes[AI_ORDER_QUERY_SCOPE] == "manufacturing-core"
     assert scopes[AI_RCA_CONTEXT_SCOPE] == "manufacturing-core"
     assert scopes[AI_TWIN_SCOPE] == "digital-twin-service"

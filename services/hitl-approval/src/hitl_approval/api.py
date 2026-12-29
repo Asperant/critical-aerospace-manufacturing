@@ -44,7 +44,7 @@ from jsonschema import Draft202012Validator
 ISSUER = "http://keycloak:8080/realms/cap-platform"
 JWKS_URL = f"{ISSUER}/protocol/openid-connect/certs"
 AUDIENCE = "hitl-approval-service"
-CORE_SCHEDULE_FACTS_AUDIENCE = "approval-authority"
+CORE_SCHEDULE_FACTS_AUDIENCE = "hitl-approval-service"
 CORE_SCHEDULE_FACTS_CLIENT = "cap-core-schedule-activation-facts-reader"
 CORE_SCHEDULE_FACTS_SCOPE = "hitl:approval:read"
 ACTOR_ISSUER = "operations-bff"
@@ -145,6 +145,12 @@ def _require_actor(
     except (ServiceAuthError, ValueError) as error:
         code = str(error) or "ACTOR_ASSERTION_INVALID"
         raise HTTPException(401, detail=code) from error
+
+
+async def connection(request: Request) -> AsyncIterator[ApprovalConnection]:
+    """Yield one database connection per request from app state."""
+    async with approval_connection(request.app.state.database_url) as conn:
+        yield conn
 
 
 def create_app(
@@ -252,10 +258,7 @@ def create_app(
             app.state.ready = False
 
     app = FastAPI(title="HITL Approval Service", version="1.0.0", lifespan=lifespan)
-
-    async def connection() -> AsyncIterator[ApprovalConnection]:
-        async with approval_connection(database_url) as conn:
-            yield conn
+    app.state.database_url = database_url
 
     @app.get("/health/live")
     async def live() -> dict[str, str]:

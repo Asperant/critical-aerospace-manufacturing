@@ -152,10 +152,10 @@ locked CI toolchain (`ortools==9.15.6755`).
 
 ## Rolling-horizon and event-triggered rescheduling — WP-SCH-004 (FR-SCH-002, FR-SCH-003)
 
-`replanning.replan(observation, baseline, triggers, policy)` answers `NO_ACTION`, `LOCAL_REPAIR`,
-`FULL_RESCHEDULE` or `HEURISTIC_FALLBACK` and returns a candidate with the reasons, the released and running
-commitments and the change against the baseline. `run_rolling_horizon` repeats it; only a
-candidate the caller's activation owner adopts becomes the next baseline.
+`replanning.replan(observation, baseline, triggers, policy, seconds_per_tick=...)` answers `NO_ACTION`,
+`LOCAL_REPAIR`, `FULL_RESCHEDULE` or `HEURISTIC_FALLBACK` and returns a candidate with the reasons, the
+released and running commitments and the change against the baseline. `run_rolling_horizon` repeats it; only
+a candidate the caller's activation owner adopts becomes the next baseline.
 
 - **Progress is stated, never inferred.** `Observation.progress` has exactly one fact for each
   job's next operation: `NOT_STARTED`, `RUNNING` (machine and actual start) or `INTERRUPTED`.
@@ -181,6 +181,23 @@ candidate the caller's activation owner adopts becomes the next baseline.
 - **Stability shapes the choice.** Moving a commitment costs `shift_weight` per tick and
   `machine_change_weight` per machine, more inside the freeze window (soft, never a hard rule);
   both weights must be at least 1. Hard constraints are never traded.
+- **Stability is measured by the AnalysisPackage, not here (WP-SCH-007, FR-SCH-011).**
+  `ReplanResult.stability` is `cap_analysis_package.ScheduleStabilityV1` from
+  `compare_schedule_plans_v1` (versioned metric definitions; machine-only assignment changes, changed
+  machine membership, sequence-pair disruption, median start shift in seconds, changed-assignment
+  percentage over the union of operations). It is computed after the solve from the placements alone and
+  never enters the objective, the weights or the solver. The adapter (`schedule_plan`,
+  `schedule_stability`) maps `(job_id, operation_id)` to one JSON-encoded package operation id, ranks
+  each machine's placements by `(start, end, job, operation)` for the sequence, and labels each plan with
+  a local digest of world, revision, scale and placements (`sch-local-plan-…`; a comparison identity, not
+  a RecoveryPlan or release identity). A baseline with no placements, or a candidate with none, has no
+  package comparison and `stability` is `None`. The Scheduler's former local `Stability` record
+  (`compared_operations`, per-mille shares, summed tick shifts) no longer exists; no serialized contract used it.
+- **The tick length is the caller's.** The comparison is in seconds, so a call with a baseline needs an
+  explicit positive integer `seconds_per_tick` (validated before any solve); `run_rolling_horizon`
+  requires it. Nothing is inferred from `tick_unit` and there is no default. Without a baseline nothing is
+  compared and it may be omitted, as the measurement harness does. The scheduling HTTP API's
+  `tick_seconds` belongs to plan requests; no API path calls `replan` yet, so none supplies this value.
 - **Cadence** runs from the last solve. A policy must accept the safety triggers.
 - **Policy** is explicit, without defaults, and reported as `DEVELOPMENT_UNFROZEN`.
 
@@ -194,7 +211,10 @@ Not provided, and not claimed:
 - Durations, capacity, windows, holds, progress and the baseline plan are caller inputs; no
   published contract supplies them to the Scheduler. Priority has no weight in the objective (the problem has no priority).
 - No activation, execution eligibility, independent validation or RecoveryPlan output.
-- Component tests only: not AV-SCEN-02, BENCH-SCH-001, BENCH-RQ2-001 or DEP-079/080/081/086/088.
+- Component tests only: not AV-SCEN-02, BENCH-SCH-001, BENCH-RQ2-001 or DEP-079/080/081/086/088. The
+  stability tests (`tests/test_stability.py`) check the adapter on synthetic placements; the formal
+  BENCH-SCH-001 (8 families × 30 paired seeds) and BENCH-RQ2-001 (4 families × 20 paired seeds with
+  realized execution outcomes) runs have not been made.
 
 ## Measurement harness — WP-SCH-005 (NFR-CAP-006, NFR-CAP-007)
 
@@ -206,3 +226,29 @@ than the `SP-NORMAL` (100 eligible lots, 50 relevant tools) or `SP-STRESS` (250,
 the problem type also stops at 1,000 operations. The record is `RAW_UNACCEPTED`: the stress mix,
 measurement profile and hardware acceptance are open, it does not run the ScheduleValidator, and
 it is not BENCH-PERF-SCH evidence.
+
+## Operating the HTTP runtime: health and telemetry
+
+`python -m manufacturing_scheduler serve` runs the HTTP API. `CAP_SCHEDULER_DSN` is required;
+`CAP_SCHEDULER_HOST` defaults to `0.0.0.0` and `CAP_SCHEDULER_PORT` to `8085`.
+
+- `GET /healthz` is liveness only. It returns a fixed `status`, `service` and `contract` body and
+  checks no dependency.
+- `GET /health/ready` returns a `cap.health/v1` report. It exists only when `create_scheduler_app`
+  receives both `telemetry` and a `database_probe`, as `create_app_from_env` does.
+  - Two required checks: `ortools-solver` (the CP-SAT import) and `postgres-scheduler` (a read-only
+    query of `scheduler.candidate_recovery_plan` that returns no row). If either is unavailable the
+    status is `UNAVAILABLE` with HTTP 503, otherwise `READY` with 200. Write access and the Twin are
+    not checked.
+  - The `X-Correlation-Id` request header is used, or an ID is allocated when it is absent or
+    invalid; the response header and report carry it. Other routes do not propagate it.
+  - A failed store check logs `scheduler.readiness_failed` with `SCHEDULER_STORE_UNAVAILABLE` and no
+    exception text. Check the DSN, PostgreSQL, the migration
+    (`python -m manufacturing_scheduler migrate`) and the runtime role's read grant.
+- **Telemetry:** `create_app_from_env` writes `cap.log/v1` JSON to stdout, also exports over OTLP when
+  `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and shuts telemetry down when the app stops.
+  `CAP_ENVIRONMENT_CLASS` defaults to `LOCAL`; other classes require `CAP_ENVIRONMENT`, and
+  `EVALUATION` and `DEMO` also require `CAP_RELEASE_ID`. Invalid values stop startup.
+
+No live or deployed readiness is claimed: Compose does not run `scheduler-service`, and
+`infra/observability/health_targets.json` lists it with probe `none`.

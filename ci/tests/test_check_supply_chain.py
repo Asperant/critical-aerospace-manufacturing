@@ -185,7 +185,11 @@ def test_current_locks_pass_and_keep_committed_pins_as_preferences(
     demo = next(c for c in run.commands if "demo-runtime" in c[3])
     assert demo[demo.index("--python-version") + 1] == "3.13"
     assert "--no-python-downloads" in demo and "--generate-hashes" in demo
-    assert "cap-demo-runtime" in demo and "--only-binary" not in demo
+    assert (
+        "cap-demo-runtime" in demo
+        and "cap-analysis-package" in demo
+        and "--only-binary" not in demo
+    )
     mlflow = next(c for c in run.commands if "mlflow" in c[3])
     assert (
         mlflow[mlflow.index("--python-version") + 1] == "3.11"

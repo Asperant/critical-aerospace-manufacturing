@@ -18,6 +18,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_integration:
+        description: Run the complete real-service T1 integration tier
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -328,7 +334,7 @@ jobs:
       - name: Retention and quota policy (WP-OBJ-002, NFR-RES-006, NFR-OBS-009)
         run: |
           uv run --project ci --locked python tools/retention/retention.py check
-          uv run --project ci --locked python -m pytest tools/retention/tests -q -p pytest_quarantine
+          uv run --project ci --locked python -m pytest tools/retention/tests -m 'not integration' -q -p pytest_quarantine
       - name: Backup automation and integrity tests (WP-DR-001)
         run: PYTHONPATH="packages/artifacts/src:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/backup/tests -m 'not integration' -q -p pytest_quarantine
       - name: Recovery dependency graph and rebuild drill tests (WP-DR-003)
@@ -481,7 +487,9 @@ jobs:
   integration:
     name: t1-integration
     needs: [scope]
-    if: github.event_name != 'pull_request' && needs.scope.outputs.integration == 'true'
+    if: >-
+      (github.event_name != 'pull_request' && needs.scope.outputs.integration == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.run_integration)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -517,6 +525,10 @@ jobs:
         run: uv run --project ci --locked python -m pytest -c services/manufacturing-core/pyproject.toml services/manufacturing-core/tests/persistence -m integration -q -p pytest_quarantine
       - name: Approval audit PostgreSQL store tests (WP-HITL-005)
         run: CAP_WP_HITL005_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_hitl005" uv run --project ci --locked python -m pytest -c packages/approval-audit/pyproject.toml packages/approval-audit/tests/test_postgres_store_integration.py -m integration -q -p pytest_quarantine
+      - name: Audit records survive telemetry rotation over REAL PostgreSQL (WP-OBS-004)
+        run: |
+          uv run --project ci --locked python -c 'import os, psycopg; conn = psycopg.connect(os.environ["CI_PG_DSN"], autocommit=True); conn.execute("CREATE DATABASE cap_wp_obs004"); conn.close()'
+          CAP_WP_OBS004_TEST_DATABASE_URL="${CI_PG_DSN%/ci}/cap_wp_obs004" uv run --project ci --locked python -m pytest -c ci/pyproject.toml tools/retention/tests/test_audit_separation_integration.py -m integration -q -p pytest_quarantine
       - name: Core outbox to durable Twin projection (real PostgreSQL and JetStream)
         run: uv run --project ci --locked python -m pytest ci/integration/test_core_outbox_twin.py ci/integration/test_twin_dead_letter.py -m integration -q -p pytest_quarantine
       - name: Core-authorized dispatch through Simulator and Twin (WP-CORE-008)
@@ -588,11 +600,21 @@ jobs:
           retention-days: 30
       - name: Built images hold none of this run's live secrets (WP-SEC-005)
         run: |
+          mapfile -t mlflow_containers < <(
+            docker ps -q \
+              --filter label=com.docker.compose.project=cap-platform \
+              --filter label=com.docker.compose.service=mlflow
+          )
+          if [[ ${#mlflow_containers[@]} -ne 1 ]]; then
+            echo "expected exactly one running cap-platform mlflow container" >&2
+            exit 2
+          fi
+          mlflow_image="$(docker inspect --format '{{.Config.Image}}' "${mlflow_containers[0]}")"
           python3 ci/scripts/secret_scan.py \
             --known-values "${HOME}/.local/state/cap-platform/credentials.env" \
             --image cap-platform/demo-runtime:0.1.0 \
             --image cap-platform/command-center-web:0.1.0 \
-            --image cap-platform/mlflow:3.16.1-cap1
+            --image "${mlflow_image}"
       - name: Migration stage tests (REAL PostgreSQL, WP-CICD-003)
         run: PYTHONPATH="tools/release/src:tools/release/tests:${PYTHONPATH}" uv run --project ci --locked python -m pytest -c tools/release/pyproject.toml tools/release/tests/test_migrations_real.py -m integration -q -p pytest_quarantine
       - name: Artifact store tests (REAL SeaweedFS, WP-OBJ-001)
@@ -670,14 +692,19 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT_NAME: ${{ github.event_name }}
+          RUN_INTEGRATION: ${{ inputs.run_integration || false }}
         run: |
           python3 - <<'PY'
           import json, os, sys
           needs = json.loads(os.environ["NEEDS"])
           event_name = os.environ["EVENT_NAME"]
           integration_scope = needs["scope"]["outputs"].get("integration") == "true"
+          dispatch_integration = (
+              event_name == "workflow_dispatch"
+              and os.environ.get("RUN_INTEGRATION", "false").lower() == "true"
+          )
           expected = {"scope", "static", "unit", "contract"}
-          if event_name != "pull_request" and integration_scope:
+          if (event_name != "pull_request" and integration_scope) or dispatch_integration:
               expected.add("integration")
           missing = sorted(expected - needs.keys())
           failed = {

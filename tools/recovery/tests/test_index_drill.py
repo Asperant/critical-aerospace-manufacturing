@@ -176,9 +176,7 @@ def run(registry: FakeRegistry, target: QdrantClient, **changes: Any) -> dict[st
 
 def _profile(registry: FakeRegistry) -> Any:
     snapshot = index_drill.load_snapshot(registry, registry.corpus.corpus_version_id)
-    return index_drill.derive_profile(
-        snapshot, FixtureEncoder(), top_k=5, candidate_k=20
-    )[1]
+    return index_drill.derive_profile(snapshot, FixtureEncoder())[1]
 
 
 def test_rebuilds_exact_canonical_chunks_from_the_registry(
@@ -311,3 +309,35 @@ def test_cli_requires_the_registry_dsn(monkeypatch: pytest.MonkeyPatch) -> None:
             ]
         )
     assert exc.value.code == 2
+
+
+def test_runtime_retrieval_settings_change_the_profile_not_the_index(
+    registry: FakeRegistry, target: QdrantClient
+) -> None:
+    options = index_drill.runtime_profile_options(
+        {"CAP_RAG_RETRIEVAL_MODE": "DENSE", "CAP_RAG_TOP_K": "3"}
+    )
+    snapshot = index_drill.load_snapshot(registry, registry.corpus.corpus_version_id)
+    dense = index_drill.derive_profile(snapshot, FixtureEncoder(), options)[1]
+    hybrid = _profile(registry)
+    assert dense.profile_id != hybrid.profile_id
+    assert dense.collection_name == hybrid.collection_name
+    mismatch = run(registry, target, expected_profile_id=dense.profile_id)
+    assert mismatch["validation_result"] == "FAIL"
+    record = run(
+        registry,
+        QdrantClient(":memory:"),
+        expected_profile_id=dense.profile_id,
+        profile_options=options,
+    )
+    assert record["validation_result"] == "PASS", record["checks"]
+    assert record["scope"]["retrieval_mode"] == "DENSE"
+
+
+def test_runtime_defaults_match_the_drill_default(registry: FakeRegistry) -> None:
+    snapshot = index_drill.load_snapshot(registry, registry.corpus.corpus_version_id)
+    defaults = index_drill.runtime_profile_options({})
+    assert (
+        index_drill.derive_profile(snapshot, FixtureEncoder(), defaults)[1].profile_id
+        == _profile(registry).profile_id
+    )

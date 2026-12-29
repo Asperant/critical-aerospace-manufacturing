@@ -92,6 +92,22 @@ def test_telemetry_keeps_at_least_seven_days() -> None:
         ),
         (lambda p: p["headroom"].update(min_free_ratio=0.1), "at least 0.20"),
         (lambda p: retention.classes(p)["broker"].update(limit={}), "has no limit"),
+        (
+            lambda p: retention.classes(p)["audit-records"].update(
+                kind="EXPIRE", limit={"days": 30}
+            ),
+            "audit records must be RETAINED",
+        ),
+        (
+            lambda p: retention.classes(p)["audit-records"]["store"].update(
+                service="openobserve"
+            ),
+            "audit records must be RETAINED",
+        ),
+        (
+            lambda p: p["classes"].remove(retention.classes(p)["audit-records"]),
+            "audit records must be RETAINED",
+        ),
     ],
 )
 def test_broken_policy_is_refused(mutate: Any, problem: str) -> None:

@@ -1904,4 +1904,5 @@ websockets==17.4 \
 # operations-bff
 # cap-service-auth
 # cap-scheduler-store
+# cap-analysis-package
 # cap-demo-runtime

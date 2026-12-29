@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any, TypeVar, cast
@@ -21,7 +22,14 @@ from cap_demo_runtime.core_history_scenario import (
     component_history_scenario_from_core_snapshot,
     m2_tardiness_cohort_scenario_from_core_snapshot,
 )
-from cap_demo_runtime.history_seed import IndependentHistoryCohortSpec
+from cap_demo_runtime.history_seed import (
+    DEFAULT_M2_TARDINESS_COHORTS,
+    TARDINESS_COHORT_SEED_ENV,
+    IndependentHistoryCohortSpec,
+    M2TardinessCohortSpec,
+    ensure_m2_tardiness_cohort_seed_if_enabled,
+    m2_tardiness_cohort_entities,
+)
 from manufacturing_core.domain import (
     Entity,
     Equipment,
@@ -323,6 +331,24 @@ def _cohort_source(*, lots: int = 3) -> _Source:
     )
 
 
+def _m2_cohort_source(
+    specs: tuple[M2TardinessCohortSpec, ...], *, lots: int = 3
+) -> _Source:
+    entities = list(m2_tardiness_cohort_entities(specs))
+    if lots < 3:
+        allowed_lots = {lot_id for spec in specs for lot_id in spec.lot_ids[:lots]}
+
+        def is_allowed(item: Entity) -> bool:
+            if isinstance(item, Lot):
+                return item.id in allowed_lots
+            if isinstance(item, SerializedComponent):
+                return item.lot_id in allowed_lots
+            return True
+
+        entities = [item for item in entities if is_allowed(item)]
+    return _Source(_Repo(entities))
+
+
 def _cohort_scenario_ids(profile: str | None) -> set[str]:
     options: dict[str, Any] = {} if profile is None else {"profile": profile}
     report = m2_cohort_export.export_independent_m2_cohort_bundles(
@@ -350,10 +376,9 @@ def test_cli_rejects_one_lot_orders_without_writing_output(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    source = _cohort_source(lots=1)
-    monkeypatch.setattr(
-        m2_cohort_export, "DEFAULT_INDEPENDENT_HISTORY_COHORTS", _cohort_specs()
-    )
+    specs = DEFAULT_M2_TARDINESS_COHORTS[:5]
+    source = _m2_cohort_source(specs, lots=1)
+    monkeypatch.setattr(m2_cohort_export, "DEFAULT_M2_TARDINESS_COHORTS", specs)
     monkeypatch.setattr(
         m2_cohort_export, "CoreIdentitySnapshotHttpSource", lambda **_: source
     )
@@ -379,5 +404,72 @@ def test_cli_rejects_one_lot_orders_without_writing_output(
         m2_cohort_export.main()
 
     assert exit_info.value.code == 2
-    assert "Core order C1-ORDER has 1" in capsys.readouterr().err
+    assert f"Core order {specs[0].order_id} has 1" in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_cli_exports_dedicated_m2_cohorts_for_the_tardiness_profile(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    specs = DEFAULT_M2_TARDINESS_COHORTS[:5]
+    source = _m2_cohort_source(specs)
+    monkeypatch.setattr(m2_cohort_export, "DEFAULT_M2_TARDINESS_COHORTS", specs)
+    monkeypatch.setattr(
+        m2_cohort_export, "CoreIdentitySnapshotHttpSource", lambda **_: source
+    )
+    monkeypatch.setattr(
+        m2_cohort_export, "simulator_identity_core_credentials", lambda: None
+    )
+    output = tmp_path / "out"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "m2_cohort_export",
+            "--profile",
+            "m2-tardiness-cohort",
+            "--cohort-count",
+            "5",
+            "--output-root",
+            str(output),
+        ],
+    )
+
+    assert m2_cohort_export.main() == 0
+
+    stdout = json.loads(capsys.readouterr().out)
+    manifest = json.loads((output / "cohort-manifest.json").read_text())
+    assert stdout["cohort_count"] == 5
+    assert {item["order_id"] for item in manifest["cohorts"]} == {
+        spec.order_id for spec in specs
+    }
+
+
+def test_m2_tardiness_cohort_seed_enables_disjoint_export(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _InsertRepo(_Repo):
+        def insert(self, entity: Entity) -> None:
+            self.entities[(type(entity), entity.id)] = entity
+
+    repo = _InsertRepo([])
+    monkeypatch.delenv(TARDINESS_COHORT_SEED_ENV, raising=False)
+    assert not ensure_m2_tardiness_cohort_seed_if_enabled(repo)
+    assert not ensure_m2_tardiness_cohort_seed_if_enabled(repo, "0")
+    assert not repo.entities
+    assert ensure_m2_tardiness_cohort_seed_if_enabled(repo, "1")
+    assert ensure_m2_tardiness_cohort_seed_if_enabled(repo, "1")
+
+    report = m2_cohort_export.export_independent_m2_cohort_bundles(
+        ONE_SEED,
+        world_id="TEST-WORLD",
+        branch_id="PRIMARY",
+        source=_Source(repo),
+        cohorts=DEFAULT_M2_TARDINESS_COHORTS,
+        profile=m2_cohort_export.TARDINESS_COHORT_PROFILE,
+    )
+    assert report.cohort_count == 10
+    assert report.lineage_group_count == 10
+    assert not report.lineage_overlap_detected

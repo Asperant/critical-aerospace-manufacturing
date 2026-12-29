@@ -9,7 +9,8 @@
       "CAP_S3_ADMIN_SECRET",
       "CAP_S3_WRITER_SECRET",
       "CAP_S3_READER_SECRET",
-      "CAP_S3_MLFLOW_SECRET"
+      "CAP_S3_MLFLOW_SECRET",
+      "CAP_S3_ORACLE_SECRET"
     ],
     "keycloak": [
       "CAP_KEYCLOAK_ADMIN_PASSWORD",
@@ -23,7 +24,8 @@
       "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
       "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
       "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
-      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+      "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -33,7 +35,8 @@
       "CAP_NATS_RELAY_PASSWORD",
       "CAP_NATS_TWIN_PASSWORD",
       "CAP_NATS_BFF_PASSWORD",
-      "CAP_NATS_MONITOR_PASSWORD"
+      "CAP_NATS_MONITOR_PASSWORD",
+      "CAP_NATS_EVALUATOR_PASSWORD"
     ]
   },
   "super_credentials": [
@@ -41,6 +44,15 @@
     "CAP_S3_ADMIN_SECRET",
     "CAP_KEYCLOAK_ADMIN_PASSWORD"
   ],
+  "evaluator_plane": {
+    "note": "WP-SEC-007 / FR-SEC-010: the Oracle store's own identities (PostgreSQL role cap_oracle on database oracle, S3 identity cap-oracle-evaluator on bucket cap-oracle-eval, NATS user cap-evaluator on cap.oracle.>). Only the data planes validating them and the one-shot provisioning job hold them; host evaluation tooling reads them from host_file, which no Compose service is given.",
+    "secrets": [
+      "CAP_ORACLE_DB_PASSWORD",
+      "CAP_S3_ORACLE_SECRET",
+      "CAP_NATS_EVALUATOR_PASSWORD"
+    ],
+    "host_file": "evaluator.env"
+  },
   "services": {
     "postgres": {
       "secrets": [
@@ -61,10 +73,15 @@
         "CAP_AUTOMATION_RUNTIME_PASSWORD",
         "CAP_AUTOMATION_HISTORY_READER_PASSWORD",
         "CAP_RAG_MIGRATION_PASSWORD",
-        "CAP_RAG_RUNTIME_PASSWORD"
+        "CAP_RAG_RUNTIME_PASSWORD",
+        "CAP_AI_MIGRATION_PASSWORD",
+        "CAP_AI_RUNTIME_PASSWORD",
+        "CAP_HITL_MIGRATION_PASSWORD",
+        "CAP_HITL_RUNTIME_PASSWORD",
+        "CAP_ORACLE_DB_PASSWORD"
       ],
       "identities": [
-        "postgres cap (one-shot: creates cap_temporal, cap_mlflow and their databases, plus cap_migrator, cap_vision_runtime, cap_vision_reader, cap_automation_runtime, cap_automation_history_reader, cap_rag_migrator and cap_rag_runtime roles)"
+        "postgres cap (one-shot: creates cap_temporal, cap_mlflow, the evaluator plane's cap_oracle and their databases, plus cap_migrator, cap_vision_runtime, cap_vision_reader, cap_automation_runtime, cap_automation_history_reader, cap_rag_migrator, cap_rag_runtime, cap_ai_migrator and cap_ai_runtime roles)"
       ]
     },
     "nats": {
@@ -72,10 +89,11 @@
         "CAP_NATS_RELAY_PASSWORD",
         "CAP_NATS_TWIN_PASSWORD",
         "CAP_NATS_BFF_PASSWORD",
-        "CAP_NATS_MONITOR_PASSWORD"
+        "CAP_NATS_MONITOR_PASSWORD",
+        "CAP_NATS_EVALUATOR_PASSWORD"
       ],
       "identities": [
-        "broker validating cap-relay, cap-twin, cap-bff and the host's read-only cap-monitor, each limited to its subjects and JetStream API calls"
+        "broker validating cap-relay, cap-twin, cap-bff and the host's read-only cap-monitor, each limited to its subjects and JetStream API calls; and the evaluator plane's cap-evaluator, limited to cap.oracle.>"
       ]
     },
     "valkey": {
@@ -87,10 +105,11 @@
         "CAP_S3_ADMIN_SECRET",
         "CAP_S3_WRITER_SECRET",
         "CAP_S3_READER_SECRET",
-        "CAP_S3_MLFLOW_SECRET"
+        "CAP_S3_MLFLOW_SECRET",
+        "CAP_S3_ORACLE_SECRET"
       ],
       "identities": [
-        "S3 gateway validating cap-artifacts-admin, cap-artifacts-writer, cap-artifacts-reader, cap-mlflow"
+        "S3 gateway validating cap-artifacts-admin, cap-artifacts-writer, cap-artifacts-reader, cap-mlflow and the evaluator plane's cap-oracle-evaluator (only bucket cap-oracle-eval)"
       ]
     },
     "keycloak": {
@@ -107,7 +126,8 @@
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
         "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -243,26 +263,52 @@
     },
     "ai-intelligence": {
       "secrets": [
-        "CAP_CORE_RUNTIME_PASSWORD",
+        "CAP_AI_RUNTIME_PASSWORD",
         "CAP_QDRANT_READ_API_KEY",
         "CAP_KEYCLOAK_AI_CORE_READER_CLIENT_SECRET",
         "CAP_KEYCLOAK_AI_CLIENT_SECRET"
       ],
       "identities": [
-        "postgres cap_core_runtime (AI AgentRun and RCA composition store)",
+        "postgres cap_ai_runtime (SELECT/INSERT/UPDATE only on ai_intelligence.agent_runs)",
         "qdrant qdrant-reader (read-only RAG retrieval key)",
         "keycloak cap-ai-core-reader (read-only Core order-query and RCA operational-context reader)",
         "keycloak cap-ai-intelligence (read-only Twin scheduling snapshot and Simulator world-context reader)"
       ]
     },
+    "ai-agent-run-migrate": {
+      "secrets": [
+        "CAP_AI_MIGRATION_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_ai_migrator (one-shot owner of the isolated ai_intelligence schema and AgentRun migration)"
+      ]
+    },
+    "hitl-migrate": {
+      "secrets": [
+        "CAP_HITL_MIGRATION_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_hitl_migrator (one-shot owner of the isolated audit schema and HITL approval migration)"
+      ]
+    },
+    "hitl-approval": {
+      "secrets": [
+        "CAP_HITL_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_hitl_runtime (SELECT, INSERT on audit.* approval tables only)"
+      ]
+    },
     "demo-core": {
       "secrets": [
         "CAP_CORE_RUNTIME_PASSWORD",
-        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET"
       ],
       "identities": [
         "postgres cap_core_runtime",
-        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator and persisted HITL fact queries under CHG-121)"
+        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator and persisted HITL fact queries under CHG-121)",
+        "keycloak cap-core-approval (verify and consume exact HITL approvals for protected Core commands)"
       ]
     },
     "demo-relay": {

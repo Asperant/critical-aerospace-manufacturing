@@ -1,0 +1,29 @@
+{
+  "benchmark_id": "BENCH-RAG-001",
+  "partition": "DEVELOPMENT",
+  "scope": "DEV-only WEIGHTED_RRF weight and candidate_k sweep (CALIBRATION untouched; FINAL_TEST sealed)",
+  "corpus_version_id": "cv_949e6a1b00017157be23d2123e26efac424d56bb1770c32b47c1ae679a2246c3",
+  "collection_name": "rag-9ffc81ddb6a8892d45868a48",
+  "query_set": "evidence/WP-RAG-007/dev-retrieval-query-set.v1.json",
+  "query_count": 20,
+  "selected_configuration": {
+    "mode": "HYBRID",
+    "fusion": "WEIGHTED_RRF",
+    "dense_weight": 0.95,
+    "sparse_weight": 0.05,
+    "rrf_k": 60,
+    "candidate_k": 20,
+    "top_k": 5,
+    "rationale": "Beats RAG-B2 (DENSE_k20) on Recall@5 (0.8292 vs 0.8167), nDCG@5 (0.7832 vs 0.7815), and EN Recall@5 (0.8583 vs 0.8333) while matching MRR@5 (0.8725), TR Recall@5 (0.8000), and p95 latency (184.5 ms <= 2000 ms NFR-PERF-006)."
+  },
+  "results": [
+    {"label": "DENSE_k20", "mode": "DENSE", "candidate_k": 20, "fusion": "RRF", "dense_weight": null, "sparse_weight": null, "recall_at_5": 0.8167, "mrr_at_5": 0.8725, "ndcg_at_5": 0.7815, "en_recall_at_5": 0.8333, "tr_recall_at_5": 0.8000, "p95_ms": 184.5},
+    {"label": "W_0.80_0.20_k20", "mode": "HYBRID", "candidate_k": 20, "fusion": "WEIGHTED_RRF", "dense_weight": 0.80, "sparse_weight": 0.20, "recall_at_5": 0.8042, "mrr_at_5": 0.8642, "ndcg_at_5": 0.7607, "en_recall_at_5": 0.8333, "tr_recall_at_5": 0.7750, "p95_ms": 335.2},
+    {"label": "W_0.85_0.15_k20", "mode": "HYBRID", "candidate_k": 20, "fusion": "WEIGHTED_RRF", "dense_weight": 0.85, "sparse_weight": 0.15, "recall_at_5": 0.8167, "mrr_at_5": 0.8642, "ndcg_at_5": 0.7683, "en_recall_at_5": 0.8333, "tr_recall_at_5": 0.8000, "p95_ms": 470.9},
+    {"label": "W_0.85_0.15_k40", "mode": "HYBRID", "candidate_k": 40, "fusion": "WEIGHTED_RRF", "dense_weight": 0.85, "sparse_weight": 0.15, "recall_at_5": 0.8042, "mrr_at_5": 0.8642, "ndcg_at_5": 0.7640, "en_recall_at_5": 0.8083, "tr_recall_at_5": 0.8000, "p95_ms": 189.8},
+    {"label": "W_0.90_0.10_k20", "mode": "HYBRID", "candidate_k": 20, "fusion": "WEIGHTED_RRF", "dense_weight": 0.90, "sparse_weight": 0.10, "recall_at_5": 0.8167, "mrr_at_5": 0.8642, "ndcg_at_5": 0.7683, "en_recall_at_5": 0.8333, "tr_recall_at_5": 0.8000, "p95_ms": 195.0},
+    {"label": "W_0.90_0.10_k40", "mode": "HYBRID", "candidate_k": 40, "fusion": "WEIGHTED_RRF", "dense_weight": 0.90, "sparse_weight": 0.10, "recall_at_5": 0.8042, "mrr_at_5": 0.8642, "ndcg_at_5": 0.7640, "en_recall_at_5": 0.8083, "tr_recall_at_5": 0.8000, "p95_ms": 186.8},
+    {"label": "W_0.95_0.05_k20", "mode": "HYBRID", "candidate_k": 20, "fusion": "WEIGHTED_RRF", "dense_weight": 0.95, "sparse_weight": 0.05, "recall_at_5": 0.8292, "mrr_at_5": 0.8725, "ndcg_at_5": 0.7832, "en_recall_at_5": 0.8583, "tr_recall_at_5": 0.8000, "p95_ms": 184.5},
+    {"label": "W_0.95_0.05_k40", "mode": "HYBRID", "candidate_k": 40, "fusion": "WEIGHTED_RRF", "dense_weight": 0.95, "sparse_weight": 0.05, "recall_at_5": 0.8167, "mrr_at_5": 0.8725, "ndcg_at_5": 0.7789, "en_recall_at_5": 0.8333, "tr_recall_at_5": 0.8000, "p95_ms": 194.2}
+  ]
+}

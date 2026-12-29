@@ -8,6 +8,7 @@ COPY packages/artifacts /app/packages/artifacts
 COPY packages/observability /app/packages/observability
 COPY packages/service-auth /app/packages/service-auth
 COPY packages/scheduler-store /app/packages/scheduler-store
+COPY packages/analysis-package /app/packages/analysis-package
 COPY packages/approval-audit /app/packages/approval-audit
 COPY packages/approval-binding /app/packages/approval-binding
 COPY packages/authority-policy /app/packages/authority-policy
@@ -18,6 +19,7 @@ COPY services/vision-service /app/services/vision-service
 COPY services/operational-twin /app/services/operational-twin
 COPY services/operations-bff /app/services/operations-bff
 COPY services/automation /app/services/automation
+COPY services/hitl-approval /app/services/hitl-approval
 COPY tools/demo-runtime /app/tools/demo-runtime
 
 # WP-CICD-004 (NFR-REP-006): third-party dependencies come only from the hashed
@@ -32,6 +34,7 @@ RUN pip install --no-cache-dir --require-hashes -r /app/requirements.lock \
     /app/packages/observability \
     /app/packages/service-auth \
     /app/packages/scheduler-store \
+    /app/packages/analysis-package \
     /app/packages/approval-audit \
     /app/packages/approval-binding \
     /app/packages/authority-policy \
@@ -42,6 +45,7 @@ RUN pip install --no-cache-dir --require-hashes -r /app/requirements.lock \
     /app/services/operational-twin \
     /app/services/operations-bff \
     /app/services/automation \
+    /app/services/hitl-approval \
     /app/tools/demo-runtime \
     && pip check
 
