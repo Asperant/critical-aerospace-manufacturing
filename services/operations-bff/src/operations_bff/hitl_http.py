@@ -90,7 +90,7 @@ class HitlApprovalHTTPClient:
                 **self._scope,
                 "status_filter": upstream_filter,
                 "limit": query.limit,
-                "cursor": query.cursor,
+                **({"cursor": query.cursor} if query.cursor else {}),
             },
         )
         self._validate_page(body, query)
