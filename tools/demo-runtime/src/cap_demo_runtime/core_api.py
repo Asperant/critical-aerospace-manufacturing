@@ -154,6 +154,13 @@ from pydantic import (
 )
 
 from .config import Settings
+from .hitl_enforcement import (
+    HitlApprovalVerifierProtocol,
+    HitlRejectedError,
+    HitlUnavailableError,
+    HttpHitlApprovalVerifier,
+    execute_hitl_enforced_command,
+)
 from .service_auth import (
     AI_CORE_ORDER_QUERY_CLIENT_ID,
     AUTOMATION_POLICY_READER_CLIENT_ID,
@@ -170,7 +177,9 @@ from .service_auth import (
     SIMULATOR_HISTORY_LIFECYCLE_READ_SCOPE,
     SIMULATOR_HISTORY_LIFECYCLE_READER_CLIENT_ID,
     SIMULATOR_IDENTITY_READ_SCOPE,
+    ServiceAuthConfigError,
     authenticate_service,
+    core_approval_credentials,
     core_service_verifier,
 )
 
@@ -240,9 +249,30 @@ def create_app(
         [psycopg.Connection[DictRow]], ScheduleActivationFactsPort
     ]
     | None = None,
+    hitl_verifier: HitlApprovalVerifierProtocol | None = None,
+    require_hitl_approval: bool | None = None,
 ) -> FastAPI:
     settings = Settings.from_env()
     service_verifier = core_service_verifier()
+    hitl_url = os.environ.get("CAP_CORE_HITL_URL", "").strip()
+    hitl_enforced = (
+        bool(hitl_url) or hitl_verifier is not None or require_hitl_approval is True
+    )
+    active_hitl_verifier: HitlApprovalVerifierProtocol | None = hitl_verifier
+    hitl_config_error = False
+    if hitl_enforced and active_hitl_verifier is None:
+        if not hitl_url:
+            hitl_config_error = True
+        else:
+            try:
+                verify_creds, consume_creds = core_approval_credentials()
+                active_hitl_verifier = HttpHitlApprovalVerifier(
+                    base_url=hitl_url,
+                    verify_credentials=verify_creds,
+                    consume_credentials=consume_creds,
+                )
+            except ServiceAuthConfigError:
+                hitl_config_error = True
     permissions = tuple(
         value.strip()
         for value in os.environ.get(
@@ -971,9 +1001,20 @@ def create_app(
 
     @app.post("/v1/commands")
     def command(body: dict[str, object], request: Request) -> dict[str, object]:
+        approval_request_id: Any = None
+        approval_binding: Any = None
+        command_body: Any = body
+        if "command" in body or "approval_request_id" in body or "binding" in body:
+            if set(body.keys()) != {"command", "approval_request_id", "binding"}:
+                raise HTTPException(
+                    status_code=400, detail="approval command envelope rejected"
+                )
+            command_body = body["command"]
+            approval_request_id = body["approval_request_id"]
+            approval_binding = body["binding"]
         try:
             parsed = TypeAdapter(OperationalCommandV1).validate_python(  # pyright: ignore[reportArgumentType]
-                body
+                command_body
             )
         except ValidationError as exc:
             raise HTTPException(
@@ -1010,23 +1051,46 @@ def create_app(
                     status_code=status, detail="Core authorization denied"
                 ) from exc
             command_permissions = (CORE_COMMAND_PERMISSIONS["DispatchLot"],)
+        if hitl_enforced:
+            if hitl_config_error or active_hitl_verifier is None:
+                raise HTTPException(
+                    status_code=503, detail="HITL approval verifier unavailable"
+                )
+            if approval_request_id is None or approval_binding is None:
+                raise HTTPException(status_code=403, detail="HITL approval required")
         try:
             with _connect(settings) as connection:
-                service = CoreTransitionService(connection)
-                if isinstance(parsed, PlaceLotOnHold):
-                    outcome = service.place_lot_on_hold(
-                        permissions,
-                        parsed,
+                if hitl_enforced:
+                    assert active_hitl_verifier is not None
+                    outcome = execute_hitl_enforced_command(
+                        connection,
+                        permissions=command_permissions,
+                        command=parsed,
+                        approval_request_id=approval_request_id,
+                        binding=approval_binding,
+                        verifier=active_hitl_verifier,
                         expected_world_id=settings.world_id,
                     )
                 else:
-                    outcome = service.dispatch_lot(
-                        command_permissions,
-                        parsed,
-                        resource_available=True,
-                        expected_world_id=settings.world_id,
-                    )
+                    service = CoreTransitionService(connection)
+                    if isinstance(parsed, PlaceLotOnHold):
+                        outcome = service.place_lot_on_hold(
+                            permissions,
+                            parsed,
+                            expected_world_id=settings.world_id,
+                        )
+                    else:
+                        outcome = service.dispatch_lot(
+                            command_permissions,
+                            parsed,
+                            resource_available=True,
+                            expected_world_id=settings.world_id,
+                        )
                 event_id = _event_id(connection, str(parsed.command_id))
+        except HitlRejectedError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        except HitlUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         except PermissionError as exc:
             raise HTTPException(
                 status_code=403, detail="Core authorization denied"

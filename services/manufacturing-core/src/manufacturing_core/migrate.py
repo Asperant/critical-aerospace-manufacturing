@@ -16,7 +16,7 @@ from sqlalchemy.engine import URL
 
 from manufacturing_core.database import connect, require_restricted_role
 
-VERSION = "0014_quality_excursion_grants"
+VERSION = "0015_approval_execution_intent"
 REWORK_TABLES = (
     "rework_history",
     "rework_directive",
@@ -128,6 +128,10 @@ def migrate(dsn: str, runtime_role: str) -> bool:
             (
                 "0014_quality_excursion_grants",
                 "migrations/0014_quality_excursion_grants.sql",
+            ),
+            (
+                "0015_approval_execution_intent",
+                "migrations/0015_approval_execution_intent.sql",
             ),
         )
     )
