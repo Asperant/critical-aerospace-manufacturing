@@ -424,6 +424,7 @@ def execute_hitl_enforced_command(
         verification = verifier.verify(
             approval_request_id=approval_request_id, binding=binding
         )
+        verification_checked_at = now or datetime.now(UTC)
         expected_record_ids = _validate_verification_response(
             verification,
             approval_request_id=approval_request_id,
@@ -431,7 +432,7 @@ def execute_hitl_enforced_command(
             binding=binding,
             expires_at=expires_at,
             consumer_id=consumer_id,
-            now=instant,
+            now=verification_checked_at,
         )
         with connection.transaction():
             _record_consuming_intent(
@@ -443,6 +444,7 @@ def execute_hitl_enforced_command(
             )
 
     receipt = verifier.consume(approval_request_id=approval_request_id, binding=binding)
+    receipt_checked_at = now or datetime.now(UTC)
     _validate_consumption_receipt(
         receipt,
         approval_request_id=approval_request_id,
@@ -451,7 +453,7 @@ def execute_hitl_enforced_command(
         expires_at=expires_at,
         consumer_id=consumer_id,
         expected_record_ids=expected_record_ids,
-        now=instant,
+        now=receipt_checked_at,
     )
 
     service = CoreTransitionService(connection)
