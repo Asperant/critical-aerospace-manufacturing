@@ -1,0 +1,22 @@
+Command: projectctl validate
+Execution tree: main merge SHA b07c4ede1bcd9c59763f01d79053e8ed8c0cc337
+Exit status: 0
+source: docs/04_Work_Breakdown_Structure.md
+parser: offline-project-v1
+wp_count: 180
+capability_count: 29
+validation: PASS
+dependency_node_count: 100
+dependency_edge_count: 217
+hard_cycle_count: 0
+requirement_count: 306
+fr_count: 186
+nfr_count: 120
+
+Warning categories retained by the validator:
+- NEED_BY_AMBIGUOUS: 29
+- NFR_METADATA_MISSING: 120
+- PRECISION_MISSING: 156
+- REQUIREMENT_FIELDS_MISSING: 306
+
+Full original CLI output is preserved outside the repository at /srv/ailab/workspaces/batuhan/tasks/WP-SCH-007/PROJECTCTL-VALIDATE-2026-12-29.raw.txt.

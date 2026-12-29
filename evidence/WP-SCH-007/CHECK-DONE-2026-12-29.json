@@ -1,0 +1,65 @@
+{
+  "bundle_id": null,
+  "bundle_status": null,
+  "ci_runs": [
+    52448971179,
+    52448971088,
+    52448971192
+  ],
+  "criteria_refs": [
+    "DOD-WP-01",
+    "DOD-WP-02",
+    "DOD-WP-03",
+    "DOD-WP-04",
+    "DOD-WP-06",
+    "DOD-WP-07",
+    "DOD-WP-12"
+  ],
+  "criteria_scope": "canonical WP references and that WP's owned acceptance",
+  "dod_refs": [
+    "DOD-WP-01",
+    "DOD-WP-02",
+    "DOD-WP-03",
+    "DOD-WP-04",
+    "DOD-WP-06",
+    "DOD-WP-07",
+    "DOD-WP-12"
+  ],
+  "evidence": {
+    "path": "/srv/ailab/workspaces/batuhan/worktrees/WP-SCH-007-post-merge-evidence-20261229/evidence/WP-SCH-007/POST-MERGE-2026-12-29.json",
+    "sha256": "c7f32075dc5e85dee8f8489981c860848984107c6a0fdbdf5d6d12041488df5e"
+  },
+  "execution_status": "EVIDENCE_ASSESSED",
+  "gate": "done",
+  "governance_source": {
+    "path": "docs/08_Definition_of_Ready_and_Done.md",
+    "sha256": "70d058c9a16dd69d4f8b1055e59454f89b19d30c0a6c8af44af71558af310e92"
+  },
+  "main_sha": "b07c4ede1bcd9c59763f01d79053e8ed8c0cc337",
+  "missing_evidence": [],
+  "reason": "WP-scoped post-merge CI, selected DoD and trace evidence verified",
+  "result": "PASS",
+  "run_id": null,
+  "run_path": "None",
+  "schema_version": "projectctl-gate-v1",
+  "source_manifest": {
+    "09_change/development_review_policy.json": "f5f09ec64e9a63ae12a093e86286fb05a5bc8d1912906e7f95604b38c71c01bf",
+    "docs/01_Master_Project_Specification.md": "8d88468aed5a11e4d69ec61bb891fa66f7faffbe69974fd415961e1e288983d8",
+    "docs/03_Requirements_Traceability_Matrix.md": "328de29565c36f9899edd54e3e45c195f6a44ed8156db6248cedba0b25eab23b",
+    "docs/04_Work_Breakdown_Structure.md": "17355f3cc00a43c5f756a778dd5d94df355d47159a9d7a6766bd2be0f6e99ca4",
+    "docs/05_Dependency_Graph.md": "f92dd5c93e3499832d9b61a055cb27b679bda029b64aee57dbd56b7bb5e7f06e",
+    "docs/06A_Asrin_Engineering_Roadmap.md": "4c7b6ad0607365733a9063e61f4ea4c03e8ed74c1bb677d8b6e92225642e2d98",
+    "docs/06B_Selman_Engineering_Roadmap.md": "8901d9a491a686f5d9ee48cb4cb2a7a3bbf75e0b9d9e7099021bbd8741a2e160",
+    "docs/06C_Batu_Engineering_Roadmap.md": "01087ae2aefc45ddb435ade63a275c0dba10c618a3f01ee9ae31a74a81000a17",
+    "docs/06D_Yavuz_Engineering_Roadmap.md": "cb31a4e46a96a4c65c52dcbdc0400ec2ed45b852e321a0eaab0efbcad4432c8a",
+    "docs/07_Milestone_and_Release_Plan.md": "f381b5fabeb78892e080375d3f6ced461d1fa1ba2b17f1e685150a2efedde692",
+    "docs/08_Definition_of_Ready_and_Done.md": "70d058c9a16dd69d4f8b1055e59454f89b19d30c0a6c8af44af71558af310e92",
+    "docs/09_Change_Control_Process.md": "483ef05c2cffc5c3c15214705b07a873ad5414496b32303a1ad51239003d4616",
+    "project_control/execution_preferences.yaml": "703d30cb96499de1936c8ad748aedb0590e93f244ba3ba197cd0fc7cfc58a3a7"
+  },
+  "trace_requirements": [
+    "FR-SCH-011"
+  ],
+  "transition_authorized": false,
+  "wp_id": "WP-SCH-007"
+}
