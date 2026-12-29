@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,6 +22,15 @@ from manufacturing_core.schedule_activation import (
     ActiveScheduleFact,
     CurrentScheduleSource,
 )
+
+_ORIG_HTTPX_CLIENT = httpx.Client
+RouteSpec = tuple[int, dict[str, Any]] | Exception
+
+
+class _Tok:
+    def token(self) -> str:
+        return "tok"
+
 
 NOW = datetime.now(UTC)
 DIGEST = "sha256:" + ("a" * 64)
@@ -87,7 +97,7 @@ class _Writer:
 def _make_client(
     monkeypatch: pytest.MonkeyPatch,
     *,
-    routes: dict[str, tuple[int, dict[str, Any]] | Exception],
+    routes: Mapping[str, RouteSpec],
     source: CurrentScheduleSource | None = None,
 ) -> tuple[TestClient, list[ActiveScheduleFact]]:
     monkeypatch.setenv(
@@ -121,14 +131,14 @@ def _make_client(
                 return httpx.Response(code, json=payload)
         return httpx.Response(404, json={"detail": "not found"})
 
-    class _MockClient(httpx.Client):
+    class _MockClient(_ORIG_HTTPX_CLIENT):
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             kwargs["transport"] = httpx.MockTransport(_handler)
             super().__init__(*args, **kwargs)
 
     monkeypatch.setattr(schedule_activation_facts.httpx, "Client", _MockClient)
 
-    tok = type("T", (), {"token": lambda _s: "tok"})()
+    tok = _Tok()
     src = source or CurrentScheduleSource(
         world_id="DEMO-WORLD",
         world_kind="PRIMARY",
@@ -138,22 +148,25 @@ def _make_client(
         source_digest=DIGEST,
     )
 
+    def _fake_factory_builder() -> Callable[
+        [Any, Any], HttpScheduleActivationFactsPort
+    ]:
+        return lambda conn, req: HttpScheduleActivationFactsPort(
+            connection=conn,
+            request=req,
+            scheduler_url="http://scheduler:8088",
+            validator_url="http://validator:8089",
+            hitl_url="http://hitl-approval:8087",
+            scheduler_credentials=tok,
+            validator_credentials=tok,
+            approval_credentials=tok,
+            source_reader=lambda _c, _w: src,
+        )
+
     monkeypatch.setattr(
         core_api,
         "build_schedule_activation_facts_factory",
-        lambda: (
-            lambda conn, req: HttpScheduleActivationFactsPort(
-                connection=conn,
-                request=req,
-                scheduler_url="http://scheduler:8088",
-                validator_url="http://validator:8089",
-                hitl_url="http://hitl-approval:8087",
-                scheduler_credentials=tok,
-                validator_credentials=tok,
-                approval_credentials=tok,
-                source_reader=lambda _c, _w: src,
-            )
-        ),
+        _fake_factory_builder,
     )
     return TestClient(core_api.create_app()), recorded
 
@@ -218,7 +231,7 @@ def test_http_facts_port_activates_schedule_when_all_facts_valid(
         json=_body(),
         headers={"Authorization": "Bearer sched"},
     )
-    assert resp.status_code == 200
+    assert resp.status_code == 201
     assert resp.json()["status"] == "ACCEPTED"
     assert len(recorded) == 1
     assert recorded[0].schedule_id == "schedule-1"
@@ -236,7 +249,7 @@ def test_http_facts_port_fails_closed_503_when_upstream_unreachable(
     monkeypatch: pytest.MonkeyPatch,
     failing_prefix: str,
 ) -> None:
-    routes: dict[str, tuple[int, dict[str, Any]] | Exception] = dict(_valid_routes())
+    routes: dict[str, RouteSpec] = dict(_valid_routes())
     routes[failing_prefix] = httpx.ConnectError("upstream down")
     client, recorded = _make_client(monkeypatch, routes=routes)
     resp = client.post(
