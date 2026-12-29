@@ -147,6 +147,12 @@ def _require_actor(
         raise HTTPException(401, detail=code) from error
 
 
+async def connection(request: Request) -> AsyncIterator[ApprovalConnection]:
+    """Yield one database connection per request from app state."""
+    async with approval_connection(request.app.state.database_url) as conn:
+        yield conn
+
+
 def create_app(
     *,
     service_verifier: ServiceTokenVerifier,
@@ -252,10 +258,7 @@ def create_app(
             app.state.ready = False
 
     app = FastAPI(title="HITL Approval Service", version="1.0.0", lifespan=lifespan)
-
-    async def connection() -> AsyncIterator[ApprovalConnection]:
-        async with approval_connection(database_url) as conn:
-            yield conn
+    app.state.database_url = database_url
 
     @app.get("/health/live")
     async def live() -> dict[str, str]:
