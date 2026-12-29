@@ -80,7 +80,7 @@
     },
     {
       "name": "hitl:approval:read",
-      "audience": "approval-authority",
+      "audience": "hitl-approval-service",
       "description": "Read persisted schedule approval decisions and exact bindings under CHG-121; no approval mutation"
     },
     {
@@ -95,7 +95,7 @@
     },
     {
       "name": "hitl:approval:decide",
-      "audience": "approval-authority",
+      "audience": "hitl-approval-service",
       "description": "Submit a bound human approval decision under CHG-107"
     },
     {
