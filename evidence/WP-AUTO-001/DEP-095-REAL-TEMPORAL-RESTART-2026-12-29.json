@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "scoped live Temporal worker-restart observation",
+  "acceptance_status": "PARTIAL_NOT_OWNER_ACCEPTED",
+  "captured_at_utc": "2026-12-29T05:40:14Z",
+  "work_package": "WP-AUTO-001",
+  "dependency": {
+    "id": "DEP-095",
+    "canonical_status_at_capture": "NOT_READY",
+    "owner": "Yavuz Gümüş",
+    "unblock_evidence": "workflow persists through worker restart on real Temporal",
+    "note": "This run supplies one scoped technical observation. It does not change the canonical dependency status or constitute owner acceptance."
+  },
+  "source": {
+    "tested_commit": "cb72f225be955f76202f414058632e6f90b0018c",
+    "tested_tree": "77cd9b282d802417740d0849e4da80f3f690e57f",
+    "base_main_at_test": "52c6874557fb2de60281fe7a5608ac94449a2020",
+    "test_path": "services/automation/tests/test_temporal_restart_live.py",
+    "command": "ci/.venv/bin/python -m pytest -c services/automation/pyproject.toml -q -s services/automation/tests/test_temporal_restart_live.py",
+    "result": "1 passed in 1.75s",
+    "task_log_sha256": "04c1f389870be7fa42205a57b4905dd03e3f0be9d10b08fa6c7136988e74233a"
+  },
+  "runtime": {
+    "endpoint_class": "shared development Temporal service, loopback gRPC",
+    "endpoint": "127.0.0.1:27233",
+    "server_version": "1.32.1",
+    "namespace": "cap",
+    "namespace_id": "914ba52c-6cf6-421c-8aff-319fdb0234dd",
+    "system_info_capture_sha256": "ba344b57dc755a6f0e05b3d5332d3da4cf0f59b0eb5e6f9943509ac1775416bd",
+    "namespace_capture_sha256": "af1b8b9a1757d5e04cca16149e9b81a029f6d35d40d538d29f3094d5f022da60",
+    "immutable_image_or_release_manifest": "NOT_CAPTURED"
+  },
+  "run": {
+    "workflow_id": "cap-action-a32f1466364e5c8b85abc4ef0c5ad7c81f19be45545b3f256cfd91e2835f2b05",
+    "run_id": "01a2c050-3a04-790a-a9e6-461b8be7a42f",
+    "task_queue": "auto001-restart-523c9ae41d2f4e1ba0cb7f4d8ee26798",
+    "action_id": "auto001-restart-b54f18d58ce142759cc38fef6748d584",
+    "approval_wait_observed_before_restart": true,
+    "first_worker_termination": "SIGKILL",
+    "replacement_worker_completed_workflow": true,
+    "result_state": "COMPLETED",
+    "outcome_state": "VERIFIED_SUCCESS",
+    "effect_verified": true,
+    "send_count": 1,
+    "history_event_count": 35,
+    "history_replay": "PASS"
+  },
+  "captured_test_output": "CAP_AUTO001_TEMPORAL_RESTART={\"action_id\": \"auto001-restart-b54f18d58ce142759cc38fef6748d584\", \"approval_wait_observed_before_restart\": true, \"effect_verified\": true, \"endpoint\": \"127.0.0.1:27233\", \"first_worker_pid\": 810565, \"first_worker_termination\": \"SIGKILL\", \"history_event_count\": 35, \"history_replay\": \"PASS\", \"namespace\": \"cap\", \"outcome_state\": \"VERIFIED_SUCCESS\", \"replacement_worker_completed_workflow\": true, \"replacement_worker_pid\": 810741, \"result_state\": \"COMPLETED\", \"run_id\": \"01a2c050-3a04-790a-a9e6-461b8be7a42f\", \"send_count\": 1, \"task_queue\": \"auto001-restart-523c9ae41d2f4e1ba0cb7f4d8ee26798\", \"workflow_id\": \"cap-action-a32f1466364e5c8b85abc4ef0c5ad7c81f19be45545b3f256cfd91e2835f2b05\"}",
+  "establishes": [
+    "A workflow waiting for its approval signal remained recoverable after its worker process was killed while waiting.",
+    "A replacement worker processed the workflow from the real Temporal service history and completed the workflow.",
+    "Temporal workflow-history replay completed successfully for this run."
+  ],
+  "does_not_establish": [
+    "A production or accepted Temporal deployment identity: no immutable image digest or ReleaseManifest was captured.",
+    "A real Core, approval transport, or protected-action adapter: this test uses the repository file-backed activity doubles and a test approval signal.",
+    "The complete TEST-AUTO-RESTART-001 matrix, E2E-01, integrated recovery acceptance, or all WP-AUTO-001 DoD.",
+    "Owner acceptance or a canonical DEP-095 status change."
+  ],
+  "side_effects": {
+    "started_or_stopped_shared_service": false,
+    "canonical_core_mutation": false,
+    "real_approval_sent": false,
+    "plane_write": false
+  }
+}
