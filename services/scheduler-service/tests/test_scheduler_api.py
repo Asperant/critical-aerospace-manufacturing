@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import json
 import sys
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
@@ -9,16 +11,20 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
+import manufacturing_scheduler.api as api_module
 import pytest
+from cap_observability.standard import check_health_report, check_log_record
 from cap_service_auth import ServiceAuthError, ServicePrincipal
 from fastapi.testclient import TestClient
 from manufacturing_scheduler.api import (
     CANDIDATE_GENERATE_SCOPE,
     DISPATCH_FACTS_SCOPE,
     SCHEDULER_AUDIENCE,
+    create_app_from_env,
     create_scheduler_app,
 )
 from manufacturing_scheduler.migrate import VERSION, migrate
+from manufacturing_scheduler.observability import configure_scheduler_telemetry
 from manufacturing_scheduler.store import (
     DispatchFactQuery,
     DispatchFactRecord,
@@ -280,6 +286,107 @@ def test_candidate_generation_persists_plan_with_validation_not_run_and_serves_d
     )
     assert fetched_plan.status_code == 200
     assert fetched_plan.json()["plan_digest"] == body["plan_digest"]
+
+
+HEALTHZ_BODY = {
+    "status": "ok",
+    "service": "manufacturing-scheduler",
+    "contract": "scheduler.dispatch-facts-query.v1",
+}
+LOCAL_ENV = {"CAP_ENVIRONMENT_CLASS": "LOCAL", "USER": "tester"}
+
+
+def _health_client(probe: Any, stream: io.StringIO) -> TestClient:
+    return TestClient(
+        create_scheduler_app(
+            _InMemoryStore(),
+            fact_reader_verifier=_FakeVerifier(),
+            telemetry=configure_scheduler_telemetry(environ=LOCAL_ENV, stream=stream),
+            database_probe=probe,
+        )
+    )
+
+
+def test_ready_reports_only_the_dependencies_this_runtime_has() -> None:
+    with _health_client(lambda: None, io.StringIO()) as client:
+        response = client.get("/health/ready", headers={"X-Correlation-Id": "h-1"})
+        assert client.get("/healthz").json() == HEALTHZ_BODY
+
+    report = response.json()
+    assert response.status_code == 200
+    assert response.headers["X-Correlation-Id"] == "h-1"
+    assert check_health_report(report) == []
+    assert (report["status"], report["correlation_id"]) == ("READY", "h-1")
+    assert report["environment"] == "local-tester"
+    assert [check["name"] for check in report["checks"]] == [
+        "ortools-solver",
+        "postgres-scheduler",
+    ]
+
+
+def test_ready_is_unavailable_and_logged_without_leaking_when_the_store_fails() -> None:
+    def probe() -> None:
+        raise RuntimeError("postgresql://scheduler:hunter2@db/cap refused")
+
+    stream = io.StringIO()
+    with _health_client(probe, stream) as client:
+        response = client.get("/health/ready", headers={"X-Correlation-Id": "h-2"})
+        invalid = client.get("/health/ready", headers={"X-Correlation-Id": "not ok"})
+        # Liveness is unchanged by a dependency failure.
+        assert client.get("/healthz").json() == HEALTHZ_BODY
+
+    assert response.status_code == invalid.status_code == 503
+    assert response.json()["status"] == "UNAVAILABLE"
+    assert invalid.json()["correlation_id"] != "not ok"
+    assert "hunter2" not in response.text + stream.getvalue()
+    records = [json.loads(line) for line in stream.getvalue().splitlines()]
+    failed = [r for r in records if r["event_name"] == "scheduler.readiness_failed"]
+    assert [r["correlation_id"] for r in failed] == [
+        "h-2",
+        invalid.json()["correlation_id"],
+    ]
+    assert all(check_log_record(r) == [] for r in failed)
+
+
+def test_ready_is_absent_when_nothing_can_be_probed() -> None:
+    app = create_scheduler_app(_InMemoryStore(), fact_reader_verifier=_FakeVerifier())
+    assert TestClient(app).get("/health/ready").status_code == 404
+
+
+def test_env_app_probes_its_store_and_owns_telemetry_until_shutdown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    statements: list[str] = []
+    stopped: list[bool] = []
+
+    class _Conn:
+        def execute(self, sql: str) -> None:
+            statements.append(sql)
+
+    def configure(**options: Any) -> Any:
+        telemetry = configure_scheduler_telemetry(stream=io.StringIO(), **options)
+        shutdown = telemetry.shutdown
+
+        def record_shutdown() -> None:
+            stopped.append(True)
+            shutdown()
+
+        telemetry.shutdown = record_shutdown  # type: ignore[method-assign]
+        return telemetry
+
+    monkeypatch.setattr(
+        api_module, "open_connection_factory", lambda _: lambda: nullcontext(_Conn())
+    )
+    for name in ("scheduler_fact_reader_verifier", "scheduler_generator_verifier"):
+        monkeypatch.setattr(api_module, name, lambda _: _FakeVerifier())
+    monkeypatch.setattr(api_module, "configure_scheduler_telemetry", configure)
+
+    app = create_app_from_env({"CAP_SCHEDULER_DSN": "postgresql://db/cap", **LOCAL_ENV})
+    with TestClient(app) as client:
+        assert client.get("/health/ready").status_code == 200
+        assert stopped == []
+    assert statements == ["SELECT 1 FROM scheduler.candidate_recovery_plan LIMIT 0"]
+    assert stopped == [True]
 
 
 def test_rejects_stale_snapshot_wrong_client_and_missing_facts() -> None:

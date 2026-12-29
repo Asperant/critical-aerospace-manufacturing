@@ -816,6 +816,7 @@ def replan(
                 policy,
                 started=started,
                 seconds_per_tick=seconds_per_tick,
+                correlation_id=cid,
             )
         except ReplanError as exc:
             record_replan(
@@ -847,6 +848,7 @@ def _replan_inner(
     *,
     started: float,
     seconds_per_tick: int | None,
+    correlation_id: str,
 ) -> ReplanResult:
     if not isinstance(observation, Observation) or not isinstance(policy, ReplanPolicy):
         raise ReplanError("MALFORMED", "observation or policy")
@@ -993,6 +995,7 @@ def _replan_inner(
             commitments=_commitments(work, policy, now, repair=local),
             tardiness_weight=policy.tardiness_weight,
             deadline=deadline,
+            correlation_id=correlation_id,
         )
 
     reasons = full + repair

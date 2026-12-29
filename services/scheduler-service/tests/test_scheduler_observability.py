@@ -26,6 +26,14 @@ from manufacturing_scheduler.observability import (
     correlation,
     scheduler_health_report,
 )
+from manufacturing_scheduler.replanning import (
+    Observation,
+    Progress,
+    ProgressState,
+    ReplanPolicy,
+    TriggerClass,
+    replan,
+)
 from manufacturing_scheduler.twin_snapshot_http import (
     TwinSchedulingSnapshotHttpClient,
     TwinSnapshotReadError,
@@ -143,6 +151,46 @@ def test_solve_and_twin_client_emit_telemetry_and_propagate_correlation() -> Non
         and r.get("error_code") == "TWIN_SNAPSHOT_DENIED"
         for r in records
     )
+
+
+def test_replan_and_its_solve_log_the_callers_correlation() -> None:
+    buf = io.StringIO()
+    telemetry = configure_scheduler_telemetry(
+        environ={"CAP_ENVIRONMENT_CLASS": "LOCAL", "USER": "tester"},
+        stream=buf,
+    )
+    policy = ReplanPolicy(
+        policy_id="dev-replan",
+        version="0.1",
+        window_ticks=20,
+        cadence_ticks=20,
+        freeze_ticks=0,
+        freeze_weight=0,
+        tardiness_weight=1,
+        shift_weight=1,
+        machine_change_weight=1,
+        accepted=frozenset(TriggerClass),
+        solver=SolverProfile(ProfileMode.OPERATIONAL, 2.0, 1, 7),
+    )
+    progress = (Progress("J1", "OP1", ProgressState.NOT_STARTED),)
+    try:
+        replan(
+            Observation("w1", "r1", 0, _tiny_problem(), progress),
+            None,
+            (),
+            policy,
+            correlation_id="sch-replan-1",
+        )
+    finally:
+        telemetry.shutdown()
+
+    records = [json.loads(line) for line in buf.getvalue().splitlines()]
+    assert [
+        (r["event_name"], r["correlation_id"], r["scheduling_run_id"]) for r in records
+    ] == [
+        ("scheduler.solve", "sch-replan-1", "sch-replan-1"),
+        ("scheduler.replan", "sch-replan-1", "sch-replan-1"),
+    ]
 
 
 def test_scheduler_otlp_runtime_shipping_to_collector() -> None:
