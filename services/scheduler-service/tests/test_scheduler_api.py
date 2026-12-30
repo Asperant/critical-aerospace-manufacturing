@@ -516,4 +516,5 @@ def test_postgres_store_read_only_and_migration_grants() -> None:
             )
         )
     assert ro_stmts[0] == "SET TRANSACTION READ ONLY"
-    assert VERSION == "0001_scheduler_candidates"
+    assert VERSION == "0002_validator_evidence"
+    assert any("schedule_validation_evidence" in s for s in seen_sql)
