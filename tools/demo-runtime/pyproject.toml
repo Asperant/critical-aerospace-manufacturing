@@ -20,6 +20,7 @@ dependencies = [
     "vision-service==0.1.0",
     "cap-approval-audit",
     "cap-artifacts",
+    "cap-authority-policy",
     "cap-service-auth",
     "cap-observability[otel]",
     "numpy>=2,<3",
@@ -32,6 +33,7 @@ twin-dead-letters = "cap_demo_runtime.twin_dead_letters:main"
 [tool.uv.sources]
 cap-approval-audit = { path = "../../packages/approval-audit", editable = true }
 cap-approval-binding = { path = "../../packages/approval-binding", editable = true }
+cap-authority-policy = { path = "../../packages/authority-policy", editable = true }
 cap-observability = { path = "../../packages/observability", editable = true }
 
 [tool.setuptools.packages.find]

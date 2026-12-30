@@ -5,6 +5,7 @@
 #   python3 ci/scripts/check_supply_chain.py locks --write
 #   python3 ci/scripts/check_supply_chain.py locks --check
 ./packages/contracts
+./packages/authority-policy
 ./packages/event-consumer
 ./packages/artifacts
 ./packages/observability[otel]
