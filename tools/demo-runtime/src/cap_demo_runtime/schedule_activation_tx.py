@@ -160,82 +160,100 @@ def execute_two_phase_schedule_activation(
     # Phase 1A: All remote HTTP calls happen outside any DB transaction.
     facts_port.preload_remote_facts()
 
-    # Phase 1B (TX 1): Short REPEATABLE READ cut + intent persistence.
-    with connect() as conn, conn.transaction():
-        _set_repeatable_read(conn)
-        tx1_facts = facts_port.with_connection(conn, lock_for_share=False)
-        source_1 = tx1_facts.current_source(request.world_id)
-        validation_1 = tx1_facts.validation(request.validator_evidence_id)
-        approval_1 = tx1_facts.approval(request.approval_id)
-        policy_1 = tx1_facts.policy(request.proposal_id)
-        if source_1 is None:
-            raise ScheduleActivationRejected("CURRENT_SOURCE_UNAVAILABLE")
-        if validation_1 is None:
-            raise ScheduleActivationRejected("VALIDATION_UNAVAILABLE")
-        if approval_1 is None:
-            raise ScheduleActivationRejected("APPROVAL_UNAVAILABLE")
-        if policy_1 is None:
-            raise ScheduleActivationRejected("POLICY_UNAVAILABLE")
+    # Phase 1B (TX 1): Short REPEATABLE READ cut + intent persistence with bounded retry.
+    source_1 = None
+    consume_binding: dict[str, Any] | None = None
+    binding_sha256 = ""
+    fingerprint = ""
+    for attempt in range(1, _MAX_CONCURRENCY_ATTEMPTS + 1):
+        try:
+            with connect() as conn, conn.transaction():
+                _set_repeatable_read(conn)
+                tx1_facts = facts_port.with_connection(conn, lock_for_share=False)
+                source_1 = tx1_facts.current_source(request.world_id)
+                validation_1 = tx1_facts.validation(request.validator_evidence_id)
+                approval_1 = tx1_facts.approval(request.approval_id)
+                policy_1 = tx1_facts.policy(request.proposal_id)
+                if source_1 is None:
+                    raise ScheduleActivationRejected("CURRENT_SOURCE_UNAVAILABLE")
+                if validation_1 is None:
+                    raise ScheduleActivationRejected("VALIDATION_UNAVAILABLE")
+                if approval_1 is None:
+                    raise ScheduleActivationRejected("APPROVAL_UNAVAILABLE")
+                if policy_1 is None:
+                    raise ScheduleActivationRejected("POLICY_UNAVAILABLE")
 
-        authorize_activation_facts(
-            request,
-            source=source_1,
-            validation=validation_1,
-            approval=approval_1,
-            policy_action=policy_1.action,
-            policy_decision=policy_1.decision,
-            policy_revision=policy_1.revision,
-            human_approval_required=policy_1.human_approval_required,
-            authenticated_client_id=principal.client_id,
-            authenticated_scopes=principal.scopes,
-            now=clock(),
-        )
+                authorize_activation_facts(
+                    request,
+                    source=source_1,
+                    validation=validation_1,
+                    approval=approval_1,
+                    policy_action=policy_1.action,
+                    policy_decision=policy_1.decision,
+                    policy_revision=policy_1.revision,
+                    human_approval_required=policy_1.human_approval_required,
+                    authenticated_client_id=principal.client_id,
+                    authenticated_scopes=principal.scopes,
+                    now=clock(),
+                )
 
-        consume_binding = build_schedule_activation_consume_binding(
-            request,
-            requester_id=approval_1.proposer_id,
-            policy_version=policy_1.revision,
-        )
-        binding_sha256 = facts_port.approval_binding_sha256 or canonical_binding_sha256(
-            consume_binding
-        )
-        fingerprint = schedule_activation_command_fingerprint(
-            request,
-            binding_sha256=binding_sha256,
-            source_digest=source_1.source_digest,
-        )
+                consume_binding = build_schedule_activation_consume_binding(
+                    request,
+                    requester_id=approval_1.proposer_id,
+                    policy_version=policy_1.revision,
+                )
+                binding_sha256 = (
+                    facts_port.approval_binding_sha256
+                    or canonical_binding_sha256(consume_binding)
+                )
+                fingerprint = schedule_activation_command_fingerprint(
+                    request,
+                    binding_sha256=binding_sha256,
+                    source_digest=source_1.source_digest,
+                )
 
-        other_key_row = conn.execute(
-            "SELECT idempotency_key FROM core.approval_execution_intent "
-            "WHERE approval_request_id = %s AND idempotency_key <> %s LIMIT 1",
-            (request.approval_id, request.idempotency_key),
-        ).fetchone()
-        if other_key_row is not None:
-            raise ScheduleActivationRejected("APPROVAL_REPLAY_CONFLICT")
+                other_key_row = conn.execute(
+                    "SELECT idempotency_key FROM core.approval_execution_intent "
+                    "WHERE approval_request_id = %s AND idempotency_key <> %s LIMIT 1",
+                    (request.approval_id, request.idempotency_key),
+                ).fetchone()
+                if other_key_row is not None:
+                    raise ScheduleActivationRejected("APPROVAL_REPLAY_CONFLICT")
 
-        conn.execute(
-            "INSERT INTO core.approval_execution_intent "
-            "(idempotency_key, approval_request_id, binding_sha256, command_fingerprint, status) "
-            "VALUES (%s, %s, %s, %s, 'CONSUMING') "
-            "ON CONFLICT (idempotency_key) DO NOTHING",
-            (
-                request.idempotency_key,
-                request.approval_id,
-                binding_sha256,
-                fingerprint,
-            ),
-        )
-        intent_row = conn.execute(
-            "SELECT approval_request_id, binding_sha256, command_fingerprint, status "
-            "FROM core.approval_execution_intent WHERE idempotency_key = %s",
-            (request.idempotency_key,),
-        ).fetchone()
-        if intent_row is None or (
-            str(intent_row["approval_request_id"]),
-            str(intent_row["binding_sha256"]),
-            str(intent_row["command_fingerprint"]),
-        ) != (request.approval_id, binding_sha256, fingerprint):
-            raise ScheduleActivationRejected("IDEMPOTENCY_CONFLICT")
+                conn.execute(
+                    "INSERT INTO core.approval_execution_intent "
+                    "(idempotency_key, approval_request_id, binding_sha256, command_fingerprint, status) "
+                    "VALUES (%s, %s, %s, %s, 'CONSUMING') "
+                    "ON CONFLICT (idempotency_key) DO NOTHING",
+                    (
+                        request.idempotency_key,
+                        request.approval_id,
+                        binding_sha256,
+                        fingerprint,
+                    ),
+                )
+                intent_row = conn.execute(
+                    "SELECT approval_request_id, binding_sha256, command_fingerprint, status "
+                    "FROM core.approval_execution_intent WHERE idempotency_key = %s",
+                    (request.idempotency_key,),
+                ).fetchone()
+                if intent_row is None or (
+                    str(intent_row["approval_request_id"]),
+                    str(intent_row["binding_sha256"]),
+                    str(intent_row["command_fingerprint"]),
+                ) != (request.approval_id, binding_sha256, fingerprint):
+                    raise ScheduleActivationRejected("IDEMPOTENCY_CONFLICT")
+            break
+        except (
+            psycopg.errors.SerializationFailure,
+            psycopg.errors.DeadlockDetected,
+        ) as exc:
+            if attempt >= _MAX_CONCURRENCY_ATTEMPTS:
+                raise ScheduleActivationFactsUnavailable(
+                    "concurrent schedule activation intent serialization conflict"
+                ) from exc
+
+    assert source_1 is not None and consume_binding is not None
 
     # Phase 1C: Atomic HITL consumption outside DB transaction.
     if hitl_verifier is not None:

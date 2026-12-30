@@ -47,6 +47,9 @@ from manufacturing_core.lifecycle import (
 )
 from manufacturing_core.observability import record_transition_rejection
 from manufacturing_core.outbox import OutboxRecord
+from manufacturing_core.schedule_source_cut import (
+    acquire_canonical_source_cut_write_lock,
+)
 
 Identity = Annotated[str, StringConstraints(strict=True, pattern=r"^\S+$")]
 
@@ -330,6 +333,7 @@ class TransitionRepository:
             raise TransitionRejected("STALE", "lot revision changed")
         validate_lot_transition(current.lifecycle_state, target)
         revision = self._new_revision()
+        acquire_canonical_source_cut_write_lock(self.connection)
         self.connection.execute(
             "UPDATE core.lot SET revision = %s WHERE id = %s AND revision = %s",
             (revision, lot_id, expected_revision),
@@ -503,6 +507,7 @@ class TransitionRepository:
             resource_available=resource_available,
         )
         revision = self._new_revision()
+        acquire_canonical_source_cut_write_lock(self.connection)
         self.connection.execute(
             "UPDATE core.lot SET revision = %s WHERE id = %s AND revision = %s",
             (revision, lot_id, state.revision),

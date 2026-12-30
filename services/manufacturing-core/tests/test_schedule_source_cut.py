@@ -21,7 +21,7 @@ class _FakeConn:
         self._data = data
         self.queries: list[str] = []
 
-    def execute(self, sql: str) -> _FakeCursor:
+    def execute(self, sql: str, _params: Any = None) -> _FakeCursor:
         self.queries.append(sql)
         for table in (
             "core.equipment",
@@ -87,7 +87,8 @@ def test_source_cut_separates_revision_fingerprint_from_content_digest() -> None
     assert cut1.source_revision_id.startswith("rev-fp-v1:")
     assert cut1.source_digest.startswith("sha256:")
     assert cut1.source_revision_id != cut1.source_digest
-    assert all("FOR SHARE" in q for q in conn1.queries)
+    assert any("pg_advisory_xact_lock_shared" in q for q in conn1.queries)
+    assert all("FOR SHARE" in q for q in conn1.queries if "FROM core.lot" in q)
     assert ("LOT-1", "VIS-1") in cut1.lot_visit_pairs
     assert "EQ-1" in cut1.equipment_ids
 

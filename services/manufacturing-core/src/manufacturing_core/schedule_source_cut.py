@@ -18,6 +18,36 @@ from manufacturing_core.scheduling_facts_v1 import (
 
 _TERMINAL_LOT_STATES = frozenset({"COMPLETED", "SCRAPPED", "CANCELLED"})
 _TERMINAL_ORDER_STATES = frozenset({"COMPLETED", "CANCELLED"})
+CANONICAL_SOURCE_CUT_LOCK_KEY = "cap:core:canonical-scheduling-source-cut:v1"
+CANONICAL_SOURCE_CUT_TABLES = frozenset(
+    {
+        "equipment",
+        "manufacturing_route",
+        "route_visit",
+        "production_order",
+        "production_order_state",
+        "lot",
+        "lot_state",
+    }
+)
+
+
+def acquire_canonical_source_cut_shared_lock(connection: Any) -> None:
+    """Acquire shared transaction-scoped advisory lock for canonical source reads."""
+    connection.execute(
+        "SELECT pg_catalog.pg_advisory_xact_lock_shared("
+        "pg_catalog.hashtextextended(%s, 0))",
+        (CANONICAL_SOURCE_CUT_LOCK_KEY,),
+    )
+
+
+def acquire_canonical_source_cut_write_lock(connection: Any) -> None:
+    """Acquire exclusive transaction-scoped advisory lock before canonical writes."""
+    connection.execute(
+        "SELECT pg_catalog.pg_advisory_xact_lock("
+        "pg_catalog.hashtextextended(%s, 0))",
+        (CANONICAL_SOURCE_CUT_LOCK_KEY,),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,27 +111,29 @@ def read_canonical_scheduling_source_cut(
     lock_for_share: bool = True,
 ) -> CanonicalScheduleSourceCut:
     """Read all six canonical Core tables in deterministic order with optional FOR SHARE."""
-    suffix = " FOR SHARE" if lock_for_share else ""
+    if lock_for_share:
+        acquire_canonical_source_cut_shared_lock(connection)
+    lot_suffix = " FOR SHARE" if lock_for_share else ""
 
     equipment_rows = connection.execute(
-        f"SELECT id, revision FROM core.equipment ORDER BY id{suffix}"
+        "SELECT id, revision FROM core.equipment ORDER BY id"
     ).fetchall()
     order_rows = connection.execute(
-        f"SELECT id, revision, route_id, priority, due_at FROM core.production_order ORDER BY id{suffix}"
+        "SELECT id, revision, route_id, priority, due_at FROM core.production_order ORDER BY id"
     ).fetchall()
     order_state_rows = connection.execute(
-        f"SELECT id, revision, lifecycle_state FROM core.production_order_state ORDER BY id{suffix}"
+        "SELECT id, revision, lifecycle_state FROM core.production_order_state ORDER BY id"
     ).fetchall()
     visit_rows = connection.execute(
         "SELECT route_id, id, revision, position, operation_class_id, equipment_id "
-        f"FROM core.route_visit ORDER BY route_id, id{suffix}"
+        "FROM core.route_visit ORDER BY route_id, id"
     ).fetchall()
     lot_rows = connection.execute(
-        f"SELECT id, revision, order_id FROM core.lot ORDER BY id{suffix}"
+        f"SELECT id, revision, order_id FROM core.lot ORDER BY id{lot_suffix}"
     ).fetchall()
     lot_state_rows = connection.execute(
         "SELECT id, revision, lifecycle_state, execution_state "
-        f"FROM core.lot_state ORDER BY id{suffix}"
+        f"FROM core.lot_state ORDER BY id{lot_suffix}"
     ).fetchall()
 
     orders_by_id: dict[str, Mapping[str, Any]] = {

@@ -1154,7 +1154,7 @@ def create_app(
             r"DEMO-LAB-[A-F0-9]{12}", lot_id
         ):
             raise HTTPException(status_code=422, detail="invalid demo lot identity")
-        with _connect(settings) as connection:
+        with _connect(settings) as connection, connection.transaction():
             repository = CoreRepository(connection)
             existing = repository.get(Lot, lot_id)
             if existing is None:
