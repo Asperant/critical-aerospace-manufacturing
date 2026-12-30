@@ -146,3 +146,6 @@ CHG-156,"Add a versioned authenticated RCA invocation while preserving applicati
 CHG-157,"Add trusted world-kind and incident operational-context resolution for RCA v2",C3,CR-3,Asrın,APPROVED_WITH_CONDITIONS,APPROVED_WITH_CONDITIONS,"WP-AI-003,WP-CORE-001,WP-CORE-004,WP-SIM-004"
 CHG-158,"Approve 40-query bilingual DEV/CAL candidate protocol for BENCH-RAG-001",C2,CR-4,Asrın,APPROVED,APPROVED,"WP-RAG-007,WP-RAG-002"
 CHG-159,"Record Yavuz delegation for DEV/CAL BENCH-RAG-001 execution and query-set finalization",C2,CR-4,Asrın,APPROVED,APPROVED,"WP-RAG-007,WP-RAG-002"
+CHG-160,"Grant exact-scope simulator world-context read to Core schedule-activation facts reader (WP-SEC-002)",C2,CR-3,Yavuz,DRAFT,DRAFT,"WP-SEC-002,WP-CORE-003,WP-SIM-004"
+CHG-161,"Align ActivateSchedule@v1 source binding, atomic HITL consume, crash recovery, and concurrency (WP-CORE-003 / WP-HITL-005)",C2,CR-3,Asrın,DRAFT,DRAFT,"WP-CORE-003,WP-HITL-005"
+CHG-162,"Define Durable Validator Evidence API/store, VALID binding, and WP ownership (WP-VALID-001)",C2,CR-2,Batu,DRAFT,DRAFT,"WP-VALID-001"
