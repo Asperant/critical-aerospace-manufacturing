@@ -19,6 +19,7 @@ dependencies = [
     "manufacturing-scheduler==0.1.0",
     "vision-service==0.1.0",
     "cap-artifacts",
+    "cap-authority-policy",
     "cap-service-auth",
     "cap-observability[otel]",
     "numpy>=2,<3",
