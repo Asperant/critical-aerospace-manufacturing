@@ -1,5 +1,6 @@
 """Opt-in parity check using the locked SV package and DEV images only."""
 
+import importlib
 import json
 import os
 from dataclasses import asdict
@@ -94,7 +95,7 @@ def test_letterbox_rgb_and_odd_padding():
 )
 def test_served_boxes_match_evaluator(monkeypatch):
     monkeypatch.syspath_prepend(str(REPO / "services/vision-service/training"))
-    import evaluate
+    evaluate = importlib.import_module("evaluate")
     from test_worker import Publisher, message, worker
 
     path = Path(os.environ["SV_MODEL"])

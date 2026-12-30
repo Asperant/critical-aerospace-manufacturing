@@ -27,6 +27,7 @@ class Signal:
             bool(self.image_id.strip())
             and len(self.model_sha256) == 64
             and all(ch in "0123456789abcdef" for ch in self.model_sha256)
+            and self.score is not None
             and all(
                 type(v) in (int, float) and isfinite(v) and v >= 0
                 for v in (self.score, self.threshold)

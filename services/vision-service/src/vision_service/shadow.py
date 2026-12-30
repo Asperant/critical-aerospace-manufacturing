@@ -7,13 +7,12 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import Path
 from time import perf_counter
 from typing import Any
 
-import cv2
 import numpy as np
-import onnxruntime as ort
 from cap_artifacts import ArtifactReference, IntegrityError, StoreError
 from numpy.typing import NDArray
 
@@ -25,6 +24,11 @@ from vision_service.preprocessing import MIN_SIDE_PX
 from vision_service.promotion import promoted
 from vision_service.request import InspectionWork
 from vision_service.taint import read_input
+
+# Optional `shadow` extra (opencv, onnxruntime): loaded as untyped modules so type
+# checking does not need them installed.
+cv2: Any = import_module("cv2")
+ort: Any = import_module("onnxruntime")
 
 _PACKAGE = "vision-sv-defect-detector"
 _PREP = "letterbox to 256x256 (keep ratio, bilinear, pad 114), BGR->RGB, /255, NCHW float32 (training/evaluate.py letterbox)"
@@ -133,7 +137,7 @@ class ShadowDetector:
         artifact = record["artifact"]
         self.digest = str(artifact["sha256"])
         self.prep = str(record["preprocessing"])
-        self.session: ort.InferenceSession | None = None
+        self.session: Any = None
         self.reason = "UNSUPPORTED_ADAPTER"
         if (
             record["task"] != "localization"
