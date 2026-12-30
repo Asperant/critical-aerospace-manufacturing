@@ -2,15 +2,32 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Protocol
 
+from cap_scheduler_store.store import (
+    ValidationEvidenceConflict as PgValidationEvidenceConflict,
+)
+from cap_scheduler_store.store import (
+    ValidationEvidenceNotFound as PgValidationEvidenceNotFound,
+)
 from cap_service_auth import ServiceAuthError, ServiceTokenVerifier, bearer_token
 from fastapi import FastAPI, HTTPException, Query, Request
 from schedule_validator.store import (
-    InMemoryValidationEvidenceStore,
     ValidationEvidenceConflict,
     ValidationEvidenceNotFound,
 )
+
+
+class ValidationEvidenceReaderProtocol(Protocol):
+    def get(
+        self,
+        evidence_id: str,
+        *,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+    ) -> Any: ...
+
 
 VALIDATOR_EVIDENCE_READ_SCOPE = "validator:schedule-evidence:read"
 DEFAULT_VALIDATOR_READER_CLIENTS = frozenset(
@@ -23,7 +40,7 @@ DEFAULT_VALIDATOR_READER_CLIENTS = frozenset(
 
 def create_validator_app(
     *,
-    store: InMemoryValidationEvidenceStore,
+    store: ValidationEvidenceReaderProtocol,
     verifier: ServiceTokenVerifier,
     allowed_clients: frozenset[str] = DEFAULT_VALIDATOR_READER_CLIENTS,
 ) -> FastAPI:
@@ -73,9 +90,9 @@ def create_validator_app(
                 run_id=run_id,
                 branch_id=branch_id,
             )
-        except ValidationEvidenceNotFound as exc:
+        except (ValidationEvidenceNotFound, PgValidationEvidenceNotFound) as exc:
             raise HTTPException(status_code=404, detail=exc.code) from exc
-        except ValidationEvidenceConflict as exc:
+        except (ValidationEvidenceConflict, PgValidationEvidenceConflict) as exc:
             raise HTTPException(status_code=409, detail=exc.code) from exc
         return dict(record.payload)
 
