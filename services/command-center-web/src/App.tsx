@@ -9,6 +9,7 @@ import { SystemViewPage } from "./routes/SystemViewPage";
 import { ApprovalsPage } from "./routes/ApprovalsPage";
 import { InvestigationPage } from "./investigation/InvestigationPage";
 import { DiagnosticsPage } from "./routes/DiagnosticsPage";
+import { WorkflowProgressPage } from "./workflow/WorkflowProgressPage";
 
 export function App() {
   return (
@@ -22,6 +23,7 @@ export function App() {
         <Route path="system" element={<SystemViewPage />} />
         <Route path="investigation" element={<InvestigationPage />} />
         <Route path="diagnostics" element={<DiagnosticsPage />} />
+        <Route path="workflow-progress" element={<WorkflowProgressPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

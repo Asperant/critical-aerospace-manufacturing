@@ -1,0 +1,229 @@
+.workflow-page,
+.workflow-lookup,
+.workflow-results {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.workflow-lookup h2,
+.workflow-results h2,
+.workflow-run h3,
+.workflow-run h4 {
+  margin: 0;
+}
+
+.workflow-scope,
+.workflow-provenance,
+.workflow-legend {
+  color: #8ea4bb;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.workflow-legend {
+  color: #c9d9e7;
+}
+
+.workflow-query {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.workflow-query label {
+  color: #8ea4bb;
+  display: grid;
+  flex: 1 1 240px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.workflow-query input {
+  background: #091827;
+  border: 1px solid #294864;
+  border-radius: 6px;
+  color: #dce8f5;
+  min-height: 38px;
+  padding: 7px 10px;
+}
+
+.workflow-error {
+  color: #ffaaa7;
+  margin: 0;
+}
+
+.workflow-summary {
+  display: grid;
+  gap: 6px;
+}
+
+.workflow-run {
+  background: #091827;
+  border: 1px solid #294864;
+  border-radius: 8px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.workflow-run-heading {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.workflow-ids {
+  color: #8ea4bb;
+  font-size: 0.8rem;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.workflow-verification {
+  border: 1px solid #5c6f82;
+  border-radius: 999px;
+  color: #ffd98a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.workflow-verification[data-verified="true"] {
+  border-color: #3f9e6d;
+  color: #8be8b3;
+}
+
+/* Meaning is carried by the label text; colour only reinforces it. */
+.workflow-outcome {
+  border: 1px solid #5c6f82;
+  border-left-width: 4px;
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.workflow-outcome p {
+  margin: 0;
+}
+
+.workflow-outcome-label {
+  font-weight: 800;
+}
+
+.workflow-outcome[data-outcome="VERIFIED_SUCCESS"] {
+  border-color: #3f9e6d;
+}
+
+.workflow-outcome[data-outcome="ACCEPTED"],
+.workflow-outcome[data-outcome="UNKNOWN_VERIFY_REQUIRED"] {
+  border-color: #d9a441;
+}
+
+.workflow-outcome[data-outcome="REJECTED"],
+.workflow-outcome[data-outcome="FAILED_KNOWN"],
+.workflow-outcome[data-outcome="CONTRADICTORY"],
+.workflow-outcome[data-outcome="MALFORMED"] {
+  border-color: #d96c6a;
+}
+
+.workflow-issues {
+  color: #ffaaa7;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.workflow-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.workflow-facts > div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+
+.workflow-facts dt {
+  color: #718aa4;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.workflow-facts dd {
+  color: #c9d9e7;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.workflow-events {
+  border-left: 1px solid #345774;
+  display: grid;
+  list-style: none;
+  margin: 0 0 0 6px;
+  padding: 0;
+}
+
+.workflow-events li {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  padding: 0 0 18px 20px;
+  position: relative;
+}
+
+.workflow-events li::before {
+  background: #66e0ff;
+  border: 3px solid #0d1d2f;
+  border-radius: 50%;
+  content: "";
+  height: 9px;
+  left: -7px;
+  position: absolute;
+  top: 3px;
+  width: 9px;
+}
+
+.workflow-events time,
+.workflow-events li > span,
+.workflow-events small,
+.workflow-events code {
+  color: #8ea4bb;
+  font-size: 0.75rem;
+}
+
+.workflow-events li > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.workflow-events li > div > span {
+  color: #c9d9e7;
+  overflow-wrap: anywhere;
+}
+
+.workflow-events code {
+  overflow-wrap: anywhere;
+}
+
+.workflow-run-links {
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .workflow-facts > div,
+  .workflow-events li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
