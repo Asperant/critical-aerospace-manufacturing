@@ -24,7 +24,8 @@
       "CAP_KEYCLOAK_SIMULATOR_HISTORY_CLIENT_SECRET",
       "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
       "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
-      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+      "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+      "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET"
     ],
     "qdrant": [
       "CAP_QDRANT_API_KEY",
@@ -125,7 +126,8 @@
         "CAP_KEYCLOAK_AUTOMATION_POLICY_READER_CLIENT_SECRET",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
         "CAP_KEYCLOAK_AI_VISION_READER_CLIENT_SECRET",
-        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_SIMULATOR_HISTORY_CORE_LIFECYCLE_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET"
       ],
       "identities": [
         "identity provider (bootstrap admin, smoke client, demo user)"
@@ -303,11 +305,13 @@
     "demo-core": {
       "secrets": [
         "CAP_CORE_RUNTIME_PASSWORD",
-        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+        "CAP_KEYCLOAK_CORE_APPROVAL_CLIENT_SECRET"
       ],
       "identities": [
         "postgres cap_core_runtime",
-        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator and persisted HITL fact queries under CHG-121)"
+        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator and persisted HITL fact queries under CHG-121)",
+        "keycloak cap-core-approval (verify and consume exact HITL approvals for protected Core commands)"
       ]
     },
     "demo-relay": {
