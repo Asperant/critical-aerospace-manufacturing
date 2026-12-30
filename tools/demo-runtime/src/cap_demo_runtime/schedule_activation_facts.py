@@ -175,6 +175,8 @@ class HttpScheduleActivationFactsPort(ScheduleActivationFactsPort):
 
     def current_source(self, world_id: str) -> CurrentScheduleSource | None:
         if self._source_reader is not None:
+            if self._connection is None:
+                return None
             return self._source_reader(self._connection, world_id)
         world_kind = (
             self._cached_world_kind

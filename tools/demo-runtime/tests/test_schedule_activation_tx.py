@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import psycopg
@@ -288,17 +288,25 @@ def test_two_phase_tx_retries_40001_and_40p01_and_commits(
     intents: dict[str, dict[str, Any]] = {}
     calls = {"n": 0}
 
-    def _connect() -> _IntentConn:
+    def _connect() -> psycopg.Connection[Any]:
         calls["n"] += 1
         if calls["n"] == 2:
-            return _IntentConn(
-                intents, fail_on_commit_exc=psycopg.errors.SerializationFailure("40001")
+            return cast(
+                psycopg.Connection[Any],
+                _IntentConn(
+                    intents,
+                    fail_on_commit_exc=psycopg.errors.SerializationFailure("40001"),
+                ),
             )
         if calls["n"] == 3:
-            return _IntentConn(
-                intents, fail_on_commit_exc=psycopg.errors.DeadlockDetected("40P01")
+            return cast(
+                psycopg.Connection[Any],
+                _IntentConn(
+                    intents,
+                    fail_on_commit_exc=psycopg.errors.DeadlockDetected("40P01"),
+                ),
             )
-        return _IntentConn(intents)
+        return cast(psycopg.Connection[Any], _IntentConn(intents))
 
     src = CurrentScheduleSource(
         world_id="DEMO-WORLD",
@@ -351,7 +359,7 @@ def test_post_consume_source_drift_rejects_and_blocks_replay(
     hitl = _FakeHitlVerifier()
     with pytest.raises(ScheduleActivationRejected, match="SOURCE_DRIFT_AFTER_CONSUME"):
         execute_two_phase_schedule_activation(
-            connect=lambda: _IntentConn(intents),
+            connect=lambda: cast(psycopg.Connection[Any], _IntentConn(intents)),
             facts_port=_port(monkeypatch, req=req, source_fn=_drifting_source),
             request=req,
             principal=_principal(),
@@ -373,7 +381,7 @@ def test_post_consume_source_drift_rejects_and_blocks_replay(
     req_replay = _req(idem="idem-2")
     with pytest.raises(ScheduleActivationRejected, match="APPROVAL_REPLAY_CONFLICT"):
         execute_two_phase_schedule_activation(
-            connect=lambda: _IntentConn(intents),
+            connect=lambda: cast(psycopg.Connection[Any], _IntentConn(intents)),
             facts_port=_port(
                 monkeypatch, req=req_replay, source_fn=lambda _c, _w: stable_src
             ),
@@ -386,7 +394,7 @@ def test_post_consume_source_drift_rejects_and_blocks_replay(
 
     # Read-only reconciliation reports stuck CONSUMING intent without deleting or activating
     stuck = reconcile_stuck_consuming_schedule_intents(
-        _IntentConn(intents), now=NOW, grace_seconds=60
+        cast(psycopg.Connection[Any], _IntentConn(intents)), now=NOW, grace_seconds=60
     )
     assert len(stuck) == 1
     assert stuck[0]["classification"] == "BURNED_OR_STUCK_CONSUMING"

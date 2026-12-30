@@ -11,7 +11,7 @@
   "purpose": "Exact Core approval verification v2",
   "input_schema": {
     "path": "packages/approval-audit/contracts/v2/approval-verification-request.v2.schema.json",
-    "sha256": "db1b8614a817a967294f7e3030bb683a916784f7914448da0bd088b7767a4e73"
+    "sha256": "4fa8bf9767bb45cc60ef06607cfd7a5a8048eba4313eef68e175e158ac5f9cff"
   },
   "output_schema": {
     "path": "packages/approval-audit/contracts/v2/approval-verification-result.v2.schema.json",

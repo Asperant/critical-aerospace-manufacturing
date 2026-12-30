@@ -18,7 +18,7 @@ SCHEMA = json.loads(
         / "approval-audit"
         / "contracts"
         / "v2"
-        / "approval-verification-request.v2.schema.json"
+        / "schedule-activation-verification-request.v2.schema.json"
     ).read_text(encoding="utf-8")
 )
 
