@@ -590,7 +590,10 @@ def verify_backup_set(
             except BackupFailed as exc:  # a damaged archive is a FAIL, not a crash
                 problems.append(str(exc))
                 continue
-            if toc[str(entry["database"])] == 0:
+            # A database that held no user table when it was dumped (for example the
+            # Oracle store before evaluation tooling creates its schema) may list no
+            # entries; a database whose snapshot recorded tables may not.
+            if toc[str(entry["database"])] == 0 and entry.get("row_counts"):
                 problems.append(f"{entry['file']}: archive lists no entries")
     if not manifest.get("db_backups"):
         problems.append("BackupSet holds no database dump (RC-A cannot be unbacked-up)")

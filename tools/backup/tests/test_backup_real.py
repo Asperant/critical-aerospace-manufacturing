@@ -72,8 +72,12 @@ def test_backup_verify_and_restore_drill_against_the_running_platform(
 
         verification = cb.verify_backup_set(result.path, cb.DockerPostgres())
         assert verification["result"] == "PASS", verification["problems"]
+        with_tables = {d["database"] for d in manifest["db_backups"] if d["row_counts"]}
+        assert with_tables >= {"cap", "mlflow", "temporal"}
         assert all(
-            entries > 0 for entries in verification["pg_restore_toc_entries"].values()
+            entries > 0
+            for name, entries in verification["pg_restore_toc_entries"].items()
+            if name in with_tables
         )
 
         drill = cb.drill_pg(
