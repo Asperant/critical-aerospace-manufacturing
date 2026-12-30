@@ -216,8 +216,18 @@ Context and malformed-request errors are not retried; backoff is the SDK default
 approval and submit keep one attempt, and no retry ever sends. A bad count is refused before the
 start call; from another client it fails the workflow before any activity. Exhausted attempts end
 UNKNOWN with manual intervention. No recovery time is promised: it depends on the caller's
-timeouts and needs runtime measurement. Core lookup, a pre-send effect check and an effect ledger
-do not exist.
+timeouts and needs runtime measurement.
+
+Before a send, `GuardedSubmitter` reads its `CoreEffectPort` for command types in
+`EXPECTED_EFFECTS` (only `PlaceLotOnHold`). The exact event means no send, then normal
+verification; only `NOT_FOUND` permits the send with the unchanged command and key; an unavailable,
+malformed or mismatched answer, or no usable reader, sends nothing and ends `UNKNOWN_VERIFY_REQUIRED`.
+The port contract also requires the recorded command's `command_id`, `idempotency_key`,
+`command_digest` and `command_type` to equal the request's. The `production.lot-held` event carries no
+idempotency key or digest, so an adapter needs authoritative Core command records and must not copy
+these from the request. Core's stored fingerprint is not Automation's `command_digest`, and no
+published Core surface supplies that digest. No real Core lookup adapter, event source or durable
+effect ledger exists; the local doubles are not integration evidence. The environment is not verified.
 
 **Concurrency and timing (WP-AUTO-007).** When an instance that ran the action sequence ends,
 the workflow logs one `automation_timing` record on the `temporalio.workflow` logger:
@@ -267,7 +277,7 @@ gives an `AutomationOutcome`: Core `ACCEPTED` is the non-terminal `ACCEPTED` (ne
 VerificationPolicy(attempts, delays), sleep)` then advances `ACCEPTED` or
 `UNKNOWN_VERIFY_REQUIRED`: `VERIFIED_SUCCESS` needs a Core event bound to this command (type
 `production.lot-held` v1/v2, same world, `causation_id` equal to `command_id`, same lot, hold id and
-reason) **and** a Twin `VERIFIED` for that same event. Everything else stays
+reason) and to the recorded command identity (above), **and** a Twin `VERIFIED` for that same event. Everything else stays
 `UNKNOWN_VERIFY_REQUIRED` with a reason: no event yet, a port that fails or answers malformed
 data, an event that is not this command's, Twin `PENDING`, `MISMATCH`, `SUPERSEDED` or
 `UNSUPPORTED`. Silence is never a failure and never a reason to re-send. Retries only re-read,

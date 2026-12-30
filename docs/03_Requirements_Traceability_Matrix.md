@@ -1525,7 +1525,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-AUTO-003 | durable approval-wait signal handling | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-004 | final revalidation activity (target state, freshness, validator result, policy) | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-005 | activity idempotency keys propagated to Core commands | CONTRACT:IC-AUTO-003 Typed Operational Command (idempotency key) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-AUTO-006 | restart-safe effect ledger / verified-effect check before re-issue | POLICY:WorkflowBundle | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-AUTO-006 | restart-safe effect ledger / verified-effect check before re-issue | POLICY:WorkflowBundle | `services/automation/src/automation/submission.py`; `services/automation/src/automation/outcome.py`; `services/automation/src/automation/workflow.py`; `services/automation/src/automation/activities.py`; `services/automation/tests/test_prior_effect.py`; TBD_BY_IMPLEMENTATION (remaining: real Core effect lookup adapter, durable effect ledger, action types without an existing published effect contract) | M4 (F0/F1) |
 | FR-AUTO-007 | outcome state model (ACCEPTED ≠ VERIFIED_SUCCESS) | CONTRACT:IC-AUTO-004 AutomationOutcome | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-008 | effect-verification activity against Core events/Twin state | CONTRACT:IC-AUTO-004 AutomationOutcome | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-009 | UNKNOWN_VERIFY_REQUIRED path + reconciliation | CONTRACT:IC-AUTO-004 AutomationOutcome | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -5243,7 +5243,7 @@ FR-AUTO-006:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-006 L170029"}
   DERIVED_FROM: [ITEM-18, ITEM-52, AUTO-INV-11, DR-INV-20]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-AUTO-IDEMPOTENCY]
-  REALIZED_BY: {surface: "restart-safe effect ledger / verified-effect check before re-issue", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "restart-safe effect ledger / verified-effect check before re-issue", deployable: "automation-service", ref: "services/automation/src/automation/submission.py; services/automation/src/automation/outcome.py; services/automation/src/automation/workflow.py; services/automation/src/automation/activities.py; services/automation/tests/test_prior_effect.py; TBD_BY_IMPLEMENTATION (remaining: real Core effect lookup adapter, durable effect ledger, action types without an existing published effect contract)"}
   GOVERNED_BY: ["WorkflowBundle"]
   VERIFIED_BY: [TEST-AUTO-RESTART-001, RES-WORKER-001]
   EXERCISED_IN: [AV-SCEN-06]

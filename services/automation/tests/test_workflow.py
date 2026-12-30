@@ -101,6 +101,19 @@ class Runtime:
         return None
 
 
+class CoreAfterSend:
+    """Core has no event for a command nobody sent; after a send it answers as scripted."""
+
+    def __init__(self, flow: Flow) -> None:
+        self.flow = flow
+
+    def find(self, request: EffectRequest) -> Any:
+        # A submitter that keeps no list (the worker process) has its own Core double.
+        if getattr(self.flow.case.submitter, "sent", None) == []:
+            return NOT_FOUND
+        return self.flow.core.find(request)
+
+
 class Flow:
     """One PlaceLotOnHold: ``variant=None`` needs approval, ``NARROW`` does not."""
 
@@ -120,7 +133,9 @@ class Flow:
             raise self.ref
         return self.ref
 
-    def activities(self, kind: type[GuardActivities] = GuardActivities):
+    def activities(
+        self, kind: type[GuardActivities] = GuardActivities, *, core: Any = None
+    ):
         ports = self.case.providers
         return kind(
             gate=ActionGate(POLICY),
@@ -131,7 +146,7 @@ class Flow:
             validator=ports,
             submitter=self.case.submitter,
             approval_requester=self,
-            effects=EffectPorts(self.core, self.twin),
+            effects=EffectPorts(core or CoreAfterSend(self), self.twin),
         )
 
     def run(
@@ -601,7 +616,7 @@ def test_a_newer_allowing_policy_is_reported_beside_the_original() -> None:
         validator=flow.case.providers,
         submitter=flow.case.submitter,
         approval_requester=flow,
-        effects=EffectPorts(flow.core, flow.twin),
+        effects=EffectPorts(CoreAfterSend(flow), flow.twin),
     )
     result = flow.run(decided(hook=change), activities=activities)
     assert result.state is W.COMPLETED and flow.sends == 1

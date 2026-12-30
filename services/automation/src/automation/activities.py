@@ -77,6 +77,7 @@ class GuardActivities:
         self._guard = GuardedSubmitter(
             submitter,
             Ports(command_schema, state, self._policy, approvals, validator),
+            effects=effects.core,
         )
         self._requester = approval_requester
         self._effects = effects

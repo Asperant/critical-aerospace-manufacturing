@@ -6,6 +6,11 @@ all use that one snapshot, so nothing a caller or a provider changes afterwards 
 reach Core. It reads current facts again for EVERY attempt, keeps no permission
 token, and never mints or changes an identity.
 
+For a command type with a published Core effect, ``CoreEffectPort`` is read before the
+send: a matching event is recorded as ACCEPTED and nothing is sent, only NOT_FOUND
+permits the send, and any other answer, including a missing or unusable reader,
+refuses it as unknown.
+
 Timeout or an unknown response is UNRESOLVED, never success, and it is never
 resolved by asking again: the action stays blocked until ``reconcile`` obtains a
 terminal Core outcome that is bound to the exact command identity and content. A
@@ -28,11 +33,19 @@ from automation.command import command_digest, snapshot
 from automation.model import (
     NOT_VERIFIED,
     ActionBinding,
+    MalformedRequest,
     Reason,
     ReconciliationFact,
     Submission,
     SubmitOutcome,
     SubmitStatus,
+)
+from automation.outcome import (
+    EXPECTED_EFFECTS,
+    CoreEffectPort,
+    EffectRequest,
+    OutcomeReason,
+    prior_effect,
 )
 from automation.revalidation import Ports, fetch, make_decision, revalidate
 
@@ -42,6 +55,11 @@ _TERMINAL = {SubmitStatus.ACCEPTED, SubmitStatus.REJECTED, SubmitStatus.CONFLICT
 _LOOKUP = "LOOKUP_CANONICAL_EFFECT"
 _UNRESOLVED = SubmitStatus.UNRESOLVED.value
 Identity = tuple[str, str, str]
+_PRIOR_EFFECT_REFUSALS = {
+    OutcomeReason.CORE_EFFECT_UNAVAILABLE: Reason.PRIOR_EFFECT_UNAVAILABLE,
+    OutcomeReason.CORE_EFFECT_MALFORMED: Reason.PRIOR_EFFECT_MALFORMED,
+    OutcomeReason.EFFECT_IDENTITY_MISMATCH: Reason.PRIOR_EFFECT_MISMATCH,
+}
 
 
 class CommandSubmitter(Protocol):
@@ -99,10 +117,12 @@ class GuardedSubmitter:
         submitter: CommandSubmitter,
         ports: Ports,
         reconciler: ReconciliationPort | None = None,
+        effects: CoreEffectPort | None = None,
     ) -> None:
         self._submitter = submitter
         self._ports = ports
         self._reconciler = reconciler
+        self._effects = effects
         self._lock = threading.Lock()
         self._actions: dict[str, _Entry] = {}
         self._claimed: dict[str, str] = {}
@@ -110,7 +130,7 @@ class GuardedSubmitter:
     def submit(
         self, binding: ActionBinding, command: Mapping[str, Any], *, now: datetime
     ) -> Submission:
-        """Send ``command`` only if revalidation allows it right now."""
+        """Send ``command`` only if no prior effect is seen and revalidation allows it."""
         content = snapshot(command)
         identity = _identity(content)
         if identity is not None:
@@ -119,9 +139,18 @@ class GuardedSubmitter:
             if entry is not None:
                 reason = _blocked(entry, identity)
                 return self._refused(reason, binding, content, now, entry.outcome)
+        # Before revalidation: an effect that already happened has moved the state on.
+        checkable = binding.command_type in EXPECTED_EFFECTS
+        request = _effect_request(binding, content) if checkable else None
+        if request is not None and identity is not None:
+            seen = self._prior(binding, identity, request, content, now)
+            if seen is not None:
+                return seen
         decision = revalidate(binding, content, self._ports, now=now)
         if not decision.allowed or identity is None or not isinstance(content, Mapping):
             return Submission(decision, sent=False)
+        if checkable and request is None:  # nothing to look up with: never send blind
+            return self._refused(Reason.MALFORMED_REQUEST, binding, content, now)
         if (denied := self._claim(binding, identity)) is not None:
             return self._refused(denied, binding, content, now)
         outcome = self._send(content)
@@ -142,6 +171,29 @@ class GuardedSubmitter:
         return Submission(
             decision, sent=True, outcome=outcome, next_step=_next(outcome)
         )
+
+    def _prior(
+        self,
+        binding: ActionBinding,
+        identity: Identity,
+        request: EffectRequest,
+        content: object,
+        now: datetime,
+    ) -> Submission | None:
+        """``None`` only when Core says NOT_FOUND; otherwise the refusal to return."""
+        seen = prior_effect(request, self._effects)
+        if seen is OutcomeReason.CORE_EFFECT_NOT_FOUND:
+            return None
+        if seen is not None:
+            reason = _PRIOR_EFFECT_REFUSALS[seen]
+            return self._refused(reason, binding, content, now)
+        if (denied := self._claim(binding, identity)) is not None:
+            return self._refused(denied, binding, content, now)
+        outcome = SubmitOutcome(SubmitStatus.ACCEPTED)  # the event proves the commit
+        with self._lock:
+            entry = self._actions[binding.action_id]
+            entry.state, entry.outcome = outcome.status.value, outcome
+        return self._refused(Reason.ALREADY_SUBMITTED, binding, content, now, outcome)
 
     def reconcile(
         self, binding: ActionBinding, command: Mapping[str, Any], *, now: datetime
@@ -230,6 +282,16 @@ class GuardedSubmitter:
         ):
             return SubmitOutcome(SubmitStatus.UNRESOLVED)
         return outcome
+
+
+def _effect_request(binding: ActionBinding, content: object) -> EffectRequest | None:
+    """From the approved binding and command snapshot only; ``None`` if they differ."""
+    if not isinstance(content, Mapping):
+        return None
+    try:
+        return EffectRequest.from_command(binding, content)
+    except MalformedRequest:
+        return None
 
 
 def _next(outcome: SubmitOutcome) -> str | None:

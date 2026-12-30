@@ -19,6 +19,7 @@ from typing import Any
 from automation import (
     ActionBinding,
     ApprovalFact,
+    CoreEffectFact,
     GuardedSubmitter,
     PolicyFact,
     Ports,
@@ -156,6 +157,13 @@ def facts_for(binding: ActionBinding) -> dict[str, Any]:
     }
 
 
+class NoPriorEffect:
+    """Core's event lookup answering that the command has no effect yet."""
+
+    def find(self, request: Any) -> CoreEffectFact:
+        return CoreEffectFact("NOT_FOUND")
+
+
 @dataclass
 class Case:
     command: dict[str, Any]
@@ -170,7 +178,7 @@ class Case:
         )
 
     def guard(self) -> GuardedSubmitter:
-        return GuardedSubmitter(self.submitter, self.ports())
+        return GuardedSubmitter(self.submitter, self.ports(), effects=NoPriorEffect())
 
     def change(self, name: str, **changes: Any) -> None:
         self.providers.facts[name] = replace(self.providers.facts[name], **changes)
