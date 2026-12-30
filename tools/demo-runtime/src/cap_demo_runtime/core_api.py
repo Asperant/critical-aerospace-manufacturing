@@ -165,6 +165,7 @@ from .schedule_activation_facts import (
     ScheduleActivationFactsUnavailable,
     build_schedule_activation_facts_factory,
 )
+from .schedule_activation_tx import execute_two_phase_schedule_activation
 from .service_auth import (
     AI_CORE_ORDER_QUERY_CLIENT_ID,
     AUTOMATION_POLICY_READER_CLIENT_ID,
@@ -975,22 +976,31 @@ def create_app(
             )
         try:
             req_model = body.to_request()
-            with _connect(settings) as connection, connection.transaction():
-                facts = (
-                    schedule_activation_facts_factory(connection)
-                    if schedule_activation_facts_factory is not None
-                    else http_facts_factory(connection, req_model)  # type: ignore[misc]
-                )
-                fact, created = accept_schedule_activation(
-                    req_model,
-                    principal=TrustedScheduleActivationPrincipal(
-                        client_id=principal.client_id,
-                        scopes=principal.scopes,
-                    ),
-                    facts=facts,
-                    writer=ScheduleActivationRepository(connection),
+            trusted_principal = TrustedScheduleActivationPrincipal(
+                client_id=principal.client_id,
+                scopes=principal.scopes,
+            )
+            if schedule_activation_facts_factory is not None:
+                with _connect(settings) as connection, connection.transaction():
+                    fact, created = accept_schedule_activation(
+                        req_model,
+                        principal=trusted_principal,
+                        facts=schedule_activation_facts_factory(connection),
+                        writer=ScheduleActivationRepository(connection),
+                        correlation_id=request.state.correlation_id,
+                        now=datetime.now(UTC),
+                    )
+            else:
+                assert http_facts_factory is not None
+                facts_port = http_facts_factory(None, req_model)  # type: ignore[arg-type]
+                fact, created = execute_two_phase_schedule_activation(
+                    connect=lambda: _connect(settings),
+                    facts_port=facts_port,
+                    request=req_model,
+                    principal=trusted_principal,
                     correlation_id=request.state.correlation_id,
-                    now=datetime.now(UTC),
+                    writer_factory=ScheduleActivationRepository,
+                    hitl_verifier=active_hitl_verifier,
                 )
         except ScheduleActivationFactsUnavailable as exc:
             raise HTTPException(
