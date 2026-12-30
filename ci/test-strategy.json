@@ -2896,6 +2896,24 @@
       ]
     },
     {
+      "path": "services/scheduler-service/tests/test_validation_evidence_store.py",
+      "owner": "Batu",
+      "work_package": "WP-VALID-001",
+      "families": [
+        "TEST-SCH-VALIDATOR"
+      ],
+      "test_ids": [
+        "TEST-VALID-001-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
       "path": "services/scheduler-service/tests/test_replanning.py",
       "owner": "Batu",
       "work_package": "WP-SCH-004",
