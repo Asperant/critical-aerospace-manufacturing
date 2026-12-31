@@ -7,15 +7,18 @@ import json
 import logging
 import uuid
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
-from automation import history_worker
-from automation.history_producer import TemporalWorkflowHistoryProducer
+from automation import history_producer, history_worker
+from automation.history_producer import (
+    PostgresApprovalAuditLookup,
+    TemporalWorkflowHistoryProducer,
+)
 from automation.history_store import UpsertOutcome
 from automation.history_worker import build_runtime_worker, resolve_worker_config
-from automation.model import ActionBinding
+from automation.model import ActionBinding, StateRevision
 from automation.temporal_workflow import (
     STATE_QUERY,
     TRANSITIONS_QUERY,
@@ -239,3 +242,132 @@ def test_history_worker_config_fails_closed_without_env() -> None:
         ).branch_id
         is None
     )
+
+
+class _FakeApprovalConnection:
+    """Stands in for both the psycopg connection and the cursor it returns."""
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self._rows = rows
+        self.queries: list[tuple[str, tuple[Any, ...]]] = []
+
+    def __enter__(self) -> _FakeApprovalConnection:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        return None
+
+    def execute(self, query: str, params: tuple[Any, ...]) -> _FakeApprovalConnection:
+        self.queries.append((query, params))
+        return self
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return self._rows
+
+
+def _lookup_binding() -> ActionBinding:
+    return ActionBinding(
+        action_id="act-lookup-1",
+        world_id="WORLD-LOOKUP",
+        environment_id="ENV-LOOKUP",
+        proposal_id="prop-lookup-1",
+        proposal_revision="prop-r1",
+        plan_id="plan-lookup-1",
+        plan_digest="sha256:" + "a" * 64,
+        plan_producer_id="scheduler-service",
+        command_type="PlaceHold",
+        command_version=1,
+        target_type="Lot",
+        target_id="LOT-7",
+        command_digest="sha256:" + "b" * 64,
+        state_basis=(
+            StateRevision(entity_type="Lot", entity_id="LOT-7", revision="lot-r9"),
+        ),
+    )
+
+
+def _approval_row(**overrides: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "approval_record_id": "rec-lookup-1",
+        "approval_request_id": "apr-lookup-1",
+        "actor_id": "operator-lookup",
+        "decision": "APPROVED",
+        "recorded_at": datetime(
+            2026, 12, 22, 15, 30, tzinfo=timezone(timedelta(hours=3))
+        ),
+        "world_id": "WORLD-LOOKUP",
+        "environment_id": "ENV-LOOKUP",
+        "proposal_ref": "prop-lookup-1",
+        "command_sha256": "b" * 64,
+        "revision_binding_sha256": "c" * 64,
+        "record_json": json.dumps({"approval_revision": 3}),
+        "binding_json": {"branch_id": "branch-lookup"},
+    }
+    row.update(overrides)
+    return row
+
+
+def _run_lookup(
+    monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, Any]]
+) -> tuple[ApprovalAuditLink | None, str | None]:
+    connection = _FakeApprovalConnection(rows)
+    monkeypatch.setattr(
+        history_producer, "connect_runtime", lambda *_a, **_k: connection
+    )
+    try:
+        return PostgresApprovalAuditLookup("dbname=unused").lookup(_lookup_binding())
+    finally:
+        # The query scope must hold for every outcome, including the failures.
+        [(query, params)] = connection.queries
+        sql = " ".join(query.split())
+        assert (
+            "WHERE r.world_id = %s AND r.environment_id = %s "
+            "AND r.proposal_ref = %s ORDER BY"
+        ) in sql
+        assert sql.endswith("LIMIT 2")
+        assert params == ("WORLD-LOOKUP", "ENV-LOOKUP", "prop-lookup-1")
+
+
+def test_approval_lookup_without_rows_returns_no_link(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert _run_lookup(monkeypatch, []) == (None, None)
+
+
+def test_approval_lookup_maps_exact_row_and_request_branch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    link, branch_id = _run_lookup(monkeypatch, [_approval_row()])
+
+    assert link == ApprovalAuditLink(
+        approval_request_id="apr-lookup-1",
+        approval_revision=3,
+        decision="APPROVED",
+        decided_by="operator-lookup",
+        decided_at=datetime(2026, 12, 22, 12, 30, tzinfo=UTC),
+        binding_digest="sha256:" + "c" * 64,
+        approval_record_ref="rec-lookup-1",
+        world_id="WORLD-LOOKUP",
+        action_id="act-lookup-1",
+    )
+    assert link is not None
+    assert link.decided_at.utcoffset() == timedelta(0)
+    assert branch_id == "branch-lookup"
+
+
+def test_approval_lookup_rejects_command_digest_mismatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(
+        WorkflowHistoryBindingError,
+        match="command_sha256 disagrees with ActionBinding",
+    ):
+        _run_lookup(monkeypatch, [_approval_row(command_sha256="d" * 64)])
+
+
+def test_approval_lookup_fails_closed_on_multiple_matches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rows = [_approval_row(), _approval_row(approval_record_id="rec-lookup-2")]
+    with pytest.raises(WorkflowHistoryBindingError, match="ambiguous approval records"):
+        _run_lookup(monkeypatch, rows)
