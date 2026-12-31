@@ -84,6 +84,11 @@
       "description": "Read persisted schedule approval decisions and exact bindings under CHG-121; no approval mutation"
     },
     {
+      "name": "hitl:approval:create",
+      "audience": "hitl-approval-service",
+      "description": "Create one immutable HITL approval request from authenticated BFF session"
+    },
+    {
       "name": "ai:agent-run:create",
       "audience": "ai-intelligence-service",
       "description": "Create one authenticated AI AgentRun under CHG-107"
@@ -191,6 +196,7 @@
         "ai:agent-run:create",
         "ai:agent-run:read",
         "hitl:approval:read",
+        "hitl:approval:create",
         "hitl:approval:decide",
         "automation:workflow-history:read"
       ],

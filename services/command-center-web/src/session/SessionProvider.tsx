@@ -112,6 +112,10 @@ export function useSession(): SessionState {
   return useContextValue().state;
 }
 
+export function useOptionalSession(): SessionState | null {
+  return useContext(SessionContext)?.state ?? null;
+}
+
 export function useSessionActions(): SessionActions {
   return useContextValue().actions;
 }
