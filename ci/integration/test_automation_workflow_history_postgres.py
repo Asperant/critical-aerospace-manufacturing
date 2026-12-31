@@ -7,7 +7,6 @@ import json
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
-from importlib.resources import files
 from typing import Any, LiteralString, cast
 from urllib.parse import quote
 
@@ -28,6 +27,7 @@ from automation.workflow_history import (
     create_workflow_history_app,
 )
 from automation.workflow_state import Observation, WorkflowStateRecord
+from cap_approval_audit import migrate_approval_database  # type: ignore[import-untyped]
 from cap_service_auth import ServicePrincipal  # type: ignore[import-untyped]
 from fastapi.testclient import TestClient
 from psycopg import sql
@@ -68,10 +68,11 @@ def test_automation_workflow_history_postgres_persistence_and_isolation() -> Non
     migrator = f"cap_auto_mig_{suffix}"
     writer = f"cap_auto_wrt_{suffix}"
     reader = f"cap_auto_rdr_{suffix}"
+    audit_reader = f"cap_auto_aud_{suffix}"
     pw = f"pw_{suffix}_{quote('safe')}"
 
     with psycopg.connect(admin_dsn, autocommit=True) as admin_conn:
-        for role in (migrator, writer, reader):
+        for role in (migrator, writer, reader, audit_reader):
             admin_conn.execute(
                 sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
                     sql.Identifier(role), sql.Literal(pw)
@@ -87,6 +88,7 @@ def test_automation_workflow_history_postgres_persistence_and_isolation() -> Non
         mig_dsn = _dsn_with_user(admin_dsn, migrator, pw, db_name)
         wrt_dsn = _dsn_with_user(admin_dsn, writer, pw, db_name)
         rdr_dsn = _dsn_with_user(admin_dsn, reader, pw, db_name)
+        aud_dsn = _dsn_with_user(admin_dsn, audit_reader, pw, db_name)
 
         with psycopg.Connection[DictRow].connect(
             mig_dsn, row_factory=dict_row
@@ -119,30 +121,22 @@ def test_automation_workflow_history_postgres_persistence_and_isolation() -> Non
                     wrt_conn.execute(stmt)
                 wrt_conn.rollback()
 
-        with psycopg.connect(mig_dsn) as setup_conn:
-            for fname in (
-                "0001_approval_records.sql",
-                "0002_approval_consumptions.sql",
-                "0003_approval_requests_and_decision_idempotency.sql",
-            ):
-                ddl = cast(
-                    LiteralString,
-                    files("cap_approval_audit")
-                    .joinpath(f"migrations/{fname}")
-                    .read_text(encoding="utf-8"),
-                )
-                setup_conn.execute(ddl)
-            setup_conn.execute(
-                sql.SQL("GRANT USAGE ON SCHEMA audit TO {}").format(
-                    sql.Identifier(writer)
-                )
-            )
-            setup_conn.execute(
-                sql.SQL(
-                    "GRANT SELECT ON TABLE audit.approval_records, audit.approval_requests TO {}"
-                ).format(sql.Identifier(writer))
-            )
-            setup_conn.commit()
+        # Public production migration API: applies the packaged audit schema and
+        # grants USAGE + SELECT only to the dedicated audit reader; the projection
+        # writer and reader get nothing.
+        migrate_approval_database(mig_dsn, reader_roles=(audit_reader,))
+
+        audit_selects: tuple[LiteralString, ...] = (
+            "SELECT 1 FROM audit.approval_records LIMIT 1",
+            "SELECT 1 FROM audit.approval_requests LIMIT 1",
+            "SELECT 1 FROM audit.approval_consumptions LIMIT 1",
+        )
+        for projection_dsn in (wrt_dsn, rdr_dsn):
+            with psycopg.connect(projection_dsn) as denied_conn:
+                for stmt in audit_selects:
+                    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                        denied_conn.execute(stmt)
+                    denied_conn.rollback()
 
         t0 = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
         d_plan = "sha256:" + "a" * 64
@@ -250,9 +244,27 @@ def test_automation_workflow_history_postgres_persistence_and_isolation() -> Non
                 StateRevision(entity_type="Lot", entity_id="LOT-7", revision="lot-r9"),
             ),
         )
-        link, req_branch = PostgresApprovalAuditLookup(wrt_dsn).lookup(binding)
+        # The projection writer identity must not be able to read approval audit.
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            PostgresApprovalAuditLookup(wrt_dsn).lookup(binding)
+
+        link, req_branch = PostgresApprovalAuditLookup(aud_dsn).lookup(binding)
         assert link is not None and link.approval_revision == 2
         assert req_branch == "branch-primary-1"
+
+        forbidden_audit_reader: tuple[LiteralString, ...] = (
+            "INSERT INTO audit.approval_requests (approval_request_id) VALUES ('x')",
+            "UPDATE audit.approval_records SET decision = 'REJECTED'",
+            "DELETE FROM audit.approval_requests",
+            "TRUNCATE audit.approval_records",
+            "CREATE TABLE audit.forbidden (id int)",
+            "SELECT 1 FROM automation.workflow_history_projection LIMIT 1",
+        )
+        with psycopg.connect(aud_dsn) as aud_conn:
+            for stmt in forbidden_audit_reader:
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    aud_conn.execute(stmt)
+                aud_conn.rollback()
 
         outcome = AutomationOutcome(
             state=OutcomeState.VERIFIED_SUCCESS,
@@ -377,7 +389,7 @@ def test_automation_workflow_history_postgres_persistence_and_isolation() -> Non
             admin_conn.execute(
                 sql.SQL("DROP DATABASE IF EXISTS {}").format(sql.Identifier(db_name))
             )
-            for role in (reader, writer, migrator):
+            for role in (audit_reader, reader, writer, migrator):
                 admin_conn.execute(
                     sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role))
                 )
