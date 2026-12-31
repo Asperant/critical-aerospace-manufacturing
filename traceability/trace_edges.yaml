@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 328de29565c36f9899edd54e3e45c195f6a44ed8156db6248cedba0b25eab23b
+  sha256: 0e344be04c0f622de59f983739ea05699dd68bae844a7c6e1b96ae8fe668a821
 requirements:
   FR-GOV-001:
     meta:
@@ -660,7 +660,7 @@ requirements:
     realization:
       surface: snapshot writer (SNAPSHOT_CHECKPOINT artifacts on SeaweedFS)
       deployable: manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py
   FR-SIM-010:
     meta:
       class: F1
@@ -678,7 +678,7 @@ requirements:
     realization:
       surface: fork/restore into new WorldID
       deployable: manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py
   FR-SIM-011:
     meta:
       class: F1
@@ -696,7 +696,7 @@ requirements:
     realization:
       surface: world-scope guard on physical command/event paths
       deployable: manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/dispatch.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py
   FR-SIM-012:
     meta:
       class: F1
@@ -6488,7 +6488,7 @@ edges:
 - {"from": "FR-SIM-009", "relation": "DERIVED_FROM", "to": "ITEM-37", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "DERIVED_FROM", "to": "DT-INV-10", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
-- {"from": "FR-SIM-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SIM-009", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-009", "relation": "USES_DATA", "to": "Simulator Snapshot artifact", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "VERIFIED_BY", "to": "TEST-SIM-SNAPSHOT", "applicability": "PLANNED"}
@@ -6498,7 +6498,8 @@ edges:
 - {"from": "FR-SIM-010", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-FORK", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "EXPOSED_BY", "to": "Simulation control API (Snapshot/Fork)", "applicability": "PLANNED"}
-- {"from": "FR-SIM-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SIM-010", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-010", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/world_context.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "VERIFIED_BY", "to": "TEST-SIM-SNAPSHOT", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "VERIFIED_BY", "to": "BENCH-RQ2-001", "applicability": "PLANNED"}
@@ -6509,7 +6510,9 @@ edges:
 - {"from": "FR-SIM-011", "relation": "DERIVED_FROM", "to": "SEC-INV-20", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-ISOLATION", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
-- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/dispatch.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/world_context.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-011", "relation": "GOVERNED_BY", "to": "World-Scope Model", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "EXERCISED_IN", "to": "AV-SCEN-10", "applicability": "PLANNED"}
