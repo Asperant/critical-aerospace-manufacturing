@@ -54,23 +54,31 @@ export function PlanningPage({
   useEffect(() => {
     if (controlled) return;
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError(null);
-    void fetchPlanningOverview(worldId, controller.signal)
+    let active = true;
+    void Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setLoading(true);
+        setLoadError(null);
+        return fetchPlanningOverview(worldId, controller.signal);
+      })
       .then((res) => {
-        if (controller.signal.aborted) return;
+        if (!active || !res || controller.signal.aborted) return;
         setLivePlan(res.plan);
         setLiveEvidence(res.evidence);
         setLoading(false);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
+        if (!active || controller.signal.aborted) return;
         setLoading(false);
         setLoadError(
           err instanceof Error ? err.message : "Planning data unavailable.",
         );
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [controlled, worldId]);
 
   const plan = controlled ? propPlan : livePlan;
