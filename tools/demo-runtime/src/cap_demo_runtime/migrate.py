@@ -9,7 +9,6 @@ from typing import LiteralString, cast
 
 import psycopg
 from automation.migrate import migrate as migrate_automation
-from cap_approval_audit import migrate_approval_database
 from cap_event_consumer.migrate import migrate as migrate_consumer
 from manufacturing_core.migrate import migrate as migrate_core
 from psycopg import sql
@@ -260,7 +259,7 @@ def _run_once() -> None:
         "cap_automation_approval_audit_reader",
     )
     # Reject before any role mutation: a shared name would give another identity
-    # the approval-audit grants.
+    # the approval-audit grants that hitl-migrate applies to this role (CHG-154).
     other_roles = (
         migrator,
         core_runtime,
@@ -348,9 +347,6 @@ def _run_once() -> None:
             automation_runtime,
             reader_role=automation_history_reader,
         )
-    # CHG-154: only the history worker reads approvals, through its own SELECT-only
-    # role. No other demo job creates the audit schema that the grant needs.
-    migrate_approval_database(migration_dsn, reader_roles=(approval_audit_reader,))
     Path("/tmp/cap-demo-migrate.done").touch()
     print("demo runtime migrations verified")
 

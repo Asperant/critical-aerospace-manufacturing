@@ -254,7 +254,7 @@ def test_demo_migration_rejects_reader_roles_before_connecting(
         _run_once()
 
 
-def test_demo_migration_grants_audit_select_to_the_worker_reader_only(
+def test_demo_migration_provisions_the_audit_reader_without_touching_audit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     api_reader = "cap_automation_history_reader"
@@ -289,7 +289,7 @@ def test_demo_migration_grants_audit_select_to_the_worker_reader_only(
     def connect(*_: object, **__: object) -> Connection:
         return Connection()
 
-    # One fake serves the admin, migration and approval-audit connections.
+    # One fake serves the admin and migration connections.
     monkeypatch.setattr(psycopg, "connect", connect)
     monkeypatch.setattr(psycopg.Connection, "connect", connect)
     for name in (
@@ -305,13 +305,7 @@ def test_demo_migration_grants_audit_select_to_the_worker_reader_only(
     _run_once()
 
     assert any(s.startswith(f'ALTER ROLE "{reader}" LOGIN') for s in statements)
+    # hitl-migrate owns the audit schema; this job only creates the reader role.
     assert not [s for s in statements if "GRANT" in s and f'"{api_reader}"' in s]
-    assert [s for s in statements if s.startswith("GRANT") and f'"{reader}"' in s] == [
-        f'GRANT USAGE ON SCHEMA audit TO "{reader}"',
-        f'GRANT SELECT ON TABLE audit."approval_records" TO "{reader}"',
-        f'GRANT SELECT ON TABLE audit."approval_consumptions" TO "{reader}"',
-        f'GRANT SELECT ON TABLE audit."approval_requests" TO "{reader}"',
-    ]
-    assert not [
-        s for s in statements if "GRANT" in s and "approval_decision_idempotency" in s
-    ]
+    assert not [s for s in statements if "GRANT" in s and f'"{reader}"' in s]
+    assert not [s for s in statements if "audit." in s or "SCHEMA audit" in s]

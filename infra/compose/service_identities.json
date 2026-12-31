@@ -293,7 +293,7 @@
         "CAP_HITL_MIGRATION_PASSWORD"
       ],
       "identities": [
-        "postgres cap_hitl_migrator (one-shot owner of the isolated audit schema and HITL approval migration)"
+        "postgres cap_hitl_migrator (one-shot owner of the isolated audit schema and HITL approval migration; applies the CHG-154 SELECT-only approval-audit reader grant)"
       ]
     },
     "hitl-approval": {

@@ -5316,7 +5316,7 @@ FR-AUTO-011:
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
   state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
-  note: "Source implementation only (WP-AUTO-006): a read-only history API, a Temporal-derived history worker and the BFF history consumer. The composed worker is given a read-only approval-audit DSN, but the Compose profile has no approval producer, so approval_link is neither populated nor demonstrated in that runtime. Real Temporal persistence through worker restart (DEP-095), real-identity acceptance and EV-L3 evidence remain pending. Realization is not verification."
+  note: "Source implementation only (WP-AUTO-006): a read-only history API, a Temporal-derived history worker and the BFF history consumer. The composed worker is given a read-only approval-audit DSN and Compose runs hitl-approval as the approval-record writer, but approval_link population has not been demonstrated in that runtime. Real Temporal persistence through worker restart (DEP-095), real-identity acceptance and EV-L3 evidence remain pending. Realization is not verification."
 FR-AUTO-012:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-012 L170035"}
   DERIVED_FROM: [ITEM-18, ITEM-23, AUTO-INV-09, AUTH-INV-12]

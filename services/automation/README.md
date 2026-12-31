@@ -273,10 +273,12 @@ it grants no approval, sends no command and changes no Core state.
   looks up approvals as `cap_automation_approval_audit_reader` (`CAP_APPROVAL_AUDIT_DSN`), a
   role no other service uses. Compose sets the telemetry identity;
   `OTEL_EXPORTER_OTLP_ENDPOINT` is optional.
-- **Audit binding (CHG-154).** `demo-migrate` applies the approval-audit schema and grants the
-  worker's audit reader `USAGE` on `audit` and `SELECT` on `approval_records`, `approval_consumptions` and
-  `approval_requests`, nothing else there. `approval_link` stays empty until a matching
-  approval record exists; no Compose service writes one.
+- **Audit binding (CHG-154).** `demo-migrate` creates the worker's audit reader role.
+  `hitl-migrate`, which owns the `audit` schema, then applies the approval-audit migrations and
+  grants that role `USAGE` on `audit` and `SELECT` on `approval_records`, `approval_consumptions` and
+  `approval_requests`, nothing else there; the worker waits for it. `approval_link` stays empty
+  until a matching approval record exists. `hitl-approval` writes those records, but linkage has
+  not been demonstrated in Compose.
 - **Health.** `GET /healthz` on port 8086 returns 503 when the projection store is
   unavailable. The worker's container check only proves that the process is alive, not that a
   sync succeeded.

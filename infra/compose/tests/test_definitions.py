@@ -318,10 +318,19 @@ def test_automation_history_is_composed_with_distinct_runtime_roles() -> None:
         '"${CAP_AUTOMATION_APPROVAL_AUDIT_READER_PASSWORD}"'
     ) in worker_env
     assert "cap_automation_history_reader" not in worker_env
-    migrate_environment = SERVICES["demo-migrate"]["environment"]
-    assert migrate_environment["CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE"] == (
-        audit_role
-    )
+    # demo-migrate provisions the role; the audit schema owner grants to it.
+    audit_migration = SERVICES["hitl-migrate"]
+    for migration in (SERVICES["demo-migrate"], audit_migration):
+        environment = migration["environment"]
+        assert environment["CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE"] == audit_role
+    for service, dependency in (
+        (audit_migration, "demo-migrate"),
+        (worker, "hitl-migrate"),
+    ):
+        assert service["depends_on"][dependency]["condition"] == (
+            "service_completed_successfully"
+        )
+    assert set(worker["profiles"]) <= set(audit_migration["profiles"])
     identities = json.loads((HERE / "service_identities.json").read_text("utf-8"))
     holders = {
         name

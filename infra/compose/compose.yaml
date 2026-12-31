@@ -647,6 +647,8 @@ services:
         condition: service_healthy
       demo-migrate:
         condition: service_completed_successfully
+      hitl-migrate:
+        condition: service_completed_successfully
       temporal:
         condition: service_healthy
       # temporal-namespace never exits (it stays up as the namespace readiness
@@ -734,10 +736,18 @@ services:
     build:
       context: ../..
       dockerfile: infra/compose/demo-runtime/Dockerfile
-    profiles: *demo-profiles
+    # planning: automation-history-worker waits for this audit migration.
+    profiles:
+      - core
+      - planning
+      - platform
+      - full
+      - e2e
     env_file:
       - path: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/hitl-migrate.env
         required: false
+    environment:
+      CAP_AUTOMATION_APPROVAL_AUDIT_READER_ROLE: cap_automation_approval_audit_reader
     command: ["/bin/sh", "-c", "cap-hitl-migrate && touch /tmp/cap-hitl-migrate.done"]
     depends_on:
       postgres:
