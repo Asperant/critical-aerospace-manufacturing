@@ -1,5 +1,6 @@
 """Offline fixtures only. Tests never load a Plane/GitHub credential or call either service."""
 from copy import deepcopy
+import hashlib
 import importlib.util
 import io
 import json
@@ -568,6 +569,171 @@ class TransitionTests(unittest.TestCase):
             t.evaluate('asrin',wp,'BACKLOG','DONE',plane.item,plane,unpinned,gh,envelope,
                        reconcile_done=True)
         self.assertEqual(caught.exception.code,'INVALID_CANONICAL_TRANSITION')
+
+    def reuse_fixture(self):
+        """Evidence-only PR: records describe the merge commit's first parent."""
+        wp,policy,plane,gh,envelope=fixture(source='VALIDATING',target='DONE')
+        validated='d'*40
+        dod_path='docs/08_Definition_of_Ready_and_Done.md'
+        policy['source_manifest'][dod_path]='1'*64
+        policy['required_aggregate_ci']=['ci-gate']
+        policy['lifecycle_reconciliation']={'schema_version':'cap-lifecycle-reconciliation-v3',
+                                            'targets':['DONE'],'sources':['VALIDATING']}
+        policy['source_manifest']['09_change/CHG-082.yaml']='pinned-change-blob'
+        gh.checks=lambda sha:([{'name':'ci-gate','status':'completed','conclusion':'success',
+            'details_url':'https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/'
+                          f'{13 if sha==MERGE else 12}/job/22'}],[])
+        gh.commit=lambda sha:{'sha':sha,'parents':[{'sha':validated}]}
+        runs={n:{'id':n,'head_sha':MERGE if n==13 else validated,'head_branch':'main','event':'push',
+                 'status':'completed','conclusion':'success'} for n in (12,13,31)}
+        gh.fresh_run=lambda number:dict(runs[number])
+        base=f'evidence/{wp}/'
+        gh.file_rows=[{'filename':base+name,'status':'added'} for name in ('POST.json','GATE.json','DOD.md')]
+        gh.pr_data['changed_files']=3
+        gh.pr_data['body']=gh.pr_data['body'].replace(
+            '[Actual run](evidence/test.json)',f'repo:{base}POST.json repo:{base}GATE.json')
+        dod_raw=b'DoD assessment'
+        post={'schema':'cap.post-merge-evidence/v1','work_package':wp,'main_sha':validated,
+              'technical_closure_sha':validated,
+              'required_ci':[{'name':'ci','run_id':31,'conclusion':'success','main_sha':validated}],
+              'dod':{'source':base+'DOD.md','source_sha256':hashlib.sha256(dod_raw).hexdigest(),
+                     'assessments':{'DOD-WP-01':'PASS'}},
+              'trace':{'result':'PASS','validated_main_sha':validated,'requirements':[]}}
+        gate={'schema_version':'projectctl-gate-v1','wp_id':wp,'gate':'done','result':'PASS',
+              'execution_status':'EVIDENCE_ASSESSED','missing_evidence':[],'main_sha':validated,
+              'run_id':None,'bundle_id':None,'dod_refs':['DOD-WP-01'],'criteria_refs':['DOD-WP-01'],
+              'trace_requirements':[],'ci_runs':[31],
+              'governance_source':{'path':dod_path,'sha256':'1'*64},
+              'evidence':{'path':'/abs/worktree/'+base+'POST.json'}}
+        def store():
+            raw=json.dumps(post).encode()
+            gate['evidence']['sha256']=hashlib.sha256(raw).hexdigest()
+            gh.repo_files[base+'POST.json']=(raw,'1'*40)
+            gh.repo_files[base+'GATE.json']=(json.dumps(gate).encode(),'2'*40)
+            gh.repo_files.setdefault(base+'DOD.md',(dod_raw,'3'*40))
+        envelope['evidence_refs']=['pr:1']
+        gh.comments={}
+        def assess():
+            return t.evaluate('asrin',wp,'VALIDATING','DONE',plane.item,plane,policy,gh,envelope,
+                              reconcile_done=True)
+        return wp,policy,plane,gh,envelope,post,gate,runs,store,assess
+
+    def test_chg082_done_reuses_linked_records_without_owner_comment(self):
+        wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+        store()
+        result=assess()
+        self.assertEqual(result['reused_done_evidence']['validated_main_sha'],'d'*40)
+        # Ordinary transitions keep the existing owner-assessment requirement.
+        with self.assertRaises(t.Denied) as caught:
+            t.evaluate('asrin',wp,'VALIDATING','DONE',plane.item,plane,policy,gh,envelope)
+        self.assertEqual(caught.exception.code,'CANONICAL_CONFIRMATION_MISSING_OR_AMBIGUOUS')
+
+    def test_chg082_reuse_requires_evidence_for_nonmandatory_na_dod(self):
+        wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+        selected=['DOD-WP-01','DOD-WP-04']
+        policy['contexts'][wp]['work_package']['dod_refs']=selected
+        gate.update(dod_refs=selected,criteria_refs=selected)
+        post['dod']['assessments']['DOD-WP-04']={
+            'result':'N/A','reason':'Not applicable to this work package',
+            'evidence_refs':[f'repo:evidence/{wp}/DOD.md']}
+        store()
+        self.assertEqual(assess()['reused_done_evidence']['validated_main_sha'],'d'*40)
+
+        for change,code in [
+            (lambda value:value.update(reason=''),'INVALID_REASON'),
+            (lambda value:value.update(evidence_refs=[]),'DONE_EVIDENCE_DOD_NOT_PASS'),
+            (lambda value:value.update(evidence_refs=[['repo:evidence/test.md']]),
+             'DONE_EVIDENCE_DOD_NOT_PASS'),
+            (lambda value:value.update(evidence_refs=['repo:../../outside']),'INVALID_ARTIFACT_PATH'),
+        ]:
+            wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+            policy['contexts'][wp]['work_package']['dod_refs']=selected
+            gate.update(dod_refs=selected,criteria_refs=selected)
+            value={'result':'N/A','reason':'Not applicable to this work package',
+                   'evidence_refs':[f'repo:evidence/{wp}/DOD.md']}
+            change(value)
+            post['dod']['assessments']['DOD-WP-04']=value
+            store()
+            with self.subTest(code=code),self.assertRaises(t.Denied) as caught:
+                assess()
+            self.assertEqual(caught.exception.code,code)
+
+        wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+        post['dod']['assessments']['DOD-WP-01']={
+            'result':'N/A','reason':'Attempt to waive a required criterion',
+            'evidence_refs':[f'repo:evidence/{wp}/DOD.md']}
+        store()
+        with self.assertRaises(t.Denied) as caught:
+            assess()
+        self.assertEqual(caught.exception.code,'DONE_EVIDENCE_DOD_NOT_PASS')
+
+    def test_chg082_reuse_still_requires_owner_evidence_for_families_and_semantics(self):
+        for key,identity in [('verification_families','BENCH-SIMVAL-001'),
+                             ('owner_semantic_requirements','FR-TEST-001')]:
+            wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+            policy['contexts'][wp]['completion_assessments'][key]=[identity]
+            store()
+            with self.subTest(key=key),self.assertRaises(t.Denied) as caught:
+                assess()
+            self.assertEqual(caught.exception.code,'CANONICAL_CONFIRMATION_MISSING_OR_AMBIGUOUS')
+
+    def test_chg082_done_without_linked_records_requires_owner_evidence(self):
+        wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+        gh.pr_data['body']=pr_body(wp)
+        with self.assertRaises(t.Denied) as caught:
+            assess()
+        self.assertEqual(caught.exception.code,'CANONICAL_CONFIRMATION_MISSING_OR_AMBIGUOUS')
+
+    def test_chg082_reuse_fail_closed_cases(self):
+        other='e'*40
+        def base(post):
+            return f"evidence/{post['work_package']}/"
+
+        def duplicate(post,gate,gh,runs):
+            raw=json.dumps(post).encode()
+            gh.repo_files[base(post)+'POST2.json']=(raw,'4'*40)
+            gh.pr_data['body']=gh.pr_data['body'].replace('GATE.json',f'GATE.json repo:{base(post)}POST2.json')
+        cases={
+            'missing_gate':(lambda p,g,h,r: h.pr_data.update(body=h.pr_data['body'].replace(f' repo:{base(p)}GATE.json','')),
+                            'DONE_EVIDENCE_MISSING_OR_AMBIGUOUS'),
+            'ambiguous':(duplicate,'DONE_EVIDENCE_MISSING_OR_AMBIGUOUS'),
+            'wrong_wp':(lambda p,g,h,r: g.update(wp_id='WP-TEST-999'),'DONE_EVIDENCE_WRONG_WP'),
+            'stale_parent':(lambda p,g,h,r: setattr(h,'commit',lambda s:{'sha':s,'parents':[{'sha':other}]}),
+                            'DONE_EVIDENCE_STALE_REVISION'),
+            'code_in_pr':(lambda p,g,h,r: h.file_rows.append({'filename':'src/late.py','status':'added'}),
+                          'DONE_EVIDENCE_STALE_REVISION'),
+            'stale_governance':(lambda p,g,h,r: g['governance_source'].update(sha256='2'*64),
+                                'DONE_EVIDENCE_STALE_GOVERNANCE'),
+            'not_pass':(lambda p,g,h,r: g.update(result='UNKNOWN'),'DONE_EVIDENCE_GATE_NOT_PASS'),
+            'missing_evidence':(lambda p,g,h,r: g.update(missing_evidence=['gap']),'DONE_EVIDENCE_GATE_NOT_PASS'),
+            'altered_record':(lambda p,g,h,r: h.repo_files.update(
+                {base(p)+'POST.json':(h.repo_files[base(p)+'POST.json'][0]+b' ','1'*40)}),
+                'DONE_EVIDENCE_ARTIFACT_MISMATCH'),
+            'altered_source':(lambda p,g,h,r: h.repo_files.update({base(p)+'DOD.md':(b'edited','3'*40)}),
+                              'DONE_EVIDENCE_ARTIFACT_MISMATCH'),
+            'dod_scope':(lambda p,g,h,r: g.update(dod_refs=[]),'DONE_EVIDENCE_DOD_MISMATCH'),
+            'dod_fail':(lambda p,g,h,r: p['dod']['assessments'].update({'DOD-WP-01':'FAIL'}),
+                        'DONE_EVIDENCE_DOD_NOT_PASS'),
+            'trace':(lambda p,g,h,r: p['trace'].update(result='UNKNOWN'),'DONE_EVIDENCE_TRACE_MISMATCH'),
+            'ci_ids':(lambda p,g,h,r: g.update(ci_runs=[32]),'DONE_EVIDENCE_CI_MISMATCH'),
+            'ci_name':(lambda p,g,h,r: p['required_ci'][0].update(name=[]),
+                       'DONE_EVIDENCE_CI_MISMATCH'),
+            'ci_red':(lambda p,g,h,r: r[31].update(conclusion='failure'),'DONE_EVIDENCE_CI_NOT_GREEN'),
+            'ci_revision':(lambda p,g,h,r: r[31].update(head_sha=other),'DONE_EVIDENCE_CI_NOT_GREEN'),
+            'unbundled_run':(lambda p,g,h,r: (p.update(run_id='RUN-1'),g.update(run_id='RUN-1')),
+                             'DONE_EVIDENCE_BUNDLE_MISSING'),
+            'unbundled_numeric_run':(lambda p,g,h,r: (p.update(run_id=7),g.update(run_id=7)),
+                                     'DONE_EVIDENCE_BUNDLE_MISSING'),
+        }
+        for name,(change,code) in cases.items():
+            wp,policy,plane,gh,envelope,post,gate,runs,store,assess=self.reuse_fixture()
+            store()
+            change(post,gate,gh,runs)
+            if name not in {'ambiguous','altered_record'}:
+                store()
+            with self.subTest(name=name),self.assertRaises(t.Denied) as caught:
+                assess()
+            self.assertEqual(caught.exception.code,code)
 
     def test_done_does_not_wait_for_later_stage_dependency_readiness(self):
         def later_stage(policy,plane,gh,envelope):

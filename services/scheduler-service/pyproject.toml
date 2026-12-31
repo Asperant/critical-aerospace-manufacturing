@@ -44,3 +44,4 @@ pythonpath = [
   "../manufacturing-simulator/src",
 ]
 addopts = "-p no:cacheprovider"
+markers = ["integration: needs real PostgreSQL services"]

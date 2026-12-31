@@ -190,6 +190,11 @@ requires-dist = [
 provides-extras = ["registry", "dev"]
 
 [[package]]
+name = "cap-authority-policy"
+version = "0.1.0"
+source = { editable = "../packages/authority-policy" }
+
+[[package]]
 name = "cap-ci-tools"
 version = "0.1.0"
 source = { virtual = "." }
@@ -202,6 +207,7 @@ dependencies = [
     { name = "cap-approval-binding" },
     { name = "cap-approval-freshness" },
     { name = "cap-artifacts" },
+    { name = "cap-authority-policy" },
     { name = "cap-contracts" },
     { name = "cap-observability", extra = ["dev"] },
     { name = "cap-rag-corpus-registry" },
@@ -250,6 +256,7 @@ requires-dist = [
     { name = "cap-approval-binding", editable = "../packages/approval-binding" },
     { name = "cap-approval-freshness", editable = "../packages/approval-freshness" },
     { name = "cap-artifacts", editable = "../packages/artifacts" },
+    { name = "cap-authority-policy", editable = "../packages/authority-policy" },
     { name = "cap-contracts", editable = "../packages/contracts" },
     { name = "cap-observability", extras = ["dev"], editable = "../packages/observability" },
     { name = "cap-rag-corpus-registry", editable = "../packages/rag-corpus-registry" },
@@ -1019,6 +1026,7 @@ name = "manufacturing-simulator"
 version = "0.1.0"
 source = { editable = "../services/manufacturing-simulator" }
 dependencies = [
+    { name = "cap-artifacts" },
     { name = "cap-observability", extra = ["otel"] },
     { name = "numpy" },
 ]
@@ -1031,6 +1039,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cap-artifacts", editable = "../packages/artifacts" },
     { name = "cap-observability", extras = ["otel"], editable = "../packages/observability" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.168,<7" },
     { name = "numpy", specifier = ">=2.4,<2.5" },

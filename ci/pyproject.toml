@@ -16,6 +16,7 @@ dependencies = [
     "cap-approval-audit",
     "cap-approval-freshness",
     "cap-artifacts",
+    "cap-authority-policy",
     "cap-agent-run-store",
     "cap-service-auth",
     "cap-scheduler-store",
@@ -68,6 +69,7 @@ cap-approval-binding = { path = "../packages/approval-binding", editable = true 
 cap-approval-audit = { path = "../packages/approval-audit", editable = true }
 cap-approval-freshness = { path = "../packages/approval-freshness", editable = true }
 cap-artifacts = { path = "../packages/artifacts", editable = true }
+cap-authority-policy = { path = "../packages/authority-policy", editable = true }
 cap-agent-run-store = { path = "../packages/agent-run-store", editable = true }
 cap-service-auth = { path = "../packages/service-auth", editable = true }
 cap-scheduler-store = { path = "../packages/scheduler-store", editable = true }
@@ -81,6 +83,6 @@ torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "scripts", "../tools", "../packages/contracts/src", "../services/ai-intelligence/scripts"]
+pythonpath = [".", "scripts", "../tools", "../packages/contracts/src", "../packages/authority-policy/src", "../services/ai-intelligence/scripts"]
 addopts = "-p no:cacheprovider"
 markers = ["integration: needs real PostgreSQL and NATS JetStream services"]
