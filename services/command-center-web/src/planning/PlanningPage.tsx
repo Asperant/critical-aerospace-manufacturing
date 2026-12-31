@@ -177,7 +177,10 @@ export function PlanningPage({
         <>
           <PlanReviewView plan={plan} report={report} now={now} />
           {liveEvidence ? (
-            <section className="card" aria-label="Validation evidence and activation">
+            <section
+              className="card"
+              aria-label="Validation evidence and activation"
+            >
               <h2>Durable validation evidence &amp; activation gate</h2>
               <dl className="plan-facts">
                 <div>
@@ -224,7 +227,9 @@ export function PlanningPage({
               <div>
                 <button
                   type="button"
-                  disabled={requestingApproval || liveEvidence.status !== "VALID"}
+                  disabled={
+                    requestingApproval || liveEvidence.status !== "VALID"
+                  }
                   onClick={() => void handleRequestApproval()}
                 >
                   {requestingApproval
@@ -266,9 +271,7 @@ export function PlanningPage({
                   {activating ? "Activating..." : "Activate schedule"}
                 </button>
               </div>
-              {activationError ? (
-                <p role="alert">{activationError}</p>
-              ) : null}
+              {activationError ? <p role="alert">{activationError}</p> : null}
               {activationResult ? (
                 <p role="status">
                   Schedule activation accepted:{" "}

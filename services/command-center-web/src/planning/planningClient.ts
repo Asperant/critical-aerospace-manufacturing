@@ -1,5 +1,8 @@
 import type { RecoveryPlan } from "../contract/recoveryPlan.generated";
-import type { IndependentReportView, VerdictStatus } from "./planReviewViewModel";
+import type {
+  IndependentReportView,
+  VerdictStatus,
+} from "./planReviewViewModel";
 
 export interface PlanningEvidenceSummary {
   evidence_id: string;
@@ -17,7 +20,11 @@ export interface PlanningEvidenceSummary {
   checked_at?: string;
   validator_id?: string;
   validator_version?: string;
-  plan_violations?: Array<{ scope: string; code: string; subject: string | null }>;
+  plan_violations?: Array<{
+    scope: string;
+    code: string;
+    subject: string | null;
+  }>;
   unverified?: string[];
   candidate_reports?: Array<{
     candidate_id: string;
@@ -102,12 +109,18 @@ export async function fetchPlanningOverview(
 ): Promise<PlanningOverviewResponse> {
   const response = await fetch(
     `/v1/planning/overview?world_id=${encodeURIComponent(worldId)}`,
-    { credentials: "same-origin", signal },
+    {
+      credentials: "same-origin",
+      ...(signal !== undefined ? { signal } : {}),
+    },
   );
   if (!response.ok) {
     let detail = `Planning overview failed (${response.status})`;
     try {
-      const body = (await response.json()) as { message?: string; detail?: string };
+      const body = (await response.json()) as {
+        message?: string;
+        detail?: string;
+      };
       detail = body.message ?? body.detail ?? detail;
     } catch {
       // keep default message
@@ -139,7 +152,7 @@ export async function requestPlanningApproval(
       ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
     },
     body: JSON.stringify({ world_id: worldId }),
-    signal,
+    ...(signal !== undefined ? { signal } : {}),
   });
   const body = (await response.json().catch(() => ({}))) as Record<
     string,
@@ -168,7 +181,7 @@ export async function activateSchedule(
       ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
     },
     body: JSON.stringify(payload),
-    signal,
+    ...(signal !== undefined ? { signal } : {}),
   });
   const body = (await response.json().catch(() => ({}))) as Record<
     string,
