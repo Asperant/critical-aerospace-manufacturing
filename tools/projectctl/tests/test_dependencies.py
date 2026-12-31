@@ -20,14 +20,25 @@ def test_dependency_baseline_and_findings(graph):
     assert {d.record_id for d in findings if d.code == "READINESS_INCOMPATIBLE"} == set()
     # Approved readiness bindings change the warning set without changing
     # graph shape. DEP-048 (CHG-088), DEP-066, DEP-076, DEP-094, DEP-107 and
-    # DEP-124 (CHG-144) now have exact producer readiness precision.
+    # DEP-124 (CHG-144), and DEP-044 and DEP-046 (CHG-157) now have exact
+    # producer readiness precision.
     precision_missing = {d.record_id for d in findings if d.code == "PRECISION_MISSING"}
-    assert len(precision_missing) == 156, (
-        "expected 156 PRECISION_MISSING records after governed DEP-048, "
-        "DEP-066, DEP-076, DEP-094, DEP-107 and DEP-124 readiness bindings; "
+    assert len(precision_missing) == 154, (
+        "expected 154 PRECISION_MISSING records after governed DEP-044, "
+        "DEP-046, DEP-048, DEP-066, DEP-076, DEP-094, DEP-107 and DEP-124 "
+        "readiness bindings; "
         f"found {sorted(precision_missing)}"
     )
-    bound = {"DEP-048", "DEP-066", "DEP-076", "DEP-094", "DEP-107", "DEP-124"}
+    bound = {
+        "DEP-044",
+        "DEP-046",
+        "DEP-048",
+        "DEP-066",
+        "DEP-076",
+        "DEP-094",
+        "DEP-107",
+        "DEP-124",
+    }
     assert not bound & precision_missing
     # Binding DEP-094 adds precision only; its predicate stays as approved.
     design = next(e for e in graph.edges if e.id == "DEP-094")

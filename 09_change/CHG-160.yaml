@@ -1,0 +1,30 @@
+CHG-160:
+  title: Grant exact-scope simulator world-context read to Core schedule-activation facts reader (WP-SEC-002)
+  trigger: Core ActivateSchedule@v1 requires authoritative server-side verification of world_kind == PRIMARY, simulation_run_id, and branch_id from Simulator without trusting caller-supplied context, while CHG-138 and CHG-157 only granted simulator:world-context:read to cap-ai-intelligence.
+  reason: Provision the minimal read-only simulator:world-context:read scope on cap-core-schedule-activation-facts-reader and allowlist that client on Simulator's world-context endpoint under least privilege.
+  class: C2
+  review_risk_class: CR-3
+  raised_in: Campaign-31
+  raised_on: 2026-12-30
+  owner: Yavuz Gümüş
+  application_control_item: WP-SEC-002
+  required_human_approvals: 0
+  reviewers: [Batuhan Kaya, Asrın Dündar]
+  decision: DRAFT
+  status: DRAFT
+  decision_basis: Pending project-lead and cross-owner agreement (Yavuz Gümüş for WP-SEC-002, Batuhan Kaya for WP-SIM-004/Simulator, Asrın Dündar for WP-CORE-003). Not yet approved.
+  conditions:
+    - Exact-scope read-only token (simulator:world-context:read, audience manufacturing-simulator) only; no Simulator physics, history, evaluation, or mutation scopes.
+    - Core must verify world_id, simulation_run_id, branch_id, and world_kind == PRIMARY against Simulator response and fail closed on any mismatch or REPLAY/WHAT_IF/EVALUATION world.
+    - Existing cap-ai-intelligence world-context grant remains unchanged.
+  affected_requirements: [FR-SEC-002, FR-CORE-004, FR-CORE-016]
+  affected_architecture: [ARCH-SEC-SERVICE, ARCH-SIM-SNAPSHOT]
+  affected_contracts:
+    - id: simulator.world-context.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [manufacturing-core schedule-activation facts reader]
+  affected_work_packages: [WP-SEC-002, WP-CORE-003, WP-SIM-004]
+  security_authority_impact: Adds read-only service-to-service scope simulator:world-context:read to cap-core-schedule-activation-facts-reader and adds that client_id to Simulator CAP_SERVICE_AUTH_ALLOWED_CLIENTS.
+  required_verification:
+    - Keycloak service client/scope tests in infra/compose/tests/, Core service_auth tests, and positive/negative Simulator world-context authorization tests.
+  limitations: Draft change record only; implementation in infra/compose/ and service_auth.py remains blocked until approved.
