@@ -131,6 +131,10 @@ class SchedulerStore(Protocol):
         self, *, world_id: str, run_id: str, branch_id: str, plan_id: str
     ) -> dict[str, Any]: ...
 
+    def list_recovery_plans(
+        self, *, world_id: str, run_id: str, branch_id: str, limit: int = 10
+    ) -> list[dict[str, Any]]: ...
+
 
 class PostgresSchedulerStore:
     """Durable PostgreSQL store for Scheduler candidate RecoveryPlans & dispatch facts."""
@@ -319,6 +323,37 @@ class PostgresSchedulerStore:
             "plan_digest": str(row["plan_digest"]),
             "recovery_plan": wire,
         }
+
+    def list_recovery_plans(
+        self, *, world_id: str, run_id: str, branch_id: str, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION READ ONLY")
+            rows = conn.execute(
+                "SELECT plan_id, plan_digest, authority, plan_wire_json "
+                "FROM scheduler.candidate_recovery_plan "
+                "WHERE world_id = %s AND run_id = %s AND branch_id = %s "
+                "ORDER BY created_at DESC LIMIT %s",
+                (world_id, run_id, branch_id, max(1, min(limit, 50))),
+            ).fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            wire = row["plan_wire_json"]
+            if isinstance(wire, str):
+                wire = json.loads(wire)
+            items.append(
+                {
+                    "contract": "scheduler.recovery-plan.v1",
+                    "authority": str(row["authority"]),
+                    "world_id": world_id,
+                    "run_id": run_id,
+                    "branch_id": branch_id,
+                    "plan_id": str(row["plan_id"]),
+                    "plan_digest": str(row["plan_digest"]),
+                    "recovery_plan": wire,
+                }
+            )
+        return items
 
 
 class ValidationEvidenceStoreError(SchedulerPersistenceError):
@@ -519,6 +554,45 @@ class PostgresValidationEvidenceStore:
             branch_id=str(row["branch_id"]),
             payload=payload_dict,
         )
+
+    def list_for_context(
+        self, *, world_id: str, run_id: str, branch_id: str, limit: int = 10
+    ) -> list[PersistedValidationEvidence]:
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION READ ONLY")
+            rows = conn.execute(
+                "SELECT evidence_id, evidence_digest, world_id, run_id, branch_id, payload_json "
+                "FROM scheduler.schedule_validation_evidence "
+                "WHERE world_id = %s AND run_id = %s AND branch_id = %s "
+                "ORDER BY created_at DESC LIMIT %s",
+                (world_id, run_id, branch_id, max(1, min(limit, 50))),
+            ).fetchall()
+        items: list[PersistedValidationEvidence] = []
+        for row in rows:
+            payload = row["payload_json"]
+            if isinstance(payload, str):
+                payload = json.loads(payload)
+            payload_dict = dict(payload)
+            stored_digest = str(row["evidence_digest"])
+            if (
+                stored_digest != _canonical_evidence_digest(payload_dict)
+                or payload_dict.get("evidence_digest") != stored_digest
+            ):
+                raise ValidationEvidenceConflict(
+                    "EVIDENCE_INTEGRITY_CORRUPTED",
+                    f"evidence {row['evidence_id']} failed digest integrity check",
+                )
+            items.append(
+                PersistedValidationEvidence(
+                    evidence_id=str(row["evidence_id"]),
+                    evidence_digest=stored_digest,
+                    world_id=str(row["world_id"]),
+                    run_id=str(row["run_id"]),
+                    branch_id=str(row["branch_id"]),
+                    payload=payload_dict,
+                )
+            )
+        return items
 
 
 def open_connection_factory(dsn: str) -> ConnectionFactory:
