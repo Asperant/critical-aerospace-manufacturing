@@ -207,6 +207,42 @@ def test_an_approved_action_completes_and_restores_its_context(
     engine.run(scenario())
 
 
+def test_an_omitted_branch_stays_none_in_the_submit_activity(engine: Engine) -> None:
+    async def scenario() -> None:
+        run = Run(engine, live())
+        seen: list[ActivityContext | None] = []
+        run.flow.case.submitter.before_return = lambda: seen.append(current())
+        async with run.worker():
+            await run.start()
+            await run.reached(WAITING)
+            await run.decide()
+            await run.result()
+        assert run.flow.sends == 1
+        assert seen[0] is not None and seen[0].branch_id is None
+
+    engine.run(scenario())
+
+
+def test_activity_context_keeps_legacy_positional_construction() -> None:
+    context = ActivityContext(
+        "DEMO-WORLD",
+        "env",
+        "action",
+        "correlation",
+        None,
+        "trace",
+        now(),
+        "workflow",
+        "run",
+        "activity",
+        "type",
+        "queue",
+        "worker",
+    )
+
+    assert context.branch_id is None
+
+
 def test_early_duplicate_and_foreign_wake_ups_send_nothing_extra(
     engine: Engine,
 ) -> None:

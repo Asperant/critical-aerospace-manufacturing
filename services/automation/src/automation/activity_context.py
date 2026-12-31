@@ -35,7 +35,7 @@ class ActivityContext:
     activity_type: str
     task_queue: str
     worker_identity: str
-    branch_id: str | None
+    branch_id: str | None = None
 
 
 _CURRENT: ContextVar[ActivityContext | None] = ContextVar(
