@@ -59,6 +59,7 @@ RUNTIME_LOCKS = (
         python_version="3.13",  # FROM python:3.13.x-slim
         in_repo_packages=(
             "cap-contracts",
+            "cap-authority-policy",
             "cap-event-consumer",
             "cap-artifacts",
             "cap-observability",
