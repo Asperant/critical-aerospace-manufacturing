@@ -7,6 +7,8 @@ from typing import Any
 
 import httpx
 import pytest
+from cap_authority_policy import AuthorityPolicy
+from cap_authority_policy.policy import PolicyArtifactError
 from cap_demo_runtime import core_api, schedule_activation_facts
 from cap_demo_runtime.schedule_activation_facts import (
     HttpScheduleActivationFactsPort,
@@ -37,7 +39,12 @@ NOW = datetime.now(UTC)
 DIGEST = "sha256:" + ("a" * 64)
 
 
-def _body(world_id: str = "DEMO-WORLD", branch_id: str = "PRIMARY") -> dict[str, Any]:
+def _body(
+    world_id: str = "DEMO-WORLD",
+    branch_id: str = "PRIMARY",
+    policy_revision: str | None = None,
+) -> dict[str, Any]:
+    resolved_policy = policy_revision or AuthorityPolicy.load_default().policy_version
     return {
         "contract_version": "core.schedule-activation.v1",
         "command_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -51,7 +58,7 @@ def _body(world_id: str = "DEMO-WORLD", branch_id: str = "PRIMARY") -> dict[str,
         "validator_evidence_id": "validation-1",
         "validator_evidence_digest": DIGEST,
         "approval_id": "approval-1",
-        "policy_revision": "policy-3",
+        "policy_revision": resolved_policy,
         "expires_at": (NOW + timedelta(minutes=5)).isoformat(),
     }
 
@@ -100,6 +107,8 @@ def _make_client(
     *,
     routes: Mapping[str, RouteSpec],
     source: CurrentScheduleSource | None = None,
+    authority_policy: AuthorityPolicy | None = None,
+    seen_urls: list[str] | None = None,
 ) -> tuple[TestClient, list[ActiveScheduleFact]]:
     monkeypatch.setenv(
         "CAP_PG_DSN", "postgresql://cap_core_runtime:x@postgres:5432/cap"
@@ -124,6 +133,8 @@ def _make_client(
     monkeypatch.setattr(core_api, "ScheduleActivationRepository", _CapturingWriter)
 
     def _handler(request: httpx.Request) -> httpx.Response:
+        if seen_urls is not None:
+            seen_urls.append(str(request.url))
         for prefix, outcome in routes.items():
             if str(request.url).startswith(prefix):
                 if isinstance(outcome, Exception):
@@ -159,6 +170,7 @@ def _make_client(
             scheduler_credentials=tok,
             validator_credentials=tok,
             approval_credentials=tok,
+            authority_policy=authority_policy,
             source_reader=lambda _c, _w: src,
         )
 
@@ -168,6 +180,35 @@ def _make_client(
         _fake_factory_builder,
     )
     return TestClient(core_api.create_app()), recorded
+
+
+def _hitl_approval_response(**overrides: Any) -> dict[str, Any]:
+    """Real hitl.schedule-approval-decision-query.response.v1 payload."""
+    payload: dict[str, Any] = {
+        "schema_version": "hitl.schedule-approval-decision-query.response.v1",
+        "approval_id": "approval-1",
+        "request_revision": 1,
+        "binding_sha256": "a" * 64,
+        "status": "APPROVED",
+        "proposal_id": "proposal-1",
+        "proposal_revision": "schedule-rev-4",
+        "schedule_id": "schedule-1",
+        "schedule_revision": "schedule-rev-4",
+        "world_id": "DEMO-WORLD",
+        "run_id": "run-1",
+        "branch_id": "PRIMARY",
+        "policy_revision": AuthorityPolicy.load_default().policy_version,
+        "requester_id": "human-proposer",
+        "approver_id": "human-approver",
+        "approver_role": "MANUFACTURING_OPERATIONS",
+        "authenticated": True,
+        "human": True,
+        "approved_at": (NOW - timedelta(seconds=5)).isoformat(),
+        "expires_at": (NOW + timedelta(minutes=5)).isoformat(),
+        "decision_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    }
+    payload.update(overrides)
+    return payload
 
 
 def _valid_routes() -> dict[str, tuple[int, dict[str, Any]]]:
@@ -192,31 +233,7 @@ def _valid_routes() -> dict[str, tuple[int, dict[str, Any]]]:
         ),
         "http://hitl-approval:8087/internal/v1/schedule-approval-decision-facts/": (
             200,
-            {
-                "approval_id": "approval-1",
-                "approver_id": "human-approver",
-                "proposer_id": "human-proposer",
-                "authenticated": True,
-                "human": True,
-                "roles": ["MANUFACTURING_OPERATIONS"],
-                "proposal_id": "proposal-1",
-                "schedule_id": "schedule-1",
-                "schedule_revision": "schedule-rev-4",
-                "world_id": "DEMO-WORLD",
-                "policy_revision": "policy-3",
-                "approved_at": (NOW - timedelta(seconds=5)).isoformat(),
-                "expires_at": (NOW + timedelta(minutes=5)).isoformat(),
-                "revoked": False,
-            },
-        ),
-        "http://scheduler:8088/internal/v1/schedule-activation-policy/": (
-            200,
-            {
-                "action": "ActivateSchedule",
-                "decision": "HUMAN_REQUIRED",
-                "revision": "policy-3",
-                "human_approval_required": True,
-            },
+            _hitl_approval_response(),
         ),
     }
 
@@ -224,7 +241,10 @@ def _valid_routes() -> dict[str, tuple[int, dict[str, Any]]]:
 def test_http_facts_port_activates_schedule_when_all_facts_valid(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    client, recorded = _make_client(monkeypatch, routes=_valid_routes())
+    seen_urls: list[str] = []
+    client, recorded = _make_client(
+        monkeypatch, routes=_valid_routes(), seen_urls=seen_urls
+    )
     resp = client.post(
         "/v1/schedules/activate",
         json=_body(),
@@ -235,6 +255,8 @@ def test_http_facts_port_activates_schedule_when_all_facts_valid(
     assert resp.json()["schedule_id"] == "schedule-1"
     assert len(recorded) == 1
     assert recorded[0].schedule_id == "schedule-1"
+    assert recorded[0].policy_revision == AuthorityPolicy.load_default().policy_version
+    assert not any("schedule-activation-policy" in url for url in seen_urls)
 
 
 @pytest.mark.parametrize(
@@ -242,7 +264,6 @@ def test_http_facts_port_activates_schedule_when_all_facts_valid(
     [
         "http://validator:8089/internal/v1/schedule-validation-evidence/",
         "http://hitl-approval:8087/internal/v1/schedule-approval-decision-facts/",
-        "http://scheduler:8088/internal/v1/schedule-activation-policy/",
     ],
 )
 def test_http_facts_port_fails_closed_503_when_upstream_unreachable(
@@ -337,3 +358,121 @@ def test_build_factory_returns_none_when_unconfigured() -> None:
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("overrides", "removed_keys", "expected_status"),
+    [
+        ({"status": "PENDING"}, (), 409),
+        ({"status": "REJECTED"}, (), 409),
+        ({"status": "REVOKED"}, (), 409),
+        ({"status": "UNKNOWN"}, (), 503),
+        ({"approver_role": "OPERATOR"}, (), 409),
+        ({"approver_id": "human-proposer"}, (), 409),
+        ({}, ("requester_id",), 409),
+        ({}, ("approver_role",), 503),
+        ({}, ("status",), 503),
+    ],
+)
+def test_http_facts_port_rejects_invalid_or_incomplete_hitl_response(
+    monkeypatch: pytest.MonkeyPatch,
+    overrides: dict[str, Any],
+    removed_keys: tuple[str, ...],
+    expected_status: int,
+) -> None:
+    routes = _valid_routes()
+    hitl_payload = _hitl_approval_response(**overrides)
+    for key in removed_keys:
+        hitl_payload.pop(key, None)
+    routes[
+        "http://hitl-approval:8087/internal/v1/schedule-approval-decision-facts/"
+    ] = (200, hitl_payload)
+    client, recorded = _make_client(monkeypatch, routes=routes)
+    resp = client.post(
+        "/v1/schedules/activate",
+        json=_body(),
+        headers={"Authorization": "Bearer sched"},
+    )
+    assert resp.status_code == expected_status
+    assert recorded == []
+
+
+def test_policy_reads_canonical_authority_policy_dynamically(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import copy
+    import json
+    from importlib import resources
+
+    raw_policy = json.loads(
+        resources.files("cap_authority_policy.data")
+        .joinpath("authority-policy.v1.json")
+        .read_text(encoding="utf-8")
+    )
+
+    # 1. Custom policy_version is reflected dynamically (proves non-hardcoded)
+    custom_raw = copy.deepcopy(raw_policy)
+    custom_raw["policy_version"] = "9.9.9"
+    custom_policy = AuthorityPolicy(custom_raw)
+    routes = _valid_routes()
+    routes[
+        "http://hitl-approval:8087/internal/v1/schedule-approval-decision-facts/"
+    ] = (200, _hitl_approval_response(policy_revision="9.9.9"))
+    client_custom, rec_custom = _make_client(
+        monkeypatch, routes=routes, authority_policy=custom_policy
+    )
+    ok_resp = client_custom.post(
+        "/v1/schedules/activate",
+        json=_body(policy_revision="9.9.9"),
+        headers={"Authorization": "Bearer sched"},
+    )
+    assert ok_resp.status_code == 201
+    assert len(rec_custom) == 1
+    assert rec_custom[0].policy_revision == "9.9.9"
+
+    # 2. Request with mismatched policy_revision fails closed (409)
+    mismatch_resp = client_custom.post(
+        "/v1/schedules/activate",
+        json=_body(policy_revision="1.2.0"),
+        headers={"Authorization": "Bearer sched"},
+    )
+    assert mismatch_resp.status_code == 409
+
+    # 3. Non-HUMAN_REQUIRED (DENIED) policy decision fails closed (409)
+    denied_raw = copy.deepcopy(raw_policy)
+    for action in denied_raw["actions"]:
+        if action["action_id"] == "ActivateSchedule":
+            action["variants"]["INCIDENT_OR_UNCLASSIFIED"]["decision"] = "DENIED"
+    denied_policy = AuthorityPolicy(denied_raw)
+    client_denied, rec_denied = _make_client(
+        monkeypatch, routes=_valid_routes(), authority_policy=denied_policy
+    )
+    denied_resp = client_denied.post(
+        "/v1/schedules/activate",
+        json=_body(),
+        headers={"Authorization": "Bearer sched"},
+    )
+    assert denied_resp.status_code == 409
+    assert rec_denied == []
+
+
+def test_policy_fails_closed_503_when_authority_policy_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    routes = _valid_routes()
+    body = _body()
+
+    def _boom() -> AuthorityPolicy:
+        raise PolicyArtifactError("missing")
+
+    monkeypatch.setattr(
+        schedule_activation_facts.AuthorityPolicy, "load_default", _boom
+    )
+    client, recorded = _make_client(monkeypatch, routes=routes)
+    resp = client.post(
+        "/v1/schedules/activate",
+        json=body,
+        headers={"Authorization": "Bearer sched"},
+    )
+    assert resp.status_code == 503
+    assert recorded == []
