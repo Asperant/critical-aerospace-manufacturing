@@ -19,6 +19,7 @@ dependencies = [
     "manufacturing-scheduler==0.1.0",
     "vision-service==0.1.0",
     "cap-artifacts",
+    "cap-authority-policy",
     "cap-service-auth",
     "cap-observability[otel]",
     "numpy>=2,<3",
@@ -29,6 +30,7 @@ twin-rebuild = "cap_demo_runtime.twin_rebuild:main"
 twin-dead-letters = "cap_demo_runtime.twin_dead_letters:main"
 
 [tool.uv.sources]
+cap-authority-policy = { path = "../../packages/authority-policy", editable = true }
 cap-observability = { path = "../../packages/observability", editable = true }
 
 [tool.setuptools.packages.find]
