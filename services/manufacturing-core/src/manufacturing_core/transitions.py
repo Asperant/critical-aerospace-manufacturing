@@ -47,6 +47,9 @@ from manufacturing_core.lifecycle import (
 )
 from manufacturing_core.observability import record_transition_rejection
 from manufacturing_core.outbox import OutboxRecord
+from manufacturing_core.schedule_source_cut import (
+    acquire_canonical_source_cut_write_lock,
+)
 
 Identity = Annotated[str, StringConstraints(strict=True, pattern=r"^\S+$")]
 
@@ -323,6 +326,7 @@ class TransitionRepository:
     def transition_lot(
         self, lot_id: str, target: LotLifecycle, expected_revision: str
     ) -> None:
+        acquire_canonical_source_cut_write_lock(self.connection)
         current = self.lot_state(lot_id, for_update=True)
         if current is None:
             raise TransitionRejected("NOT_FOUND", "lot does not exist")
@@ -487,6 +491,7 @@ class TransitionRepository:
         if command.target.entity_type != "Lot":
             raise TransitionRejected("INVALID_TARGET", "dispatch target must be a lot")
         lot_id = command.target.entity_id
+        acquire_canonical_source_cut_write_lock(self.connection)
         state = self.lot_state(lot_id, for_update=True)
         if state is None:
             raise TransitionRejected("NOT_FOUND", "lot does not exist")
