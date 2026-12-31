@@ -41,6 +41,21 @@ CHG-157:
       architecture and current AI tool-policy enums under this C3 record. Unknown,
       mismatched, or inconsistent values fail closed; REPLAY can never inherit PRIMARY
       execution authority.
+    - >-
+      Kernel-boundary precision for DEP-044 and DEP-046 (HARD + START, COMPONENT_READY):
+      DEP-044 requires only the current deterministic Kernel world-state, queue/clock,
+      named RNG and execution export/restore primitives, with exact-source
+      producer-boundary tests and the existing event-order, simulated-time and
+      named-stream tests as evidence. It must not require WP-SIM-004 snapshot
+      persistence, full restore, fork or isolation acceptance. DEP-046 requires only
+      Kernel event execution and ExecutionContext access to simulation state and named
+      simulation RNG streams; the absence of an Oracle-specific Kernel port or stream is
+      an interface fact, not Oracle isolation. Oracle subjects/schema, credentials,
+      runtime denial and AV-SCEN-11 remain WP-SIM-005 and DEP-047. Both edges stay
+      NOT_READY until the focused tests and exact-candidate canonical, static and CI
+      checks pass; source inspection is not evidence. No Core revision authority, Core
+      state, protected-action permission, approval, execution or Oracle security posture
+      changes.
     - No untrusted request field, ActorContext role, branch naming convention, or client header may determine world_kind or operational target identities.
     - Core persistence/write and Core read work may proceed under their approved WPs. RCA production route registration, BFF enablement, and full acceptance remain gated on Batuhan's authoritative world-kind contract, accountable RAG rights/corpus approval, accepted provider/behavior bundle, and Yavuz-owned deployment and least-privilege identities.
     - Keep Core as canonical manufacturing-state owner, Simulator as simulation-world authority, Twin as a rebuildable projection, and AI as READ/SIMULATE/PROPOSE only.
@@ -60,12 +75,13 @@ CHG-157:
     - id: simulator.world-context.v1
       compatibility: NON_BREAKING
       consumers_reviewed: [AI Intelligence consumer; Simulator owner direction confirmed, producer publication pending]
-  affected_work_packages: [WP-AI-003, WP-CORE-001, WP-CORE-004, WP-SIM-004]
-  affected_dependencies: [DEP-067, DEP-069]
+  affected_work_packages: [WP-AI-003, WP-CORE-001, WP-CORE-004, WP-SIM-004, WP-SIM-005]
+  affected_dependencies: [DEP-044, DEP-046, DEP-067, DEP-069]
   affected_evidence:
     - TEST-AI-OUTPUT
     - AV-SCEN-03
     - strict producer/consumer contract tests for exact world, run, branch, incident, and revision binding
+    - Kernel-boundary tests for the DEP-044 export/restore primitives and the DEP-046 execution-context surface with no Oracle-specific port or stream (services/manufacturing-simulator/tests/test_kernel_prerequisites.py)
     - live authenticated Core/authoritative-world-source integration after producer deployment
   evidence_staleness:
     question_answered: true
