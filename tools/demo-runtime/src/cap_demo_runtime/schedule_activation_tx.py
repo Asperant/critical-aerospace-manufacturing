@@ -220,16 +220,20 @@ def execute_two_phase_schedule_activation(
                 if other_key_row is not None:
                     raise ScheduleActivationRejected("APPROVAL_REPLAY_CONFLICT")
 
+                tx1_now = clock().astimezone(UTC)
                 conn.execute(
                     "INSERT INTO core.approval_execution_intent "
-                    "(idempotency_key, approval_request_id, binding_sha256, command_fingerprint, status) "
-                    "VALUES (%s, %s, %s, %s, 'CONSUMING') "
+                    "(idempotency_key, approval_request_id, binding_sha256, "
+                    "command_fingerprint, status, created_at, updated_at) "
+                    "VALUES (%s, %s, %s, %s, 'CONSUMING', %s, %s) "
                     "ON CONFLICT (idempotency_key) DO NOTHING",
                     (
                         request.idempotency_key,
                         request.approval_id,
                         binding_sha256,
                         fingerprint,
+                        tx1_now,
+                        tx1_now,
                     ),
                 )
                 intent_row = conn.execute(
@@ -299,9 +303,9 @@ def execute_two_phase_schedule_activation(
                 )
                 conn.execute(
                     "UPDATE core.approval_execution_intent "
-                    "SET status = 'COMMITTED', updated_at = now() "
+                    "SET status = 'COMMITTED', updated_at = %s "
                     "WHERE idempotency_key = %s",
-                    (request.idempotency_key,),
+                    (clock().astimezone(UTC), request.idempotency_key),
                 )
                 return fact, created
         except (

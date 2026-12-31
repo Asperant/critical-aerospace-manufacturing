@@ -31,6 +31,7 @@ AI_CORE_READER_CLIENT = "cap-ai-core-reader"
 BFF_AI_CREATE_SCOPE = "ai:agent-run:create"
 BFF_AI_READ_SCOPE = "ai:agent-run:read"
 BFF_HITL_READ_SCOPE = "hitl:approval:read"
+BFF_HITL_CREATE_SCOPE = "hitl:approval:create"
 BFF_HITL_DECIDE_SCOPE = "hitl:approval:decide"
 BFF_AUTOMATION_HISTORY_SCOPE = "automation:workflow-history:read"
 BFF_SCOPES = {
@@ -38,6 +39,7 @@ BFF_SCOPES = {
     BFF_AI_CREATE_SCOPE,
     BFF_AI_READ_SCOPE,
     BFF_HITL_READ_SCOPE,
+    BFF_HITL_CREATE_SCOPE,
     BFF_HITL_DECIDE_SCOPE,
     BFF_AUTOMATION_HISTORY_SCOPE,
 }
