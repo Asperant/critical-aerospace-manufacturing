@@ -1,0 +1,35 @@
+CHG-161:
+  title: Align ActivateSchedule@v1 source binding, atomic HITL consume, crash recovery, and concurrency (WP-CORE-003 / WP-HITL-005)
+  trigger: Core ActivateSchedule@v1 currently lacks an authoritative CurrentScheduleSource DB cut, atomic HITL consumption in audit.approval_consumptions, crash-safe CONSUMING/COMMITTED recovery, and REPEATABLE READ + FOR SHARE concurrency protection.
+  reason: Define the minimal C2 contract and runtime alignment for source_revision_id (revision-vector fingerprint) + source_digest (canonical full-cut SHA-256), two-phase TX separation, ordered FOR SHARE with bounded 40001/40P01 retry, and an ActivateSchedule@v1 oneOf binding variant in approval-verification-request.v2 without altering lot-command behavior.
+  class: C2
+  review_risk_class: CR-3
+  raised_in: Campaign-31
+  raised_on: 2026-12-30
+  owner: Asrın Dündar
+  application_control_item: WP-CORE-003
+  required_human_approvals: 0
+  reviewers: [Batuhan Kaya, Yavuz Gümüş]
+  decision: DRAFT
+  status: DRAFT
+  decision_basis: Pending CHG-160 approval and project-lead / cross-owner sign-off (Asrın Dündar for WP-CORE-003, Batuhan Kaya for WP-VALID-001/CHG-091 alignment). Not yet approved.
+  conditions:
+    - Preserve existing lot-command behavior in approval-verification-request.v2.schema.json and hitl_enforcement.py unchanged; add ActivateSchedule@v1 as a discriminated oneOf binding variant.
+    - Keep all remote HTTP calls (Simulator, Validator, HITL, consume) outside PostgreSQL transactions.
+    - Use REPEATABLE READ + deterministic ordered FOR SHARE (equipment -> production_order -> production_order_state -> route_visit -> lot -> lot_state) with bounded retry (max_attempts=3) on 40001/40P01 and full snapshot + facts revalidation on each retry.
+    - Reuse core.approval_execution_intent (0015, CONSUMING/COMMITTED) with source_digest bound in command_fingerprint; document phantom INSERT limitation openly.
+  affected_requirements: [FR-CORE-004, FR-CORE-005, FR-CORE-006, FR-CORE-016]
+  affected_architecture: [ARCH-CORE-CMD, ARCH-CORE-DB, ARCH-CTR-API]
+  affected_contracts:
+    - id: approval-verification-request.v2
+      compatibility: NON_BREAKING
+      consumers_reviewed: [hitl-approval, manufacturing-core]
+    - id: core.schedule-activation.v1
+      compatibility: NON_BREAKING
+      consumers_reviewed: [Automation, Digital Twin]
+  affected_work_packages: [WP-CORE-003, WP-HITL-005]
+  affected_dependencies: [DEP-027, DEP-028]
+  security_authority_impact: Prevents HITL TOCTOU and replay via atomic audit.approval_consumptions and source_digest-bound command_fingerprint; no new service permissions or DB tables.
+  required_verification:
+    - Real PostgreSQL concurrency tests (40001, 40P01, same-key race, crash-before/after-consume, post-consume source drift, key-swap replay) and existing lot-command regression tests.
+  limitations: Draft change record only; blocked on CHG-160 and C2 approval.
