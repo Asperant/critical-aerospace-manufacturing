@@ -48,6 +48,7 @@ CORE_SCHEDULE_READER_SCOPES = {
     "scheduler:dispatch-facts:read",
     "validator:schedule-evidence:read",
     "hitl:approval:read",
+    "simulator:world-context:read",
 }
 SCHEDULING_FACTS_SCOPE = "core:scheduling-facts:read"
 EVENT_HISTORY_SCOPE = "core:event-history:read"

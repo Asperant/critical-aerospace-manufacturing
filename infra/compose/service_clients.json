@@ -262,7 +262,8 @@
       "optional_scopes": [
         "scheduler:dispatch-facts:read",
         "validator:schedule-evidence:read",
-        "hitl:approval:read"
+        "hitl:approval:read",
+        "simulator:world-context:read"
       ],
       "excluded_default_scopes": [
         "email",
