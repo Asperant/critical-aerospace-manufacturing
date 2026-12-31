@@ -1127,6 +1127,155 @@ def pr_scope_paths(files):
                  and path.rsplit('/',1)[-1] not in {'.env','plane.env','id_rsa','id_ed25519'}, 'PR_SECRET_OR_RUNTIME_PATH')
 
 
+def reused_done_evidence(gh,pr,wp,context,policy,sha):
+    """CHG-082: validate the DONE evidence pair linked from the exact merged WP PR.
+
+    Reads the existing cap.post-merge-evidence/v1 and projectctl-gate-v1 (done) JSON
+    records at the merge revision. Returns None when neither is linked, so the caller
+    keeps requiring owner assessments; any linked but unprovable record denies.
+    Only structured fields are read, never assessment prose.
+    """
+    prefix='evidence/'+wp+'/'
+
+    def read(path):
+        raw,_=gh.repository_file(path,sha,1_000_000)
+        return raw,hashlib.sha256(raw).hexdigest()
+
+    def load(raw):
+        try:
+            return json.loads(raw,object_pairs_hook=q.unique)
+        except Exception:  # invalid JSON, duplicate fields or hostile nesting
+            raise Denied('DONE_EVIDENCE_MALFORMED') from None
+
+    posts,gates=[],[]
+    for ref in artifact_refs(pr.get('body') or ''):
+        if not (ref.startswith('repo:'+prefix) and ref.endswith('.json')):
+            continue
+        path=ref[5:]
+        raw,digest=read(path)
+        value=load(raw)
+        if not isinstance(value,dict):
+            continue
+        if value.get('schema')=='cap.post-merge-evidence/v1':
+            posts.append((path,value,digest))
+        elif value.get('schema_version')=='projectctl-gate-v1' and value.get('gate')=='done':
+            gates.append((path,value,digest))
+    if not posts and not gates:
+        return None
+    need(len(posts)==1 and len(gates)==1, 'DONE_EVIDENCE_MISSING_OR_AMBIGUOUS')
+    (post_path,post,post_digest),(gate_path,gate,gate_digest)=posts[0],gates[0]
+    need(post.get('work_package')==wp and gate.get('wp_id')==wp, 'DONE_EVIDENCE_WRONG_WP')
+    card=context['work_package']
+    selected=set(card.get('dod_refs') or [])
+    requirements=set(card.get('requirement_refs') or [])
+
+    def same(value,expected):
+        return (isinstance(value,list) and all(isinstance(x,str) for x in value)
+                and len(value)==len(set(value)) and set(value)==expected)
+
+    main_sha=post.get('main_sha')
+    closure=post.get('technical_closure_sha')
+    need(all(isinstance(x,str) and SHA.fullmatch(x) for x in (main_sha,closure)),
+         'DONE_EVIDENCE_REVISION_INVALID')
+    if main_sha!=sha:
+        # An evidence-only PR may describe its own first parent: the merged code
+        # is then exactly the validated code. Anything else is stale.
+        parents=[p.get('sha') for p in gh.commit(sha).get('parents',[])]
+        need(parents and parents[0]==main_sha, 'DONE_EVIDENCE_STALE_REVISION')
+        files=gh.files(pr)
+        need(files and all(f.get('status') in {'added','modified'} and f.get('filename','').startswith(prefix)
+                           for f in files), 'DONE_EVIDENCE_STALE_REVISION')
+    gh.ancestor(closure,main_sha)
+
+    need(gate.get('result')=='PASS' and gate.get('missing_evidence')==[]
+         and gate.get('execution_status')=='EVIDENCE_ASSESSED', 'DONE_EVIDENCE_GATE_NOT_PASS')
+    bound=gate.get('evidence')
+    need(isinstance(bound,dict) and bound.get('sha256')==post_digest
+         and isinstance(bound.get('path'),str) and ('/'+bound['path']).endswith('/'+post_path),
+         'DONE_EVIDENCE_ARTIFACT_MISMATCH')
+    need(gate.get('main_sha')==main_sha and gate.get('run_id')==post.get('run_id')
+         and gate.get('bundle_id')==post.get('evidence_bundle'), 'DONE_EVIDENCE_BINDING_MISMATCH')
+    source='docs/08_Definition_of_Ready_and_Done.md'
+    governance=gate.get('governance_source')
+    need(isinstance(governance,dict) and governance.get('path')==source
+         and governance.get('sha256')==policy['source_manifest'].get(source)
+         and governance.get('sha256'), 'DONE_EVIDENCE_STALE_GOVERNANCE')
+
+    dod=post.get('dod')
+    assessments=dod.get('assessments') if isinstance(dod,dict) else None
+    need(selected and isinstance(assessments,dict) and same(gate.get('dod_refs'),selected)
+         and same(gate.get('criteria_refs'),selected), 'DONE_EVIDENCE_DOD_MISMATCH')
+    for identity in selected:
+        value=assessments.get(identity)
+        not_applicable=(identity not in {'DOD-WP-01','DOD-WP-02','DOD-WP-03','DOD-WP-12'}
+                        and isinstance(value,dict)
+                        and set(value)=={'result','reason','evidence_refs'}
+                        and value.get('result')=='N/A')
+        if value=='PASS':
+            continue
+        need(not_applicable, 'DONE_EVIDENCE_DOD_NOT_PASS')
+        safe_text(value.get('reason'))
+        refs=value.get('evidence_refs')
+        need(isinstance(refs,list) and 1<=len(refs)<=8
+             and all(isinstance(ref,str) for ref in refs)
+             and len(refs)==len(set(refs))
+             and all(ref.startswith('repo:') for ref in refs),
+             'DONE_EVIDENCE_DOD_NOT_PASS')
+        for ref in refs:
+            path=ref[5:]
+            need(re.fullmatch(r'[A-Za-z0-9_./-]+',path) and not path.startswith('/')
+                 and all(part not in {'','.','..'} for part in path.split('/')),
+                 'INVALID_ARTIFACT_PATH')
+            gh.repository_file(path,sha,65536)
+
+    trace=post.get('trace')
+    need(isinstance(trace,dict) and trace.get('result')=='PASS' and trace.get('validated_main_sha')==main_sha
+         and same(trace.get('requirements'),requirements)
+         and same(gate.get('trace_requirements'),requirements), 'DONE_EVIDENCE_TRACE_MISMATCH')
+
+    def artifact_matches(path,expected):
+        need(isinstance(path,str) and isinstance(expected,str) and read(path)[1]==expected,
+             'DONE_EVIDENCE_ARTIFACT_MISMATCH')
+
+    artifact_matches(dod.get('source'),dod.get('source_sha256'))
+    run_id=post.get('run_id')
+    need(run_id is None or isinstance(run_id,str) and run_id, 'DONE_EVIDENCE_BUNDLE_MISSING')
+    bundle=post.get('evidence_bundle')
+    if bundle is None:
+        need(run_id is None, 'DONE_EVIDENCE_BUNDLE_MISSING')
+    else:
+        need(isinstance(bundle,str) and bundle and run_id, 'DONE_EVIDENCE_BUNDLE_MISMATCH')
+        manifest=load(read(prefix+bundle+'/manifest.json')[0])
+        need(isinstance(manifest,dict) and manifest.get('schema')=='cap.evidence-bundle/v1'
+             and manifest.get('evidence_id')==bundle and manifest.get('work_package')==wp
+             and manifest.get('run_id')==run_id
+             and isinstance(manifest.get('artifacts'),list) and manifest['artifacts'],
+             'DONE_EVIDENCE_BUNDLE_MISMATCH')
+        for item in manifest['artifacts']:
+            need(isinstance(item,dict), 'DONE_EVIDENCE_BUNDLE_MISMATCH')
+            artifact_matches(item.get('path'),item.get('sha256'))
+
+    ci_rows=post.get('required_ci')
+    need(isinstance(ci_rows,list) and ci_rows and all(
+        isinstance(x,dict) and isinstance(x.get('name'),str) and x['name'] for x in ci_rows),
+         'DONE_EVIDENCE_CI_MISMATCH')
+    run_ids=[x.get('run_id') for x in ci_rows]
+    need(all(type(x) is int and x>0 for x in run_ids) and len(run_ids)==len(set(run_ids))
+         and gate.get('ci_runs')==run_ids, 'DONE_EVIDENCE_CI_MISMATCH')
+    for row in ci_rows:
+        need(row.get('conclusion')=='success' and row.get('main_sha')==main_sha, 'DONE_EVIDENCE_CI_MISMATCH')
+        run=gh.fresh_run(row['run_id'])
+        need(run.get('id')==row['run_id'] and run.get('head_sha')==main_sha and run.get('head_branch')=='main'
+             and run.get('event') not in {'pull_request','pull_request_target'}
+             and run.get('status')=='completed' and run.get('conclusion')=='success',
+             'DONE_EVIDENCE_CI_NOT_GREEN')
+    post_merge_ci(gh,main_sha,policy)  # the policy's aggregate check at the validated revision
+
+    return {'validated_main_sha':main_sha,
+            'post_merge':{'path':post_path,'sha256':post_digest},
+            'done_gate':{'path':gate_path,'sha256':gate_digest}}
+
+
 def pr_governance(gh,pr,wp,context,policy):
     """Check native PR scope/DoR-PR/pre-merge DoD declarations and real artifacts.
 
@@ -1263,8 +1412,15 @@ def evaluate(profile,wp,source,target,item,plane,policy,gh,envelope,previous=Non
     owner=GITHUB[profile]
     completion_assessments=context.get('completion_assessments',{})
     selected_dod=context.get('work_package',{}).get('dod_refs',[])
+    # CHG-082 reconciliation only: a validated linked projectctl record proves the
+    # generic selected DoD. Families and owner-semantic items stay owner-attributed.
+    reused=None
+    if (target=='DONE' and reconcile_done and isinstance(completion_assessments,dict)
+            and all(isinstance(completion_assessments.get(k),list)
+                    for k in ('verification_families','owner_semantic_requirements'))):
+        reused=reused_done_evidence(gh,pr,wp,context,policy,sha)
     required_completion_assessments=sorted(set(
-        (selected_dod if isinstance(selected_dod,list) else [])
+        (selected_dod if isinstance(selected_dod,list) and not reused else [])
         + (completion_assessments.get('verification_families',[])
            + completion_assessments.get('owner_semantic_requirements',[])
            if isinstance(completion_assessments,dict) else [])
@@ -1370,7 +1526,7 @@ def evaluate(profile,wp,source,target,item,plane,policy,gh,envelope,previous=Non
                  'WP_OWNED_ACCEPTANCE_NOT_PASS')
 
     if pr: return {'observed_pr_head':pr['head']['sha'],'observed_pr_number':pr['number'],
-                   'pr_facts':pr_facts(pr)}
+                   'pr_facts':pr_facts(pr), **({'reused_done_evidence':reused} if reused else {})}
 
 
 def pr_facts(pr):
