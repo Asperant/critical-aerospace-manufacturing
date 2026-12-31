@@ -155,3 +155,42 @@ def test_planning_overview_and_activate_auth_and_role_enforcement(
         json={"world_id": "DEMO-WORLD", "actor_id": "spoofed"},
     )
     assert forged.status_code == 400
+
+
+def test_request_planning_approval_auth_and_forgery_rejection(
+    monkeypatch, tmp_path
+) -> None:
+    _base_env(monkeypatch, tmp_path)
+    app = bff.create_app()
+    client = TestClient(app)
+
+    # Unauthenticated fails closed with 401
+    assert (
+        client.post(
+            "/v1/planning/approval-requests", json={"world_id": "DEMO-WORLD"}
+        ).status_code
+        == 401
+    )
+
+    _install_fake_session(app, ("demo-operator",))
+    # Forged actor/role fails closed
+    forged_actor = client.post(
+        "/v1/planning/approval-requests",
+        json={"world_id": "DEMO-WORLD", "actor_id": "spoofed"},
+    )
+    assert forged_actor.status_code == 400
+
+    # Forged binding/authority fails closed
+    forged_binding = client.post(
+        "/v1/planning/approval-requests",
+        json={"world_id": "DEMO-WORLD", "binding": {"world_id": "DEMO-WORLD"}},
+    )
+    assert forged_binding.status_code == 400
+    assert forged_binding.json()["error_code"] == "AUTHORITY_FIELDS_FORBIDDEN"
+
+    # Wrong world rejected
+    wrong_world = client.post(
+        "/v1/planning/approval-requests",
+        json={"world_id": "OTHER-WORLD"},
+    )
+    assert wrong_world.status_code == 409

@@ -117,6 +117,44 @@ export async function fetchPlanningOverview(
   return (await response.json()) as PlanningOverviewResponse;
 }
 
+export interface ApprovalRequestResponse {
+  approval_request_id: string;
+  status: string;
+  requester_id: string;
+  binding_sha256: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export async function requestPlanningApproval(
+  worldId: string,
+  csrfToken: string | null,
+  signal?: AbortSignal,
+): Promise<ApprovalRequestResponse> {
+  const response = await fetch("/v1/planning/approval-requests", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+    },
+    body: JSON.stringify({ world_id: worldId }),
+    signal,
+  });
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
+  if (!response.ok) {
+    const msg =
+      (typeof body.message === "string" && body.message) ||
+      (typeof body.detail === "string" && body.detail) ||
+      `Approval request failed (${response.status})`;
+    throw new PlanningClientError(response.status, msg);
+  }
+  return body as unknown as ApprovalRequestResponse;
+}
+
 export async function activateSchedule(
   payload: ActivateSchedulePayload,
   csrfToken: string | null,

@@ -10,6 +10,8 @@ import {
   evidenceToReportView,
   fetchPlanningOverview,
   PlanningClientError,
+  requestPlanningApproval,
+  type ApprovalRequestResponse,
   type PlanningEvidenceSummary,
 } from "./planningClient";
 import "./planning.css";
@@ -42,6 +44,12 @@ export function PlanningPage({
     string,
     unknown
   > | null>(null);
+  const [requestingApproval, setRequestingApproval] = useState(false);
+  const [requestApprovalError, setRequestApprovalError] = useState<
+    string | null
+  >(null);
+  const [createdApproval, setCreatedApproval] =
+    useState<ApprovalRequestResponse | null>(null);
 
   useEffect(() => {
     if (controlled) return;
@@ -67,6 +75,30 @@ export function PlanningPage({
 
   const plan = controlled ? propPlan : livePlan;
   const report = controlled ? propReport : evidenceToReportView(liveEvidence);
+
+  async function handleRequestApproval() {
+    if (!liveEvidence) return;
+    setRequestingApproval(true);
+    setRequestApprovalError(null);
+    try {
+      const created = await requestPlanningApproval(
+        liveEvidence.world_id,
+        csrfToken,
+      );
+      setCreatedApproval(created);
+      setApprovalId(created.approval_request_id);
+    } catch (err: unknown) {
+      if (err instanceof PlanningClientError) {
+        setRequestApprovalError(`HTTP ${err.status}: ${err.message}`);
+      } else {
+        setRequestApprovalError(
+          err instanceof Error ? err.message : "Approval request failed.",
+        );
+      }
+    } finally {
+      setRequestingApproval(false);
+    }
+  }
 
   async function handleActivate() {
     if (!liveEvidence || !approvalId.trim()) return;
@@ -176,10 +208,38 @@ export function PlanningPage({
                 </div>
               </dl>
               <p>
-                Review or record human approval in{" "}
+                Request human approval for this validated plan, then review or
+                record a decision from a separate approver in{" "}
                 <Link to="/approvals">APPROVALS</Link> before requesting Core
                 schedule activation.
               </p>
+              <div>
+                <button
+                  type="button"
+                  disabled={requestingApproval || liveEvidence.status !== "VALID"}
+                  onClick={() => void handleRequestApproval()}
+                >
+                  {requestingApproval
+                    ? "Requesting approval..."
+                    : "Request HITL approval"}
+                </button>
+              </div>
+              {requestApprovalError ? (
+                <p role="alert">{requestApprovalError}</p>
+              ) : null}
+              {createdApproval ? (
+                <p role="status">
+                  Approval request {createdApproval.approval_request_id} (
+                  {createdApproval.status}) —{" "}
+                  <Link
+                    to={`/approvals?approval_request_id=${encodeURIComponent(createdApproval.approval_request_id)}`}
+                  >
+                    Open in Approval Center
+                  </Link>
+                  . A different MANUFACTURING_OPERATIONS operator must approve
+                  before activation.
+                </p>
+              ) : null}
               <div>
                 <label>
                   Approval request ID{" "}
