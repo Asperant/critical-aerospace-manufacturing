@@ -386,6 +386,13 @@ it does not write Plane, cache, audit or policy state.
   exact-merge post-merge aggregate CI and only the WP's selected DoD plus its explicit
   non-CI/owner-semantic acceptance. Existing PR/linked evidence is reused; no separate
   transition-only owner certification or duplicate checklist is required.
+- **Reused DONE records**: the merged PR body links exactly one `cap.post-merge-evidence/v1`
+  and one `projectctl-gate-v1` (`done`, PASS) JSON under `evidence/<WP-ID>/`, as `repo:` or
+  Markdown links. They then prove the selected DoD; verification families and owner-semantic
+  items still need an owner comment at the merge SHA. The recorded `main_sha` must be the first
+  parent of the PR merge commit, and the PR may only add or modify files under
+  `evidence/<WP-ID>/`. With neither record linked, the owner assessment is required as before;
+  a linked but stale, altered or incomplete pair is denied.
 - **Proofs** (every proof starts from an invalidated adapter cache, and the same snapshot is taken
   again immediately before the write; only immutable SHA-addressed commits may stay cached): PR identity, author, base, head and merge SHA; the complete
   bounded file inventory (see below) with safe paths and WP scope; merge commit parents
