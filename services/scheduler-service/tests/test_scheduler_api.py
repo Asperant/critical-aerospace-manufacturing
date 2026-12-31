@@ -134,6 +134,15 @@ class _InMemoryStore:
             raise SchedulerPersistenceError("RECOVERY_PLAN_NOT_FOUND")
         return plan
 
+    def list_recovery_plans(
+        self, *, world_id: str, run_id: str, branch_id: str, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        return [
+            plan
+            for (w, r, b, _), plan in list(self.plans.items())
+            if (w, r, b) == (world_id, run_id, branch_id)
+        ][:limit]
+
 
 def _snapshot_payload(
     *, world_id: str = "DEMO-WORLD", freshness_status: str = "FRESH"

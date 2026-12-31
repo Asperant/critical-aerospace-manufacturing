@@ -39,6 +39,15 @@ class ValidationEvidenceReaderProtocol(Protocol):
         branch_id: str,
     ) -> Any: ...
 
+    def list_for_context(
+        self,
+        *,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+        limit: int = 10,
+    ) -> Any: ...
+
 
 VALIDATOR_EVIDENCE_READ_SCOPE = "validator:schedule-evidence:read"
 DEFAULT_VALIDATOR_READER_CLIENTS = frozenset(

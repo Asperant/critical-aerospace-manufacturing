@@ -256,3 +256,18 @@ class InMemoryValidationEvidenceStore:
         ):
             raise ValidationEvidenceConflict("VALIDATION_EVIDENCE_CONTEXT_MISMATCH")
         return record
+
+    def list_for_context(
+        self,
+        *,
+        world_id: str,
+        run_id: str,
+        branch_id: str,
+        limit: int = 10,
+    ) -> list[ValidationEvidenceRecord]:
+        return [
+            rec
+            for rec in reversed(list(self._records.values()))
+            if (rec.world_id, rec.run_id, rec.branch_id)
+            == (world_id, run_id, branch_id)
+        ][:limit]
