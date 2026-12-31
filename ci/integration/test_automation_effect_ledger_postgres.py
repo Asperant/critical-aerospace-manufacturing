@@ -88,12 +88,12 @@ def _exercise(dsn: str) -> None:
     identity = ("cmd-1", "key-1", DIGEST)
 
     assert ledger.get(first.world_id, first.action_id) is None
+
+    def claim(_attempt: int) -> bool:
+        return PostgresEffectLedger(dsn).claim(first, identity)
+
     with ThreadPoolExecutor(4) as pool:
-        claims = list(
-            pool.map(
-                lambda _: PostgresEffectLedger(dsn).claim(first, identity), range(4)
-            )
-        )
+        claims = list(pool.map(claim, range(4)))
     assert claims.count(True) == 1
     for other in (("cmd-1", "key-2", DIGEST), ("cmd-2", "key-1", DIGEST)):
         assert ledger.claim(_binding("act-2"), other) is False
