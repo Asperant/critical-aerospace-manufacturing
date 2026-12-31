@@ -1155,7 +1155,18 @@ def create_app():
         )
 
         now = datetime.now(UTC)
-        expires_at = (now + timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        raw_ts = evidence.get("validated_at") or evidence.get("created_at")
+        base_dt = (
+            datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00")).astimezone(UTC)
+            if raw_ts
+            else now.replace(hour=0, minute=0, second=0, microsecond=0)
+        )
+        exp_dt = base_dt + timedelta(hours=24)
+        if exp_dt <= now + timedelta(minutes=5):
+            exp_dt = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(
+                days=2
+            )
+        expires_at = exp_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
         proposal_id = str(evidence["proposal_id"])
         schedule_id = str(evidence["schedule_id"])
         schedule_revision = str(evidence["schedule_revision"])
