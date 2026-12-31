@@ -1135,6 +1135,8 @@ def reused_done_evidence(gh,pr,wp,context,policy,sha):
     keeps requiring owner assessments; any linked but unprovable record denies.
     Only structured fields are read, never assessment prose.
     """
+    assert q is not None
+    unique = q.unique
     prefix='evidence/'+wp+'/'
 
     def read(path):
@@ -1143,7 +1145,7 @@ def reused_done_evidence(gh,pr,wp,context,policy,sha):
 
     def load(raw):
         try:
-            return json.loads(raw,object_pairs_hook=q.unique)
+            return json.loads(raw,object_pairs_hook=unique)
         except Exception:  # invalid JSON, duplicate fields or hostile nesting
             raise Denied('DONE_EVIDENCE_MALFORMED') from None
 
@@ -1202,8 +1204,10 @@ def reused_done_evidence(gh,pr,wp,context,policy,sha):
          and governance.get('sha256'), 'DONE_EVIDENCE_STALE_GOVERNANCE')
 
     dod=post.get('dod')
-    assessments=dod.get('assessments') if isinstance(dod,dict) else None
-    need(selected and isinstance(assessments,dict) and same(gate.get('dod_refs'),selected)
+    need(isinstance(dod,dict), 'DONE_EVIDENCE_DOD_MISMATCH')
+    assessments=dod.get('assessments')
+    need(isinstance(assessments,dict), 'DONE_EVIDENCE_DOD_MISMATCH')
+    need(selected and same(gate.get('dod_refs'),selected)
          and same(gate.get('criteria_refs'),selected), 'DONE_EVIDENCE_DOD_MISMATCH')
     for identity in selected:
         value=assessments.get(identity)
@@ -1216,8 +1220,9 @@ def reused_done_evidence(gh,pr,wp,context,policy,sha):
         need(not_applicable, 'DONE_EVIDENCE_DOD_NOT_PASS')
         safe_text(value.get('reason'))
         refs=value.get('evidence_refs')
-        need(isinstance(refs,list) and 1<=len(refs)<=8
-             and all(isinstance(ref,str) for ref in refs)
+        if not isinstance(refs,list) or not 1<=len(refs)<=8:
+            raise Denied('DONE_EVIDENCE_DOD_NOT_PASS')
+        need(all(isinstance(ref,str) for ref in refs)
              and len(refs)==len(set(refs))
              and all(ref.startswith('repo:') for ref in refs),
              'DONE_EVIDENCE_DOD_NOT_PASS')
