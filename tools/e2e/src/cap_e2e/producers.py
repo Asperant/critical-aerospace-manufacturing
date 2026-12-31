@@ -92,7 +92,7 @@ PRODUCERS: tuple[Producer, ...] = (
         "DN-SCH-VALID",
         "WP-VALID-001 WP-VALID-002",
         "Batu",
-        None,
+        "scheduler.schedule-validation-evidence.v1",
         "DEP-181",
     ),
     Producer(

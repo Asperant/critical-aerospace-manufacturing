@@ -234,15 +234,24 @@ def _checkpoint_findings(spec: CheckpointSpec | None, checkout: Path) -> list[Fi
     unknown_contracts = sorted(
         set(document["required_contracts"]) - _registered_contracts(checkout)
     )
-    consistent = not (unknown_services or unknown_contracts)
+    declared_contracts = {
+        producer.contract for producer in PRODUCERS if producer.contract is not None
+    }
+    omitted_contracts = sorted(declared_contracts - set(document["required_contracts"]))
+    consistent = not (unknown_services or unknown_contracts or omitted_contracts)
+    details = [
+        *unknown_services,
+        *unknown_contracts,
+        *(f"producer contract omitted: {contract}" for contract in omitted_contracts),
+    ]
     return [
         Finding(
             "checkpoint.consistency",
             Status.PASS if consistent else Status.FAIL,
-            "every service and contract the spec names is known"
+            "all named services and producer contracts are registered"
             if consistent
-            else "the spec names a service or contract that is not known: "
-            + ", ".join([*unknown_services, *unknown_contracts]),
+            else "the spec names an unknown service/contract or omits a producer "
+            "contract: " + ", ".join(details),
             **owner,
         ),
         Finding(
