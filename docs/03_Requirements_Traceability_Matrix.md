@@ -1392,9 +1392,9 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-SIM-006 | rework transition execution | SCENARIO:inspection/rework scenarios | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SIM-007 | named RNG stream registry (arrival/processing/failure/repair/quality/inspection) | DATA:SeedSet | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SIM-008 | deterministic replay + event-sequence hash | DATA:SeedSet · SCENARIO:ScenarioVersion | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-SIM-009 | snapshot writer (SNAPSHOT_CHECKPOINT artifacts on SeaweedFS) | DATA:Simulator Snapshot artifact | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-SIM-010 | fork/restore into new WorldID | CONTRACT:Simulation control API (Snapshot/Fork) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-SIM-011 | world-scope guard on physical command/event paths | POLICY:World-Scope Model | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-SIM-009 | snapshot writer (SNAPSHOT_CHECKPOINT artifacts on SeaweedFS) | DATA:Simulator Snapshot artifact | services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py | M4 (F0/F1) |
+| FR-SIM-010 | fork/restore into new WorldID | CONTRACT:Simulation control API (Snapshot/Fork) | services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py | M4 (F0/F1) |
+| FR-SIM-011 | world-scope guard on physical command/event paths | POLICY:World-Scope Model | services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/dispatch.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py | M4 (F0/F1) |
 | FR-SIM-012 | Oracle stream namespace + EVALUATOR_ONLY credential separation | POLICY:Oracle isolation / service identities | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SIM-013 | external dispatch/planning decision interface (Core-validated physical commands) | CONTRACT:IC-SCH-005 DispatchDecision | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-SIM-014 | operational event/telemetry publication without Oracle fields | CONTRACT:physical execution events · CONTRACT:telemetry stream | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -4030,7 +4030,7 @@ FR-SIM-009:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SIM-009 L169880"}
   DERIVED_FROM: [ITEM-10, ITEM-37, DT-INV-10]
   ALLOCATED_TO: [ARCH-SIM-SNAPSHOT]
-  REALIZED_BY: {surface: "snapshot writer (SNAPSHOT_CHECKPOINT artifacts on SeaweedFS)", deployable: "manufacturing-simulator", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "snapshot writer (SNAPSHOT_CHECKPOINT artifacts on SeaweedFS)", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py"}
   USES_DATA: ["Simulator Snapshot artifact"]
   VERIFIED_BY: [TEST-SIM-SNAPSHOT]
   EXERCISED_IN: [AV-SCEN-09]
@@ -4042,7 +4042,7 @@ FR-SIM-010:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SIM-010 L169881"}
   DERIVED_FROM: [ITEM-10, ITEM-19, SCH-INV-10]
   ALLOCATED_TO: [ARCH-SIM-SNAPSHOT, ARCH-WORLD-FORK]
-  REALIZED_BY: {surface: "fork/restore into new WorldID", deployable: "manufacturing-simulator", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "fork/restore into new WorldID", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py"}
   EXPOSED_BY: ["Simulation control API (Snapshot/Fork)"]
   VERIFIED_BY: [TEST-SIM-SNAPSHOT, BENCH-RQ2-001]
   EXERCISED_IN: [AV-SCEN-09]
@@ -4055,7 +4055,7 @@ FR-SIM-011:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SIM-011 L169882"}
   DERIVED_FROM: [ITEM-10, EV-INV-05, AUTO-INV-08, SEC-INV-20]
   ALLOCATED_TO: [ARCH-WORLD-ISOLATION, ARCH-SIM-SNAPSHOT]
-  REALIZED_BY: {surface: "world-scope guard on physical command/event paths", deployable: "manufacturing-simulator", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "world-scope guard on physical command/event paths", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/dispatch.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py"}
   GOVERNED_BY: ["World-Scope Model"]
   VERIFIED_BY: [TEST-SIM-ISOLATION]
   EXERCISED_IN: [AV-SCEN-09, AV-SCEN-10]
