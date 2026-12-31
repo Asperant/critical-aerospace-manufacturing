@@ -21,6 +21,7 @@ from cap_demo_runtime.service_auth import (
     TwinCoreSchedulingFactsCredentials,
     authenticate_service,
     automation_dispatch_core_credentials,
+    core_schedule_activation_simulator_credentials,
     core_service_verifier,
     simulator_identity_core_credentials,
     twin_core_credentials,
@@ -269,3 +270,38 @@ def test_simulator_identity_credentials_reject_widened_binding(
 def test_requests_without_a_bearer_token_are_refused(header: str | None) -> None:
     with pytest.raises(ServiceAuthError, match="BEARER_TOKEN_REQUIRED"):
         authenticate_service(core_service_verifier(CORE_ENV), header)
+
+
+def test_core_schedule_activation_simulator_credentials_exact_binding() -> None:
+    env = {
+        "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID": "cap-core-schedule-activation-facts-reader",
+        "CAP_SCHEDULE_ACTIVATION_FACTS_TOKEN_URL": (
+            "http://keycloak:8080/realms/cap-platform/protocol/openid-connect/token"
+        ),
+        "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET": "test-secret",
+        "CAP_SCHEDULE_ACTIVATION_FACTS_SIMULATOR_SCOPE": "simulator:world-context:read",
+    }
+    provider = core_schedule_activation_simulator_credentials(env)
+    assert provider is not None
+
+    with pytest.raises(ServiceAuthConfigError):
+        core_schedule_activation_simulator_credentials(
+            {**env, "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID": "cap-ai-intelligence"}
+        )
+    with pytest.raises(ServiceAuthConfigError):
+        core_schedule_activation_simulator_credentials(
+            {
+                **env,
+                "CAP_SCHEDULE_ACTIVATION_FACTS_SIMULATOR_SCOPE": (
+                    "simulator:world-context:read simulator:physical-state:read"
+                ),
+            }
+        )
+    with pytest.raises(ServiceAuthConfigError):
+        core_schedule_activation_simulator_credentials(
+            {
+                k: v
+                for k, v in env.items()
+                if k != "CAP_SCHEDULE_ACTIVATION_FACTS_SIMULATOR_SCOPE"
+            }
+        )
