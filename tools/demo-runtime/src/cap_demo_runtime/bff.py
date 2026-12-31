@@ -596,10 +596,9 @@ def create_app():
     hitl_branch_id = os.environ.get("OPERATIONS_BFF_HITL_BRANCH_ID", "").strip() or (
         "PRIMARY" if hitl_url else None
     )
-    if (
-        not os.environ.get("OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE")
-        and os.path.isfile("/run/cap/actor-context-private.pem")
-    ):
+    if not os.environ.get(
+        "OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"
+    ) and os.path.isfile("/run/cap/actor-context-private.pem"):
         os.environ["OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"] = (
             "/run/cap/actor-context-private.pem"
         )
@@ -763,7 +762,9 @@ def create_app():
             headers={"Cache-Control": "no-store"},
         )
 
-    def _service_token(scope: str, *, use_activation_client: bool = False) -> str | None:
+    def _service_token(
+        scope: str, *, use_activation_client: bool = False
+    ) -> str | None:
         token_url = os.environ.get("CAP_KEYCLOAK_TOKEN_URL", "").strip()
         if use_activation_client:
             client_id = os.environ.get(
@@ -828,7 +829,10 @@ def create_app():
                 parsed = {"detail": raw or exc.reason}
             return exc.code, parsed
         except URLError as exc:
-            return 503, {"error_code": "SERVICE_UNAVAILABLE", "message": str(exc.reason)}
+            return 503, {
+                "error_code": "SERVICE_UNAVAILABLE",
+                "message": str(exc.reason),
+            }
 
     @app.get("/v1/planning/overview", operation_id="getPlanningOverview")
     def get_planning_overview(
@@ -902,7 +906,9 @@ def create_app():
             headers={"Cache-Control": "no-store"},
         )
 
-    @app.post("/v1/planning/schedules/activate", operation_id="activatePlanningSchedule")
+    @app.post(
+        "/v1/planning/schedules/activate", operation_id="activatePlanningSchedule"
+    )
     async def activate_planning_schedule(
         request: Request,
         auth: Session,
@@ -924,13 +930,19 @@ def create_app():
             )
         if not isinstance(payload, dict):
             return JSONResponse(
-                {"error_code": "INVALID_JSON", "message": "Request body must be an object."},
+                {
+                    "error_code": "INVALID_JSON",
+                    "message": "Request body must be an object.",
+                },
                 status_code=400,
             )
         reject_browser_authority(payload)
         if str(payload.get("world_id", "")) != settings.world_id:
             return JSONResponse(
-                {"error_code": "WORLD_SCOPE_REJECTED", "message": "world scope rejected"},
+                {
+                    "error_code": "WORLD_SCOPE_REJECTED",
+                    "message": "world scope rejected",
+                },
                 status_code=409,
             )
         act_token = _service_token("core:schedule:activate", use_activation_client=True)
