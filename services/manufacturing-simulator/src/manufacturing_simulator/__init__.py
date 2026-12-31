@@ -123,9 +123,11 @@ from manufacturing_simulator.snapshot_fork import (
     fork_isolated_world,
     inject_scoped_event,
     read_world_snapshot,
+    read_world_snapshot_artifact,
     restore_world_snapshot,
     verify_world_snapshot,
     write_world_snapshot,
+    write_world_snapshot_artifact,
 )
 from manufacturing_simulator.world_context import (
     SIMULATOR_WORLD_CONTEXT_READ_SCOPE,
@@ -240,9 +242,11 @@ __all__ = [
     "fork_isolated_world",
     "inject_scoped_event",
     "read_world_snapshot",
+    "read_world_snapshot_artifact",
     "restore_world_snapshot",
     "verify_world_snapshot",
     "write_world_snapshot",
+    "write_world_snapshot_artifact",
     "check_determinism",
     "compare",
     "event_sequence_digest",

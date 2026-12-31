@@ -307,7 +307,7 @@
       ],
       "identities": [
         "postgres cap_core_runtime",
-        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator and persisted HITL fact queries under CHG-121)",
+        "keycloak cap-core-schedule-activation-facts-reader (read-only Scheduler, independent Validator, persisted HITL fact, and Simulator world-context queries under CHG-121/CHG-160)",
         "keycloak cap-core-approval (verify and consume exact HITL approvals for protected Core commands)"
       ]
     },
