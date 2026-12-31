@@ -1178,7 +1178,6 @@ services:
       OPERATIONS_BFF_OIDC_DYNAMIC_REDIRECT: ${CAP_DEMO_OIDC_DYNAMIC_REDIRECT:-1}
       OPERATIONS_BFF_OIDC_ALLOW_INSECURE_HTTP: "1"
       OPERATIONS_BFF_COOKIE_SECURE: "0"
-      OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE: /run/cap/actor-context-private.pem
     volumes:
       - type: bind
         source: ${CAP_PLATFORM_STATE_DIR:-${HOME}/.local/state/cap-platform}/actor-context-private.pem

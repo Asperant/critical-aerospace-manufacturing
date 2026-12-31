@@ -596,6 +596,13 @@ def create_app():
     hitl_branch_id = os.environ.get("OPERATIONS_BFF_HITL_BRANCH_ID", "").strip() or (
         "PRIMARY" if hitl_url else None
     )
+    if (
+        not os.environ.get("OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE")
+        and os.path.isfile("/run/cap/actor-context-private.pem")
+    ):
+        os.environ["OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"] = (
+            "/run/cap/actor-context-private.pem"
+        )
     runtime = RuntimeSettings(
         oidc=oidc,
         cookie=CookieSettings(same_site="lax"),
