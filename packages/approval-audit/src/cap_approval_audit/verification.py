@@ -15,7 +15,11 @@ from datetime import UTC, datetime
 from typing import Protocol, cast
 from uuid import uuid4
 
-from cap_approval_binding.model import ApprovalBindingError, ApprovalRequestBinding
+from cap_approval_binding.model import (
+    ApprovalAuthorityBinding,
+    ApprovalBindingError,
+    ApprovalRequestBinding,
+)
 
 from cap_approval_audit.records import ActorType, RevisionBindingSnapshot
 
@@ -50,6 +54,23 @@ _ACTION_FIELDS = frozenset(
     }
 )
 _REQUIRED = frozenset(_CANONICAL_FIELDS) | _ACTION_FIELDS
+_SCHEDULE_REQUIRED = frozenset(
+    {
+        "action_type",
+        "action_proposal_id",
+        "proposal_revision",
+        "schedule_candidate_id",
+        "target_revision",
+        "world_id",
+        "run_id",
+        "branch_id",
+        "policy_version",
+        "expires_at",
+        "idempotency_key",
+        "requested_by",
+        "authority",
+    }
+)
 
 
 class ApprovalVerificationError(RuntimeError):
@@ -80,6 +101,21 @@ class ApprovalVerificationRequest:
             or not self.authenticated_consumer_id.strip()
         ):
             raise ValueError("approval request and authenticated consumer are required")
+        if self.binding.get("action_type") == "ActivateSchedule@v1":
+            missing = _SCHEDULE_REQUIRED - self.binding.keys()
+            if missing:
+                raise ValueError(
+                    f"approval binding is missing fields: {sorted(missing)}"
+                )
+            for key in _SCHEDULE_REQUIRED - {"authority"}:
+                value = self.binding[key]
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(
+                        f"approval binding {key} must be a nonblank string"
+                    )
+            self.canonical_authority()
+            RevisionBindingSnapshot.capture(self.binding)
+            return
         missing = _REQUIRED - self.binding.keys()
         if missing:
             raise ValueError(f"approval binding is missing fields: {sorted(missing)}")
@@ -121,6 +157,28 @@ class ApprovalVerificationRequest:
             )
         self.canonical_binding()
         RevisionBindingSnapshot.capture(self.binding)
+
+    def canonical_authority(self) -> ApprovalAuthorityBinding:
+        """Validate authority metadata for both lot and schedule-activation bindings."""
+        authority = self.binding["authority"]
+        if not isinstance(authority, Mapping):
+            raise ValueError("authority binding must be an object")
+        authority_fields = dict(cast(Mapping[str, object], authority))
+        roles = authority_fields.get("required_approver_roles")
+        if isinstance(roles, list):
+            authority_fields["required_approver_roles"] = tuple(roles)
+        try:
+            authority_binding = ApprovalAuthorityBinding.from_mapping(authority_fields)
+        except (ApprovalBindingError, TypeError) as exc:
+            raise ValueError("canonical ApprovalAuthorityBinding is invalid") from exc
+        if authority_binding.policy_version != self.binding["policy_version"]:
+            raise ValueError("canonical policy version differs from execution binding")
+        if self.binding.get("action_type") == "ActivateSchedule@v1" and (
+            authority_binding.action_id != "ActivateSchedule"
+            or authority_binding.action_version != 1
+        ):
+            raise ValueError("canonical policy action differs from ActivateSchedule@v1")
+        return authority_binding
 
     def canonical_binding(self) -> ApprovalRequestBinding:
         """Validate the existing WP-HITL-002 approval-authority binding fields."""
@@ -212,8 +270,11 @@ class PostgresApprovalVerifier:
                 "approval request has already been consumed"
             )
         expected = RevisionBindingSnapshot.capture(request.binding)
-        canonical = request.canonical_binding()
-        authority = canonical.authority
+        authority = (
+            request.canonical_authority()
+            if request.binding.get("action_type") == "ActivateSchedule@v1"
+            else request.canonical_binding().authority
+        )
         try:
             expires = datetime.fromisoformat(cast(str, request.binding["expires_at"]))
         except (TypeError, ValueError) as exc:
@@ -271,10 +332,10 @@ class PostgresApprovalVerifier:
                 continue
             if item.get("proposal_ref") != request.binding["action_proposal_id"]:
                 continue
-            if item.get("plan_ref") != request.binding["recovery_plan_id"]:
+            if item.get("plan_ref") != request.binding.get("recovery_plan_id"):
                 continue
             stored_plan_digest = item.get("plan_sha256")
-            bound_plan_digest = request.binding["recovery_plan_content_digest"]
+            bound_plan_digest = request.binding.get("recovery_plan_content_digest")
             normalized_plan_digest = (
                 bound_plan_digest.removeprefix("sha256:")
                 if isinstance(bound_plan_digest, str)

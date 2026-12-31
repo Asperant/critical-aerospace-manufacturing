@@ -636,6 +636,31 @@ def create_scheduler_app(
         except SchedulerPersistenceError as exc:
             raise HTTPException(status_code=404, detail=exc.code) from exc
 
+    @app.get(
+        "/internal/v1/recovery-plans",
+        operation_id="schedulerRecoveryPlanListV1",
+    )
+    def list_recovery_plans(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        world_id: str = Query(min_length=1),
+        run_id: str = Query(min_length=1),
+        branch_id: str = Query(min_length=1),
+        limit: int = Query(default=10, ge=1, le=50),
+    ) -> dict[str, Any]:
+        _authenticate(
+            request,
+            fact_reader_verifier,
+            required_scope=DISPATCH_FACTS_SCOPE,
+            allowed_clients=DEFAULT_FACT_READER_CLIENTS,
+        )
+        items = store.list_recovery_plans(
+            world_id=world_id,
+            run_id=run_id,
+            branch_id=branch_id,
+            limit=limit,
+        )
+        return {"items": items}
+
     return app
 
 

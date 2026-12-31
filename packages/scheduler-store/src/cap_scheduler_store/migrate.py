@@ -5,14 +5,24 @@ from __future__ import annotations
 import hashlib
 import os
 from importlib.resources import files
-from typing import LiteralString, cast
+from typing import Any, LiteralString, cast
 
 import psycopg
 from psycopg import Connection, sql
 from psycopg.pq import TransactionStatus
 from psycopg.rows import DictRow, dict_row
 
-VERSION = "0001_scheduler_candidates"
+VERSION = "0002_validator_evidence"
+_MIGRATIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "0001_scheduler_candidates",
+        ("candidate_recovery_plan", "candidate_dispatch_fact"),
+    ),
+    (
+        "0002_validator_evidence",
+        ("schedule_validation_evidence",),
+    ),
+)
 
 
 def _check_restricted_role(
@@ -83,69 +93,77 @@ def migrate(
         "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(%s, 0))",
         ("cap-scheduler:migration:0001",),
     )
-    source = (
-        files("cap_scheduler_store")
-        .joinpath("migrations/0001_scheduler_candidates.sql")
-        .read_text("utf-8")
-    )
-    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
 
     existing = connection.execute(
         "SELECT pg_catalog.to_regclass('scheduler.scheduler_schema_migration') AS ledger"
     ).fetchone()
+    applied_by_version: dict[str, dict[str, Any]] = {}
     if existing and existing["ledger"]:
         rows = connection.execute(
             "SELECT version, sha256, runtime_role, reader_role "
             "FROM scheduler.scheduler_schema_migration"
         ).fetchall()
+        for row in rows:
+            applied_by_version[str(row["version"])] = dict(row)
+
+    applied_any = False
+    for version, tables in _MIGRATIONS:
+        source = (
+            files("cap_scheduler_store")
+            .joinpath(f"migrations/{version}.sql")
+            .read_text("utf-8")
+        )
+        digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
         expected = {
-            "version": VERSION,
+            "version": version,
             "sha256": digest,
             "runtime_role": runtime_role,
             "reader_role": normalized_reader,
         }
-        if rows != [expected]:
-            raise ValueError("scheduler migration ledger/checksum mismatch")
-        return False
+        if version in applied_by_version:
+            if applied_by_version[version] != expected:
+                raise ValueError("scheduler migration ledger/checksum mismatch")
+            continue
 
-    for stmt in source.split(";\n"):
-        if stmt.strip():
-            connection.execute(sql.SQL(cast(LiteralString, stmt)))
+        for stmt in source.split(";\n"):
+            if stmt.strip():
+                connection.execute(sql.SQL(cast(LiteralString, stmt)))
 
-    connection.execute(
-        "INSERT INTO scheduler.scheduler_schema_migration "
-        "(version, sha256, runtime_role, reader_role) VALUES (%s, %s, %s, %s)",
-        (VERSION, digest, runtime_role, normalized_reader),
-    )
-    connection.execute("REVOKE ALL ON SCHEMA scheduler FROM PUBLIC")
-    connection.execute(
-        sql.SQL("GRANT USAGE ON SCHEMA scheduler TO {}").format(
-            sql.Identifier(runtime_role)
-        )
-    )
-    for table in ("candidate_recovery_plan", "candidate_dispatch_fact"):
         connection.execute(
-            sql.SQL("REVOKE ALL ON TABLE scheduler.{} FROM PUBLIC").format(
-                sql.Identifier(table)
+            "INSERT INTO scheduler.scheduler_schema_migration "
+            "(version, sha256, runtime_role, reader_role) VALUES (%s, %s, %s, %s)",
+            (version, digest, runtime_role, normalized_reader),
+        )
+        connection.execute("REVOKE ALL ON SCHEMA scheduler FROM PUBLIC")
+        connection.execute(
+            sql.SQL("GRANT USAGE ON SCHEMA scheduler TO {}").format(
+                sql.Identifier(runtime_role)
             )
         )
-        connection.execute(
-            sql.SQL("GRANT SELECT, INSERT ON TABLE scheduler.{} TO {}").format(
-                sql.Identifier(table), sql.Identifier(runtime_role)
-            )
-        )
-        if normalized_reader is not None:
+        for table in tables:
             connection.execute(
-                sql.SQL("GRANT USAGE ON SCHEMA scheduler TO {}").format(
-                    sql.Identifier(normalized_reader)
+                sql.SQL("REVOKE ALL ON TABLE scheduler.{} FROM PUBLIC").format(
+                    sql.Identifier(table)
                 )
             )
             connection.execute(
-                sql.SQL("GRANT SELECT ON TABLE scheduler.{} TO {}").format(
-                    sql.Identifier(table), sql.Identifier(normalized_reader)
+                sql.SQL("GRANT SELECT, INSERT ON TABLE scheduler.{} TO {}").format(
+                    sql.Identifier(table), sql.Identifier(runtime_role)
                 )
             )
-    return True
+            if normalized_reader is not None:
+                connection.execute(
+                    sql.SQL("GRANT USAGE ON SCHEMA scheduler TO {}").format(
+                        sql.Identifier(normalized_reader)
+                    )
+                )
+                connection.execute(
+                    sql.SQL("GRANT SELECT ON TABLE scheduler.{} TO {}").format(
+                        sql.Identifier(table), sql.Identifier(normalized_reader)
+                    )
+                )
+        applied_any = True
+    return applied_any
 
 
 def migrate_from_env() -> bool:
