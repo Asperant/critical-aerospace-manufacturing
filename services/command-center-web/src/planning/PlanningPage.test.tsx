@@ -224,7 +224,7 @@ describe("planning page", () => {
   const plan = contractRecoveryPlan();
 
   it("says plan data is unavailable instead of showing a verdict", () => {
-    render(<PlanningPage />);
+    render(<PlanningPage plan={null} />);
     expect(
       screen.getByRole("heading", { name: "No recovery plan available" }),
     ).toBeInTheDocument();
