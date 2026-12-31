@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
+from cap_artifacts import (
+    ArtifactReference,
+    ArtifactStore,
+    Credentials,
+    S3Client,
+    StoreConfig,
+)
 from manufacturing_simulator import (
     WORLD_SNAPSHOT_SCHEMA,
     EventSpec,
@@ -23,8 +35,10 @@ from manufacturing_simulator import (
     inject_scoped_event,
     make_payload,
     read_world_snapshot,
+    read_world_snapshot_artifact,
     restore_world_snapshot,
     write_world_snapshot,
+    write_world_snapshot_artifact,
 )
 from manufacturing_simulator.operations import (
     EquipmentSpec,
@@ -478,3 +492,224 @@ def test_snapshot_capture_fork_and_restore_bind_world_context_registry() -> None
     )
     assert fork_doc["world_kind"] == "WHAT_IF"
     assert fork_doc["parent_world_id"] == "DEMO-WORLD"
+
+
+class _MemoryS3:
+    """In-memory S3 transport for the real ArtifactStore; not a SeaweedFS test."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.requests = 0
+        self.unavailable = False
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests += 1
+        if self.unavailable:
+            return httpx.Response(503)
+        path = request.url.path.lstrip("/")
+        if "list-type" in request.url.params:
+            prefix = f"{path}/{request.url.params['prefix']}"
+            keys = "".join(
+                f"<Contents><Key>{key}</Key></Contents>"
+                for key in self.objects
+                if key.startswith(prefix)
+            )
+            return httpx.Response(
+                200, content=f"<ListBucketResult>{keys}</ListBucketResult>".encode()
+            )
+        if request.method == "PUT":
+            self.objects[path] = request.content
+            return httpx.Response(200)
+        if path not in self.objects:
+            return httpx.Response(404)
+        return httpx.Response(200, content=self.objects[path])
+
+
+def _artifact_store() -> tuple[ArtifactStore, _MemoryS3]:
+    s3 = _MemoryS3()
+    config = StoreConfig("http://s3.test:8333", Credentials("cap-test", "unused"))
+    return ArtifactStore(S3Client(config, transport=httpx.MockTransport(s3))), s3
+
+
+def _mid_run_snapshot() -> tuple[Kernel, OperationalFacility, WorldSnapshotV1]:
+    cfg = _sample_facility_config()
+    kernel, facility, _ = _build_world(cfg, seed=53, horizon=600)
+    kernel.run(600, 8)
+    snapshot = capture_world_snapshot(
+        world_id="WORLD-PRIMARY",
+        snapshot_id="SNAP-OBJ-1",
+        kernel=kernel,
+        facility=facility,
+        facility_config=cfg,
+    )
+    return kernel, facility, snapshot
+
+
+def _put(store: ArtifactStore, data: bytes, **overrides: Any) -> ArtifactReference:
+    fields: dict[str, Any] = {
+        "artifact_type": "simulation_snapshot",
+        "artifact_class": "SNAPSHOT_CHECKPOINT",
+        "format_version": WORLD_SNAPSHOT_SCHEMA,
+        "content_type": "application/json",
+        "retention_class": "RC-B",
+        "logical_owner": "manufacturing-simulator",
+        "producer": {"service": "manufacturing-simulator", "version": "0.1.0"},
+        "classification": "SENSITIVE",
+        "context": {
+            "world_id": "WORLD-PRIMARY",
+            "simulation_run_id": None,
+            "branch_id": None,
+        },
+    }
+    fields.update(overrides)
+    return store.store(data, **fields)
+
+
+def test_snapshot_artifact_reference_roundtrip_restores_the_same_run() -> None:
+    primary_k, primary_f, snapshot = _mid_run_snapshot()
+    store, s3 = _artifact_store()
+
+    ref = write_world_snapshot_artifact(
+        snapshot, store, simulation_run_id="sim-run-1", branch_id="PRIMARY"
+    )
+
+    (stored,) = s3.objects.values()
+    assert ref.lifecycle_status == "AVAILABLE"
+    assert ref.data["artifact_type"] == "simulation_snapshot"
+    assert ref.data["artifact_class"] == "SNAPSHOT_CHECKPOINT"
+    assert ref.data["classification"] == "SENSITIVE"
+    assert ref.data["context"] == {
+        "world_id": "WORLD-PRIMARY",
+        "simulation_run_id": "sim-run-1",
+        "branch_id": "PRIMARY",
+    }
+    assert ref.digest.value == hashlib.sha256(stored).hexdigest()
+    assert ref.digest.size_bytes == len(stored)
+
+    loaded = read_world_snapshot_artifact(ref, store, expected_world_id="WORLD-PRIMARY")
+    assert loaded.content_digest == snapshot.content_digest
+    primary_k.run(600, 500)
+    restored = restore_world_snapshot(loaded, provider=fifo())
+    restored.kernel.run(600, 500)
+    assert restored.kernel.records() == primary_k.records()
+    assert restored.facility.lot_reports() == primary_f.lot_reports()
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"artifact_type": "inspection_image"},
+        {"artifact_class": "OPERATIONAL_EVIDENCE"},
+        {"format_version": "simulator.world-snapshot.v2"},
+        {"content_type": "application/octet-stream"},
+    ],
+)
+def test_snapshot_artifact_with_wrong_metadata_is_not_read(
+    overrides: dict[str, str],
+) -> None:
+    store, s3 = _artifact_store()
+    ref = _put(store, b"{}", **overrides)
+    before = s3.requests
+    with pytest.raises(WorldSnapshotError, match=f"{next(iter(overrides))} must be"):
+        read_world_snapshot_artifact(ref, store)
+    assert s3.requests == before
+
+
+def test_snapshot_artifact_unusable_reference_is_not_read() -> None:
+    _, _, snapshot = _mid_run_snapshot()
+    store, s3 = _artifact_store()
+    ref = write_world_snapshot_artifact(snapshot, store)
+    before = s3.requests
+    for bad in (
+        ref.with_status("QUARANTINED"),
+        ArtifactReference({**ref.to_dict(), "context": None}),
+        ArtifactReference({"artifact_id": ref.artifact_id}),
+        ref.to_dict(),
+    ):
+        with pytest.raises(WorldSnapshotError):
+            read_world_snapshot_artifact(bad, store)  # type: ignore[arg-type]
+    assert s3.requests == before
+
+
+def test_snapshot_artifact_world_context_must_match() -> None:
+    _, _, snapshot = _mid_run_snapshot()
+    store, _ = _artifact_store()
+    ref = write_world_snapshot_artifact(snapshot, store)
+    with pytest.raises(WorldScopeMismatchError):
+        read_world_snapshot_artifact(ref, store, expected_world_id="WORLD-OTHER")
+
+    raw = json.dumps(snapshot.to_document()).encode()
+    for world_id in (None, "WORLD-OTHER"):
+        context = {"world_id": world_id, "simulation_run_id": None, "branch_id": None}
+        with pytest.raises(WorldScopeMismatchError):
+            read_world_snapshot_artifact(_put(store, raw, context=context), store)
+
+
+def _edited(edit: Callable[[dict[str, Any]], None]) -> Callable[[bytes], bytes]:
+    def apply(raw: bytes) -> bytes:
+        document = json.loads(raw)
+        edit(document)
+        return json.dumps(document).encode()
+
+    return apply
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda raw: b"not json", "malformed"),
+        (lambda raw: b"\xff\xfe\x00", "malformed"),
+        (lambda raw: b"[]", "must be a mapping"),
+        (
+            _edited(lambda d: d.update(schema_version="simulator.world-snapshot.v2")),
+            "unsupported snapshot schema",
+        ),
+        (_edited(lambda d: d.update(clock_now=d["clock_now"] + 1)), "digest mismatch"),
+        (_edited(lambda d: d.update(clock_now=float("inf"))), "malformed"),
+        (_edited(lambda d: d.update(rng_streams=[])), "malformed"),
+        (
+            _edited(lambda d: d["world_state"].update(ground_truth_label="DEFECT")),
+            "Oracle/evaluator field",
+        ),
+    ],
+)
+def test_snapshot_artifact_invalid_content_fails_closed(
+    mutate: Callable[[bytes], bytes], message: str
+) -> None:
+    _, _, snapshot = _mid_run_snapshot()
+    store, _ = _artifact_store()
+    ref = _put(store, mutate(json.dumps(snapshot.to_document()).encode()))
+    with pytest.raises(WorldSnapshotError, match=message):
+        read_world_snapshot_artifact(ref, store)
+
+
+def test_snapshot_artifact_storage_failures_fail_closed() -> None:
+    _, _, snapshot = _mid_run_snapshot()
+    store, s3 = _artifact_store()
+    ref = write_world_snapshot_artifact(snapshot, store)
+    ((key, data),) = s3.objects.items()
+
+    s3.objects[key] = data[:-1] + b" "
+    with pytest.raises(WorldSnapshotError, match="checksum mismatch"):
+        read_world_snapshot_artifact(ref, store)
+    del s3.objects[key]
+    with pytest.raises(WorldSnapshotError, match="no bytes"):
+        read_world_snapshot_artifact(ref, store)
+
+    s3.unavailable = True
+    with pytest.raises(WorldSnapshotError, match="HTTP 503"):
+        read_world_snapshot_artifact(ref, store)
+    with pytest.raises(WorldSnapshotError, match="not stored"):
+        write_world_snapshot_artifact(snapshot, store)
+
+
+def test_snapshot_artifact_writer_uploads_nothing_for_invalid_input() -> None:
+    _, _, snapshot = _mid_run_snapshot()
+    store, s3 = _artifact_store()
+    with pytest.raises(WorldSnapshotError, match="digest mismatch"):
+        write_world_snapshot_artifact(
+            replace(snapshot, clock_now=snapshot.clock_now + 1), store
+        )
+    with pytest.raises(WorldSnapshotError, match="not stored"):
+        write_world_snapshot_artifact(snapshot, store, branch_id="not a branch id")
+    assert s3.requests == 0
