@@ -102,12 +102,13 @@ def write_report(
     counters: dict[str, Any],
     checks: dict[str, bool],
     verdicts: dict[str, dict[str, str]] | None = None,
+    slice_name: str = SLICE,
 ) -> dict[str, Any]:
     report = {
         "schema": REPORT_SCHEMA,
         "scenario": scenario,
         "verification": list(verification),
-        "slice": SLICE,
+        "slice": slice_name,
         "fault": fault,
         "parameters": parameters,
         "counters": counters,
