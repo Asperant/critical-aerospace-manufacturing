@@ -74,6 +74,7 @@ _MAY_HAVE_BEEN_SENT = frozenset(
         Reason.PRIOR_EFFECT_UNAVAILABLE,
         Reason.PRIOR_EFFECT_MALFORMED,
         Reason.PRIOR_EFFECT_MISMATCH,
+        Reason.LEDGER_UNAVAILABLE,
     }
 )
 

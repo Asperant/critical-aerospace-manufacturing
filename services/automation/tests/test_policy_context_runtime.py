@@ -257,9 +257,11 @@ def test_production_guard_factory_wires_only_the_trusted_context_builder(
         submitter=port,
         approval_requester=port,
         effects=port,
+        ledger=port,
         environ=ENV,
         clock=lambda: NOW,
     )
 
     assert isinstance(result, CapturingGuard)
     assert seen["policy_contexts"] is context
+    assert seen["ledger"] is port

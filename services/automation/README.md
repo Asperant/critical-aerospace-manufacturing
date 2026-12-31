@@ -30,8 +30,21 @@ is never a substitute for current state. Core still enforces revisions atomicall
 `action_id` is an internal orchestration binding. Core's command schema has no such field,
 so it is never injected and never treated as `command_id` or `idempotency_key`. Per action
 the guard pins `(command_id, idempotency_key, content digest)`; the same action with other
-content, or another action reusing an id or key, is `IDENTITY_CONFLICT`. The ledger is
-process-local; durability is Core's idempotency and the workflow's.
+content, or another action reusing an id or key, is `IDENTITY_CONFLICT`.
+
+**Effect ledger (WP-AUTO-002).** The action is claimed in an `EffectLedger` before any send
+and the claim is never removed. A claim without a recorded answer (a crash around the send)
+is not sent again: it is verified, or left `UNKNOWN_VERIFY_REQUIRED` for a person, and
+`reconcile` does not resolve it. A verified Core event is recorded on the claim. An
+unreadable ledger sends nothing (`LEDGER_UNAVAILABLE`). The ledger is Automation's memory of
+its attempts, not canonical state.
+
+`GuardActivities` requires a ledger. `InMemoryEffectLedger` is process-local;
+`effect_ledger_store.PostgresEffectLedger` is durable. To provision it, a migration role
+creates a private schema `automation_effect` and runs
+`automation.migrate.migrate_effect_ledger(connection, runtime_role)` in one transaction. The
+runtime role gets no `DELETE`. Restoring the table to an earlier point forgets later claims.
+No deployed runtime binds it yet.
 
 ## Snapshot
 
@@ -169,8 +182,7 @@ or process may have sent the same action. This design therefore cannot finalise 
 cancellation; that needs real engine identity or reconciliation.
 
 Not provided: an approval request or decision-notification contract (IC-AUTO-002), a published
-workflow state (IC-AUTO-001), any real adapter, and durability. The guard's ledger is
-process-local, so a restarted or second process is protected only by Core idempotency, and an
+workflow state (IC-AUTO-001), any real adapter, and durability of the workflow itself. An
 engine must never automatically retry the submit activity. The tests are design tests, not
 TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001 or AV-SCEN-06.
 
@@ -205,8 +217,8 @@ profile. SDK test-server 1.42.0 stalled on a dead sticky queue with default and 
 profiles; cached failover is not validated. No throughput claim is made. `python -m automation.worker`
 refuses to connect or start because real adapters and authenticated signalling are still missing.
 The internal lifecycle query is not published IC-AUTO-001; approval creation/notification and
-IC-AUTO-002 remain unavailable. A lost worker's process-local ledger is not durable idempotency;
-WP-AUTO-002 and real Core reconciliation remain required.
+IC-AUTO-002 remain unavailable. A lost worker's in-memory ledger is not durable idempotency;
+a bound PostgreSQL effect ledger and real Core reconciliation remain required.
 
 `ProtectedActionInput.verify_attempts` (WP-AUTO-002, default 1) lets the engine retry only the
 read-only VERIFY activity when the activity itself fails or times out, for example after its
@@ -226,8 +238,8 @@ The port contract also requires the recorded command's `command_id`, `idempotenc
 `command_digest` and `command_type` to equal the request's. The `production.lot-held` event carries no
 idempotency key or digest, so an adapter needs authoritative Core command records and must not copy
 these from the request. Core's stored fingerprint is not Automation's `command_digest`, and no
-published Core surface supplies that digest. No real Core lookup adapter, event source or durable
-effect ledger exists; the local doubles are not integration evidence. The environment is not verified.
+published Core surface supplies that digest. No real Core lookup adapter or event source
+exists; the local doubles are not integration evidence. The environment is not verified.
 
 **Concurrency and timing (WP-AUTO-007).** When an instance that ran the action sequence ends,
 the workflow logs one `automation_timing` record on the `temporalio.workflow` logger:

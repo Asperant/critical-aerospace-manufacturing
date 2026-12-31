@@ -36,6 +36,7 @@ from automation import (
     WorkflowState,
     run_protected_action,
 )
+from automation.effect_ledger import EffectLedger, InMemoryEffectLedger
 from automation.model import MalformedRequest
 from automation.outcome import Attempt
 from doubles import NOW, SCHEMA, binding_for, build, moment
@@ -124,6 +125,7 @@ class Flow:
         self.core = Script(found(self.effect))
         self.twin = Script(twin_for(self.effect))
         self.asked: list[ActionBinding] = []
+        self.ledger: EffectLedger | None = None  # set to share it across restarts
         self.ref: Any = "req-1"
         self.runtime = Runtime(())
 
@@ -147,6 +149,7 @@ class Flow:
             submitter=self.case.submitter,
             approval_requester=self,
             effects=EffectPorts(core or CoreAfterSend(self), self.twin),
+            ledger=self.ledger or InMemoryEffectLedger(),
         )
 
     def run(
@@ -617,6 +620,7 @@ def test_a_newer_allowing_policy_is_reported_beside_the_original() -> None:
         submitter=flow.case.submitter,
         approval_requester=flow,
         effects=EffectPorts(CoreAfterSend(flow), flow.twin),
+        ledger=InMemoryEffectLedger(),
     )
     result = flow.run(decided(hook=change), activities=activities)
     assert result.state is W.COMPLETED and flow.sends == 1
