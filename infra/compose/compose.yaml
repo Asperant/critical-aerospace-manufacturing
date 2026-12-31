@@ -1093,7 +1093,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 4g
+          memory: 3584m
     networks: [default, telemetry]
     restart: unless-stopped
 
