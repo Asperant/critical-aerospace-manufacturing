@@ -84,3 +84,113 @@ def test_demo_bff_mounts_approvals_only_when_hitl_url_configured(
     app_with_hitl = bff.create_app()
     # Route is mounted and protected by session auth (401 without session, not 404).
     assert TestClient(app_with_hitl).get("/v1/approvals").status_code == 401
+
+
+def _install_fake_session(app, roles: tuple[str, ...]):
+    from datetime import UTC, datetime, timedelta
+
+    from operations_bff.actor import ActorContext, Authenticated
+    from operations_bff.api import require_session
+    from operations_bff.oidc import AuthenticatedIdentity
+    from operations_bff.session import SessionRecord
+
+    now = datetime.now(UTC)
+    identity = AuthenticatedIdentity(
+        subject="user-1",
+        display_name="Test User",
+        roles=roles,
+        environment_id="DEMO",
+    )
+    session = SessionRecord(
+        session_id="sess-test-1",
+        identity=identity,
+        authenticated_at=now,
+        expires_at=now + timedelta(hours=1),
+        issued_at=now,
+        last_seen_at=now,
+        csrf_token="csrf-test",
+    )
+    fake_auth = Authenticated(
+        session=session,
+        actor=ActorContext(
+            actor_id="user-1",
+            roles=roles,
+            environment_id="DEMO",
+            world_id="DEMO-WORLD",
+        ),
+    )
+    app.dependency_overrides[require_session] = lambda: fake_auth
+
+
+def test_planning_overview_and_activate_auth_and_role_enforcement(
+    monkeypatch, tmp_path
+) -> None:
+    _base_env(monkeypatch, tmp_path)
+    app = bff.create_app()
+    client = TestClient(app)
+
+    # Unauthenticated fails closed with 401
+    assert client.get("/v1/planning/overview?world_id=DEMO-WORLD").status_code == 401
+    assert client.post("/v1/planning/schedules/activate", json={}).status_code == 401
+
+    # Authenticated demo-operator can read planning overview (empty when no scheduler/validator URL)
+    _install_fake_session(app, ("demo-operator",))
+    ok_overview = client.get("/v1/planning/overview?world_id=DEMO-WORLD")
+    assert ok_overview.status_code == 200
+    assert ok_overview.json()["world_id"] == "DEMO-WORLD"
+    assert client.get("/v1/planning/overview?world_id=OTHER").status_code == 409
+
+    # demo-operator lacks MANUFACTURING_OPERATIONS role -> 403 fail-closed
+    denied = client.post(
+        "/v1/planning/schedules/activate",
+        json={"world_id": "DEMO-WORLD"},
+    )
+    assert denied.status_code == 403
+    assert denied.json()["error_code"] == "APPROVAL_ROLE_REQUIRED"
+
+    # MANUFACTURING_OPERATIONS actor cannot pass browser-supplied authority fields
+    _install_fake_session(app, ("MANUFACTURING_OPERATIONS",))
+    forged = client.post(
+        "/v1/planning/schedules/activate",
+        json={"world_id": "DEMO-WORLD", "actor_id": "spoofed"},
+    )
+    assert forged.status_code == 400
+
+
+def test_request_planning_approval_auth_and_forgery_rejection(
+    monkeypatch, tmp_path
+) -> None:
+    _base_env(monkeypatch, tmp_path)
+    app = bff.create_app()
+    client = TestClient(app)
+
+    # Unauthenticated fails closed with 401
+    assert (
+        client.post(
+            "/v1/planning/approval-requests", json={"world_id": "DEMO-WORLD"}
+        ).status_code
+        == 401
+    )
+
+    _install_fake_session(app, ("demo-operator",))
+    # Forged actor/role fails closed
+    forged_actor = client.post(
+        "/v1/planning/approval-requests",
+        json={"world_id": "DEMO-WORLD", "actor_id": "spoofed"},
+    )
+    assert forged_actor.status_code == 400
+
+    # Forged binding/authority fails closed
+    forged_binding = client.post(
+        "/v1/planning/approval-requests",
+        json={"world_id": "DEMO-WORLD", "binding": {"world_id": "DEMO-WORLD"}},
+    )
+    assert forged_binding.status_code == 400
+    assert forged_binding.json()["error_code"] == "AUTHORITY_FIELDS_FORBIDDEN"
+
+    # Wrong world rejected
+    wrong_world = client.post(
+        "/v1/planning/approval-requests",
+        json={"world_id": "OTHER-WORLD"},
+    )
+    assert wrong_world.status_code == 409
