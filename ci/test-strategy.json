@@ -1289,6 +1289,25 @@
       ]
     },
     {
+      "path": "packages/approval-audit/tests/test_schedule_activation_v2_verification.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD",
+        "TEST-HITL-REPLAY-NEG"
+      ],
+      "test_ids": [
+        "TEST-HITL-005-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
       "path": "packages/approval-audit/tests/test_postgres_store_integration.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",

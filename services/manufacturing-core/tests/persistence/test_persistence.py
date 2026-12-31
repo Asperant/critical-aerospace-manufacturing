@@ -101,6 +101,7 @@ def test_schema_creation_and_replay(database: Database) -> None:
             "quality_excursion_component",
             "active_schedule_current",
             "schedule_activation_history",
+            "approval_execution_intent",
         }
         assert admin.execute(
             "SELECT pg_catalog.pg_get_userbyid(nspowner) FROM pg_catalog.pg_namespace WHERE nspname = 'core'"
