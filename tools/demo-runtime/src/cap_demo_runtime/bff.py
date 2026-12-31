@@ -572,6 +572,12 @@ def demo_health_targets(settings: Settings) -> list[Target]:
 
 
 def create_app():
+    if not os.environ.get(
+        "OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"
+    ) and os.path.isfile("/run/cap/actor-context-private.pem"):
+        os.environ["OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"] = (
+            "/run/cap/actor-context-private.pem"
+        )
     settings = Settings.from_env()
     environment = "demo"
     oidc = OidcSettings(
