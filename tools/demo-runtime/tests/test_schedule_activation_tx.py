@@ -111,7 +111,7 @@ class _IntentConn:
                     return _Cursor({"idempotency_key": k})
             return _Cursor(None)
         if "INSERT INTO core.approval_execution_intent" in sql:
-            key, app_id, binding_sha, fp = params
+            key, app_id, binding_sha, fp = params[:4]
             if key not in self._intents:
                 self._intents[key] = {
                     "idempotency_key": key,
@@ -128,7 +128,7 @@ class _IntentConn:
         if "UPDATE core.approval_execution_intent" in sql:
             if self._fail_exc is not None:
                 raise self._fail_exc
-            key = params[0]
+            key = params[-1]
             if key in self._intents:
                 self._intents[key]["status"] = "COMMITTED"
             return _Cursor(None)
