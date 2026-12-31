@@ -233,6 +233,14 @@ def test_schedule_activation_facts_reader_secret_is_core_only() -> None:
         "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID=cap-core-schedule-activation-facts-reader"
         in core_definition
     )
+    assert (
+        "CAP_SCHEDULE_ACTIVATION_FACTS_SIMULATOR_SCOPE=simulator:world-context:read"
+        in core_definition
+    )
+    assert (
+        "CAP_SERVICE_AUTH_ALLOWED_CLIENTS=cap-ai-intelligence,cap-core-schedule-activation-facts-reader"
+        in script
+    )
     twin_start = script.rfind('"${STATE_DIR}/demo-twin.env"', 0, core_end)
     assert secret_name not in script[twin_start:core_end]
 
@@ -622,6 +630,7 @@ STARTUP_LAYERS = {
     "vision-migrate": 3,
     "ai-agent-run-migrate": 3,
     "hitl-migrate": 3,
+    "scheduler-migrate": 3,
     "automation-history-api": 4,
     "automation-history-worker": 4,
     "demo-seed": 3,
@@ -634,6 +643,8 @@ STARTUP_LAYERS = {
     "demo-twin-api": 4,
     "ai-intelligence": 4,
     "hitl-approval": 4,
+    "manufacturing-scheduler": 4,
+    "schedule-validator": 4,
     "demo-bff": 4,
     "demo-ui": 4,
     "ingress": 5,

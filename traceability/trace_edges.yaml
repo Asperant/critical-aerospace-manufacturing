@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: a00ca65caf493462c2fbc0e0f60417665d53f1aa18737ce2a342411a1c920426
+  sha256: e8b06c414d283590f3bdbf5d8384e6d00b13faed6b05a4de70999a4692be1cf5
 requirements:
   FR-GOV-001:
     meta:
@@ -660,7 +660,7 @@ requirements:
     realization:
       surface: snapshot writer (SNAPSHOT_CHECKPOINT artifacts on SeaweedFS)
       deployable: manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py
   FR-SIM-010:
     meta:
       class: F1
@@ -678,7 +678,7 @@ requirements:
     realization:
       surface: fork/restore into new WorldID
       deployable: manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py
   FR-SIM-011:
     meta:
       class: F1
@@ -696,7 +696,7 @@ requirements:
     realization:
       surface: world-scope guard on physical command/event paths
       deployable: manufacturing-simulator
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py; services/manufacturing-simulator/src/manufacturing_simulator/dispatch.py; services/manufacturing-simulator/src/manufacturing_simulator/world_context.py
   FR-SIM-012:
     meta:
       class: F1
@@ -2480,7 +2480,7 @@ requirements:
       coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Source implementation only (WP-AUTO-006): a read-only history API, a Temporal-derived history worker and the BFF history consumer. The composed worker is given a read-only approval-audit DSN, but the Compose profile has no approval producer, so approval_link is neither populated nor demonstrated in that runtime. Real Temporal persistence through worker restart (DEP-095), real-identity acceptance and EV-L3 evidence remain pending. Realization is not verification.'
+    note: 'Source implementation only (WP-AUTO-006): a read-only history API, a Temporal-derived history worker and the BFF history consumer. The composed worker is given a read-only approval-audit DSN and Compose runs hitl-approval as the approval-record writer, but approval_link population has not been demonstrated in that runtime. Real Temporal persistence through worker restart (DEP-095), real-identity acceptance and EV-L3 evidence remain pending. Realization is not verification.'
     realization:
       surface: workflow history query surface + audit linkage
       deployable: automation-service + Temporal history
@@ -6489,7 +6489,7 @@ edges:
 - {"from": "FR-SIM-009", "relation": "DERIVED_FROM", "to": "ITEM-37", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "DERIVED_FROM", "to": "DT-INV-10", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
-- {"from": "FR-SIM-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SIM-009", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-009", "relation": "USES_DATA", "to": "Simulator Snapshot artifact", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SIM-009", "relation": "VERIFIED_BY", "to": "TEST-SIM-SNAPSHOT", "applicability": "PLANNED"}
@@ -6499,7 +6499,8 @@ edges:
 - {"from": "FR-SIM-010", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-FORK", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "EXPOSED_BY", "to": "Simulation control API (Snapshot/Fork)", "applicability": "PLANNED"}
-- {"from": "FR-SIM-010", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SIM-010", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-010", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/world_context.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-010", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "VERIFIED_BY", "to": "TEST-SIM-SNAPSHOT", "applicability": "PLANNED"}
 - {"from": "FR-SIM-010", "relation": "VERIFIED_BY", "to": "BENCH-RQ2-001", "applicability": "PLANNED"}
@@ -6510,7 +6511,9 @@ edges:
 - {"from": "FR-SIM-011", "relation": "DERIVED_FROM", "to": "SEC-INV-20", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "ALLOCATED_TO", "to": "ARCH-WORLD-ISOLATION", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SNAPSHOT", "applicability": "PLANNED"}
-- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/snapshot_fork.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/dispatch.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-011", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/world_context.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-011", "relation": "GOVERNED_BY", "to": "World-Scope Model", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "EXERCISED_IN", "to": "AV-SCEN-09", "applicability": "PLANNED"}
 - {"from": "FR-SIM-011", "relation": "EXERCISED_IN", "to": "AV-SCEN-10", "applicability": "PLANNED"}

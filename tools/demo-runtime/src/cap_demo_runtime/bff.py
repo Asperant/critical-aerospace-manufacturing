@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import quote
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
+from urllib.request import Request as UrlRequest
 from urllib.request import urlopen
+from uuid import uuid4
 
 import nats
 import psycopg
@@ -15,9 +19,14 @@ from fastapi import Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from operational_twin import FacilitySnapshotError, FacilitySnapshotStore
-from operations_bff.api import Session, correlation_id_of
+from operations_bff.api import Session, correlation_id_of, reject_browser_authority
 from operations_bff.composition import RuntimeSettings, build_app
 from operations_bff.config import CookieSettings, LoginConfig, SessionConfig
+from operations_bff.delegation import (
+    HITL_AUDIENCE,
+    actor_context_signer_from_environment,
+    issue_session_actor_assertion,
+)
 from operations_bff.facility_state import (
     TWIN_SOURCE,
     EquipmentState,
@@ -563,6 +572,12 @@ def demo_health_targets(settings: Settings) -> list[Target]:
 
 
 def create_app():
+    if not os.environ.get(
+        "OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"
+    ) and os.path.isfile("/run/cap/actor-context-private.pem"):
+        os.environ["OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"] = (
+            "/run/cap/actor-context-private.pem"
+        )
     settings = Settings.from_env()
     environment = "demo"
     oidc = OidcSettings(
@@ -752,6 +767,566 @@ def create_app():
             ),
             headers={"Cache-Control": "no-store"},
         )
+
+    def _service_token(
+        scope: str, *, use_activation_client: bool = False
+    ) -> str | None:
+        token_url = os.environ.get("CAP_KEYCLOAK_TOKEN_URL", "").strip()
+        if use_activation_client:
+            client_id = os.environ.get(
+                "CAP_SCHEDULE_ACTIVATION_CLIENT_ID",
+                "cap-automation-schedule-activation",
+            ).strip()
+            client_secret = os.environ.get(
+                "CAP_SCHEDULE_ACTIVATION_CLIENT_SECRET", ""
+            ).strip()
+        else:
+            client_id = os.environ.get(
+                "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID",
+                "cap-core-schedule-activation-facts-reader",
+            ).strip()
+            client_secret = os.environ.get(
+                "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET", ""
+            ).strip()
+        if not (token_url and client_id and client_secret):
+            return None
+        body = urlencode(
+            {
+                "grant_type": "client_credentials",
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "scope": scope,
+            }
+        ).encode("utf-8")
+        req = UrlRequest(
+            token_url,
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        with urlopen(req, timeout=5) as resp:  # noqa: S310 - configured internal IdP
+            parsed = json.loads(resp.read().decode("utf-8"))
+        return str(parsed["access_token"])
+
+    def _http_json(
+        url: str,
+        *,
+        method: str = "GET",
+        token: str | None = None,
+        payload: dict[str, Any] | None = None,
+    ) -> tuple[int, dict[str, Any]]:
+        headers: dict[str, str] = {"Accept": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        data: bytes | None = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(payload).encode("utf-8")
+        req = UrlRequest(url, data=data, headers=headers, method=method)
+        try:
+            with urlopen(req, timeout=10) as resp:  # noqa: S310 - configured internal service
+                raw = resp.read().decode("utf-8")
+                return resp.status, (json.loads(raw) if raw else {})
+        except HTTPError as exc:
+            raw = exc.read().decode("utf-8")
+            try:
+                parsed = json.loads(raw) if raw else {}
+            except ValueError:
+                parsed = {"detail": raw or exc.reason}
+            return exc.code, parsed
+        except URLError as exc:
+            return 503, {
+                "error_code": "SERVICE_UNAVAILABLE",
+                "message": str(exc.reason),
+            }
+
+    @app.get("/v1/planning/overview", operation_id="getPlanningOverview")
+    def get_planning_overview(
+        request: Request,
+        auth: Session,
+        world_id: str = Query(default="DEMO-WORLD", min_length=1, pattern=r"\S"),
+    ) -> JSONResponse:
+        del auth, request
+        if world_id != settings.world_id:
+            return JSONResponse(
+                {
+                    "error_code": "WORLD_SCOPE_REJECTED",
+                    "message": "world scope rejected",
+                },
+                status_code=409,
+            )
+        run_id = hitl_run_id or "run-c35-primary"
+        branch_id = hitl_branch_id or "main"
+        scheduler_url = os.environ.get("CAP_SCHEDULER_URL", "").strip().rstrip("/")
+        validator_url = os.environ.get("CAP_VALIDATOR_URL", "").strip().rstrip("/")
+
+        plan_wire: dict[str, Any] | None = None
+        evidence_payload: dict[str, Any] | None = None
+        errors: list[str] = []
+
+        if scheduler_url:
+            try:
+                sch_token = _service_token("scheduler:dispatch-facts:read")
+                if sch_token:
+                    st, body = _http_json(
+                        f"{scheduler_url}/internal/v1/recovery-plans"
+                        f"?world_id={quote(world_id)}&run_id={quote(run_id)}"
+                        f"&branch_id={quote(branch_id)}&limit=1",
+                        token=sch_token,
+                    )
+                    if st == 200 and body.get("items"):
+                        plan_wire = body["items"][0].get("recovery_plan")
+                    elif st >= 400:
+                        errors.append(f"scheduler HTTP {st}")
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"scheduler unavailable: {exc}")
+
+        if validator_url:
+            try:
+                val_token = _service_token("validator:schedule-evidence:read")
+                if val_token:
+                    st, body = _http_json(
+                        f"{validator_url}/internal/v1/schedule-validation-evidence"
+                        f"?world_id={quote(world_id)}&run_id={quote(run_id)}"
+                        f"&branch_id={quote(branch_id)}&limit=1",
+                        token=val_token,
+                    )
+                    if st == 200 and body.get("items"):
+                        evidence_payload = body["items"][0]
+                    elif st >= 400:
+                        errors.append(f"validator HTTP {st}")
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"validator unavailable: {exc}")
+
+        return JSONResponse(
+            jsonable_encoder(
+                {
+                    "world_id": world_id,
+                    "run_id": run_id,
+                    "branch_id": branch_id,
+                    "plan": plan_wire,
+                    "evidence": evidence_payload,
+                    "errors": errors,
+                }
+            ),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post(
+        "/v1/planning/schedules/activate", operation_id="activatePlanningSchedule"
+    )
+    async def activate_planning_schedule(
+        request: Request,
+        auth: Session,
+    ) -> JSONResponse:
+        if "MANUFACTURING_OPERATIONS" not in auth.actor.roles:
+            return JSONResponse(
+                {
+                    "error_code": "APPROVAL_ROLE_REQUIRED",
+                    "message": "MANUFACTURING_OPERATIONS role is required to activate schedules.",
+                },
+                status_code=403,
+            )
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse(
+                {"error_code": "INVALID_JSON", "message": "Request body must be JSON."},
+                status_code=400,
+            )
+        if not isinstance(payload, dict):
+            return JSONResponse(
+                {
+                    "error_code": "INVALID_JSON",
+                    "message": "Request body must be an object.",
+                },
+                status_code=400,
+            )
+        reject_browser_authority(payload)
+        if str(payload.get("world_id", "")) != settings.world_id:
+            return JSONResponse(
+                {
+                    "error_code": "WORLD_SCOPE_REJECTED",
+                    "message": "world scope rejected",
+                },
+                status_code=409,
+            )
+        act_token = _service_token("core:schedule:activate", use_activation_client=True)
+        if not act_token:
+            return JSONResponse(
+                {
+                    "error_code": "ACTIVATION_CLIENT_UNAVAILABLE",
+                    "message": "Schedule activation service credentials are not configured.",
+                },
+                status_code=503,
+            )
+        try:
+            core_body = {
+                "contract_version": "core.schedule-activation.v1",
+                "command_id": str(payload.get("command_id") or uuid4()),
+                "idempotency_key": str(
+                    payload.get("idempotency_key") or f"bff-act-{uuid4().hex[:12]}"
+                ),
+                "world_id": str(payload["world_id"]),
+                "proposal_id": str(payload["proposal_id"]),
+                "schedule_id": str(payload["schedule_id"]),
+                "schedule_revision": str(payload["schedule_revision"]),
+                "run_id": str(payload["run_id"]),
+                "branch_id": str(payload["branch_id"]),
+                "validator_evidence_id": str(payload["validator_evidence_id"]),
+                "validator_evidence_digest": str(payload["validator_evidence_digest"]),
+                "approval_id": str(payload["approval_id"]),
+                "policy_revision": str(payload["policy_revision"]),
+                "expires_at": str(payload["expires_at"]),
+            }
+        except KeyError as exc:
+            return JSONResponse(
+                {
+                    "error_code": "INVALID_REQUEST",
+                    "message": f"Missing required field: {exc.args[0]}",
+                },
+                status_code=422,
+            )
+        status, body = _http_json(
+            f"{settings.core_url.rstrip('/')}/v1/schedules/activate",
+            method="POST",
+            token=act_token,
+            payload=core_body,
+        )
+        return JSONResponse(jsonable_encoder(body), status_code=status)
+
+    @app.post("/v1/planning/approval-requests", operation_id="requestPlanningApproval")
+    async def request_planning_approval(
+        request: Request,
+        auth: Session,
+    ) -> JSONResponse:
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse(
+                {"error_code": "INVALID_JSON", "message": "Request body must be JSON."},
+                status_code=400,
+            )
+        if not isinstance(payload, dict):
+            return JSONResponse(
+                {
+                    "error_code": "INVALID_JSON",
+                    "message": "Request body must be an object.",
+                },
+                status_code=400,
+            )
+        reject_browser_authority(payload)
+        forbidden_binding_keys = {
+            "binding",
+            "authority",
+            "proposal_id",
+            "proposal_revision",
+            "schedule_id",
+            "schedule_revision",
+            "recovery_plan_id",
+            "recovery_plan_content_digest",
+            "source_digest",
+            "source_revision_id",
+            "status",
+            "approver_role",
+        } & set(payload)
+        if forbidden_binding_keys:
+            return JSONResponse(
+                {
+                    "error_code": "AUTHORITY_FIELDS_FORBIDDEN",
+                    "message": (
+                        "Browser must not supply approval binding or authority fields: "
+                        + ", ".join(sorted(forbidden_binding_keys))
+                    ),
+                },
+                status_code=400,
+            )
+        world_id = str(payload.get("world_id", "")).strip()
+        if world_id != settings.world_id:
+            return JSONResponse(
+                {
+                    "error_code": "WORLD_SCOPE_REJECTED",
+                    "message": "world scope rejected",
+                },
+                status_code=409,
+            )
+        if not hitl_url:
+            return JSONResponse(
+                {
+                    "error_code": "HITL_UNAVAILABLE",
+                    "message": "HITL approval service is not configured.",
+                },
+                status_code=503,
+            )
+        run_id = hitl_run_id or "run-c35-primary"
+        branch_id = hitl_branch_id or "main"
+        scheduler_url = os.environ.get("CAP_SCHEDULER_URL", "").strip().rstrip("/")
+        validator_url = os.environ.get("CAP_VALIDATOR_URL", "").strip().rstrip("/")
+        if not (scheduler_url and validator_url):
+            return JSONResponse(
+                {
+                    "error_code": "PLANNING_SOURCES_UNAVAILABLE",
+                    "message": "Scheduler and Validator services must be configured.",
+                },
+                status_code=503,
+            )
+
+        sch_token = _service_token("scheduler:dispatch-facts:read")
+        val_token = _service_token("validator:schedule-evidence:read")
+        bff_token_url = os.environ.get("CAP_KEYCLOAK_TOKEN_URL", "").strip()
+        bff_client_secret = os.environ.get(
+            "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET", ""
+        ).strip()
+        if not (sch_token and val_token and bff_token_url and bff_client_secret):
+            return JSONResponse(
+                {
+                    "error_code": "SERVICE_CREDENTIALS_UNAVAILABLE",
+                    "message": "Required service credentials are unavailable.",
+                },
+                status_code=503,
+            )
+
+        st_plan, plan_body = _http_json(
+            f"{scheduler_url}/internal/v1/recovery-plans"
+            f"?world_id={quote(world_id)}&run_id={quote(run_id)}"
+            f"&branch_id={quote(branch_id)}&limit=1",
+            token=sch_token,
+        )
+        st_ev, ev_body = _http_json(
+            f"{validator_url}/internal/v1/schedule-validation-evidence"
+            f"?world_id={quote(world_id)}&run_id={quote(run_id)}"
+            f"&branch_id={quote(branch_id)}&limit=1",
+            token=val_token,
+        )
+        if st_plan != 200 or not plan_body.get("items"):
+            return JSONResponse(
+                {
+                    "error_code": "RECOVERY_PLAN_UNAVAILABLE",
+                    "message": "No RecoveryPlan found for this world/run/branch.",
+                },
+                status_code=409,
+            )
+        if st_ev != 200 or not ev_body.get("items"):
+            return JSONResponse(
+                {
+                    "error_code": "VALIDATION_EVIDENCE_UNAVAILABLE",
+                    "message": "No ValidationEvidence found for this world/run/branch.",
+                },
+                status_code=409,
+            )
+
+        plan_wire = plan_body["items"][0].get("recovery_plan") or {}
+        evidence = ev_body["items"][0]
+        src_binding = evidence.get("source_binding") or {}
+        plan_id = str(plan_wire.get("recovery_plan_id", ""))
+        plan_digest = str(plan_wire.get("content_digest", ""))
+        if (
+            evidence.get("status") != "VALID"
+            or not plan_id
+            or src_binding.get("plan_id") != plan_id
+            or src_binding.get("plan_content_digest") != plan_digest
+        ):
+            return JSONResponse(
+                {
+                    "error_code": "VALIDATION_BINDING_INVALID",
+                    "message": "RecoveryPlan does not have matching VALID evidence.",
+                },
+                status_code=409,
+            )
+
+        from cap_authority_policy import (
+            AuthorityPolicy,
+            EvaluationContext,
+            WorldType,
+        )
+
+        policy = AuthorityPolicy.load_default()
+        policy_res = policy.evaluate(
+            EvaluationContext(
+                action_id="ActivateSchedule",
+                action_version=1,
+                policy_version="1.2.0",
+                world_id=world_id,
+                world_type=WorldType.PRIMARY,
+                variant=None,
+                scope_bounded=True,
+                validation_deterministic=True,
+                state_fresh=True,
+                preconditions_explicit=True,
+                impact_acceptable=True,
+                policy_preapproved=True,
+                auditable=True,
+                trigger_fact_verified=True,
+            )
+        )
+
+        now = datetime.now(UTC)
+        raw_ts = evidence.get("validated_at") or evidence.get("created_at")
+        base_dt = (
+            datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00")).astimezone(UTC)
+            if raw_ts
+            else now.replace(hour=0, minute=0, second=0, microsecond=0)
+        )
+        exp_dt = base_dt + timedelta(hours=24)
+        if exp_dt <= now + timedelta(minutes=5):
+            exp_dt = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(
+                days=2
+            )
+        expires_at = exp_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        proposal_id = str(evidence["proposal_id"])
+        schedule_id = str(evidence["schedule_id"])
+        schedule_revision = str(evidence["schedule_revision"])
+        source_digest = str(evidence["source_digest"])
+        evidence_id = str(evidence["evidence_id"])
+        evidence_digest = str(evidence["evidence_digest"])
+        cand_id = str(
+            src_binding.get("candidate_id")
+            or plan_wire.get("recommended_candidate_id")
+            or "cand-1"
+        )
+        affected_mat = (plan_wire.get("affected_material") or [{}])[0]
+        lot_id = str(affected_mat.get("lot_id") or "DEMO-LOT-001")
+        visit_id = str(affected_mat.get("visit_id") or "DEMO-VISIT-1")
+
+        idem_seed = "|".join(
+            [
+                world_id,
+                run_id,
+                branch_id,
+                plan_id,
+                plan_digest,
+                evidence_id,
+                evidence_digest,
+            ]
+        )
+        idempotency_key = (
+            f"plan-apr-{hashlib.sha256(idem_seed.encode('utf-8')).hexdigest()[:24]}"
+        )
+
+        hitl_body = {
+            "schema_version": "approval-request-create.v1",
+            "idempotency_key": idempotency_key,
+            "binding": {
+                "action_type": "ActivateSchedule@v1",
+                "directive_id": schedule_id,
+                "directive_revision": schedule_revision,
+                "action_proposal_id": proposal_id,
+                "proposal_revision": schedule_revision,
+                "recovery_plan_id": plan_id,
+                "recovery_plan_content_digest": plan_digest,
+                "schedule_candidate_id": cand_id,
+                "target": schedule_id,
+                "target_revision": schedule_revision,
+                "target_scope": {
+                    "target_id": schedule_id,
+                    "lot_id": lot_id,
+                },
+                "world_id": world_id,
+                "run_id": run_id,
+                "branch_id": branch_id,
+                "base_revision": source_digest,
+                "expected_revision": source_digest,
+                "decision_context_version": "1",
+                "authority": {
+                    "risk_class": "R3",
+                    "policy_id": policy_res.policy_id,
+                    "policy_version": policy_res.policy_version,
+                    "action_id": "ActivateSchedule",
+                    "action_version": 1,
+                    "variant": policy_res.variant,
+                    "authority_level": (
+                        policy_res.authority_level.value
+                        if policy_res.authority_level is not None
+                        else "L3"
+                    ),
+                    "decision": policy_res.decision.value,
+                    "reason_code": policy_res.reason_code,
+                    "hard_human_required": True,
+                    "dual_approval_required": bool(policy_res.dual_approval_required),
+                    "required_approver_roles": ["MANUFACTURING_OPERATIONS"],
+                    "required_approval_count": int(
+                        policy_res.required_approval_count or 1
+                    ),
+                },
+                "policy_version": policy_res.policy_version,
+                "expires_at": expires_at,
+                "idempotency_key": idempotency_key,
+                "route_visit_id": visit_id,
+                "operation_id": "activateSchedule",
+            },
+            "presentation": {
+                "summary": f"Activate recovery schedule {schedule_id}@{schedule_revision} for {plan_id}",
+                "reason": (
+                    f"Validated candidate {cand_id} (evidence {evidence_id}) bound to "
+                    f"source digest {source_digest}."
+                ),
+                "evidence_refs": [evidence_id, evidence_digest],
+                "counter_evidence_refs": [],
+                "alternatives": [cand_id, "keep-baseline"],
+                "unknowns": [],
+                "risk_summary": "L3 schedule activation requires human MANUFACTURING_OPERATIONS approval.",
+                "reversibility": "COMPENSATABLE",
+            },
+        }
+
+        corr_id = correlation_id_of(request)
+        signer = actor_context_signer_from_environment()
+        assertion = issue_session_actor_assertion(
+            signer,
+            auth,
+            audience=HITL_AUDIENCE,
+            world_id=world_id,
+            run_id=run_id,
+            branch_id=branch_id,
+            correlation_id=corr_id,
+            now=now,
+        )
+        tok_req = UrlRequest(
+            bff_token_url,
+            data=urlencode(
+                {
+                    "grant_type": "client_credentials",
+                    "client_id": "cap-operations-bff",
+                    "client_secret": bff_client_secret,
+                    "scope": "hitl:approval:create",
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        with urlopen(tok_req, timeout=5) as resp:  # noqa: S310 - configured internal IdP
+            hitl_create_token = str(
+                json.loads(resp.read().decode("utf-8"))["access_token"]
+            )
+
+        req = UrlRequest(
+            f"{hitl_url.rstrip('/')}/internal/v1/approval-requests",
+            data=json.dumps(hitl_body).encode("utf-8"),
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {hitl_create_token}",
+                "X-Cap-Actor-Context": assertion,
+                "X-Correlation-ID": corr_id,
+            },
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=10) as resp:  # noqa: S310 - configured internal HITL
+                created = json.loads(resp.read().decode("utf-8"))
+                return JSONResponse(jsonable_encoder(created), status_code=resp.status)
+        except HTTPError as exc:
+            raw = exc.read().decode("utf-8")
+            try:
+                err_body = json.loads(raw) if raw else {}
+            except ValueError:
+                err_body = {"detail": raw or exc.reason}
+            return JSONResponse(jsonable_encoder(err_body), status_code=exc.code)
+        except URLError as exc:
+            return JSONResponse(
+                {"error_code": "HITL_UNAVAILABLE", "message": str(exc.reason)},
+                status_code=503,
+            )
 
     return app
 

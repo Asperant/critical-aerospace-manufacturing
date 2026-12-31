@@ -28,6 +28,10 @@ from manufacturing_core.lifecycle import (
     ProductionOrderState,
     SerializedComponentState,
 )
+from manufacturing_core.schedule_source_cut import (
+    CANONICAL_SOURCE_CUT_TABLES,
+    acquire_canonical_source_cut_write_lock,
+)
 
 T = TypeVar("T", bound=Entity)
 TABLES: dict[type[Entity], str] = {
@@ -60,6 +64,8 @@ class CoreRepository:
         # Nested transaction provides a savepoint when the caller is already
         # in a transaction; a failed visit cannot leave a partial route.
         with self.connection.transaction():
+            if table in CANONICAL_SOURCE_CUT_TABLES:
+                acquire_canonical_source_cut_write_lock(self.connection)
             self.connection.execute(
                 sql.SQL("INSERT INTO core.{} ({}) VALUES ({})").format(
                     sql.Identifier(table),
