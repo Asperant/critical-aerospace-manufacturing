@@ -1894,6 +1894,7 @@ websockets==17.4 \
 
 # The following packages were excluded from the output:
 # cap-contracts
+# cap-authority-policy
 # cap-event-consumer
 # cap-artifacts
 # cap-observability

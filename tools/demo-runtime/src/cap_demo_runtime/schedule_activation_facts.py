@@ -10,6 +10,14 @@ from urllib.parse import quote
 
 import httpx
 import psycopg
+from cap_authority_policy import (
+    AuthorityLevel,
+    AuthorityPolicy,
+    Decision,
+    EvaluationContext,
+    WorldType,
+)
+from cap_authority_policy.policy import PolicyArtifactError
 from cap_service_auth import CredentialError
 from manufacturing_core.schedule_activation import (
     ActivateScheduleRequest,
@@ -41,6 +49,11 @@ def _parse_utc(value: object, field: str) -> datetime:
         raise ScheduleActivationFactsUnavailable(f"invalid timestamp: {field}") from exc
 
 
+def _str_field(body: Mapping[str, Any], key: str) -> str:
+    value = body.get(key)
+    return value if isinstance(value, str) else ""
+
+
 class HttpScheduleActivationFactsPort(ScheduleActivationFactsPort):
     """Server-side HTTP+DB facts adapter for accept_schedule_activation."""
 
@@ -55,6 +68,7 @@ class HttpScheduleActivationFactsPort(ScheduleActivationFactsPort):
         scheduler_credentials: TokenProvider,
         validator_credentials: TokenProvider,
         approval_credentials: TokenProvider,
+        authority_policy: AuthorityPolicy | None = None,
         source_reader: Callable[
             [psycopg.Connection[DictRow], str], CurrentScheduleSource | None
         ]
@@ -69,6 +83,7 @@ class HttpScheduleActivationFactsPort(ScheduleActivationFactsPort):
         self._scheduler_credentials = scheduler_credentials
         self._validator_credentials = validator_credentials
         self._approval_credentials = approval_credentials
+        self._authority_policy = authority_policy
         self._source_reader = source_reader
         self._timeout = timeout_seconds
 
@@ -143,44 +158,72 @@ class HttpScheduleActivationFactsPort(ScheduleActivationFactsPort):
         )
         if body is None:
             return None
-        roles_raw = body.get("roles")
-        if not isinstance(roles_raw, list):
-            raise ScheduleActivationFactsUnavailable("hitl-approval roles malformed")
+        approver_role = body.get("approver_role")
+        if not isinstance(approver_role, str) or not approver_role.strip():
+            raise ScheduleActivationFactsUnavailable(
+                "hitl-approval approver_role malformed"
+            )
+        status = body.get("status")
+        if not isinstance(status, str) or status not in {
+            "APPROVED",
+            "PENDING",
+            "REJECTED",
+            "REVOKED",
+        }:
+            raise ScheduleActivationFactsUnavailable("hitl-approval status invalid")
         return BoundHumanApproval(
-            approval_id=str(body.get("approval_id", "")),
-            approver_id=str(body.get("approver_id", "")),
-            proposer_id=str(body.get("proposer_id", "")),
-            authenticated=bool(body.get("authenticated", False)),
-            human=bool(body.get("human", False)),
-            roles=frozenset(str(r) for r in roles_raw),
-            proposal_id=str(body.get("proposal_id", "")),
-            schedule_id=str(body.get("schedule_id", "")),
-            schedule_revision=str(body.get("schedule_revision", "")),
-            world_id=str(body.get("world_id", "")),
-            policy_revision=str(body.get("policy_revision", "")),
+            approval_id=_str_field(body, "approval_id"),
+            approver_id=_str_field(body, "approver_id"),
+            proposer_id=_str_field(body, "requester_id"),
+            authenticated=body.get("authenticated") is True,
+            human=body.get("human") is True,
+            roles=frozenset({approver_role}),
+            proposal_id=_str_field(body, "proposal_id"),
+            schedule_id=_str_field(body, "schedule_id"),
+            schedule_revision=_str_field(body, "schedule_revision"),
+            world_id=_str_field(body, "world_id"),
+            policy_revision=_str_field(body, "policy_revision"),
             approved_at=_parse_utc(body.get("approved_at"), "approved_at"),
             expires_at=_parse_utc(body.get("expires_at"), "expires_at"),
-            revoked=bool(body.get("revoked", False)),
+            revoked=status != "APPROVED",
         )
 
     def policy(self, proposal_id: str) -> ScheduleActivationPolicyFact | None:
-        body = self._get_json(
-            f"{self._scheduler_url}/internal/v1/schedule-activation-policy/{quote(proposal_id, safe='')}",
-            credentials=self._scheduler_credentials,
-            source_name="scheduler-service",
-            params={
-                "world_id": self._request.world_id,
-                "run_id": self._request.run_id,
-                "branch_id": self._request.branch_id,
-            },
+        del proposal_id
+        policy = self._authority_policy
+        if policy is None:
+            try:
+                policy = AuthorityPolicy.load_default()
+            except (PolicyArtifactError, OSError, ValueError) as exc:
+                raise ScheduleActivationFactsUnavailable(
+                    "authority policy unavailable"
+                ) from exc
+        result = policy.evaluate(
+            EvaluationContext(
+                action_id="ActivateSchedule",
+                action_version=1,
+                policy_version=self._request.policy_revision,
+                world_id=self._request.world_id,
+                world_type=WorldType.PRIMARY,
+                variant=None,
+                scope_bounded=True,
+                validation_deterministic=True,
+                state_fresh=True,
+                preconditions_explicit=True,
+                impact_acceptable=True,
+                policy_preapproved=True,
+                auditable=True,
+                trigger_fact_verified=True,
+            )
         )
-        if body is None:
-            return None
         return ScheduleActivationPolicyFact(
-            action=str(body.get("action", "")),
-            decision=str(body.get("decision", "")),
-            revision=str(body.get("revision", "")),
-            human_approval_required=bool(body.get("human_approval_required", False)),
+            action=result.action_id or "",
+            decision=result.decision.value,
+            revision=result.policy_version,
+            human_approval_required=(
+                result.authority_level == AuthorityLevel.L3
+                and result.decision == Decision.HUMAN_REQUIRED
+            ),
         )
 
     def _get_json(
@@ -250,7 +293,8 @@ def build_schedule_activation_facts_factory(
         sched_creds, val_creds, app_creds = core_schedule_activation_facts_credentials(
             environ
         )
-    except ServiceAuthConfigError:
+        authority_policy = AuthorityPolicy.load_default()
+    except (ServiceAuthConfigError, PolicyArtifactError, OSError, ValueError):
         return None
 
     def _factory(
@@ -265,6 +309,7 @@ def build_schedule_activation_facts_factory(
             scheduler_credentials=sched_creds,
             validator_credentials=val_creds,
             approval_credentials=app_creds,
+            authority_policy=authority_policy,
         )
 
     return _factory
