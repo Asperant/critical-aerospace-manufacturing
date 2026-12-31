@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { SessionProvider } from "../session/SessionProvider";
 import { envelope, FakeBff, jsonResponse } from "../test/fakeBff";
+import { contractFacilityState } from "../test/fixtures";
 import { event, outcome, record, timeline } from "../test/workflowFixtures";
 import type { IncidentTimeline } from "../investigation/timelineClient";
 
@@ -454,5 +455,179 @@ describe("workflow progress page", () => {
       "href",
       "/investigation?world_id=W-1&correlation_id=C-1",
     );
+  });
+});
+
+// Synthetic contract fixture, re-scoped to a test world. Not runtime evidence.
+function syntheticSnapshot(worldId: string) {
+  const state = structuredClone(contractFacilityState());
+  state.meta.world.world_id = worldId;
+  return state;
+}
+
+const snapshot = () =>
+  screen.getByRole("region", { name: "Current Twin-backed world snapshot" });
+
+describe("workflow progress world snapshot", () => {
+  const history = ok(timeline([event(1), event(2)], [record()]));
+
+  it("reads no facility state without a lookup", async () => {
+    const { bff } = install(history);
+    await open("/workflow-progress");
+    expect(snapshot()).toHaveTextContent("until a lookup is entered");
+    expect(bff.paths()).not.toContain("GET /v1/facility-state");
+  });
+
+  it("shows the matching world's snapshot with its provenance", async () => {
+    const { bff } = install(history);
+    bff.withFacilityState(syntheticSnapshot("W-1"));
+    await open(LOOKUP);
+    const lots = await within(snapshot()).findByRole("table", {
+      name: "Snapshot lots",
+    });
+    expect(lots).toHaveTextContent("LOT-002");
+    expect(lots).toHaveTextContent("MATERIAL_HOLD-004");
+    expect(lots).toHaveTextContent("ROUTE-B · VISIT-03 · position 2");
+    expect(lots).toHaveTextContent("ACTUAL");
+    const equipment = within(snapshot()).getByRole("table", {
+      name: "Snapshot equipment",
+    });
+    expect(equipment).toHaveTextContent("PLANNED_MAINTENANCE");
+    expect(equipment).toHaveTextContent("OBSERVED");
+    for (const value of [
+      "state-0042",
+      "2026-10-23T09:00:00Z",
+      "2026-10-23T09:00:05Z",
+      "digital-twin-service",
+      "twin-r118",
+      "not evidence that any workflow action caused an effect",
+    ])
+      expect(snapshot()).toHaveTextContent(value);
+    const call = bff.calls.find((item) => item.path === "/v1/facility-state");
+    expect(call?.query.get("world_id")).toBe("W-1");
+  });
+
+  it.each([
+    [
+      "another world",
+      () => jsonResponse(200, syntheticSnapshot("W-2")),
+      "does not match the requested world",
+    ],
+    [
+      "an unavailable source",
+      () =>
+        jsonResponse(
+          503,
+          envelope("DEPENDENCY_UNAVAILABLE", "down", {
+            unavailable_sources: ["digital-twin-service"],
+          }),
+        ),
+      "Unavailable sources: digital-twin-service.",
+    ],
+    [
+      "a malformed body",
+      () => jsonResponse(200, { contract_version: "bff.facility-state.v1" }),
+      "not a facility-state view",
+    ],
+    [
+      "an unexpected status",
+      () => jsonResponse(500, envelope("INTERNAL", "boom")),
+      "Unexpected BFF status 500.",
+    ],
+  ])("fails closed on %s", async (_name, answer, message) => {
+    const { bff } = install(history);
+    bff.facilityState = answer;
+    await open(LOOKUP);
+    const alert = await within(snapshot()).findByRole("alert");
+    expect(alert).toHaveTextContent(message);
+    expect(alert).toHaveTextContent("No world snapshot is shown");
+    expect(within(snapshot()).queryByRole("table")).toBeNull();
+    // The workflow history is a separate read and is unaffected.
+    expect(screen.getByText("Run run-1")).toBeInTheDocument();
+  });
+
+  it("states that empty collections are not evidence", async () => {
+    const { bff } = install(history);
+    const empty = syntheticSnapshot("W-1");
+    empty.facility.equipment = [];
+    empty.facility.lots = [];
+    bff.withFacilityState(empty);
+    await open(LOOKUP);
+    expect(
+      await within(snapshot()).findByText(/lists no equipment/),
+    ).toBeInTheDocument();
+    expect(within(snapshot()).getByText(/lists no lots/)).toBeInTheDocument();
+    expect(
+      within(snapshot()).queryByRole("table", { name: "Snapshot lots" }),
+    ).toBeNull();
+  });
+
+  it("ends the session on 401 and shows no snapshot", async () => {
+    const { bff } = install(history);
+    bff.facilityState = () =>
+      jsonResponse(401, envelope("UNAUTHORIZED", "Authentication required"));
+    await open("/workflow-progress");
+    expect(await within(topbar()).findByText("Session active")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("World ID"), {
+      target: { value: "W-1" },
+    });
+    fireEvent.change(screen.getByLabelText("Correlation ID"), {
+      target: { value: "C-1" },
+    });
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Load workflow progress" }),
+      );
+    });
+    expect(
+      await within(topbar()).findByRole("link", { name: "Sign in" }),
+    ).toBeInTheDocument();
+    expect(snapshot()).toHaveTextContent("Sign-in is required");
+    expect(within(snapshot()).queryByRole("table")).toBeNull();
+  });
+
+  it("does not show an earlier world's snapshot while a new one is pending", async () => {
+    const { bff } = install((query) =>
+      jsonResponse(
+        200,
+        timeline([], [], { world_id: query.get("world_id") ?? "" }),
+      ),
+    );
+    bff.withFacilityState(syntheticSnapshot("W-1"));
+    await open(LOOKUP);
+    expect(
+      await within(snapshot()).findByRole("table", { name: "Snapshot lots" }),
+    ).toBeInTheDocument();
+
+    let release: (response: Response) => void = () => undefined;
+    const answered = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+        String(input) === "/v1/facility-state?world_id=W-2"
+          ? new Promise<Response>((resolve) => {
+              release = resolve;
+            })
+          : answered(input, init),
+    );
+    fireEvent.change(screen.getByLabelText("World ID"), {
+      target: { value: "W-2" },
+    });
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Load workflow progress" }),
+      );
+    });
+    expect(within(snapshot()).getByRole("status")).toHaveTextContent(
+      "Loading the current world snapshot",
+    );
+    expect(within(snapshot()).queryByRole("table")).toBeNull();
+    await act(async () => {
+      release(jsonResponse(200, syntheticSnapshot("W-2")));
+    });
+    expect(
+      await within(snapshot()).findByRole("table", { name: "Snapshot lots" }),
+    ).toBeInTheDocument();
+    expect(snapshot()).toHaveTextContent("W-2");
   });
 });

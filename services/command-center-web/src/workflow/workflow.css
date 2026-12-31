@@ -1,11 +1,18 @@
 .workflow-page,
 .workflow-lookup,
-.workflow-results {
+.workflow-results,
+.workflow-snapshot {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
 
+.workflow-snapshot .table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.workflow-snapshot h2,
 .workflow-lookup h2,
 .workflow-results h2,
 .workflow-run h3,

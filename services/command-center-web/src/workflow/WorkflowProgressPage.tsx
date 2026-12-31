@@ -12,6 +12,7 @@ import {
   type WorkflowProgressView,
   type WorkflowRunView,
 } from "./workflowProgressViewModel";
+import { WorldSnapshot } from "./WorldSnapshot";
 import "./workflow.css";
 
 type Result =
@@ -371,6 +372,8 @@ export function WorkflowProgressPage() {
           </>
         ) : null}
       </section>
+
+      <WorldSnapshot worldId={worldId} correlationId={correlationId} />
     </div>
   );
 }
