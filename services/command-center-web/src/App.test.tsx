@@ -721,7 +721,7 @@ describe("browser to BFF only", () => {
 });
 
 describe("planning route", () => {
-  it("is reachable from the navigation and asks the BFF for no plan", async () => {
+  it("is reachable from the navigation and requests planning overview from the BFF", async () => {
     const bff = new FakeBff().install();
     await renderAt("/overview", bff);
     fireEvent.click(screen.getByRole("link", { name: "PLANNING" }));
@@ -730,6 +730,6 @@ describe("planning route", () => {
         name: "No recovery plan available",
       }),
     ).toBeInTheDocument();
-    expect(bff.paths().filter((path) => /plan|valid/i.test(path))).toEqual([]);
+    expect(bff.paths()).toContain("GET /v1/planning/overview");
   });
 });

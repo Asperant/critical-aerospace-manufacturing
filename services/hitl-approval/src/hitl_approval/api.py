@@ -113,12 +113,13 @@ def _require_service(
     verifier: ServiceTokenVerifier,
     authorization: str | None,
     *,
-    client: str,
+    client: str | frozenset[str],
     scope: str,
 ) -> ServicePrincipal:
     try:
         principal = verifier.verify(bearer_token(authorization))
-        if principal.client_id != client:
+        allowed = frozenset({client}) if isinstance(client, str) else client
+        if principal.client_id not in allowed:
             raise ServiceAuthError("CLIENT_NOT_ALLOWED")
         principal.require_scope(scope)
         return principal
@@ -281,7 +282,7 @@ def create_app(
         principal = _require_service(
             service_verifier,
             authorization,
-            client="cap-automation-approval",
+            client=frozenset({"cap-automation-approval", "cap-operations-bff"}),
             scope="hitl:approval:create",
         )
         errors = list(create_schema.iter_errors(body))
@@ -305,7 +306,7 @@ def create_app(
             actor_assertion_jti=actor.assertion_id,
             request_id=request_id,
         )
-        if principal.client_id != "cap-automation-approval":
+        if principal.client_id not in {"cap-automation-approval", "cap-operations-bff"}:
             raise HTTPException(403, detail="request producer is not authorized")
         try:
             async with conn.transaction():

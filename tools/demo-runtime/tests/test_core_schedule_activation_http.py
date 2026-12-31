@@ -76,7 +76,21 @@ class _Verifier:
         return _Principal()
 
 
+class _Cursor:
+    def __init__(self, row: dict[str, Any] | None = None) -> None:
+        self._row = row
+
+    def fetchone(self) -> dict[str, Any] | None:
+        return self._row
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return [] if self._row is None else [self._row]
+
+
 class _Conn:
+    def __init__(self, intents: dict[str, dict[str, Any]] | None = None) -> None:
+        self._intents = intents if intents is not None else {}
+
     def __enter__(self) -> _Conn:
         return self
 
@@ -85,6 +99,33 @@ class _Conn:
 
     def transaction(self):
         return nullcontext()
+
+    def execute(self, sql: str, params: tuple[Any, ...] = ()) -> _Cursor:
+        if "WHERE approval_request_id = %s AND idempotency_key <> %s" in sql:
+            app_id, key = params
+            for k, row in self._intents.items():
+                if row["approval_request_id"] == app_id and k != key:
+                    return _Cursor({"idempotency_key": k})
+            return _Cursor(None)
+        if "INSERT INTO core.approval_execution_intent" in sql:
+            key, app_id, binding_sha, fp = params[:4]
+            if key not in self._intents:
+                self._intents[key] = {
+                    "idempotency_key": key,
+                    "approval_request_id": app_id,
+                    "binding_sha256": binding_sha,
+                    "command_fingerprint": fp,
+                    "status": "CONSUMING",
+                }
+            return _Cursor(None)
+        if "FROM core.approval_execution_intent WHERE idempotency_key = %s" in sql:
+            return _Cursor(self._intents.get(params[0]))
+        if "UPDATE core.approval_execution_intent" in sql:
+            key = params[-1]
+            if key in self._intents:
+                self._intents[key]["status"] = "COMMITTED"
+            return _Cursor(None)
+        return _Cursor(None)
 
 
 class _Writer:
@@ -115,7 +156,8 @@ def _make_client(
     )
     monkeypatch.setenv("CAP_WORLD_ID", "DEMO-WORLD")
     monkeypatch.setattr(core_api, "core_service_verifier", lambda: _Verifier())
-    monkeypatch.setattr(core_api, "_connect", lambda _s: _Conn())
+    intents: dict[str, dict[str, Any]] = {}
+    monkeypatch.setattr(core_api, "_connect", lambda _s: _Conn(intents))
 
     recorded: list[ActiveScheduleFact] = []
 

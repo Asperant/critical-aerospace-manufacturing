@@ -24,6 +24,9 @@ from uuid import NAMESPACE_URL, uuid5
 
 import nats
 import psycopg
+from manufacturing_core.schedule_source_cut import (
+    acquire_canonical_source_cut_write_lock,
+)
 from psycopg.rows import DictRow, dict_row
 
 WORLD_ID = "DEMO-WORLD"
@@ -176,6 +179,7 @@ def _seed_lot(lot_id: str, revision: str) -> None:
         if _state(connection, lot_id) is not None:
             raise ScenarioFailure(f"deterministic lot already exists: {lot_id}")
         with connection.transaction():
+            acquire_canonical_source_cut_write_lock(connection)
             connection.execute(
                 "INSERT INTO core.lot(id, revision, order_id) "
                 "VALUES (%s, %s, 'DEMO-ORDER-001')",

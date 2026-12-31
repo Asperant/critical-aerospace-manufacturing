@@ -268,6 +268,14 @@ export class FakeBff {
         );
       return this.showcase(url.searchParams);
     }
+    if (url.pathname === "/v1/planning/overview" && method === "GET") {
+      if (!this.session)
+        return jsonResponse(
+          401,
+          envelope("UNAUTHORIZED", "Authentication required"),
+        );
+      return jsonResponse(200, { plan: null, evidence: null });
+    }
     const agentRun = url.pathname.match(/^\/v1\/ai\/agent-runs\/([^/]+)$/);
     if (agentRun && method === "GET") {
       if (!this.session)

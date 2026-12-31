@@ -1289,6 +1289,25 @@
       ]
     },
     {
+      "path": "packages/approval-audit/tests/test_schedule_activation_v2_verification.py",
+      "owner": "Asr\u0131n",
+      "work_package": "WP-HITL-005",
+      "families": [
+        "TEST-HITL-RECORD",
+        "TEST-HITL-REPLAY-NEG"
+      ],
+      "test_ids": [
+        "TEST-HITL-005-005"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
       "path": "packages/approval-audit/tests/test_postgres_store_integration.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",
@@ -2904,6 +2923,42 @@
       ],
       "test_ids": [
         "TEST-VALID-001-001"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_validation_evidence_store.py",
+      "owner": "Batu",
+      "work_package": "WP-VALID-001",
+      "families": [
+        "TEST-SCH-VALIDATOR"
+      ],
+      "test_ids": [
+        "TEST-VALID-001-002"
+      ],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Scheduler dispatch baselines unit/property tests and typing (WP-SCH-001)"
+        }
+      ]
+    },
+    {
+      "path": "services/scheduler-service/tests/test_postgres_validation_evidence.py",
+      "owner": "Batu",
+      "work_package": "WP-VALID-001",
+      "families": [
+        "TEST-SCH-VALIDATOR"
+      ],
+      "test_ids": [
+        "TEST-VALID-001-003"
       ],
       "runs": [
         {
