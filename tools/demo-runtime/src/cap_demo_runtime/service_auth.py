@@ -42,6 +42,7 @@ CORE_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID = "cap-core-schedule-activation-facts-r
 SCHEDULER_DISPATCH_FACTS_SCOPE = "scheduler:dispatch-facts:read"
 VALIDATOR_SCHEDULE_EVIDENCE_SCOPE = "validator:schedule-evidence:read"
 HITL_SCHEDULE_APPROVAL_READ_SCOPE = "hitl:approval:read"
+SIMULATOR_WORLD_CONTEXT_READ_SCOPE = "simulator:world-context:read"
 HITL_APPROVAL_VERIFY_SCOPE = "hitl:approval:verify"
 HITL_APPROVAL_CONSUME_SCOPE = "hitl:approval:consume"
 CORE_APPROVAL_CLIENT_ID = "cap-core-approval"
@@ -384,6 +385,33 @@ def core_schedule_activation_facts_credentials(
             secret_env="CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET",
             environ=environ,
         ),
+    )
+
+
+def core_schedule_activation_simulator_credentials(
+    environ: Mapping[str, str] = os.environ,
+) -> ClientCredentialsProvider:
+    """Return exact-scope Simulator world-context credential provider for Core activation."""
+    client_id = _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID")
+    token_url = _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_TOKEN_URL")
+    _required(environ, "CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET")
+    simulator_scope = _required(
+        environ, "CAP_SCHEDULE_ACTIVATION_FACTS_SIMULATOR_SCOPE"
+    )
+    if (
+        client_id != CORE_SCHEDULE_ACTIVATION_FACTS_CLIENT_ID
+        or token_url != KEYCLOAK_TOKEN_URL
+        or simulator_scope != SIMULATOR_WORLD_CONTEXT_READ_SCOPE
+    ):
+        raise ServiceAuthConfigError(
+            "Core schedule activation Simulator world-context identity rejected"
+        )
+    return ClientCredentialsProvider(
+        token_url=token_url,
+        client_id=client_id,
+        scopes=frozenset({simulator_scope}),
+        secret_env="CAP_SCHEDULE_ACTIVATION_FACTS_CLIENT_SECRET",
+        environ=environ,
     )
 
 
