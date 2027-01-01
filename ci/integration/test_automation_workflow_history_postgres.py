@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import os
+import sys
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, LiteralString, cast
 from urllib.parse import quote
 
 import psycopg
 import pytest
-from automation.history_producer import PostgresApprovalAuditLookup
+from automation.history_producer import (
+    PostgresApprovalAuditLookup,
+    TemporalWorkflowHistoryProducer,
+)
 from automation.history_store import PostgresWorkflowHistoryStore, UpsertOutcome
 from automation.migrate import migrate
 from automation.model import ActionBinding, StateRevision
@@ -21,6 +27,7 @@ from automation.workflow_history import (
     AUTOMATION_AUDIENCE,
     WORKFLOW_HISTORY_READ_SCOPE,
     WORKFLOW_HISTORY_V2_CONTRACT,
+    ApprovalAuditLink,
     WorkflowHistoryConflictError,
     WorkflowTimelineEntry,
     build_workflow_history_projection,
@@ -35,6 +42,13 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg.rows import DictRow, dict_row
 
 pytestmark = pytest.mark.integration
+
+# The pinned Temporal test server and workflow doubles live with the automation
+# tests. The server is a test double for the engine, not DEP-095 evidence.
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "services/automation/tests")
+)
+engine = importlib.import_module("temporal_server").engine
 
 
 def _dsn_with_user(base_dsn: str, user: str, password: str, dbname: str) -> str:
@@ -56,7 +70,124 @@ class _StubVerifier:
         return self._principals[token]
 
 
-def test_automation_workflow_history_postgres_persistence_and_isolation() -> None:
+def _assert_producer_persists_exact_approval_link(
+    engine: Any, *, seed_dsn: str, audit_dsn: str, writer_dsn: str, reader_dsn: str
+) -> None:
+    flows = importlib.import_module("test_temporal_workflow")
+    flow = flows.live()
+    binding: ActionBinding = flow.case.binding
+    # No branch on the workflow context: the branch can then only come from the
+    # approval request row joined to the record.
+    assert flows.request_for(flow).context.branch_id is None
+    decided_at = datetime.now(UTC)
+    binding_hex = "e" * 64
+
+    with psycopg.connect(seed_dsn) as seed_conn:
+        seed_conn.execute(
+            """
+            INSERT INTO audit.approval_requests (
+                approval_request_id, requester_id, actor_assertion_jti,
+                idempotency_key, binding_json, presentation_json,
+                binding_sha256, request_sha256, created_at, expires_at
+            ) VALUES (
+                'apr-producer-1', 'cap-automation', 'jti-producer-1',
+                'idem-producer-1', %s::jsonb, '{}'::jsonb, %s, %s, %s, %s
+            )
+            """,
+            (
+                json.dumps(
+                    {
+                        "world_id": binding.world_id,
+                        "branch_id": "branch-producer-1",
+                        "action_proposal_id": binding.proposal_id,
+                    }
+                ),
+                binding_hex,
+                "f" * 64,
+                decided_at,
+                decided_at + timedelta(hours=1),
+            ),
+        )
+        seed_conn.execute(
+            """
+            INSERT INTO audit.approval_records (
+                approval_record_id, schema_version, approval_request_id,
+                action_class, subject_kind, subject_id, actor_id, actor_type,
+                actor_role, authority_level, decision, decision_reason,
+                policy_ref, policy_version, policy_result, proposal_ref,
+                command_ref, command_version, command_sha256, action_outcome,
+                world_id, environment_id, revision_binding_sha256,
+                proposed_at, recorded_at, executed_at, record_json, record_sha256
+            ) VALUES (
+                'rec-producer-1', 'approval-record.v1', 'apr-producer-1',
+                %s, %s, %s, 'op-producer', 'HUMAN',
+                'MANUFACTURING_OPERATIONS', 'L3', 'APPROVED', 'exact binding',
+                'pol-1', '1', 'ALLOW', %s,
+                'cmd-producer-1', %s, %s, 'COMMAND_ISSUED',
+                %s, %s, %s,
+                %s, %s, %s, %s::jsonb, %s
+            )
+            """,
+            (
+                binding.command_type,
+                binding.target_type,
+                binding.target_id,
+                binding.proposal_id,
+                str(binding.command_version),
+                binding.command_digest.removeprefix("sha256:"),
+                binding.world_id,
+                binding.environment_id,
+                binding_hex,
+                decided_at,
+                decided_at,
+                decided_at,
+                json.dumps({"approval_revision": 4}),
+                hashlib.sha256(b"rec-producer-1").hexdigest(),
+            ),
+        )
+
+    async def exercise() -> tuple[str, str]:
+        run = flows.Run(engine, flow)
+        async with run.worker():
+            await run.start()
+            await run.reached(flows.WAITING)
+            await run.handle.signal(
+                flows.ProtectedActionWorkflow.decision_recorded, "req-1"
+            )
+            await run.handle.result()
+            producer = TemporalWorkflowHistoryProducer(
+                client=run.client,
+                store=PostgresWorkflowHistoryStore(writer_dsn),
+                approval_lookup=PostgresApprovalAuditLookup(audit_dsn),
+                clock=flows.now,
+            )
+            workflow_id, run_id = run.handle.id, run.handle.result_run_id
+            status, _ = await producer.sync_workflow_run(workflow_id, run_id=run_id)
+            assert status is UpsertOutcome.INSERTED
+            return workflow_id, run_id
+
+    workflow_id, run_id = engine.run(exercise())
+
+    persisted = PostgresWorkflowHistoryStore(reader_dsn).get(workflow_id, run_id)
+    assert persisted is not None
+    assert persisted.branch_id == "branch-producer-1"
+    assert persisted.branch_binding_source == "APPROVAL_REQUEST_BINDING"
+    assert persisted.approval_link == ApprovalAuditLink(
+        approval_request_id="apr-producer-1",
+        approval_revision=4,
+        decision="APPROVED",
+        decided_by="op-producer",
+        decided_at=decided_at,
+        binding_digest="sha256:" + binding_hex,
+        approval_record_ref="rec-producer-1",
+        world_id=binding.world_id,
+        action_id=binding.action_id,
+    )
+
+
+def test_automation_workflow_history_postgres_persistence_and_isolation(
+    engine: Any,
+) -> None:
     admin_dsn = os.environ.get("CI_PG_DSN")
     if not admin_dsn:
         pytest.fail(
@@ -379,6 +510,14 @@ def test_automation_workflow_history_postgres_persistence_and_isolation() -> Non
                 headers={"Authorization": "Bearer tok-bff"},
             ).status_code
             == 409
+        )
+
+        _assert_producer_persists_exact_approval_link(
+            engine,
+            seed_dsn=mig_dsn,
+            audit_dsn=aud_dsn,
+            writer_dsn=wrt_dsn,
+            reader_dsn=rdr_dsn,
         )
     finally:
         with psycopg.connect(admin_dsn, autocommit=True) as admin_conn:
