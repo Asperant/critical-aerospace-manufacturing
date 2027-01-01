@@ -78,6 +78,8 @@
         "CAP_AI_RUNTIME_PASSWORD",
         "CAP_HITL_MIGRATION_PASSWORD",
         "CAP_HITL_RUNTIME_PASSWORD",
+        "CAP_SCHEDULER_MIGRATION_PASSWORD",
+        "CAP_SCHEDULER_RUNTIME_PASSWORD",
         "CAP_ORACLE_DB_PASSWORD"
       ],
       "identities": [
@@ -297,6 +299,30 @@
       ],
       "identities": [
         "postgres cap_hitl_runtime (SELECT, INSERT on audit.* approval tables only)"
+      ]
+    },
+    "scheduler-migrate": {
+      "secrets": [
+        "CAP_SCHEDULER_MIGRATION_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_scheduler_migrator (one-shot owner of the isolated scheduler schema, RecoveryPlan, and Validator Evidence migrations)"
+      ]
+    },
+    "manufacturing-scheduler": {
+      "secrets": [
+        "CAP_SCHEDULER_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_scheduler_runtime (SELECT, INSERT, UPDATE on scheduler.* candidate and recovery plan tables only)"
+      ]
+    },
+    "schedule-validator": {
+      "secrets": [
+        "CAP_SCHEDULER_RUNTIME_PASSWORD"
+      ],
+      "identities": [
+        "postgres cap_scheduler_runtime (durable Validator Evidence persistence in scheduler.schedule_validation_evidence)"
       ]
     },
     "demo-core": {

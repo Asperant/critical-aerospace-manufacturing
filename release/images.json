@@ -36,7 +36,10 @@
         "vision-migrate",
         "vision-observation-query",
         "hitl-migrate",
-        "hitl-approval"
+        "hitl-approval",
+        "scheduler-migrate",
+        "manufacturing-scheduler",
+        "schedule-validator"
       ]
     },
     {

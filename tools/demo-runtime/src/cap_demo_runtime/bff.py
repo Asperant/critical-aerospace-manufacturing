@@ -546,9 +546,9 @@ class OverviewReader:
 def demo_health_targets(settings: Settings) -> list[Target]:
     """WP-UI-009: what the demo BFF can observe from inside the Compose network.
 
-    Workers without an HTTP health surface are listed with their container
-    probe, which the BFF never performs: they stay NO_DATA there, while the
-    host-side SystemHealth aggregator (WP-OBS-003) observes them directly.
+    Workers and services without a ``cap.health/v1`` HTTP health surface stay
+    ``NO_DATA`` here, while the host-side SystemHealth aggregator (WP-OBS-003)
+    observes them directly.
     """
     core = settings.core_url.rstrip("/")
     return [
@@ -572,6 +572,12 @@ def demo_health_targets(settings: Settings) -> list[Target]:
 
 
 def create_app():
+    if not os.environ.get(
+        "OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"
+    ) and os.path.isfile("/run/cap/actor-context-private.pem"):
+        os.environ["OPERATIONS_BFF_ACTOR_CONTEXT_PRIVATE_KEY_FILE"] = (
+            "/run/cap/actor-context-private.pem"
+        )
     settings = Settings.from_env()
     environment = "demo"
     oidc = OidcSettings(
@@ -593,6 +599,9 @@ def create_app():
     ai_url = os.environ.get("OPERATIONS_BFF_AI_URL", "").strip() or None
     ai_world_id = os.environ.get("OPERATIONS_BFF_AI_WORLD_ID", "").strip() or (
         settings.world_id if ai_url else None
+    )
+    automation_history_url = (
+        os.environ.get("OPERATIONS_BFF_AUTOMATION_HISTORY_URL", "").strip() or None
     )
     hitl_url = os.environ.get("OPERATIONS_BFF_HITL_URL", "").strip() or None
     hitl_world_id = os.environ.get("OPERATIONS_BFF_HITL_WORLD_ID", "").strip() or (
@@ -616,6 +625,7 @@ def create_app():
         hitl_world_id=hitl_world_id,
         hitl_run_id=hitl_run_id,
         hitl_branch_id=hitl_branch_id,
+        automation_history_url=automation_history_url,
     )
     reader = TwinReader(settings)
     app = build_app(
