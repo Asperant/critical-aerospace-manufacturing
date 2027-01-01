@@ -1,8 +1,11 @@
+import importlib
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
-from perf_cuda import environment, idle  # noqa: E402
+_perf_cuda = importlib.import_module("perf_cuda")
+environment = _perf_cuda.environment
+idle = _perf_cuda.idle
 
 
 def s(util, apps=()):

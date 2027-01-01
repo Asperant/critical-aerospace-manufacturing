@@ -1,3 +1,4 @@
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -5,7 +6,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
-from perf_record import build, load_bench, summarize_review  # noqa: E402
+_perf_record = importlib.import_module("perf_record")
+build = _perf_record.build
+load_bench = _perf_record.load_bench
+summarize_review = _perf_record.summarize_review
 
 HOST = {"cpu_model": "cpu-x", "logical_cpus": 8, "memory_gib": 30.0, "gpus": []}
 
