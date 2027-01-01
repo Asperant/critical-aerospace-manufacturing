@@ -11,6 +11,7 @@ const forbiddenPackages =
 const forbiddenSource =
   /XMLHttpRequest|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|access_token|refresh_token|id_token|Authorization|Bearer/;
 const networkModules = [
+  "src/inspection/inspectionClient.ts",
   "src/approvals/approvalsClient.ts",
   "src/investigation/agentRunClient.ts",
   "src/demoLab/demoLabClient.ts",
@@ -22,6 +23,8 @@ const networkModules = [
   "src/showcase/showcaseClient.ts",
 ];
 const bffPaths = {
+  INSPECTION_URL: "/v1/inspections",
+  IMAGE_URL: "/v1/inspections/image",
   DIAGNOSTICS_URL: "/v1/diagnostics",
   STATE_URL: "/v1/facility-state",
   SESSION_URL: "/v1/session",
@@ -141,6 +144,8 @@ describe("browser boundaries", () => {
   it("uses the operations and paths declared in the BFF OpenAPI contract", () => {
     const openapi = contractOpenApi();
     const operations: [string, string, string][] = [
+      ["/v1/inspections", "get", "getInspection"],
+      ["/v1/inspections/image", "get", "getInspectionImage"],
       ["/v1/session", "get", "getSession"],
       ["/v1/session/login", "get", "startLogin"],
       ["/v1/session/logout", "post", "logout"],
