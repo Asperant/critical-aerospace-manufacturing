@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 660a179c3c26abd859c11af0e2da7e48f96a2f0235f08bdf3ae6d9bc101a1dc4
+  sha256: dda56d43b193082a288af9481d200de5b35793c77331491a69a09825af3d5a42
 requirements:
   FR-GOV-001:
     meta:
@@ -1136,13 +1136,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Slices 1-3 (evidence/WP-VIS-001): request parsing, artifact fetch by reference, versioned preprocessing, fail-closed JetStream worker. CI covers the pipeline over REAL SeaweedFS and the worker over REAL SeaweedFS, PostgreSQL and JetStream. E2E-01, AV-SCEN-01 and BENCH-E2E-001 are not executed; the runtime pipeline serves the classical baseline and promoted models are not bound; no EV-L3/EV-L5 claim.'
     realization:
       surface: async InspectionRequested → inference worker over ArtifactRef
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/request.py; services/vision-service/src/vision_service/preprocessing.py; services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py
   FR-VIS-002:
     meta:
       class: F1
@@ -1287,14 +1288,15 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
       flags: []
+    note: vision.inspection-observation.v1 is validated and published by the worker with provenance; Core normalizes InspectionResult separately. CI covers publication over REAL JetStream. AV-SCEN-01 and E2E-01 are not executed; no EV-L3 claim.
     realization:
       surface: InspectionObservation publisher; Core normalizes separate InspectionResult
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py; packages/contracts/registry/vision.inspection-observation.v1.json
   FR-VIS-010:
     meta:
       class: F1
@@ -6892,7 +6894,10 @@ edges:
 - {"from": "FR-VIS-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXPOSED_BY", "to": "IC-VIS-001 InspectionRequest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXPOSED_BY", "to": "IC-SHARED-001 ArtifactReference", "applicability": "PLANNED"}
-- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/request.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/preprocessing.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/worker.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-001", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -6999,7 +7004,9 @@ edges:
 - {"from": "FR-VIS-009", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-EVTSCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "EXPOSED_BY", "to": "EVT-InspectionObservation-v1; IC-VIS-002 is separate normalized InspectionResult", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "EXPOSED_BY", "to": "IC-VIS-003..005", "applicability": "PLANNED"}
-- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/worker.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "repo:packages/contracts/registry/vision.inspection-observation.v1.json", "applicability": "RECORDED"}
 - {"from": "FR-VIS-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
