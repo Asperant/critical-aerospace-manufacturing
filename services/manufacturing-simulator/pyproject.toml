@@ -7,9 +7,15 @@ name = "manufacturing-simulator"
 version = "0.1.0"
 description = "Simulator-owned deterministic discrete-event kernel (WP-SIM-001)"
 requires-python = ">=3.11"
-dependencies = ["numpy>=2.4,<2.5", "cap-observability[otel]", "jsonschema>=4.23,<5"]
+dependencies = [
+    "numpy>=2.4,<2.5",
+    "cap-observability[otel]",
+    "cap-artifacts",
+    "jsonschema>=4.23,<5",
+]
 
 [tool.uv.sources]
+cap-artifacts = { path = "../../packages/artifacts", editable = true }
 cap-observability = { path = "../../packages/observability", editable = true }
 
 [project.optional-dependencies]

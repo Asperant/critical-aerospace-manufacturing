@@ -46,6 +46,8 @@
       "demo-bff",
       "demo-ui",
       "hitl-approval",
+      "manufacturing-scheduler",
+      "schedule-validator",
       "ingress"
     ],
     "one-shot": [
@@ -55,6 +57,7 @@
       "demo-migrate",
       "ai-agent-run-migrate",
       "hitl-migrate",
+      "scheduler-migrate",
       "vision-migrate",
       "demo-seed"
     ]

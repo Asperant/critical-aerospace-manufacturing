@@ -1,0 +1,32 @@
+CHG-162:
+  title: Define Durable Validator Evidence API/store, VALID binding, and WP ownership (WP-VALID-001)
+  trigger: CHG-091 is strictly limited to an additive Validator-owned evidence artifact (INCOMPLETE/INVALID, no HTTP API or durable store), whereas Core ActivateSchedule@v1 requires authenticated GET /internal/v1/schedule-validation-evidence/{evidence_id} with VALID status and exact source_digest/source_revision_id alignment.
+  reason: Request formal project-lead WP ownership decision (WP-VALID-001 extension vs new WP) and C2 authorization for durable validation evidence persistence, read API, plan_digest_integrity verification, and strict subset validation against Core's canonical world cut.
+  class: C2
+  review_risk_class: CR-2
+  raised_in: Campaign-31
+  raised_on: 2026-12-30
+  owner: Batuhan Kaya
+  application_control_item: WP-VALID-001
+  required_human_approvals: 0
+  reviewers: [Asrın Dündar, Yavuz Gümüş]
+  decision: DRAFT
+  status: DRAFT
+  decision_basis: Pending project-lead WP ownership decision and Batuhan Kaya (WP-VALID-001) / Asrın Dündar (WP-CORE-003) contract alignment. Not yet approved.
+  conditions:
+    - Keep ScheduleValidator independent from Scheduler candidate generation; RecoveryPlan v1 self-report remains unauthoritative.
+    - Bind source_binding.snapshot_revision to Core canonical source_digest and align source_revision_id (revision-vector fingerprint).
+    - Verify RecoveryPlan (lot_id, visit_id, equipment_id) is a strict subset of Core's canonical world cut; out-of-scope entities must yield INVALID.
+    - Protect GET /internal/v1/schedule-validation-evidence/{evidence_id} with validator:schedule-evidence:read.
+  affected_requirements: [FR-SCH-005, FR-CORE-004]
+  affected_architecture: [ARCH-SCH-VALIDATOR, ARCH-CTR-API]
+  affected_contracts:
+    - id: scheduler.schedule-validation-evidence.v1
+      compatibility: BEHAVIORAL_CHANGE
+      consumers_reviewed: [manufacturing-core, Automation]
+  affected_work_packages: [WP-VALID-001]
+  affected_dependencies: [DEP-082, DEP-084]
+  security_authority_impact: Exposes authenticated read-only evidence endpoint under existing validator:schedule-evidence:read scope; Validator evidence remains non-approving and non-activating.
+  required_verification:
+    - Validator persistence, integrity digest, subset validation, authorization negative tests, and DEP-082/DEP-084 integration acceptance.
+  limitations: Draft change record only; requires project-lead WP assignment and C2 approval before implementation.

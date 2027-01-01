@@ -16,8 +16,20 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
+from cap_artifacts import (
+    ArtifactReference,
+    ArtifactStore,
+    IntegrityError,
+    InvalidReferenceError,
+    StoreError,
+)
+
 from manufacturing_simulator.clock import TimeUnit
-from manufacturing_simulator.errors import WorldScopeMismatchError, WorldSnapshotError
+from manufacturing_simulator.errors import (
+    CanonicalizationError,
+    WorldScopeMismatchError,
+    WorldSnapshotError,
+)
 from manufacturing_simulator.events import (
     EventSpec,
     PayloadValue,
@@ -51,6 +63,12 @@ from manufacturing_simulator.world_context import (
 )
 
 WORLD_SNAPSHOT_SCHEMA = "simulator.world-snapshot.v1"
+_ARTIFACT_METADATA = {
+    "artifact_type": "simulation_snapshot",
+    "artifact_class": "SNAPSHOT_CHECKPOINT",
+    "format_version": WORLD_SNAPSHOT_SCHEMA,
+    "content_type": "application/json",
+}
 
 
 def _require_ident(value: object, label: str) -> str:
@@ -595,11 +613,15 @@ def inject_scoped_event(
     return restored_world.kernel.schedule(spec)
 
 
+def _snapshot_bytes(snapshot: WorldSnapshotV1) -> bytes:
+    return canonical_bytes(snapshot.to_document()) + b"\n"
+
+
 def write_world_snapshot(snapshot: WorldSnapshotV1, path: Path) -> Path:
     """Persist a verified snapshot atomically with canonical JSON and SHA-256 digest."""
     verify_world_snapshot(snapshot)
     path.parent.mkdir(parents=True, exist_ok=True)
-    raw = canonical_bytes(snapshot.to_document()) + b"\n"
+    raw = _snapshot_bytes(snapshot)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_bytes(raw)
     tmp.replace(path)
@@ -613,3 +635,86 @@ def read_world_snapshot(path: Path) -> WorldSnapshotV1:
     except (OSError, json.JSONDecodeError) as exc:
         raise WorldSnapshotError(f"unreadable world snapshot {path}: {exc}") from exc
     return WorldSnapshotV1.from_document(doc)
+
+
+def write_world_snapshot_artifact(
+    snapshot: WorldSnapshotV1,
+    store: ArtifactStore,
+    *,
+    simulation_run_id: str | None = None,
+    branch_id: str | None = None,
+    retention_class: str = "RC-B",
+) -> ArtifactReference:
+    """Store a verified snapshot as a new immutable artifact and return its reference.
+
+    The snapshot holds hidden physical state (equipment health, RNG positions), so the
+    artifact is classified ``SENSITIVE``.
+    """
+    verify_world_snapshot(snapshot)
+    try:
+        return store.store(
+            _snapshot_bytes(snapshot),
+            artifact_type=_ARTIFACT_METADATA["artifact_type"],
+            artifact_class=_ARTIFACT_METADATA["artifact_class"],
+            format_version=_ARTIFACT_METADATA["format_version"],
+            content_type=_ARTIFACT_METADATA["content_type"],
+            retention_class=retention_class,
+            logical_owner="manufacturing-simulator",
+            producer={
+                "service": "manufacturing-simulator",
+                "version": str(snapshot.scenario["simulator_version"]),
+            },
+            classification="SENSITIVE",
+            context={
+                "world_id": snapshot.world_id,
+                "simulation_run_id": simulation_run_id,
+                "branch_id": branch_id,
+            },
+        )
+    except (StoreError, IntegrityError, InvalidReferenceError, ValueError) as exc:
+        raise WorldSnapshotError(f"world snapshot artifact not stored: {exc}") from exc
+
+
+def read_world_snapshot_artifact(
+    reference: ArtifactReference,
+    store: ArtifactStore,
+    *,
+    expected_world_id: str | None = None,
+) -> WorldSnapshotV1:
+    """Load a snapshot artifact and fail closed on any reference or content mismatch."""
+    if not isinstance(reference, ArtifactReference):
+        raise WorldSnapshotError("snapshot artifact requires an ArtifactReference")
+    try:
+        # The registry's view, when the store has one, not the caller's copy.
+        current = store.current(ArtifactReference.from_dict(reference.data))
+        current.require_consumable()
+    except (StoreError, IntegrityError, InvalidReferenceError) as exc:
+        raise WorldSnapshotError(f"unusable snapshot artifact: {exc}") from exc
+    for field, expected in _ARTIFACT_METADATA.items():
+        if current.data[field] != expected:
+            raise WorldSnapshotError(
+                f"snapshot artifact {field} must be {expected!r}, "
+                f"got {current.data[field]!r}"
+            )
+    context_world = cast(dict[str, str | None], current.data["context"])["world_id"]
+    world_id = assert_world_scope(
+        cast(str, context_world if expected_world_id is None else expected_world_id),
+        context_world,
+        action="read_world_snapshot_artifact",
+    )
+    try:
+        snapshot = WorldSnapshotV1.from_document(json.loads(store.read(current)))
+    except (StoreError, IntegrityError) as exc:
+        raise WorldSnapshotError(f"unreadable snapshot artifact: {exc}") from exc
+    except (
+        AttributeError,
+        OverflowError,
+        RecursionError,
+        ValueError,
+        CanonicalizationError,
+    ) as exc:
+        raise WorldSnapshotError(f"malformed world snapshot artifact: {exc}") from exc
+    assert_world_scope(
+        world_id, snapshot.world_id, action="read_world_snapshot_artifact"
+    )
+    return snapshot

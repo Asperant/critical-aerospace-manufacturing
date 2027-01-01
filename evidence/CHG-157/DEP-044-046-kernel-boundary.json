@@ -1,0 +1,92 @@
+{
+  "change": "CHG-157",
+  "subject": "DEP-044 and DEP-046 Kernel-boundary readiness (COMPONENT_READY)",
+  "recorded_on": "2026-12-31",
+  "candidate": {
+    "branch": "control/CHG-157-kernel-prerequisites",
+    "source_sha": "8b579d7f396c2070e313f423669d866f0415f78b",
+    "base_main_sha": "f3a349284b52a87c00684a83d47de5899cd82187",
+    "pull_request": {
+      "number": 824,
+      "state": "open",
+      "draft": false,
+      "mergeable": "MERGEABLE",
+      "merge_state_status": "CLEAN",
+      "head_sha": "8b579d7f396c2070e313f423669d866f0415f78b"
+    }
+  },
+  "ci": {
+    "repository": "Asperant/critical-aerospace-manufacturing",
+    "workflow_runs": [
+      {
+        "name": "ci",
+        "run_id": 52944003737,
+        "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/52944003737",
+        "head_sha": "8b579d7f396c2070e313f423669d866f0415f78b",
+        "jobs": {
+          "ci-scope": "success",
+          "t1-static": "success",
+          "t1-contract": "success",
+          "t1-unit": "success",
+          "t1-integration": "skipped",
+          "ci-gate": "success"
+        },
+        "notes": [
+          "The Simulator kernel unit/property tests and the typing step succeeded within t1-unit; that job included services/manufacturing-simulator/tests/test_kernel_prerequisites.py.",
+          "t1-integration was skipped by path selection. No integration result exists for this candidate."
+        ]
+      },
+      {
+        "name": "projectctl",
+        "run_id": 52944003739,
+        "url": "https://github.com/Asperant/critical-aerospace-manufacturing/actions/runs/52944003739",
+        "head_sha": "8b579d7f396c2070e313f423669d866f0415f78b",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "local_checks_before_commit": {
+    "passed": [
+      "projectctl validate",
+      "projectctl catalog-lint",
+      "ci/scripts/check_test_strategy.py",
+      "ci/scripts/check_flake_policy.py",
+      "ci/scripts/check_generated.py registry",
+      "secret scan",
+      "git diff --check"
+    ],
+    "not_run_locally": [
+      "focused pytest",
+      "Ruff",
+      "Pyright"
+    ],
+    "not_run_reason": "This profile lacks those tools; CI ran the focused package tests and static checks."
+  },
+  "focused_test": "services/manufacturing-simulator/tests/test_kernel_prerequisites.py",
+  "edges": {
+    "DEP-044": {
+      "predecessor": "DN-SIM-KERNEL",
+      "successor": "DN-SIM-SNAPFORK",
+      "required_readiness": "COMPONENT_READY",
+      "status": "READY"
+    },
+    "DEP-046": {
+      "predecessor": "DN-SIM-KERNEL",
+      "successor": "DN-SIM-ORACLE",
+      "required_readiness": "COMPONENT_READY",
+      "status": "READY"
+    }
+  },
+  "claims": [
+    "DEP-044: the Kernel world-state, queue/clock, named RNG and execution export/restore primitives are callable on this source, and the exact-source producer-boundary tests plus the existing event-order, simulated-time and named-stream tests passed in CI for the candidate.",
+    "DEP-046: Kernel event execution and ExecutionContext access to simulation state and named simulation RNG streams are callable on this source, and the producer-boundary tests show the Kernel interface has no Oracle-specific port or stream. This is an interface fact, not Oracle isolation."
+  ],
+  "not_claimed": [
+    "No integration result: t1-integration was skipped.",
+    "WP-SIM-004 snapshot persistence, full restore, fork and isolation acceptance remain outstanding in WP-SIM-004.",
+    "WP-SIM-005 Oracle subjects/schema, credentials, runtime denial, security and integration acceptance (AV-SCEN-11, with DEP-047) remain outstanding in WP-SIM-005.",
+    "No change to Core revision authority, Core state, protected-action permission, approval, execution or Oracle security posture.",
+    "CHG-157, WP-SIM-004 and WP-SIM-005 are not DONE.",
+    "No environment, hardware or test-count measurement is recorded here."
+  ]
+}
