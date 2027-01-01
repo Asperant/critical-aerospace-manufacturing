@@ -5568,14 +5568,15 @@ FR-UI-007:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-UI-007 L170068"}
   DERIVED_FROM: [ITEM-33, UI-INV-11]
   ALLOCATED_TO: [ARCH-EDGE-WEB]
-  REALIZED_BY: {surface: "workflow execution/verification progress (domain-level)", deployable: "command-center-web (Workflow views)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "workflow execution/verification progress (domain-level)", deployable: "command-center-web (Workflow views)", ref: "services/command-center-web/src/workflow/WorkflowProgressPage.tsx; services/command-center-web/src/workflow/WorldSnapshot.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.ts; services/command-center-web/src/workflow/WorkflowProgressPage.test.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.test.ts; services/command-center-web/e2e/workflow-progress.spec.ts"}
   EXPOSED_BY: ["IC-AUTO-001/004 via BFF"]
   VERIFIED_BY: [TEST-UI-PLAN]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-UI-007-LOCAL-20270101-305F4908]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Source and UI behavior exist and the local BFF, static and repository validation checks listed in evidence/WP-UI-007/RUN-UI-007-LOCAL-20270101-305F4908.md ran. Local frontend execution did not run and the browser test is fixture-backed. The production Operations BFF does not wire a Twin FacilityStateReader and the BFF E2E harness reader is test-only. DEP-106 real BFF/Twin integration, AV-SCEN-01 and DEMO-GS01-001 remain unverified. Test-strategy registration is not real-boundary acceptance."
 FR-UI-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-008 L170069"}
   DERIVED_FROM: [ITEM-33, UI-INV-04, UI-INV-02]

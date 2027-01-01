@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 660a179c3c26abd859c11af0e2da7e48f96a2f0235f08bdf3ae6d9bc101a1dc4
+  sha256: 549a637fc2bdc5930f6884feaaeb17e6206b438618eac7d16dbb5525e870a9d2
 requirements:
   FR-GOV-001:
     meta:
@@ -2865,13 +2865,14 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: Source and UI behavior exist and the local BFF, static and repository validation checks listed in evidence/WP-UI-007/RUN-UI-007-LOCAL-20270101-305F4908.md ran. Local frontend execution did not run and the browser test is fixture-backed. The production Operations BFF does not wire a Twin FacilityStateReader and the BFF E2E harness reader is test-only. DEP-106 real BFF/Twin integration, AV-SCEN-01 and DEMO-GS01-001 remain unverified. Test-strategy registration is not real-boundary acceptance.
     realization:
       surface: workflow execution/verification progress (domain-level)
       deployable: command-center-web (Workflow views)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/workflow/WorkflowProgressPage.tsx; services/command-center-web/src/workflow/WorldSnapshot.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.ts; services/command-center-web/src/workflow/WorkflowProgressPage.test.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.test.ts; services/command-center-web/e2e/workflow-progress.spec.ts
   FR-UI-008:
     meta:
       class: F1
@@ -8079,10 +8080,16 @@ edges:
 - {"from": "FR-UI-007", "relation": "DERIVED_FROM", "to": "UI-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "EXPOSED_BY", "to": "IC-AUTO-001/004 via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/WorkflowProgressPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/WorldSnapshot.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/workflowProgressViewModel.ts", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/WorkflowProgressPage.test.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/workflowProgressViewModel.test.ts", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/e2e/workflow-progress.spec.ts", "applicability": "RECORDED"}
 - {"from": "FR-UI-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "VERIFIED_BY", "to": "TEST-UI-PLAN", "applicability": "PLANNED"}
+- {"from": "FR-UI-007", "relation": "EXECUTED_AS", "to": "RUN-UI-007-LOCAL-20270101-305F4908", "applicability": "RECORDED"}
 - {"from": "FR-UI-008", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
 - {"from": "FR-UI-008", "relation": "DERIVED_FROM", "to": "UI-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-UI-008", "relation": "DERIVED_FROM", "to": "UI-INV-02", "applicability": "PLANNED"}
