@@ -4570,7 +4570,7 @@ FR-VIS-016:
   meta: {class: F0, owner: Selman, anchor: "01 Item81 FR-VIS-016 L169942"}
   DERIVED_FROM: [ITEM-07, ITEM-67, ITEM-68, E2E-INV-05, E2E-INV-06]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "GS-01 closed-loop wiring: Vision observation as RCA evidence input (no hardcoded defect flag)", deployable: "vision-service → ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "GS-01 closed-loop wiring: Vision observation as RCA evidence input (no hardcoded defect flag)", deployable: "vision-service → ai-intelligence-service", ref: "services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py"}
   EXPOSED_BY: ["IC-VIS-002 InspectionResult", "IC-AI-001 Evidence"]
   VERIFIED_BY: [BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01, DEMO-GS01-001]
@@ -4578,8 +4578,8 @@ FR-VIS-016:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "INTEGRATION + EVALUATION + DEMO", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
-  note: "Item 83 §64: cannot be finally verified by mocked Vision output."
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Item 83 §64: cannot be finally verified by mocked Vision output. Perception reaches RCA as evidence from real inference output: the pipeline's InspectionObservation is mapped by map_inspection_observation with provenance preserved, over REAL SeaweedFS in CI (test_vision_rca_integration), and scenario identifiers or label-like fields cannot change perception (test_scenario_independence). The runtime pipeline still runs the classical baseline; promoted models are shadow-only. E2E-01, AV-SCEN-01, DEMO-GS01-001 and BENCH-E2E-001 are not executed; no EV-L3/EV-L5 claim."
 ```
 
 ### 17.FG FR-ML
