@@ -3,7 +3,8 @@
 Serves the built Command Center from the same origin as the BFF, exactly as the
 canonical single-entry-point topology does. The external boundaries are
 deterministic application ports, not real services: a scripted identity provider
-(no Keycloak) and fixture-backed Core and Twin readers (no real backends). The
+(no Keycloak), fixture-backed Core and Twin readers and an always-empty
+Automation history reader (no real backends). The
 `/__control` routes exist only here, to put those fakes into a state for a test.
 Nothing in this file is part of the shipped service.
 """
@@ -16,6 +17,7 @@ import json
 import os
 import secrets
 import tempfile
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -41,6 +43,12 @@ from operations_bff.facility_state import (
     RoutePosition,
 )
 from operations_bff.idp import AuthorizationRequest, IdentityProviderError
+from operations_bff.incident_timeline import (
+    AUTOMATION_HISTORY_CONTRACT,
+    AUTOMATION_HISTORY_PROJECTION,
+    IncidentTimelineQuery,
+    IncidentTimelineService,
+)
 from operations_bff.login import InMemoryLoginStore, LoginService, pkce_challenge
 from operations_bff.observability import configure_access_log
 from operations_bff.overview import (
@@ -219,6 +227,18 @@ class FacilityFixtureReader:
         return self._base
 
 
+class EmptyAutomationHistoryReader:
+    """Test-only: Automation history that never has any recorded workflow."""
+
+    def read(self, query: IncidentTimelineQuery) -> Mapping[str, Any]:
+        return {
+            "contract_version": AUTOMATION_HISTORY_CONTRACT,
+            "projection_authority": AUTOMATION_HISTORY_PROJECTION,
+            "world_id": query.world_id,
+            "items": [],
+        }
+
+
 def fixture_readers() -> dict[str, FixtureReader]:
     fixture: dict[str, Any] = json.loads(
         (CONTRACTS / "overview-query.normal.json").read_text("utf-8")
@@ -309,6 +329,7 @@ def build(origin: str, dist: Path) -> Any:
         login=LoginService(provider, logins_store, manager, LoginConfig()),
         overview=OverviewService(core, [twin]),
         facility_state=FacilityStateService(facility_reader),
+        incident_timeline=IncidentTimelineService(EmptyAutomationHistoryReader()),
         test_auth=test_auth,
     )
 

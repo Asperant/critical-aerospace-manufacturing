@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { control, recordTraffic, signIn } from "./helpers";
+import { control, recordTraffic, signIn, WORLD } from "./helpers";
 
 test.beforeEach(async ({ request }) => {
   await control(request, "reset");
@@ -44,3 +44,52 @@ for (const viewport of [
     ).toEqual([]);
   });
 }
+
+// The harness's Automation history is test-only and always empty. This checks
+// the browser/BFF boundary, not a real workflow run or the Twin integration.
+test("shows an authenticated empty history without claiming an effect", async ({
+  page,
+}) => {
+  const correlation = "C-E2E-EMPTY";
+  await signIn(page);
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "WORKFLOW" })
+    .click();
+
+  const lookup = page.getByRole("region", {
+    name: "Look up by world and correlation",
+  });
+  await lookup.getByLabel("World ID").fill(WORLD);
+  await lookup.getByLabel("Correlation ID").fill(correlation);
+  const answered = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/v1/incidents/timeline",
+  );
+  await lookup.getByRole("button", { name: "Load workflow progress" }).click();
+
+  const response = await answered;
+  expect(response.status()).toBe(200);
+  expect([...new URL(response.url()).searchParams]).toEqual([
+    ["world_id", WORLD],
+    ["correlation_id", correlation],
+  ]);
+  expect(await response.json()).toMatchObject({
+    meta: { world_id: WORLD, correlation_id: correlation },
+    events: [],
+    records: [],
+  });
+
+  const results = page.getByRole("region", {
+    name: "Workflow progress results",
+  });
+  await expect(
+    results.getByRole("heading", { name: "No workflow history" }),
+  ).toBeVisible();
+  const empty = results.getByRole("status");
+  await expect(empty).toContainText(
+    `Nothing is recorded for world ${WORLD} and correlation ${correlation}.`,
+  );
+  await expect(empty).toContainText("no effect is verified");
+  await expect(results.getByRole("article")).toHaveCount(0);
+  await expect(results.getByText("Effect verified")).toHaveCount(0);
+});
