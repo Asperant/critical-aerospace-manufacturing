@@ -1,0 +1,132 @@
+.ix {
+  max-width: 1340px;
+  margin: 24px auto;
+  overflow-wrap: anywhere;
+  color: #dbebfb;
+}
+.ix small,
+.ix strong {
+  color: #62dfef;
+}
+.ix small {
+  letter-spacing: 0.16em;
+}
+.ix h1 {
+  margin: 6px 0 22px;
+  font-size: clamp(26px, 3vw, 38px);
+}
+.ix h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.ix p,
+.ix code,
+.ix label {
+  color: #a7bfd7;
+  line-height: 1.6;
+}
+.ix form,
+.ix-tools,
+.ix-summary {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.ix form label {
+  flex: 1 1 180px;
+}
+.ix form label + label {
+  flex-grow: 2;
+}
+.ix input:not([type="checkbox"]),
+.ix button {
+  font: inherit;
+  display: block;
+  padding: 10px 14px;
+  border: 1px solid #35516b;
+  border-radius: 7px;
+  background: #081524;
+  color: inherit;
+  min-height: 44px;
+}
+.ix input:not([type="checkbox"]) {
+  width: 100%;
+  color: white;
+}
+.ix button {
+  cursor: pointer;
+}
+.ix button:hover,
+.ix button[aria-pressed="true"] {
+  border-color: #57d8ef;
+  background: #143147;
+}
+.ix form button {
+  background: #66deeb;
+  color: #07111f;
+  font-weight: 700;
+}
+.ix button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ix b,
+.ix-item:has(strong) span:first-of-type {
+  color: #f8c777;
+}
+.ix-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  gap: 18px;
+}
+.ix section,
+.ix aside {
+  border: 1px solid #263e56;
+  background: #101e30;
+  border-radius: 12px;
+  padding: 18px;
+}
+.ix-tools {
+  align-items: center;
+}
+.ix-tools button {
+  margin-left: auto;
+}
+.ix-stage {
+  background: #050c14;
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  border-radius: 6px;
+}
+.ix canvas {
+  max-width: 100%;
+  max-height: 65vh;
+}
+.ix-item {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 10px;
+}
+.ix-item span {
+  display: block;
+  color: #afc4d8;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.ix-origin {
+  margin: 18px 0;
+}
+.primary-nav {
+  overflow-x: auto;
+}
+@media (max-width: 780px) {
+  .ix-grid {
+    grid-template-columns: 1fr;
+  }
+  .ix form button {
+    width: 100%;
+  }
+}
