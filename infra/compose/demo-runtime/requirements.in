@@ -11,6 +11,8 @@
 ./packages/observability[otel]
 ./packages/service-auth
 ./packages/scheduler-store
+./packages/approval-audit
+./packages/approval-binding
 ./packages/analysis-package
 ./services/manufacturing-core
 ./services/manufacturing-simulator

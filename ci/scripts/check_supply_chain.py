@@ -71,6 +71,8 @@ RUNTIME_LOCKS = (
             "operations-bff",
             "cap-service-auth",
             "cap-scheduler-store",
+            "cap-approval-audit",
+            "cap-approval-binding",
             "cap-analysis-package",
             "cap-demo-runtime",
         ),

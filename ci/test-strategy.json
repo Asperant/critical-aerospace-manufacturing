@@ -1270,6 +1270,22 @@
       ]
     },
     {
+      "path": "services/hitl-approval/tests/test_hitl_migrate.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-006",
+      "families": [
+        "TEST-AUTO-ACTIONCAT"
+      ],
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "ci_step": "Approval audit record tests (WP-HITL-005)"
+        }
+      ]
+    },
+    {
       "path": "packages/approval-audit/tests/test_verification.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-HITL-005",

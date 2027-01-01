@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
+import re
 import threading
-from collections.abc import Callable, Mapping, Sequence
+import time
+import uuid
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol, cast
@@ -25,7 +29,7 @@ from cap_service_auth import (
     ServiceTokenVerifier,
     bearer_token,
 )
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 
 from automation.approval_request import ScheduleApprovalBindingV1
 from automation.model import ActionBinding, utc
@@ -55,6 +59,9 @@ BRANCH_BINDING_SOURCES = frozenset(
 )
 MAX_QUERY_LIMIT = 200
 TERMINAL_OBSERVATION = "TERMINAL"
+CORRELATION_HEADER = "X-Correlation-Id"
+_CORRELATION_RE = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
+_API_LOGGER = logging.getLogger("automation.history_api")
 
 
 class WorkflowHistoryError(ValueError):
@@ -810,6 +817,40 @@ def workflow_history_verifier(
     )
 
 
+def _log_request(
+    request: Request, status: int, started: float, error_type: str | None = None
+) -> None:
+    """One event per request: route template and outcome, never headers or bodies."""
+    # Unmatched paths are caller-chosen text, so only a matched template is logged.
+    route = getattr(request.scope.get("route"), "path", "unmatched")
+    if route == "/healthz" and status < 400:
+        return  # probed every few seconds
+    supplied = request.headers.get(CORRELATION_HEADER, "")
+    extra: dict[str, Any] = {
+        "event_name": "automation.history_request_completed",
+        "correlation_id": (
+            supplied if _CORRELATION_RE.fullmatch(supplied) else uuid.uuid4().hex
+        ),
+        "attributes": {
+            "route": route,
+            "method": request.method,
+            "status_code": status,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+        },
+    }
+    if status < 400:
+        # Only an authorized request gets its caller-supplied world recorded.
+        extra["world_id"] = request.query_params.get("world_id")
+        level = logging.INFO
+    else:
+        extra["event_name"] = "automation.history_request_failed"
+        level = logging.ERROR if status >= 500 else logging.WARNING
+        extra["error_code"] = f"HISTORY_HTTP_{status}"
+        if error_type is not None:
+            extra["error_type"] = error_type
+    _API_LOGGER.log(level, "workflow history request", extra=extra)
+
+
 def create_workflow_history_app(
     store: WorkflowHistoryStore,
     verifier: VerifierLike,
@@ -821,6 +862,19 @@ def create_workflow_history_app(
         docs_url=None,
         redoc_url=None,
     )
+
+    @app.middleware("http")
+    async def observe_request(  # pyright: ignore[reportUnusedFunction]
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            _log_request(request, 500, started, type(error).__name__)
+            raise
+        _log_request(request, response.status_code, started)
+        return response
 
     def _authorize(request: Request) -> None:
         try:

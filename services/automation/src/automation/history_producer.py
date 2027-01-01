@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, Protocol, cast
@@ -36,6 +37,8 @@ from automation.workflow_history import (
     resolve_authoritative_branch_id,
 )
 from automation.workflow_state import WorkflowStateRecord, read_workflow_state
+
+LOGGER = logging.getLogger("automation.history_worker")
 
 
 class ApprovalAuditLookup(Protocol):
@@ -369,7 +372,38 @@ class TemporalWorkflowHistoryProducer:
         async for info in self._client.list_workflows(query):
             if len(outcomes) >= limit:
                 break
-            outcome, _ = await self.sync_workflow_run(info.id, run_id=info.run_id)
+            try:
+                outcome, projection = await self.sync_workflow_run(
+                    info.id, run_id=info.run_id
+                )
+            except Exception as error:
+                # Type only: error text can carry connection or payload detail.
+                LOGGER.error(
+                    "workflow history run sync failed",
+                    extra={
+                        "event_name": "automation.history_run_failed",
+                        "error_code": "HISTORY_RUN_SYNC_FAILED",
+                        "error_type": type(error).__name__,
+                        "workflow_instance_id": info.id,
+                        "attributes": {"run_id": info.run_id},
+                    },
+                )
+                raise
+            if outcome is not UpsertOutcome.DUPLICATE_NOOP:
+                LOGGER.info(
+                    "workflow history run synced",
+                    extra={
+                        "event_name": "automation.history_run_synced",
+                        "correlation_id": projection.correlation_id,
+                        "world_id": projection.world_id,
+                        "simulation_run_id": projection.simulation_run_id,
+                        "workflow_instance_id": projection.workflow_id,
+                        "attributes": {
+                            "run_id": projection.run_id,
+                            "outcome": outcome.value,
+                        },
+                    },
+                )
             outcomes.append(outcome)
         return outcomes
 
