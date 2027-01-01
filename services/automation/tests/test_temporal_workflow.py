@@ -10,27 +10,36 @@ from __future__ import annotations
 import asyncio
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from automation import (
+    ActionBinding,
+    EffectRequest,
     OutcomeState,
+    PolicyFact,
     VerificationPolicy,
     WorkflowEndReason,
     WorkflowResult,
     WorkflowState,
 )
 from automation.activity_context import ActivityContext, current
+from automation.outcome import Attempt
 from automation.temporal_activities import ProtectedActionActivities
 from automation.temporal_workflow import (
+    REQUEST_APPROVAL,
+    SUBMIT,
+    VALIDATE,
+    VERIFY,
     WORKFLOW_NAME,
     ProtectedActionInput,
     ProtectedActionWorkflow,
     workflow_id_for,
 )
 from automation.worker import build_worker, start_protected_action
+from automation.workflow import SubmitReport
 from automation.workflow_context import WorkflowContext
 from cap_contracts.envelope import SimulationTime
 from doubles import binding_for
@@ -219,6 +228,91 @@ def test_an_omitted_branch_stays_none_in_the_submit_activity(engine: Engine) -> 
             await run.result()
         assert run.flow.sends == 1
         assert seen[0] is not None and seen[0].branch_id is None
+
+    engine.run(scenario())
+
+
+class Recorded:
+    """The real guard activities, noting the context each one is restored with."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        self.seen: list[tuple[str, ActivityContext | None]] = []
+
+    async def validate(
+        self, binding: ActionBinding, command: Mapping[str, Any]
+    ) -> PolicyFact | None:
+        self.seen.append((VALIDATE, current()))
+        return await self._inner.validate(binding, command)
+
+    async def request_approval(self, binding: ActionBinding) -> str:
+        self.seen.append((REQUEST_APPROVAL, current()))
+        return await self._inner.request_approval(binding)
+
+    async def submit(
+        self,
+        binding: ActionBinding,
+        command: Mapping[str, Any],
+        *,
+        approval_required: bool,
+        now: Any,
+    ) -> SubmitReport:
+        self.seen.append((SUBMIT, current()))
+        return await self._inner.submit(
+            binding, command, approval_required=approval_required, now=now
+        )
+
+    async def verify(self, request: EffectRequest) -> Attempt:
+        self.seen.append((VERIFY, current()))
+        return await self._inner.verify(request)
+
+
+@pytest.mark.parametrize(
+    "branch", ["branch-primary", None], ids=["branch", "no-branch"]
+)
+@pytest.mark.parametrize("simulated", [False, True], ids=["utc", "simulation"])
+def test_every_activity_is_restored_with_the_carried_branch_and_time(
+    engine: Engine, simulated: bool, branch: str | None
+) -> None:
+    """The workflow-to-activity round trip, through real Temporal payloads, for each of
+    the four activities: the carried branch (or its absence) and the time as a UTC
+    instant or ``SimulationTime``, never converted into the other kind."""
+
+    async def scenario() -> None:
+        run = Run(engine, live())
+        instant = now()
+        time_fields: dict[str, Any] = {"utc_time": instant}
+        expected_time: datetime | SimulationTime = instant
+        if simulated:
+            time_fields = {
+                "utc_time": None,
+                "simulation_seconds": 7.25,
+                "simulation_run_id": "run-2",
+            }
+            expected_time = SimulationTime(7.25, "run-2")
+        carried = context_for(run.flow, branch_id=branch, **time_fields)
+        recorded = Recorded(run.flow.activities())
+        worker = build_worker(
+            run.client, task_queue=run.queue, activities=recorded, clock=now
+        )
+        async with worker:
+            await run.start(context=carried)
+            await run.reached(WAITING)
+            await run.decide()
+            result = await run.result()
+        assert result.state is W.COMPLETED and outcome_of(result).effect_verified
+        names = [name for name, _ in recorded.seen]
+        assert {VALIDATE, REQUEST_APPROVAL, SUBMIT, VERIFY} <= set(names)
+        for name, context in recorded.seen:
+            assert context is not None, name
+            assert context.activity_type == name
+            assert context.branch_id == branch, name
+            assert type(context.time) is type(expected_time), name
+            assert context.time == expected_time, name
+            assert context.world_id == carried.world_id
+            assert context.correlation_id == carried.correlation_id
+            assert context.workflow_id == workflow_id_for(run.flow.case.binding)
+        assert len({context.run_id for _, context in recorded.seen if context}) == 1
 
     engine.run(scenario())
 
