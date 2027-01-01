@@ -75,7 +75,8 @@ def test_a_configured_binding_is_not_proof_without_a_real_probe() -> None:
     findings, _ = run_preflight(SCENARIO, bindings(producers=bound), ROOT)
     found = next(f for f in findings if f.check == "producer.ai_triage")
     assert found.status is Status.UNAVAILABLE and "no real probe" in found.detail
-    assert REAL_PROBES == {}
+    # Only the published read boundaries owned by this WP have a probe (test_probes).
+    assert "ai_triage" not in REAL_PROBES
 
 
 @pytest.mark.parametrize(
