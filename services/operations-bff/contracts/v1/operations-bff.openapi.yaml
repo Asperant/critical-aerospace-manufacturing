@@ -40,6 +40,53 @@ x-bff-streaming:
   snapshot_operation_id: getManufacturingOverview
   message_schema: StreamMessage
 paths:
+  /v1/inspections:
+    get:
+      operationId: getInspection
+      summary: Read accepted inspection observation in session scope
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - {name: world_id, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 256}}
+        - {name: observation_id, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 256}}
+      responses:
+        "200":
+          description: Private no-store inspection evidence
+          content:
+            application/json: {schema: {type: object, description: "urn:cap:vision:inspection-observation:v1"}}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Error"
+  /v1/inspections/image:
+    get:
+      operationId: getInspectionImage
+      summary: Read accepted inspection source or defect mask in session scope
+      x-bff-class: QUERY
+      security:
+        - browserSession: []
+      parameters:
+        - {name: world_id, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 256}}
+        - {name: observation_id, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 256}}
+        - {name: defect_id, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 256}}
+      responses:
+        "200":
+          description: Private no-store inspection evidence
+          content:
+            image/png: {schema: {type: string, format: binary}}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Error"
   /v1/overview:
     get:
       operationId: getManufacturingOverview

@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 0e344be04c0f622de59f983739ea05699dd68bae844a7c6e1b96ae8fe668a821
+  sha256: dda56d43b193082a288af9481d200de5b35793c77331491a69a09825af3d5a42
 requirements:
   FR-GOV-001:
     meta:
@@ -1136,13 +1136,14 @@ requirements:
       env: CI + INTEGRATION + EVALUATION
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
+    note: 'Slices 1-3 (evidence/WP-VIS-001): request parsing, artifact fetch by reference, versioned preprocessing, fail-closed JetStream worker. CI covers the pipeline over REAL SeaweedFS and the worker over REAL SeaweedFS, PostgreSQL and JetStream. E2E-01, AV-SCEN-01 and BENCH-E2E-001 are not executed; the runtime pipeline serves the classical baseline and promoted models are not bound; no EV-L3/EV-L5 claim.'
     realization:
       surface: async InspectionRequested → inference worker over ArtifactRef
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/request.py; services/vision-service/src/vision_service/preprocessing.py; services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py
   FR-VIS-002:
     meta:
       class: F1
@@ -1287,14 +1288,15 @@ requirements:
       env: CI + INTEGRATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
       flags: []
+    note: vision.inspection-observation.v1 is validated and published by the worker with provenance; Core normalizes InspectionResult separately. CI covers publication over REAL JetStream. AV-SCEN-01 and E2E-01 are not executed; no EV-L3 claim.
     realization:
       surface: InspectionObservation publisher; Core normalizes separate InspectionResult
       deployable: vision-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py; packages/contracts/registry/vision.inspection-observation.v1.json
   FR-VIS-010:
     meta:
       class: F1
@@ -1421,14 +1423,14 @@ requirements:
       env: INTEGRATION + EVALUATION + DEMO
       m6_freeze_sensitive: true
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
-    note: 'Item 83 §64: cannot be finally verified by mocked Vision output.'
+    note: 'Item 83 §64: cannot be finally verified by mocked Vision output. Perception reaches RCA as evidence from real inference output: the pipeline''s InspectionObservation is mapped by map_inspection_observation with provenance preserved, over REAL SeaweedFS in CI (test_vision_rca_integration), and scenario identifiers or label-like fields cannot change perception (test_scenario_independence). The runtime pipeline still runs the classical baseline; promoted models are shadow-only. E2E-01, AV-SCEN-01, DEMO-GS01-001 and BENCH-E2E-001 are not executed; no EV-L3/EV-L5 claim.'
     realization:
       surface: 'GS-01 closed-loop wiring: Vision observation as RCA evidence input (no hardcoded defect flag)'
       deployable: vision-service → ai-intelligence-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py
   FR-ML-001:
     meta:
       class: F1
@@ -3893,7 +3895,7 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -3902,6 +3904,10 @@ requirements:
       workload: final inspection workload
       hardware: 'HP: final Vision CPU/GPU profile(s) (schema OD-EVID-01)'
       observed: null
+    realization:
+      surface: 'Vision inference latency characterization: isolated CPU/CUDA measurement, HardwareProfile-bound record'
+      deployable: vision-service (training tooling)
+      ref: services/vision-service/training/latency.py; services/vision-service/training/perf_record.py; services/vision-service/training/perf_cuda.py
   NFR-PERF-011:
     meta:
       class: S2
@@ -6888,7 +6894,10 @@ edges:
 - {"from": "FR-VIS-001", "relation": "ALLOCATED_TO", "to": "ARCH-DATA-OBJ", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXPOSED_BY", "to": "IC-VIS-001 InspectionRequest", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXPOSED_BY", "to": "IC-SHARED-001 ArtifactReference", "applicability": "PLANNED"}
-- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/request.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/preprocessing.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-001", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/worker.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-001", "relation": "USES_MODEL", "to": "Vision ModelPackage", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -6995,7 +7004,9 @@ edges:
 - {"from": "FR-VIS-009", "relation": "ALLOCATED_TO", "to": "ARCH-CTR-EVTSCHEMA", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "EXPOSED_BY", "to": "EVT-InspectionObservation-v1; IC-VIS-002 is separate normalized InspectionResult", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "EXPOSED_BY", "to": "IC-VIS-003..005", "applicability": "PLANNED"}
-- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/worker.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-009", "relation": "REALIZED_BY", "to": "repo:packages/contracts/registry/vision.inspection-observation.v1.json", "applicability": "RECORDED"}
 - {"from": "FR-VIS-009", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-009", "relation": "VERIFIED_BY", "to": "TEST-VIS-PIPELINE", "applicability": "PLANNED"}
@@ -7094,7 +7105,9 @@ edges:
 - {"from": "FR-VIS-016", "relation": "ALLOCATED_TO", "to": "ARCH-AI-ORCH", "applicability": "PLANNED"}
 - {"from": "FR-VIS-016", "relation": "EXPOSED_BY", "to": "IC-VIS-002 InspectionResult", "applicability": "PLANNED"}
 - {"from": "FR-VIS-016", "relation": "EXPOSED_BY", "to": "IC-AI-001 Evidence", "applicability": "PLANNED"}
-- {"from": "FR-VIS-016", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-VIS-016", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/pipeline.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-016", "relation": "REALIZED_BY", "to": "repo:services/vision-service/src/vision_service/worker.py", "applicability": "RECORDED"}
+- {"from": "FR-VIS-016", "relation": "REALIZED_BY", "to": "repo:services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py", "applicability": "RECORDED"}
 - {"from": "FR-VIS-016", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-016", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-VIS-016", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
@@ -8689,6 +8702,9 @@ edges:
 - {"from": "NFR-PERF-010", "relation": "DERIVED_FROM", "to": "ITEM-51", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-010", "relation": "DERIVED_FROM", "to": "PERF-INV-13", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-010", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
+- {"from": "NFR-PERF-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/latency.py", "applicability": "RECORDED"}
+- {"from": "NFR-PERF-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/perf_record.py", "applicability": "RECORDED"}
+- {"from": "NFR-PERF-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/perf_cuda.py", "applicability": "RECORDED"}
 - {"from": "NFR-PERF-010", "relation": "VERIFIED_BY", "to": "BENCH-PERF-VIS", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-011", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-011", "relation": "DERIVED_FROM", "to": "ITEM-51", "applicability": "PLANNED"}

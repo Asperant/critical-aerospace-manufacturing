@@ -16,7 +16,7 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 from uuid import UUID
 
 from cap_artifacts import ArtifactStore, S3Client, StoreConfig
@@ -38,6 +38,9 @@ from cap_observability.health import Check, health_report
 from vision_service.errors import OracleTaintError
 from vision_service.pipeline import EVENT_TYPE, inspect
 from vision_service.request import InspectionWork, parse_request
+
+if TYPE_CHECKING:
+    from vision_service.shadow import ShadowDetector, ShadowResult
 
 LOGGER = logging.getLogger("vision_service.worker")
 DEFAULT_INPUT_EVENTS = ("InspectionRequested", "RunInspection")
@@ -223,6 +226,14 @@ class VisionWorker:
             admit=self._admit,
             effect=self._effect,
         )
+
+    def inspect_shadow(self, data: bytes, detector: ShadowDetector) -> ShadowResult:
+        """Evaluate a supplied event without ACK, ledger writes or publication."""
+        _, payload = _decode(data, self.config)
+        work = parse_request(payload)
+        if work.world_id != self.config.world_id:
+            raise WorkerError("inspection world mismatch")
+        return detector.inspect(work, self.reader)
 
     def _identify(self, data: bytes) -> Event:
         incoming, payload = _decode(data, self.config)
