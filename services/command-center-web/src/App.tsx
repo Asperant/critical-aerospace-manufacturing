@@ -1,3 +1,4 @@
+import { InspectionPage } from "./inspection/InspectionPage";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { RootLayout } from "./layout/RootLayout";
@@ -17,6 +18,7 @@ export function App() {
       <Route element={<RootLayout />}>
         <Route index element={<Navigate to="/overview" replace />} />
         <Route path="overview" element={<OverviewPage />} />
+        <Route path="inspection" element={<InspectionPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />
         <Route path="planning" element={<PlanningPage />} />
         <Route path="demo-lab" element={<DemoLabPage />} />

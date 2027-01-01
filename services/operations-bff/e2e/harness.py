@@ -16,10 +16,13 @@ import ipaddress
 import json
 import os
 import secrets
+import struct
 import tempfile
+import zlib
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +34,7 @@ from cryptography.x509.oid import NameOID
 from fastapi import HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from operations_bff.actor import ActorContext
 from operations_bff.api import create_app
 from operations_bff.bounded_auth import BoundedTestAuth
 from operations_bff.config import CookieSettings, LoginConfig, SessionConfig
@@ -49,6 +53,7 @@ from operations_bff.incident_timeline import (
     IncidentTimelineQuery,
     IncidentTimelineService,
 )
+from operations_bff.inspection import InspectionGrant
 from operations_bff.login import InMemoryLoginStore, LoginService, pkce_challenge
 from operations_bff.observability import configure_access_log
 from operations_bff.overview import (
@@ -304,6 +309,77 @@ def self_signed_certificate(directory: Path) -> tuple[Path, Path]:
     return key_path, cert_path
 
 
+def inspection_png(*, mask: bool) -> bytes:
+    """Two synthetic indications matching the Vision golden fixture at 600x400."""
+
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(payload))
+            + tag
+            + payload
+            + struct.pack(">I", zlib.crc32(tag + payload))
+        )
+
+    raw = bytearray()
+    for y in range(400):
+        raw.append(0)
+        for x in range(600):
+            scratch = 72 <= y < 156 and abs(x - 255 - (y - 72) * 0.4) < 3
+            spot = ((x - 435) / 14) ** 2 + ((y - 228) / 7) ** 2 < 1
+            gray = 98 + (x * 17 + y * 3) % 11 + (x // 75) % 2 * 12
+            raw.append(
+                (255 if scratch else 0)
+                if mask
+                else (220 if scratch else 32 if spot else gray)
+            )
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 600, 400, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+
+
+class InspectionFixture:
+    """Only the test identity can view this isolated synthetic observation."""
+
+    def __init__(self) -> None:
+        path = (
+            CONTRACTS.parents[2]
+            / "vision-service/contracts/v1/inspection-observation.defect-candidates.json"
+        )
+        obs = json.loads(path.read_text())
+        actor = ActorContext(
+            IDENTITY.subject,
+            IDENTITY.roles,
+            IDENTITY.environment_id,
+            obs["context"]["world_id"],
+        )
+        self.grant = InspectionGrant(actor, obs, True, False)
+        self.images: dict[str, bytes] = {}
+        for ref in (obs["source_artifact"], obs["defects"][0]["mask_artifact"]):
+            data = inspection_png(mask=ref["artifact_type"] == "inspection_mask")
+            ref["checksum"]["value"] = sha256(data).hexdigest()
+            self.images[ref["artifact_id"]] = data
+
+    def lookup(
+        self, actor: ActorContext, observation_id: str
+    ) -> InspectionGrant | None:
+        if (
+            actor != self.grant.actor
+            or observation_id != self.grant.observation["observation_id"]
+        ):
+            return None
+        return self.grant
+
+    def read_available(
+        self, grant: InspectionGrant, reference: dict[str, Any]
+    ) -> bytes:
+        if grant is not self.grant:
+            raise ValueError("unexpected grant")
+        return self.images[reference["artifact_id"]]
+
+
 def build(origin: str, dist: Path) -> Any:
     sessions_store = InMemorySessionStore()
     logins_store = InMemoryLoginStore()
@@ -327,6 +403,7 @@ def build(origin: str, dist: Path) -> Any:
         manager,
         cookie=CookieSettings(same_site="lax"),
         login=LoginService(provider, logins_store, manager, LoginConfig()),
+        inspections=InspectionFixture(),
         overview=OverviewService(core, [twin]),
         facility_state=FacilityStateService(facility_reader),
         incident_timeline=IncidentTimelineService(EmptyAutomationHistoryReader()),

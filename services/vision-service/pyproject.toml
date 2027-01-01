@@ -24,6 +24,9 @@ dependencies = [
   "uvicorn[standard]>=0.35,<1",
 ]
 
+[project.optional-dependencies]
+shadow = ["onnxruntime>=1.20,<2", "opencv-python-headless>=4.10,<6"]
+
 [tool.uv.sources]
 cap-observability = { path = "../../packages/observability", editable = true }
 cap-event-consumer = { path = "../../packages/event-consumer", editable = true }
