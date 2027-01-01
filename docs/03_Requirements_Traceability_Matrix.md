@@ -4376,7 +4376,7 @@ FR-VIS-001:
   meta: {class: F0, owner: Selman, anchor: "01 Item81 FR-VIS-001 L169927"}
   DERIVED_FROM: [ITEM-16, ITEM-37, ITEM-68, E2E-INV-05]
   ALLOCATED_TO: [ARCH-VIS-ARTIFACT, ARCH-VIS-INFER, ARCH-DATA-OBJ]
-  REALIZED_BY: {surface: "async InspectionRequested → inference worker over ArtifactRef", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "async InspectionRequested → inference worker over ArtifactRef", deployable: "vision-service", ref: "services/vision-service/src/vision_service/request.py; services/vision-service/src/vision_service/preprocessing.py; services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py"}
   EXPOSED_BY: ["IC-VIS-001 InspectionRequest", "IC-SHARED-001 ArtifactReference"]
   USES_MODEL: ["Vision ModelPackage"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, BENCH-E2E-001]
@@ -4384,7 +4384,8 @@ FR-VIS-001:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "CI + INTEGRATION + EVALUATION", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Slices 1-3 (evidence/WP-VIS-001): request parsing, artifact fetch by reference, versioned preprocessing, fail-closed JetStream worker. CI covers the pipeline over REAL SeaweedFS and the worker over REAL SeaweedFS, PostgreSQL and JetStream. E2E-01, AV-SCEN-01 and BENCH-E2E-001 are not executed; the runtime pipeline serves the classical baseline and promoted models are not bound; no EV-L3/EV-L5 claim."
 FR-VIS-002:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-002 L169928"}
   DERIVED_FROM: [ITEM-16, ITEM-30, CV-INV-01, CVEVAL-INV-01]
@@ -4479,14 +4480,15 @@ FR-VIS-009:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-009 L169935"}
   DERIVED_FROM: [ITEM-16, ITEM-22, ITEM-62]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-CTR-EVTSCHEMA]
-  REALIZED_BY: {surface: "InspectionObservation publisher; Core normalizes separate InspectionResult", deployable: "vision-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "InspectionObservation publisher; Core normalizes separate InspectionResult", deployable: "vision-service", ref: "services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py; packages/contracts/registry/vision.inspection-observation.v1.json"}
   EXPOSED_BY: ["EVT-InspectionObservation-v1; IC-VIS-002 is separate normalized InspectionResult", "IC-VIS-003..005"]
   VERIFIED_BY: [TEST-VIS-PIPELINE, TEST-EVT-SCHEMA]
   EXERCISED_IN: [AV-SCEN-01, E2E-01]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L3, env: "CI + INTEGRATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED, flags: []}
+  note: "vision.inspection-observation.v1 is validated and published by the worker with provenance; Core normalizes InspectionResult separately. CI covers publication over REAL JetStream. AV-SCEN-01 and E2E-01 are not executed; no EV-L3 claim."
 FR-VIS-010:
   meta: {class: F1, owner: Selman, anchor: "01 Item81 FR-VIS-010 L169936"}
   DERIVED_FROM: [ITEM-16, CV-INV-07]
@@ -4568,7 +4570,7 @@ FR-VIS-016:
   meta: {class: F0, owner: Selman, anchor: "01 Item81 FR-VIS-016 L169942"}
   DERIVED_FROM: [ITEM-07, ITEM-67, ITEM-68, E2E-INV-05, E2E-INV-06]
   ALLOCATED_TO: [ARCH-VIS-INFER, ARCH-AI-ORCH]
-  REALIZED_BY: {surface: "GS-01 closed-loop wiring: Vision observation as RCA evidence input (no hardcoded defect flag)", deployable: "vision-service → ai-intelligence-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "GS-01 closed-loop wiring: Vision observation as RCA evidence input (no hardcoded defect flag)", deployable: "vision-service → ai-intelligence-service", ref: "services/vision-service/src/vision_service/pipeline.py; services/vision-service/src/vision_service/worker.py; services/ai-intelligence/src/ai_intelligence/root_cause_assessment.py"}
   EXPOSED_BY: ["IC-VIS-002 InspectionResult", "IC-AI-001 Evidence"]
   VERIFIED_BY: [BENCH-E2E-001]
   EXERCISED_IN: [E2E-01, AV-SCEN-01, DEMO-GS01-001]
@@ -4576,8 +4578,8 @@ FR-VIS-016:
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L5, env: "INTEGRATION + EVALUATION + DEMO", m6_freeze_sensitive: true}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
-  note: "Item 83 §64: cannot be finally verified by mocked Vision output."
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  note: "Item 83 §64: cannot be finally verified by mocked Vision output. Perception reaches RCA as evidence from real inference output: the pipeline's InspectionObservation is mapped by map_inspection_observation with provenance preserved, over REAL SeaweedFS in CI (test_vision_rca_integration), and scenario identifiers or label-like fields cannot change perception (test_scenario_independence). The runtime pipeline still runs the classical baseline; promoted models are shadow-only. E2E-01, AV-SCEN-01, DEMO-GS01-001 and BENCH-E2E-001 are not executed; no EV-L3/EV-L5 claim."
 ```
 
 ### 17.FG FR-ML
@@ -6206,11 +6208,12 @@ NFR-PERF-010:
   DERIVED_FROM: [ITEM-16, ITEM-51, PERF-INV-13]
   ALLOCATED_TO: [ARCH-VIS-INFER]
   MEASUREMENT: {metric: "cold-start and warm inference latency per CPU/GPU profile", threshold: "C3 — characterize; no threshold", workload: "final inspection workload", hardware: "HP: final Vision CPU/GPU profile(s) (schema OD-EVID-01)", observed: null}
+  REALIZED_BY: {surface: "Vision inference latency characterization: isolated CPU/CUDA measurement, HardwareProfile-bound record", deployable: "vision-service (training tooling)", ref: "services/vision-service/training/latency.py; services/vision-service/training/perf_record.py; services/vision-service/training/perf_cuda.py"}
   VERIFIED_BY: [BENCH-PERF-VIS]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 NFR-PERF-011:
   meta: {class: S2, owner: Batu, anchor: "01 Item82 NFR-PERF-011 L171265"}
   DERIVED_FROM: [ITEM-18, ITEM-51, NFR-INV-12]
