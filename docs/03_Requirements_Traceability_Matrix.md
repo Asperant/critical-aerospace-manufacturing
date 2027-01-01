@@ -6207,11 +6207,12 @@ NFR-PERF-010:
   DERIVED_FROM: [ITEM-16, ITEM-51, PERF-INV-13]
   ALLOCATED_TO: [ARCH-VIS-INFER]
   MEASUREMENT: {metric: "cold-start and warm inference latency per CPU/GPU profile", threshold: "C3 — characterize; no threshold", workload: "final inspection workload", hardware: "HP: final Vision CPU/GPU profile(s) (schema OD-EVID-01)", observed: null}
+  REALIZED_BY: {surface: "Vision inference latency characterization: isolated CPU/CUDA measurement, HardwareProfile-bound record", deployable: "vision-service (training tooling)", ref: "services/vision-service/training/latency.py; services/vision-service/training/perf_record.py; services/vision-service/training/perf_cuda.py"}
   VERIFIED_BY: [BENCH-PERF-VIS]
   EXECUTED_AS: []  # NOT_YET_EXECUTED
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "EVALUATION", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
 NFR-PERF-011:
   meta: {class: S2, owner: Batu, anchor: "01 Item82 NFR-PERF-011 L171265"}
   DERIVED_FROM: [ITEM-18, ITEM-51, NFR-INV-12]

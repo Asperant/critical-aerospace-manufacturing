@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 7dd26123a14f0cdd4c4e2500ce9e024a63023aeeb4c70eafaecbd4f052f63256
+  sha256: dda56d43b193082a288af9481d200de5b35793c77331491a69a09825af3d5a42
 requirements:
   FR-GOV-001:
     meta:
@@ -3895,7 +3895,7 @@ requirements:
       env: EVALUATION
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
       evidence: NOT_YET_EXECUTED
     measurement:
@@ -3904,6 +3904,10 @@ requirements:
       workload: final inspection workload
       hardware: 'HP: final Vision CPU/GPU profile(s) (schema OD-EVID-01)'
       observed: null
+    realization:
+      surface: 'Vision inference latency characterization: isolated CPU/CUDA measurement, HardwareProfile-bound record'
+      deployable: vision-service (training tooling)
+      ref: services/vision-service/training/latency.py; services/vision-service/training/perf_record.py; services/vision-service/training/perf_cuda.py
   NFR-PERF-011:
     meta:
       class: S2
@@ -8698,6 +8702,9 @@ edges:
 - {"from": "NFR-PERF-010", "relation": "DERIVED_FROM", "to": "ITEM-51", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-010", "relation": "DERIVED_FROM", "to": "PERF-INV-13", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-010", "relation": "ALLOCATED_TO", "to": "ARCH-VIS-INFER", "applicability": "PLANNED"}
+- {"from": "NFR-PERF-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/latency.py", "applicability": "RECORDED"}
+- {"from": "NFR-PERF-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/perf_record.py", "applicability": "RECORDED"}
+- {"from": "NFR-PERF-010", "relation": "REALIZED_BY", "to": "repo:services/vision-service/training/perf_cuda.py", "applicability": "RECORDED"}
 - {"from": "NFR-PERF-010", "relation": "VERIFIED_BY", "to": "BENCH-PERF-VIS", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-011", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "NFR-PERF-011", "relation": "DERIVED_FROM", "to": "ITEM-51", "applicability": "PLANNED"}
