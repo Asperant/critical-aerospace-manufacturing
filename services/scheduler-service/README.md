@@ -227,6 +227,36 @@ the problem type also stops at 1,000 operations. The record is `RAW_UNACCEPTED`:
 measurement profile and hardware acceptance are open, it does not run the ScheduleValidator, and
 it is not BENCH-PERF-SCH evidence.
 
+## Synthetic workload measurement CLI — WP-PERF-006
+
+From the repository root:
+
+    PYTHONPATH=services/scheduler-service/src uv run --project ci --locked \
+      python -m scheduler_evaluation.workload_cli input.json output.json
+
+The input is one JSON object with exactly these fields; each is required, unknown or repeated
+fields are rejected and nothing is defaulted:
+
+- `schema_version`: `scheduler.workload-run-input.v1`
+- `workloads`: a non-empty list of `{"seed", "config"}`, `config` holding every `WorkloadConfig`
+  field (`workload.py`)
+- `policy`: every `ReplanPolicy` field, with every `SolverProfile` field under `solver`
+- `scale`, `repeats`, `environment`: as for `measurement.measure`; each config's `scale` must match
+
+The output file must not exist and its directory must. Exit 0 means the record was written, even
+if runs have no plan (`EXPLICIT_FAILURE`); exit 2 means no record was written.
+
+The record keeps the `measurement` record above unchanged and adds the workload identities (seed,
+config and problem digests), `accounting` and `input_file_sha256`. `accounting` keeps solver
+candidate, fallback candidate, explicit failure and nothing-to-plan apart. Its
+`partial_validation` runs the `schedule_validator` on the first operation of each lot only, so its
+best verdict is `INCOMPLETE` and no candidate is called feasible.
+`measurement.source.package_sha256` covers `manufacturing_scheduler` only.
+
+The record is `RAW_UNACCEPTED` and synthetic: it names no measurement profile or sampling method,
+binds no release, environment, hardware or workload manifest, and is not BENCH-PERF-SCH,
+NFR-PERF-008 or NFR-CAP-006/007 evidence.
+
 ## Operating the HTTP runtime: health and telemetry
 
 `python -m manufacturing_scheduler serve` runs the HTTP API. `CAP_SCHEDULER_DSN` is required;
