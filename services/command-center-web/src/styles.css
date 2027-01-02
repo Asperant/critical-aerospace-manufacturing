@@ -2075,6 +2075,14 @@ h3 {
   .operator-details summary {
     text-align: left;
   }
+  /* Eight links: wrap instead of widening the page between 621px and 900px. */
+  .primary-nav {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .primary-nav a {
+    height: 34px;
+  }
 }
 @media (max-width: 620px) {
   .main-content {
