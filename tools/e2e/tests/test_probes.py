@@ -8,6 +8,7 @@ wrong identity, and fails closed on every malformed, refused, slow or mismatched
 
 from __future__ import annotations
 
+import ast
 import copy
 import json
 import re
@@ -222,16 +223,32 @@ SOURCES = {
 }
 
 
+def get_routes(source: str) -> dict[str, set[str]]:
+    """``{path: handler parameter names}`` of every ``@app.get(path)`` in ``source``."""
+    return {
+        call.args[0].value: {arg.arg for arg in node.args.args}
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.FunctionDef)
+        for call in node.decorator_list
+        if isinstance(call, ast.Call)
+        and ast.unparse(call.func) == "app.get"
+        and isinstance(call.args[0], ast.Constant)
+        and isinstance(call.args[0].value, str)
+    }
+
+
 @both
 def test_the_probe_is_bound_to_the_real_producer_source(capability: str) -> None:
     """Route, read scope and identity are the ones the producer code actually serves."""
     boundary, _ = BOUNDARIES[capability]
     source_path, service = SOURCES[capability]
     source = (ROOT / source_path).read_text("utf-8")
-    assert f'"{boundary.list_path}"' in source
+    # A GET registration, not just the path text: a POST shares the planner's path.
+    routes = get_routes(source)
+    assert {*PROBE_CONTEXT, "limit"} <= routes[boundary.list_path]
     assert f'"{boundary.scope}"' in source
     assert f'"{service}"' in source
-    assert '"/healthz"' in source
+    assert "/healthz" in routes
     registered = json.loads(
         (ROOT / f"packages/contracts/registry/{boundary.contract}.json").read_text()
     )

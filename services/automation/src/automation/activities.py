@@ -6,6 +6,7 @@ workflow module must not.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
@@ -14,6 +15,7 @@ from datetime import datetime
 from typing import Any
 
 from automation.command import CommandSchema
+from automation.effect_ledger import EffectLedger
 from automation.gate import ActionGate, GatePolicyPort, PolicyContextPort
 from automation.model import ActionBinding, MalformedRequest, PolicyFact
 from automation.outcome import Attempt, EffectPorts, EffectRequest, verify_attempt
@@ -26,6 +28,8 @@ from automation.revalidation import (
 )
 from automation.submission import CommandSubmitter, GuardedSubmitter
 from automation.workflow import ApprovalRequester, SubmitReport
+
+LOG = logging.getLogger("automation.activities")
 
 # The policy revisions answered during the current submit attempt.
 _CHECKED: ContextVar[list[str] | None] = ContextVar("automation_checked", default=None)
@@ -51,8 +55,8 @@ class _KeepsApproval:
 class GuardActivities:
     """Activities over the real gate, guard and effect check, on injected ports.
 
-    One instance shares one ``GuardedSubmitter``, so its process-local ledger
-    covers every workflow that uses it. No port has a default.
+    One instance shares one ``GuardedSubmitter`` and one effect ledger. No port has
+    a default: restart safety depends on the bound ledger being a durable one.
     """
 
     def __init__(
@@ -67,9 +71,10 @@ class GuardActivities:
         submitter: CommandSubmitter,
         approval_requester: ApprovalRequester,
         effects: EffectPorts,
+        ledger: EffectLedger,
     ) -> None:
         ports = (gate, policy_contexts, command_schema, state, approvals, validator)
-        ports += (submitter, approval_requester, effects)
+        ports += (submitter, approval_requester, effects, ledger)
         if any(port is None for port in ports):
             raise ValueError("every activity port must be bound")
         self._schema = command_schema
@@ -77,7 +82,10 @@ class GuardActivities:
         self._guard = GuardedSubmitter(
             submitter,
             Ports(command_schema, state, self._policy, approvals, validator),
+            effects=effects.core,
+            ledger=ledger,
         )
+        self._ledger = ledger
         self._requester = approval_requester
         self._effects = effects
 
@@ -110,7 +118,15 @@ class GuardActivities:
         return SubmitReport(submission, checked[-1] if checked else None)
 
     async def verify(self, request: EffectRequest) -> Attempt:
-        return verify_attempt(request, self._effects)
+        attempt = verify_attempt(request, self._effects)
+        if attempt.verified and attempt.core_event_id is not None:
+            try:
+                self._ledger.record_verified(request, attempt.core_event_id)
+            except Exception:  # the claim stands, so nothing can be sent again
+                LOG.warning(
+                    "effect ledger write failed: action_id=%s", request.action_id
+                )
+        return attempt
 
 
 __all__ = ["GuardActivities"]
@@ -126,6 +142,7 @@ def build_production_guard_activities(
     submitter: CommandSubmitter,
     approval_requester: ApprovalRequester,
     effects: EffectPorts,
+    ledger: EffectLedger,
     environ: Mapping[str, str] | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> GuardActivities:
@@ -156,6 +173,7 @@ def build_production_guard_activities(
         submitter=submitter,
         approval_requester=approval_requester,
         effects=effects,
+        ledger=ledger,
     )
 
 

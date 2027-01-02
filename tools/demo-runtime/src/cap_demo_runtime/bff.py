@@ -50,6 +50,7 @@ from psycopg.rows import DictRow, dict_row
 
 from .config import Settings
 from .demo_lab import mount_demo_lab
+from .vision_bff_reader import DemoVisionInspectionReader
 
 
 def _connection(settings: Settings) -> psycopg.Connection[DictRow]:
@@ -628,11 +629,13 @@ def create_app():
         automation_history_url=automation_history_url,
     )
     reader = TwinReader(settings)
+    inspections = DemoVisionInspectionReader.from_env(settings.pg_dsn)
     app = build_app(
         runtime,
         overview=OverviewService(OverviewReader(reader)),
         facility_state=FacilityStateService(reader),
         health_targets=demo_health_targets(settings),
+        inspections=inspections,
     )
     mount_demo_lab(app, settings)
 

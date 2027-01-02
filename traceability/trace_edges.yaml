@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: dda56d43b193082a288af9481d200de5b35793c77331491a69a09825af3d5a42
+  sha256: 07ab79ddcab7b7636ba5078b37b08a324c9a7da829e9914ea63b1f470c723bb8
 requirements:
   FR-GOV-001:
     meta:
@@ -621,9 +621,9 @@ requirements:
       evidence: EVIDENCE_PENDING
     note: 'The local run is the final run named in evidence/WP-SIM-001/run-manifest.json. WP-SIM-001 provides the named RNG registry and local determinism tests (TEST-SIM-DETERMINISM). evidence/WP-SIM-001/README.md records limits: toy fixture scenario, BENCH-SIMVAL-001 not executed, no VERIFIED claim.'
     realization:
-      surface: named RNG stream registry (arrival/processing/failure/repair/quality/inspection)
-      deployable: manufacturing-simulator
-      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/
+      surface: 'Simulator: named RNG stream registry (arrival/processing/failure/repair/quality/inspection); demo-runtime/Core: opt-in deterministic synthetic identity seeding and SeedSet-driven Core-bound synthetic history export'
+      deployable: manufacturing-simulator (named RNG streams); demo-runtime with Core (synthetic-history producer)
+      ref: services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/m2_cohort_export.py
   FR-SIM-008:
     meta:
       class: F1
@@ -2392,7 +2392,7 @@ requirements:
     realization:
       surface: restart-safe effect ledger / verified-effect check before re-issue
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: 'services/automation/src/automation/submission.py; services/automation/src/automation/outcome.py; services/automation/src/automation/workflow.py; services/automation/src/automation/activities.py; services/automation/tests/test_prior_effect.py; TBD_BY_IMPLEMENTATION (remaining: real Core effect lookup adapter, durable effect ledger, action types without an existing published effect contract)'
   FR-AUTO-007:
     meta:
       class: F1
@@ -2867,13 +2867,14 @@ requirements:
       env: INTEGRATION + DEMO
       m6_freeze_sensitive: false
     state:
-      coverage: ALLOCATED
+      coverage: IMPLEMENTED
       planning: VERIFY_PLANNED
-      evidence: NOT_YET_EXECUTED
+      evidence: EVIDENCE_PENDING
+    note: Source and UI behavior exist and the local BFF, static and repository validation checks listed in evidence/WP-UI-007/RUN-UI-007-LOCAL-20270101-305F4908.md ran. Local frontend execution did not run and the browser test is fixture-backed. The production Operations BFF does not wire a Twin FacilityStateReader and the BFF E2E harness reader is test-only. DEP-106 real BFF/Twin integration, AV-SCEN-01 and DEMO-GS01-001 remain unverified. Test-strategy registration is not real-boundary acceptance.
     realization:
       surface: workflow execution/verification progress (domain-level)
       deployable: command-center-web (Workflow views)
-      ref: TBD_BY_IMPLEMENTATION
+      ref: services/command-center-web/src/workflow/WorkflowProgressPage.tsx; services/command-center-web/src/workflow/WorldSnapshot.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.ts; services/command-center-web/src/workflow/WorkflowProgressPage.test.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.test.ts; services/command-center-web/e2e/workflow-progress.spec.ts
   FR-UI-008:
     meta:
       class: F1
@@ -6472,9 +6473,12 @@ edges:
 - {"from": "FR-SIM-007", "relation": "ALLOCATED_TO", "to": "ARCH-SIM-SCENARIO", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/src/manufacturing_simulator/", "applicability": "RECORDED"}
 - {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:services/manufacturing-simulator/tests/", "applicability": "RECORDED"}
+- {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/history_seed.py", "applicability": "RECORDED"}
+- {"from": "FR-SIM-007", "relation": "REALIZED_BY", "to": "repo:tools/demo-runtime/src/cap_demo_runtime/m2_cohort_export.py", "applicability": "RECORDED"}
 - {"from": "FR-SIM-007", "relation": "USES_DATA", "to": "SeedSet", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "VERIFIED_BY", "to": "TEST-SIM-DETERMINISM", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "VERIFIED_BY", "to": "BENCH-SIMVAL-001", "applicability": "PLANNED"}
+- {"from": "FR-SIM-007", "relation": "VERIFIED_BY", "to": "TEST-SIM-007-001", "applicability": "PLANNED"}
 - {"from": "FR-SIM-007", "relation": "EXECUTED_AS", "to": "evidence/WP-SIM-001/runs/run-5-post-review", "applicability": "RECORDED"}
 - {"from": "FR-SIM-008", "relation": "DERIVED_FROM", "to": "ITEM-10", "applicability": "PLANNED"}
 - {"from": "FR-SIM-008", "relation": "DERIVED_FROM", "to": "ITEM-60", "applicability": "PLANNED"}
@@ -7779,6 +7783,11 @@ edges:
 - {"from": "FR-AUTO-006", "relation": "DERIVED_FROM", "to": "DR-INV-20", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-WORKFLOW", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-IDEMPOTENCY", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/submission.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/outcome.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/activities.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_prior_effect.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "GOVERNED_BY", "to": "WorkflowBundle", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-06", "applicability": "PLANNED"}
@@ -8086,10 +8095,16 @@ edges:
 - {"from": "FR-UI-007", "relation": "DERIVED_FROM", "to": "UI-INV-11", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "ALLOCATED_TO", "to": "ARCH-EDGE-WEB", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "EXPOSED_BY", "to": "IC-AUTO-001/004 via BFF", "applicability": "PLANNED"}
-- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/WorkflowProgressPage.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/WorldSnapshot.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/workflowProgressViewModel.ts", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/WorkflowProgressPage.test.tsx", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/src/workflow/workflowProgressViewModel.test.ts", "applicability": "RECORDED"}
+- {"from": "FR-UI-007", "relation": "REALIZED_BY", "to": "repo:services/command-center-web/e2e/workflow-progress.spec.ts", "applicability": "RECORDED"}
 - {"from": "FR-UI-007", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "EXERCISED_IN", "to": "DEMO-GS01-001", "applicability": "PLANNED"}
 - {"from": "FR-UI-007", "relation": "VERIFIED_BY", "to": "TEST-UI-PLAN", "applicability": "PLANNED"}
+- {"from": "FR-UI-007", "relation": "EXECUTED_AS", "to": "RUN-UI-007-LOCAL-20270101-305F4908", "applicability": "RECORDED"}
 - {"from": "FR-UI-008", "relation": "DERIVED_FROM", "to": "ITEM-33", "applicability": "PLANNED"}
 - {"from": "FR-UI-008", "relation": "DERIVED_FROM", "to": "UI-INV-04", "applicability": "PLANNED"}
 - {"from": "FR-UI-008", "relation": "DERIVED_FROM", "to": "UI-INV-02", "applicability": "PLANNED"}

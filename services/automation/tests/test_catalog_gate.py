@@ -35,7 +35,7 @@ from cap_authority_policy import (
     EvaluationContext,
     PolicyResult,
 )
-from doubles import CONTRACTS, SCHEMA, Case, binding_for, build, moment
+from doubles import CONTRACTS, SCHEMA, Case, NoPriorEffect, binding_for, build, moment
 
 POLICY = AuthorityPolicy.load_default()
 VERSION = POLICY.policy_version
@@ -113,7 +113,7 @@ def entry(**fields: Any) -> CatalogEntry:
 def guarded(case: Case, contexts: Contexts, policy: Any = POLICY) -> GuardedSubmitter:
     port = GatePolicyPort(ActionGate(policy), contexts)
     ports = Ports(SCHEMA, case.providers, port, case.providers, case.providers)
-    return GuardedSubmitter(case.submitter, ports)
+    return GuardedSubmitter(case.submitter, ports, effects=NoPriorEffect())
 
 
 # ---- catalog: closed, immutable, and tied to published facts

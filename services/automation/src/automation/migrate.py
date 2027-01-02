@@ -99,10 +99,41 @@ def migrate(
     return changed
 
 
+#: The effect ledger has its own private schema: the shared migration ledger holds
+#: one version per schema.
+EFFECT_SCHEMA = "automation_effect"
+EFFECT_TABLE = "effect_ledger"
+EFFECT_VERSION = "0001_effect_ledger"
+EFFECT_UPDATE_COLUMNS = ("status", "outcome_id", "core_event_id", "updated_at")
+
+
+def migrate_effect_ledger(connection: Any, writer_role: str) -> bool:
+    """Apply the effect ledger migration inside the caller's transaction."""
+    source = (
+        files("automation")
+        .joinpath(f"migrations/{EFFECT_VERSION}.sql")
+        .read_text(encoding="utf-8")
+    )
+    return migrate_owned_schema(
+        connection,
+        EFFECT_SCHEMA,
+        writer_role,
+        EFFECT_VERSION,
+        source,
+        EFFECT_TABLE,
+        update_columns=EFFECT_UPDATE_COLUMNS,
+    )
+
+
 __all__ = [
     "AUTOMATION_SCHEMA",
+    "EFFECT_SCHEMA",
+    "EFFECT_TABLE",
+    "EFFECT_UPDATE_COLUMNS",
+    "EFFECT_VERSION",
     "PROJECTION_TABLE",
     "VERSION",
     "WRITER_UPDATE_COLUMNS",
     "migrate",
+    "migrate_effect_ledger",
 ]

@@ -1,0 +1,93 @@
+{
+  "schema_version": "cap-local-run-evidence/v1",
+  "run_id": "RUN-WP-TEST-006-SOURCE-VALIDATION-20270102-PR832-R1",
+  "work_package": "WP-TEST-006",
+  "kind": "LOCAL source-validation slice; not the E2E-01 formal run",
+  "boundary_mode": "IN_PROCESS_APPLICATION_WITH_STUB_STORE_AND_FAKE_VERIFIER",
+  "worktree_head_before_merge": "d250be2147ae8eb70caf070ef895aacc4e3b30ec",
+  "merge_head_included": "6790ba65cdc2de549d60b6fab56daf5bdbe163f4",
+  "candidate_tree_under_test": "a0cc7b9a103e088457b0e0b9188b192145414aa2",
+  "branch": "wp/WP-TEST-006-validation-contract",
+  "recorded_at": "2027-01-02",
+  "outcome": {
+    "focused_probe_preflight": "PASS: 189 tests",
+    "tools_e2e_suite": "PASS: 347 tests",
+    "ruff": "PASS",
+    "ruff_format": "PASS: 16 files already formatted",
+    "pyright": "PASS: 0 errors, 0 warnings, 0 informations",
+    "test_strategy": "PASS: 498 test files in 232 suites; 0 violations",
+    "architecture_boundaries": "PASS",
+    "in_process_auth_surface": "PASS: both real FastAPI route implementations returned anonymous 401 and bound authenticated 200; no evidence records existed, so response payload contract was not exercised",
+    "projectctl_startability": "STARTABLE",
+    "projectctl_check_done": "UNKNOWN: required merged revision, CI, selected DoD and trace evidence are not established",
+    "formal_e2e_run_a_b_c": "NOT_RUN",
+    "scenario_frozen": false
+  },
+  "steps": [
+    {
+      "name": "focused_probe_preflight",
+      "exit_code": 0,
+      "output": "focused-probes.log.gz"
+    },
+    {
+      "name": "tools_e2e_suite",
+      "exit_code": 0,
+      "output": "tools-e2e.log.gz"
+    },
+    {
+      "name": "in_process_auth_surface",
+      "exit_code": 0,
+      "output": "inprocess-auth-surface.log.gz"
+    },
+    {
+      "name": "route_mutation_check",
+      "exit_code": 0,
+      "output": "route-mutation-check.log.gz"
+    },
+    {
+      "name": "ruff_check",
+      "exit_code": 0,
+      "output": "ruff-check.log.gz"
+    },
+    {
+      "name": "ruff_format_check",
+      "exit_code": 0,
+      "output": "ruff-format.log.gz"
+    },
+    {
+      "name": "pyright",
+      "exit_code": 0,
+      "output": "pyright.log.gz"
+    },
+    {
+      "name": "test_strategy",
+      "exit_code": 0,
+      "output": "test-strategy.log.gz"
+    },
+    {
+      "name": "architecture_boundaries",
+      "exit_code": 0,
+      "output": "architecture.log.gz"
+    },
+    {
+      "name": "projectctl_startability",
+      "exit_code": 0,
+      "output": "projectctl-startability.log.gz"
+    },
+    {
+      "name": "projectctl_check_done",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "output": "projectctl-check-done.log.gz"
+    }
+  ],
+  "completion_claim": false,
+  "limitations": [
+    "This local test evidence does not replace CI or post-merge validation.",
+    "The route tests validate source registration and scoped parameters; in-process application checks use a fake verifier and stub stores.",
+    "No live service or container was started, and no real producer records were available.",
+    "E2E-SCENARIO-01 remains NOT_FROZEN; no dry-run report or formal E2E-RUN-A/B/C exists.",
+    "09_change/CHG-162.yaml remains DRAFT; this evidence does not approve its contract or ownership decision.",
+    "WP-TEST-006 remains incomplete and must not be marked DONE."
+  ]
+}

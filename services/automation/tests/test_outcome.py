@@ -57,6 +57,10 @@ def found(request: EffectRequest, **changes: Any) -> CoreEffectFact:
         request.target_id,
         request.material_hold_id,
         request.hold_reason,
+        command_id=request.command_id,
+        idempotency_key=request.idempotency_key,
+        command_digest=request.command_digest,
+        command_type=request.command_type,
     )
     return replace(fact, **changes)
 
