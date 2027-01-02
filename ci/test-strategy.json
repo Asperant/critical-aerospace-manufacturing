@@ -4104,6 +4104,21 @@
       ]
     },
     {
+      "path": "ci/integration/test_automation_effect_ledger_postgres.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-002",
+      "families": [],
+      "family_note": "PostgreSQL effect ledger durability, claim races and grants only; no Core or Temporal, not TEST-AUTO-RESTART-001 acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "services/ai-intelligence/tests/test_tool_authorization.py",
       "owner": "Asr\u0131n",
       "work_package": "WP-AI-006",

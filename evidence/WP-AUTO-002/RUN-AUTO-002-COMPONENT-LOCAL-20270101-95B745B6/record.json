@@ -1,0 +1,27 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-AUTO-002-COMPONENT-LOCAL-20270101-95B745B6",
+  "work_package": "WP-AUTO-002",
+  "source_main_sha": "e2667a8466d8c8581eb644136eb8c27308343f7c",
+  "tested_revision_sha": "95b745b60abc3be276e5d8cef84e68ef3525bc01",
+  "technical_closure_sha": null,
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "environment": "Shared Linux development host; Python 3.11.16 and pytest 8.3.3 from the existing personal-worktree CI virtual environment at /srv/ailab/workspaces/batuhan/worktrees/WP-SCH-006-counterfactual-closeout/ci/.venv. No packages were installed; this was not the locked CI virtual environment.",
+  "recorded_at": "2027-01-01T21:22:58+03:00",
+  "commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=services/automation/src /srv/ailab/workspaces/batuhan/worktrees/WP-SCH-006-counterfactual-closeout/ci/.venv/bin/python -m pytest -c services/automation/pyproject.toml services/automation/tests/test_effect_ledger.py services/automation/tests/test_prior_effect.py services/automation/tests/test_outcome.py services/automation/tests/test_workflow.py -q -p no:cacheprovider",
+    "PYTHONPATH=tools/trace/src python -m cap_trace seed",
+    "PYTHONPATH=tools/trace/src python -m cap_trace validate --base origin/main",
+    "PYTHONPATH=tools/trace/src python -m cap_trace drift --strict",
+    "python3 ci/scripts/check_test_strategy.py",
+    "projectctl validate",
+    "python3 ci/scripts/secret_scan.py --tree",
+    "git diff --cached --check"
+  ],
+  "result": "PASS: 281 focused Automation effect-ledger, prior-effect, outcome and workflow tests passed in 0.93s. Trace seed regenerated outputs from the merged canonical matrix; trace validation and strict drift passed (306 requirements, 3452 edges). Test strategy passed (491 test files, 231 suites, 0 violations). projectctl validate passed with existing canonical warnings. Tree secret scan passed (4195 files, 0 findings). GitHub exact-head t1-static, t1-contract, ci-scope and projectctl checks passed; t1-unit remained in progress when this record was written; t1-integration was skipped.",
+  "outputs": {
+    "focused-tests.log.txt": "sha256:f3c471df44bce776c83eaaab8cb4c0aba1beb1a5f5c541557eef9297e246e71c"
+  },
+  "cleanup": "No Docker containers, PostgreSQL/NATS services, Temporal worker, installed service or shared runtime were started or changed.",
+  "claim_boundary": "This run records a local component-level test slice and trace/strategy/static validation. The selected tests use fixture/test-double boundaries; no real PostgreSQL effect-ledger test, Core command/effect reader or submit adapter, deployed ledger migration binding, real Temporal worker restart, TEST-AUTO-RESTART-001 acceptance, NFR-REL-004 measurement, or WP-AUTO-002 DONE is claimed."
+}
