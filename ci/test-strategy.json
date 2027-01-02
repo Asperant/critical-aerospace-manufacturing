@@ -727,6 +727,25 @@
       ]
     },
     {
+      "path": "ci/integration/test_av_scenario_world_isolation.py",
+      "owner": "Batu",
+      "work_package": "WP-TEST-005",
+      "families": [
+        "AV-SCEN-09",
+        "AV-SCEN-10",
+        "TEST-SIM-ISOLATION"
+      ],
+      "family_note": "AV-SCEN-09/10 drivers: in-process Simulator fork, real PostgreSQL approval verifier and Core command path; UI labelling and deployed fork/command edges are NOT_JUDGED",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
       "path": "packages/observability/tests",
       "owner": "Yavuz",
       "work_package": "WP-OBS-001",
