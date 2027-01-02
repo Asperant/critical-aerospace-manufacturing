@@ -4005,9 +4005,9 @@ FR-SIM-007:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-SIM-007 L169878"}
   DERIVED_FROM: [ITEM-10, ITEM-60, EXP-INV-10]
   ALLOCATED_TO: [ARCH-SIM-ENGINE, ARCH-SIM-SCENARIO]
-  REALIZED_BY: {surface: "named RNG stream registry (arrival/processing/failure/repair/quality/inspection)", deployable: "manufacturing-simulator", ref: "services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/"}
+  REALIZED_BY: {surface: "Simulator: named RNG stream registry (arrival/processing/failure/repair/quality/inspection); demo-runtime/Core: opt-in deterministic synthetic identity seeding and SeedSet-driven Core-bound synthetic history export", deployable: "manufacturing-simulator (named RNG streams); demo-runtime with Core (synthetic-history producer)", ref: "services/manufacturing-simulator/src/manufacturing_simulator/; services/manufacturing-simulator/tests/; tools/demo-runtime/src/cap_demo_runtime/history_seed.py; tools/demo-runtime/src/cap_demo_runtime/m2_cohort_export.py"}
   USES_DATA: ["SeedSet"]
-  VERIFIED_BY: [TEST-SIM-DETERMINISM, BENCH-SIMVAL-001]
+  VERIFIED_BY: [TEST-SIM-DETERMINISM, BENCH-SIMVAL-001, TEST-SIM-007-001]
   EXECUTED_AS: [evidence/WP-SIM-001/runs/run-5-post-review]  # kernel-level local run (toy scenario); REAL/integrated acceptance pending
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: FIXTURE_ALLOWED, evidence_target: EV-L4, env: "CI + EVALUATION", m6_freeze_sensitive: true}
