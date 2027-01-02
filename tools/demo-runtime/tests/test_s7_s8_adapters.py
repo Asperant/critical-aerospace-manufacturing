@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
 from hashlib import sha256
 
 import httpx
@@ -89,9 +88,7 @@ def test_http_core_submitter_and_effect_reader_roundtrip() -> None:
         target_type="Lot",
         target_id="DEMO-LOT-001",
         command_digest=command_digest(cmd),
-        state_basis=StateRevision(
-            "twin", "twin-r1", datetime(2026, 12, 31, tzinfo=UTC)
-        ),
+        state_basis=(StateRevision("Lot", "DEMO-LOT-001", "lot-r1"),),
     )
     rec = reader.lookup(binding, "cmd-hold-1", "idem-hold-1")
     assert rec is not None
