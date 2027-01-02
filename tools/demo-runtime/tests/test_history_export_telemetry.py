@@ -161,6 +161,33 @@ class _Source(_CoreSnapshotAdapter):
         return None
 
 
+def test_m2_cli_invalid_seed_set_raises_and_is_logged_without_a_source(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    constructed: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        m2_cli,
+        "CoreIdentitySnapshotHttpSource",
+        lambda **kwargs: constructed.append(kwargs),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["export", "--seed-set-id=SEED-SENTINEL", f"--output-root={tmp_path / 'out'}"],
+    )
+
+    with pytest.raises(m2_cli.ScenarioLibraryError):
+        m2_cli.main()
+
+    log = _export_log(capsys.readouterr().err)
+    assert log["error_code"] == "SIMULATOR_HISTORY_EXPORT_ERROR"
+    assert log["attributes"]["outcome"] == "FAILED"
+    assert "unknown SeedSet" not in json.dumps(log)
+    assert constructed == []
+
+
 def test_m2_cli_logs_success_then_failure_with_distinct_correlation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
