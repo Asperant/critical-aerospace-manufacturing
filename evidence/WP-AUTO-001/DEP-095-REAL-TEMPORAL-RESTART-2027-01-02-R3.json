@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "scoped live Temporal worker-restart observation",
+  "acceptance_status": "PARTIAL_NOT_OWNER_ACCEPTED",
+  "work_package": "WP-AUTO-001",
+  "captured_at_utc": "2027-01-02T05:19:37Z",
+  "dependency": {
+    "id": "DEP-095",
+    "owner": "Yavuz Gümüş",
+    "canonical_status_at_capture": "NOT_READY",
+    "note": "This candidate-bound observation does not change canonical dependency status or constitute owner acceptance."
+  },
+  "source": {
+    "pr": 759,
+    "pr_head_commit_before_r3": "6296bd583c81c3b8f9e08cb3d3ef1904ce76f4bf",
+    "base_main_and_merge_head": "6790ba65cdc2de549d60b6fab56daf5bdbe163f4",
+    "tested_candidate_tree_before_this_evidence_file": "737046ea110658cc2b8d09a7cdb2366dd37d3078",
+    "candidate_was_uncommitted_at_test_time": true,
+    "test_source_sha256": {
+      "services/automation/tests/temporal_cleanup.py": "b620523c40a9f4400e6090c4c223d0d945c764ed27471e626270e22d10dc3d96",
+      "services/automation/tests/test_temporal_cleanup.py": "195e67c148c2e1a94b4d8a5a1c5a941492f0df0492e8ee3f5d85fc7f3e54a081",
+      "services/automation/tests/test_temporal_restart_live.py": "63cdab80238f1bc89b4788a0f57501cc2f7c4623ac21d30c2a4ac3691147789a"
+    },
+    "test_log": "evidence/WP-AUTO-001/RUN-AUTO-001-TEMPORAL-R3-20270102/focused-tests.log.txt",
+    "test_log_sha256": "0f1ed35d9f72b58f7a740137e29648d16ad9c2d5f91d6e744f4a21eca458c5cb"
+  },
+  "runtime": {
+    "endpoint": "127.0.0.1:27233",
+    "endpoint_class": "existing shared development Temporal service, loopback gRPC",
+    "namespace": "cap",
+    "server_version": "NOT_CAPTURED",
+    "immutable_image_or_release_manifest": "NOT_CAPTURED",
+    "namespace_id": "NOT_CAPTURED"
+  },
+  "run": {
+    "command": "CAP_AUTO001_TEMPORAL_TARGET=127.0.0.1:27233 CAP_AUTO001_TEMPORAL_NAMESPACE=cap PYTHONPATH=<candidate source paths> python -m pytest -q -s -c services/automation/pyproject.toml --rootdir=services/automation -p no:cacheprovider services/automation/tests/test_temporal_restart_live.py",
+    "result": "1 passed in 1.97s",
+    "workflow_id": "cap-action-b374ef776dd095d40e43ad7a5ac83a8a6dd480a9bf5e066e51fcf6af6c227861",
+    "run_id": "01a2d4d4-8974-7632-a68e-7d5b563b9b15",
+    "action_id": "auto001-restart-b94a11ae450446a08b0b9cf9f34ececb",
+    "task_queue": "auto001-restart-fedbd42f26fe45df89f58cbfd926f8d1",
+    "first_worker_termination": "SIGKILL",
+    "approval_wait_observed_before_restart": true,
+    "replacement_worker_completed_workflow": true,
+    "result_state": "COMPLETED",
+    "outcome_state": "VERIFIED_SUCCESS",
+    "effect_verified": true,
+    "send_count": 1,
+    "history_event_count": 35,
+    "history_replay": "PASS"
+  },
+  "establishes": [
+    "The candidate live-restart test used the existing Temporal service and a unique action identity.",
+    "The worker was killed while the workflow waited for approval; a replacement worker completed the same workflow from service history.",
+    "Temporal history replay succeeded and the file-backed test activity recorded one test effect.",
+    "The test-harness cleanup helper did not prevent the success path from completing."
+  ],
+  "does_not_establish": [
+    "An accepted or immutable Temporal deployment identity; no server version, image digest, namespace ID or ReleaseManifest was captured.",
+    "A real Core command, approval transport, authenticated signalling path or production adapter; activity ports remain file-backed test doubles.",
+    "The complete TEST-AUTO-RESTART-001 matrix, E2E-01, integrated recovery acceptance or all WP-AUTO-001 DoD.",
+    "Owner acceptance or a canonical DEP-095 status change."
+  ],
+  "side_effects": {
+    "temporal_test_workflow_started_and_completed": true,
+    "local_test_worker_processes_started_and_stopped": true,
+    "canonical_core_mutation": false,
+    "real_approval_sent": false,
+    "shared_service_started_or_stopped": false,
+    "plane_write": false
+  }
+}

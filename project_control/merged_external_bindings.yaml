@@ -6,6 +6,8 @@
 # FR-AUTO-001/002/003) only; requirement, identities, provenance and binding paths are unchanged.
 # WP-AUTO-001 producer projection refreshed again for the IC-AUTO-001 reader reference (REALIZED_BY of
 # FR-AUTO-001); requirement, identities, provenance and binding paths are unchanged.
+# WP-AUTO-001 producer projection refreshed for the PR #759 docs/03 trace and docs/04 factual correction;
+# requirement, identities, provenance and binding paths are unchanged.
 # This refresh claims no readiness, acceptance or owner decision.
 schema: cap-merged-external-bindings-v1
 bindings:
@@ -25,7 +27,7 @@ bindings:
 - id: BIND-EVT002-TEMPORAL
   producer_wp: WP-AUTO-001
   producer_owner: batuhan
-  producer_scope: 72aea6ec28a02fe3e3be35bcadb2368e5d6b3a6dbdc16c089cfe3331f15cb17b
+  producer_scope: a91c21be876b3167cc7d73813949cf906fb32bb319ca37c8679745d2d9260281
   consumer_wp: WP-EVT-002
   consumer_owner: asrin
   consumer_scope: 49fe84a278639d83013048011b417ba0c2857e4566a91b226a93d930fd6855b7

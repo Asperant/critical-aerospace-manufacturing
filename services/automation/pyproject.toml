@@ -46,3 +46,4 @@ pythonpath = [
   "../../packages/service-auth/src",
 ]
 addopts = "-p no:cacheprovider"
+markers = ["integration: requires an explicitly configured live integration service"]

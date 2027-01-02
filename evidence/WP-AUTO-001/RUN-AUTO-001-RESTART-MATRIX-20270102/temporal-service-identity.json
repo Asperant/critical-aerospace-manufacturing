@@ -1,0 +1,11 @@
+{
+  "endpoint": "127.0.0.1:27233",
+  "namespace": "cap",
+  "namespace_id": "914ba52c-6cf6-421c-8aff-319fdb0234dd",
+  "server_version": "1.32.1",
+  "identity_source": "Temporal WorkflowService GetSystemInfo and DescribeNamespace read-only RPCs",
+  "container_image_digest": null,
+  "container_image_digest_unavailable_reason": "docker ps could not access /var/run/docker.sock (permission denied)",
+  "release_manifest": null,
+  "release_manifest_unavailable_reason": "No release manifest was supplied or bound to this shared development service"
+}

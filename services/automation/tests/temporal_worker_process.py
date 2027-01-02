@@ -1,9 +1,9 @@
 """A worker in its own process, so that a test can kill it.
 
-Usage: host task_queue state_dir mode action_id. Sends are appended to ``state_dir/sends``,
-which stands for Core across processes. ``hang-before-send`` and
-``hang-after-send`` never return from the submit; ``hang-in-verify`` sends, then
-never returns from the effect read.
+Usage: host [namespace] task_queue state_dir mode action_id. Sends are
+appended to ``state_dir/sends``, which stands for Core across processes.
+``hang-before-send`` and ``hang-after-send`` never return from the submit;
+``hang-in-verify`` sends, then never returns from the effect read.
 """
 
 from __future__ import annotations
@@ -68,13 +68,24 @@ def bound_flow(action: str) -> Flow:
 
 
 async def main() -> None:
-    host, queue, state, mode, action = sys.argv[1:]
+    arguments = sys.argv[1:]
+    if len(arguments) == 5:
+        host, queue, state, mode, action = arguments
+        namespace = None
+    elif len(arguments) == 6:
+        host, namespace, queue, state, mode, action = arguments
+    else:
+        raise ValueError("expected host [namespace] queue state mode action")
     flow = bound_flow(action)
     core = FileCore(Path(state), mode)
     flow.case.submitter = core  # pyright: ignore[reportAttributeAccessIssue]
     flow.core = FileEffects(Path(state), mode)  # pyright: ignore
-    flow.twin = type("Twin", (), {"verify": lambda _s, r, e: twin_for(r)})()  # pyright: ignore
-    client = await Client.connect(host)
+    twin = type("Twin", (), {"verify": lambda _s, r, e: twin_for(r)})()
+    flow.twin = twin  # pyright: ignore[reportAttributeAccessIssue]
+    if namespace:
+        client = await Client.connect(host, namespace=namespace)
+    else:
+        client = await Client.connect(host)
     worker = build_worker(
         client,
         task_queue=queue,

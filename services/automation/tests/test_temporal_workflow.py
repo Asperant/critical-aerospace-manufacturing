@@ -10,28 +10,38 @@ from __future__ import annotations
 import asyncio
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from automation import (
+    ActionBinding,
+    EffectRequest,
     OutcomeState,
+    PolicyFact,
     VerificationPolicy,
     WorkflowEndReason,
     WorkflowResult,
     WorkflowState,
 )
 from automation.activity_context import ActivityContext, current
+from automation.outcome import Attempt
 from automation.temporal_activities import ProtectedActionActivities
 from automation.temporal_workflow import (
+    REQUEST_APPROVAL,
+    SUBMIT,
+    VALIDATE,
+    VERIFY,
     WORKFLOW_NAME,
     ProtectedActionInput,
     ProtectedActionWorkflow,
     workflow_id_for,
 )
 from automation.worker import build_worker, start_protected_action
+from automation.workflow import SubmitReport
 from automation.workflow_context import WorkflowContext
+from cap_contracts.envelope import SimulationTime
 from doubles import binding_for
 from temporal_server import Engine
 from temporalio.api.enums.v1 import EventType
@@ -150,15 +160,32 @@ class Gate:
         assert await asyncio.to_thread(self.entered.wait, 30)
 
 
+@pytest.mark.parametrize("simulated", [False, True], ids=["utc", "simulation"])
 def test_an_approved_action_completes_and_restores_its_context(
-    engine: Engine,
+    engine: Engine, simulated: bool
 ) -> None:
     async def scenario() -> None:
         run = Run(engine, live())
         seen: list[ActivityContext | None] = []
         run.flow.case.submitter.before_return = lambda: seen.append(current())
+        instant = now()
+        time_fields: dict[str, Any] = {"utc_time": instant}
+        expected_time: datetime | SimulationTime = instant
+        if simulated:
+            time_fields = {
+                "utc_time": None,
+                "simulation_seconds": 12.5,
+                "simulation_run_id": "run-1",
+            }
+            expected_time = SimulationTime(12.5, "run-1")
+        carried = context_for(
+            run.flow,
+            causation_id="cause-of-workflow",
+            branch_id="branch-primary",
+            **time_fields,
+        )
         async with run.worker():
-            await run.start()
+            await run.start(context=carried)
             await run.reached(WAITING)
             await run.decide()
             result = await run.result()
@@ -174,6 +201,10 @@ def test_an_approved_action_completes_and_restores_its_context(
         assert run.flow.case.command["causation_id"] is None  # a different hop
         assert context.activity_type == "cap.automation.submit" and context.run_id
         assert context.worker_identity == run.client.identity
+        assert context.branch_id == "branch-primary"
+        assert type(context.time) is type(expected_time)
+        assert context.time == expected_time
+        assert context.task_queue == run.queue
         history = await run.handle.fetch_history()
         identities = {
             event.activity_task_started_event_attributes.identity
@@ -183,6 +214,127 @@ def test_an_approved_action_completes_and_restores_its_context(
         assert identities == {context.worker_identity}
 
     engine.run(scenario())
+
+
+def test_an_omitted_branch_stays_none_in_the_submit_activity(engine: Engine) -> None:
+    async def scenario() -> None:
+        run = Run(engine, live())
+        seen: list[ActivityContext | None] = []
+        run.flow.case.submitter.before_return = lambda: seen.append(current())
+        async with run.worker():
+            await run.start()
+            await run.reached(WAITING)
+            await run.decide()
+            await run.result()
+        assert run.flow.sends == 1
+        assert seen[0] is not None and seen[0].branch_id is None
+
+    engine.run(scenario())
+
+
+class Recorded:
+    """The real guard activities, noting the context each one is restored with."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        self.seen: list[tuple[str, ActivityContext | None]] = []
+
+    async def validate(
+        self, binding: ActionBinding, command: Mapping[str, Any]
+    ) -> PolicyFact | None:
+        self.seen.append((VALIDATE, current()))
+        return await self._inner.validate(binding, command)
+
+    async def request_approval(self, binding: ActionBinding) -> str:
+        self.seen.append((REQUEST_APPROVAL, current()))
+        return await self._inner.request_approval(binding)
+
+    async def submit(
+        self,
+        binding: ActionBinding,
+        command: Mapping[str, Any],
+        *,
+        approval_required: bool,
+        now: Any,
+    ) -> SubmitReport:
+        self.seen.append((SUBMIT, current()))
+        return await self._inner.submit(
+            binding, command, approval_required=approval_required, now=now
+        )
+
+    async def verify(self, request: EffectRequest) -> Attempt:
+        self.seen.append((VERIFY, current()))
+        return await self._inner.verify(request)
+
+
+@pytest.mark.parametrize(
+    "branch", ["branch-primary", None], ids=["branch", "no-branch"]
+)
+@pytest.mark.parametrize("simulated", [False, True], ids=["utc", "simulation"])
+def test_every_activity_is_restored_with_the_carried_branch_and_time(
+    engine: Engine, simulated: bool, branch: str | None
+) -> None:
+    """The workflow-to-activity round trip, through real Temporal payloads, for each of
+    the four activities: the carried branch (or its absence) and the time as a UTC
+    instant or ``SimulationTime``, never converted into the other kind."""
+
+    async def scenario() -> None:
+        run = Run(engine, live())
+        instant = now()
+        time_fields: dict[str, Any] = {"utc_time": instant}
+        expected_time: datetime | SimulationTime = instant
+        if simulated:
+            time_fields = {
+                "utc_time": None,
+                "simulation_seconds": 7.25,
+                "simulation_run_id": "run-2",
+            }
+            expected_time = SimulationTime(7.25, "run-2")
+        carried = context_for(run.flow, branch_id=branch, **time_fields)
+        recorded = Recorded(run.flow.activities())
+        worker = build_worker(
+            run.client, task_queue=run.queue, activities=recorded, clock=now
+        )
+        async with worker:
+            await run.start(context=carried)
+            await run.reached(WAITING)
+            await run.decide()
+            result = await run.result()
+        assert result.state is W.COMPLETED and outcome_of(result).effect_verified
+        names = [name for name, _ in recorded.seen]
+        assert {VALIDATE, REQUEST_APPROVAL, SUBMIT, VERIFY} <= set(names)
+        for name, context in recorded.seen:
+            assert context is not None, name
+            assert context.activity_type == name
+            assert context.branch_id == branch, name
+            assert type(context.time) is type(expected_time), name
+            assert context.time == expected_time, name
+            assert context.world_id == carried.world_id
+            assert context.correlation_id == carried.correlation_id
+            assert context.workflow_id == workflow_id_for(run.flow.case.binding)
+        assert len({context.run_id for _, context in recorded.seen if context}) == 1
+
+    engine.run(scenario())
+
+
+def test_activity_context_keeps_legacy_positional_construction() -> None:
+    context = ActivityContext(
+        "DEMO-WORLD",
+        "env",
+        "action",
+        "correlation",
+        None,
+        "trace",
+        now(),
+        "workflow",
+        "run",
+        "activity",
+        "type",
+        "queue",
+        "worker",
+    )
+
+    assert context.branch_id is None
 
 
 def test_early_duplicate_and_foreign_wake_ups_send_nothing_extra(

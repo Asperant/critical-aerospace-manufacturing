@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 07ab79ddcab7b7636ba5078b37b08a324c9a7da829e9914ea63b1f470c723bb8
+  sha256: 86bff0a64015ad591a1b35b491661e2b88dad360f7a5edf4ea1101d8b3c775ef
 requirements:
   FR-GOV-001:
     meta:
@@ -2302,7 +2302,7 @@ requirements:
     realization:
       surface: durable recovery WorkflowDefinitions (WorkflowBundle)
       deployable: automation-service
-      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/src/automation/workflow_state.py; services/automation/tests/test_workflow_state.py; services/automation/src/automation/activity_context.py
   FR-AUTO-002:
     meta:
       class: F1
@@ -2320,7 +2320,7 @@ requirements:
     realization:
       surface: Temporal workers/workflows (backfill ADR 4)
       deployable: automation-service + Temporal runtime
-      ref: services/automation/src/automation/worker.py; services/automation/tests/test_temporal_restart.py
+      ref: services/automation/src/automation/worker.py; services/automation/tests/test_temporal_restart.py; services/automation/tests/test_temporal_restart_live.py
   FR-AUTO-003:
     meta:
       class: F1
@@ -2338,7 +2338,7 @@ requirements:
     realization:
       surface: durable approval-wait signal handling
       deployable: automation-service
-      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py
+      ref: services/automation/src/automation/temporal_workflow.py; services/automation/tests/test_temporal_workflow.py; services/automation/tests/test_temporal_restart_live.py
   FR-AUTO-004:
     meta:
       class: F1
@@ -7727,6 +7727,7 @@ edges:
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_workflow.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow_state.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_workflow_state.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-001", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/activity_context.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-001", "relation": "GOVERNED_BY", "to": "WorkflowBundle", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-001", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
@@ -7741,9 +7742,11 @@ edges:
 - {"from": "FR-AUTO-002", "relation": "DECIDED_BY", "to": "ADR-0004", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-002", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/worker.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-002", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_restart.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-002", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_restart_live.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-002", "relation": "EXERCISED_IN", "to": "E2E-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-002", "relation": "EXERCISED_IN", "to": "AV-SCEN-01", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-002", "relation": "VERIFIED_BY", "to": "TEST-AUTO-WORKFLOW", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-002", "relation": "VERIFIED_BY", "to": "TEST-AUTO-RESTART-001", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-003", "relation": "DERIVED_FROM", "to": "ITEM-18", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-003", "relation": "DERIVED_FROM", "to": "ITEM-24", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-003", "relation": "DERIVED_FROM", "to": "RES-INV-13", "applicability": "PLANNED"}
@@ -7752,6 +7755,7 @@ edges:
 - {"from": "FR-AUTO-003", "relation": "EXPOSED_BY", "to": "IC-AUTO-002 ApprovalRequest", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-003", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/temporal_workflow.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-003", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-003", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_temporal_restart_live.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-003", "relation": "EXERCISED_IN", "to": "AV-SCEN-06", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-003", "relation": "VERIFIED_BY", "to": "TEST-AUTO-WORKFLOW", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-003", "relation": "VERIFIED_BY", "to": "TEST-AUTO-RESTART-001", "applicability": "PLANNED"}
