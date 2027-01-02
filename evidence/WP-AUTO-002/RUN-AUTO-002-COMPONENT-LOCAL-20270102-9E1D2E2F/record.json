@@ -1,0 +1,92 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-AUTO-002-COMPONENT-LOCAL-20270102-9E1D2E2F",
+  "work_package": "WP-AUTO-002",
+  "source_main_sha": "6790ba65cdc2de549d60b6fab56daf5bdbe163f4",
+  "source_main_is_ancestor_of_head": false,
+  "head_sha": "c4bf868d079e9aa75457242aeb6b9991d5967698",
+  "tested_revision_sha": null,
+  "tested_uncommitted_tree": "9e1d2e2f895ee9f335737137b66aae54db784112",
+  "tested_tree_note": "Git tree of HEAD plus the two uncommitted files below, taken before this evidence was added. Not a commit. The final tree containing this directory was not tested.",
+  "tested_files": {
+    "tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py": {
+      "git_blob": "2b973a345ba647d1679e219103d87e1255e2e913",
+      "sha256": "sha256:d7138eefd56c6f87011b907e46217b920b2d6b1f38bbaf0eb09367074c5ed457"
+    },
+    "tools/demo-runtime/tests/test_s7_s8_adapters.py": {
+      "git_blob": "5c62518cb50bb8dc33254d6373c3caff98acfd0f",
+      "sha256": "sha256:62950ef1f5c40706a1c596f98f65b4a12ba9d9e62a2b03fa7485c116f6ccace6"
+    }
+  },
+  "technical_closure_sha": null,
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "environment": "Shared Linux development host, Linux 7.0.0-43-generic; Python 3.11.16, pytest 8.3.3, Ruff 0.7.4, Pyright 1.1.389 from /tmp/cap-wp-perf006-ci-env (a temporary environment, not a recorded locked CI environment). PYTHONPATH pointed at this worktree's sources. No packages installed.",
+  "recorded_at": "2027-01-02T11:32:17+03:00",
+  "commands": "Each log starts with its command. r5-*.log.txt abbreviate PYTHONPATH; r5-run.sh.txt is the wrapper with the full value.",
+  "results": {
+    "r5_original_logs_on_tested_tree": {
+      "red-before-fix (expected failure, before the R5 source change)": "20 failed, 170 passed",
+      "adapter and migration tests": "194 passed",
+      "demo-runtime non-integration suite": "472 passed, 1 deselected",
+      "automation ledger, prior-effect, submission, outcome": "245 passed",
+      "ruff check, ruff format --check, pyright (2 changed files)": "pass, 0 pyright findings",
+      "test strategy": "496 test files, 232 suites, 0 violations",
+      "git diff --check (tracked changes)": "pass",
+      "tree secret scan of 9e1d2e2f": "4211 files, 0 findings"
+    },
+    "repeat_in_evidence_pass": {
+      "adapter tests (real GuardedSubmitter cases included)": "190 passed",
+      "automation test_submission.py": "37 passed",
+      "projectctl startability / validate": "STARTABLE / exit 0 with canonical warnings",
+      "test strategy": "0 violations"
+    },
+    "r4_history_not_copied": {
+      "tree": "ecd42f7b69001fe592a67da4c33fd0c65f6fd9c9",
+      "summary": "Accept only Core's canonical outcome_id. Before fix 69 failed, 95 passed; after 168 passed; demo-runtime 446 passed, 1 deselected; automation 245 passed; secret scan 0 findings.",
+      "location": "/srv/ailab/workspaces/batuhan/tasks/WP-AUTO-002/fix-pr834-outcome-uuid-20270102",
+      "logs": {
+        "red-before-fix.log": "sha256:74b1356673c8e77c67eb65260b295b0755541f0afcea080ba19a5b98243ee3bc",
+        "adapter-migration-tests.log": "sha256:e634fb1e1228222647fe5977116f0356e22aec6121bf7342ffac8aaf28172909",
+        "demo-runtime-suite.log": "sha256:794cae347b9666307868b16b414b3389bcb680c6a5b34af888ecc1059f2a0570",
+        "automation-idempotency-outcome.log": "sha256:2ec809b364434ecb2a5e8878094f5c8c1078e6041d4628aa838c60ae0b81311f",
+        "secret-scan.log": "sha256:ece29666bd6a9ec1f9fce30291d0346bcdaa56e49eb0f622621263914755e48e"
+      }
+    }
+  },
+  "r5_originals": "/srv/ailab/workspaces/batuhan/tasks/WP-AUTO-002/fix-pr834-4xx-identity-20270102",
+  "pr_ci": "PR #834 remote head is the old pushed c4bf868d: ci-scope, projectctl, t1-static, t1-unit, t1-contract, ci-gate succeeded (runs 53238083498, 53238083497); t1-integration SKIPPED. No CI has run on the R4/R5 changes.",
+  "not_run": [
+    "full Automation suite",
+    "static_ratchet",
+    "integration tests",
+    "any live Core, Temporal or PostgreSQL check"
+  ],
+  "outputs": {
+    "canonical-checks.log.gz": "sha256:945e6aa57c10df5105a0e52fd3ccd13d0434c38780380aa55117764f0a6d49aa",
+    "r5-adapter-migration-tests.log.txt": "sha256:3e7e31642a5e5d1eaa80f5bda23aa048f652ee122a579c10bb5c07e846d15689",
+    "r5-automation-idempotency-outcome.log.txt": "sha256:a6276a6a742aa998eda3142656b6b8deade3896e472fc631516695570a76a2c6",
+    "r5-demo-runtime-suite.log.txt": "sha256:d920908ae85709becd75adbb8084e09185e2a74982c234d4f630d688f6d6ce67",
+    "r5-diff-check.log.txt": "sha256:b20244b09a2c251191e89f3c5c16162f08cd6925f98d0092122442649ae2875f",
+    "r5-identity.txt": "sha256:336a8bf107479b10a00f3372ca42aa91ffd941c1887bb84800901d1eb526125c",
+    "r5-pyright.log.gz": "sha256:f6fb6ebfe5c8d5607bb9dbc77f68897515d7c564eec4e3b1ab5cc19f96579ecd",
+    "r5-red-before-fix.log.gz": "sha256:b9d81c5bd6b5706061636e46b0ea9507d3bc140c3faa4cde17356505d976a983",
+    "r5-ruff-check.log.txt": "sha256:753c2b78d9a95ef6c3fa515475e387959b94270b5868222c51c4526290ff9ea2",
+    "r5-ruff-format.log.txt": "sha256:2f3be9efdd3bdcd70bdc74ab9bf3960bd40746824c9751874839403bd087e92e",
+    "r5-run.sh.txt": "sha256:f2b90dd8648841fd8cf81f4777cd4a851473f1b0b4ef5ab506929ea4cf53ecf4",
+    "r5-secret-scan.log.txt": "sha256:e23dc92d95aedaf8873c451151682f151de24305a7791ea1595697cd71b93eef",
+    "r5-test-strategy.log.txt": "sha256:ab59fc3c15058cf6860bc2fcf1bd6f61ce05f574ba0b0afcc5ba053ebdda2a33",
+    "repeat-focused-tests.log.txt": "sha256:2c526b2ec10cbe8173bec2e2312510932fb58a8ffda0165718fb656746cb5d7b"
+  },
+  "cleanup": "No containers, services, Temporal worker or shared runtime were started or changed.",
+  "claim_boundary": "Local component coverage only, with fixtures and httpx MockTransport. Open: real Core + Temporal execution, TEST-AUTO-RESTART-001 acceptance, NFR-REL-001 and NFR-REL-004, DEP-095, the Core effect-read field gap, and WP DoD. Not VERIFIED, not DONE.",
+  "review_points_not_changed": [
+    "HITL binding validation (including expiry) precedes Core's idempotent-replay lookup: re-POSTing a committed command with an expired approval returns 403, read as REJECTED. GuardedSubmitter's ledger claim and prior-effect read avoid the re-POST; a direct submitter caller is not protected.",
+    "Any 4xx with a JSON object body is read as Core's refusal, including one an intermediary might produce."
+  ],
+  "outputs_uncompressed": {
+    "canonical-checks.log.gz": "sha256:2ff495eed1d7f4cbf8bdd0f162a5e69c2a2d56e24b6ebbdc453b9de5914ce4ac",
+    "r5-pyright.log.gz": "sha256:40320bf6af8766eca0b57a0ffa30d7d64b69d31a170c2445d300338904a37941",
+    "r5-red-before-fix.log.gz": "sha256:397ae2529e00186d6bbd70662bd9db2189490ff139cddca5c49676544d7eba8d"
+  },
+  "compression_note": "Three raw logs contain trailing whitespace and are stored with gzip -n so CI's git diff --check passes without altering their bytes."
+}

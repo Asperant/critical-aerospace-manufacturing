@@ -1,0 +1,20 @@
+$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python -m pytest -p no:cacheprovider -q -c tools/demo-runtime/pyproject.toml --rootdir=tools/demo-runtime tools/demo-runtime/tests -m not integration
+........................................................................ [ 15%]
+........................................................................ [ 30%]
+........................................................................ [ 45%]
+........................................................................ [ 61%]
+........................................................................ [ 76%]
+........................................................................ [ 91%]
+........................................                                 [100%]
+=============================== warnings summary ===============================
+../../../../../../tmp/cap-wp-perf006-ci-env/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /tmp/cap-wp-perf006-ci-env/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tools/demo-runtime/tests/test_schedule_activation_tx_postgres.py:47
+  /srv/ailab/workspaces/batuhan/worktrees/WP-AUTO-002-pr834-failclosed-20270102/tools/demo-runtime/tests/test_schedule_activation_tx_postgres.py:47: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = pytest.mark.integration
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+472 passed, 1 deselected, 2 warnings in 4.46s
+exit=0

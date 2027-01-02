@@ -1,0 +1,7 @@
+$ git diff --check
+exit=0
+$ git diff --cached --check
+exit=0
+# temporary index: HEAD plus all candidate and untracked evidence files
+$ git diff --cached --check HEAD
+exit=0

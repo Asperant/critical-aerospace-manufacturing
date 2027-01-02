@@ -1,0 +1,7 @@
+$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python -m pytest -p no:cacheprovider -q -c services/automation/pyproject.toml --rootdir=services/automation services/automation/tests/test_effect_ledger.py services/automation/tests/test_prior_effect.py services/automation/tests/test_submission.py services/automation/tests/test_outcome.py
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 88%]
+.............................                                            [100%]
+245 passed in 0.48s
+exit=0
