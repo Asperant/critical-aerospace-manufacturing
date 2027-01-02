@@ -2,14 +2,15 @@
 
 Preflight observes; it never sets canonical dependency readiness. A configured
 producer binding is not proof that the producer works: only a real probe can PASS a
-producer, and none exists yet, so every producer reports UNAVAILABLE.
+producer. Probes exist only for boundaries with a published read contract owned by
+this work package (see ``cap_e2e.probes``); every other producer reports UNAVAILABLE.
 """
 
 from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from cap_e2e.common import (
     read_json,
     schema_errors,
 )
+from cap_e2e.probes import NO_PROBE, Probe, build_probes
 from cap_e2e.producers import PRODUCERS, Producer
 from cap_e2e.scenario import CheckpointSpec, Scenario
 
@@ -46,9 +48,9 @@ class Finding:
         return {**asdict(self), "status": self.status.value}
 
 
-Probe = Callable[[Producer, Mapping[str, Any]], tuple[Status, str]]
-REAL_PROBES: Mapping[str, Probe] = {}
-"""Real boundary probes by capability. Adding one is a reviewed change."""
+REAL_PROBES: Mapping[str, Probe] = build_probes(Path(__file__).resolve().parents[4])
+"""Real boundary probes by capability. Adding one is a reviewed change. They check
+contracts of this source tree; ``run_preflight`` rebinds them to its ``checkout``."""
 
 
 def load_bindings(path: Path) -> dict[str, Any]:
@@ -188,9 +190,11 @@ def _producer(
     if binding is None:
         status, detail = Status.UNAVAILABLE, "no producer binding is configured"
     elif probe is None:
+        reason = NO_PROBE.get(producer.capability)
         status, detail = (
             Status.UNAVAILABLE,
-            "configured, but no real probe of this boundary exists yet",
+            "configured, but no real probe of this boundary exists yet"
+            + (f": {reason}" if reason else ""),
         )
     else:
         status, detail = probe(producer, binding)
@@ -234,15 +238,24 @@ def _checkpoint_findings(spec: CheckpointSpec | None, checkout: Path) -> list[Fi
     unknown_contracts = sorted(
         set(document["required_contracts"]) - _registered_contracts(checkout)
     )
-    consistent = not (unknown_services or unknown_contracts)
+    declared_contracts = {
+        producer.contract for producer in PRODUCERS if producer.contract is not None
+    }
+    omitted_contracts = sorted(declared_contracts - set(document["required_contracts"]))
+    consistent = not (unknown_services or unknown_contracts or omitted_contracts)
+    details = [
+        *unknown_services,
+        *unknown_contracts,
+        *(f"producer contract omitted: {contract}" for contract in omitted_contracts),
+    ]
     return [
         Finding(
             "checkpoint.consistency",
             Status.PASS if consistent else Status.FAIL,
-            "every service and contract the spec names is known"
+            "all named services and producer contracts are registered"
             if consistent
-            else "the spec names a service or contract that is not known: "
-            + ", ".join([*unknown_services, *unknown_contracts]),
+            else "the spec names an unknown service/contract or omits a producer "
+            "contract: " + ", ".join(details),
             **owner,
         ),
         Finding(
@@ -264,10 +277,15 @@ def run_preflight(
     checkout: Path,
     *,
     main_ref: str = "origin/main",
-    probes: Mapping[str, Probe] = REAL_PROBES,
+    probes: Mapping[str, Probe] | None = None,
     spec: CheckpointSpec | None = None,
 ) -> tuple[list[Finding], dict[str, Any] | None]:
-    """Every finding, plus the release manifest when one is bound and valid."""
+    """Every finding, plus the release manifest when one is bound and valid.
+
+    Without ``probes`` the real ones run, validating against ``checkout``'s contracts.
+    """
+    if probes is None:
+        probes = build_probes(checkout)
     document = scenario.document
     findings = [
         *_checkpoint_findings(spec, checkout),

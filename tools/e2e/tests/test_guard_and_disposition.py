@@ -253,6 +253,28 @@ def test_a_spec_naming_unknown_things_or_another_scenario_is_rejected(
         load_checkpoint(SCENARIO, other)
 
 
+@pytest.mark.parametrize(
+    "missing",
+    [
+        "scheduler.schedule-validation-evidence.v1",
+        "simulator.dispatch-intake.v1",
+    ],
+)
+def test_checkpoint_rejects_omitted_producer_contract(
+    tmp_path: Path, missing: str
+) -> None:
+    document = json.loads((SCENARIOS / "E2E-CHECKPOINT-01.v1.json").read_text("utf-8"))
+    document["required_contracts"].remove(missing)
+    path = tmp_path / "incomplete-checkpoint.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    findings, _ = run_preflight(
+        SCENARIO, _bindings(), ROOT, spec=load_checkpoint(SCENARIO, path)
+    )
+    finding = next(item for item in findings if item.check == "checkpoint.consistency")
+    assert finding.status is Status.FAIL
+    assert missing in finding.detail
+
+
 def test_the_spec_keeps_expected_outcomes_evaluator_only() -> None:
     text = (SCENARIOS / "E2E-CHECKPOINT-01.v1.json").read_text("utf-8")
     evaluator = read_json(SCENARIOS / "E2E-SCENARIO-01.v1.evaluator.json")

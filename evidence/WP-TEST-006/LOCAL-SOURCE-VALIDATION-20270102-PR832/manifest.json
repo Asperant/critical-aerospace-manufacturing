@@ -1,0 +1,76 @@
+{
+  "schema_version": "cap-evidence-manifest/v1",
+  "evidence_id": "EVID-WP-TEST-006-SOURCE-VALIDATION-20270102-PR832-R1",
+  "work_package": "WP-TEST-006",
+  "source_revision": "d250be2147ae8eb70caf070ef895aacc4e3b30ec",
+  "base_revision_included": "6790ba65cdc2de549d60b6fab56daf5bdbe163f4",
+  "candidate_tree": "a0cc7b9a103e088457b0e0b9188b192145414aa2",
+  "classification": "LOCAL_SOURCE_VALIDATION_ONLY",
+  "artifacts": [
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/README.md",
+      "sha256": "5a9be14df8e4066620983a673ec2dd757704574b4247489492e416754d62ec51",
+      "size_bytes": 1961
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/architecture.log.gz",
+      "sha256": "ace1d5b5e7c4263213d697bbe926a59b22aa506c5936b3aa44eb0bea7ce02d34",
+      "size_bytes": 170
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/focused-probes.log.gz",
+      "sha256": "40dc9c1059daf397158e43f5c028a078bf0e16ad9ecc4b18a108a2c649fb5b16",
+      "size_bytes": 284
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/inprocess-auth-surface.log.gz",
+      "sha256": "9eaf6fabfd4a294ea8f35dc91934c5140d99afd7b26c0fa65d854e8ce8520f42",
+      "size_bytes": 761
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/projectctl-check-done.log.gz",
+      "sha256": "bce9465d436e053ab318e273f2aa2b86c90bb095ac8c9568a7e0dbb2cc8ed65f",
+      "size_bytes": 1343
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/projectctl-startability.log.gz",
+      "sha256": "733078834eea02686d7a3d43f82abc1f339e2a0cbd7213af20d86ff53635f512",
+      "size_bytes": 157
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/pyright.log.gz",
+      "sha256": "8e58230dc2207aacc97a0c1496fb7cc1aac1c17dc1fad0c0132cb142d212c935",
+      "size_bytes": 252
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/record.json",
+      "sha256": "7882d8ec9a4c02e312ae15b082cb12a7dc34e024c38356a5cd701ec241539e1f",
+      "size_bytes": 3317
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/route-mutation-check.log.gz",
+      "sha256": "dde55f7b892f26eb72205e1b204ed9c5978925a8278d8966d93d5473c545a060",
+      "size_bytes": 110
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/ruff-check.log.gz",
+      "sha256": "4fdd7413b5d4a0d2c604510561b1e7a34a32d6cfe115f3e1543af9f5dfa0ec6a",
+      "size_bytes": 103
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/ruff-format.log.gz",
+      "sha256": "c2b31d966b3519f049d35123ac1f6aac7996c011eb8b4e11b5db92830ade0ffc",
+      "size_bytes": 114
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/test-strategy.log.gz",
+      "sha256": "fe118adf7301d7d80fb8a82b26d2e8d634c1774626fa49ba0d6d6128f288a869",
+      "size_bytes": 128
+    },
+    {
+      "path": "evidence/WP-TEST-006/LOCAL-SOURCE-VALIDATION-20270102-PR832/tools-e2e.log.gz",
+      "sha256": "b05367419f8e5365d9a200b83db8f55af7e61c7b7c38014bd474c57b136b22b3",
+      "size_bytes": 265
+    }
+  ]
+}

@@ -33,7 +33,9 @@
   "required_contracts": [
     "vision.inspection-observation.v1",
     "scheduler.recovery-plan.v1",
-    "core.operational-command.v1"
+    "scheduler.schedule-validation-evidence.v1",
+    "core.operational-command.v1",
+    "simulator.dispatch-intake.v1"
   ],
   "initial_invariants": [
     "fresh WorldID per run",
