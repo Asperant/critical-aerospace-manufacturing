@@ -322,12 +322,10 @@ def _run_once() -> None:
                 sql.Identifier(twin_runtime)
             )
         )
-        if (
-            connection.execute(
-                "SELECT to_regclass('vision.inspection_observation_outbox')"
-            ).fetchone()[0]
-            is not None
-        ):
+        reg = connection.execute(
+            "SELECT to_regclass('vision.inspection_observation_outbox')"
+        ).fetchone()
+        if reg is not None and reg[0] is not None:
             connection.execute(
                 sql.SQL("GRANT USAGE ON SCHEMA vision TO {}").format(
                     sql.Identifier(twin_runtime)

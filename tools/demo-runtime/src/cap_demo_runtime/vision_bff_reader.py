@@ -15,7 +15,7 @@ from cap_artifacts import (
 )
 from operations_bff.actor import ActorContext
 from operations_bff.inspection import InspectionGrant
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 
 
 class DemoVisionInspectionReader:
@@ -44,7 +44,9 @@ class DemoVisionInspectionReader:
     def lookup(
         self, actor: ActorContext, observation_id: str
     ) -> InspectionGrant | None:
-        with psycopg.connect(self._pg_dsn, row_factory=dict_row) as conn:
+        with psycopg.Connection[DictRow].connect(
+            self._pg_dsn, row_factory=dict_row
+        ) as conn:
             row = conn.execute(
                 "SELECT payload FROM vision.inspection_observation_outbox "
                 "WHERE payload->>'observation_id' = %s "
@@ -54,8 +56,9 @@ class DemoVisionInspectionReader:
             ).fetchone()
             if row is None:
                 return None
-            obs = dict(row["payload"])
-            subj = obs.get("subject") if isinstance(obs.get("subject"), dict) else {}
+            obs: dict[str, Any] = dict(row["payload"])
+            subj_raw = obs.get("subject")
+            subj = subj_raw if isinstance(subj_raw, dict) else {}
             lot_id = subj.get("lot_id")
             if not isinstance(lot_id, str) or not lot_id.strip():
                 return None
