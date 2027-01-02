@@ -170,6 +170,45 @@ def test_an_unreadable_archive_fails_verification(tmp_path: Path) -> None:
     assert record["result"] == "FAIL"
 
 
+class EmptyDatabasePostgres(FakePostgres):
+    """The cluster also holds a database with no user table (the Oracle store)."""
+
+    def __init__(self, toc: int = 12) -> None:
+        super().__init__(toc)
+        self.data["oracle"] = (b"PGDMP-oracle", {}, {})
+
+
+def make_empty_db_set(tmp_path: Path) -> cb.CreateResult:
+    objects = FakeObjects({"v1/model/1/blob": (b"model-bytes", sha(b"model-bytes"))})
+    return cb.create_backup_set(
+        tmp_path / "sets", EmptyDatabasePostgres(), objects, CONTEXT, clock=lambda: T0
+    )
+
+
+def test_a_database_without_tables_may_list_no_archive_entries(tmp_path: Path) -> None:
+    result = make_empty_db_set(tmp_path)
+
+    class Toc(EmptyDatabasePostgres):
+        def list_dump(self, dump: Path) -> int:
+            return 0 if dump.name == "oracle.dump" else 12
+
+    record = cb.verify_backup_set(result.path, Toc(), clock=lambda: T0)
+    assert record["result"] == "PASS", record["problems"]
+    assert record["pg_restore_toc_entries"]["oracle"] == 0
+
+
+def test_a_database_with_tables_still_fails_on_an_empty_archive(tmp_path: Path) -> None:
+    result = make_empty_db_set(tmp_path)
+
+    class Toc(EmptyDatabasePostgres):
+        def list_dump(self, dump: Path) -> int:
+            return 0 if dump.name == "cap.dump" else 12
+
+    record = cb.verify_backup_set(result.path, Toc(), clock=lambda: T0)
+    assert record["result"] == "FAIL"
+    assert any("cap.dump: archive lists no entries" in p for p in record["problems"])
+
+
 class CorruptArchivePostgres(FakePostgres):
     def list_dump(self, dump: Path) -> int:
         raise cb.BackupFailed(f"{dump.name}: pg_restore cannot read the archive")
