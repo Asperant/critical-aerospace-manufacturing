@@ -17,7 +17,6 @@ from manufacturing_core.identity_snapshot_v1 import (
     SimulatorIdentitySnapshotV1,
 )
 from manufacturing_simulator.serialization import canonical_bytes
-
 from test_m2_cohort_export import _CoreSnapshotAdapter, _Repo
 
 SENSITIVE = "https://svc:hunter2@core.invalid/identity?token=abc"
