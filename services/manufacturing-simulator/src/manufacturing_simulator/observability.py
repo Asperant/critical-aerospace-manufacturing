@@ -145,6 +145,7 @@ def record_history_export(
     duration_ms: float,
     event_count: int = 0,
     error_code: str | None = None,
+    export_path: str | None = None,
 ) -> None:
     """Emit structured telemetry for synthetic operational-history exports."""
     cid = _safe_correlation(correlation_id)
@@ -164,6 +165,7 @@ def record_history_export(
             "outcome": outcome,
             "event_count": event_count,
             "duration_ms": round(max(0.0, duration_ms), 3),
+            **({"export_path": export_path} if export_path is not None else {}),
         },
     }
     if error_code is not None:

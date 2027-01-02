@@ -21,6 +21,7 @@ from manufacturing_simulator.serialization import canonical_bytes
 from . import core_history_export
 from .core_history_export_cli import write_bundle
 from .core_identity import CoreIdentitySnapshotHttpSource
+from .export_telemetry import observed_export
 from .history_seed import (
     DEFAULT_INDEPENDENT_HISTORY_COHORTS,
     DEFAULT_M2_TARDINESS_COHORTS,
@@ -344,24 +345,28 @@ def main() -> int:
     )
     if args.cohort_count < 5 or args.cohort_count > len(available_cohorts):
         parser.error("cohort-count must be between 5 and 10")
-    seed_set = SEED_SET_REGISTRY.get(args.seed_set_id, args.seed_set_version)
-    source = CoreIdentitySnapshotHttpSource(
-        core_url=args.core_url, tokens=simulator_identity_core_credentials()
-    )
-    try:
-        report = export_independent_m2_cohort_bundles(
-            seed_set,
-            world_id=args.world_id,
-            branch_id=args.branch_id,
-            source=source,
-            cohorts=available_cohorts[: args.cohort_count],
-            profile=args.profile,
+    with observed_export("m2_cohort") as observation:
+        seed_set = SEED_SET_REGISTRY.get(args.seed_set_id, args.seed_set_version)
+        source = CoreIdentitySnapshotHttpSource(
+            core_url=args.core_url, tokens=simulator_identity_core_credentials()
         )
-        summary_path = write_independent_cohort_bundles(report, args.output_root)
-    except (ScenarioLibraryError, OSError, ValueError, RuntimeError) as exc:
-        parser.error(str(exc))
-    finally:
-        source.close()
+        try:
+            report = export_independent_m2_cohort_bundles(
+                seed_set,
+                world_id=args.world_id,
+                branch_id=args.branch_id,
+                source=source,
+                cohorts=available_cohorts[: args.cohort_count],
+                profile=args.profile,
+            )
+            observation.event_count = sum(
+                len(item.bundle["records"]) for item in report.cohorts
+            )
+            summary_path = write_independent_cohort_bundles(report, args.output_root)
+        except (ScenarioLibraryError, OSError, ValueError, RuntimeError) as exc:
+            parser.error(str(exc))
+        finally:
+            source.close()
     print(
         json.dumps(
             {

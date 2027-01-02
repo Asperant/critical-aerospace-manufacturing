@@ -32,6 +32,7 @@ from .core_history_scenario import (
     CORE_BOUND_HISTORY_SCENARIO_VERSION,
 )
 from .core_identity import AccessTokenSource, CoreIdentitySnapshotHttpSource
+from .export_telemetry import observed_export
 from .service_auth import simulator_identity_core_credentials
 
 
@@ -122,21 +123,25 @@ def main() -> int:
     )
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
-    try:
-        bundle = export_bundle(
-            scenario_id=args.scenario_id,
-            scenario_version=args.scenario_version,
-            seed_set_id=args.seed_set_id,
-            seed_set_version=args.seed_set_version,
-            core_order_id=args.core_order_id,
-            branch_id=args.branch_id,
-            world_id=args.world_id,
-            core_url=args.core_url,
-            tokens=simulator_identity_core_credentials(),
-        )
-        write_bundle(bundle, args.output_dir)
-    except (ScenarioLibraryError, OSError, ValueError, RuntimeError) as exc:
-        parser.error(str(exc))
+    with observed_export("core_v3") as observation:
+        try:
+            bundle = export_bundle(
+                scenario_id=args.scenario_id,
+                scenario_version=args.scenario_version,
+                seed_set_id=args.seed_set_id,
+                seed_set_version=args.seed_set_version,
+                core_order_id=args.core_order_id,
+                branch_id=args.branch_id,
+                world_id=args.world_id,
+                core_url=args.core_url,
+                tokens=simulator_identity_core_credentials(),
+            )
+            records = bundle.get("records")
+            if isinstance(records, list):
+                observation.event_count = len(records)
+            write_bundle(bundle, args.output_dir)
+        except (ScenarioLibraryError, OSError, ValueError, RuntimeError) as exc:
+            parser.error(str(exc))
     print(
         json.dumps(
             {
