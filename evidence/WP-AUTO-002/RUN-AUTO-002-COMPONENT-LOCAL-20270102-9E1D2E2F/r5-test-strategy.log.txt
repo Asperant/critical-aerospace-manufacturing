@@ -1,0 +1,3 @@
+$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python ci/scripts/check_test_strategy.py
+PASS: test strategy covers 496 test files in 232 suites; 0 violation(s)
+exit=0

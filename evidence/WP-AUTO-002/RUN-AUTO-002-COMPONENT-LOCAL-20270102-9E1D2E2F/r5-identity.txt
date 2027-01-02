@@ -1,0 +1,9 @@
+HEAD=c4bf868d079e9aa75457242aeb6b9991d5967698
+previous_candidate_tree=ecd42f7b69001fe592a67da4c33fd0c65f6fd9c9
+candidate_tree=9e1d2e2f895ee9f335737137b66aae54db784112
+ M tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py
+ M tools/demo-runtime/tests/test_s7_s8_adapters.py
+d7138eefd56c6f87011b907e46217b920b2d6b1f38bbaf0eb09367074c5ed457  tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py
+62950ef1f5c40706a1c596f98f65b4a12ba9d9e62a2b03fa7485c116f6ccace6  tools/demo-runtime/tests/test_s7_s8_adapters.py
+c191ec1fcb320140dc2d221ceed775ae58d4908b7c0e224ce97e08aa69c81f81  /srv/ailab/workspaces/batuhan/tasks/WP-AUTO-002/fix-pr834-4xx-identity-20270102/cumulative.diff
+36edd486daffc414aa6cd3187e81871e1904f2a77655a077758b41725c02e229  /srv/ailab/workspaces/batuhan/tasks/WP-AUTO-002/fix-pr834-4xx-identity-20270102/this-correction.diff

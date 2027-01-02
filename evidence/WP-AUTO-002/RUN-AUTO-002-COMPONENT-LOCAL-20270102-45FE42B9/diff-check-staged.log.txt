@@ -1,0 +1,2 @@
+$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> git diff --cached --check
+exit=0

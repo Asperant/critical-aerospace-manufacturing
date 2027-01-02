@@ -1,0 +1,138 @@
+{
+  "schema": "cap.run-record/v1",
+  "run_id": "RUN-AUTO-002-COMPONENT-LOCAL-20270102-45FE42B9",
+  "work_package": "WP-AUTO-002",
+  "source_main_sha": "6790ba65cdc2de549d60b6fab56daf5bdbe163f4",
+  "source_main_is_ancestor_of_head": true,
+  "head_sha": "45fe42b9d096fd25ba0c7e6574fda0b10344efd3",
+  "head_parents": [
+    "c4bf868d079e9aa75457242aeb6b9991d5967698",
+    "6790ba65cdc2de549d60b6fab56daf5bdbe163f4"
+  ],
+  "head_tree": "c338eda8965eebaed1f15daca5774b600b757b58",
+  "tested_revision_sha": null,
+  "tested_uncommitted_tree": "8a7362340a37c5c843634daed75262327352f3fd",
+  "tested_tree_note": "Temporary-index tree of HEAD plus the uncommitted source, test and evidence README, and the untracked first R4/R5 run directory, taken before this run directory was added; built two ways (git add; update-index --cacheinfo) with the same hash. The README in it is the pre-update one, kept here as readme-at-tree-time.md.txt. Not a commit. The final tree containing this run directory and the updated README was not tested.",
+  "source_only_tree": "5c87d9b40f8d42619e6d571040ceecee4421d5f6",
+  "source_only_tree_note": "HEAD plus the two source/test files only.",
+  "timing_note": "Merge commit 45fe42b9 is dated 2027-01-02T11:41:55+03:00. Files brought in from main are dated 11:39:35 and the copied logs 11:40-11:41, so the checks ran on the merged working tree shortly before the merge commit was recorded. The two source/test files are dated 11:19 and have not changed since.",
+  "tested_files": {
+    "tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py": {
+      "git_blob": "2b973a345ba647d1679e219103d87e1255e2e913",
+      "sha256": "sha256:d7138eefd56c6f87011b907e46217b920b2d6b1f38bbaf0eb09367074c5ed457"
+    },
+    "tools/demo-runtime/tests/test_s7_s8_adapters.py": {
+      "git_blob": "5c62518cb50bb8dc33254d6373c3caff98acfd0f",
+      "sha256": "sha256:62950ef1f5c40706a1c596f98f65b4a12ba9d9e62a2b03fa7485c116f6ccace6"
+    }
+  },
+  "evidence_readme_before_update": {
+    "git_blob": "c7b50d60d4e2d2188214a8f6347556dbbf8fc0a6",
+    "sha256": "sha256:6480bbf5dab99352405368cf936c6d1e235382d1f372e951e9bfc43e21ec1408"
+  },
+  "technical_closure_sha": null,
+  "boundary_mode": "FIXTURE_ALLOWED",
+  "environment": "Temporary, non-locked Python environment /tmp/cap-wp-perf006-ci-env on the shared Linux development host (Linux 7.0.0-43-generic): Python 3.11.16, pytest 8.3.3, Ruff 0.7.4, Pyright 1.1.389. PYTHONPATH pointed at this worktree (full value in post-merge-run.sh.txt). projectctl ran from /srv/ailab/workspaces/batuhan/project/.venv, whose code is the project checkout (tools/projectctl/src has no diff against HEAD); the 13 source_manifest hashes it logged match this worktree. No packages installed by this evidence pass.",
+  "recorded_at": "2027-01-02T11:43:47+03:00",
+  "commands": {
+    "adapter-tests-rerun.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python -m pytest -p no:cacheprovider -q -c tools/demo-runtime/pyproject.toml --rootdir=tools/demo-runtime tools/demo-runtime/tests/test_s7_s8_adapters.py",
+    "automation-tests.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python -m pytest -p no:cacheprovider -q -c services/automation/pyproject.toml --rootdir=services/automation services/automation/tests/test_submission.py",
+    "ruff-check.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/ruff check tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py tools/demo-runtime/tests/test_s7_s8_adapters.py",
+    "ruff-format.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/ruff format --check tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py tools/demo-runtime/tests/test_s7_s8_adapters.py",
+    "pyright.log.gz": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/pyright --pythonpath /tmp/cap-wp-perf006-ci-env/bin/python tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py tools/demo-runtime/tests/test_s7_s8_adapters.py",
+    "test-strategy.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python ci/scripts/check_test_strategy.py",
+    "projectctl-validate.log.gz": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> projectctl validate",
+    "diff-check-unstaged.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> git diff --check",
+    "diff-check-staged.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> git diff --cached --check",
+    "secret-scan.log.txt": "$ PYTHONPATH=<this worktree packages/*/src:services/*/src:tools/demo-runtime/src> /tmp/cap-wp-perf006-ci-env/bin/python ci/scripts/secret_scan.py --tree",
+    "final-diff-check.log.txt": [
+      "$ git diff --check",
+      "$ git diff --cached --check",
+      "$ git diff --cached --check HEAD"
+    ],
+    "final-secret-scan.log.txt": [
+      "$ /tmp/cap-wp-perf006-ci-env/bin/python ci/scripts/secret_scan.py --tree",
+      "$ /tmp/cap-wp-perf006-ci-env/bin/python ci/scripts/secret_scan.py --path evidence/WP-AUTO-002"
+    ]
+  },
+  "results": {
+    "adapter-tests-rerun.log.txt": "190 passed in 0.38s | exit=0",
+    "automation-tests.log.txt": "37 passed in 0.32s | exit=0",
+    "ruff-check.log.txt": "All checks passed! | exit=0",
+    "ruff-format.log.txt": "2 files already formatted | exit=0",
+    "pyright.log.gz": "0 errors, 0 warnings, 0 informations, exit=0",
+    "test-strategy.log.txt": "PASS: test strategy covers 498 test files in 232 suites; 0 violation(s) | exit=0",
+    "projectctl-validate.log.gz": "validation: PASS, exit=0, 609 WARNING lines",
+    "diff-check-unstaged.log.txt": "exit=0",
+    "diff-check-staged.log.txt": "exit=0",
+    "secret-scan.log.txt": "secret-scan tree: 4232 files, 0 finding(s) | exit=0",
+    "final-diff-check.log.txt": [
+      "exit=0",
+      "exit=0",
+      "exit=0"
+    ],
+    "final-secret-scan.log.txt": [
+      "secret-scan tree: 4247 files, 0 finding(s)",
+      "exit=0",
+      "secret-scan path: 33 files, 0 finding(s)",
+      "exit=0"
+    ]
+  },
+  "log_written_at": {
+    "adapter-tests-rerun.log.txt": "2027-01-02T11:40:40+03:00",
+    "automation-tests.log.txt": "2027-01-02T11:40:31+03:00",
+    "ruff-check.log.txt": "2027-01-02T11:41:02+03:00",
+    "ruff-format.log.txt": "2027-01-02T11:41:02+03:00",
+    "pyright.log.gz": "2027-01-02T11:41:03+03:00",
+    "test-strategy.log.txt": "2027-01-02T11:41:03+03:00",
+    "projectctl-validate.log.gz": "2027-01-02T11:41:06+03:00",
+    "diff-check-unstaged.log.txt": "2027-01-02T11:41:06+03:00",
+    "diff-check-staged.log.txt": "2027-01-02T11:41:06+03:00",
+    "secret-scan.log.txt": "2027-01-02T11:41:13+03:00"
+  },
+  "failed_setup_attempt": {
+    "log": "/srv/ailab/workspaces/batuhan/tasks/WP-AUTO-002/fix-pr834-4xx-identity-20270102/adapter-tests.log",
+    "sha256": "sha256:d141e0fef8226076dedffce5e96437f3a2120557c0c9885793e5fe697d1b7916",
+    "note": "exit=127: wrong Python executable path in the invocation, so no test ran. Not a product failure. Kept in the task folder, not copied; superseded by adapter-tests-rerun."
+  },
+  "originals": "/srv/ailab/workspaces/batuhan/tasks/WP-AUTO-002/fix-pr834-4xx-identity-20270102",
+  "first_r4_r5_run": {
+    "run_id": "RUN-AUTO-002-COMPONENT-LOCAL-20270102-9E1D2E2F",
+    "head_sha": "c4bf868d079e9aa75457242aeb6b9991d5967698",
+    "record": {
+      "git_blob": "8cb43074b1d8b79f143392ba6b9f0e509570acb2",
+      "sha256": "sha256:cfbb38911da37ced87252e1427fc045cfbdf75719f21643c3df6657c8196c35f"
+    }
+  },
+  "pr_ci": "No CI has run on 45fe42b9 or on the uncommitted candidate.",
+  "not_run": [
+    "full demo-runtime and full Automation suites after the merge",
+    "integration tests",
+    "static_ratchet",
+    "any live Core, Temporal or PostgreSQL check"
+  ],
+  "outputs": {
+    "adapter-tests-rerun.log.txt": "sha256:d7b8f47c93e61a114e7845ca3fd522232efd121401b4638737c63d80d5b3bd79",
+    "automation-tests.log.txt": "sha256:d31439e32dbf7a66a362a13723ab7c223aa3a43c842b66e8999df67ed7c40781",
+    "ruff-check.log.txt": "sha256:5988ae2ed612334d0dbc2d894681441f38fb7351d7fe79b6f967ac9affea782e",
+    "ruff-format.log.txt": "sha256:2401db2630cc54fe2b3a5b2001b9a1c92b5c812bdc62d9f0d85ecca1af878e9e",
+    "pyright.log.gz": "sha256:fce358985549ceec94a4dcbe7535b8e1416f36723dd4cc4104040bea011e0d2e",
+    "test-strategy.log.txt": "sha256:8d2234904cdc627c22a63db16fe2ecec17cbe3c4dc484456e18944f38427ec65",
+    "projectctl-validate.log.gz": "sha256:d109c8225897745f6a7a896032b46f633369cef2ebba1f010a6e726b75991f04",
+    "diff-check-unstaged.log.txt": "sha256:b20244b09a2c251191e89f3c5c16162f08cd6925f98d0092122442649ae2875f",
+    "diff-check-staged.log.txt": "sha256:0b76cc7ad9d6301d57af26891619d84f43667b9703c6b51b53843e96c04eebc4",
+    "secret-scan.log.txt": "sha256:f5fa66b3394ae3ab5ab67334f8a13f0e69141e8cdc9119a05f47a97145a44328",
+    "post-merge-run.sh.txt": "sha256:f2b90dd8648841fd8cf81f4777cd4a851473f1b0b4ef5ab506929ea4cf53ecf4",
+    "readme-at-tree-time.md.txt": "sha256:6480bbf5dab99352405368cf936c6d1e235382d1f372e951e9bfc43e21ec1408",
+    "final-diff-check.log.txt": "sha256:bd09b4992b0c684d24ce5c656021a1d23b1a311bda31a208e4b1b9589faa8b10",
+    "final-secret-scan.log.txt": "sha256:2f98a62b265a0cce85b0d3c4930a6a7e51612098ad1433aa4c3d48e80b58b76e"
+  },
+  "outputs_uncompressed": {
+    "pyright.log.gz": "sha256:40320bf6af8766eca0b57a0ffa30d7d64b69d31a170c2445d300338904a37941",
+    "projectctl-validate.log.gz": "sha256:589667e47d8a74c54a6a05418fd182d584c6c9f17a48c2bcbf7027e4aa58e2a3"
+  },
+  "compression_note": "Logs with trailing whitespace are stored with gzip -n so git diff --check passes without altering their bytes.",
+  "cleanup": "No containers, services, Temporal worker or shared runtime were started or changed.",
+  "claim_boundary": "Local component coverage only, with fixtures and httpx MockTransport. Open: live Core, Temporal and PostgreSQL execution, TEST-AUTO-RESTART-001, NFR-REL-001, NFR-REL-004, DEP-095, the Core effect-read field gap, and WP DONE. Not VERIFIED, not DONE.",
+  "final_checks_note": "Run after this directory and the README update were written, before these two outputs were added to this record. --tree covers tracked and untracked files; --path also expands the gzip files."
+}

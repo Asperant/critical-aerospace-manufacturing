@@ -1,0 +1,22 @@
+2027-01-02T11:31:53+03:00
+HEAD=c4bf868d079e9aa75457242aeb6b9991d5967698
+blob 2b973a345ba647d1679e219103d87e1255e2e913 tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py
+blob 5c62518cb50bb8dc33254d6373c3caff98acfd0f tools/demo-runtime/tests/test_s7_s8_adapters.py
+$ /tmp/cap-wp-perf006-ci-env/bin/python -c import cap_demo_runtime.automation_core_adapter as a, automation.submission as b; print(a.__file__); print(b.__file__)
+/srv/ailab/workspaces/batuhan/worktrees/WP-AUTO-002-pr834-failclosed-20270102/tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py
+/srv/ailab/workspaces/batuhan/worktrees/WP-AUTO-002-pr834-failclosed-20270102/services/automation/src/automation/submission.py
+exit=0
+$ /tmp/cap-wp-perf006-ci-env/bin/python -m pytest -p no:cacheprovider -q -c tools/demo-runtime/pyproject.toml --rootdir=tools/demo-runtime tools/demo-runtime/tests/test_s7_s8_adapters.py
+........................................................................ [ 37%]
+........................................................................ [ 75%]
+..............................................                           [100%]
+190 passed in 0.37s
+exit=0
+$ /tmp/cap-wp-perf006-ci-env/bin/python -m pytest -p no:cacheprovider -q -c services/automation/pyproject.toml --rootdir=services/automation services/automation/tests/test_submission.py
+.....................................                                    [100%]
+37 passed in 0.29s
+exit=0
+HEAD=c4bf868d079e9aa75457242aeb6b9991d5967698
+blob 2b973a345ba647d1679e219103d87e1255e2e913 tools/demo-runtime/src/cap_demo_runtime/automation_core_adapter.py
+blob 5c62518cb50bb8dc33254d6373c3caff98acfd0f tools/demo-runtime/tests/test_s7_s8_adapters.py
+2027-01-02T11:31:54+03:00

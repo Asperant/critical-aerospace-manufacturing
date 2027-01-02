@@ -4,11 +4,34 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from uuid import UUID
 
 import httpx
-from automation.model import ActionBinding, SubmitOutcome, SubmitStatus
+from automation.model import ActionBinding, SubmitOutcome, SubmitStatus, ident
 from automation.outcome import CoreEffectFact, EffectRequest
 from automation.submission import ReconciliationFact
+
+
+def _explicit_not_found(
+    data: Mapping[str, Any], *, world_id: str, command_id: str
+) -> bool:
+    """Core's whole "no such command" answer, for this command, and nothing else."""
+    return data == {
+        "status": "NOT_FOUND",
+        "command_id": command_id,
+        "world_id": world_id,
+    }
+
+
+def _core_outcome_id(value: object) -> str | None:
+    """``value`` if it is exactly what Core's ``str(outcome_id)`` emits, else None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        canonical = str(UUID(value))
+    except ValueError:
+        return None
+    return value if value == canonical else None
 
 
 class HttpCoreCommandSubmitter:
@@ -41,21 +64,40 @@ class HttpCoreCommandSubmitter:
         )
         if response.status_code >= 500:
             raise RuntimeError(f"core command endpoint returned {response.status_code}")
-        data = response.json()
+        # UNRESOLVED keeps the action claimed: it is reconciled, never resent.
+        unresolved = SubmitOutcome(SubmitStatus.UNRESOLVED)
         if response.status_code >= 400:
-            return SubmitOutcome(
-                SubmitStatus.REJECTED,
-                str(
-                    data.get("outcome_id")
-                    or data.get("detail")
-                    or f"HTTP_{response.status_code}"
-                ),
-            )
-        raw_status = str(data.get("status") or "ACCEPTED").upper()
-        status = (
-            SubmitStatus.ACCEPTED if raw_status == "ACCEPTED" else SubmitStatus.REJECTED
-        )
-        return SubmitOutcome(status, str(data.get("outcome_id") or ""))
+            # Core refuses with an HTTPException before it creates a CommandOutcome,
+            # so there is no outcome id. Any other kind of body is not that refusal.
+            try:
+                refusal = response.json()
+            except ValueError:
+                return unresolved
+            if not isinstance(refusal, dict):
+                return unresolved
+            return SubmitOutcome(SubmitStatus.REJECTED)
+        if not response.is_success:
+            return unresolved
+        try:
+            data = response.json()
+        except ValueError:
+            return unresolved
+        if not isinstance(data, dict):
+            return unresolved
+        raw_status = data.get("status")
+        if raw_status not in [item.value for item in SubmitStatus]:
+            return unresolved
+        # Core echoes the sent command's identity, replays and conflicts included.
+        outcome_id = _core_outcome_id(data.get("outcome_id"))
+        if not (
+            ident(data.get("command_id"))
+            and data.get("command_id") == cmd_payload.get("command_id")
+            and ident(data.get("world_id"))
+            and data.get("world_id") == cmd_payload.get("world_id")
+            and outcome_id is not None
+        ):
+            return unresolved
+        return SubmitOutcome(SubmitStatus(raw_status), outcome_id)
 
 
 class HttpCoreEffectReader:
@@ -91,33 +133,36 @@ class HttpCoreEffectReader:
         )
         if data is None:
             return None
-        status = str(data.get("status") or "")
-        if status == "NOT_FOUND" or not data.get("event_id"):
+        if _explicit_not_found(
+            data, world_id=request.world_id, command_id=request.command_id
+        ):
             return CoreEffectFact(status="NOT_FOUND")
+        # Anything else is an effect only if Core says this command was accepted.
+        # "MALFORMED" is not a CoreEffectFact shape, so the caller refuses to send.
+        if (
+            data.get("status") != "ACCEPTED"
+            or data.get("command_id") != request.command_id
+            or data.get("world_id") != request.world_id
+        ):
+            return CoreEffectFact(status="MALFORMED")
+        # Values are passed through unconverted; ``well_formed`` rejects a missing
+        # or mistyped one. Only the names Core's command record uses are mapped.
         return CoreEffectFact(
             status="FOUND",
-            event_id=str(data["event_id"]),
-            event_type=str(data.get("event_type") or "production.lot-held"),
-            schema_version=int(data.get("schema_version") or 1),
-            world_id=str(data["world_id"]),
-            causation_id=str(data.get("causation_id") or data["command_id"]),
-            aggregate_type=str(data.get("aggregate_type") or data["target_type"]),
-            aggregate_id=str(data.get("aggregate_id") or data["target_id"]),
-            lot_id=str(data.get("lot_id") or data["target_id"]),
-            material_hold_id=(
-                None
-                if data.get("material_hold_id") is None
-                else str(data["material_hold_id"])
-            ),
-            reason=None if data.get("reason") is None else str(data["reason"]),
-            command_id=str(data["command_id"]),
-            idempotency_key=str(data["idempotency_key"]),
-            command_digest=(
-                None
-                if data.get("command_digest") is None
-                else str(data["command_digest"])
-            ),
-            command_type=str(data["command_type"]),
+            event_id=data.get("event_id"),
+            event_type=data.get("event_type"),
+            schema_version=data.get("schema_version"),
+            world_id=data.get("world_id"),
+            causation_id=data.get("causation_id", data.get("command_id")),
+            aggregate_type=data.get("aggregate_type", data.get("target_type")),
+            aggregate_id=data.get("aggregate_id", data.get("target_id")),
+            lot_id=data.get("lot_id", data.get("target_id")),
+            material_hold_id=data.get("material_hold_id"),
+            reason=data.get("reason"),
+            command_id=data.get("command_id"),
+            idempotency_key=data.get("idempotency_key"),
+            command_digest=data.get("command_digest"),
+            command_type=data.get("command_type"),
         )
 
     def lookup(
@@ -126,8 +171,7 @@ class HttpCoreEffectReader:
         data = self._fetch_effect_raw(world_id=binding.world_id, command_id=command_id)
         if data is None:
             return None
-        status_raw = str(data.get("status") or "")
-        if status_raw == "NOT_FOUND":
+        if _explicit_not_found(data, world_id=binding.world_id, command_id=command_id):
             return ReconciliationFact(
                 world_id=binding.world_id,
                 command_id=command_id,
@@ -136,18 +180,31 @@ class HttpCoreEffectReader:
                 status="UNKNOWN",
                 outcome_id=None,
             )
-        status = (
-            SubmitStatus.ACCEPTED.value
-            if status_raw == "ACCEPTED"
-            else SubmitStatus.REJECTED.value
+        status = data.get("status")
+        if status not in [item.value for item in SubmitStatus]:
+            return None
+        if status == SubmitStatus.UNRESOLVED.value:
+            status = "UNKNOWN"
+        # Identity comes from Core's record only, never from the request.
+        world, command, key, command_digest = (
+            data.get(name)
+            for name in ("world_id", "command_id", "idempotency_key", "command_digest")
         )
+        if not (
+            isinstance(world, str)
+            and isinstance(command, str)
+            and isinstance(key, str)
+            and isinstance(command_digest, str)
+        ):
+            return None
+        outcome_id = _core_outcome_id(data.get("outcome_id"))
+        if status != "UNKNOWN" and outcome_id is None:
+            return None
         return ReconciliationFact(
-            world_id=str(data["world_id"]),
-            command_id=str(data["command_id"]),
-            idempotency_key=str(data["idempotency_key"]),
-            command_digest=str(data.get("command_digest") or binding.command_digest),
+            world_id=world,
+            command_id=command,
+            idempotency_key=key,
+            command_digest=command_digest,
             status=status,
-            outcome_id=(
-                None if data.get("outcome_id") is None else str(data["outcome_id"])
-            ),
+            outcome_id=outcome_id,
         )
