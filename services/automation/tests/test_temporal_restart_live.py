@@ -3,6 +3,9 @@
 The Temporal server and workflow history are real. Activity ports use the same
 file-backed test doubles as the SDK restart tests; this is not Core, approval-service
 or E2E-01 acceptance. The test never starts or stops a service.
+
+The worker is SIGKILLed while waiting for approval, inside a submit before and after
+the send, and inside the effect verification. Expected ends match the SDK restart tests.
 """
 
 from __future__ import annotations
@@ -79,8 +82,33 @@ class LiveProcesses:
         return len(path.read_text().splitlines()) if path.exists() else 0
 
 
-def test_approval_wait_survives_worker_sigkill_on_real_temporal(
-    tmp_path: Path,
+# first worker mode -> request changes, then the expected end: state, outcome, sends
+RESTART_POINTS: dict[str, tuple[dict[str, Any], WorkflowState, OutcomeState, int]] = {
+    "approval-wait": ({}, WorkflowState.COMPLETED, OutcomeState.VERIFIED_SUCCESS, 1),
+    "hang-before-send": (
+        {"submit_timeout_seconds": 5.0},
+        WorkflowState.MANUAL_INTERVENTION_REQUIRED,
+        OutcomeState.UNKNOWN_VERIFY_REQUIRED,
+        0,
+    ),
+    "hang-after-send": (
+        {"submit_timeout_seconds": 5.0},
+        WorkflowState.COMPLETED,
+        OutcomeState.VERIFIED_SUCCESS,
+        1,
+    ),
+    "hang-in-verify": (
+        {"activity_timeout_seconds": 5.0, "verify_attempts": 2},
+        WorkflowState.COMPLETED,
+        OutcomeState.VERIFIED_SUCCESS,
+        1,
+    ),
+}
+
+
+@pytest.mark.parametrize("point", RESTART_POINTS)
+def test_worker_sigkill_is_survived_on_real_temporal(
+    tmp_path: Path, point: str
 ) -> None:
     host = os.environ.get("CAP_AUTO001_TEMPORAL_TARGET")
     namespace = os.environ.get("CAP_AUTO001_TEMPORAL_NAMESPACE")
@@ -94,14 +122,17 @@ def test_approval_wait_survives_worker_sigkill_on_real_temporal(
         client = await Client.connect(host, namespace=namespace)
         action = f"auto001-restart-{uuid.uuid4().hex}"
         queue = f"auto001-restart-{uuid.uuid4().hex}"
-        request = request_for(bound_flow(action))
+        changes, state, outcome, sends = RESTART_POINTS[point]
+        request = request_for(bound_flow(action), **changes)
+        killed_in_activity = point != "approval-wait"
         async with started_protected_action(
             client, request, task_queue=queue
         ) as handle:
             processes = LiveProcesses(tmp_path, action, queue, host, namespace)
-            first = processes.worker("first")
+            mode = point if killed_in_activity else "first"
+            first = processes.worker(mode)
             try:
-                processes.until("ready-first", first)
+                processes.until(f"ready-{mode}", first)
                 for _ in range(400):
                     seen = await handle.query(ProtectedActionWorkflow.lifecycle)
                     if WAITING in seen:
@@ -109,6 +140,11 @@ def test_approval_wait_survives_worker_sigkill_on_real_temporal(
                     await asyncio.sleep(0.05)
                 else:
                     raise AssertionError("workflow never waited for approval")
+                if killed_in_activity:
+                    await handle.signal(
+                        ProtectedActionWorkflow.decision_recorded, "req-1"
+                    )
+                    processes.until("reached", first)
                 first_pid = first.pid
             finally:
                 processes.stop(first)
@@ -117,18 +153,22 @@ def test_approval_wait_survives_worker_sigkill_on_real_temporal(
             replacement = processes.worker("replacement")
             try:
                 processes.until("ready-replacement", replacement)
-                await handle.signal(ProtectedActionWorkflow.decision_recorded, "req-1")
+                if not killed_in_activity:
+                    await handle.signal(
+                        ProtectedActionWorkflow.decision_recorded, "req-1"
+                    )
                 result = await asyncio.wait_for(handle.result(), timeout=60)
                 history = await handle.fetch_history()
                 await Replayer(workflows=[ProtectedActionWorkflow]).replay_workflow(
                     history
                 )
                 description = await handle.describe()
-                assert result.state is WorkflowState.COMPLETED
+                assert result.state is state
                 assert result.outcome is not None
-                assert result.outcome.state is OutcomeState.VERIFIED_SUCCESS
-                assert result.outcome.effect_verified
-                assert processes.sends == 1
+                assert result.outcome.state is outcome
+                verified = outcome is OutcomeState.VERIFIED_SUCCESS
+                assert result.outcome.effect_verified is verified
+                assert processes.sends == sends  # the replacement never sent again
                 return {
                     "endpoint": host,
                     "namespace": namespace,
@@ -138,6 +178,7 @@ def test_approval_wait_survives_worker_sigkill_on_real_temporal(
                     "action_id": action,
                     "first_worker_pid": first_pid,
                     "replacement_worker_pid": replacement.pid,
+                    "restart_point": point,
                     "first_worker_termination": "SIGKILL",
                     "approval_wait_observed_before_restart": True,
                     "replacement_worker_completed_workflow": True,
