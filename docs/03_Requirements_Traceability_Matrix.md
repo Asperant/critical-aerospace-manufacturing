@@ -1525,7 +1525,7 @@ Each requirement retains exactly one PrimaryOwner even when allocated to several
 | FR-AUTO-003 | durable approval-wait signal handling | CONTRACT:IC-AUTO-002 ApprovalRequest | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-004 | final revalidation activity (target state, freshness, validator result, policy) | POLICY:AuthorityPolicy | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-005 | activity idempotency keys propagated to Core commands | CONTRACT:IC-AUTO-003 Typed Operational Command (idempotency key) | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
-| FR-AUTO-006 | restart-safe effect ledger / verified-effect check before re-issue | POLICY:WorkflowBundle | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
+| FR-AUTO-006 | restart-safe effect ledger / verified-effect check before re-issue | POLICY:WorkflowBundle | `services/automation/src/automation/submission.py`; `services/automation/src/automation/outcome.py`; `services/automation/src/automation/workflow.py`; `services/automation/src/automation/activities.py`; `services/automation/tests/test_prior_effect.py`; TBD_BY_IMPLEMENTATION (remaining: real Core effect lookup adapter, durable effect ledger, action types without an existing published effect contract) | M4 (F0/F1) |
 | FR-AUTO-007 | outcome state model (ACCEPTED ≠ VERIFIED_SUCCESS) | CONTRACT:IC-AUTO-004 AutomationOutcome | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-008 | effect-verification activity against Core events/Twin state | CONTRACT:IC-AUTO-004 AutomationOutcome | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
 | FR-AUTO-009 | UNKNOWN_VERIFY_REQUIRED path + reconciliation | CONTRACT:IC-AUTO-004 AutomationOutcome | TBD_BY_IMPLEMENTATION | M4 (F0/F1) |
@@ -5245,7 +5245,7 @@ FR-AUTO-006:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-AUTO-006 L170029"}
   DERIVED_FROM: [ITEM-18, ITEM-52, AUTO-INV-11, DR-INV-20]
   ALLOCATED_TO: [ARCH-AUTO-WORKFLOW, ARCH-AUTO-IDEMPOTENCY]
-  REALIZED_BY: {surface: "restart-safe effect ledger / verified-effect check before re-issue", deployable: "automation-service", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "restart-safe effect ledger / verified-effect check before re-issue", deployable: "automation-service", ref: "services/automation/src/automation/submission.py; services/automation/src/automation/outcome.py; services/automation/src/automation/workflow.py; services/automation/src/automation/activities.py; services/automation/tests/test_prior_effect.py; TBD_BY_IMPLEMENTATION (remaining: real Core effect lookup adapter, durable effect ledger, action types without an existing published effect contract)"}
   GOVERNED_BY: ["WorkflowBundle"]
   VERIFIED_BY: [TEST-AUTO-RESTART-001, RES-WORKER-001]
   EXERCISED_IN: [AV-SCEN-06]
@@ -5570,14 +5570,15 @@ FR-UI-007:
   meta: {class: F1, owner: Batu, anchor: "01 Item81 FR-UI-007 L170068"}
   DERIVED_FROM: [ITEM-33, UI-INV-11]
   ALLOCATED_TO: [ARCH-EDGE-WEB]
-  REALIZED_BY: {surface: "workflow execution/verification progress (domain-level)", deployable: "command-center-web (Workflow views)", ref: TBD_BY_IMPLEMENTATION}
+  REALIZED_BY: {surface: "workflow execution/verification progress (domain-level)", deployable: "command-center-web (Workflow views)", ref: "services/command-center-web/src/workflow/WorkflowProgressPage.tsx; services/command-center-web/src/workflow/WorldSnapshot.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.ts; services/command-center-web/src/workflow/WorkflowProgressPage.test.tsx; services/command-center-web/src/workflow/workflowProgressViewModel.test.ts; services/command-center-web/e2e/workflow-progress.spec.ts"}
   EXPOSED_BY: ["IC-AUTO-001/004 via BFF"]
   VERIFIED_BY: [TEST-UI-PLAN]
   EXERCISED_IN: [AV-SCEN-01, DEMO-GS01-001]
-  EXECUTED_AS: []  # NOT_YET_EXECUTED
+  EXECUTED_AS: [RUN-UI-007-LOCAL-20270101-305F4908]
   EVIDENCED_BY: []  # no EvidenceID may be invented
   acceptance: {boundary_mode_final: REAL, evidence_target: EV-L4, env: "INTEGRATION + DEMO", m6_freeze_sensitive: false}
-  state: {coverage: ALLOCATED, planning: VERIFY_PLANNED, evidence: NOT_YET_EXECUTED}
+  state: {coverage: IMPLEMENTED, planning: VERIFY_PLANNED, evidence: EVIDENCE_PENDING}
+  note: "Source and UI behavior exist and the local BFF, static and repository validation checks listed in evidence/WP-UI-007/RUN-UI-007-LOCAL-20270101-305F4908.md ran. Local frontend execution did not run and the browser test is fixture-backed. The production Operations BFF does not wire a Twin FacilityStateReader and the BFF E2E harness reader is test-only. DEP-106 real BFF/Twin integration, AV-SCEN-01 and DEMO-GS01-001 remain unverified. Test-strategy registration is not real-boundary acceptance."
 FR-UI-008:
   meta: {class: F1, owner: Asrın, anchor: "01 Item81 FR-UI-008 L170069"}
   DERIVED_FROM: [ITEM-33, UI-INV-04, UI-INV-02]

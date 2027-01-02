@@ -337,8 +337,12 @@ class CoreEffectFact:
     """What Core's canonical event stream reports for one command, if anything.
 
     The ``FOUND`` shape is the ``production.lot-held`` event (the only supported
-    effect): identity, lot, hold id and reason are all required. ``NOT_FOUND``
-    carries none. Not finding an event proves nothing: publication may be late.
+    effect): identity, lot, hold id and reason are all required. So is the identity of
+    the command Core recorded (``command_id``, ``idempotency_key``, ``command_digest``
+    as ``automation.command.command_digest`` defines it, ``command_type``). The event
+    does not carry it: an adapter must read it from Core's authoritative command
+    record, never copy it from the request. ``NOT_FOUND`` carries none. Not finding
+    an event proves nothing: publication may be late.
     """
 
     status: str
@@ -352,6 +356,10 @@ class CoreEffectFact:
     lot_id: str | None = None
     material_hold_id: str | None = None
     reason: str | None = None
+    command_id: str | None = None
+    idempotency_key: str | None = None
+    command_digest: str | None = None
+    command_type: str | None = None
 
     def well_formed(self) -> bool:
         identity = (
@@ -363,12 +371,17 @@ class CoreEffectFact:
             self.aggregate_id,
             self.lot_id,
             self.material_hold_id,
+            self.command_id,
+            self.idempotency_key,
+            self.command_type,
         )
         if self.status == "NOT_FOUND":
-            return not any((*identity, self.schema_version, self.reason))
+            rest = (self.schema_version, self.reason, self.command_digest)
+            return all(v is None for v in (*identity, *rest))
         return (
             self.status == "FOUND"
             and all(ident(v) for v in identity)
+            and digest(self.command_digest)
             and type(self.schema_version) is int
             and self.schema_version >= 1
             and isinstance(self.reason, str)
@@ -478,6 +491,18 @@ def _bound(
         and fact.lot_id == request.target_id
         and fact.material_hold_id == request.material_hold_id
         and fact.reason == request.hold_reason
+        and (
+            fact.command_id,
+            fact.idempotency_key,
+            fact.command_digest,
+            fact.command_type,
+        )
+        == (
+            request.command_id,
+            request.idempotency_key,
+            request.command_digest,
+            request.command_type,
+        )
     )
 
 
@@ -486,6 +511,33 @@ _TWIN_STOPS = {
     "SUPERSEDED": OutcomeReason.TWIN_SUPERSEDED,
     "UNSUPPORTED": OutcomeReason.TWIN_UNSUPPORTED,
 }
+
+
+def prior_effect(
+    request: EffectRequest, core: CoreEffectPort | None
+) -> OutcomeReason | None:
+    """What Core's event stream says about this command before it is (re)issued.
+
+    ``None`` means the exact effect is there, so it must not be sent. Only
+    ``CORE_EFFECT_NOT_FOUND`` permits a send; every other reason is unknown. A type
+    with no entry in ``EXPECTED_EFFECTS`` is not read. A missing or unusable reader
+    is ``CORE_EFFECT_UNAVAILABLE``.
+    """
+    expected = EXPECTED_EFFECTS.get(request.command_type)
+    if expected is None:
+        return OutcomeReason.EFFECT_CONTRACT_UNAVAILABLE
+    if core is None:
+        return OutcomeReason.CORE_EFFECT_UNAVAILABLE
+    fact = _fetch(lambda: core.find(request))
+    if fact is None:
+        return OutcomeReason.CORE_EFFECT_UNAVAILABLE
+    if not isinstance(fact, CoreEffectFact) or not fact.well_formed():
+        return OutcomeReason.CORE_EFFECT_MALFORMED
+    if fact.status == "NOT_FOUND":
+        return OutcomeReason.CORE_EFFECT_NOT_FOUND
+    if not _bound(request, expected, fact):
+        return OutcomeReason.EFFECT_IDENTITY_MISMATCH
+    return None
 
 
 def verify_attempt(request: EffectRequest, ports: EffectPorts) -> Attempt:
