@@ -4,7 +4,7 @@ schema: cap.trace-registry/v1
 seeded_from:
   document: docs/03_Requirements_Traceability_Matrix.md
   section: '17'
-  sha256: 378bab082c81a26c6dc8aa23516c5cbbbb34f0cb850dfc3b6897aa6beecb9764
+  sha256: f437e76a28e4394e3bb84ea927d10a0c869e83f88d72627c9fd9b81859880f04
 requirements:
   FR-GOV-001:
     meta:
@@ -2392,7 +2392,7 @@ requirements:
     realization:
       surface: restart-safe effect ledger / verified-effect check before re-issue
       deployable: automation-service
-      ref: TBD_BY_IMPLEMENTATION
+      ref: 'services/automation/src/automation/submission.py; services/automation/src/automation/outcome.py; services/automation/src/automation/workflow.py; services/automation/src/automation/activities.py; services/automation/tests/test_prior_effect.py; TBD_BY_IMPLEMENTATION (remaining: real Core effect lookup adapter, durable effect ledger, action types without an existing published effect contract)'
   FR-AUTO-007:
     meta:
       class: F1
@@ -7780,6 +7780,11 @@ edges:
 - {"from": "FR-AUTO-006", "relation": "DERIVED_FROM", "to": "DR-INV-20", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-WORKFLOW", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "ALLOCATED_TO", "to": "ARCH-AUTO-IDEMPOTENCY", "applicability": "PLANNED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/submission.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/outcome.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/workflow.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/src/automation/activities.py", "applicability": "RECORDED"}
+- {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "repo:services/automation/tests/test_prior_effect.py", "applicability": "RECORDED"}
 - {"from": "FR-AUTO-006", "relation": "REALIZED_BY", "to": "TBD_BY_IMPLEMENTATION", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "GOVERNED_BY", "to": "WorkflowBundle", "applicability": "PLANNED"}
 - {"from": "FR-AUTO-006", "relation": "EXERCISED_IN", "to": "AV-SCEN-06", "applicability": "PLANNED"}
