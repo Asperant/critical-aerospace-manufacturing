@@ -68,7 +68,14 @@ _APPROVAL_REFUSALS = frozenset(
 _APPROVAL_PENDING = frozenset({Reason.APPROVAL_MISSING, Reason.APPROVAL_NOT_YET_VALID})
 # The guard refused because this action may already have reached Core.
 _MAY_HAVE_BEEN_SENT = frozenset(
-    {Reason.PRIOR_ATTEMPT_UNRESOLVED, Reason.IDENTITY_CONFLICT}
+    {
+        Reason.PRIOR_ATTEMPT_UNRESOLVED,
+        Reason.IDENTITY_CONFLICT,
+        Reason.PRIOR_EFFECT_UNAVAILABLE,
+        Reason.PRIOR_EFFECT_MALFORMED,
+        Reason.PRIOR_EFFECT_MISMATCH,
+        Reason.LEDGER_UNAVAILABLE,
+    }
 )
 
 

@@ -30,8 +30,21 @@ is never a substitute for current state. Core still enforces revisions atomicall
 `action_id` is an internal orchestration binding. Core's command schema has no such field,
 so it is never injected and never treated as `command_id` or `idempotency_key`. Per action
 the guard pins `(command_id, idempotency_key, content digest)`; the same action with other
-content, or another action reusing an id or key, is `IDENTITY_CONFLICT`. The ledger is
-process-local; durability is Core's idempotency and the workflow's.
+content, or another action reusing an id or key, is `IDENTITY_CONFLICT`.
+
+**Effect ledger (WP-AUTO-002).** The action is claimed in an `EffectLedger` before any send
+and the claim is never removed. A claim without a recorded answer (a crash around the send)
+is not sent again: it is verified, or left `UNKNOWN_VERIFY_REQUIRED` for a person, and
+`reconcile` does not resolve it. A verified Core event is recorded on the claim. An
+unreadable ledger sends nothing (`LEDGER_UNAVAILABLE`). The ledger is Automation's memory of
+its attempts, not canonical state.
+
+`GuardActivities` requires a ledger. `InMemoryEffectLedger` is process-local;
+`effect_ledger_store.PostgresEffectLedger` is durable. To provision it, a migration role
+creates a private schema `automation_effect` and runs
+`automation.migrate.migrate_effect_ledger(connection, runtime_role)` in one transaction. The
+runtime role gets no `DELETE`. Restoring the table to an earlier point forgets later claims.
+No deployed runtime binds it yet.
 
 ## Snapshot
 
@@ -169,8 +182,7 @@ or process may have sent the same action. This design therefore cannot finalise 
 cancellation; that needs real engine identity or reconciliation.
 
 Not provided: an approval request or decision-notification contract (IC-AUTO-002), a published
-workflow state (IC-AUTO-001), any real adapter, and durability. The guard's ledger is
-process-local, so a restarted or second process is protected only by Core idempotency, and an
+workflow state (IC-AUTO-001), any real adapter, and durability of the workflow itself. An
 engine must never automatically retry the submit activity. The tests are design tests, not
 TEST-AUTO-WORKFLOW, TEST-AUTO-RESTART-001 or AV-SCEN-06.
 
@@ -205,8 +217,8 @@ profile. SDK test-server 1.42.0 stalled on a dead sticky queue with default and 
 profiles; cached failover is not validated. No throughput claim is made. `python -m automation.worker`
 refuses to connect or start because real adapters and authenticated signalling are still missing.
 The internal lifecycle query is not published IC-AUTO-001; approval creation/notification and
-IC-AUTO-002 remain unavailable. A lost worker's process-local ledger is not durable idempotency;
-WP-AUTO-002 and real Core reconciliation remain required.
+IC-AUTO-002 remain unavailable. A lost worker's in-memory ledger is not durable idempotency;
+a bound PostgreSQL effect ledger and real Core reconciliation remain required.
 
 `ProtectedActionInput.verify_attempts` (WP-AUTO-002, default 1) lets the engine retry only the
 read-only VERIFY activity when the activity itself fails or times out, for example after its
@@ -216,8 +228,18 @@ Context and malformed-request errors are not retried; backoff is the SDK default
 approval and submit keep one attempt, and no retry ever sends. A bad count is refused before the
 start call; from another client it fails the workflow before any activity. Exhausted attempts end
 UNKNOWN with manual intervention. No recovery time is promised: it depends on the caller's
-timeouts and needs runtime measurement. Core lookup, a pre-send effect check and an effect ledger
-do not exist.
+timeouts and needs runtime measurement.
+
+Before a send, `GuardedSubmitter` reads its `CoreEffectPort` for command types in
+`EXPECTED_EFFECTS` (only `PlaceLotOnHold`). The exact event means no send, then normal
+verification; only `NOT_FOUND` permits the send with the unchanged command and key; an unavailable,
+malformed or mismatched answer, or no usable reader, sends nothing and ends `UNKNOWN_VERIFY_REQUIRED`.
+The port contract also requires the recorded command's `command_id`, `idempotency_key`,
+`command_digest` and `command_type` to equal the request's. The `production.lot-held` event carries no
+idempotency key or digest, so an adapter needs authoritative Core command records and must not copy
+these from the request. Core's stored fingerprint is not Automation's `command_digest`, and no
+published Core surface supplies that digest. No real Core lookup adapter or event source
+exists; the local doubles are not integration evidence. The environment is not verified.
 
 **Concurrency and timing (WP-AUTO-007).** When an instance that ran the action sequence ends,
 the workflow logs one `automation_timing` record on the `temporalio.workflow` logger:
@@ -267,7 +289,7 @@ gives an `AutomationOutcome`: Core `ACCEPTED` is the non-terminal `ACCEPTED` (ne
 VerificationPolicy(attempts, delays), sleep)` then advances `ACCEPTED` or
 `UNKNOWN_VERIFY_REQUIRED`: `VERIFIED_SUCCESS` needs a Core event bound to this command (type
 `production.lot-held` v1/v2, same world, `causation_id` equal to `command_id`, same lot, hold id and
-reason) **and** a Twin `VERIFIED` for that same event. Everything else stays
+reason) and to the recorded command identity (above), **and** a Twin `VERIFIED` for that same event. Everything else stays
 `UNKNOWN_VERIFY_REQUIRED` with a reason: no event yet, a port that fails or answers malformed
 data, an event that is not this command's, Twin `PENDING`, `MISMATCH`, `SUPERSEDED` or
 `UNSUPPORTED`. Silence is never a failure and never a reason to re-send. Retries only re-read,

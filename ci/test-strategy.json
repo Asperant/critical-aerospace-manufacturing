@@ -2688,6 +2688,23 @@
       ]
     },
     {
+      "path": "services/automation/tests/test_temporal_cleanup.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-001",
+      "families": [
+        "TEST-AUTO-RESTART-001"
+      ],
+      "family_note": "failure-path cleanup of the opt-in restart test's workflow, on a fake handle; test-harness behaviour only, not restart verification or TEST-AUTO-RESTART-001 acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "unit",
+          "boundary_mode": "STUB_ALLOWED",
+          "ci_step": "Automation pre-execution revalidation tests and typing (WP-AUTO-003)"
+        }
+      ]
+    },
+    {
       "path": "services/automation/tests/test_temporal_boundaries.py",
       "owner": "Batu",
       "work_package": "WP-AUTO-001",
@@ -3583,6 +3600,27 @@
       ]
     },
     {
+      "path": "services/command-center-web/e2e/workflow-progress.spec.ts",
+      "owner": "Batu",
+      "work_package": "WP-UI-007",
+      "families": [
+        "TEST-UI-PLAN"
+      ],
+      "family_note": "fixture-backed browser check of workflow progress; it does not establish real BFF/Twin integration or formal WP acceptance",
+      "test_ids": [],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "FIXTURE_ALLOWED",
+          "fixture_boundaries": [
+            "scripted identity provider",
+            "test-only fixture-backed Operations BFF Automation history reader"
+          ],
+          "ci_step": "Browser acceptance against a real BFF process (TEST-UI-BROWSER, WP-UI-001)"
+        }
+      ]
+    },
+    {
       "path": "services/command-center-web/e2e/bench.spec.ts",
       "owner": "Asr\u0131n",
       "work_package": "WP-UI-001",
@@ -4092,6 +4130,21 @@
       "test_ids": [
         "TEST-AUTO-006-003"
       ],
+      "runs": [
+        {
+          "tier": "integration",
+          "boundary_mode": "REAL",
+          "ci_step": "Integration smoke (boundary mode REAL)"
+        }
+      ]
+    },
+    {
+      "path": "ci/integration/test_automation_effect_ledger_postgres.py",
+      "owner": "Batu",
+      "work_package": "WP-AUTO-002",
+      "families": [],
+      "family_note": "PostgreSQL effect ledger durability, claim races and grants only; no Core or Temporal, not TEST-AUTO-RESTART-001 acceptance",
+      "test_ids": [],
       "runs": [
         {
           "tier": "integration",

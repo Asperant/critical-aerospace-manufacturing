@@ -6,6 +6,11 @@ all use that one snapshot, so nothing a caller or a provider changes afterwards 
 reach Core. It reads current facts again for EVERY attempt, keeps no permission
 token, and never mints or changes an identity.
 
+For a command type with a published Core effect, ``CoreEffectPort`` is read before the
+send: a matching event is recorded as ACCEPTED and nothing is sent, only NOT_FOUND
+permits the send, and any other answer, including a missing or unusable reader,
+refuses it as unknown.
+
 Timeout or an unknown response is UNRESOLVED, never success, and it is never
 resolved by asking again: the action stays blocked until ``reconcile`` obtains a
 terminal Core outcome that is bound to the exact command identity and content. A
@@ -18,30 +23,44 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import threading
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
 from automation.command import command_digest, snapshot
+from automation.effect_ledger import (
+    EffectLedger,
+    Identity,
+    InMemoryEffectLedger,
+    LedgerEntry,
+)
 from automation.model import (
     NOT_VERIFIED,
     ActionBinding,
+    MalformedRequest,
     Reason,
     ReconciliationFact,
     Submission,
     SubmitOutcome,
     SubmitStatus,
 )
+from automation.outcome import (
+    EXPECTED_EFFECTS,
+    CoreEffectPort,
+    EffectRequest,
+    OutcomeReason,
+    prior_effect,
+)
 from automation.revalidation import Ports, fetch, make_decision, revalidate
 
 LOG = logging.getLogger("automation.submission")
-_IN_FLIGHT = "IN_FLIGHT"
 _TERMINAL = {SubmitStatus.ACCEPTED, SubmitStatus.REJECTED, SubmitStatus.CONFLICT}
 _LOOKUP = "LOOKUP_CANONICAL_EFFECT"
-_UNRESOLVED = SubmitStatus.UNRESOLVED.value
-Identity = tuple[str, str, str]
+_PRIOR_EFFECT_REFUSALS = {
+    OutcomeReason.CORE_EFFECT_UNAVAILABLE: Reason.PRIOR_EFFECT_UNAVAILABLE,
+    OutcomeReason.CORE_EFFECT_MALFORMED: Reason.PRIOR_EFFECT_MALFORMED,
+    OutcomeReason.EFFECT_IDENTITY_MISMATCH: Reason.PRIOR_EFFECT_MISMATCH,
+}
 
 
 class CommandSubmitter(Protocol):
@@ -58,20 +77,17 @@ class ReconciliationPort(Protocol):
     ) -> ReconciliationFact | None: ...
 
 
-@dataclass
-class _Entry:
-    identity: Identity
-    state: str
-    outcome: SubmitOutcome | None = None
-
-
 def _terminal(outcome: SubmitOutcome | None) -> bool:
     return outcome is not None and outcome.status in _TERMINAL
 
 
-def _blocked(entry: _Entry, identity: Identity) -> Reason:
+def _same(entry: LedgerEntry, binding: ActionBinding, identity: Identity) -> bool:
+    return (entry.environment_id, entry.identity) == (binding.environment_id, identity)
+
+
+def _blocked(entry: LedgerEntry, binding: ActionBinding, identity: Identity) -> Reason:
     """Why an action that already has an entry may not be sent again."""
-    if entry.identity != identity:
+    if not _same(entry, binding, identity):
         return Reason.IDENTITY_CONFLICT
     if _terminal(entry.outcome):
         return Reason.ALREADY_SUBMITTED
@@ -88,10 +104,12 @@ def _identity(command: object) -> Identity | None:
 
 
 class GuardedSubmitter:
-    """Process-local identity ledger plus the revalidation guard.
+    """The effect ledger plus the revalidation guard.
 
-    The ledger is not durable: surviving a restart is the durable workflow's and
-    Core's idempotency (same key, same command, original outcome), not this class.
+    The default ledger is process-local. A durable one makes a restarted or second
+    process refuse an action any earlier one claimed, including a claim whose send
+    may never have happened: that action is not sent, only verified or left to a
+    person.
     """
 
     def __init__(
@@ -99,35 +117,45 @@ class GuardedSubmitter:
         submitter: CommandSubmitter,
         ports: Ports,
         reconciler: ReconciliationPort | None = None,
+        effects: CoreEffectPort | None = None,
+        ledger: EffectLedger | None = None,
     ) -> None:
         self._submitter = submitter
         self._ports = ports
         self._reconciler = reconciler
-        self._lock = threading.Lock()
-        self._actions: dict[str, _Entry] = {}
-        self._claimed: dict[str, str] = {}
+        self._effects = effects
+        self._ledger = InMemoryEffectLedger() if ledger is None else ledger
 
     def submit(
         self, binding: ActionBinding, command: Mapping[str, Any], *, now: datetime
     ) -> Submission:
-        """Send ``command`` only if revalidation allows it right now."""
+        """Send ``command`` only if no prior effect is seen and revalidation allows it."""
         content = snapshot(command)
         identity = _identity(content)
         if identity is not None:
-            with self._lock:
-                entry = self._actions.get(binding.action_id)
+            try:
+                entry = self._entry(binding)
+            except Exception:
+                return self._unavailable(binding, content, now)
             if entry is not None:
-                reason = _blocked(entry, identity)
+                reason = _blocked(entry, binding, identity)
                 return self._refused(reason, binding, content, now, entry.outcome)
+        # Before revalidation: an effect that already happened has moved the state on.
+        checkable = binding.command_type in EXPECTED_EFFECTS
+        request = _effect_request(binding, content) if checkable else None
+        if request is not None and identity is not None:
+            seen = self._prior(binding, identity, request, content, now)
+            if seen is not None:
+                return seen
         decision = revalidate(binding, content, self._ports, now=now)
         if not decision.allowed or identity is None or not isinstance(content, Mapping):
             return Submission(decision, sent=False)
-        if (denied := self._claim(binding, identity)) is not None:
-            return self._refused(denied, binding, content, now)
+        if checkable and request is None:  # nothing to look up with: never send blind
+            return self._refused(Reason.MALFORMED_REQUEST, binding, content, now)
+        if (denied := self._claim(binding, identity, content, now)) is not None:
+            return denied
         outcome = self._send(content)
-        with self._lock:
-            entry = self._actions[binding.action_id]
-            entry.state, entry.outcome = outcome.status.value, outcome
+        self._record(binding, identity, outcome)
         LOG.info(
             json.dumps(
                 {
@@ -143,6 +171,27 @@ class GuardedSubmitter:
             decision, sent=True, outcome=outcome, next_step=_next(outcome)
         )
 
+    def _prior(
+        self,
+        binding: ActionBinding,
+        identity: Identity,
+        request: EffectRequest,
+        content: object,
+        now: datetime,
+    ) -> Submission | None:
+        """``None`` only when Core says NOT_FOUND; otherwise the refusal to return."""
+        seen = prior_effect(request, self._effects)
+        if seen is OutcomeReason.CORE_EFFECT_NOT_FOUND:
+            return None
+        if seen is not None:
+            reason = _PRIOR_EFFECT_REFUSALS[seen]
+            return self._refused(reason, binding, content, now)
+        if (denied := self._claim(binding, identity, content, now)) is not None:
+            return denied
+        outcome = SubmitOutcome(SubmitStatus.ACCEPTED)  # the event proves the commit
+        self._record(binding, identity, outcome)
+        return self._refused(Reason.ALREADY_SUBMITTED, binding, content, now, outcome)
+
     def reconcile(
         self, binding: ActionBinding, command: Mapping[str, Any], *, now: datetime
     ) -> Submission:
@@ -155,12 +204,18 @@ class GuardedSubmitter:
         identity = _identity(content)
         if identity is None:
             return self._refused(Reason.MALFORMED_REQUEST, binding, content, now)
-        with self._lock:
-            entry = self._actions.get(binding.action_id)
+        try:
+            entry = self._entry(binding)
+        except Exception:
+            return self._unavailable(binding, content, now)
         if entry is None:
             return self._refused(Reason.NO_PRIOR_ATTEMPT, binding, content, now)
-        if entry.identity != identity or entry.state != _UNRESOLVED:
-            reason = _blocked(entry, identity)
+        if (
+            not _same(entry, binding, identity)
+            or entry.outcome is None
+            or entry.outcome.status is not SubmitStatus.UNRESOLVED
+        ):
+            reason = _blocked(entry, binding, identity)
             return self._refused(reason, binding, content, now, entry.outcome)
         reconciler = self._reconciler
         if reconciler is None:
@@ -186,8 +241,10 @@ class GuardedSubmitter:
                 Reason.RECONCILIATION_UNRESOLVED, binding, content, now
             )
         outcome = SubmitOutcome(SubmitStatus(fact.status), fact.outcome_id)
-        with self._lock:
-            entry.state, entry.outcome = outcome.status.value, outcome
+        try:
+            self._ledger.record(binding, identity, outcome)
+        except Exception:
+            return self._unavailable(binding, content, now)
         return self._refused(Reason.ALREADY_SUBMITTED, binding, content, now, outcome)
 
     def _refused(
@@ -207,18 +264,45 @@ class GuardedSubmitter:
             next_step=_LOOKUP if reason is Reason.PRIOR_ATTEMPT_UNRESOLVED else None,
         )
 
-    def _claim(self, binding: ActionBinding, identity: Identity) -> Reason | None:
-        """Reserve the action for one send; re-checks what ``submit`` saw."""
-        with self._lock:
-            entry = self._actions.get(binding.action_id)
-            if entry is not None:
-                return _blocked(entry, identity)
-            for value in identity[:2]:
-                if self._claimed.get(value, binding.action_id) != binding.action_id:
-                    return Reason.IDENTITY_CONFLICT
-            self._claimed.update(dict.fromkeys(identity[:2], binding.action_id))
-            self._actions[binding.action_id] = _Entry(identity, _IN_FLIGHT)
-        return None
+    def _entry(self, binding: ActionBinding) -> LedgerEntry | None:
+        entry = self._ledger.get(binding.world_id, binding.action_id)
+        if entry is not None and not isinstance(entry, LedgerEntry):
+            raise TypeError("the ledger answered with something else")
+        return entry
+
+    def _unavailable(
+        self, binding: ActionBinding, content: object, now: datetime
+    ) -> Submission:
+        """An earlier process may have sent it, so this is not a clean "not sent"."""
+        return self._refused(Reason.LEDGER_UNAVAILABLE, binding, content, now)
+
+    def _claim(
+        self,
+        binding: ActionBinding,
+        identity: Identity,
+        content: object,
+        now: datetime,
+    ) -> Submission | None:
+        """Reserve the action for one send; ``None`` only for the caller that did."""
+        try:
+            if self._ledger.claim(binding, identity) is True:
+                return None
+            entry = self._entry(binding)
+        except Exception:
+            return self._unavailable(binding, content, now)
+        if entry is None:  # another action holds the command id or key
+            return self._refused(Reason.IDENTITY_CONFLICT, binding, content, now)
+        reason = _blocked(entry, binding, identity)
+        return self._refused(reason, binding, content, now, entry.outcome)
+
+    def _record(
+        self, binding: ActionBinding, identity: Identity, outcome: SubmitOutcome
+    ) -> None:
+        """A lost write leaves the claim open, which still refuses another send."""
+        try:
+            self._ledger.record(binding, identity, outcome)
+        except Exception:
+            LOG.warning("effect ledger write failed: action_id=%s", binding.action_id)
 
     def _send(self, content: Mapping[str, Any]) -> SubmitOutcome:
         try:
@@ -230,6 +314,16 @@ class GuardedSubmitter:
         ):
             return SubmitOutcome(SubmitStatus.UNRESOLVED)
         return outcome
+
+
+def _effect_request(binding: ActionBinding, content: object) -> EffectRequest | None:
+    """From the approved binding and command snapshot only; ``None`` if they differ."""
+    if not isinstance(content, Mapping):
+        return None
+    try:
+        return EffectRequest.from_command(binding, content)
+    except MalformedRequest:
+        return None
 
 
 def _next(outcome: SubmitOutcome) -> str | None:

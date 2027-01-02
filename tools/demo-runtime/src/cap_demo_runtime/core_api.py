@@ -1247,6 +1247,38 @@ def create_app(
             "observability": {} if observability is None else dict(observability),
         }
 
+    @app.get("/internal/v1/effects/{command_id}")
+    def read_command_effect(
+        command_id: str,
+        world_id: str = Query(settings.world_id, min_length=1, pattern=r"\S"),
+    ) -> dict[str, object]:
+        """Read-only Core command outcome & outbox event lookup for Automation reconciliation."""
+        if world_id != settings.world_id:
+            raise HTTPException(status_code=409, detail="world scope rejected")
+        with _connect(settings) as connection:
+            row = connection.execute(
+                "SELECT o.outcome_id, o.command_id::text AS command_id, "
+                "o.command_type, o.status, "
+                "o.world_id, i.idempotency_key, i.target_type, i.target_id, "
+                "'sha256:' || i.command_fingerprint AS command_digest, "
+                "(SELECT ob.event_id FROM core.outbox ob "
+                " WHERE ob.causation_id = o.command_id::text "
+                " AND ob.world_id = o.world_id "
+                " ORDER BY ob.created_at DESC LIMIT 1) AS event_id "
+                "FROM core.command_outcome o "
+                "JOIN core.command_idempotency i ON i.command_id = o.command_id "
+                "WHERE o.command_id::text = %s AND o.world_id = %s "
+                "ORDER BY o.created_at DESC LIMIT 1",
+                (command_id, world_id),
+            ).fetchone()
+        if row is None:
+            return {
+                "status": "NOT_FOUND",
+                "command_id": command_id,
+                "world_id": world_id,
+            }
+        return dict(row)
+
     return app
 
 

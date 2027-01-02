@@ -46,10 +46,11 @@ class FileEffects:
         self.mode = mode
 
     def find(self, request: Any) -> Any:
-        if self.mode == "hang-in-verify":
+        sent = (self.state / "sends").exists()
+        if self.mode == "hang-in-verify" and sent:  # not on the pre-send lookup
             (self.state / "reached").touch()
             time.sleep(600)
-        return found(request) if (self.state / "sends").exists() else NOT_FOUND
+        return found(request) if sent else NOT_FOUND
 
 
 def bound_flow(action: str) -> Flow:
