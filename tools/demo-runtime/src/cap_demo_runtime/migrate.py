@@ -7,7 +7,13 @@ from pathlib import Path
 from typing import LiteralString, cast
 
 import psycopg
-from automation.migrate import migrate as migrate_automation
+from automation.migrate import (
+    EFFECT_SCHEMA,
+    migrate_effect_ledger,
+)
+from automation.migrate import (
+    migrate as migrate_automation,
+)
 from cap_event_consumer.migrate import migrate as migrate_consumer
 from manufacturing_core.migrate import migrate as migrate_core
 from psycopg import sql
@@ -234,6 +240,17 @@ def migrate_automation_state(
         runtime_role,
         reader_role=reader_role,
     )
+    connection.execute(
+        sql.SQL("CREATE SCHEMA IF NOT EXISTS {} AUTHORIZATION {}").format(
+            sql.Identifier(EFFECT_SCHEMA), sql.Identifier(migration_role)
+        )
+    )
+    connection.execute(
+        sql.SQL("REVOKE ALL ON SCHEMA {} FROM PUBLIC").format(
+            sql.Identifier(EFFECT_SCHEMA)
+        )
+    )
+    migrate_effect_ledger(connection, runtime_role)
 
 
 def _run_once() -> None:
