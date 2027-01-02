@@ -14,6 +14,7 @@ from cap_artifacts import (
     StoreError,
 )
 from operations_bff.actor import ActorContext
+from operations_bff.errors import Unavailable
 from operations_bff.inspection import InspectionGrant
 from psycopg.rows import DictRow, dict_row
 
@@ -78,8 +79,11 @@ class DemoVisionInspectionReader:
         self, grant: InspectionGrant, reference: dict[str, Any]
     ) -> bytes:
         if self._store is None:
-            raise RuntimeError(
+            raise Unavailable(
                 "ArtifactStore is not configured for BFF inspection reads"
             )
-        ref = ArtifactReference.from_dict(reference)
-        return self._store.read(ref)
+        try:
+            ref = ArtifactReference.from_dict(reference)
+            return self._store.read(ref)
+        except (StoreError, ValueError) as exc:
+            raise Unavailable("Inspection artifact could not be verified") from exc
