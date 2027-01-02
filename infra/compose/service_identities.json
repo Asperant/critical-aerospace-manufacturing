@@ -376,7 +376,8 @@
         "CAP_SIMULATOR_RUNTIME_PASSWORD",
         "CAP_KEYCLOAK_OPERATIONS_BFF_CLIENT_SECRET",
         "CAP_KEYCLOAK_SCHEDULE_ACTIVATION_CLIENT_SECRET",
-        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET"
+        "CAP_KEYCLOAK_CORE_SCHEDULE_ACTIVATION_FACTS_READER_CLIENT_SECRET",
+        "CAP_S3_READER_SECRET"
       ],
       "identities": [
         "postgres cap_twin_runtime",
@@ -385,7 +386,8 @@
         "keycloak cap-operations-bff (client credentials; retains existing CHG-107 HITL read/decision and AI AgentRun create, CHG-114 Core order-query, and CHG-146 AgentRun read grants; CHG-141 adds only automation:workflow-history:read at automation-service, with no new approval, dispatch, or protected-execution authority)",
         "keycloak cap-automation-schedule-activation (demo-bff planning schedule activation gate)",
         "keycloak cap-core-schedule-activation-facts-reader (demo-bff planning overview scheduler/validator read)",
-        "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)"
+        "postgres cap_simulator_runtime (demo-lab scenario snapshot persistence)",
+        "seaweedfs cap-artifacts-reader (read-only inspection image/mask)"
       ]
     },
     "demo-ui": {
