@@ -122,6 +122,7 @@ def test_automation_migration_creates_private_schema_before_delegating(
             self.statements.append(rendered)
 
     delegated: list[tuple[str, str | None]] = []
+    effect_delegated: list[str] = []
 
     def _fake_migrate_automation(
         _connection: object, writer_role: str, *, reader_role: str | None = None
@@ -129,8 +130,15 @@ def test_automation_migration_creates_private_schema_before_delegating(
         delegated.append((writer_role, reader_role))
         return True
 
+    def _fake_migrate_effect_ledger(_connection: object, writer_role: str) -> bool:
+        effect_delegated.append(writer_role)
+        return True
+
     monkeypatch.setattr(
         "cap_demo_runtime.migrate.migrate_automation", _fake_migrate_automation
+    )
+    monkeypatch.setattr(
+        "cap_demo_runtime.migrate.migrate_effect_ledger", _fake_migrate_effect_ledger
     )
     connection = Connection()
     migrate_automation_state(
@@ -143,5 +151,8 @@ def test_automation_migration_creates_private_schema_before_delegating(
     assert connection.statements == [
         'CREATE SCHEMA IF NOT EXISTS "automation" AUTHORIZATION "cap_migrator"',
         "REVOKE ALL ON SCHEMA automation FROM PUBLIC",
+        'CREATE SCHEMA IF NOT EXISTS "automation_effect" AUTHORIZATION "cap_migrator"',
+        'REVOKE ALL ON SCHEMA "automation_effect" FROM PUBLIC',
     ]
     assert delegated == [("cap_automation_runtime", "cap_automation_history_reader")]
+    assert effect_delegated == ["cap_automation_runtime"]
