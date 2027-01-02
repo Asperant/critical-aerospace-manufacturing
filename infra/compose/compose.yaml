@@ -1273,6 +1273,7 @@ services:
       CAP_RELEASE_ID: "0.1.0"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       CAP_CORE_URL: http://demo-core:8081
+      CAP_S3_ENDPOINT: http://seaweedfs:8333
       CAP_SIMULATOR_URL: http://demo-simulator-api:8085
       CAP_VISION_QUERY_URL: http://vision-observation-query:8084
       OPERATIONS_BFF_AI_URL: http://ai-intelligence:8086

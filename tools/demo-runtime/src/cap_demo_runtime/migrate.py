@@ -311,6 +311,33 @@ def _run_once() -> None:
             automation_runtime,
             reader_role=automation_history_reader,
         )
+    with psycopg.connect(admin_dsn, autocommit=True) as connection:
+        connection.execute(
+            sql.SQL("GRANT USAGE ON SCHEMA core TO {}").format(
+                sql.Identifier(twin_runtime)
+            )
+        )
+        connection.execute(
+            sql.SQL("GRANT SELECT ON TABLE core.lot TO {}").format(
+                sql.Identifier(twin_runtime)
+            )
+        )
+        if (
+            connection.execute(
+                "SELECT to_regclass('vision.inspection_observation_outbox')"
+            ).fetchone()[0]
+            is not None
+        ):
+            connection.execute(
+                sql.SQL("GRANT USAGE ON SCHEMA vision TO {}").format(
+                    sql.Identifier(twin_runtime)
+                )
+            )
+            connection.execute(
+                sql.SQL(
+                    "GRANT SELECT ON TABLE vision.inspection_observation_outbox TO {}"
+                ).format(sql.Identifier(twin_runtime))
+            )
     Path("/tmp/cap-demo-migrate.done").touch()
     print("demo runtime migrations verified")
 
